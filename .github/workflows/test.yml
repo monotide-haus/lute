@@ -1,6 +1,6 @@
 name: Test
 
-# `rust` (the shared journeyWorker/ci Rust workflow: fmt, clippy, deny,
+# `rust` (the shared monotide-haus/ci Rust workflow: fmt, clippy, deny,
 # nextest, doctests) is the baseline Rust test gate — zero network, runs on
 # every PR touching Rust sources. Its sibling `gates` job owns the `schemas/**`
 # drift gate: `tree-sitter-lute/test/json_schema.test.js` asserts that both
@@ -128,7 +128,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: monotide-haus/ci/.github/workflows/rust.yml@83c1acc44454a8728f8ab42e863da7cdcff6fe1c # v1.2.2
+    uses: monotide-haus/ci/.github/workflows/rust.yml@0a34021529d13af0a562d7862bfeb34c495e46ec # v1.3.1
     with:
       runs-on: '["ubuntu-latest"]'
       cache: github
