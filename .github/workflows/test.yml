@@ -198,7 +198,9 @@ jobs:
       # (tree-sitter-lute/test/json_schema.test.js::luteBin), so build the
       # dev-profile binary explicitly; every gate below reuses it.
       - name: Build lute (dev profile)
-        run: cargo build --locked -q -p lute-cli
+        run: |
+          cargo build --locked -q -p lute-cli
+          cargo build --locked -q -p lute-manifest --example json_schema_check
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -206,8 +208,7 @@ jobs:
           bun-version-file: package.json
 
       # tree-sitter-lute is NOT part of the root bun workspace (root
-      # `workspaces` is `packages/*`), so its own lockfile must be installed
-      # here or `ajv` is missing and the harness cannot run.
+      # `workspaces` is `packages/*`), so install its own lockfile here.
       - name: Install harness dependencies
         working-directory: tree-sitter-lute
         run: bun install --frozen-lockfile
