@@ -667,7 +667,7 @@ state:
       body {
         background: var(--sl-color-black);
         color: var(--sl-color-gray-1);
-        font-family: var(--gb-text);
+        font-family: var(--font-sans);
         display: flex;
         flex-direction: column;
         min-height: 100vh;
@@ -688,11 +688,11 @@ state:
         align-items: center;
         justify-content: space-between;
         padding: 0.75rem 1.25rem;
-        background: var(--gb-green);
-        color: var(--gb-paper);
+        background: var(--sidebar);
+        color: var(--sidebar-foreground);
       }
       .pg-header :focus-visible {
-        outline-color: var(--gb-paper);
+        outline-color: var(--sidebar-foreground);
       }
       .pg-header-left {
         display: flex;
@@ -706,37 +706,37 @@ state:
         font-weight: 400;
         line-height: 1;
         margin: 0;
-        color: var(--gb-paper);
+        color: var(--sidebar-foreground);
       }
       .pg-home {
-        font-family: var(--gb-cond);
+        font-family: var(--font-heading);
         font-size: 1.125rem;
         font-weight: 700;
         text-decoration: none;
-        color: var(--gb-paper);
+        color: var(--sidebar-foreground);
       }
       .pg-badge {
         font-family: var(--sl-font-mono);
         font-size: 0.72rem;
         padding: 0.15rem 0.5rem;
-        border: 1px solid rgb(248 248 247 / 0.4);
-        color: var(--gb-paper);
+        border: 1px solid color-mix(in srgb, var(--sidebar-foreground) 40%, transparent);
+        color: var(--sidebar-foreground);
       }
       .pg-badge-ok {
-        border-color: var(--gb-paper);
+        border-color: var(--sidebar-foreground);
       }
       .pg-badge-err {
-        color: var(--gb-ink);
-        border-color: var(--gb-paper);
-        background: var(--gb-paper);
+        color: var(--stage);
+        border-color: var(--sidebar-foreground);
+        background: var(--sidebar-foreground);
       }
       .pg-header-right a {
-        font-family: var(--gb-cond);
+        font-family: var(--font-heading);
         font-size: 1rem;
         font-weight: 600;
-        color: var(--gb-paper);
+        color: var(--sidebar-foreground);
         text-decoration: underline;
-        text-decoration-color: rgb(248 248 247 / 0.5);
+        text-decoration-color: color-mix(in srgb, var(--sidebar-foreground) 50%, transparent);
         text-underline-offset: 0.2em;
       }
 
@@ -825,7 +825,7 @@ state:
         color: var(--sl-color-accent);
       }
       .pg-err {
-        color: #ffb4a2;
+        color: var(--primary-foreground);
       }
 
       /* Editor with line-number gutter */
@@ -875,7 +875,7 @@ state:
         background: var(--sl-color-gray-6);
       }
       .pg-tab {
-        font-family: var(--gb-cond);
+        font-family: var(--font-heading);
         font-size: 1.0625rem;
         font-weight: 600;
         background: transparent;
@@ -935,7 +935,7 @@ state:
         outline-offset: -2px;
       }
       .pg-diag-error .pg-diag-icon {
-        color: #ff8f78;
+        color: var(--destructive);
       }
       .pg-diag-warning .pg-diag-icon {
         color: var(--sl-color-accent);
@@ -1008,7 +1008,7 @@ state:
         color: var(--sl-color-accent);
       }
       .pg-trace-exit-refused {
-        color: #ffb4a2;
+        color: var(--primary-foreground);
       }
       .pg-tr {
         display: flex;
@@ -1042,13 +1042,13 @@ state:
 
       .pg-load-error {
         padding: 0.75rem 1.25rem;
-        background: #2a1414;
-        color: #ffd7cc;
-        border-top: 1px solid #5a2a2a;
+        background: var(--sidebar-primary);
+        color: var(--sidebar-primary-foreground);
+        border-top: 1px solid var(--success);
         font-size: 0.85rem;
       }
       .pg-load-error a {
-        color: #ffb4a2;
+        color: var(--primary-foreground);
       }
     </style>
   </body>

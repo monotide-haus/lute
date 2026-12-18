@@ -1,0 +1,986 @@
+[
+  {
+    "rule": "global-no-em-dash",
+    "file": "DESIGN.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "PRODUCT.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "astro.config.mjs",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/components/landing/strings.ts",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/connectivity/envelopes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/connectivity/reachability.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/connectivity/scene-graph.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/examples/games.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/examples/showcase.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/build-a-town-game.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/getting-started/build-a-town-game.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/build-an-investigation.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/connect-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/first-scene.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/getting-started/first-scene.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/installation.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/learning-paths.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/getting-started/when-to-use.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/guides/coming-from-ink-yarn.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/guides/multi-author.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/guides/multi-author.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/guides/porting-a-content-set.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/index.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/index.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/index.mdx",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/connectivity/envelopes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/connectivity/reachability.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/connectivity/scene-graph.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/examples/games.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/examples/showcase.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/build-a-town-game.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/getting-started/build-a-town-game.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/build-an-investigation.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/connect-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/first-scene.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/getting-started/first-scene.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/installation.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/learning-paths.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/getting-started/when-to-use.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/guides/coming-from-ink-yarn.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/guides/multi-author.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/guides/porting-a-content-set.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/index.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/index.mdx",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/beats.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/beats.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/branch-match-when.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/choices-and-hubs.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/choices-and-hubs.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/clock.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/clock.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/components-and-extends.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/components-and-extends.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/dialogue-and-cast.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/dialogue-and-cast.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/directives.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/frontmatter-and-profiles.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/imports.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/language/imports.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/lore-entries.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/lore-entries.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/params.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/quests-and-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/language/quests-and-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/timeline-and-property-tracks.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/language/vocabulary.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/player/custom-hosts.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/player/getting-started.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/plugins/bridge.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/plugins/concepts.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/plugins/manifests.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/plugins/manifests.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/reference/cheatsheet.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/reference/cheatsheet.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/reference/diagnostics.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/spec/current.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/spec/index.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/spec/index.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/state/cel.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/state/cel.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/state/facts-and-datalog.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/state/schemas.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/state/state-model.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/ai-harness.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/cli.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/ko/tooling/cli.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/tooling/continuation-compiler.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/editors.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/linting.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/overviews.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/play.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/providers-and-catalog.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/runtime-contract.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/ko/tooling/runtime-contract.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/ko/tooling/tracing.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/beats.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/beats.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/branch-match-when.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/choices-and-hubs.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/choices-and-hubs.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/clock.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/clock.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/components-and-extends.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/components-and-extends.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/dialogue-and-cast.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/dialogue-and-cast.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/directives.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/frontmatter-and-profiles.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/imports.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/language/imports.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/lore-entries.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/lore-entries.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/params.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/quests-and-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/language/quests-and-scenes.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/timeline-and-property-tracks.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/language/vocabulary.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/player/bindings.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/player/custom-hosts.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/player/getting-started.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/plugins/bridge.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/plugins/concepts.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/plugins/concepts.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/plugins/manifests.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/plugins/manifests.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/plugins/profiles.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/reference/cheatsheet.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/reference/cheatsheet.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/reference/diagnostics.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/reference/reserved-names.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/spec/current.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/spec/index.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/spec/index.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/state/cel.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/state/cel.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/state/facts-and-datalog.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/state/schemas.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/state/state-model.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/ai-harness.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/capability-permissions.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/cli.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-exclamation",
+    "file": "src/content/docs/tooling/cli.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/continuation-compiler.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/tooling/continuation-compiler.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/editors.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/linting.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/overviews.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/play.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/providers-and-catalog.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/runtime-contract.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/content/docs/tooling/runtime-contract.md",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-em-dash",
+    "file": "src/content/docs/tooling/tracing.md",
+    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/styles/docs.css",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "layout-container-queries",
+    "file": "src/styles/docs.css",
+    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "size-hairline",
+    "file": "src/styles/docs.css",
+    "reason": "A 2 px underline is the printed rule of the gamebook, not a hairline. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "space-grid-4",
+    "file": "src/styles/docs.css",
+    "reason": "Landing geometry is measured off the approved comp, off the 4 px grid. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "type-roles-only",
+    "file": "src/styles/docs.css",
+    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the vivid scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "global-no-uppercase-labels",
+    "file": "src/styles/landing.css",
+    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "layout-container-queries",
+    "file": "src/styles/landing.css",
+    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "radius-roles",
+    "file": "src/styles/landing.css",
+    "reason": "Round seal and dots on the landing are circles, not a radius role. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "size-hairline",
+    "file": "src/styles/landing.css",
+    "reason": "A 2 px underline is the printed rule of the gamebook, not a hairline. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "space-grid-4",
+    "file": "src/styles/landing.css",
+    "reason": "Landing geometry is measured off the approved comp, off the 4 px grid. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "type-roles-only",
+    "file": "src/styles/landing.css",
+    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the vivid scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  },
+  {
+    "rule": "layout-container-queries",
+    "file": "src/styles/motion.css",
+    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "expires": "2027-06-01"
+  }
+]

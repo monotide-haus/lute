@@ -129,6 +129,8 @@ The landing is one open spread measured off a 1536 × 1024 comp: a green spine o
 
 Content is real: only genuine `.lute` source and genuine CLI output appear, and version strings are read at build time from the repository's constants (`src/lib/versions.ts`), never typed into copy.
 
+**Colour lives in vivid-ui roles.** The `colors` above are the inks as designed. The site reads none of them by name: every colour is a role of the vivid-ui theme (`--background`, `--foreground`, `--sidebar`, `--destructive`, `--syntax-keyword`, ...), and `src/styles/lute.theme.css` fills those roles with these inks for light and dark. Starlight's `--sl-color-*` names take their values from the roles in `src/styles/theme.css`; the code inks are resolved from the same file by `src/styles/code/gamebook.mjs`. Change an ink there, nowhere else. `bun run lint:design` holds the site to the vivid-ui lint, with dated waivers in `design-waivers.json` for non-colour findings.
+
 **Key Characteristics:**
 - One ink on paper; cover inks fill regions, never decorate.
 - Square everything: zero radius, 1px (comp 1.5px) ink rules; the seal is the only circle.
@@ -209,7 +211,7 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - **Docs pagination:** mono uppercase cue ("turn to") over a Caslon title.
 
 ### Install control
-- Ink bar (comp 76u): mono command button (`cursor: copy`, `user-select: all`) | 1.5u paper divider | Caslon "go" link. Copied state tints the command `#9fd5b3` and announces via a visually hidden live region. Hover underlines 1px.
+- Ink bar (comp 76u): mono command button (`cursor: copy`, `user-select: all`) | 1.5u paper divider | Caslon "go" link. Copied state tints the command with the `success` role and announces via a visually hidden live region. Hover underlines 1px.
 
 ### Navigation (spine)
 - Green band; Caslon wordmark (640, comp 132.6u); numbered Caslon links (560) with a 2u underline that draws from the left on hover/current (260ms). Mono imprint and meta with locale links.

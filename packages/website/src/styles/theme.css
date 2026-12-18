@@ -19,91 +19,56 @@
 @import "@fontsource/noto-serif-kr/700.css";
 @import "@fontsource/noto-serif-kr/900.css";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@journeykit/vivid-ui/themes/ledger.css";
+@import "./lute.theme.css";
 
 :root {
-  /* Inks */
-  --gb-paper: #f8f8f7;
-  --gb-paper-2: #efefec;
-  --gb-ink: #0a0a0a;
-  --gb-ink-2: #3a3a38;
-  --gb-ink-3: #5c5c58;
-  --gb-green: #084828;
-  --gb-green-2: #0b5a33;
-  --gb-green-tint: #dbe7df;
-  --gb-red: #b3200e;
-  --gb-red-tint: #f3dcd7;
-  --gb-blue: #1c2a96;
-  --gb-blue-tint: #dcdff2;
-  --gb-on-ink: #f8f8f7;
-
-  /* Faces */
+  /* Faces. vivid-ui's three face roles are `--font-sans`, `--font-heading` and
+     `--font-mono`: lute's body serif is the first, its condensed serif the
+     second. The display face has no role and stays a local custom property. */
   --gb-display: "Anton", "Black Han Sans", "Arial Narrow", sans-serif;
-  --gb-cond: "Libre Caslon Condensed Variable", "Noto Serif KR", Georgia, serif;
-  --gb-text: "Charis SIL", "Noto Serif KR", Georgia, "Times New Roman", serif;
+  --font-heading: "Libre Caslon Condensed Variable", "Noto Serif KR", Georgia, serif;
+  --font-sans: "Charis SIL", "Noto Serif KR", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo,
     "Apple SD Gothic Neo", monospace;
 
-  /* Starlight: dark theme (night reading) */
-  --sl-color-accent-low: #12341f;
-  --sl-color-accent: #6cc493;
-  --sl-color-accent-high: #c4ecd3;
-  --sl-color-white: #efefea;
-  --sl-color-gray-1: #e2e2dc;
-  --sl-color-gray-2: #c4c4bd;
-  --sl-color-gray-3: #9b9b94;
-  --sl-color-gray-4: #6a6a64;
-  --sl-color-gray-5: #3a3c38;
-  --sl-color-gray-6: #1c1e1b;
-  --sl-color-black: #111311;
-
-  --sl-color-bg-nav: #111311;
-  --sl-color-bg-sidebar: var(--gb-green);
-  --sl-color-hairline: #3a3c38;
-  --sl-color-hairline-light: #262825;
-  --sl-color-hairline-shade: #000;
-
-  --sl-font: var(--gb-text);
+  --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
   --sl-text-body: 1.0625rem;
   --sl-line-height: 1.65;
 
-  /* Paper / ink pair for components that print the same in both themes */
-  --gb-page: var(--sl-color-black);
-  --gb-print: var(--sl-color-white);
-  --border: var(--sl-color-gray-4);
-
   accent-color: var(--sl-color-accent);
 }
 
-/* Light theme: the printed book (default for docs) */
-:root[data-theme="light"] {
-  --sl-color-accent-low: var(--gb-green-tint);
-  --sl-color-accent: var(--gb-green-2);
-  --sl-color-accent-high: var(--gb-green);
-  --sl-color-white: var(--gb-ink);
-  --sl-color-gray-1: #1c1c1a;
-  --sl-color-gray-2: #2f2f2d;
-  --sl-color-gray-3: var(--gb-ink-3);
-  --sl-color-gray-4: #8a8a85;
-  --sl-color-gray-5: #c9c9c4;
-  --sl-color-gray-6: #ececea;
-  --sl-color-gray-7: #f3f3f1;
-  --sl-color-black: var(--gb-paper);
+/* Starlight reads its own colour names; each one is a vivid role of
+   lute.theme.css. Written on the attribute Starlight sets on <html>, not on
+   `:root`, because `:root` blocks are where a theme file's colour roles live. */
+[data-theme] {
+  --sl-color-accent-low: var(--highlight);
+  --sl-color-accent: var(--now);
+  --sl-color-accent-high: var(--primary);
+  --sl-color-white: var(--foreground);
+  --sl-color-gray-1: var(--card-foreground);
+  --sl-color-gray-2: var(--popover-foreground);
+  --sl-color-gray-3: var(--muted-foreground);
+  --sl-color-gray-4: var(--input);
+  --sl-color-gray-5: var(--secondary);
+  --sl-color-gray-6: var(--card);
+  --sl-color-gray-7: var(--popover);
+  --sl-color-black: var(--background);
 
-  --sl-color-bg-nav: var(--gb-paper);
-  --sl-color-bg-sidebar: var(--gb-green);
-  --sl-color-hairline: #c9c9c4;
-  --sl-color-hairline-light: #e2e2de;
-  --sl-color-hairline-shade: var(--gb-ink);
-
-  --border: var(--gb-ink);
+  --sl-color-bg-nav: var(--background);
+  --sl-color-bg-sidebar: var(--sidebar);
+  --sl-color-hairline: var(--secondary);
+  --sl-color-hairline-light: var(--accent);
+  --sl-color-hairline-shade: var(--accent-foreground);
 }
 
 /* ---------- Browser surfaces ---------- */
 
 ::selection {
-  background: var(--gb-green);
-  color: var(--gb-on-ink);
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
 }
 
 html {

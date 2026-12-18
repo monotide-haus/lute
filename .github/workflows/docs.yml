@@ -189,3 +189,10 @@ jobs:
             grep "The language could not be found" /tmp/website-build.log | sort -u
             exit 1
           fi
+
+      # Colour findings must stay at zero; the dated waivers in
+      # packages/website/design-waivers.json cover the non-colour findings and
+      # fail the run once they expire.
+      - name: Design-system lint
+        working-directory: packages/website
+        run: bun run lint:design

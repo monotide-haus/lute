@@ -1,0 +1,115 @@
+/* ============================================================
+   Lute product theme for vivid-ui.
+   Every colour of the site is a vivid role (the 45 colour tokens
+   of a vivid theme); this file fills the roles the site reads with
+   lute's gamebook inks and nothing else. Colour only: faces, motion
+   and layout live in theme.css, docs.css and landing.css.
+
+   Light is the printed book. Dark is Starlight's night reading
+   (`data-theme="dark"`), and never applies to the landing, which
+   always prints on paper.
+
+   A role that holds one ink in both schemes is a cover ink: it
+   keeps its value when the theme switches.
+     sidebar              bottle green, the spine and every green cell
+     sidebar-foreground   paper printed on that green
+     sidebar-accent       the darker green a green cell takes on hover
+     sidebar-accent-foreground, sidebar-ring
+                          the two paler greens of secondary text on the spine
+     sidebar-border       paper at 28 % (rules on the spine)
+     stage, stage-foreground
+                          ink and paper, when text sits on a fixed ink
+     warning              cadmium red, the fixed ground of a danger cell
+     success              light: the pale green of a copied command;
+                          dark: the rule above the playground's error panel
+     primary-foreground   the pale red of the playground's error text
+     sidebar-primary, sidebar-primary-foreground
+                          the playground's error panel: ground and text
+   The other roles switch:
+     background, foreground, muted, muted-foreground, border, input,
+     card, popover, secondary, accent       the page, its inks and rules
+     primary, now, ring, highlight          the green accent in four strengths
+     destructive                            cadmium red in print, lifted red at night
+     secondary-foreground                   the code frame's ground
+     syntax-*                               the code inks (see styles/code/gamebook.mjs)
+   ============================================================ */
+
+:root {
+  --background: oklch(0.978851 0.001321 106.4235);
+  --foreground: oklch(0.144788 0 0);
+  --card: oklch(0.942527 0.002666 106.4504);
+  --card-foreground: oklch(0.225668 0.003795 106.6998);
+  --popover: oklch(0.963595 0.002651 106.449);
+  --popover-foreground: oklch(0.304459 0.003527 106.6072);
+  --primary: oklch(0.354951 0.082438 155.1737);
+  --primary-foreground: oklch(0.836242 0.091755 33.9986);
+  --secondary: oklch(0.834473 0.00686 106.5473);
+  --secondary-foreground: oklch(0.951293 0.003988 106.475);
+  --muted: oklch(0.951293 0.003988 106.475);
+  --muted-foreground: oklch(0.473472 0.006313 106.6382);
+  --accent: oklch(0.911665 0.005372 106.5056);
+  --accent-foreground: oklch(0.144788 0 0);
+  --destructive: oklch(0.495707 0.184026 30.7722);
+  --border: oklch(0.144788 0 0);
+  --input: oklch(0.631903 0.007346 106.6079);
+  --ring: oklch(0.354951 0.082438 155.1737);
+  --sidebar: oklch(0.354951 0.082438 155.1737);
+  --sidebar-foreground: oklch(0.978851 0.001321 106.4235);
+  --sidebar-accent: oklch(0.412904 0.096665 155.1506);
+  --sidebar-accent-foreground: oklch(0.872472 0.032763 158.2413);
+  --sidebar-border: oklch(0.978851 0.001321 106.4235 / 0.28);
+  --sidebar-ring: oklch(0.8038 0.043461 159.2068);
+  --sidebar-primary: oklch(0.222812 0.036296 20.3601);
+  --sidebar-primary-foreground: oklch(0.910061 0.047457 35.8536);
+  --success: oklch(0.826183 0.073483 156.7641);
+  --warning: oklch(0.495707 0.184026 30.7722);
+  --now: oklch(0.412904 0.096665 155.1506);
+  --highlight: oklch(0.916673 0.016693 156.8904);
+  --stage: oklch(0.144788 0 0);
+  --stage-foreground: oklch(0.978851 0.001321 106.4235);
+  --syntax-keyword: oklch(0.354951 0.082438 155.1737);
+  --syntax-string: oklch(0.495707 0.184026 30.7722);
+  --syntax-tag: oklch(0.473472 0.006313 106.6382);
+  --syntax-attribute: oklch(0.347749 0.003414 106.5757);
+  --syntax-constant: oklch(0.359313 0.174159 268.9019);
+}
+
+:root[data-theme="dark"]:not(:has(.gb-book)) {
+  --background: oklch(0.183673 0.005114 145.3631);
+  --foreground: oklch(0.950741 0.006643 106.5252);
+  --card: oklch(0.231738 0.006406 134.9655);
+  --card-foreground: oklch(0.911111 0.008052 106.5583);
+  --popover: oklch(0.231738 0.006406 134.9655);
+  --popover-foreground: oklch(0.818317 0.00964 106.6107);
+  --primary: oklch(0.907797 0.053668 157.721);
+  --primary-foreground: oklch(0.836242 0.091755 33.9986);
+  --secondary: oklch(0.35284 0.007309 128.6932);
+  --secondary-foreground: oklch(0.214438 0.00653 134.9799);
+  --muted: oklch(0.231738 0.006406 134.9655);
+  --muted-foreground: oklch(0.687408 0.010061 106.6613);
+  --accent: oklch(0.273673 0.006148 134.9391);
+  --accent-foreground: oklch(0 0 0);
+  --destructive: oklch(0.765617 0.140247 32.6547);
+  --border: oklch(0.522406 0.009226 106.7147);
+  --input: oklch(0.522406 0.009226 106.7147);
+  --ring: oklch(0.751701 0.111829 157.8207);
+  --sidebar: oklch(0.354951 0.082438 155.1737);
+  --sidebar-foreground: oklch(0.978851 0.001321 106.4235);
+  --sidebar-accent: oklch(0.412904 0.096665 155.1506);
+  --sidebar-accent-foreground: oklch(0.872472 0.032763 158.2413);
+  --sidebar-border: oklch(0.978851 0.001321 106.4235 / 0.28);
+  --sidebar-ring: oklch(0.8038 0.043461 159.2068);
+  --sidebar-primary: oklch(0.222812 0.036296 20.3601);
+  --sidebar-primary-foreground: oklch(0.910061 0.047457 35.8536);
+  --success: oklch(0.350348 0.070764 21.3376);
+  --warning: oklch(0.495707 0.184026 30.7722);
+  --now: oklch(0.751701 0.111829 157.8207);
+  --highlight: oklch(0.293037 0.055377 153.9581);
+  --stage: oklch(0.144788 0 0);
+  --stage-foreground: oklch(0.978851 0.001321 106.4235);
+  --syntax-keyword: oklch(0.799958 0.108434 157.2312);
+  --syntax-string: oklch(0.765617 0.140247 32.6547);
+  --syntax-tag: oklch(0.71341 0.00997 106.6496);
+  --syntax-attribute: oklch(0.818317 0.00964 106.6107);
+  --syntax-constant: oklch(0.787499 0.108673 277.8287);
+}
