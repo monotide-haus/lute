@@ -1,0 +1,15 @@
+{
+  "actor": {
+    "agent_id": "atip-brief",
+    "role": "planner"
+  },
+  "at": "2026-12-08T21:13:28.279146358Z",
+  "domain": "interface-cli",
+  "kind": "subject",
+  "owner_role": "implementer",
+  "schema": 1,
+  "status": "proposed",
+  "subject_id": "cli-atip-l0",
+  "summary": "lute --json answers one compact {ok, data|error, meta} envelope of the public atip/2 contract (0.54.0, breaking)",
+  "title": "CLI JSON output follows atip/2 L0"
+}
