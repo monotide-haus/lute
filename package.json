@@ -7,17 +7,44 @@
       "packages/*"
     ],
     "catalog": {
-      "@effect/platform-browser": "4.0.2",
-      "@effect/platform-bun": "4.0.2",
-      "@effect/vitest": "4.0.2",
-      "effect": "4.0.2",
-      "typescript": "7.0.2",
-      "vitest": "5.0.5"
+      "@astrojs/starlight": "^0.36.0",
+      "@effect/platform-browser": "^4.0.2",
+      "@effect/platform-bun": "^4.0.2",
+      "@effect/platform-node-shared": "^4.0.2",
+      "@effect/vitest": "^4.0.2",
+      "@fontsource-variable/jetbrains-mono": "^5.2.5",
+      "@fontsource-variable/libre-caslon-condensed": "^5.3.1",
+      "@fontsource/anton": "^5.3.0",
+      "@fontsource/black-han-sans": "^5.3.0",
+      "@fontsource/charis-sil": "^5.3.0",
+      "@fontsource/noto-serif-kr": "^5.3.1",
+      "@pixi/sound": "^6.0.1",
+      "@types/bun": "^1.4.5",
+      "@vitest/browser-playwright": "^5.0.5",
+      "@xstate/effect": "^0.1.0-alpha.7",
+      "astro": "^5.12.0",
+      "effect": "^4.0.2",
+      "oxfmt": "^0.82.0",
+      "oxlint": "^1.97.0",
+      "pixi.js": "^8.22.0",
+      "playwright": "^1.64.0",
+      "remark-cjk-friendly": "^2.3.2",
+      "sharp": "^0.34.2",
+      "typescript": "^7.0.2",
+      "vitest": "^5.0.5",
+      "xstate": "^6.0.0-alpha.65",
+      "yaml": "^2.9.1"
+    },
+    "catalogs": {
+      "launcher": {
+        "@types/node": "^20.0.0",
+        "typescript": "^5.0.0"
+      }
     }
   },
   "devDependencies": {
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0"
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
   },
   "scripts": {
     "lint": "oxlint packages",

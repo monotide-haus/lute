@@ -11,9 +11,9 @@ default = []
 json-schema = ["dep:schemars", "lute-ir/json-schema", "lute-manifest/json-schema"]
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
-lute-ir = { path = "../lute-ir" }
-lute-manifest = { path = "../lute-manifest" }
+lute-core-span = { workspace = true }
+lute-ir = { workspace = true }
+lute-manifest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true, optional = true }
@@ -24,7 +24,7 @@ path = "src/bin/lute-contract-schema.rs"
 required-features = ["json-schema"]
 
 [dev-dependencies]
-lute-compile = { path = "../lute-compile" }
+lute-compile = { workspace = true }
 
 [lints]
 workspace = true

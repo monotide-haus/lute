@@ -11,18 +11,18 @@ default = []
 json-schema = ["dep:schemars", "dep:serde_json"]
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
+lute-core-span = { workspace = true }
 serde = { workspace = true }
 yaml_serde = { workspace = true }
-sha2 = "0.11"
+sha2 = { workspace = true }
 schemars = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
-lute-scratch = { path = "../lute-scratch" }
+lute-scratch = { workspace = true }
 serde_json = { workspace = true }
 jsonschema = { workspace = true }
 

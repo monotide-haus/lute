@@ -28,22 +28,22 @@
     "demo": "bun scripts/demo.ts"
   },
   "dependencies": {
-    "@lute-lang/player": "0.53.2",
-    "@lute-lang/runtime": "0.53.2",
-    "pixi.js": "8.22.0",
-    "@pixi/sound": "6.0.1"
+    "@lute-lang/player": "workspace:*",
+    "@lute-lang/runtime": "workspace:*",
+    "pixi.js": "catalog:",
+    "@pixi/sound": "catalog:"
   },
   "peerDependencies": {
-    "effect": "4.0.2",
-    "@effect/platform-browser": "4.0.2"
+    "effect": "catalog:",
+    "@effect/platform-browser": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-browser": "catalog:",
     "@effect/vitest": "catalog:",
-    "@types/bun": "1.4.5",
-    "@vitest/browser-playwright": "5.0.5",
+    "@types/bun": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "effect": "catalog:",
-    "playwright": "1.64.0",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

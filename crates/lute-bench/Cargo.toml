@@ -10,25 +10,25 @@ publish = false
 name = "lute-bench"
 
 [dependencies]
-lute-check = { path = "../lute-check" }
-lute-cli = { path = "../lute-cli" }
-lute-compile = { path = "../lute-compile" }
-lute-core-span = { path = "../lute-core-span" }
-lute-lint = { path = "../lute-lint" }
-lute-load = { path = "../lute-load" }
-lute-lsp = { path = "../lute-lsp" }
-lute-manifest = { path = "../lute-manifest" }
-lute-model = { path = "../lute-model" }
-lute-runtime = { path = "../lute-runtime" }
-lute-semantic = { path = "../lute-semantic" }
-lute-syntax = { path = "../lute-syntax" }
-lute-trace = { path = "../lute-trace" }
+lute-check = { workspace = true }
+lute-cli = { workspace = true }
+lute-compile = { workspace = true }
+lute-core-span = { workspace = true }
+lute-lint = { workspace = true }
+lute-load = { workspace = true }
+lute-lsp = { workspace = true }
+lute-manifest = { workspace = true }
+lute-model = { workspace = true }
+lute-runtime = { workspace = true }
+lute-semantic = { workspace = true }
+lute-syntax = { workspace = true }
+lute-trace = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 yaml_serde = { workspace = true }
 
 [dev-dependencies]
-lute-scratch = { path = "../lute-scratch" }
+lute-scratch = { workspace = true }
 
 [lints]
 workspace = true

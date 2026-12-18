@@ -197,22 +197,10 @@ jobs:
             jq --arg v "$VERSION" '.version = $v' "$pkg/package.json" > "$pkg/package.json.tmp"
             mv "$pkg/package.json.tmp" "$pkg/package.json"
           done
-          # Rewrite the workspace:* optionalDependency ranges to the literal
-          # release version — npm has no workspace: protocol, unlike bun's
-          # local dev resolution.
-          jq --arg v "$VERSION" \
-            '.optionalDependencies = (.optionalDependencies | with_entries(.value = $v))' \
-            packages/cli/package.json > packages/cli/package.json.tmp
-          mv packages/cli/package.json.tmp packages/cli/package.json
-          # The player packages pin their @lute-lang/* dependencies and peer
-          # dependencies to the release version (lockstep).
-          for pkg in packages/player packages/player-web; do
-            jq --arg v "$VERSION" \
-              'def pin($k): if has($k) then .[$k] |= with_entries(if (.key | startswith("@lute-lang/")) then .value = $v else . end) else . end; pin("dependencies") | pin("peerDependencies")' \
-              "$pkg/package.json" > "$pkg/package.json.tmp"
-            mv "$pkg/package.json.tmp" "$pkg/package.json"
-          done
-          echo "Publishing all packages at $VERSION"
+          # The launcher's workspace:* optionalDependency ranges and the
+          # player packages' @lute-lang/* pins are rewritten to the release
+          # version after the builds (see "Resolve workspace and catalog
+          # references"), because the lockfile still records `workspace:*`.
 
       - name: Install Rust wasm toolchain
         run: rustup toolchain install --profile minimal
@@ -268,6 +256,53 @@ jobs:
       - name: Build @lute-lang/lute launcher
         working-directory: packages/cli
         run: bun run build
+
+      # `npm publish` copies package.json verbatim and knows neither the
+      # `workspace:` nor the `catalog:` protocol, so every such reference is
+      # resolved to a concrete version here, after the last `bun install
+      # --frozen-lockfile` (the lockfile records the protocol specs). The
+      # catalog is the root package.json's workspaces.catalog; a reference
+      # without a catalog entry fails the release.
+      - name: Resolve workspace and catalog references to release versions
+        env:
+          VERSION: ${{ needs.read-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for dir in packages/runtime packages/player packages/player-web packages/cli; do
+            jq --arg v "$VERSION" --slurpfile root package.json '
+              $root[0].workspaces as $ws
+              | def resolve($name; $ref):
+                  ($ref | ltrimstr("catalog:")) as $group
+                  | (if $group == "" then $ws.catalog else $ws.catalogs[$group] end)[$name]
+                    // error("no catalog entry for " + $name + " in " + $ref);
+              reduce ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies") as $k (.;
+                  if has($k) then .[$k] |= with_entries(
+                    if (.value | startswith("catalog:")) then .value = resolve(.key; .value)
+                    elif .value == "workspace:*" then .value = $v
+                    else . end)
+                  else . end)' \
+              "$dir/package.json" > "$dir/package.json.tmp"
+            mv "$dir/package.json.tmp" "$dir/package.json"
+            if grep -Eq '"(catalog|workspace):' "$dir/package.json"; then
+              echo "::error::$dir/package.json still holds an unresolved catalog:/workspace: reference" >&2
+              exit 1
+            fi
+          done
+
+      # The player packages pin their @lute-lang/* dependencies and peer
+      # dependencies to the release version (lockstep).
+      - name: Pin player @lute-lang/* dependencies to the release version
+        env:
+          VERSION: ${{ needs.read-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for pkg in packages/player packages/player-web; do
+            jq --arg v "$VERSION" \
+              'def pin($k): if has($k) then .[$k] |= with_entries(if (.key | startswith("@lute-lang/")) then .value = $v else . end) else . end; pin("dependencies") | pin("peerDependencies")' \
+              "$pkg/package.json" > "$pkg/package.json.tmp"
+            mv "$pkg/package.json.tmp" "$pkg/package.json"
+          done
+          echo "Publishing all packages at $VERSION"
 
       # The `@lute-lang/lute-core-<platform>` fan-out is non-atomic across
       # on npm, so a runner death mid-publish leaves a partial release.

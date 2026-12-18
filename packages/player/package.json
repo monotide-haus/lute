@@ -25,18 +25,18 @@
     "test": "bunx --bun vitest run"
   },
   "dependencies": {
-    "xstate": "6.0.0-alpha.65",
-    "@xstate/effect": "0.1.0-alpha.7",
-    "yaml": "2.9.1"
+    "xstate": "catalog:",
+    "@xstate/effect": "catalog:",
+    "yaml": "catalog:"
   },
   "peerDependencies": {
-    "@lute-lang/runtime": "0.53.2",
-    "effect": "4.0.2"
+    "@lute-lang/runtime": "workspace:*",
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@lute-lang/runtime": "0.53.2",
-    "@types/bun": "1.4.5",
+    "@lute-lang/runtime": "workspace:*",
+    "@types/bun": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
