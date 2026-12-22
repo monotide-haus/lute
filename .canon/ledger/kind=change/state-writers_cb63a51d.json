@@ -3,9 +3,11 @@
     "agent_id": "canon-plan-import-canon"
   },
   "at": "2026-12-08T15:37:05.742155314Z",
+  "authority": "unrecorded",
   "change_id": "state-writers",
+  "digest": "sha256:43fcb97f6ae9773306a06ac8845ceb20235593a9539f4fe71ad7c0e7313fedb4",
   "kind": "change",
-  "schema": 2,
+  "schema": 3,
   "status": "proposed",
   "subject_ids": [
     "state-writers"

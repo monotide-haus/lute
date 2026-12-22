@@ -4,10 +4,12 @@
     "role": "planner"
   },
   "at": "2026-12-08T15:37:04.673435508Z",
+  "authority": "unrecorded",
+  "digest": "sha256:85fd891986ee510bc7ec546c9c9ebc1a9c61613645b7173813baa30059f7422c",
   "domain": "language",
   "kind": "subject",
   "owner_role": "implementer",
-  "schema": 1,
+  "schema": 2,
   "status": "proposed",
   "subject_id": "sealed-cast-names",
   "summary": "A cast member's name stays masked until its reveal, and the checker flags the name shown earlier",
