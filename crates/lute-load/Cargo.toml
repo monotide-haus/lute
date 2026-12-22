@@ -7,16 +7,16 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
-lute-manifest = { path = "../lute-manifest" }
-lute-check = { path = "../lute-check" }
-lute-syntax = { path = "../lute-syntax" }
+lute-core-span = { workspace = true }
+lute-manifest = { workspace = true }
+lute-check = { workspace = true }
+lute-syntax = { workspace = true }
 serde = { workspace = true }
 yaml_serde = { workspace = true }
 rayon = { workspace = true }
 
 [dev-dependencies]
-lute-scratch = { path = "../lute-scratch" }
+lute-scratch = { workspace = true }
 
 [lints]
 workspace = true

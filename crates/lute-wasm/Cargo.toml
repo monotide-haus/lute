@@ -10,15 +10,15 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
-lute-manifest = { path = "../lute-manifest" }
-lute-check = { path = "../lute-check" }
-lute-syntax = { path = "../lute-syntax" }
-lute-compile = { path = "../lute-compile" }
-lute-trace = { path = "../lute-trace" }
+lute-core-span = { workspace = true }
+lute-manifest = { workspace = true }
+lute-check = { workspace = true }
+lute-syntax = { workspace = true }
+lute-compile = { workspace = true }
+lute-trace = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = { workspace = true }
-console_error_panic_hook = "0.1"
+console_error_panic_hook = { workspace = true }
 
 [lints]
 workspace = true

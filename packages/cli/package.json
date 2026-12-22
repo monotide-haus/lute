@@ -30,13 +30,13 @@
   },
   "dependencies": {},
   "optionalDependencies": {
-    "@lute-lang/lute-core-darwin-arm64": "0.53.2",
-    "@lute-lang/lute-core-linux-x64": "0.53.2",
-    "@lute-lang/lute-core-win32-x64": "0.53.2"
+    "@lute-lang/lute-core-darwin-arm64": "workspace:*",
+    "@lute-lang/lute-core-linux-x64": "workspace:*",
+    "@lute-lang/lute-core-win32-x64": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "typescript": "^5.0.0"
+    "@types/node": "catalog:launcher",
+    "typescript": "catalog:launcher"
   },
   "keywords": [
     "lute",

@@ -103,14 +103,14 @@ reason = "Pinned by Astro/Starlight 5.x tooling; fix needs the Astro/Starlight m
 [[IgnoredVulns]]
 id = "GHSA-2xp8-p559-r942"
 ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0 and css-select 6.0.0, which require css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
+reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
 
 [[IgnoredVulns]]
 id = "GHSA-4x64-245j-54h4"
 ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0 and css-select 6.0.0, which require css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
+reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
 
 [[IgnoredVulns]]
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0 and css-select 6.0.0, which require css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
+reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
