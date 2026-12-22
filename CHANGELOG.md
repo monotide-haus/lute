@@ -56,7 +56,7 @@ Which axes moved substantively:
   field or meaning changes. As at every minor the contract schemas move to the
   new line, `schemas/lute-{ir,events,snapshot,player-bindings}-0.54.schema.json`,
   so engines and hosts gated on `0.53` widen to `0.54` with nothing new to read.
-- **Player: stamp only.** `bindingsVersion` and the save and profile format
+- **Player: fixes** to Continue, rollback and the slot list. `bindingsVersion` and the save and profile format
   become `"0.54"`. The seven npm packages align to `0.54.0`.
 
 ### Breaking
@@ -132,7 +132,14 @@ Which axes moved substantively:
 
 ### Player
 
-- None; the save and profile format is `"0.54"`.
+- The save and profile format is `"0.54"`.
+- Continue resumes the later of the `quick` and the `auto` save. It always
+  loaded `quick`, so with only an autosave it halted. (#324)
+- A rollback with no earlier input point changes nothing. It halted playback.
+  (#325)
+- One unreadable save no longer stops the boot: the slot list leaves it out.
+- A host that drives `playerMachine` itself sends `occupiedSlots`, the slots
+  that hold a save, with `boot.ready` in place of `canContinue`.
 
 ### Diagnostics
 

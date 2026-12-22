@@ -369,7 +369,7 @@ The core stores saves through Effect's `KeyValueStore`. Slots are `quick`, `auto
 }
 ```
 
-The runtime snapshot includes `world.stage` and `continuation.stage` where applicable; the player adds its deterministic input log, backlog and (0.51) the declared raises it has not sent yet. Profiles use `profileVersion` (the release line, `"0.54"`), the project fingerprint, `readLines`, and settings. Slot keys (`save:quick`, `save:auto`, `save:1`…) are not namespaced; each save carries the project fingerprint and another project's save is refused, and the profile is stored under `profile:<project>`. Give the player its own (or a prefixed) store when the game stores other data. A different project or save format returns `SaveIncompatible`; malformed data returns `SaveCorrupt`.
+The runtime snapshot includes `world.stage` and `continuation.stage` where applicable; the player adds its deterministic input log, backlog and (0.51) the declared raises it has not sent yet. Profiles use `profileVersion` (the release line, `"0.54"`), the project fingerprint, `readLines`, and settings. Slot keys (`save:quick`, `save:auto`, `save:1`…) are not namespaced; each save carries the project fingerprint and another project's save is refused, and the profile is stored under `profile:<project>`. Give the player its own (or a prefixed) store when the game stores other data. Loading a save of a different project or save format returns `SaveIncompatible`; malformed data returns `SaveCorrupt`. The slot list holds only the saves it can read, and Continue on the title loads the later of the `quick` and `auto` saves.
 
 Since 0.47 a profile also holds the **lineage** when one was written (see the cross-run model below). A profile of another `profileVersion` is never refused: its read marks and settings are kept, and it has no lineage.
 
@@ -399,7 +399,7 @@ A directive's `text` attributes (0.51, [`type: text`](/plugins/manifests/#locali
 
 ## Rollback and history
 
-The session retains the last `settings.rollbackDepth` input points (default 100). Each point contains runtime state, await, stage, backlog length, and log length. `rollback` interrupts current cue fibers, restores the selected point's stage through `Presenter.restore`, begins its music without waiting for it to start, and resumes from that await. If no earlier point remains, the core returns `NothingToRollback`. It never serializes an XState actor snapshot as a save.
+The session retains the last `settings.rollbackDepth` input points (default 100). Each point contains runtime state, await, stage, backlog length, and log length. `rollback` interrupts current cue fibers, restores the selected point's stage through `Presenter.restore`, begins its music without waiting for it to start, and resumes from that await. If no earlier point remains, the session's `rollback` fails with `NothingToRollback`, and the player's `rollback` action changes nothing. It never serializes an XState actor snapshot as a save.
 
 ## Read history and backlog
 

@@ -146,11 +146,17 @@ export const layer = (
             (error) => new SaveCorrupt({ slot: String(slot), message: error.message }),
           );
           if (raw === undefined) continue;
-          const metadata = yield* Effect.mapError(
-            decode(Metadata, raw),
-            (error) => new SaveCorrupt({ slot: String(slot), message: error.message }),
+          // A save another release line or a broken write left behind is no
+          // entry of this list; it must not hide the others or stop the boot.
+          const metadata = yield* decode(Metadata, raw).pipe(
+            Effect.catch((error) =>
+              Effect.as(
+                Effect.logWarning(`save slot ${String(slot)} is unreadable`, error),
+                undefined,
+              ),
+            ),
           );
-          if (metadata.project !== options.project) continue;
+          if (metadata === undefined || metadata.project !== options.project) continue;
           values.push({
             slot,
             label: metadata.label,
