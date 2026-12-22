@@ -1,6 +1,6 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://lute.dev/schemas/lute.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute.schema.json",
   "title": "Lute project declaration document (state/defs/enums/entities)",
   "description": "STRUCTURE-only schema for a Lute project declaration doc (dsl §9.2/§9.3, data-catalog foundation A3/B4): the `.yaml` form (B4) of what is today a kind-less `.lute` frontmatter block imported via `uses:`/`extends:`. Mirrors `crates/lute-check/src/meta.rs::{UNIVERSAL_KEYS,parse_meta_kind}` (top-level keys, `state:`), `crates/lute-manifest/src/entities.rs` (`enums:`/`entities:`), and `crates/lute-manifest/src/types.rs::TypeDef` (the `type:` tagged forms). Does NOT validate CEL body validity, state-path resolution, or domain membership — those stay in the Lute checker (B3).",
   "type": "object",
@@ -26,36 +26,36 @@
       "description": "Plugin id -> option overrides (untyped at this layer; option shapes are plugin-declared)."
     },
     "uses": {
-      "$ref": "#/definitions/refList"
+      "$ref": "#/$defs/refList"
     },
     "extends": {
-      "$ref": "#/definitions/refList"
+      "$ref": "#/$defs/refList"
     },
     "components": {
-      "$ref": "#/definitions/refList"
+      "$ref": "#/$defs/refList"
     },
     "state": {
       "type": "object",
       "description": "dsl §9.3: dotted state path -> declaration. Path tier/segment validity is semantic (checker), not shape.",
       "additionalProperties": {
-        "$ref": "#/definitions/stateDecl"
+        "$ref": "#/$defs/stateDecl"
       }
     },
     "defs": {
       "type": "object",
       "description": "dsl §8.1 / 0.21.0 §7b defs: name -> declaration, either the shorthand CEL string or the long-form mapping (def_decl.rs::lift_def; anything else is E-DEF-DECL).",
       "additionalProperties": {
-        "$ref": "#/definitions/inlineDefDecl"
+        "$ref": "#/$defs/inlineDefDecl"
       }
     },
     "enums": {
-      "$ref": "#/definitions/enumsMap"
+      "$ref": "#/$defs/enumsMap"
     },
     "entities": {
       "type": "object",
       "description": "0.3.0 draft §3.1: entity kind -> closed member list or engine-open marker.",
       "additionalProperties": {
-        "$ref": "#/definitions/entityDecl"
+        "$ref": "#/$defs/entityDecl"
       }
     },
     "cast": {
@@ -96,7 +96,7 @@
       "required": [
         "day"
       ],
-      "dependencies": {
+      "dependentRequired": {
         "slot": [
           "slots"
         ],
@@ -222,7 +222,7 @@
       ]
     }
   },
-  "definitions": {
+  "$defs": {
     "refList": {
       "description": "`uses:`/`extends:`/`components:` accept a single ref or a list (meta.rs::get_ref_list).",
       "oneOf": [
@@ -241,7 +241,7 @@
       "type": "object",
       "description": "entities.rs::parse_enums — vocabulary slot name -> members, each becoming a closed ordered Domain. dsl 0.9.0 D-F moved content-vocabulary MEMBERS out of the compiler (`lute.core/enums.yaml` is `enums: {}`), so this block is where a project declares its own; using a slot nobody declared is `E-DOMAIN-UNKNOWN`.",
       "additionalProperties": {
-        "$ref": "#/definitions/enumDecl"
+        "$ref": "#/$defs/enumDecl"
       }
     },
     "enumDecl": {
@@ -332,10 +332,10 @@
       ],
       "properties": {
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         }
       }
     },
@@ -353,20 +353,20 @@
           "additionalProperties": false,
           "properties": {
             "type": {
-              "$ref": "#/definitions/type"
+              "$ref": "#/$defs/type"
             },
             "cel": {
               "type": "string"
             },
             "params": {
-              "$ref": "#/definitions/params"
+              "$ref": "#/$defs/params"
             },
             "host": {
               "description": "0.41.0 §3.5: the host reads this def (exempt from W-DEF-UNUSED; exported as `host: true` in the index `defs`). Only in a project schema file; a document's own frontmatter def refuses it.",
               "type": "boolean"
             }
           },
-          "dependencies": {
+          "dependentRequired": {
             "params": [
               "type"
             ]
@@ -380,7 +380,7 @@
         {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/type"
+            "$ref": "#/$defs/type"
           }
         },
         {
@@ -395,7 +395,7 @@
                 "type": "string"
               },
               "type": {
-                "$ref": "#/definitions/type"
+                "$ref": "#/$defs/type"
               }
             }
           }
@@ -413,10 +413,10 @@
           "type": "string"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         },
         "required": {
           "type": "boolean"
@@ -442,13 +442,13 @@
         {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/literal"
+            "$ref": "#/$defs/literal"
           }
         },
         {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/literal"
+            "$ref": "#/$defs/literal"
           }
         }
       ]
@@ -491,7 +491,7 @@
           ],
           "properties": {
             "list": {
-              "$ref": "#/definitions/type"
+              "$ref": "#/$defs/type"
             }
           }
         },
@@ -505,7 +505,7 @@
             "record": {
               "type": "array",
               "items": {
-                "$ref": "#/definitions/field"
+                "$ref": "#/$defs/field"
               }
             }
           }
@@ -526,10 +526,10 @@
               ],
               "properties": {
                 "key": {
-                  "$ref": "#/definitions/type"
+                  "$ref": "#/$defs/type"
                 },
                 "value": {
-                  "$ref": "#/definitions/type"
+                  "$ref": "#/$defs/type"
                 }
               }
             }

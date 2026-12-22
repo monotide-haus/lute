@@ -15,11 +15,8 @@ plans:
   # canon's own changes live in .canon/changes/<slug>/ (`canon changes
   # create` writes brief.md there); every reader reads them
   # with no entry here. `sources` lists external plans you prepare,
-  # which canon only reads: it never writes into them, except that
-  # `canon tasks done` flips a task's checkbox in their tasks.md.
+  # which canon only reads and never writes into.
   # Their briefs and approvals live in .canon/changes/<change>/brief.md.
-  #   - dialect: openspec      # openspec/changes/<change>/proposal.md + tasks.md
-  #     root: .
   #   - dialect: superpowers   # writing-plans documents
   #     root: docs/superpowers/plans
   sources: []
@@ -39,7 +36,7 @@ write:
 # `en` and `ko`; any other tag gets `en` headings and the structure rules.
 # language: en
 # Harnesses the canon skill is installed for: any of claude, codex, omp, pi
-# (`[]` for none). `canon skills-install|check|doctor` follow this list;
-# `canon skills-install --harness <name>` (once per name) or `--no-harness` rewrites it.
+# (`[]` for none). `canon skills-install`, `canon skills-check` and `canon skills-doctor`
+# follow this list; `canon skills-install --harness <name>` (once per name) or `--no-harness` rewrites it.
 skills:
   providers: [claude, omp]

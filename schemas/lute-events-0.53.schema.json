@@ -1725,7 +1725,7 @@
       ]
     }
   },
-  "$id": "https://lute-lang.vercel.app/schemas/lute-events-0.53.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute-events-0.53.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
     {

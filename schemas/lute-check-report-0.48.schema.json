@@ -1,6 +1,6 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://lute-lang.vercel.app/schemas/lute-check-report-0.48.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute-check-report-0.48.schema.json",
   "title": "lute check report (0.48.0.check)",
   "description": "The `lute check --json` report, both modes (docs/proposals/scenario-dsl/0.48.0.md §3.1): `files` has one entry per document checked, in the order checked; `project_diagnostics` is present exactly when the whole project ran (no document operand).",
   "type": "object",
@@ -15,18 +15,18 @@
     },
     "files": {
       "type": "array",
-      "items": { "$ref": "#/definitions/file" }
+      "items": { "$ref": "#/$defs/file" }
     },
     "project_diagnostics": {
       "type": "array",
-      "items": { "$ref": "#/definitions/projectDiagnostic" }
+      "items": { "$ref": "#/$defs/projectDiagnostic" }
     },
     "suppressed": {
-      "$ref": "#/definitions/suppressed",
+      "$ref": "#/$defs/suppressed",
       "description": "Project-wide diagnostics `lute.project.yaml` `diagnostics:` turned `off`, counted by code (dsl 0.50.0 §6.4). Present only when non-empty."
     }
   },
-  "definitions": {
+  "$defs": {
     "suppressed": {
       "type": "object",
       "minProperties": 1,
@@ -43,10 +43,10 @@
         },
         "diagnostics": {
           "type": "array",
-          "items": { "$ref": "#/definitions/diagnostic" }
+          "items": { "$ref": "#/$defs/diagnostic" }
         },
         "suppressed": {
-          "$ref": "#/definitions/suppressed",
+          "$ref": "#/$defs/suppressed",
           "description": "The document's diagnostics `lute.project.yaml` `diagnostics:` turned `off`, counted by code (dsl 0.50.0 §6.4). Present only when non-empty."
         },
         "resolved": {
@@ -71,7 +71,7 @@
     },
     "projectDiagnostic": {
       "allOf": [
-        { "$ref": "#/definitions/diagnostic" },
+        { "$ref": "#/$defs/diagnostic" },
         {
           "type": "object",
           "required": ["path"],
