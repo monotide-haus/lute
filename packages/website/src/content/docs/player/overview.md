@@ -42,6 +42,6 @@ The runtime owns story state, stage, awaits, and outcomes. The player sends inpu
 
 Run the package typecheck from each package directory with `bun run typecheck`;
 the script is `bun check`. It is distinct from `bun run build`, whose
-`scripts/build.ts` path invokes `tsc` to emit declarations. CI pins Bun 1.4.3.
+`scripts/build.ts` path invokes `tsc` to emit declarations. CI uses the Bun version in the root `package.json` (`packageManager`).
 
 The core API is intentionally host-neutral. Implement `Presenter`, `AudioPort`, and `AssetLoader` to use a different renderer; use `PlayerHost` for bridge calls, plugin records and idle policy. The player handle also sends runtime inputs at idle or at the ending (`send`), continues from a host checkpoint (`restore`), and exposes the runtime `session` and its `program` for host queries; the player can start from a seed, a snapshot, or a runtime session the host built. See [Custom hosts](/player/custom-hosts/). For the complete staging vocabulary, see [Bindings](/player/bindings/); for the browser path, see [Getting started](/player/getting-started/).
