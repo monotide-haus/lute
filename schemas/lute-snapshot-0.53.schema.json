@@ -1333,7 +1333,7 @@
       ]
     }
   },
-  "$id": "https://lute-lang.vercel.app/schemas/lute-snapshot-0.53.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute-snapshot-0.53.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A serialized, resumable runtime state.",

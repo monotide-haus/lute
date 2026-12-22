@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/docs/context-map/lute/context-map.schema.json",
+  "title": "Lute context map",
+  "description": "Bounded contexts of the Lute repository, the contexts outside it that touch Lute, and the relationships between them. The shape follows the context-map document kind of the stack standard: contexts with a strategic classification, code paths that are the paths of the layers in .agent-packs.yaml, owned terms and published contracts; relationships with one of the eight DDD patterns. Contexts outside the repository are listed apart in externalContexts and carry no code paths.",
+  "type": "object",
+  "required": ["$schema", "schemaVersion", "system", "contexts", "externalContexts", "relationships", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "system": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "contexts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "classification", "purpose", "repos", "codePaths", "ownedTerms", "publishedContracts"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "classification": { "enum": ["core", "supporting", "generic"] },
+          "purpose": { "type": "string", "minLength": 1 },
+          "repos": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" }
+          },
+          "codePaths": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "ownedTerms": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "termKo", "termEn", "meaning"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+                "termKo": { "type": "string", "minLength": 1 },
+                "termEn": { "type": "string", "minLength": 1 },
+                "meaning": { "type": "string", "minLength": 1 },
+                "vocabularyConceptRef": { "type": "string", "pattern": "^([a-z][a-z0-9-]*:)?[a-z][a-z0-9-]*$" },
+                "renamedInOtherContexts": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          },
+          "publishedContracts": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "externalContexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "purpose"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "upstream", "downstream", "pattern", "contractKind", "contractRef", "translationRule"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "upstream": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "downstream": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "pattern": {
+            "enum": [
+              "shared-kernel",
+              "customer-supplier",
+              "conformist",
+              "anticorruption-layer",
+              "open-host-service",
+              "published-language",
+              "partnership",
+              "separate-ways"
+            ]
+          },
+          "contractKind": {
+            "enum": [
+              "atip-http",
+              "openapi",
+              "cloudevents-asyncapi",
+              "mcp-jsonrpc",
+              "a2a-jsonrpc",
+              "novu-aci-bridge",
+              "pack-docs-pin",
+              "shared-package",
+              "json-schema"
+            ]
+          },
+          "contractRef": { "type": "string", "minLength": 1 },
+          "translationRule": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

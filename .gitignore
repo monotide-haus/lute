@@ -41,3 +41,5 @@ __pycache__/
 .claude/skills/canon/
 .omp/skills/canon/
 .canon/skills/
+# canon's crash-safe migration journal and pre-migration backups -- local, never committed.
+.canon/migrate/

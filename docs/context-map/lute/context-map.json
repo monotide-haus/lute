@@ -1,0 +1,424 @@
+{
+  "$schema": "./context-map.schema.json",
+  "schemaVersion": 1,
+  "system": "lute",
+  "contexts": [
+    {
+      "id": "kernel",
+      "name": "Contract kernel",
+      "classification": "core",
+      "purpose": "The shared kernel every other context builds on, and the published language engines read: source spans, the typed model of a project's manifests and plugins, and the wire types of the compiled execution IR.",
+      "repos": ["monotide-haus/lute"],
+      "codePaths": ["crates/lute-core-span", "crates/lute-manifest", "crates/lute-ir"],
+      "ownedTerms": [
+        {
+          "id": "execution-ir",
+          "termKo": "실행 IR",
+          "termEn": "execution IR",
+          "meaning": "The compiled JSON artifact (command records plus the project index) that `lute compile` writes and an engine reads. Its wire types live in lute-ir; its shape is the schema in schemas/lute-ir-<release line>.schema.json."
+        },
+        {
+          "id": "ir-version",
+          "termKo": "IR 버전",
+          "termEn": "irVersion",
+          "meaning": "The version stamped on every compiled artifact. Before 1.0 an engine accepts exactly its own major.minor line (docs/versioning.md)."
+        },
+        {
+          "id": "manifest",
+          "termKo": "매니페스트",
+          "termEn": "manifest",
+          "meaning": "The typed model of lute.project.yaml and its schema, provider and plugin files (lute-manifest): the vocabulary slots, capabilities and bindings that the checker, compiler and runtime read."
+        },
+        {
+          "id": "plugin",
+          "termKo": "플러그인",
+          "termEn": "plugin",
+          "meaning": "A plugin.yaml pack that extends the vocabulary and capability surface of a project without touching the grammar or the compiler; every declaration is validated, never trusted."
+        },
+        {
+          "id": "span",
+          "termKo": "스팬",
+          "termEn": "span",
+          "meaning": "A source range that every syntax node and every diagnostic carries (lute-core-span)."
+        }
+      ],
+      "publishedContracts": [
+        "schemas/lute-ir-*.schema.json",
+        "schemas/lute-player-bindings-*.schema.json",
+        "schemas/lute.project.json",
+        "schemas/lute.schema.json",
+        "schemas/lute.plugin.json"
+      ]
+    },
+    {
+      "id": "language",
+      "name": "Scenario language",
+      "classification": "core",
+      "purpose": "The scenario language and its static semantics: lexing and parsing of .lute documents, CEL conditions, name and cursor resolution, source discovery, the checker and its diagnostics, advisory lints, lowering to the execution IR, and the authoritative project model.",
+      "repos": ["monotide-haus/lute"],
+      "codePaths": [
+        "crates/lute-syntax",
+        "crates/lute-cel",
+        "crates/lute-semantic",
+        "crates/lute-check",
+        "crates/lute-resolve",
+        "crates/lute-load",
+        "crates/lute-compile",
+        "crates/lute-lint",
+        "crates/lute-model",
+        "crates/lute-test-vocab",
+        "crates/lute-scratch"
+      ],
+      "ownedTerms": [
+        {
+          "id": "scene",
+          "termKo": "씬",
+          "termEn": "scene",
+          "meaning": "The document kind that is played: staging lines, dialogue, choices and logic, sequenced with `after:`."
+        },
+        {
+          "id": "quest",
+          "termKo": "퀘스트",
+          "termEn": "quest",
+          "meaning": "The goal-machine document kind: objectives, derived completion, run, user or season tiers, and `rearm` conditions."
+        },
+        {
+          "id": "lore-entry",
+          "termKo": "로어 엔트리",
+          "termEn": "lore entry",
+          "meaning": "An `<entry>` declaration of the lore document kind: content the engine looks up instead of plays (item text, notes, inscriptions, codex pages, barks)."
+        },
+        {
+          "id": "beat",
+          "termKo": "비트",
+          "termEn": "beat",
+          "meaning": "A scene, lore entry or bundled `<beat>` block that answers an engine occasion; the engine picks the winner among eligible beats."
+        },
+        {
+          "id": "occasion",
+          "termKo": "계기",
+          "termEn": "occasion",
+          "meaning": "An engine moment at which a story beat may be chosen (a hub visit, entering a room); declared by the project, raised by the engine."
+        },
+        {
+          "id": "directive",
+          "termKo": "디렉티브",
+          "termEn": "directive",
+          "meaning": "A `::name{attrs}` leaf of a document. lute.core owns thirteen; plugins add typed ones."
+        },
+        {
+          "id": "frontmatter",
+          "termKo": "프런트매터",
+          "termEn": "frontmatter",
+          "meaning": "The YAML block that opens every .lute document: its kind, id, imports and the profile and plugin selectors."
+        },
+        {
+          "id": "content-vocabulary",
+          "termKo": "콘텐츠 어휘",
+          "termEn": "content vocabulary",
+          "meaning": "The closed slots the compiler declares (emotions, anchors, camera framings, transitions, ...) with no members; each project declares its own members."
+        },
+        {
+          "id": "diagnostic",
+          "termKo": "진단",
+          "termEn": "diagnostic",
+          "meaning": "A checker finding with a stable code (`E-*`, `W-*`), a severity, a layer and a span."
+        },
+        {
+          "id": "lint",
+          "termKo": "린트",
+          "termEn": "lint",
+          "meaning": "An advisory editorial finding (`L-*` codes) configured in lute.lint.yaml; it never changes a check verdict."
+        }
+      ],
+      "publishedContracts": ["docs/proposals/scenario-dsl", "packages/website/src/content/docs/reference/diagnostics.md"]
+    },
+    {
+      "id": "runtime",
+      "name": "Execution runtime",
+      "classification": "core",
+      "purpose": "Executes a compiled bundle and returns effects as data: the pure step function, events, snapshots and queries (Rust), the TypeScript runtime for hosts, the tree's one expression evaluator behind play, trace and test, and the conformance suite an engine is checked against.",
+      "repos": ["monotide-haus/lute"],
+      "codePaths": ["crates/lute-runtime", "crates/lute-trace", "packages/runtime", "conformance"],
+      "ownedTerms": [
+        {
+          "id": "host",
+          "termKo": "호스트",
+          "termEn": "host",
+          "meaning": "The game, player or verification server that owns rendering, pacing, bridge calls and grant settlement; the runtime never calls those services itself."
+        },
+        {
+          "id": "seed",
+          "termKo": "시드",
+          "termEn": "seed",
+          "meaning": "What a host passes to `begin` to start a run: it is not an input."
+        },
+        {
+          "id": "input-point",
+          "termKo": "입력 지점",
+          "termEn": "input point",
+          "meaning": "The point at which a step stops and waits for the host's next input; one step collects every event up to it."
+        },
+        {
+          "id": "event",
+          "termKo": "이벤트",
+          "termEn": "event",
+          "meaning": "One effect-as-data record in the batch a step returns (`eventVersion` stamps the contract)."
+        },
+        {
+          "id": "snapshot",
+          "termKo": "스냅샷",
+          "termEn": "snapshot",
+          "meaning": "The serialized runtime state that `restore` rebuilds a run from."
+        }
+      ],
+      "publishedContracts": ["schemas/lute-events-*.schema.json", "schemas/lute-snapshot-*.schema.json", "conformance"]
+    },
+    {
+      "id": "player",
+      "name": "Visual-novel player",
+      "classification": "supporting",
+      "purpose": "The renderer-free player core (progression statechart, cue scheduler, saves, read history, backlog, rollback) over the TypeScript runtime, and the PixiJS web player on top of it.",
+      "repos": ["monotide-haus/lute"],
+      "codePaths": ["packages/player", "packages/player-web"],
+      "ownedTerms": [
+        {
+          "id": "director",
+          "termKo": "디렉터",
+          "termEn": "director",
+          "meaning": "The Effect service that owns the player's state-machine actor, timers and fibers and runs its commands through the ports."
+        },
+        {
+          "id": "cue",
+          "termKo": "큐",
+          "termEn": "cue",
+          "meaning": "An immutable command built from a runtime record; the scheduler only knows how to execute and complete it."
+        },
+        {
+          "id": "backlog",
+          "termKo": "백로그",
+          "termEn": "backlog",
+          "meaning": "The lines already shown, kept so the player can scroll back through them."
+        },
+        {
+          "id": "rollback",
+          "termKo": "롤백",
+          "termEn": "rollback",
+          "meaning": "Returning the session to an earlier state by restoring a cloned predecessor."
+        },
+        {
+          "id": "player-bindings",
+          "termKo": "플레이어 바인딩",
+          "termEn": "player bindings",
+          "meaning": "The player.bindings.yaml project file that binds staging vocabulary to the presentation effects the player runs."
+        }
+      ],
+      "publishedContracts": ["packages/player", "packages/player-web"]
+    },
+    {
+      "id": "tooling",
+      "name": "Tooling and hosts",
+      "classification": "supporting",
+      "purpose": "Everything an author or an integrator runs: the lute CLI and its npm launchers, the language server, the benchmark harness, the WASM bindings, the editor clients and the tree-sitter grammar.",
+      "repos": ["monotide-haus/lute"],
+      "codePaths": [
+        "crates/lute-runtime-wasm",
+        "crates/lute-wasm",
+        "crates/lute-cli",
+        "crates/lute-lsp",
+        "crates/lute-bench",
+        "packages/cli",
+        "packages/core-darwin-arm64",
+        "packages/core-linux-x64",
+        "packages/core-win32-x64",
+        "editors",
+        "tree-sitter-lute"
+      ],
+      "ownedTerms": [
+        {
+          "id": "reference-player",
+          "termKo": "참조 플레이어",
+          "termEn": "reference player",
+          "meaning": "`lute play`: walks a scripted playthrough and stands in for the engine; `lute test` runs the same scripts as assertions."
+        },
+        {
+          "id": "check-report",
+          "termKo": "검사 보고서",
+          "termEn": "check report",
+          "meaning": "The JSON document `lute check --json` prints, in document or project mode."
+        },
+        {
+          "id": "language-server",
+          "termKo": "언어 서버",
+          "termEn": "language server",
+          "meaning": "lute-lsp: the Lute language server, serving diagnostics and cursor queries over the checker and the project model."
+        },
+        {
+          "id": "playground",
+          "termKo": "플레이그라운드",
+          "termEn": "playground",
+          "meaning": "The browser surface over the core compiled to WASM (lute-wasm)."
+        }
+      ],
+      "publishedContracts": ["schemas/lute-check-report-*.schema.json", "docs/design/cli-grammar.md"]
+    }
+  ],
+  "externalContexts": [
+    {
+      "id": "engine-hosts",
+      "name": "Game engines and hosts",
+      "purpose": "Anything outside this repository that loads a compiled bundle and runs it: a game engine, a custom player, a verification server. It is not Lute; it implements the runtime contract."
+    },
+    {
+      "id": "game-projects",
+      "name": "Game projects",
+      "purpose": "The projects that write .lute documents, lute.project.yaml and schema files with Lute. Their content is theirs; Lute owns the language they write in."
+    },
+    {
+      "id": "plugin-packs",
+      "name": "Plugin packs",
+      "purpose": "Plugins written by projects or third parties that extend a project's vocabulary and capability surface through plugin.yaml."
+    }
+  ],
+  "relationships": [
+    {
+      "id": "kernel-to-language",
+      "upstream": "kernel",
+      "downstream": "language",
+      "pattern": "shared-kernel",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-core-span, crates/lute-manifest, crates/lute-ir",
+      "translationRule": "No translation: the language uses the kernel's span, manifest and IR types as they are. The direction is the `language` layer's mayImport in .agent-packs.yaml."
+    },
+    {
+      "id": "kernel-to-runtime",
+      "upstream": "kernel",
+      "downstream": "runtime",
+      "pattern": "shared-kernel",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-ir, crates/lute-manifest",
+      "translationRule": "No translation: the runtime reads the IR and manifest types directly. The `runtime` layer imports only `foundation`."
+    },
+    {
+      "id": "language-to-runtime",
+      "upstream": "language",
+      "downstream": "runtime",
+      "pattern": "conformist",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-trace (imports lute-check and lute-compile)",
+      "translationRule": "No translation: `lute-trace` executes a document by calling the checker and compiler and then the runtime. Only the `trace` layer may import `language`; `lute-runtime` itself never does (its one dev-dependency on lute-compile is test-only)."
+    },
+    {
+      "id": "kernel-to-tooling",
+      "upstream": "kernel",
+      "downstream": "tooling",
+      "pattern": "conformist",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-core-span, crates/lute-manifest, crates/lute-ir",
+      "translationRule": "No translation: the CLI, LSP and bindings use the kernel types as they are. The `bindings` and `apps` layers may import `foundation`."
+    },
+    {
+      "id": "language-to-tooling",
+      "upstream": "language",
+      "downstream": "tooling",
+      "pattern": "conformist",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-check, crates/lute-compile, crates/lute-model, crates/lute-resolve, crates/lute-load, crates/lute-lint",
+      "translationRule": "No translation: command output is a rendering of the language's own diagnostics and models. The `bindings` and `apps` layers may import `language`."
+    },
+    {
+      "id": "runtime-to-tooling",
+      "upstream": "runtime",
+      "downstream": "tooling",
+      "pattern": "conformist",
+      "contractKind": "shared-package",
+      "contractRef": "crates/lute-runtime, crates/lute-trace",
+      "translationRule": "No translation: `lute play`, `trace` and `test` run the compiled IR on the same runtime. The `bindings` and `apps` layers may import `runtime` and `trace`."
+    },
+    {
+      "id": "runtime-to-player",
+      "upstream": "runtime",
+      "downstream": "player",
+      "pattern": "conformist",
+      "contractKind": "shared-package",
+      "contractRef": "packages/runtime (@lute-lang/runtime)",
+      "translationRule": "No translation: the player decodes the runtime's generated Contract types and sends inputs; it never decides an outcome."
+    },
+    {
+      "id": "kernel-to-player",
+      "upstream": "kernel",
+      "downstream": "player",
+      "pattern": "published-language",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute-player-bindings-*.schema.json",
+      "translationRule": "The player's binding types (packages/player/src/bindings/schema.ts) are generated from the schema and decode with excess properties refused."
+    },
+    {
+      "id": "kernel-to-engine-hosts",
+      "upstream": "kernel",
+      "downstream": "engine-hosts",
+      "pattern": "published-language",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute-ir-*.schema.json",
+      "translationRule": "An engine gates on the artifact's irVersion (exact major.minor before 1.0) and refuses before playback; conformance/ is the executable check. The engine keeps its own model."
+    },
+    {
+      "id": "runtime-to-engine-hosts",
+      "upstream": "runtime",
+      "downstream": "engine-hosts",
+      "pattern": "published-language",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute-events-*.schema.json, schemas/lute-snapshot-*.schema.json",
+      "translationRule": "A host decodes the runtime's events and snapshots with the schemas and answers with inputs; its rendering, pacing and bridge calls stay its own."
+    },
+    {
+      "id": "kernel-to-game-projects",
+      "upstream": "kernel",
+      "downstream": "game-projects",
+      "pattern": "published-language",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute.project.json, schemas/lute.schema.json",
+      "translationRule": "Projects write lute.project.yaml and schema YAML against the published schemas. A renamed spelling is refused with an error that names the new one (clean cutover)."
+    },
+    {
+      "id": "tooling-to-game-projects",
+      "upstream": "tooling",
+      "downstream": "game-projects",
+      "pattern": "published-language",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute-check-report-*.schema.json",
+      "translationRule": "Projects, editors and CI read `lute check --json` through the check-report schema."
+    },
+    {
+      "id": "kernel-to-plugin-packs",
+      "upstream": "kernel",
+      "downstream": "plugin-packs",
+      "pattern": "open-host-service",
+      "contractKind": "json-schema",
+      "contractRef": "schemas/lute.plugin.json",
+      "translationRule": "A plugin declares typed exports in plugin.yaml; the manifest loader validates every export and refuses reserved names. A plugin never changes the grammar or the compiler."
+    }
+  ],
+  "sources": [
+    {
+      "path": ".agent-packs.yaml",
+      "note": "codePaths of crates are the paths of the rust pack's `layers:` verbatim: foundation is the kernel; runtime and trace are the runtime; language is the language; bindings and apps are the tooling. One layer belongs to one context, and the allowed direction between contexts is the layers' mayImport. The TypeScript packages and conformance/ have no layers declared yet, so their boundaries are checked by the package graph only."
+    },
+    {
+      "path": "docs/design/modules.md",
+      "note": "The domain modules of the language (core, narrative, staging, timeline, quest, time) are inside the language context, not contexts of their own."
+    },
+    {
+      "path": "docs/runtime/event-contract.md",
+      "note": "The runtime and host terms, and the rule that the runtime returns effects as data."
+    },
+    {
+      "path": "docs/player/architecture.md",
+      "note": "The player's module boundaries: the machine owns interaction state, the director owns time and effects."
+    },
+    {
+      "path": "docs/versioning.md",
+      "note": "Outside every context on purpose: packages/website (the documentation site), docs/, examples/ and scripts/ carry no domain model of their own. No vendor webhook or SDK payload enters any context, so the map has no anticorruption layer."
+    }
+  ]
+}

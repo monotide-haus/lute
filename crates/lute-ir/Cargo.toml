@@ -11,7 +11,7 @@ default = []
 json-schema = ["dep:schemars", "lute-manifest/json-schema"]
 
 [dependencies]
-lute-manifest = { path = "../lute-manifest" }
+lute-manifest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true, optional = true }

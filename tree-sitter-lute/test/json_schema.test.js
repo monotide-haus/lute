@@ -8,8 +8,6 @@
 // path resolution, and domain membership stay in the Lute checker (B3) —
 // never asserted here.
 import { test, expect, describe } from "bun:test";
-import Ajv from "ajv";
-import Ajv2020 from "ajv/dist/2020.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
@@ -18,14 +16,87 @@ const DECL_SCHEMA_PATH = `${ROOT}/schemas/lute.schema.json`;
 const PLUGIN_SCHEMA_PATH = `${ROOT}/schemas/lute.plugin.json`;
 const PROJECT_SCHEMA_PATH = `${ROOT}/schemas/lute.project.json`;
 
-/** Fresh Ajv instance with all published authoring schemas registered.
- * lute.plugin.json cross-references lute.schema.json's definitions. Draft-07
- * keeps a plain `ajv` import sufficient (no `/dist/2020` submodule needed). */
+/** Absolute path to the Rust Draft 2020-12 JSON Schema checker example binary,
+ * preferring an already-built binary so each test costs a stat instead of cargo. */
+function schemaCheckerBin() {
+  const targetDir = process.env.CARGO_TARGET_DIR || `${ROOT}/target`;
+  for (const rel of ["debug/examples/json_schema_check", "release/examples/json_schema_check"]) {
+    if (existsSync(`${targetDir}/${rel}`)) return `${targetDir}/${rel}`;
+  }
+  const build = Bun.spawnSync(
+    ["cargo", "build", "--quiet", "-p", "lute-manifest", "--example", "json_schema_check"],
+    { cwd: ROOT },
+  );
+  if (!build.success) {
+    throw new Error(
+      `no json_schema_check binary and cargo build failed: ${build.stderr.toString()}`,
+    );
+  }
+  return `${targetDir}/debug/examples/json_schema_check`;
+}
+
+function runSchemaCheck(payload) {
+  const out = Bun.spawnSync([schemaCheckerBin()], {
+    cwd: ROOT,
+    stdin: Buffer.from(JSON.stringify(payload)),
+  });
+  if (!out.success) {
+    throw new Error(`json_schema_check failed: ${out.stderr.toString()}`);
+  }
+  return JSON.parse(out.stdout.toString());
+}
+
+/** Draft 2020-12 schema validator backed by crates/lute-manifest/examples/json_schema_check.rs. */
+class SchemaValidator {
+  constructor() {
+    this.resources = [];
+    this.byId = new Map();
+    this.errors = null;
+  }
+
+  addSchema(schema) {
+    this.resources.push(schema);
+    if (typeof schema?.$id === "string") {
+      this.byId.set(schema.$id, schema);
+    }
+    return this;
+  }
+
+  validateSchema(schema) {
+    const res = runSchemaCheck({ op: "meta", schema });
+    this.errors = res.errors;
+    return res.ok;
+  }
+
+  compile(schema) {
+    const resources = this.resources;
+    const fn = (doc) => {
+      const res = runSchemaCheck({ op: "validate", resources, schema, doc });
+      fn.errors = res.errors;
+      return res.ok;
+    };
+    fn.errors = null;
+    return fn;
+  }
+
+  getSchema(schemaId) {
+    const schema = this.byId.get(schemaId);
+    if (!schema) return undefined;
+    return this.compile(schema);
+  }
+
+  validateBatch(items) {
+    return runSchemaCheck({ op: "validate_batch", resources: this.resources, items }).results;
+  }
+}
+
+/** Fresh Draft 2020-12 validator with all published authoring schemas registered.
+ * lute.plugin.json cross-references lute.schema.json's definitions. */
 function loadAjv() {
   const declSchema = JSON.parse(readFileSync(DECL_SCHEMA_PATH, "utf8"));
   const pluginSchema = JSON.parse(readFileSync(PLUGIN_SCHEMA_PATH, "utf8"));
   const projectSchema = JSON.parse(readFileSync(PROJECT_SCHEMA_PATH, "utf8"));
-  const ajv = new Ajv({ allErrors: true, strict: false });
+  const ajv = new SchemaValidator();
   ajv.addSchema(declSchema);
   ajv.addSchema(pluginSchema);
   ajv.addSchema(projectSchema);
@@ -42,12 +113,13 @@ function validateAgainst(ajv, schemaId, doc) {
 /** Absolute path to a `lute` binary, preferring an already-built one so the
  * common case costs a stat instead of a cargo invocation. */
 function luteBin() {
-  for (const rel of ["target/debug/lute", "target/release/lute"]) {
-    if (existsSync(`${ROOT}/${rel}`)) return `${ROOT}/${rel}`;
+  const targetDir = process.env.CARGO_TARGET_DIR || `${ROOT}/target`;
+  for (const rel of ["debug/lute", "release/lute"]) {
+    if (existsSync(`${targetDir}/${rel}`)) return `${targetDir}/${rel}`;
   }
   const build = Bun.spawnSync(["cargo", "build", "--quiet", "-p", "lute-cli"], { cwd: ROOT });
   if (!build.success) throw new Error("no lute binary and `cargo build -p lute-cli` failed");
-  return `${ROOT}/target/debug/lute`;
+  return `${targetDir}/debug/lute`;
 }
 
 /** Run the REAL `lute init` into a throwaway dir and return the tree it wrote.
@@ -69,11 +141,40 @@ function scaffoldProject(template) {
 // --- all files must be valid JSON Schema of their declared dialect ---
 
 describe("shipped schemas are well-formed", () => {
-  test("all files validate against the draft-07 meta-schema they declare", () => {
+  test("all files validate against the 2020-12 meta-schema they declare", () => {
     const { ajv, declSchema, pluginSchema, projectSchema } = loadAjv();
     for (const schema of [declSchema, pluginSchema, projectSchema]) {
-      expect(schema.$schema).toBe("http://json-schema.org/draft-07/schema#");
+      expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
       expect(ajv.validateSchema(schema), JSON.stringify(ajv.errors)).toBe(true);
+    }
+  });
+
+  // STD-SCH-1/2: one dialect, a permanent `$id` that is the repository path of
+  // the file, and no reference that leaves the file or the id space.
+  test("every file under schemas/ declares 2020-12 and a `$id` equal to its repository path", () => {
+    const dir = `${ROOT}/schemas`;
+    const files = readdirSync(dir).filter((name) => name.endsWith(".json"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const name of files) {
+      const schema = JSON.parse(readFileSync(`${dir}/${name}`, "utf8"));
+      expect(schema.$schema, name).toBe("https://json-schema.org/draft/2020-12/schema");
+      expect(schema.$id, name).toBe(`https://github.com/monotide-haus/lute/schemas/${name}`);
+      const refs = JSON.stringify(schema).match(/"\$ref":\s*"[^"]*"/g) ?? [];
+      for (const ref of refs) {
+        expect(ref, name).toMatch(/"\$ref":\s*"(#\/\$defs\/|https:\/\/github\.com\/monotide-haus\/lute\/schemas\/)/);
+      }
+    }
+  });
+
+  test("the schema catalog lists every file under schemas/ with the `$id` the file declares", () => {
+    const dir = `${ROOT}/schemas`;
+    const catalog = JSON.parse(readFileSync(`${ROOT}/docs/schema-catalog/lute/schema-catalog.json`, "utf8"));
+    const listed = new Map(catalog.schemas.map((entry) => [entry.path, entry.schemaId]));
+    const files = readdirSync(dir).filter((name) => name.endsWith(".json"));
+    expect([...listed.keys()].sort()).toEqual(files.map((name) => `schemas/${name}`).sort());
+    for (const name of files) {
+      const schema = JSON.parse(readFileSync(`${dir}/${name}`, "utf8"));
+      expect(listed.get(`schemas/${name}`), name).toBe(schema.$id);
     }
   });
 });
@@ -702,9 +803,9 @@ describe("generated runtime contract schemas", () => {
   test("every conformance and contract-fixture line validates", () => {
     const events = JSON.parse(readFileSync(`${ROOT}/schemas/lute-events-0.53.schema.json`, "utf8"));
     const snapshots = JSON.parse(readFileSync(`${ROOT}/schemas/lute-snapshot-0.53.schema.json`, "utf8"));
-    const ajv = new (Ajv2020)({ allErrors: true, strict: false });
-    const eventValidate = ajv.compile(events);
-    const snapshotValidate = ajv.compile(snapshots);
+    const validator = new SchemaValidator();
+    validator.addSchema(events);
+    validator.addSchema(snapshots);
     const files = [];
     for (const entry of readdirSync(`${ROOT}/conformance/session`, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
@@ -714,29 +815,34 @@ describe("generated runtime contract schemas", () => {
       }
     }
     files.push(`${ROOT}/conformance/session/contract-fixtures.jsonl`);
-    let count = 0;
+    const batch = [];
     for (const path of files) {
       for (const line of readFileSync(path, "utf8").split("\n").filter(Boolean)) {
         let value = JSON.parse(line);
-        let validate = eventValidate;
+        let schema = events;
         if (Object.hasOwn(value, "snapshotVersion")) {
-          validate = snapshotValidate;
+          schema = snapshots;
         } else if (Object.hasOwn(value, "seed") && !Object.hasOwn(value, "output")) {
           value = value.seed;
         } else if (Object.hasOwn(value, "input") && !Object.hasOwn(value, "output")) {
           value = value.input;
         } else if (Object.hasOwn(value, "verdict")) {
-          validate = ajv.compile({ $ref: `${events.$id}#/$defs/Verdict` });
+          schema = { $ref: `${events.$id}#/$defs/Verdict` };
         } else if (Object.hasOwn(value, "premise")) {
-          validate = ajv.compile({ $ref: `${events.$id}#/$defs/Premise` });
+          schema = { $ref: `${events.$id}#/$defs/Premise` };
         } else if (Object.hasOwn(value, "open")) {
-          validate = ajv.compile({ $ref: `${events.$id}#/$defs/Gate` });
+          schema = { $ref: `${events.$id}#/$defs/Gate` };
         }
-        expect(validate(value), `${path}: ${JSON.stringify(validate.errors)}`).toBe(true);
-        count += 1;
+        batch.push({ path, schema, doc: value });
       }
     }
-    expect(count).toBeGreaterThan(0);
+    const results = validator.validateBatch(
+      batch.map(({ schema, doc }) => ({ schema, doc })),
+    );
+    for (let i = 0; i < batch.length; i += 1) {
+      expect(results[i].ok, `${batch[i].path}: ${JSON.stringify(results[i].errors)}`).toBe(true);
+    }
+    expect(batch.length).toBeGreaterThan(0);
   });
 });
 
@@ -745,7 +851,7 @@ describe("generated runtime contract schemas", () => {
 describe("generated IR index schema", () => {
   test("every compiled project.index.json validates as `projectIndex`", () => {
     const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
-    const ajv = new (Ajv2020)({ allErrors: true, strict: false });
+    const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const validate = ajv.compile({ $ref: `${ir.$id}#/$defs/projectIndex` });
     const projects = [
@@ -777,7 +883,7 @@ describe("generated IR index schema", () => {
 
   test("an index def row is closed to the documented shape", () => {
     const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
-    const ajv = new (Ajv2020)({ allErrors: true, strict: false });
+    const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const def = ajv.compile({ $ref: `${ir.$id}#/$defs/indexDef` });
     const row = {
@@ -798,7 +904,7 @@ describe("generated IR index schema", () => {
 describe("IR raise records", () => {
   test("a dynamic raise needs the reference as its target", () => {
     const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
-    const ajv = new (Ajv2020)({ allErrors: true, strict: false });
+    const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const raise = ajv.compile({ $ref: `${ir.$id}#/$defs/raiseRecord` });
     for (const ok of [
@@ -825,7 +931,7 @@ describe("IR raise records", () => {
 describe("IR option stamps", () => {
   test("a compiled document with element and option stamps validates", () => {
     const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
-    const ajv = new (Ajv2020)({ allErrors: true, strict: false });
+    const ajv = new SchemaValidator();
     const validate = ajv.compile(ir);
     const project = `${ROOT}/crates/lute-cli/tests/fixtures/plugin-stamps-050-logic`;
     const run = Bun.spawnSync(
@@ -853,9 +959,9 @@ describe("lute check report schema", () => {
   const REPORT_SCHEMA_PATH = `${ROOT}/schemas/lute-check-report-0.48.schema.json`;
 
   function reportValidator() {
-    const ajv = new Ajv({ allErrors: true, strict: false });
+    const ajv = new SchemaValidator();
     const schema = JSON.parse(readFileSync(REPORT_SCHEMA_PATH, "utf8"));
-    expect(schema.$schema).toBe("http://json-schema.org/draft-07/schema#");
+    expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     expect(ajv.validateSchema(schema), JSON.stringify(ajv.errors)).toBe(true);
     return ajv.compile(schema);
   }

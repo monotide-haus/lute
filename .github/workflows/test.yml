@@ -1,6 +1,6 @@
 name: Test
 
-# `rust` (the shared journeyWorker/ci Rust workflow: fmt, clippy, deny,
+# `rust` (the shared monotide-haus/ci Rust workflow: fmt, clippy, deny,
 # nextest, doctests) is the baseline Rust test gate — zero network, runs on
 # every PR touching Rust sources. Its sibling `gates` job owns the `schemas/**`
 # drift gate: `tree-sitter-lute/test/json_schema.test.js` asserts that both
@@ -128,7 +128,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: journeyWorker/ci/.github/workflows/rust.yml@8318990a3855d72c27fadae2ac414b0239ebf8af # v1.0.0
+    uses: monotide-haus/ci/.github/workflows/rust.yml@0a34021529d13af0a562d7862bfeb34c495e46ec # v1.3.1
     with:
       runs-on: '["ubuntu-latest"]'
       cache: github
@@ -198,7 +198,9 @@ jobs:
       # (tree-sitter-lute/test/json_schema.test.js::luteBin), so build the
       # dev-profile binary explicitly; every gate below reuses it.
       - name: Build lute (dev profile)
-        run: cargo build --locked -q -p lute-cli
+        run: |
+          cargo build --locked -q -p lute-cli
+          cargo build --locked -q -p lute-manifest --example json_schema_check
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -206,8 +208,7 @@ jobs:
           bun-version-file: package.json
 
       # tree-sitter-lute is NOT part of the root bun workspace (root
-      # `workspaces` is `packages/*`), so its own lockfile must be installed
-      # here or `ajv` is missing and the harness cannot run.
+      # `workspaces` is `packages/*`), so install its own lockfile here.
       - name: Install harness dependencies
         working-directory: tree-sitter-lute
         run: bun install --frozen-lockfile
@@ -383,8 +384,8 @@ jobs:
         # The cargo cache may restore the binary without cargo's install
         # metadata; reuse it when it is the pinned version.
         run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.126" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.126
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
           fi
 
       - name: Build lute CLI
@@ -446,8 +447,8 @@ jobs:
         # The cargo cache may restore the binary without cargo's install
         # metadata; reuse it when it is the pinned version.
         run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.126" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.126
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
           fi
 
       - name: Build lute CLI

@@ -9,15 +9,15 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.36.0",
-    "@fontsource-variable/jetbrains-mono": "^5.2.5",
-    "@fontsource-variable/libre-caslon-condensed": "^5.3.1",
-    "@fontsource/anton": "^5.3.0",
-    "@fontsource/black-han-sans": "^5.3.0",
-    "@fontsource/charis-sil": "^5.3.0",
-    "@fontsource/noto-serif-kr": "^5.3.1",
-    "astro": "^5.12.0",
-    "remark-cjk-friendly": "^2.3.2",
-    "sharp": "^0.34.2"
+    "@astrojs/starlight": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@fontsource-variable/libre-caslon-condensed": "catalog:",
+    "@fontsource/anton": "catalog:",
+    "@fontsource/black-han-sans": "catalog:",
+    "@fontsource/charis-sil": "catalog:",
+    "@fontsource/noto-serif-kr": "catalog:",
+    "astro": "catalog:",
+    "remark-cjk-friendly": "catalog:",
+    "sharp": "catalog:"
   }
 }

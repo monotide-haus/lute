@@ -397,7 +397,7 @@ its platform package (`@effect/platform-bun` or `@effect/platform-browser`),
 then `bun install`. The `overrides` make every transitive `@lute-lang/*`
 reference resolve to the same tarball, so the host loads one runtime and one
 `effect`. Re-run the script and `bun install` after each change in the
-repository. `wasm:build` needs `wasm-bindgen` 0.2.126; see
+repository. `wasm:build` needs `wasm-bindgen` 0.2.130; see
 [`packages/runtime/README.md`](../../packages/runtime/README.md) for how the
 script finds it. The CLI is not packed (its npm launcher needs a platform
 binary package): use a released `lute` or `cargo run -p lute-cli`.

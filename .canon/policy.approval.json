@@ -1,0 +1,11 @@
+{
+  "policy_digest": "sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "approved_by": "journey",
+  "approved_at": "2026-12-22T12:30:36Z",
+  "note": "단두대 1220에서 a안 「여덟 모두 켠다」를 고르심 (덧말 없음) https://lots.k8s.intranet.moelive.tech/guillotine/1220/",
+  "relay": {
+    "role": "orchestrator",
+    "actor": "secretariat",
+    "tool": "chat"
+  }
+}

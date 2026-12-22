@@ -15,6 +15,12 @@ Modes:
   python3 scripts/render-docs-tables.py          # write/update all `.gen.md`
   python3 scripts/render-docs-tables.py --check  # verify schemas, invariants, links, and byte-exact `.gen.md`
 
+Invariant types (`<name>.invariants.json`): `references` (every `values` item is in
+the `in` path or list of paths), `unique` (no `values` item repeats), `paths-exist`
+(every `values` glob matches a path under the repository root), `derived-edges`, and
+`same-paths-as-file` (the `values` items that start with `prefix` are exactly the
+quoted `prefix...` strings in `file`).
+
 Exit: 0 clean, 1 on drift or validation failure, 2 on usage or unreadable input.
 """
 
@@ -22,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import glob
 import json
 import pathlib
 import re
@@ -71,44 +78,41 @@ def collect_anchors(md_path: pathlib.Path, cache: dict[pathlib.Path, set[str]]) 
     return anchors
 
 
+_PATH_SEGMENT_RE = re.compile(
+    r"\.([A-Za-z0-9_]+)|\[\*\]|\[\?@\.([A-Za-z0-9_]+)=='([^']*)'\]"
+)
+
+
 def eval_path(data: Any, expr: str) -> Any:
-    """Evaluate the narrow JSONPath subset used by `.render.json` and `.invariants.json`."""
+    """Evaluate the narrow JSONPath subset used by `.render.json` and `.invariants.json`.
+
+    Segments: `.name` (a key), `[*]` (every element; after a `[*]`, a `.name` is
+    taken from each element and the next `[*]` flattens one level), and
+    `[?@.field=='value']` (the elements whose `field` equals `value`). A key an
+    element lacks (an optional property) is skipped after a `[*]` and reads as
+    `None` otherwise; the schema check has already required the required keys.
+    """
     if expr == "$":
         return data
     if not expr.startswith("$."):
         raise ValueError(f"unsupported path expression: {expr!r}")
-    rest = expr[2:]
-
-    m_filter = re.fullmatch(
-        r"([A-Za-z0-9_]+)\[\?@\.([A-Za-z0-9_]+)=='([^']*)'\]", rest
-    )
-    if m_filter:
-        key, field, expected = m_filter.groups()
-        return [item for item in data[key] if item.get(field) == expected]
-
-    m_arr_subarr = re.fullmatch(
-        r"([A-Za-z0-9_]+)\[\*\]\.([A-Za-z0-9_]+)\[\*\]", rest
-    )
-    if m_arr_subarr:
-        key, field = m_arr_subarr.groups()
-        out: list[Any] = []
-        for item in data[key]:
-            out.extend(item[field])
-        return out
-
-    m_arr_field = re.fullmatch(r"([A-Za-z0-9_]+)\[\*\]\.([A-Za-z0-9_]+)", rest)
-    if m_arr_field:
-        key, field = m_arr_field.groups()
-        return [item[field] for item in data[key]]
-
-    m_arr = re.fullmatch(r"([A-Za-z0-9_]+)\[\*\]", rest)
-    if m_arr:
-        return list(data[m_arr.group(1)])
-
-    if re.fullmatch(r"[A-Za-z0-9_]+", rest):
-        return data[rest]
-
-    raise ValueError(f"unsupported path expression: {expr!r}")
+    cur: Any = data
+    many = False
+    pos = 1
+    while pos < len(expr):
+        m = _PATH_SEGMENT_RE.match(expr, pos)
+        if m is None:
+            raise ValueError(f"unsupported path expression: {expr!r}")
+        pos = m.end()
+        if m.group(1) is not None:
+            key = m.group(1)
+            cur = [node[key] for node in cur if key in node] if many else cur.get(key)
+            continue
+        cur = [item for node in cur for item in node] if many else list(cur)
+        many = True
+        if m.group(2) is not None:
+            cur = [item for item in cur if item.get(m.group(2)) == m.group(3)]
+    return cur
 
 
 def validate_schema(instance: Any, schema: dict[str, Any], path: str, errors: list[str]) -> None:
@@ -176,12 +180,44 @@ def check_invariants(
         inv_type = inv.get("type")
         if inv_type == "references":
             values = eval_path(data, inv["values"])
-            allowed = set(eval_path(data, inv["in"]))
+            sources = inv["in"] if isinstance(inv["in"], list) else [inv["in"]]
+            allowed = {item for source in sources for item in eval_path(data, source)}
             for val in values:
                 if val not in allowed:
                     errors.append(
-                        f"{label}: invariant {inv_id!r} failed: {val!r} not in {inv['in']}"
+                        f"{label}: invariant {inv_id!r} failed: {val!r} not in {', '.join(sources)}"
                     )
+        elif inv_type == "unique":
+            seen: set[Any] = set()
+            for val in eval_path(data, inv["values"]):
+                if val in seen:
+                    errors.append(
+                        f"{label}: invariant {inv_id!r} failed: {val!r} appears more than once "
+                        f"in {inv['values']}"
+                    )
+                seen.add(val)
+        elif inv_type == "paths-exist":
+            for pattern in eval_path(data, inv["values"]):
+                if not glob.glob(pattern, root_dir=ROOT, recursive=True):
+                    errors.append(
+                        f"{label}: invariant {inv_id!r} failed: {pattern!r} matches no path "
+                        f"in the repository"
+                    )
+        elif inv_type == "same-paths-as-file":
+            prefix = inv["prefix"]
+            declared = {val for val in eval_path(data, inv["values"]) if val.startswith(prefix)}
+            text = (ROOT / inv["file"]).read_text(encoding="utf-8")
+            listed = set(re.findall(r'"(' + re.escape(prefix) + r'[^"]*)"', text))
+            for path in sorted(listed - declared):
+                errors.append(
+                    f"{label}: invariant {inv_id!r} failed: {inv['file']} lists {path!r} "
+                    f"but {inv['values']} does not"
+                )
+            for path in sorted(declared - listed):
+                errors.append(
+                    f"{label}: invariant {inv_id!r} failed: {path!r} is in {inv['values']} "
+                    f"but {inv['file']} does not list it"
+                )
         elif inv_type == "derived-edges":
             rows = eval_path(data, inv["sourceRows"])
             from_field = inv["sourceFrom"]

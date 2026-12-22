@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-lute-manifest = { path = "../lute-manifest" }
+lute-manifest = { workspace = true }
 
 [lints]
 workspace = true

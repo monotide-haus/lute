@@ -37,13 +37,13 @@ bun run test            # builds the binding first (incremental)
 ### Tools
 
 `wasm:build` needs Rust with the `wasm32-unknown-unknown` target and
-**`wasm-bindgen` 0.2.126** — exactly the binding crate's `wasm-bindgen`
+**`wasm-bindgen` 0.2.130** — exactly the binding crate's `wasm-bindgen`
 version. The script resolves it in this order:
 
 1. `$WASM_BINDGEN`, a path to the binary;
 2. `wasm-bindgen` on `PATH`;
 3. the wasm-pack cache entry of the pinned version,
-   `<cache>/.wasm-pack/wasm-bindgen-cargo-install-0.2.126/wasm-bindgen`
+   `<cache>/.wasm-pack/wasm-bindgen-cargo-install-0.2.130/wasm-bindgen`
    (`wasm-bindgen.exe` on Windows), where `<cache>` is `~/Library/Caches` on
    macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux, and `%LOCALAPPDATA%` on
    Windows — wasm-pack leaves it there after any build of a crate pinned to
@@ -53,11 +53,11 @@ When none resolves, or the binary cannot be run or reports another version,
 the script prints
 
 ```text
-wasm-build: need wasm-bindgen 0.2.126 (set WASM_BINDGEN, put it on PATH, or cargo install --locked wasm-bindgen-cli --version 0.2.126)
+wasm-build: need wasm-bindgen 0.2.130 (set WASM_BINDGEN, put it on PATH, or cargo install --locked wasm-bindgen-cli --version 0.2.130)
 ```
 
 and exits 1. Install it with
-`cargo install --locked wasm-bindgen-cli --version 0.2.126`.
+`cargo install --locked wasm-bindgen-cli --version 0.2.130`.
 
 `wasm:build:release` also needs binaryen's `wasm-opt`, from `$WASM_OPT` or
 `PATH`.

@@ -1,0 +1,162 @@
+{
+  "$schema": "./schema-catalog.schema.json",
+  "schemaVersion": 1,
+  "repo": "monotide-haus/lute",
+  "schemas": [
+    {
+      "id": "execution-ir",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.53.schema.json",
+      "path": "schemas/lute-ir-0.53.schema.json",
+      "origin": "canonical-json-schema",
+      "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "Current IR release line. A multi-stack contract (the Rust compiler writes it, engines and the TypeScript runtime read it), so the file is canonical. Its project-index definitions (projectIndex, indexDocument, indexEntry, indexBeat, indexOccasion, indexStateDomain, indexDef, fieldType) are spliced in from the Rust types of lute-ir by the generator; every other key is hand-written. A release line is a major: it changes the contract, so it is a new file, and inside a line the file only gains optional properties."
+    },
+    {
+      "id": "execution-ir-0.37",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.37.schema.json",
+      "path": "schemas/lute-ir-0.37.schema.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "An earlier IR release line kept beside the current one."
+    },
+    {
+      "id": "execution-ir-0.30",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.30.schema.json",
+      "path": "schemas/lute-ir-0.30.schema.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "An earlier IR release line kept beside the current one."
+    },
+    {
+      "id": "execution-ir-0.9",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.9.schema.json",
+      "path": "schemas/lute-ir-0.9.schema.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "An earlier IR release line kept beside the current one for engines still on it (see the 0.10 notes in docs/versioning.md)."
+    },
+    {
+      "id": "runtime-events",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-events-0.53.schema.json",
+      "path": "schemas/lute-events-0.53.schema.json",
+      "origin": "derived-schemars",
+      "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "event-payload",
+      "note": "Generated from the Rust contract types in crates/lute-runtime (Input, Seed, Output, Event, Await, Rejected, StreamLine and the query results). TypeScript copy: packages/runtime/src/generated/Contract.ts."
+    },
+    {
+      "id": "runtime-snapshot",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-snapshot-0.53.schema.json",
+      "path": "schemas/lute-snapshot-0.53.schema.json",
+      "origin": "derived-schemars",
+      "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "Generated from the Rust Snapshot type in crates/lute-runtime. A save is a snapshot plus player data, so a snapshot outlives a process. TypeScript copy: packages/runtime/src/generated/Contract.ts."
+    },
+    {
+      "id": "player-bindings",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-player-bindings-0.53.schema.json",
+      "path": "schemas/lute-player-bindings-0.53.schema.json",
+      "origin": "derived-schemars",
+      "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "Generated from the Rust Bindings type in crates/lute-manifest (the player.bindings.yaml project file). TypeScript copy: packages/player/src/bindings/schema.ts."
+    },
+    {
+      "id": "check-report",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-check-report-0.48.schema.json",
+      "path": "schemas/lute-check-report-0.48.schema.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "full",
+      "surface": "cli-mcp-wire",
+      "note": "The `lute check --json` report, document and project mode. Hand-written; tree-sitter-lute/test/json_schema.test.js validates real CLI output against it."
+    },
+    {
+      "id": "project-config",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute.project.json",
+      "path": "schemas/lute.project.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "lute.project.yaml. Hand-written for editors and other tools; tree-sitter-lute/test/json_schema.test.js keeps it in step with the deserializers in crates/lute-manifest."
+    },
+    {
+      "id": "state-schema",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute.schema.json",
+      "path": "schemas/lute.schema.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "The state, defs, enums and entities declaration document (*.schema.yaml). Hand-written; kept in step with the deserializers in crates/lute-manifest by tree-sitter-lute/test/json_schema.test.js."
+    },
+    {
+      "id": "plugin-manifest",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute.plugin.json",
+      "path": "schemas/lute.plugin.json",
+      "origin": "canonical-json-schema",
+      "stability": "beta",
+      "compatibility": "backward-transitive",
+      "surface": "persisted-record",
+      "note": "plugin.yaml and its export files. Hand-written; kept in step with the deserializers in crates/lute-manifest by tree-sitter-lute/test/json_schema.test.js."
+    }
+  ],
+  "derivedCopies": [
+    {
+      "path": "packages/runtime/src/generated/Contract.ts",
+      "from": [
+        "schemas/lute-events-0.53.schema.json",
+        "schemas/lute-snapshot-0.53.schema.json"
+      ],
+      "generatorCommand": "bun run contract:gen",
+      "check": "bun run contract:check"
+    },
+    {
+      "path": "packages/runtime/src/generated/Ir.ts",
+      "from": [
+        "schemas/lute-ir-0.53.schema.json"
+      ],
+      "generatorCommand": "bun run contract:gen",
+      "check": "bun run contract:check"
+    },
+    {
+      "path": "packages/player/src/bindings/schema.ts",
+      "from": [
+        "schemas/lute-player-bindings-0.53.schema.json"
+      ],
+      "generatorCommand": "bun run contract:gen",
+      "check": "bun run contract:check"
+    }
+  ],
+  "sources": [
+    {
+      "path": "crates/lute-runtime/src/bin/lute-contract-schema.rs",
+      "note": "The generator: writes the events, snapshot and player-bindings schemas and splices the project-index definitions into the current IR schema."
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "note": "The drift gates: the generator run followed by `git diff --exit-code schemas/` in the Rust job, and `bun run contract:check` for the TypeScript copies."
+    },
+    {
+      "path": "docs/versioning.md",
+      "note": "The release-line rule: a schema file is stamped with its release line, an engine gates on the exact line before 1.0, and a new line is a new file."
+    }
+  ]
+}

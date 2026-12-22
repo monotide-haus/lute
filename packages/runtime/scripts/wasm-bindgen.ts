@@ -4,7 +4,7 @@
 // script reports a failed resolution with `HINT`.
 import { join } from "node:path";
 
-export const WASM_BINDGEN_VERSION = "0.2.126";
+export const WASM_BINDGEN_VERSION = "0.2.130";
 
 export const HINT =
   `wasm-build: need wasm-bindgen ${WASM_BINDGEN_VERSION} (set WASM_BINDGEN, put it on PATH, ` +

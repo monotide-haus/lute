@@ -62,8 +62,8 @@ describe("wasm-build: the wasm-bindgen resolver (spec 0.41.0 §6.4)", () => {
     const missing = join(mkdtempSync(join(tmpdir(), "lute-wasm-bindgen-")), "wasm-bindgen");
     expect(locate(host({ env: { WASM_BINDGEN: missing } }))).toEqual({ error: HINT });
     expect(HINT).toBe(
-      "wasm-build: need wasm-bindgen 0.2.126 (set WASM_BINDGEN, put it on PATH, " +
-        "or cargo install --locked wasm-bindgen-cli --version 0.2.126)",
+      `wasm-build: need wasm-bindgen ${WASM_BINDGEN_VERSION} (set WASM_BINDGEN, put it on PATH, ` +
+        `or cargo install --locked wasm-bindgen-cli --version ${WASM_BINDGEN_VERSION})`,
     );
   });
 

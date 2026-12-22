@@ -15,28 +15,28 @@ name = "lute-lsp"
 path = "src/main.rs"
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
-lute-check = { path = "../lute-check" }
-lute-lint = { path = "../lute-lint" }
-lute-load = { path = "../lute-load" }
-lute-manifest = { path = "../lute-manifest" }
-lute-semantic = { path = "../lute-semantic" }
-lute-resolve = { path = "../lute-resolve" }
-lute-syntax = { path = "../lute-syntax" }
-lute-cel = { path = "../lute-cel" }
+lute-core-span = { workspace = true }
+lute-check = { workspace = true }
+lute-lint = { workspace = true }
+lute-load = { workspace = true }
+lute-manifest = { workspace = true }
+lute-semantic = { workspace = true }
+lute-resolve = { workspace = true }
+lute-syntax = { workspace = true }
+lute-cel = { workspace = true }
 cel-parser = { workspace = true }
-tower-lsp-server = "0.23.0"
+tower-lsp-server = { workspace = true }
 tokio = { workspace = true }
-dashmap = "6.2.1"
+dashmap = { workspace = true }
 yaml_serde = { workspace = true }
 
 serde_json = { workspace = true }
 [dev-dependencies]
-lute-scratch = { path = "../lute-scratch" }
-tower = "0.5.3"
-futures = "0.3.32"
+lute-scratch = { workspace = true }
+tower = { workspace = true }
+futures = { workspace = true }
 serde_json = { workspace = true }
-lute-test-vocab = { path = "../lute-test-vocab" }
+lute-test-vocab = { workspace = true }
 
 [lints]
 workspace = true
