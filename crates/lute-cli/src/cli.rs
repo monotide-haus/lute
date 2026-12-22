@@ -397,8 +397,9 @@ pub(crate) enum Command {
     /// invalid mocks (`E-TRACE-*`, rendered
     /// exactly like check diagnostics — run `check` first), then walks it
     /// once, deterministically, reporting every decision and why. Exit `0`
-    /// complete, `1` refused, `2` I/O, `3` incomplete (an `unknown` guard
-    /// halted the walk).
+    /// complete, `1` a refused document or an incomplete walk (an `unknown`
+    /// guard halted it), `2` a refused invocation (a bad argument, an
+    /// unreadable file).
     Trace {
         /// Path to the `.lute` file to trace.
         file: PathBuf,
@@ -587,10 +588,10 @@ pub(crate) enum Command {
     /// lifecycle. A `::end` ends the presentation it runs in; the play goes
     /// on with the next step — a step `end: true` ends the playthrough.
     /// Exit `0` a complete walk, `1` a
-    /// failed project compile or an ineligible `pick`, `2` an I/O/usage
-    /// failure (a malformed script, an unknown occasion), `3` an incomplete
-    /// walk (an unscripted choice/hub, or a `when`/effect this reference
-    /// runtime cannot decide).
+    /// failed project compile, an ineligible `pick` or an incomplete walk
+    /// (an unscripted choice/hub, or a `when`/effect this reference
+    /// runtime cannot decide), `2` a refused invocation (a malformed
+    /// script, an unknown occasion).
     Play {
         #[command(flatten)]
         project: ProjectOpt,
