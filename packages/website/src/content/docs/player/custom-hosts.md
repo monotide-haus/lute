@@ -399,7 +399,7 @@ A directive's `text` attributes (0.51, [`type: text`](/plugins/manifests/#locali
 
 ## Rollback and history
 
-The session retains the last `settings.rollbackDepth` input points (default 100). Each point contains runtime state, await, stage, backlog length, and log length. `rollback` interrupts current cue fibers, restores the selected point's stage through `Presenter.restore`, begins its music without waiting for it to start, and resumes from that await. If no earlier point remains, the core returns `NothingToRollback`. It never serializes an XState actor snapshot as a save.
+The session retains the last `settings.rollbackDepth` input points (default 100). Each point contains runtime state, await, stage, backlog length, and log length. `rollback` interrupts current cue fibers, restores the selected point's stage through `Presenter.restore`, begins its music without waiting for it to start, and resumes from that await. If no earlier point remains, the session's `rollback` fails with `NothingToRollback`, and the player's `rollback` action changes nothing. It never serializes an XState actor snapshot as a save.
 
 ## Read history and backlog
 

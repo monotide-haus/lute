@@ -540,6 +540,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* offerEvent({ type: "load.done", await: point.await });
     });
 
+  /** The saves Continue resumes. */
+  const resumableSaves = Effect.map(options.saves.list, (slots) =>
+    slots.filter(({ slot }) => slot === "quick" || slot === "auto"),
+  );
+
   /**
    * Send `input` at `idle` / `ended` (spec 0.41.0 §7.2–§7.3). A refusal (busy,
    * or the runtime's) changes nothing; an accepted input leaves the await and
@@ -676,7 +681,14 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           yield* playBatch(output);
         });
       case "session.continue":
-        return loadSlot("quick");
+        return Effect.flatMap(resumableSaves, (saves) => {
+          // `savedAt` is an ISO time, so the later save compares greater.
+          const latest = saves.reduce<(typeof saves)[number] | undefined>(
+            (best, save) => (best === undefined || save.savedAt > best.savedAt ? save : best),
+            undefined,
+          );
+          return loadSlot(latest?.slot ?? "quick");
+        });
       case "session.send":
         return Effect.gen(function* () {
           yield* interruptBatch();
@@ -845,9 +857,14 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           );
       case "rollback":
         return Effect.gen(function* () {
+          // Without an earlier point the player stays where it is, so the
+          // batch and the host hook are abandoned only once one is restored.
+          const point = yield* options.session
+            .rollback(1)
+            .pipe(Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)));
+          if (point === undefined) return;
           yield* interruptBatch();
           yield* interruptHost();
-          const point = yield* options.session.rollback(1);
           // Input points past the rolled-back one are an abandoned branch.
           for (const inputPoint of readJournal.keys())
             if (inputPoint > point.logLength) readJournal.delete(inputPoint);
@@ -964,9 +981,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   actor.start();
   yield* options.presenter.applySettings(currentSettings);
   yield* options.audio.setVolumes(currentSettings.volumes);
-  const canContinue = (yield* options.saves.list).some(
-    ({ slot }) => slot === "quick" || slot === "auto",
-  );
+  const canContinue = (yield* resumableSaves).length > 0;
   actor.send({
     type: "boot.ready",
     canContinue,

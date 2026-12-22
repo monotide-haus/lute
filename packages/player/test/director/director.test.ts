@@ -245,6 +245,28 @@ describe("Director", () => {
     ),
   );
 
+  it.effect("rollback without an earlier input point leaves the player where it is (#325)", () =>
+    withHarness(hubFixtureRoot, {}, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        yield* drain(h);
+        yield* h.action({ type: "quickSave" });
+        // A loaded save starts without rollback history.
+        yield* h.action({ type: "quickLoad" });
+        yield* h.action({ type: "confirm", yes: true });
+        const before = yield* h.view;
+        expect(before.story).toBe("choice");
+        yield* h.action({ type: "rollback" });
+        expect(yield* h.view).toEqual(before);
+        expect(h.screens.map((screen) => screen._tag)).not.toContain("Halted");
+        const waiting = (yield* h.session.current).await;
+        yield* h.action({ type: "choose", option: "take" });
+        yield* drain(h);
+        expect((yield* h.session.current).await).not.toEqual(waiting);
+      }),
+    ),
+  );
+
   it.effect("setSettings updates audio volumes and persists the profile", () =>
     withHarness(hubFixtureRoot, {}, (h) =>
       Effect.gen(function* () {
@@ -308,6 +330,52 @@ describe("Director", () => {
         yield* h.action({ type: "confirm", yes: true });
         expect(h.screens.at(-1)).toMatchObject({ _tag: "Title", canContinue: true });
         expect((yield* h.view).flow).toBe("title");
+      }),
+    ),
+  );
+
+  it.effect.each(["quick", "auto"] as const)(
+    "Continue resumes the %s save when it is the later one (#324)",
+    (later) =>
+      withHarness(hubFixtureRoot, {}, (h) =>
+        Effect.gen(function* () {
+          const write = (slot: "quick" | "auto", label: string) =>
+            Effect.gen(function* () {
+              yield* h.tick(1000);
+              yield* h.saves.save(slot, {
+                project: h.session.fingerprint,
+                label,
+                runtime: yield* h.session.snapshot,
+              });
+              return (yield* h.session.current).await;
+            });
+          yield* h.action({ type: "newGame" });
+          yield* drain(h);
+          const earlier = yield* write(later === "quick" ? "auto" : "quick", "earlier");
+          yield* h.action({ type: "choose", option: "take" });
+          yield* drain(h);
+          const latest = yield* write(later, "later");
+          expect(latest).not.toEqual(earlier);
+          yield* h.action({ type: "toTitle" });
+          yield* h.action({ type: "confirm", yes: true });
+          yield* h.action({ type: "continue" });
+          expect((yield* h.session.current).await).toEqual(latest);
+          expect((yield* h.view).flow).toBe("playing");
+        }),
+      ),
+  );
+
+  it.effect("Continue resumes the autosave when no quick save exists (#324)", () =>
+    withHarness(hubFixtureRoot, {}, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        yield* drain(h);
+        const point = yield* h.session.current;
+        yield* h.action({ type: "toTitle" });
+        yield* h.action({ type: "confirm", yes: true });
+        yield* h.action({ type: "continue" });
+        expect((yield* h.session.current).await).toEqual(point.await);
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
       }),
     ),
   );
