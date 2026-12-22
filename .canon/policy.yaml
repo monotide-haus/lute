@@ -19,9 +19,14 @@ spec_coverage:
   # author, and an open blocker finding on an adopted change blocks.
   require_review: {}
 
-# To let an agent role approve briefs while you are away, uncomment this and run `canon policy approve --approver <who>`:
-# delegation:
-#   - approver: <your name>          # who delegates; written into the delegated `Approved:` line
-#     to: orchestrator               # one canon role
-#     acts: [brief-approve]          # the one act of this release
-#     requires: clean-plan-review    # the latest plan review of the brief is an approve with no open blocker
+# journey delegates the approval of briefs to the orchestrator (guillotine #1220,
+# 2026-12-22). Every brief except one that deletes or disposes of something
+# (replacing, revoking or destroying a credential no agent made included),
+# contacts a person, needs his own hands or spends money: those wait for his
+# answer. canon cannot scope this yet, so the orchestrator checks it before
+# each delegated approval.
+delegation:
+  - approver: journey
+    to: orchestrator
+    acts: [brief-approve]
+    requires: clean-plan-review
