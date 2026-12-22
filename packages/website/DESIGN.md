@@ -129,7 +129,7 @@ The landing is one open spread measured off a 1536 × 1024 comp: a green spine o
 
 Content is real: only genuine `.lute` source and genuine CLI output appear, and version strings are read at build time from the repository's constants (`src/lib/versions.ts`), never typed into copy.
 
-**Colour lives in vivid-ui roles.** The `colors` above are the inks as designed. The site reads none of them by name: every colour is a role of the vivid-ui theme (`--background`, `--foreground`, `--sidebar`, `--destructive`, `--syntax-keyword`, ...), and `src/styles/lute.theme.css` fills those roles with these inks for light and dark. Starlight's `--sl-color-*` names take their values from the roles in `src/styles/theme.css`; the code inks are resolved from the same file by `src/styles/code/gamebook.mjs`. Change an ink there, nowhere else. `bun run lint:design` holds the site to the vivid-ui lint, with dated waivers in `design-waivers.json` for non-colour findings.
+**Colour lives in rhei-ui roles.** The `colors` above are the inks as designed. The site reads none of them by name: every colour is a role of the rhei-ui theme (`--background`, `--foreground`, `--sidebar`, `--destructive`, `--syntax-keyword`, ...), and `src/styles/lute.theme.css` fills those roles with these inks for light and dark. Starlight's `--sl-color-*` names take their values from the roles in `src/styles/theme.css`; the code inks are resolved from the same file by `src/styles/code/gamebook.mjs`. Change an ink there, nowhere else. `bun run lint:design` holds the site to the rhei-ui lint, with dated waivers in `design-waivers.json` for non-colour findings.
 
 **Key Characteristics:**
 - One ink on paper; cover inks fill regions, never decorate.

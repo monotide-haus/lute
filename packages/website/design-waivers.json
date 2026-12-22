@@ -938,7 +938,7 @@
   {
     "rule": "type-roles-only",
     "file": "src/styles/docs.css",
-    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the vivid scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the rhei scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
   },
   {
@@ -974,7 +974,7 @@
   {
     "rule": "type-roles-only",
     "file": "src/styles/landing.css",
-    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the vivid scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the rhei scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
   },
   {

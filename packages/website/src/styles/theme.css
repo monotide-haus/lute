@@ -19,11 +19,11 @@
 @import "@fontsource/noto-serif-kr/700.css";
 @import "@fontsource/noto-serif-kr/900.css";
 @import "@fontsource-variable/jetbrains-mono";
-@import "@journeykit/vivid-ui/themes/ledger.css";
+@import "@rhodeve/rhei-ui/themes/ledger.css";
 @import "./lute.theme.css";
 
 :root {
-  /* Faces. vivid-ui's three face roles are `--font-sans`, `--font-heading` and
+  /* Faces. rhei-ui's three face roles are `--font-sans`, `--font-heading` and
      `--font-mono`: lute's body serif is the first, its condensed serif the
      second. The display face has no role and stays a local custom property. */
   --gb-display: "Anton", "Black Han Sans", "Arial Narrow", sans-serif;
@@ -40,7 +40,7 @@
   accent-color: var(--sl-color-accent);
 }
 
-/* Starlight reads its own colour names; each one is a vivid role of
+/* Starlight reads its own colour names; each one is a rhei role of
    lute.theme.css. Written on the attribute Starlight sets on <html>, not on
    `:root`, because `:root` blocks are where a theme file's colour roles live. */
 [data-theme] {

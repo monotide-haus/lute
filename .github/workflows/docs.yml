@@ -21,6 +21,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "package.json"
+      - "bun.lock"
       - "packages/website/**"
       - "README.md"
       - "conformance/README.md"
