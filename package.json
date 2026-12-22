@@ -1,7 +1,7 @@
 {
   "name": "lute-workspace",
   "private": true,
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.5.0",
   "workspaces": {
     "packages": [
       "packages/*"
@@ -19,7 +19,7 @@
       "@fontsource/charis-sil": "^5.3.0",
       "@fontsource/noto-serif-kr": "^5.3.1",
       "@pixi/sound": "6.0.1",
-      "@types/bun": "^1.4.5",
+      "@types/bun": "^1.5.0",
       "@vitest/browser-playwright": "^5.0.5",
       "@xstate/effect": "0.1.0-alpha.7",
       "astro": "^5.12.0",
