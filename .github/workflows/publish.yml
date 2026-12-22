@@ -262,7 +262,8 @@ jobs:
       # resolved to a concrete version here, after the last `bun install
       # --frozen-lockfile` (the lockfile records the protocol specs). The
       # catalog is the root package.json's workspaces.catalog; a reference
-      # without a catalog entry fails the release.
+      # without a catalog entry fails the release, and so does a runtime, peer
+      # or optional dependency that is not an exact version.
       - name: Resolve workspace and catalog references to release versions
         env:
           VERSION: ${{ needs.read-version.outputs.version }}
@@ -285,6 +286,16 @@ jobs:
             mv "$dir/package.json.tmp" "$dir/package.json"
             if grep -Eq '"(catalog|workspace):' "$dir/package.json"; then
               echo "::error::$dir/package.json still holds an unresolved catalog:/workspace: reference" >&2
+              exit 1
+            fi
+            inexact=$(jq -r '
+              .name as $pkg
+              | ("dependencies", "peerDependencies", "optionalDependencies") as $k
+              | .[$k] // {} | to_entries[]
+              | select(.value | test("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$") | not)
+              | "\($pkg) \($k) \(.key) \(.value)"' "$dir/package.json")
+            if [ -n "$inexact" ]; then
+              echo "::error::published dependencies must be exact versions: $inexact" >&2
               exit 1
             fi
           done
