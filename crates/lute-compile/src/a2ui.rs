@@ -44,12 +44,7 @@ pub fn data_faults(state: &StateView, given: &Map<String, Value>) -> Vec<String>
     faults
 }
 
-fn group_faults(
-    state: &StateView,
-    at: &str,
-    group: &Map<String, Value>,
-    faults: &mut Vec<String>,
-) {
+fn group_faults(state: &StateView, at: &str, group: &Map<String, Value>, faults: &mut Vec<String>) {
     for (key, value) in group {
         let path = format!("{at}.{key}");
         if let Some(decl) = state.get(&path) {
