@@ -320,7 +320,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
         if let Some((old, new, valued)) = spec.renames.iter().find(|(old, ..)| *old == flag) {
             note(
                 &mut reasons,
-                Removed::Option(*old),
+                Removed::Option(old),
                 format!("`{old}` is now `{new}`"),
             );
             options.push((*new).to_string());
