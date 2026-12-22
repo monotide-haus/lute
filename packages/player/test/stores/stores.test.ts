@@ -143,6 +143,24 @@ describe("SaveStore", () => {
     }).pipe(Effect.provide(saveLayer({ project }).pipe(Layer.provide(layer))));
   });
 
+  it.effect("lists the readable saves beside one of another release line", () => {
+    const { layer, values } = kvLayer(
+      new Map([
+        [
+          "save:quick:metadata",
+          JSON.stringify({ saveVersion: "0.39", project, savedAt: "2026-01-01", label: "old" }),
+        ],
+        ["save:1:metadata", "not-json"],
+      ]),
+    );
+    return Effect.gen(function* () {
+      const store = yield* SaveStore;
+      yield* store.save("auto", saveData("auto"));
+      expect((yield* store.list).map((entry) => entry.slot)).toEqual(["auto"]);
+      expect(values.has("save:quick:metadata")).toBe(true);
+    }).pipe(Effect.provide(saveLayer({ project }).pipe(Layer.provide(layer))));
+  });
+
   it.effect("reports malformed JSON as SaveCorrupt", () => {
     const { layer } = kvLayer(new Map([["save:quick", "not-json"]]));
     return Effect.gen(function* () {

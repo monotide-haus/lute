@@ -15,7 +15,7 @@ import {
 import { createActor } from "xstate";
 import * as Runtime from "@lute-lang/runtime";
 import type { Errors } from "@lute-lang/runtime";
-import { derivePlayerView, playerMachine } from "../machine/playerMachine.js";
+import { derivePlayerView, isResumable, playerMachine } from "../machine/playerMachine.js";
 import type {
   ConfirmAction,
   Cue,
@@ -676,7 +676,16 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           yield* playBatch(output);
         });
       case "session.continue":
-        return loadSlot("quick");
+        return Effect.flatMap(options.saves.list, (slots) => {
+          // `savedAt` is an ISO time, so the later save compares greater.
+          const latest = slots
+            .filter(({ slot }) => isResumable(slot))
+            .reduce<(typeof slots)[number] | undefined>(
+              (best, save) => (best === undefined || save.savedAt > best.savedAt ? save : best),
+              undefined,
+            );
+          return loadSlot(latest?.slot ?? "quick");
+        });
       case "session.send":
         return Effect.gen(function* () {
           yield* interruptBatch();
@@ -845,9 +854,20 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           );
       case "rollback":
         return Effect.gen(function* () {
-          yield* interruptBatch();
-          yield* interruptHost();
-          const point = yield* options.session.rollback(1);
+          // Without an earlier point the player stays where it is, so what
+          // the current await runs is abandoned only once one is restored, or
+          // when the session fails for another reason.
+          const abandon = Effect.gen(function* () {
+            yield* interruptBatch();
+            yield* stopTimers();
+            yield* interruptHost();
+          });
+          const point = yield* options.session.rollback(1).pipe(
+            Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
+            Effect.onError(() => abandon),
+          );
+          if (point === undefined) return;
+          yield* abandon;
           // Input points past the rolled-back one are an abandoned branch.
           for (const inputPoint of readJournal.keys())
             if (inputPoint > point.logLength) readJournal.delete(inputPoint);
@@ -964,12 +984,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   actor.start();
   yield* options.presenter.applySettings(currentSettings);
   yield* options.audio.setVolumes(currentSettings.volumes);
-  const canContinue = (yield* options.saves.list).some(
-    ({ slot }) => slot === "quick" || slot === "auto",
-  );
+  const occupiedSlots = (yield* options.saves.list).map(({ slot }) => slot);
   actor.send({
     type: "boot.ready",
-    canContinue,
+    occupiedSlots,
     confirmsLines: options.presenter.confirmsLines === true,
   });
   yield* updateView;
