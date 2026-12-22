@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "lint:design": "rhei lint . --waivers design-waivers.json"
   },
   "dependencies": {
     "@astrojs/starlight": "catalog:",
@@ -16,6 +17,7 @@
     "@fontsource/black-han-sans": "catalog:",
     "@fontsource/charis-sil": "catalog:",
     "@fontsource/noto-serif-kr": "catalog:",
+    "@rhodeve/rhei-ui": "catalog:",
     "astro": "catalog:",
     "remark-cjk-friendly": "catalog:",
     "sharp": "catalog:"

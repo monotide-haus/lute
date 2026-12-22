@@ -8,11 +8,11 @@
 html:has(.gb-book) {
   color-scheme: light;
   scroll-padding-top: 0;
-  background: var(--gb-paper);
+  background: var(--background);
 }
 
 html:has(.gb-book) body {
-  background: var(--gb-paper);
+  background: var(--background);
 }
 
 html:has(.gb-book) main {
@@ -25,7 +25,7 @@ html:has(.gb-book) main {
 
 .gb-book {
   --u: min(100cqw / 1536, 100svh / 1024);
-  --spot: var(--gb-green);
+  --spot: var(--primary);
   --body: clamp(1.0625rem, calc(22 * var(--u)), 1.375rem);
 
   position: relative;
@@ -34,9 +34,9 @@ html:has(.gb-book) main {
      size; any spare width goes to the green spine (the cover ink owns it). */
   grid-template-columns: minmax(calc(280 * var(--u)), 1fr) minmax(0, calc(970 * var(--u))) calc(286 * var(--u));
   min-height: 100svh;
-  background: var(--gb-paper);
-  color: var(--gb-ink);
-  font-family: var(--gb-text);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   font-size: var(--body);
   line-height: 1.55;
   font-kerning: normal;
@@ -67,8 +67,8 @@ html:has(.gb-book) main {
 /* ---------- Spine: the book's cover band ---------- */
 
 .gb-spine {
-  background: var(--gb-green);
-  color: var(--gb-on-ink);
+  background: var(--sidebar);
+  color: var(--stage-foreground);
 }
 
 .gb-spine__inner {
@@ -85,7 +85,7 @@ html:has(.gb-book) main {
 .gb-wordmark {
   top: calc(29.2 * var(--u));
   left: calc(29 * var(--u)) !important;
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(132.6 * var(--u));
   font-weight: 640;
   line-height: 1;
@@ -115,7 +115,7 @@ html:has(.gb-book) main {
   position: relative;
   display: grid;
   grid-template-columns: calc(52 * var(--u)) auto;
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(30.2 * var(--u));
   font-weight: 560;
   white-space: nowrap;
@@ -213,7 +213,7 @@ html:has(.gb-book) main {
   top: calc(27 * var(--u));
   bottom: calc(28 * var(--u));
   width: max(1px, calc(2 * var(--u)));
-  background: var(--gb-ink);
+  background: var(--stage);
 }
 
 .gb-sheet__inner > * {
@@ -232,7 +232,7 @@ html:has(.gb-book) main {
   top: calc(131 * var(--u));
   width: calc(50 * var(--u));
   height: max(1px, calc(1.5 * var(--u)));
-  background: var(--gb-ink);
+  background: var(--stage);
 }
 
 .gb-sheet__rule--2 {
@@ -254,14 +254,14 @@ html:has(.gb-book) main {
 .gb-box {
   position: relative;
   height: calc(112 * var(--u));
-  border: max(1px, calc(1.5 * var(--u))) solid var(--gb-ink);
+  border: max(1px, calc(1.5 * var(--u))) solid var(--foreground);
 }
 
 .gb-box dt,
 .gb-box dd {
   position: absolute;
   left: calc(14 * var(--u));
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(21.2 * var(--u));
   line-height: calc(24 * var(--u));
   white-space: nowrap;
@@ -279,7 +279,7 @@ html:has(.gb-book) main {
   top: calc(38 * var(--u));
   width: calc(214 * var(--u));
   height: 1px;
-  background: var(--gb-ink);
+  background: var(--stage);
 }
 
 .gb-box dd {
@@ -295,18 +295,18 @@ html:has(.gb-book) main {
 }
 
 .gb-box__was {
-  color: var(--gb-ink-3);
+  color: var(--muted-foreground);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
 
 .gb-box__default {
-  color: var(--gb-ink-3);
+  color: var(--muted-foreground);
   font-style: italic;
 }
 
 .gb-box.is-ticked [data-value] {
-  color: var(--gb-green);
+  color: var(--primary);
   font-weight: 700;
   animation: gb-write var(--motion-write) var(--ease-out) both;
 }
@@ -347,10 +347,10 @@ html:has(.gb-book) main {
   width: var(--d);
   height: var(--d);
   border-radius: 50%;
-  border: calc(0.014 * var(--d)) solid var(--gb-green);
-  color: var(--gb-green);
+  border: calc(0.014 * var(--d)) solid var(--primary);
+  color: var(--primary);
   transform: rotate(-6deg);
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
 }
 
 .gb-sheet__seal {
@@ -464,7 +464,7 @@ html:has(.gb-book) main {
 .gb-hero__num {
   left: calc(42 * var(--u));
   top: calc(24.3 * var(--u));
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(458.5 * var(--u));
   font-weight: 700;
   line-height: 1;
@@ -507,9 +507,9 @@ html:has(.gb-book) main {
   grid-template-columns: calc(88 * var(--u)) 1fr;
   align-items: center;
   height: calc(94 * var(--u));
-  border: max(1px, calc(1.5 * var(--u))) solid var(--gb-ink);
+  border: max(1px, calc(1.5 * var(--u))) solid var(--foreground);
   text-decoration: none;
-  background: var(--gb-paper);
+  background: var(--background);
   transition: background-color var(--motion-enter) var(--ease-out);
 }
 
@@ -519,8 +519,8 @@ html:has(.gb-book) main {
   height: 100%;
   margin: calc(-1.5 * var(--u)) 0 calc(-1.5 * var(--u)) calc(-1.5 * var(--u));
   background: var(--cell);
-  color: var(--gb-on-ink);
-  font-family: var(--gb-cond);
+  color: var(--stage-foreground);
+  font-family: var(--font-heading);
   font-size: calc(50 * var(--u));
   font-weight: 560;
   line-height: 1;
@@ -550,7 +550,7 @@ html:has(.gb-book) main {
 }
 
 .gb-turn:hover {
-  background: var(--gb-green-tint);
+  background: var(--highlight);
 }
 
 .gb-turn:hover .gb-arrow {
@@ -574,8 +574,8 @@ html:has(.gb-book) main {
   grid-template-columns: calc(497 * var(--u)) max(1px, calc(1.5 * var(--u))) calc(213.5 * var(--u));
   align-items: center;
   height: calc(76 * var(--u));
-  background: var(--gb-ink);
-  color: var(--gb-on-ink);
+  background: var(--stage);
+  color: var(--stage-foreground);
 }
 
 .gb-install__cmd {
@@ -613,7 +613,7 @@ html:has(.gb-book) main {
 }
 
 .gb-install__cmd.is-copied code {
-  color: #9fd5b3;
+  color: var(--success);
   transition-duration: var(--motion-enter);
   transition-timing-function: var(--ease-out);
 }
@@ -625,7 +625,7 @@ html:has(.gb-book) main {
 
 .gb-install__go {
   padding: 0 calc(26 * var(--u));
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(34 * var(--u));
   font-weight: 600;
   line-height: calc(76 * var(--u));
@@ -641,7 +641,7 @@ html:has(.gb-book) main {
 }
 
 .gb-cta__alt {
-  font-family: var(--gb-text);
+  font-family: var(--font-sans);
   font-size: calc(25.5 * var(--u));
   font-weight: 400;
   text-decoration: underline;
@@ -672,35 +672,35 @@ html:has(.gb-book) main {
 /* ---------- Sections 2–5 ---------- */
 
 .gb-chapter {
-  --spot: var(--gb-green);
-  --cell-ink: var(--gb-on-ink);
-  --field: transparent;
-  --field-ink: var(--gb-ink);
-  --rule: var(--gb-ink);
+  --spot: var(--primary);
+  --cell-ink: var(--stage-foreground);
+  --tone-field: transparent;
+  --tone-ink: var(--foreground);
+  --rule: var(--foreground);
 
   padding: calc(120 * var(--u)) calc(25 * var(--u)) calc(140 * var(--u)) calc(56 * var(--u));
-  background: var(--field);
-  color: var(--field-ink);
+  background: var(--tone-field);
+  color: var(--tone-ink);
 }
 
 .gb-tone-red {
-  --spot: var(--gb-red);
+  --spot: var(--destructive);
 }
 
 .gb-tone-field-blue {
-  --spot: var(--gb-paper);
-  --cell-ink: var(--gb-blue);
-  --field: var(--gb-blue);
-  --field-ink: var(--gb-on-ink);
-  --rule: var(--gb-on-ink);
+  --spot: var(--background);
+  --cell-ink: var(--syntax-constant);
+  --tone-field: var(--syntax-constant);
+  --tone-ink: var(--stage-foreground);
+  --rule: var(--stage-foreground);
 }
 
 .gb-tone-field-red {
-  --spot: var(--gb-paper);
-  --cell-ink: var(--gb-red);
-  --field: var(--gb-red);
-  --field-ink: var(--gb-on-ink);
-  --rule: var(--gb-on-ink);
+  --spot: var(--background);
+  --cell-ink: var(--destructive);
+  --tone-field: var(--destructive);
+  --tone-ink: var(--stage-foreground);
+  --rule: var(--stage-foreground);
 }
 
 .gb-chapter__head {
@@ -711,7 +711,7 @@ html:has(.gb-book) main {
 }
 
 .gb-chapter__num {
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: calc(300 * var(--u));
   font-weight: 700;
   line-height: 0.74;
@@ -721,7 +721,7 @@ html:has(.gb-book) main {
 
 .gb-tone-field-blue .gb-chapter__num,
 .gb-tone-field-red .gb-chapter__num {
-  color: var(--field-ink);
+  color: var(--tone-ink);
 }
 
 .gb-chapter__title {
@@ -776,7 +776,7 @@ html:has(.gb-book) main {
 .gb-chapter__body h3 {
   text-wrap: balance;
   margin-top: 1.6em;
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: clamp(1.5rem, calc(44 * var(--u)), 2.75rem);
   font-weight: 700;
   line-height: 1.05;
@@ -804,7 +804,7 @@ html:has(.gb-book) main {
   font-family: var(--font-mono);
   font-size: 0.86em;
   padding: 0.08em 0.28em;
-  background: color-mix(in srgb, var(--field-ink) 8%, transparent);
+  background: color-mix(in srgb, var(--tone-ink) 8%, transparent);
   color: inherit;
   overflow-wrap: anywhere;
 }
@@ -841,7 +841,7 @@ html:has(.gb-book) main {
 }
 
 .gb-ledger dt {
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -872,7 +872,7 @@ html:has(.gb-book) main {
 }
 
 .gb-chapter__body th {
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-weight: 700;
   border-bottom-width: 2px;
 }
@@ -902,7 +902,7 @@ html:has(.gb-book) main {
 
 .gb-tone-field-blue .gb-turn:hover,
 .gb-tone-field-red .gb-turn:hover {
-  background: color-mix(in srgb, var(--gb-paper) 12%, transparent);
+  background: color-mix(in srgb, var(--background) 12%, transparent);
 }
 
 /* The book's index (section 5). */
@@ -925,7 +925,7 @@ html:has(.gb-book) main {
 }
 
 .gb-index__n {
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-size: 1.6em;
   font-weight: 700;
   line-height: 1;
@@ -933,7 +933,7 @@ html:has(.gb-book) main {
 }
 
 .gb-index__label {
-  font-family: var(--gb-cond);
+  font-family: var(--font-heading);
   font-weight: 600;
   font-size: 1.1em;
 }
@@ -957,7 +957,7 @@ html:has(.gb-book) main {
 }
 
 .gb-tone-field-red .gb-install {
-  background: var(--gb-ink);
+  background: var(--stage);
 }
 
 /* ---------- Hangul ---------- */
@@ -1121,7 +1121,7 @@ html:has(.gb-book) main {
     padding: 0.45rem 0.7rem 0.55rem;
     font-size: 1.15rem;
     white-space: nowrap;
-    border: 1px solid color-mix(in srgb, var(--gb-on-ink) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--stage-foreground) 45%, transparent);
   }
 
   .gb-nav a::after {
@@ -1129,9 +1129,9 @@ html:has(.gb-book) main {
   }
 
   .gb-nav a[aria-current] {
-    background: var(--gb-paper);
-    color: var(--gb-green);
-    border-color: var(--gb-paper);
+    background: var(--background);
+    color: var(--primary);
+    border-color: var(--background);
   }
 
   /* Section 1 */
@@ -1257,8 +1257,8 @@ html:has(.gb-book) main {
     z-index: 2;
     order: 3;
     display: none;
-    background: var(--gb-paper);
-    border-top: 1px solid var(--gb-ink);
+    background: var(--background);
+    border-top: 1px solid var(--foreground);
     opacity: 0;
     transform: translateY(calc(var(--motion-shift) * 6));
     transition:
@@ -1317,7 +1317,7 @@ html:has(.gb-book) main {
   .gb-box dt {
     overflow: hidden;
     text-overflow: ellipsis;
-    border-bottom: 1px solid var(--gb-ink);
+    border-bottom: 1px solid var(--foreground);
   }
 
   .gb-box dt::after {

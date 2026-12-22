@@ -5,6 +5,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import { pageReveal } from "./src/lib/page-reveal.mjs";
+import { gamebookTheme } from "./src/styles/code/gamebook.mjs";
 
 // The SAME TextMate grammar the VS Code extension ships — read, not copied, so
 // the site can never highlight a dialect the editor does not. `editors/vscode`
@@ -19,10 +20,6 @@ const luteGrammar = {
   ),
   name: "lute",
 };
-
-/** The gamebook's code inks: one black ink, green for the language's words, red strings, blue data. */
-const codeTheme = (name) =>
-  JSON.parse(readFileSync(new URL(`./src/styles/code/${name}.json`, import.meta.url), "utf8"));
 
 /** Matches the `lute-diagnostics` marker and nothing else. */
 const DIAGNOSTIC_MARKER = /^<!--\s*lute-diagnostics\b[\s\S]*?-->$/;
@@ -229,7 +226,7 @@ export default defineConfig({
         // Light is the default: the landing always prints on paper (and on solid
         // cover-ink fields), so its frames carry their own opaque paper-2. Docs
         // switch to the dark inks with Starlight's theme; the landing never does.
-        themes: [codeTheme("gamebook-light"), codeTheme("gamebook-dark")],
+        themes: [gamebookTheme("light"), gamebookTheme("dark")],
         themeCssSelector: (theme) =>
           theme.type === "dark" ? ':root[data-theme="dark"]:not(:has(.gb-book))' : false,
         // Only Starlight's `data-theme` switches inks; never the OS preference alone.
@@ -249,9 +246,9 @@ export default defineConfig({
             editorActiveTabIndicatorHeight: "0px",
             editorTabBorderRadius: "0px",
             terminalTitlebarDotsOpacity: "0",
-            terminalTitlebarBorderBottomColor: "#0a0a0a",
-            tooltipSuccessBackground: "#084828",
-            tooltipSuccessForeground: "#f8f8f7",
+            terminalTitlebarBorderBottomColor: "var(--stage)",
+            tooltipSuccessBackground: "var(--sidebar)",
+            tooltipSuccessForeground: "var(--sidebar-foreground)",
           },
         },
       },
