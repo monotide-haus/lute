@@ -1,0 +1,15 @@
+{
+  "actor": {
+    "agent_id": "canon-plan-import-canon"
+  },
+  "at": "2026-12-08T21:13:32.235190984Z",
+  "change_id": "cli-atip-l0",
+  "kind": "change",
+  "schema": 2,
+  "status": "proposed",
+  "subject_ids": [
+    "cli-atip-l0"
+  ],
+  "summary": "lute CLI conforms to ATIP 2.0 CLI L0",
+  "title": "cli-atip-l0"
+}
