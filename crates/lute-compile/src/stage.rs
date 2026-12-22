@@ -226,6 +226,9 @@ pub fn walk_seq(
                 "dsl 0.2.0 §6.7: <on>/<objective> are quest-body-level only; \
                  walk_seq is never called with a node list that can contain them"
             ),
+            Node::Element(_) => {
+                unreachable!("compile refuses a screen document before the stage walk")
+            }
         }
     }
     state
@@ -483,6 +486,7 @@ fn node_span(node: &Node) -> Span {
         Node::Timeline(t) => t.span,
         Node::On(o) => o.span,
         Node::Objective(o) => o.span,
+        Node::Element(e) => e.span,
     }
 }
 
@@ -1282,7 +1286,8 @@ pub fn walk_quest(
             | Node::Branch(_)
             | Node::Match(_)
             | Node::Timeline(_)
-            | Node::Hub(_) => {
+            | Node::Hub(_)
+            | Node::Element(_) => {
                 unreachable!(
                     "dsl 0.52.0 §4: a quest's top level admits only <on>/<objective> \
                      — the checker gates this out (D6)"

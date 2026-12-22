@@ -632,8 +632,9 @@ fn int_default_in_range(ty: &Type, value: &Literal) -> bool {
             if *n < -MAX_SAFE_INT_DEFAULT || *n > MAX_SAFE_INT_DEFAULT
     )
 }
-/// A scalar default must match the declared type exactly (`int` and `double`
-/// are distinct); a list default is `E-STATE-DECL` and installs no default.
+/// A default must match the declared type exactly (`int` and `double` are
+/// distinct); a list default of a path that is no list is `E-STATE-DECL` and
+/// installs no default.
 pub(crate) fn scalar_default(
     path: &str,
     ty: &Type,
@@ -642,7 +643,7 @@ pub(crate) fn scalar_default(
     span: Span,
 ) -> Option<Literal> {
     match default {
-        Some(Literal::List(_)) => {
+        Some(Literal::List(_)) if !matches!(ty, Type::List(_)) => {
             diags.push(state_decl_diag(
                 format!(
                     "invalid state declaration for `{path}`: `default:` is a list, but author \

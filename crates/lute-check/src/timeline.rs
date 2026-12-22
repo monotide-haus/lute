@@ -739,6 +739,7 @@ mod tests {
                     required: true,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 }],
                 semantics: vec![],
                 state: None,
@@ -753,6 +754,9 @@ mod tests {
                     kind: "builtin".into(),
                     name: "writer".into(),
                 },
+                description: None,
+                example: None,
+                component: None,
             },
         );
         snap

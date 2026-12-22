@@ -338,6 +338,7 @@ pub(crate) fn scan_writes(
             }
             Node::On(o) => opaque |= scan_writes(&o.body, snapshot, out),
             Node::Objective(o) => opaque |= scan_writes(&o.body, snapshot, out),
+            Node::Element(e) => opaque |= scan_writes(&e.body, snapshot, out),
             Node::Timeline(tl) => {
                 for clip in tl.tracks.iter().flat_map(|t| &t.clips) {
                     match &clip.node {

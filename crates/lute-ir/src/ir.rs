@@ -242,7 +242,7 @@ pub struct ForKind {
 }
 
 /// Document kind (dsl 0.2.0 §2/§3.1, dsl 0.19.0 §2): `"scene"` | `"quest"` |
-/// `"lore"`, mirrors
+/// `"lore"` | `"screen"`, mirrors
 /// `lute_check::meta::DocKind` — kept as a SEPARATE serde enum
 /// so `Serialize` never leaks onto lute-check's public type (serialization
 /// concerns stay in the crate that owns the wire format).
@@ -254,6 +254,7 @@ pub enum DocKind {
     Scene,
     Quest,
     Lore,
+    Screen,
 }
 
 /// One merged entity kind (dsl 0.3.0 §3.1).

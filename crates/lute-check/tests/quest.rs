@@ -320,12 +320,14 @@ fn snapshot_with_minigame() -> lute_manifest::snapshot::CapabilitySnapshot {
                     required: true,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "id".into(),
                     required: true,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "resultKey".into(),
@@ -334,12 +336,14 @@ fn snapshot_with_minigame() -> lute_manifest::snapshot::CapabilitySnapshot {
                         namespace: "scene.minigame".into(),
                     },
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "wait".into(),
                     required: false,
                     ty: Type::Bool,
                     default: Some(Lit::Bool(true)),
+                    description: None,
                 },
             ],
             semantics: vec![],
@@ -364,6 +368,9 @@ fn snapshot_with_minigame() -> lute_manifest::snapshot::CapabilitySnapshot {
                 kind: "builtin".into(),
                 name: "bridgeMinigame".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     snap

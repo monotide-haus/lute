@@ -780,6 +780,7 @@ pub(crate) fn check_occasion_target_scope(
                 }
                 Node::Objective(o) => lines(&o.body, f),
                 Node::On(o) => lines(&o.body, f),
+                Node::Element(e) => lines(&e.body, f),
                 _ => {}
             }
         }

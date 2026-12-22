@@ -10,6 +10,9 @@ pub struct Document {
     /// Top-level `<beat>` declarations of a lore document (dsl 0.23.0 §4,
     /// beat bundles), in document order.
     pub beats: Vec<BundleBeat>,
+    /// The root nodes of a screen document (`kind: screen`), in document
+    /// order; empty for every other kind.
+    pub screen: Vec<Node>,
     pub span: Span,
 }
 
@@ -44,6 +47,20 @@ pub enum Node {
     On(On),
     Assert(Assert),
     Retract(Retract),
+    Element(Element),
+}
+
+/// `<name attrs>` Node* `</name>`: a component with children (screen documents).
+/// A component without children is a [`Directive`].
+#[derive(Clone, Debug)]
+pub struct Element {
+    pub tag: String,
+    pub tag_span: Span,
+    pub attrs: Vec<Attr>,
+    /// The `when="COND"` guard, lifted into a CEL slot as [`Directive::when`].
+    pub when: Option<CelSlot>,
+    pub body: Vec<Node>,
+    pub span: Span,
 }
 
 #[derive(Clone, Debug)]

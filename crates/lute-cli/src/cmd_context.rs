@@ -11,7 +11,8 @@ use lute_manifest::relations::KindShape;
 use lute_manifest::types::{Literal, Type};
 
 use crate::cmd_constraints::ScriptSelection;
-use crate::context;
+use crate::context::{self, Kinds};
+use crate::context_screen;
 use crate::envelope::{self, CliError};
 use crate::output::{pretty_json, write_stdout};
 use crate::project::{discover_project, resolve_project};
@@ -102,32 +103,53 @@ fn run_authoring_context(
     // fill is needed — the schema fold reads structural ids/attrs, not CEL slots.
     let (doc, _) = lute_syntax::parse(&input.text);
     let (folded, _, _) = fold_env(&doc, &input);
-    // The ACTUAL implicit choice slots (`scene.choices.<branchId|hubId>`): reuse
-    // compile's own discriminator so the surface's enum domains match the compiled
-    // state table byte-for-byte (choice ids ∪ `unset`) — no divergence. The set is
-    // expansion-invariant, so the raw parsed `doc` yields the same paths.
-    let branch_paths = lute_compile::collect_branch_paths(&doc);
-    // The reserved quest paths this document REFERENCES (any CEL slot) —
-    // `lute-trace`'s own walk, the one `trace --state` admits by — joined in
-    // `extend_surface` with every reserved path of every declared quest.
-    let reserved_quest_paths = lute_trace::collect_referenced_reserved_quest_paths(&doc);
-    let mut surface = authoring_surface(
-        &input,
-        &folded.env.state,
-        &folded.env.rel_vocab,
-        &branch_paths,
-        &folded.domains,
+    let snap = input.snapshot();
+    let kinds = Kinds::of(&snap.permissions);
+    let mut surface = serde_json::Map::new();
+    surface.insert("capabilitySnapshot".into(), snap.version.clone().into());
+    surface.insert(
+        "permissions".into(),
+        context::permissions_json(&snap.permissions, kinds),
     );
-    // dsl 0.22.0 §13: defs, built-in directives, project ids; dsl 0.27.0:
-    // beat / quest keys, clock, terminal, seasons, the manifest's chapters.
-    context::extend_surface(
-        &mut surface,
-        &folded,
-        &input,
-        &reserved_quest_paths,
-        file,
-        project.as_deref(),
-    );
+    context::insert_defs(&mut surface, &folded, kinds);
+    if kinds.story() {
+        // The ACTUAL implicit choice slots (`scene.choices.<branchId|hubId>`): reuse
+        // compile's own discriminator so the surface's enum domains match the compiled
+        // state table byte-for-byte (choice ids ∪ `unset`) — no divergence. The set is
+        // expansion-invariant, so the raw parsed `doc` yields the same paths.
+        let branch_paths = lute_compile::collect_branch_paths(&doc);
+        // The reserved quest paths this document REFERENCES (any CEL slot) —
+        // `lute-trace`'s own walk, the one `trace --state` admits by — joined in
+        // `extend_surface` with every reserved path of every declared quest.
+        let reserved_quest_paths = lute_trace::collect_referenced_reserved_quest_paths(&doc);
+        authoring_surface(
+            &mut surface,
+            &input,
+            kinds,
+            &folded.env.state,
+            &folded.env.rel_vocab,
+            &branch_paths,
+            &folded.domains,
+        );
+        // dsl 0.22.0 §13: built-in directives, project ids; dsl 0.27.0:
+        // beat / quest keys, clock, terminal, seasons, the manifest's chapters.
+        context::extend_surface(
+            &mut surface,
+            &folded,
+            &input,
+            kinds,
+            &reserved_quest_paths,
+            file,
+            project.as_deref(),
+        );
+    }
+    if kinds.screen {
+        context_screen::extend_surface(&mut surface, &folded, snap);
+        if !kinds.story() {
+            context_screen::insert_references(&mut surface, snap);
+        }
+    }
+    let surface = serde_json::Value::Object(surface);
     if json {
         let report = envelope::report(crate::envelope::version::SURFACE, 0, surface);
         match pretty_json(&report) {
@@ -144,7 +166,7 @@ fn run_authoring_context(
                 )));
             }
         }
-    } else if write_stdout(&context_outline(&surface)).is_err() {
+    } else if write_stdout(&context_outline(&surface, kinds)).is_err() {
         return envelope::fail_quietly(CliError::io_without_path(
             "lute context: cannot write stdout",
         ));
@@ -703,7 +725,9 @@ fn vocabulary(
     serde_json::json!({"relations":relations,"state":state,"defs":defs,"enums":enums})
 }
 
-/// Assemble the deterministic JSON authoring surface: every map is a BTreeMap
+/// Add the story sections that come from the capability snapshot and the folded
+/// environment to the deterministic JSON authoring surface (`root`), those of
+/// quests only when `kinds` allows them: every map is a BTreeMap
 /// (key-sorted by construction) and every array is emitted in a stable order
 /// (directives by name, state paths by path, components by name; attrs/params in
 /// declaration order). `enums`/`assetKinds`/`providers` come straight off the
@@ -715,14 +739,17 @@ fn vocabulary(
 /// verbatim, no new resolution. Reserved quest paths and `occasion.*` are
 /// not state the document declares: `stateSchema` leaves them out
 /// (`reservedQuestPaths`, `enginePaths` and each occasion's `payload` list
-/// them), and marks every other engine-owned path `owner: engine`.
+/// them), nor `data.*`, a screen's (`screenData`), and marks every other
+/// engine-owned path `owner: engine`.
 fn authoring_surface(
+    root: &mut serde_json::Map<String, serde_json::Value>,
     input: &CheckInput,
+    kinds: Kinds,
     state: &lute_check::StateView,
     rel_vocab: &RelVocab,
     branch_paths: &BTreeSet<String>,
     domains: &std::collections::BTreeMap<String, lute_manifest::snapshot::Domain>,
-) -> serde_json::Value {
+) {
     use serde_json::{Map, Value};
     let snap = &input.snapshot();
 
@@ -787,11 +814,6 @@ fn authoring_surface(
         })
         .map(|bridge| serde_json::to_value(bridge).unwrap_or(Value::Null))
         .collect();
-    let reward_kinds = if snap.permissions.allows_rewards() {
-        serde_json::to_value(&snap.reward_kinds).unwrap_or_else(|_| serde_json::json!({}))
-    } else {
-        serde_json::json!({})
-    };
 
     // Folded state schema: BTreeMap key == path ⇒ iteration is path-sorted.
     let state_schema: Vec<Value> = state
@@ -799,6 +821,7 @@ fn authoring_surface(
         .filter(|(path, _)| {
             lute_manifest::semantics::cel_paths::reserved_path(path).is_none()
                 && !path.starts_with("occasion.")
+                && !context_screen::is_data_path(path)
         })
         .map(|(path, decl)| {
             // A path folded from a real `<branch>`/`<hub>` is an implicit choice
@@ -996,16 +1019,20 @@ fn authoring_surface(
     })
     .collect();
 
-    let mut root = Map::new();
-    root.insert("capabilitySnapshot".into(), snap.version.clone().into());
-    root.insert(
-        "permissions".into(),
-        serde_json::to_value(&snap.permissions)
-            .unwrap_or_else(|_| serde_json::json!({ "layers": [] })),
-    );
     root.insert("directives".into(), directives.into());
     root.insert("bridges".into(), bridges.into());
-    root.insert("rewardKinds".into(), reward_kinds);
+    if kinds.quest {
+        let reward_kinds = if snap.permissions.allows_rewards() {
+            serde_json::to_value(&snap.reward_kinds).unwrap_or_else(|_| serde_json::json!({}))
+        } else {
+            serde_json::json!({})
+        };
+        root.insert("rewardKinds".into(), reward_kinds);
+        root.insert(
+            "questsAllowed".into(),
+            snap.permissions.allows_quests().into(),
+        );
+    }
     // dsl 0.23.0 §7: the declared cast (plugins ∪ imported schemas) the
     // speakers are checked against; omitted while speakers are shape-only.
     let cast = lute_check::declared_cast(input.snapshot(), input.imports(), &[]);
@@ -1038,10 +1065,6 @@ fn authoring_surface(
             .collect();
         root.insert("hostTokens".into(), tokens.into());
     }
-    root.insert(
-        "questsAllowed".into(),
-        snap.permissions.allows_quests().into(),
-    );
     // enums/assetKinds/providers are BTreeMaps on the snapshot: their serde-JSON
     // objects are key-sorted by construction. `to_value` is infallible for these
     // concrete shapes; a defensive empty-object fallback keeps the surface total.
@@ -1074,7 +1097,6 @@ fn authoring_surface(
     // dsl 0.5.1 §3: the fixed delivery-flag vocabulary.
     root.insert("deliveryFlags".into(), delivery_flags.into());
     root.insert("textModifiers".into(), text_modifiers(domains));
-    Value::Object(root)
 }
 
 /// dsl 0.37.0 §3.6: the inline text modifiers a content line's text may
@@ -1146,6 +1168,9 @@ fn state_type_str(is_implicit: bool, ty: &Type) -> (String, Option<Vec<String>>)
         | Type::SlotId { .. }
         | Type::AssetKind(_) => ("string".to_string(), None),
         Type::NarrativeTime => ("narrativeTime".to_string(), None),
+        Type::Action => ("action".to_string(), None),
+        Type::Component => ("component".to_string(), None),
+        Type::Scalar => ("scalar".to_string(), None),
     }
 }
 
@@ -1177,11 +1202,14 @@ pub(crate) fn attr_type_str(ty: &Type) -> (String, Option<Vec<String>>) {
         Type::SlotId { namespace } => (format!("slotId:{namespace}"), None),
         Type::AssetKind(name) => (format!("assetKind:{name}"), None),
         Type::NarrativeTime => ("narrativeTime".to_string(), None),
+        Type::Action => ("action".to_string(), None),
+        Type::Component => ("component".to_string(), None),
+        Type::Scalar => ("scalar".to_string(), None),
     }
 }
 
 /// The state lifetime tier (dsl §9.1) as a lowercase string — tells an AI which
-/// namespace a state path belongs to (`scene`/`run`/`user`/`app`).
+/// namespace a state path belongs to (`scene`/`run`/`user`/`app`/`data`).
 fn namespace_str(ns: Namespace) -> &'static str {
     match ns {
         Namespace::Scene => "scene",
@@ -1190,6 +1218,7 @@ fn namespace_str(ns: Namespace) -> &'static str {
         Namespace::App => "app",
         Namespace::Quest => "quest",
         Namespace::Season => "season",
+        Namespace::Data => "data",
     }
 }
 
@@ -1200,7 +1229,7 @@ fn namespace_str(ns: Namespace) -> &'static str {
     clippy::cast_possible_truncation,
     reason = "a whole finite double below 9e15 in magnitude (checked by the guard), so the cast is exact"
 )]
-fn literal_json(l: &Literal) -> serde_json::Value {
+pub(crate) fn literal_json(l: &Literal) -> serde_json::Value {
     match l {
         Literal::Bool(b) => serde_json::Value::Bool(*b),
         Literal::Int(n) => serde_json::Value::from(*n),
@@ -1314,29 +1343,15 @@ fn permissions_outline(p: &serde_json::Value) -> String {
 /// kinds, relations w/ arity+domains+`derive`, seed facts, rules,
 /// project-level enums), the fixed delivery-flag vocabulary (dsl 0.5.1 §3),
 /// and component names. `--json` is the machine surface; this is a short
-/// at-a-glance view.
-fn context_outline(surface: &serde_json::Value) -> String {
+/// at-a-glance view. A section shows only when the surface has it; a profile
+/// that allows screens alone opens with how a screen is written.
+fn context_outline(surface: &serde_json::Value, kinds: Kinds) -> String {
     let mut out = String::new();
-    out.push_str("\nCEL conditions (standard CEL profile):\n");
-    out.push_str(
-        "  numbers: int and double are distinct; arithmetic/comparison do not mix them; \
-use int(x) or double(x) explicitly; int / int truncates toward zero; % is int-only\n",
-    );
-    out.push_str(
-        "  presence: has(path) tests whether path has an effective value; \
-\"key\" in map tests key presence\n",
-    );
-    out.push_str("  host functions:\n");
-    out.push_str("    holds(string, list(dyn)) -> bool\n");
-    out.push_str("    count(string, list(dyn)) -> int\n");
-    out.push_str("    countDistinct(string, list(dyn), int) -> int\n");
-    out.push_str("    validAt(string, list(dyn), int) -> bool\n");
-    out.push_str("    now() -> int\n");
-    out.push_str("    visited(string) -> bool\n");
-    out.push_str(
-        "  relation arguments: use list form, e.g. holds('inParty', ['elena', '_']); \
-single quotes are required inside double-quoted attributes\n",
-    );
+    if kinds.story() {
+        story_conditions(&mut out);
+    } else {
+        context_screen::outline(&mut out, surface);
+    }
     let _ = writeln!(
         out,
         "capabilitySnapshot: {}",
@@ -1513,11 +1528,9 @@ single quotes are required inside double-quoted attributes\n",
             );
         }
     }
-    let _ = writeln!(
-        out,
-        "questsAllowed: {}",
-        surface["questsAllowed"].as_bool().unwrap_or(true)
-    );
+    if let Some(allowed) = surface["questsAllowed"].as_bool() {
+        let _ = writeln!(out, "questsAllowed: {allowed}");
+    }
     if let Some(enums) = surface["enums"].as_object() {
         // Members, not just names (spec §5) — an author choosing an
         // `emotion="…"` value sees the legal set without `--json`.
@@ -1768,7 +1781,35 @@ single quotes are required inside double-quoted attributes\n",
         }
     }
     context::outline_extras(&mut out, surface);
+    if kinds.story() {
+        context_screen::outline(&mut out, surface);
+    }
     out
+}
+
+/// The conditions of a story document: the CEL profile and the questions it can
+/// ask the story engine.
+fn story_conditions(out: &mut String) {
+    out.push_str("\nCEL conditions (standard CEL profile):\n");
+    out.push_str(
+        "  numbers: int and double are distinct; arithmetic/comparison do not mix them; \
+use int(x) or double(x) explicitly; int / int truncates toward zero; % is int-only\n",
+    );
+    out.push_str(
+        "  presence: has(path) tests whether path has an effective value; \
+\"key\" in map tests key presence\n",
+    );
+    out.push_str("  host functions:\n");
+    out.push_str("    holds(string, list(dyn)) -> bool\n");
+    out.push_str("    count(string, list(dyn)) -> int\n");
+    out.push_str("    countDistinct(string, list(dyn), int) -> int\n");
+    out.push_str("    validAt(string, list(dyn), int) -> bool\n");
+    out.push_str("    now() -> int\n");
+    out.push_str("    visited(string) -> bool\n");
+    out.push_str(
+        "  relation arguments: use list form, e.g. holds('inParty', ['elena', '_']); \
+single quotes are required inside double-quoted attributes\n",
+    );
 }
 
 #[cfg(test)]

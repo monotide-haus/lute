@@ -1,4 +1,6 @@
-use crate::schema::{DirectiveDecl, Lowering, OpBy, RewardKindDecl, WriteValue};
+use crate::schema::{
+    AttrDecl, DirectiveDecl, FunctionDecl, Lowering, OpBy, RewardKindDecl, WriteValue,
+};
 use crate::types::{Literal, Type};
 
 /// plugin §8.1 closed vocabulary — owned by the core; a plugin MUST NOT invent flags.
@@ -248,6 +250,45 @@ pub enum ManifestError {
         plugin: String,
         attr: String,
     },
+    /// Screen documents: an attribute declaration the component rules refuse.
+    ComponentAttr {
+        owner: AttrOwner,
+        attr: String,
+        fault: ComponentAttrFault,
+    },
+    /// A directive declaring both `component:` and `lower:`.
+    ComponentLower {
+        directive: String,
+    },
+    /// A catalog function argument no call could write.
+    FunctionArg {
+        function: String,
+        attr: String,
+        fault: FunctionArgFault,
+    },
+}
+
+/// Why [`ManifestError::ComponentAttr`] refuses an attribute.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ComponentAttrFault {
+    /// `id`, `when` or `each`: keys every component already takes.
+    Reserved,
+    /// A second `{ list: component }` attribute, beside `first`.
+    SecondChildList { first: String },
+    /// `action` or `component` (`word`) on a declaration that is not a
+    /// component: the type as it renders.
+    ComponentOnly { ty: String, word: &'static str },
+}
+
+/// Why [`ManifestError::FunctionArg`] refuses an argument.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FunctionArgFault {
+    /// The function declares the name more than once.
+    Duplicate,
+    /// The declared `default:` is not of the declared type.
+    DefaultType { ty: String, default: String },
+    /// Neither a scalar nor a list of scalars: the type as it renders.
+    Type { ty: String },
 }
 
 /// Why a `text` attribute is refused ([`ManifestError::TextAttr`]).
@@ -319,6 +360,8 @@ impl ManifestError {
             | ManifestError::AttrDefaultType { .. }
             | ManifestError::StructuredAttr { .. }
             | ManifestError::TextStamp { .. }
+            | ManifestError::ComponentAttr { .. }
+            | ManifestError::ComponentLower { .. }
             | ManifestError::RaisesWithoutCarrier { .. } => "E-PLUGIN-INVALID-DIRECTIVE",
             ManifestError::UnknownLowerRecord { .. } => "E-LOWER-RECORD-UNKNOWN",
             ManifestError::LowerRecordField { .. } => "E-LOWER-RECORD-FIELD",
@@ -327,7 +370,8 @@ impl ManifestError {
             | ManifestError::RewardEffect { .. }
             | ManifestError::RewardAttr { .. }
             | ManifestError::EffectRaise { .. }
-            | ManifestError::TextAttr { .. } => "E-PLUGIN-PARSE",
+            | ManifestError::TextAttr { .. }
+            | ManifestError::FunctionArg { .. } => "E-PLUGIN-PARSE",
         }
     }
 
@@ -445,14 +489,7 @@ impl std::fmt::Display for ManifestError {
                 )
             }
             ManifestError::StructuredAttr { owner, attr, ty } => {
-                match owner {
-                    AttrOwner::Directive(directive) => {
-                        write!(f, "directive `::{directive}` declares attribute `{attr}`")?;
-                    }
-                    AttrOwner::Stamp(plugin) => {
-                        write!(f, "plugin `{plugin}` declares stamp attribute `{attr}`")?;
-                    }
-                }
+                write_attr_owner(f, owner, attr)?;
                 write!(
                     f,
                     " as `{ty}`; {SCALAR_ATTR_VALUES}: where it fits, give each field its own \
@@ -516,6 +553,68 @@ impl std::fmt::Display for ManifestError {
                  admitted only in the `attrs:` of a directive that compiles to a `plugin` \
                  record, whose `code` keys its translations — declare the stamp `string`"
             ),
+            ManifestError::ComponentAttr { owner, attr, fault } => {
+                write_attr_owner(f, owner, attr)?;
+                match fault {
+                    ComponentAttrFault::Reserved => f.write_str(
+                        ", a key every component already takes (`id=\"…\"`, \
+                         `when=\"<condition>\"`, `each=\"<data path>\"`) — rename the attribute",
+                    ),
+                    ComponentAttrFault::SecondChildList { first } => write!(
+                        f,
+                        " as `list<component>` beside `{first}`; a component has at most one \
+                         child list"
+                    ),
+                    ComponentAttrFault::ComponentOnly { ty, word } => write!(
+                        f,
+                        " as `{ty}`; `{word}` is admitted only in the `attrs:` of a component \
+                         (a directive that declares `component:`)"
+                    ),
+                }
+            }
+            ManifestError::ComponentLower { directive } => write!(
+                f,
+                "directive `::{directive}` declares `component:` and `lower:`; a component is \
+                 never lowered into a record — drop `lower:`"
+            ),
+            ManifestError::FunctionArg {
+                function,
+                attr,
+                fault,
+            } => {
+                write!(f, "function `{function}` declares argument `{attr}`")?;
+                match fault {
+                    FunctionArgFault::Duplicate => {
+                        f.write_str(" more than once — keep one declaration")
+                    }
+                    FunctionArgFault::DefaultType { ty, default } => write!(
+                        f,
+                        " as `{ty}` with `default: {default}`, which is not of type `{ty}` — \
+                         give a default of the declared type"
+                    ),
+                    FunctionArgFault::Type { ty } => write!(
+                        f,
+                        " as `{ty}`; a function argument has one plain type (`string`, `int`, \
+                         `double`, `bool`, an enum or a reference) or is a `list` of one"
+                    ),
+                }
+            }
+        }
+    }
+}
+
+/// The opening of a refusal of attribute `attr`: who declares it.
+fn write_attr_owner(
+    f: &mut std::fmt::Formatter<'_>,
+    owner: &AttrOwner,
+    attr: &str,
+) -> std::fmt::Result {
+    match owner {
+        AttrOwner::Directive(directive) => {
+            write!(f, "directive `::{directive}` declares attribute `{attr}`")
+        }
+        AttrOwner::Stamp(plugin) => {
+            write!(f, "plugin `{plugin}` declares stamp attribute `{attr}`")
         }
     }
 }
@@ -533,6 +632,7 @@ pub fn validate_directive(d: &DirectiveDecl) -> Vec<ManifestError> {
         }
     }
     let mut seen = std::collections::BTreeSet::new();
+    let mut child_list = None;
     for a in &d.attrs {
         if !seen.insert(a.name.clone()) {
             errs.push(ManifestError::DuplicateAttr {
@@ -552,12 +652,25 @@ pub fn validate_directive(d: &DirectiveDecl) -> Vec<ManifestError> {
                 default: crate::types::lit_str(default),
             });
         }
-        if let Some(e) = structured_attr(AttrOwner::Directive(d.name.clone()), a) {
-            errs.push(e);
+        if d.component.is_some() {
+            validate_component_attr(d, a, &mut child_list, &mut errs);
+        } else {
+            let owner = AttrOwner::Directive(d.name.clone());
+            if let Some(e) =
+                structured_attr(owner.clone(), a).or_else(|| component_only_attr(owner, a))
+            {
+                errs.push(e);
+            }
         }
     }
     errs.extend(text_attr_faults(d));
-    if let Lowering::Record { record, fields } = &d.lower {
+    if d.component.is_some() {
+        if !d.lower.is_passthrough() {
+            errs.push(ManifestError::ComponentLower {
+                directive: d.name.clone(),
+            });
+        }
+    } else if let Lowering::Record { record, fields } = &d.lower {
         validate_record_lowering(d, record, fields, &mut errs);
     }
     if let Some(lowering) = raises_without_carrier(d) {
@@ -645,6 +758,100 @@ pub fn structured_attr(owner: AttrOwner, a: &crate::schema::AttrDecl) -> Option<
             ty: crate::types::type_str(&a.ty),
         }
     })
+}
+
+/// [`ComponentAttrFault::ComponentOnly`] when `a`, an attribute of something
+/// other than a component, uses `action`, `component` or `scalar`.
+pub fn component_only_attr(owner: AttrOwner, a: &AttrDecl) -> Option<ManifestError> {
+    a.ty.component_only()
+        .map(|word| ManifestError::ComponentAttr {
+            owner,
+            attr: a.name.clone(),
+            fault: ComponentAttrFault::ComponentOnly {
+                ty: crate::types::type_str(&a.ty),
+                word,
+            },
+        })
+}
+
+/// Screen documents: what attribute `a` of component `d` may not be. Lists
+/// and records are written as child tags; `child_list` is the first
+/// `{ list: component }` attribute seen so far.
+fn validate_component_attr<'a>(
+    d: &DirectiveDecl,
+    a: &'a AttrDecl,
+    child_list: &mut Option<&'a str>,
+    errs: &mut Vec<ManifestError>,
+) {
+    let mut fault = |fault| {
+        errs.push(ManifestError::ComponentAttr {
+            owner: AttrOwner::Directive(d.name.clone()),
+            attr: a.name.clone(),
+            fault,
+        });
+    };
+    if crate::reserved::SCREEN_COMPONENT_KEYS.contains(&a.name.as_str()) {
+        fault(ComponentAttrFault::Reserved);
+    }
+    if matches!(&a.ty, Type::List(item) if **item == Type::Component) {
+        match child_list {
+            Some(first) => fault(ComponentAttrFault::SecondChildList {
+                first: (*first).to_string(),
+            }),
+            None => *child_list = Some(&a.name),
+        }
+    }
+}
+
+/// Screen documents: a catalog function's arguments are of one plain type or
+/// lists of one, under the name and default rules of directive attributes.
+pub fn validate_function(f: &FunctionDecl) -> Vec<ManifestError> {
+    let scalar = |ty: &Type| {
+        !matches!(
+            ty,
+            Type::Text
+                | Type::List(_)
+                | Type::Map { .. }
+                | Type::Record(_)
+                | Type::Action
+                | Type::Component
+                | Type::Scalar
+        )
+    };
+    let mut errs = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for a in &f.args {
+        let mut fault = |fault| {
+            errs.push(ManifestError::FunctionArg {
+                function: f.name.clone(),
+                attr: a.name.clone(),
+                fault,
+            });
+        };
+        if !seen.insert(a.name.as_str()) {
+            fault(FunctionArgFault::Duplicate);
+        }
+        if let Some(default) = a
+            .default
+            .as_ref()
+            .filter(|v| !attr_default_accepts(&a.ty, v))
+        {
+            fault(FunctionArgFault::DefaultType {
+                ty: crate::types::type_str(&a.ty),
+                default: crate::types::lit_str(default),
+            });
+        }
+        let admitted = match &a.ty {
+            Type::List(item) => scalar(item),
+            ty => scalar(ty),
+        };
+        if !admitted {
+            fault(FunctionArgFault::Type {
+                ty: crate::types::type_str(&a.ty),
+            });
+        }
+    }
+    errs
 }
 
 /// Whether an attr's declared `default` is a value of its declared type: the
@@ -1298,7 +1505,6 @@ pub fn validate_domain(name: &str, d: &crate::snapshot::Domain) -> Vec<DomainIss
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::schema::AttrDecl;
 
     fn dom(members: &[&str], default: Option<&str>, exits: &[&str]) -> crate::snapshot::Domain {
         crate::snapshot::Domain {
@@ -1426,6 +1632,7 @@ mod tests {
                 required: false,
                 ty: Type::Bool,
                 default: None,
+                description: None,
             }],
             semantics: semantics
                 .iter()
@@ -1438,6 +1645,9 @@ mod tests {
                 kind: "builtin".into(),
                 name: "noop".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         }
     }
 
@@ -1535,6 +1745,7 @@ mod tests {
             required: true,
             ty: Type::Str,
             default: None,
+            description: None,
         }];
         d.lower = Lowering::Record {
             record: record.into(),

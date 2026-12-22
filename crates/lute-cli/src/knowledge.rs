@@ -354,6 +354,13 @@ impl Walk<'_> {
                         self.push(name, Some(w.span.line), handles.to_vec(), vec![("when", w)]);
                     }
                 }
+                Node::Element(e) => {
+                    if let Some(w) = &e.when {
+                        let name = format!("`<{}>`", e.tag);
+                        self.push(name, Some(w.span.line), handles.to_vec(), vec![("when", w)]);
+                    }
+                    self.body(&e.body, handles);
+                }
                 Node::Timeline(_) | Node::Assert(_) | Node::Retract(_) => {}
             }
         }
@@ -454,6 +461,7 @@ fn guarded(root: &Path, group: &DocGroup, docs: &[lute_check::ProjectDoc<'_>]) -
             for shot in &doc.sections {
                 w.body(&shot.body, &scene);
             }
+            w.body(&doc.screen, &scene);
             // Entries and bundle beats interleave in source order.
             enum Top<'d> {
                 Entry(&'d lute_syntax::ast::Entry),

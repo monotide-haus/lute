@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/monotide-haus/lute/schemas/lute.plugin.json",
   "title": "Lute plugin manifest + export files",
-  "description": "STRUCTURE-only schema for `plugin.yaml` (PluginManifest, plugin §5) and every export file kind it can `exports:` (plugin §6-10, §14, lint-system §6): directives, state/{shapes,templates}, providers, bridge, defs (LIST form), frontmatter, enums, events, assetKinds, stampAttrs, rewardKinds, occasions, cast, lints, hostTokens. Mirrors `crates/lute-manifest/src/schema.rs` 1:1 (each definition below is named after its Rust struct). `additionalProperties` is left permissive everywhere EXCEPT `plugin.yaml` itself (closed, as the loader refuses unknown keys) and two shapes borrowed from lute.schema.json — the `type:` tagged-map forms, whose `singleton_map_recursive` genuinely requires a closed single-key shape, and the `enums:` long form, closed deliberately AGAINST serde's silent tolerance because an unknown key there (a typo'd `exit:`) loses vocabulary semantics with no diagnostic. Otherwise none of these structs derive `#[serde(deny_unknown_fields)]`. A document matches exactly ONE of the `oneOf` branches below, discriminated by its own required top-level key (`directives:`, `stateShapes:`, `id:`+`version:`+`kind:`+`exports:`, …).",
+  "description": "STRUCTURE-only schema for `plugin.yaml` (PluginManifest, plugin §5) and every export file kind it can `exports:` (plugin §6-10, §14, lint-system §6): directives, state/{shapes,templates}, providers, bridge, defs (LIST form), frontmatter, enums, events, assetKinds, stampAttrs, rewardKinds, occasions, cast, lints, hostTokens, functions. Mirrors `crates/lute-manifest/src/schema.rs` 1:1 (each definition below is named after its Rust struct). `additionalProperties` is left permissive everywhere EXCEPT `plugin.yaml` itself (closed, as the loader refuses unknown keys) and two shapes borrowed from lute.schema.json — the `type:` tagged-map forms, whose `singleton_map_recursive` genuinely requires a closed single-key shape, and the `enums:` long form, closed deliberately AGAINST serde's silent tolerance because an unknown key there (a typo'd `exit:`) loses vocabulary semantics with no diagnostic. Otherwise none of these structs derive `#[serde(deny_unknown_fields)]`. A document matches exactly ONE of the `oneOf` branches below, discriminated by its own required top-level key (`directives:`, `stateShapes:`, `id:`+`version:`+`kind:`+`exports:`, …).",
   "oneOf": [
     {
       "$ref": "#/$defs/pluginManifest"
@@ -51,6 +51,9 @@
     },
     {
       "$ref": "#/$defs/occasionsFile"
+    },
+    {
+      "$ref": "#/$defs/functionsFile"
     }
   ],
   "$defs": {
@@ -115,7 +118,8 @@
               "occasions",
               "lints",
               "cast",
-              "hostTokens"
+              "hostTokens",
+              "functions"
             ]
           },
           "additionalProperties": {
@@ -127,6 +131,10 @@
           "items": {
             "$ref": "#/$defs/optionDecl"
           }
+        },
+        "catalogId": {
+          "type": "string",
+          "description": "The A2UI catalog a screen document's surface names; every active plugin that declares one declares the same."
         }
       }
     },
@@ -221,6 +229,17 @@
         "lower": {
           "$ref": "#/$defs/lowering",
           "description": "Optional (0.24.0): absent means the generic `kind: \"plugin\"` passthrough."
+        },
+        "description": {
+          "type": "string",
+          "description": "One line, shown by `lute context` and completion."
+        },
+        "example": {
+          "type": "string",
+          "description": "One source line that checks."
+        },
+        "component": {
+          "$ref": "#/$defs/componentDecl"
         }
       }
     },
@@ -239,9 +258,9 @@
           "type": "boolean"
         },
         "type": {
-          "oneOf": [
+          "anyOf": [
             {
-              "$ref": "#/$defs/type"
+              "$ref": "#/$defs/componentType"
             },
             {
               "const": "text"
@@ -250,6 +269,9 @@
         },
         "default": {
           "$ref": "#/$defs/literal"
+        },
+        "description": {
+          "type": "string"
         }
       }
     },
@@ -272,6 +294,9 @@
         },
         "default": {
           "$ref": "#/$defs/literal"
+        },
+        "description": {
+          "type": "string"
         }
       }
     },
@@ -819,6 +844,9 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "description": {
+          "type": "string"
         }
       }
     },
@@ -1300,6 +1328,155 @@
         "raisedBy": {
           "enum": [
             "declared"
+          ]
+        }
+      }
+    },
+    "componentDecl": {
+      "description": "schema.rs::ComponentDecl — marks the directive a component of screen documents.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The wire name: the component's name in the catalog."
+        }
+      }
+    },
+    "componentType": {
+      "description": "types.rs::Type in a directive attribute: also `action`, `component` and `scalar`, which assembly admits only on a component, bare or inside `list`, `record` and the values of a `map`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/type"
+        },
+        {
+          "enum": [
+            "action",
+            "component",
+            "scalar"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "list"
+          ],
+          "properties": {
+            "list": {
+              "$ref": "#/$defs/componentType"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "record"
+          ],
+          "properties": {
+            "record": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/componentField"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "map"
+          ],
+          "properties": {
+            "map": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "value"
+              ],
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/type"
+                },
+                "value": {
+                  "$ref": "#/$defs/componentType"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "componentField": {
+      "description": "types.rs::Field of a component attribute's `record`.",
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/componentType"
+        },
+        "default": {
+          "$ref": "#/$defs/literal"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "functionsFile": {
+      "description": "schema.rs::FunctionsFile (export `functions`).",
+      "type": "object",
+      "required": [
+        "functions"
+      ],
+      "properties": {
+        "functions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/functionDecl"
+          }
+        }
+      }
+    },
+    "functionDecl": {
+      "description": "schema.rs::FunctionDecl — a catalog function. Each argument is a scalar or a `{ list: <scalar> }` (assembly judges).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "args",
+        "returns"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attrDecl"
+          }
+        },
+        "returns": {
+          "enum": [
+            "bool",
+            "string",
+            "none"
           ]
         }
       }

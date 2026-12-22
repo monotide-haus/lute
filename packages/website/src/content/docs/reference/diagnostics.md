@@ -20,6 +20,10 @@ An `::accept` directive names no quest, gives `quest` a value that is not a quot
 
 Spec: [dsl 0.21.0 §7a.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.24.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.25.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md), [dsl 0.50.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md)
 
+### E-ACTION-SHAPE
+
+An `action` or a check's `call` is not one call, or an event's context is not one map with quoted keys.
+
 ### E-ADVANCE-CASCADE
 
 A repeatable beat answers the clock raise that presents it and advances into the next position, creating a repeating nested `advances:` cascade.
@@ -34,7 +38,7 @@ Spec: [dsl §11.2](/spec/)
 
 ### E-APP-READONLY
 
-A `::set` directive writes to the `app.*` namespace, which content may never write because the engine or settings layer owns it exclusively.
+A `::set` directive writes to the `app.*` namespace, which content may never write because the engine or settings layer owns it exclusively, or to `data.*`, the data of a screen, which the host gives.
 
 Spec: [dsl §9.5](/spec/)
 
@@ -1598,6 +1602,38 @@ A timeout input was supplied while the pending await is not a timed choice.
 
 Spec: [dsl 0.40.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.40.0.md)
 
+### E-SCREEN-CATALOG
+
+A screen document is compiled while no active plugin declares a `catalogId`, so its surface has no catalog to name.
+
+### E-SCREEN-CHILD
+
+A component of a screen is given children it cannot hold as written.
+
+### E-SCREEN-CONTENT
+
+A screen document holds a story construct.
+
+### E-SCREEN-DATA
+
+A screen condition cannot be decided from the data model: a value it reads is missing, or no arm matches.
+
+### E-SCREEN-ID
+
+A component id cannot be kept: two components use it, or it conflicts with the id `root` of the root component.
+
+### E-SCREEN-ID-DUP
+
+Two components that can be shown together have the same `id`.
+
+### E-SCREEN-ROOT
+
+A screen document does not always show exactly one root component.
+
+### E-SCREEN-SLOT
+
+A slot that holds one component is left with none or with several after the conditions are decided.
+
 ### E-SEASON-DECL
 
 A `seasons:` declaration is malformed (an entry that is not a map, a missing or empty `live`, an unknown key, a bad season name), two schemas declare one season differently, or a `season.<name>.*` path, `once: season:<name>` or `tier="season:<name>"` names an undeclared season, or a scene's legacy `season:` key (the episode number) holds a declared season's name; a write to `prev.season.*` is `E-QUEST-RESERVED-WRITE` instead.
@@ -1642,7 +1678,7 @@ Spec: [dsl 0.10.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-STATE-COLLECTION
 
-A `state:` declaration gives a path a collection type (`list`/`record`/`map`), but author state must be scalar.
+A `state:` declaration outside `data.*` gives a path a collection type (`list`/`record`/`map`), but author state must be scalar.
 
 Spec: [dsl 0.3.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
 
@@ -1860,6 +1896,14 @@ A body line is no Lute construct — not a content line, directive, `::set` or k
 
 Spec: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
 
+### E-UNCLOSED-BRACE
+
+A `{` that opens the attributes of a directive has no closing `}` on its line.
+
+### E-UNCLOSED-STRING
+
+A `"` that opens an attribute value has no closing `"` on its line.
+
 ### E-UNCLOSED-TAG
 
 A block is never closed — its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>` — or a `</tag>` closes no open block.
@@ -1883,6 +1927,10 @@ Spec: [dsl §8.1](/spec/)
 A content line, directive or logic element carries an attribute key that the content-line grammar, the directive's own declaration or the element's fixed attribute table does not recognize, or a timing key (`wait`/`duration`/`delay`) or plugin stamp on a directive with no stamp carrier (`::jump`, `::label`, `::clear`), which would drop it. A plugin stamp scoped with `on:` to other surfaces is named with the surfaces it applies to; on `<branch>`, `<hub>` and `<choice>` the message also lists the stamps scoped to that element, and on a `<reward>` the attributes its reward kind declares (which it admits). `code=` on a directive without a `text` attribute names why: `code` is the localization identity of a directive with one.
 
 Spec: [dsl 0.1.0 §7.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.1.0.md), [dsl 0.49.0 §4.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md), [dsl 0.50.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md), [dsl 0.51.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md), [dsl 0.52.0 §7.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
+
+### E-UNKNOWN-COMPONENT
+
+A tag in a screen document names no component an active plugin declares.
 
 ### E-UNKNOWN-DIRECTIVE
 

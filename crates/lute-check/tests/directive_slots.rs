@@ -62,12 +62,14 @@ fn snapshot_with_minigame() -> CapabilitySnapshot {
                     required: true,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "id".into(),
                     required: true,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "resultKey".into(),
@@ -76,12 +78,14 @@ fn snapshot_with_minigame() -> CapabilitySnapshot {
                         namespace: "scene.minigame".into(),
                     },
                     default: None,
+                    description: None,
                 },
                 AttrDecl {
                     name: "wait".into(),
                     required: false,
                     ty: Type::Bool,
                     default: Some(Literal::Bool(true)),
+                    description: None,
                 },
             ],
             semantics: vec![],
@@ -106,6 +110,9 @@ fn snapshot_with_minigame() -> CapabilitySnapshot {
                 kind: "builtin".into(),
                 name: "bridgeMinigame".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     snap
@@ -197,6 +204,7 @@ fn cyclic_state_shapes_do_not_overflow() {
                 required: true,
                 ty: Type::Str,
                 default: None,
+                description: None,
             }],
             semantics: vec![],
             state: Some(DirectiveState {
@@ -220,6 +228,9 @@ fn cyclic_state_shapes_do_not_overflow() {
                 kind: "builtin".into(),
                 name: "n".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     let text = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n::cyc{k=\"slot\"}\n";

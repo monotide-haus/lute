@@ -9,9 +9,9 @@ use std::path::Path;
 use crate::schema::{
     AssetKindDecl, AssetKindsFile, AttrDecl, BridgeCapability, BridgeFile, CastFile, CastMember,
     DefDecl, DefsFile, DirectiveDecl, DirectivesFile, EnumsFile, EventDecl, EventsFile,
-    FrontmatterFile, HostTokenType, HostTokensFile, LintsFile, OccasionBody, OccasionDecl,
-    OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile, RewardKindDecl,
-    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate,
+    FrontmatterFile, FunctionsFile, HostTokenType, HostTokensFile, LintsFile, OccasionBody,
+    OccasionDecl, OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile,
+    RewardKindDecl, RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate,
 };
 use crate::types::{type_str, Type};
 
@@ -28,6 +28,9 @@ pub struct LoadedPlugin {
     pub frontmatter: BTreeMap<String, Type>,
     pub asset_kinds: Vec<AssetKindDecl>,
     pub events: Vec<EventDecl>,
+    /// `functions` export: the catalog functions, folded into
+    /// [`crate::snapshot::CapabilitySnapshot::functions`] at assembly.
+    pub functions: Vec<crate::schema::FunctionDecl>,
     /// plugin §14.1 `stampAttrs` export: stamp attributes, lowered into the
     /// record's stamp rather than its own fields. Each keeps its raw `on:`
     /// names; assembly resolves them (0.50.0 §3.2).
@@ -183,7 +186,15 @@ impl Source<'_> {
 }
 
 /// The keys `plugin.yaml` takes (plugin §5).
-const MANIFEST_KEYS: &[&str] = &["id", "version", "kind", "depends", "exports", "options"];
+const MANIFEST_KEYS: &[&str] = &[
+    "id",
+    "version",
+    "kind",
+    "depends",
+    "exports",
+    "options",
+    "catalogId",
+];
 
 /// The export kinds a manifest's `exports:` may name (plugin §4).
 pub const EXPORT_KINDS: &[&str] = &[
@@ -203,6 +214,7 @@ pub const EXPORT_KINDS: &[&str] = &[
     "lints",
     "cast",
     "hostTokens",
+    "functions",
 ];
 
 /// Export keys renamed in 0.28 (old → new); the old spelling is refused with
@@ -447,11 +459,18 @@ fn load_package(
     let mut errs = Vec::new();
     let manifest_path = dir.join("plugin.yaml");
     let (manifest, manifest_text) = read_manifest(&manifest_path, sink)?;
-    // 0.51.0 §5.1: an option is set in YAML, never localized.
+    // 0.51.0 §5.1: an option is set in YAML, never localized; nor is it a
+    // component's attribute.
     for (i, o) in manifest.options.iter().enumerate() {
-        if !o.ty.contains_text() {
+        let why = if o.ty.contains_text() {
+            "`text`, which is admitted only as the type of a directive attribute (an `attrs:` \
+             entry of a directive that compiles to a `plugin` record) — declare it `string`"
+                .to_string()
+        } else if let Some(ty) = o.ty.component_only() {
+            format!("`{ty}`, which is admitted only in the `attrs:` of a component")
+        } else {
             continue;
-        }
+        };
         use crate::yaml_text::YamlStep;
         let steps = [
             YamlStep::Key("options"),
@@ -463,18 +482,14 @@ fn load_package(
             file: manifest_path.display().to_string(),
             at: crate::yaml_text::yaml_span(&manifest_text, &steps)
                 .map(|s| crate::yaml_text::line_col(&manifest_text, s.byte_start)),
-            msg: format!(
-                "option `{}` declares the type `text`, which is admitted only as the type of a \
-                 directive attribute (an `attrs:` entry of a directive that compiles to a \
-                 `plugin` record) — declare it `string`",
-                o.name
-            ),
+            msg: format!("option `{}` declares the type {why}", o.name),
         });
     }
 
     let mut out = LoadedPlugin {
         manifest: manifest.clone(),
         directives: Vec::new(),
+        functions: Vec::new(),
         enums: BTreeMap::new(),
         state_shapes: Vec::new(),
         state_templates: Vec::new(),
@@ -595,17 +610,34 @@ fn load_package(
                             });
                         }
                     }
-                    let (dst, key) = (&mut out.directives, |d: &DirectiveDecl| d.name.clone());
-                    merge_named(
-                        dst,
-                        sites,
-                        f.directives,
-                        "directive",
-                        key,
-                        field("name"),
-                        src,
-                        e,
-                    );
+                    // Components are a namespace of their own, so a directive
+                    // and a component of one name are no duplicate.
+                    let (components, directives): (Vec<_>, Vec<_>) = f
+                        .directives
+                        .into_iter()
+                        .partition(|d| d.component.is_some());
+                    for (group, namespace) in [(directives, "directive"), (components, "component")]
+                    {
+                        // A declared name is never empty, so the other
+                        // namespace's entries never collide.
+                        let key = |d: &DirectiveDecl| {
+                            if d.namespace() == namespace {
+                                d.name.clone()
+                            } else {
+                                String::new()
+                            }
+                        };
+                        merge_named(
+                            &mut out.directives,
+                            sites,
+                            group,
+                            namespace,
+                            key,
+                            field("name"),
+                            src,
+                            e,
+                        );
+                    }
                 });
             }
             "state" => read_kind::<StateFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
@@ -864,6 +896,21 @@ fn load_package(
                     );
                 });
             }
+            "functions" => {
+                read_kind::<FunctionsFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
+                    let key = |f: &crate::schema::FunctionDecl| f.name.clone();
+                    merge_named(
+                        &mut out.functions,
+                        sites,
+                        f.functions,
+                        "function",
+                        key,
+                        field("name"),
+                        src,
+                        e,
+                    );
+                });
+            }
             "lints" => read_kind::<LintsFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                 let key = |r: &crate::lint::LintRuleDecl| r.id.clone();
                 merge_named(
@@ -983,7 +1030,7 @@ fn drop_invalid(dir: &Path, out: &mut LoadedPlugin, errs: &[LoadError]) {
     };
     let mut dependants = Vec::new();
     for d in &out.directives {
-        if find(&out.invalid, "directive", &d.name).is_some() {
+        if find(&out.invalid, d.namespace(), &d.name).is_some() {
             continue;
         }
         let bridge = d.bridge.as_ref().and_then(|b| {
@@ -1000,7 +1047,7 @@ fn drop_invalid(dir: &Path, out: &mut LoadedPlugin, errs: &[LoadError]) {
                 .find_map(|slot| find(&out.invalid, "shape", &slot.shape))
         };
         if let Some(cause) = bridge.or_else(shape) {
-            dependants.push((("directive", d.name.clone()), cause));
+            dependants.push(((d.namespace(), d.name.clone()), cause));
         }
     }
     for t in &out.state_templates {
@@ -1011,7 +1058,8 @@ fn drop_invalid(dir: &Path, out: &mut LoadedPlugin, errs: &[LoadError]) {
     out.invalid.extend(dependants);
     let invalid = &out.invalid;
     let gone = |kind: &str, name: &str| invalid.iter().any(|((k, n), _)| *k == kind && n == name);
-    out.directives.retain(|d| !gone("directive", &d.name));
+    out.directives.retain(|d| !gone(d.namespace(), &d.name));
+    out.functions.retain(|f| !gone("function", &f.name));
     out.state_shapes.retain(|s| !gone("shape", &s.name));
     out.state_templates.retain(|t| !gone("template", &t.name));
     out.bridge
@@ -1061,7 +1109,8 @@ struct TypeSite<'a> {
     path: Vec<crate::types::YamlKey>,
     ty: &'a Type,
     /// The type of a directive's own attribute: `text` itself is admitted
-    /// there, never nested in another type (0.51.0 §5.1).
+    /// there, never nested in another type (0.51.0 §5.1), and assembly judges
+    /// whether its directive may use the component types.
     attr_of_directive: bool,
 }
 
@@ -1099,6 +1148,19 @@ fn typed_entries<'a>(
             attr_of_directive,
         }
     })
+}
+
+impl DeclaredTypes for FunctionsFile {
+    fn declared_types<'a>(&'a self, _: &yaml_serde::Value) -> Vec<TypeSite<'a>> {
+        self.functions
+            .iter()
+            .enumerate()
+            .flat_map(|(i, f)| {
+                let at = [key("functions"), item(i), key("args")];
+                typed_entries(&at, f.args.iter().map(|a| &a.ty), false).collect::<Vec<_>>()
+            })
+            .collect()
+    }
 }
 
 impl DeclaredTypes for DirectivesFile {
@@ -1251,19 +1313,36 @@ no_declared_types!(
     HostTokensFile,
 );
 
-/// 0.51.0 §5.1: report every declared type of the export file `f` (YAML
-/// source `text`) holding `text` outside the one place it is admitted — the
-/// type of a directive's own attribute, bare — as [`LoadError::Parse`] at
-/// the type. Only type positions are judged: a literal `default:` is data.
-fn refuse_text_types<F: DeclaredTypes>(file: &Path, text: &str, f: &F, errs: &mut Vec<LoadError>) {
+/// Report every declared type of the export file `f` (YAML source `text`)
+/// written where it is not admitted, as [`LoadError::Parse`] at the type:
+/// `text` anywhere but bare on a directive's own attribute (0.51.0 §5.1), and
+/// `action` or `component` outside a directive's attributes
+/// ([`Type::component_only`]). Only type positions are judged: a literal
+/// `default:` is data.
+fn refuse_misplaced_types<F: DeclaredTypes>(
+    file: &Path,
+    text: &str,
+    f: &F,
+    errs: &mut Vec<LoadError>,
+) {
     let Ok(raw) = yaml_serde::from_str::<yaml_serde::Value>(text) else {
         return;
     };
     for site in f.declared_types(&raw) {
-        let admitted = site.attr_of_directive && *site.ty == Type::Text;
-        if admitted || !site.ty.contains_text() {
-            continue;
-        }
+        let misplaced_text =
+            site.ty.contains_text() && !(site.attr_of_directive && *site.ty == Type::Text);
+        let why = if misplaced_text {
+            "`text`, which is admitted only as the type of a directive attribute (an `attrs:` \
+             entry of a directive that compiles to a `plugin` record) — declare it `string`"
+                .to_string()
+        } else {
+            match site.ty.component_only() {
+                Some(ty) if !site.attr_of_directive => {
+                    format!("`{ty}`, which is admitted only in the `attrs:` of a component")
+                }
+                _ => continue,
+            }
+        };
         let mut steps: Vec<_> = site.path.iter().map(crate::types::YamlKey::step).collect();
         steps.push(crate::yaml_text::YamlStep::Value);
         let at = crate::yaml_text::yaml_span(text, &steps)
@@ -1280,9 +1359,7 @@ fn refuse_text_types<F: DeclaredTypes>(file: &Path, text: &str, f: &F, errs: &mu
             file: file.display().to_string(),
             at,
             msg: format!(
-                "`{}` declares the type `text`, which is admitted only as the type of a \
-                 directive attribute (an `attrs:` entry of a directive that compiles to a \
-                 `plugin` record) — declare it `string`",
+                "`{}` declares the type {why}",
                 place.join(".").replace(".[", "[")
             ),
         });
@@ -1313,6 +1390,7 @@ fn export_entry(
     };
     let kind = match section.as_str() {
         "directives" => "directive",
+        "functions" => "function",
         "stateShapes" => "shape",
         "stateTemplates" => "template",
         "bridgeCapabilities" => "bridge",
@@ -1331,6 +1409,10 @@ fn export_entry(
             let field = |f: &str| e.get(f).and_then(yaml_serde::Value::as_str);
             match kind {
                 "bridge" => format!("{}.{}", field("service")?, field("operation")?),
+                // Its own namespace ([`DirectiveDecl::namespace`]).
+                "directive" if e.get("component").is_some() => {
+                    return Some(("component", field("name")?.to_string()));
+                }
                 "assetKind" => field("kind")?.to_string(),
                 "frontmatter" => field("key")?.to_string(),
                 // A stamp entry by name and `on:` names, as
@@ -1913,8 +1995,8 @@ fn read_manifest(
 }
 
 /// Read a single YAML file OR every `*.yaml`/`*.yml` in a dir (sorted byte-wise),
-/// deserialize each to `F`, refuse its misplaced `text` types
-/// ([`refuse_text_types`]), and hand it — with its [`Source`] in package
+/// deserialize each to `F`, refuse its misplaced types
+/// ([`refuse_misplaced_types`]), and hand it — with its [`Source`] in package
 /// `pkg` — to `merge`.
 fn read_kind<F, M>(
     pkg: &Path,
@@ -1940,7 +2022,7 @@ fn read_kind<F, M>(
         let s = patch_numbers(&file, s, errs);
         match yaml_serde::from_str::<F>(&s) {
             Ok(f) => {
-                refuse_text_types(&file, &s, &f, errs);
+                refuse_misplaced_types(&file, &s, &f, errs);
                 let src = Source {
                     pkg,
                     file: &file,
@@ -2123,6 +2205,7 @@ fn top_level_shape(key: &str) -> Option<&'static str> {
         "enums" => "`enums:` maps each enum name to its members: `enums: { mood: [calm, tense] }`",
         "events" => "`events:` is a list: `events: [ { name: combatEnd } ]`",
         "directives" => "`directives:` is a list: `directives: [ { name: give, attrs: [ { name: item, type: string } ] } ]`",
+        "functions" => "`functions:` is a list: `functions: [ { name: required, args: [], returns: bool } ]`",
         "stampAttrs" => "`stampAttrs:` is a list: `stampAttrs: [ { name: bonusId, type: string } ]`",
         "assetKinds" => "`assetKinds:` is a list of asset-kind declarations",
         "providers" | "bridge" | "defs" | "frontmatter" | "lints" | "stateShapes" | "stateTemplates" => {

@@ -63,6 +63,7 @@ pub(crate) mod reserved_names;
 pub mod reward_effects;
 pub mod rule_index;
 pub mod schema_import;
+pub mod screen;
 pub mod season;
 pub mod set_op;
 pub mod set_type;
@@ -257,6 +258,11 @@ pub use rule_index::evaluable_rules;
 pub use schema_import::{
     resolve_imports, ComponentKey, ImportCache, ImportCounts, ImportKey, ImportNode, Memo,
     RelImports, SchemaImports, VocabKey,
+};
+pub use screen::{
+    resolve_screen, DataPath, FormatPart, ScreenAction, ScreenArm, ScreenCall, ScreenCheck,
+    ScreenComponent, ScreenNode, ScreenTree, ScreenValue, E_ACTION_SHAPE, E_SCREEN_CHILD,
+    E_SCREEN_CONTENT, E_SCREEN_ID_DUP, E_SCREEN_ROOT, E_UNKNOWN_COMPONENT,
 };
 pub use set_op::{check_set, WriteOwner, E_ENGINE_OWNED_WRITE};
 pub use tag::{

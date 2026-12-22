@@ -37,6 +37,14 @@ pub enum AssembleError {
         why: String,
         site: Option<String>,
     },
+    /// Screen documents: two active plugins declare different `catalogId`s.
+    /// The first plugin's is kept.
+    CatalogIdConflict {
+        first: String,
+        first_id: String,
+        second: String,
+        second_id: String,
+    },
     /// An active plugin absent from the installed set. `failed_with` is
     /// empty when no package declares the id, else the codes of the load
     /// errors its package failed with (already reported): the plugin IS
@@ -45,9 +53,11 @@ pub enum AssembleError {
         id: String,
         failed_with: Vec<&'static str>,
     },
-    /// A directive declaration rejected by [`crate::validate::validate_directive`],
-    /// or a `stampAttrs` entry rejected by [`crate::validate::structured_attr`]
-    /// (`directive` then names the stamp attribute). `code` is the WRAPPED
+    /// A directive or component declaration rejected by
+    /// [`crate::validate::validate_directive`], a `stampAttrs` entry rejected
+    /// by the attribute type rules, or a function rejected by
+    /// [`crate::validate::validate_function`] (`directive` then names the
+    /// stamp attribute or function). `code` is the WRAPPED
     /// [`crate::validate::ManifestError`]'s own code — the family spans the
     /// generic `E-PLUGIN-INVALID-DIRECTIVE` and the declarative-lowering
     /// `E-LOWER-RECORD-*` pair, and a consumer keys on the specific one.
@@ -118,7 +128,8 @@ impl AssembleError {
             AssembleError::DuplicateAcrossPlugins { kind, .. } if kind == "domain" => {
                 "E-DOMAIN-DUP"
             }
-            AssembleError::DuplicateAcrossPlugins { .. } => "E-PLUGIN-DUP-ACROSS",
+            AssembleError::DuplicateAcrossPlugins { .. }
+            | AssembleError::CatalogIdConflict { .. } => "E-PLUGIN-DUP-ACROSS",
             AssembleError::ReservedName { .. } => "E-PLUGIN-RESERVED-NAME",
             AssembleError::MissingActivePlugin { .. } => "E-PLUGIN-MISSING-ACTIVE",
             AssembleError::InvalidDirective { code, .. } => code,
@@ -251,6 +262,17 @@ impl std::fmt::Display for AssembleError {
                     )
                 }
             }
+            AssembleError::CatalogIdConflict {
+                first,
+                first_id,
+                second,
+                second_id,
+            } => write!(
+                f,
+                "`{second}` declares `catalogId: {second_id}`, but `{first}` declares \
+                 `catalogId: {first_id}`; a screen document writes to one catalog — \
+                 `{first}`'s is used"
+            ),
             AssembleError::ReservedName {
                 plugin, why, site, ..
             } => {
@@ -393,6 +415,9 @@ pub fn assemble_snapshot(
     let mut cast_owner: BTreeMap<String, String> = BTreeMap::new();
     // Owners of every name `merge_map` and the bridge merge, per kind.
     let mut owners: Owners = BTreeMap::new();
+    // Component owners: a namespace apart from the directives'.
+    let mut element_owner: BTreeMap<String, String> = BTreeMap::new();
+    let mut catalog_owner = String::new();
 
     for ap in active {
         if ap.id == "lute.core" {
@@ -434,19 +459,50 @@ pub fn assemble_snapshot(
             installed,
         };
 
+        if let Some(id) = &pkg.manifest.catalog_id {
+            match &snap.catalog_id {
+                None => {
+                    snap.catalog_id = Some(id.clone());
+                    catalog_owner.clone_from(&ap.id);
+                }
+                Some(first) if first != id => errs.push(AssembleError::CatalogIdConflict {
+                    first: catalog_owner.clone(),
+                    first_id: first.clone(),
+                    second: ap.id.clone(),
+                    second_id: id.clone(),
+                }),
+                Some(_) => {}
+            }
+        }
+
         for d in &pkg.directives {
-            let core_owned = dir_owner.get(&d.name).is_some_and(|o| o == "lute.core");
-            if let Some(why) = reserved_why(
-                crate::reserved::Slot::Directive,
-                "a plugin directive",
-                &d.name,
-                core_owned,
-            ) {
+            let component = d.component.is_some();
+            let why = if component {
+                crate::reserved::SCREEN_DOCUMENT_WORDS
+                    .contains(&d.name.as_str())
+                    .then(|| {
+                        format!(
+                            "`{}` cannot name a plugin component because a screen document uses \
+                             the word itself — rename it (e.g. `{}`)",
+                            d.name,
+                            crate::reserved::instead(&d.name, crate::reserved::Slot::Directive)
+                        )
+                    })
+            } else {
+                let core_owned = dir_owner.get(&d.name).is_some_and(|o| o == "lute.core");
+                reserved_why(
+                    crate::reserved::Slot::Directive,
+                    "a plugin directive",
+                    &d.name,
+                    core_owned,
+                )
+            };
+            if let Some(why) = why {
                 errs.push(AssembleError::ReservedName {
                     id: d.name.clone(),
                     plugin: ap.id.clone(),
                     why,
-                    site: pkg.site("directive", &d.name).map(str::to_string),
+                    site: pkg.site(d.namespace(), &d.name).map(str::to_string),
                 });
                 continue;
             }
@@ -466,8 +522,13 @@ pub fn assemble_snapshot(
                 }
                 continue;
             }
-            if let Some(first) = dir_owner.get(&d.name) {
-                errs.push(merging.duplicate("directive", "directive", &d.name, first));
+            let (declared, owner) = if component {
+                (&mut snap.elements, &mut element_owner)
+            } else {
+                (&mut snap.directives, &mut dir_owner)
+            };
+            if let Some(first) = owner.get(&d.name) {
+                errs.push(merging.duplicate(d.namespace(), d.namespace(), &d.name, first));
                 continue;
             }
             for me in crate::validate::validate_directive(d) {
@@ -478,9 +539,27 @@ pub fn assemble_snapshot(
                     msg: me.message(),
                 });
             }
-            dir_owner.insert(d.name.clone(), ap.id.clone());
-            snap.directives.insert(d.name.clone(), d.clone());
+            owner.insert(d.name.clone(), ap.id.clone());
+            declared.insert(d.name.clone(), d.clone());
         }
+        for f in &pkg.functions {
+            for me in crate::validate::validate_function(f) {
+                errs.push(AssembleError::InvalidDirective {
+                    plugin: ap.id.clone(),
+                    directive: f.name.clone(),
+                    code: me.code(),
+                    msg: me.message(),
+                });
+            }
+        }
+        merge_map(
+            &mut snap.functions,
+            pkg.functions.iter().map(|f| (f.name.clone(), f.clone())),
+            ("function", "function"),
+            &merging,
+            &mut owners,
+            &mut errs,
+        );
         merge_map(
             &mut snap.state_shapes,
             pkg.state_shapes.iter().map(|s| (s.name.clone(), s.clone())),
@@ -585,10 +664,12 @@ pub fn assemble_snapshot(
                 });
                 continue;
             }
-            let owner = crate::validate::AttrOwner::Stamp(ap.id.clone());
-            // 0.51.0 §5.1: nor can a stamp be `text`.
-            let refusal = crate::validate::structured_attr(owner, &a.decl)
-                .or_else(|| crate::validate::text_stamp(&ap.id, &a.decl));
+            let owner = || crate::validate::AttrOwner::Stamp(ap.id.clone());
+            // 0.51.0 §5.1: nor can a stamp be `text`, and only a component
+            // takes `action` or `component`.
+            let refusal = crate::validate::structured_attr(owner(), &a.decl)
+                .or_else(|| crate::validate::text_stamp(&ap.id, &a.decl))
+                .or_else(|| crate::validate::component_only_attr(owner(), &a.decl));
             if let Some(me) = refusal {
                 errs.push(AssembleError::InvalidDirective {
                     plugin: ap.id.clone(),
@@ -740,7 +821,13 @@ pub fn assemble_snapshot(
         if active_ids.contains(id.as_str()) {
             continue;
         }
-        for d in &inst.loaded.directives {
+        // A component is no directive tag, nor a stamp surface.
+        for d in inst
+            .loaded
+            .directives
+            .iter()
+            .filter(|d| d.component.is_none())
+        {
             snap.inactive
                 .entry(d.name.clone())
                 .or_insert_with(|| id.clone());
@@ -827,7 +914,7 @@ pub(crate) fn option_defaults(
 /// an unknown kind by design), so assembly — the ref's owner — rejects it here.
 /// The directive is NOT dropped; only reported. Deterministic (BTreeMap order).
 fn validate_asset_kind_refs(snap: &CapabilitySnapshot, errs: &mut Vec<AssembleError>) {
-    for decl in snap.directives.values() {
+    for decl in snap.directives.values().chain(snap.elements.values()) {
         for attr in &decl.attrs {
             if let Type::AssetKind(name) = &attr.ty {
                 if !snap.asset_kinds.contains_key(name) {

@@ -852,6 +852,7 @@ fn doc_with(body: Vec<Node>) -> Document {
         entries: Vec::new(),
         beats: Vec::new(),
         span: span(),
+        screen: Vec::new(),
     }
 }
 

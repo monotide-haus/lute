@@ -53,6 +53,7 @@ mod test_cases {
             entries: Vec::new(),
             beats: Vec::new(),
             span: span(0),
+            screen: Vec::new(),
         }
     }
 

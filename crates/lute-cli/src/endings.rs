@@ -989,6 +989,7 @@ impl<'g> Producers<'g> {
                     self.rewards(&o.rewards, origin);
                     self.walk(&o.body, origin, params, depth);
                 }
+                Node::Element(e) => self.walk(&e.body, origin, params, depth),
                 Node::Timeline(t) => {
                     for clip in t.tracks.iter().flat_map(|t| &t.clips) {
                         match &clip.node {
@@ -1125,6 +1126,7 @@ impl<'g> Producers<'g> {
             Node::Hub(h) => h.bodies().any(|b| self.nodes_end(b, depth)),
             Node::On(o) => self.nodes_end(&o.body, depth),
             Node::Objective(o) => self.nodes_end(&o.body, depth),
+            Node::Element(e) => self.nodes_end(&e.body, depth),
             Node::Match(m) => m.arms.iter().any(|arm| {
                 let (Arm::When { body, .. } | Arm::Otherwise { body, .. }) = arm;
                 self.nodes_end(body, depth)

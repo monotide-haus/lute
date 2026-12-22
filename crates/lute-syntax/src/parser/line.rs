@@ -87,7 +87,12 @@ impl Parser<'_> {
         }
         let mut attrs = Vec::new();
         if j < e && b[j] == b'{' {
-            let (a, after) = self.scan_attrs(j + 1, b'}');
+            let (a, after, closed) = self.scan_attrs(j + 1, b'}');
+            if !closed {
+                // The scan reported the cut-off list; there is no text to read.
+                self.cursor += 1;
+                return None;
+            }
             attrs = a;
             j = after;
         }

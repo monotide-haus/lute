@@ -304,6 +304,7 @@ fn first_write(
                     .find_map(|b| first_write(b, snapshot, read, guarded))
             })
         }
+        Node::Element(e) => first_write(&e.body, snapshot, read, under(e.when.as_ref())),
         _ => None,
     })
 }

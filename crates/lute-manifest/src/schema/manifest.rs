@@ -13,6 +13,10 @@ pub struct PluginManifest {
     pub exports: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub options: Vec<OptionDecl>,
+    /// The A2UI catalog a screen document's surface names. Every active
+    /// plugin that declares one declares the same.
+    #[serde(rename = "catalogId", default, skip_serializing_if = "Option::is_none")]
+    pub catalog_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -47,6 +47,7 @@ pub(crate) fn namespace_of(path: &str) -> Option<Namespace> {
         "app" => Some(Namespace::App),
         "quest" => Some(Namespace::Quest),
         "season" => Some(Namespace::Season),
+        "data" => Some(Namespace::Data),
         _ => None,
     }
 }

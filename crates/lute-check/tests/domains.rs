@@ -313,6 +313,7 @@ fn codes_with_domain_attr_against(
                 required: false,
                 ty,
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: None,
@@ -322,6 +323,9 @@ fn codes_with_domain_attr_against(
                 kind: "builtin".to_string(),
                 name: "noop".to_string(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     let dir = Directive {

@@ -247,6 +247,7 @@ fn walk<'d>(nodes: &'d [Node], f: &mut dyn FnMut(Visit<'d>)) {
             }
             Node::On(o) => walk(&o.body, f),
             Node::Objective(o) => walk(&o.body, f),
+            Node::Element(e) => walk(&e.body, f),
             Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
     }

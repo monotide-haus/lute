@@ -351,6 +351,11 @@ impl Code {
             Ok(loops) => code.loops = loops,
             Err(fault) => code.fault = Some(fault),
         }
+        // A screen artifact has no execution form yet: the screen runtime
+        // replaces this refusal. `Runtime::load` and every walk refuse on it.
+        if code.kind == "screen" {
+            code.fault = Some("`kind: screen` documents cannot be run yet".to_string());
+        }
         code
     }
 

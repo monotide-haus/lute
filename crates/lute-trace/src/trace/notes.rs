@@ -462,6 +462,7 @@ pub(crate) fn collect_assert_relations(nodes: &[Node], out: &mut BTreeSet<String
             }
             Node::On(o) => collect_assert_relations(&o.body, out),
             Node::Objective(o) => collect_assert_relations(&o.body, out),
+            Node::Element(e) => collect_assert_relations(&e.body, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)
@@ -502,6 +503,7 @@ pub(crate) fn collect_on_events<'a>(nodes: &'a [Node], out: &mut BTreeSet<&'a st
                 collect_on_events(&o.body, out);
             }
             Node::Objective(o) => collect_on_events(&o.body, out),
+            Node::Element(e) => collect_on_events(&e.body, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

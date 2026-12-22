@@ -191,6 +191,7 @@ fn for_each_on<'a>(nodes: &'a [Node], f: &mut impl FnMut(&'a On)) {
                 }
             }
             Node::Objective(o) => for_each_on(&o.body, f),
+            Node::Element(e) => for_each_on(&e.body, f),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

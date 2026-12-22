@@ -225,6 +225,7 @@ fn collect_asserts(
             }
             Node::Objective(o) => collect_asserts(&o.body, effects, out),
             Node::On(o) => collect_asserts(&o.body, effects, out),
+            Node::Element(e) => collect_asserts(&e.body, effects, out),
             Node::Line(_) | Node::Set(_) | Node::Timeline(_) | Node::Retract(_) => {}
         }
     }

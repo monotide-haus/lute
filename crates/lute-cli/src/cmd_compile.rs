@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use lute_check::check;
-use lute_core_span::Severity;
+use lute_core_span::{Diagnostic, Severity};
 
 use crate::cmd_check::{component_name_of, component_root_diag};
 use crate::compile_all;
@@ -19,6 +19,7 @@ use crate::project::resolve_project;
 use lute_load::{build_input, read_document, BuiltInput};
 use lute_model::project_gate_result;
 use lute_model::{ModelError, ModelOptions, ProjectModel};
+use serde_json::{Map, Value};
 
 /// What `lute compile` was asked.
 pub(crate) struct CompileOptions<'a> {
@@ -29,6 +30,7 @@ pub(crate) struct CompileOptions<'a> {
     pub(crate) permission_profile: Option<&'a str>,
     pub(crate) output: Option<&'a Path>,
     pub(crate) locale_bundle: Option<&'a Path>,
+    pub(crate) data: Option<&'a Path>,
     pub(crate) deny: &'a [String],
     pub(crate) deny_warnings: bool,
     pub(crate) stream: bool,
@@ -57,6 +59,7 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
         permission_profile,
         output,
         locale_bundle,
+        data,
         deny,
         deny_warnings,
         stream,
@@ -72,6 +75,7 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
         let conflicting = [
             (output.is_some(), "--output"),
             (locale_bundle.is_some(), "--locale-bundle"),
+            (data.is_some(), "--data"),
             (json, "--json"),
             (!deny.is_empty(), "--deny"),
             (deny_warnings, "--deny-warnings"),
@@ -98,7 +102,15 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
             permission_profile,
             output,
             locale_bundle,
+            data,
             &policy,
+        );
+    }
+    if data.is_some() {
+        return conflict(
+            "lute compile: --data takes the screen document it is for: lute compile <SCREEN> --data <FILE>"
+                .to_string(),
+            "--data",
         );
     }
     let Some(output) = output else {
@@ -129,7 +141,8 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
 
 /// Run `compile` over one file. Exit `0` with the execution IR on stdout (or
 /// `-o <FILE>`), `1` when the check gate fails (diagnostics to stdout,
-/// human or `--json`), `2` on I/O or serialization failure.
+/// human or `--json`), `2` on I/O or serialization failure. A `kind: screen`
+/// document gives its A2UI messages, decided with the values of `--data`.
 ///
 /// With `--locale-bundle <bundle.json>` the compiled execution IR additionally carries
 /// per-record locale texts ([`load_locale_bundle`] then
@@ -149,12 +162,17 @@ fn run_compile(
     permission_profile: Option<&str>,
     out: Option<&Path>,
     locales: Option<&Path>,
+    data: Option<&Path>,
     gate_policy: &SeverityPolicy,
 ) -> ExitCode {
     // Loaded BEFORE the compile so a malformed bundle fails fast, before any
     // work — and, with `-o`, before the previous execution IR is overwritten.
     let bundle = match locales.map(load_locale_bundle).transpose() {
         Ok(b) => b,
+        Err(code) => return code,
+    };
+    let data = match data.map(load_data).transpose() {
+        Ok(data) => data,
         Err(code) => return code,
     };
     // FS-F2: the same project `lute check` resolves the file against —
@@ -184,6 +202,25 @@ fn run_compile(
     if resolve_error {
         return ExitCode::from(1);
     }
+    let is_screen = lute_compile::is_screen(&input);
+    if data.is_some() && !is_screen {
+        return conflict(
+            format!(
+                "lute compile: --data gives the data of a `kind: screen` document, and {} is not one",
+                file.display()
+            ),
+            "--data",
+        );
+    }
+    if bundle.is_some() && is_screen {
+        return conflict(
+            format!(
+                "lute compile: --locale-bundle does not apply to {}: a screen has no localized lines",
+                file.display()
+            ),
+            "--locale-bundle",
+        );
+    }
     // Project-aware gate (connectivity spec §5): the target compiles against
     // its RECONCILED project verdict (an envelope-Guaranteed `run.*`/`user.*`
     // read no longer blocks; a read no route guarantees blocks with
@@ -202,6 +239,18 @@ fn run_compile(
         },
         None => check(&input),
     };
+
+    if is_screen {
+        let compiled = if gate.ok && policy.any_promoted(file, &gate.diagnostics) {
+            Err(gate.diagnostics)
+        } else {
+            lute_compile::compile_screen(&input, gate, &data.unwrap_or_default())
+        };
+        return match compiled {
+            Ok(messages) => write_output(out, &messages, "A2UI messages"),
+            Err(diags) => refuse(&diags, file, json, policy, "A2UI messages"),
+        };
+    }
 
     // A component is not a root document (see [`component_root_diag`]): there is
     // no standalone execution IR to emit. Refused AFTER the gate, so a component
@@ -272,90 +321,123 @@ fn run_compile(
                     return ExitCode::FAILURE;
                 }
             }
-            let mut s = match pretty_json(&artifact) {
-                Ok(s) => s,
-                Err(error) => {
-                    eprintln!("lute: failed to serialize execution IR: {error}");
-                    return ExitCode::from(2);
-                }
-            };
-            s.push('\n');
-            match out {
-                Some(path) => {
-                    if let Err(e) = std::fs::write(path, &s) {
-                        let e = lute_manifest::io_reason(&e);
-                        return envelope::fail(CliError::io(
-                            path,
-                            format!("lute: cannot write {}: {e}", path.display()),
-                        ));
-                    }
-                }
-                None => {
-                    if write_stdout(&s).is_err() {
-                        return envelope::fail_quietly(CliError::io_without_path(
-                            "lute compile: cannot write stdout",
-                        ));
-                    }
-                }
-            }
-            ExitCode::SUCCESS
+            write_output(out, &artifact, "execution IR")
         }
-        Err(diags) => {
-            let s = if json {
-                let payload = match diagnostics_json(&diags, file, policy) {
-                    Ok((diagnostics, suppressed)) => {
-                        let mut payload = serde_json::json!({ "diagnostics": diagnostics });
-                        insert_suppressed(&mut payload, &suppressed);
-                        payload
-                    }
-                    Err(error) => {
-                        eprintln!("lute: failed to serialize diagnostics: {error}");
-                        return ExitCode::from(2);
-                    }
-                };
-                let wrapped = envelope::report(envelope::version::COMPILE, 1, payload);
-                let mut s = match pretty_json(&wrapped) {
-                    Ok(s) => s,
-                    Err(error) => {
-                        eprintln!("lute: failed to serialize diagnostics: {error}");
-                        return ExitCode::from(2);
-                    }
-                };
-                s.push('\n');
-                s
-            } else {
-                let mut s = String::new();
-                let mut errors = 0usize;
-                for d in &diags {
-                    let Some(reported) = policy.report(d, file) else {
-                        continue;
-                    };
-                    errors += usize::from(reported.severity == Severity::Error);
-                    let _ = writeln!(
-                        s,
-                        "{}:{}:{}: {} [{}]{} {}",
-                        file.display(),
-                        d.span.line,
-                        d.span.column,
-                        severity_str(reported.severity),
-                        d.code,
-                        marker_str(reported.marker),
-                        d.text()
-                    );
-                }
-                let suppressed =
-                    suppressed_tail(&policy.suppressed(diags.iter().map(|d| (file, d))));
-                let _ = writeln!(s, "{errors} error(s){suppressed}; no execution IR emitted");
-                s
-            };
+        Err(diags) => refuse(&diags, file, json, policy, "execution IR"),
+    }
+}
+
+/// Write the compiled `output` (`what`, for a message) to `out` or stdout.
+fn write_output(out: Option<&Path>, output: &impl serde::Serialize, what: &str) -> ExitCode {
+    let mut s = match pretty_json(output) {
+        Ok(s) => s,
+        Err(error) => {
+            eprintln!("lute: failed to serialize {what}: {error}");
+            return ExitCode::from(2);
+        }
+    };
+    s.push('\n');
+    match out {
+        Some(path) => {
+            if let Err(e) = std::fs::write(path, &s) {
+                let e = lute_manifest::io_reason(&e);
+                return envelope::fail(CliError::io(
+                    path,
+                    format!("lute: cannot write {}: {e}", path.display()),
+                ));
+            }
+        }
+        None => {
             if write_stdout(&s).is_err() {
                 return envelope::fail_quietly(CliError::io_without_path(
                     "lute compile: cannot write stdout",
                 ));
             }
-            ExitCode::FAILURE
         }
     }
+    ExitCode::SUCCESS
+}
+
+/// Report why `file` did not compile and that no `what` was written; exit `1`.
+fn refuse(
+    diags: &[Diagnostic],
+    file: &Path,
+    json: bool,
+    policy: &SeverityPolicy,
+    what: &str,
+) -> ExitCode {
+    let s = if json {
+        let payload = match diagnostics_json(diags, file, policy) {
+            Ok((diagnostics, suppressed)) => {
+                let mut payload = serde_json::json!({ "diagnostics": diagnostics });
+                insert_suppressed(&mut payload, &suppressed);
+                payload
+            }
+            Err(error) => {
+                eprintln!("lute: failed to serialize diagnostics: {error}");
+                return ExitCode::from(2);
+            }
+        };
+        let wrapped = envelope::report(envelope::version::COMPILE, 1, payload);
+        let mut s = match pretty_json(&wrapped) {
+            Ok(s) => s,
+            Err(error) => {
+                eprintln!("lute: failed to serialize diagnostics: {error}");
+                return ExitCode::from(2);
+            }
+        };
+        s.push('\n');
+        s
+    } else {
+        let mut s = String::new();
+        let mut errors = 0usize;
+        for d in diags {
+            let Some(reported) = policy.report(d, file) else {
+                continue;
+            };
+            errors += usize::from(reported.severity == Severity::Error);
+            let _ = writeln!(
+                s,
+                "{}:{}:{}: {} [{}]{} {}",
+                file.display(),
+                d.span.line,
+                d.span.column,
+                severity_str(reported.severity),
+                d.code,
+                marker_str(reported.marker),
+                d.text()
+            );
+        }
+        let suppressed = suppressed_tail(&policy.suppressed(diags.iter().map(|d| (file, d))));
+        let _ = writeln!(s, "{errors} error(s){suppressed}; no {what} emitted");
+        s
+    };
+    if write_stdout(&s).is_err() {
+        return envelope::fail_quietly(CliError::io_without_path(
+            "lute compile: cannot write stdout",
+        ));
+    }
+    ExitCode::FAILURE
+}
+
+/// Read a `--data <FILE>`: one JSON object, the values of `data.*`.
+fn load_data(path: &Path) -> Result<Map<String, Value>, ExitCode> {
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        let e = lute_manifest::io_reason(&e);
+        envelope::fail(CliError::io(
+            path,
+            format!("lute: cannot read {}: {e}", path.display()),
+        ))
+    })?;
+    serde_json::from_str(&text).map_err(|e| {
+        envelope::fail(CliError::input(
+            path,
+            format!(
+                "lute compile: {} is not a JSON object of data values: {e}",
+                path.display()
+            ),
+        ))
+    })
 }
 
 /// Resolve and stamp a project's expanded identity ledger only when the

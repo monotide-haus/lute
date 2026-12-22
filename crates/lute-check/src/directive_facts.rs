@@ -415,6 +415,7 @@ pub fn for_each_call<'d>(nodes: &'d [Node], f: &mut impl FnMut(&'d Directive)) {
             }
             Node::On(o) => for_each_call(&o.body, f),
             Node::Objective(o) => for_each_call(&o.body, f),
+            Node::Element(e) => for_each_call(&e.body, f),
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|t| &t.clips) {
                     if let ClipNode::Directive(d) = &clip.node {

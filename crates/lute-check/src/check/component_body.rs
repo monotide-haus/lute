@@ -1139,6 +1139,34 @@ pub(crate) fn walk_component_body(
                 ),
                 r.span,
             )),
+            // An element's tag names `snapshot.elements`, never a directive.
+            Node::Element(e) => {
+                body_attr_refs(
+                    &e.attrs,
+                    snapshot,
+                    arena,
+                    ctx,
+                    &AttrSite::Untyped,
+                    &scope.own,
+                    diags,
+                );
+                diags.extend(check_guard(e.when.as_ref(), arena, ctx));
+                if let Some(when) = &e.when {
+                    component_slot_state_scan(when, arena, &scope.own, diags);
+                }
+                walk_component_body(
+                    &e.body,
+                    snapshot,
+                    providers,
+                    domains,
+                    arena,
+                    ctx,
+                    components,
+                    param_domains,
+                    scope,
+                    diags,
+                );
+            }
         }
     }
 }
@@ -1225,6 +1253,7 @@ fn collect_use_targets(nodes: &[Node], out: &mut Vec<String>) {
                     collect_use_targets(b, out);
                 }
             }
+            Node::Element(e) => collect_use_targets(&e.body, out),
             Node::Line(_)
             | Node::Set(_)
             | Node::Objective(_)
@@ -1350,6 +1379,7 @@ pub(crate) fn component_def_reads(
                         interps(body, out);
                     }
                 }
+                Node::Element(e) => interps(&e.body, out),
                 _ => {}
             }
         }

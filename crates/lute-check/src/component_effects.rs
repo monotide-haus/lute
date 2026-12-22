@@ -340,6 +340,13 @@ pub fn bind_component_body(
                     bind_slot_raw(w, args, params);
                 }
             }
+            Node::Element(e) => {
+                if let Some(w) = &mut e.when {
+                    bind_slot_raw(w, args, params);
+                }
+                bind_attrs(&mut e.attrs, args, params);
+                bind_component_body(&mut e.body, args, params, line_text);
+            }
         }
     }
 }
@@ -463,6 +470,9 @@ pub fn fold_component_matches(nodes: &mut Vec<Node>, schema: &crate::StateView) 
                     }
                 }
             }
+        }
+        if let Node::Element(e) = &mut nodes[i] {
+            fold_component_matches(&mut e.body, schema);
         }
         i += 1;
     }
@@ -614,6 +624,10 @@ fn splice_nodes(nodes: &mut Vec<Node>, components: &ComponentSet, snapshot: &Cap
                 splice_nodes(&mut o.body, components, snapshot);
                 Vec::new()
             }
+            Node::Element(e) => {
+                splice_nodes(&mut e.body, components, snapshot);
+                Vec::new()
+            }
             _ => Vec::new(),
         };
         let n = writes.len();
@@ -725,6 +739,7 @@ fn write_skeleton(nodes: &[Node], snapshot: &CapabilitySnapshot, out: &mut Vec<N
                     out.push(Node::Match(m));
                 }
             }
+            Node::Element(e) => write_skeleton(&e.body, snapshot, out),
             _ => {}
         }
     }
@@ -760,6 +775,7 @@ pub fn bind_speaker_params(
                     bind_speaker_params(body, args, params);
                 }
             }
+            Node::Element(e) => bind_speaker_params(&mut e.body, args, params),
             _ => {}
         }
     }
@@ -833,6 +849,7 @@ fn speaker_skeleton(nodes: &[Node], out: &mut Vec<Node>) {
                     out.push(Node::Match(m));
                 }
             }
+            Node::Element(e) => speaker_skeleton(&e.body, out),
             _ => {}
         }
     }
@@ -898,6 +915,14 @@ fn expand_nested_speakers(
             }
             out.push(Node::Match(m));
         }
+        Node::Element(mut e) => {
+            let mut kept = Vec::new();
+            for n in std::mem::take(&mut e.body) {
+                expand_nested_speakers(n, components, stack, &mut kept);
+            }
+            e.body = kept;
+            out.push(Node::Element(e));
+        }
         other => out.push(other),
     }
 }
@@ -917,6 +942,11 @@ fn guard_lines(node: &mut Node, guard: &CelSlot) {
                 for n in body {
                     guard_lines(n, guard);
                 }
+            }
+        }
+        Node::Element(e) => {
+            for n in &mut e.body {
+                guard_lines(n, guard);
             }
         }
         _ => {}
@@ -945,6 +975,11 @@ fn collect_bound_lines(node: Node, at: Span, out: &mut Vec<Line>) {
                 for n in body {
                     collect_bound_lines(n, at, out);
                 }
+            }
+        }
+        Node::Element(e) => {
+            for n in e.body {
+                collect_bound_lines(n, at, out);
             }
         }
         _ => {}

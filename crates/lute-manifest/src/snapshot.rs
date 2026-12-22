@@ -21,8 +21,8 @@ fn hex_lower(digest: &[u8]) -> String {
 
 use crate::permissions::Permissions;
 use crate::schema::{
-    AssetKindDecl, BridgeCapability, CastMember, DefDecl, DirectiveDecl, EventDecl, HostTokenDecl,
-    OccasionDecl, ProviderDecl, RewardKindDecl, StateShape, StateTemplate,
+    AssetKindDecl, BridgeCapability, CastMember, DefDecl, DirectiveDecl, EventDecl, FunctionDecl,
+    HostTokenDecl, OccasionDecl, ProviderDecl, RewardKindDecl, StateShape, StateTemplate,
 };
 use crate::types::Literal;
 
@@ -47,6 +47,17 @@ pub struct CapabilitySnapshot {
     /// `E-DOMAIN-DUP` by `assemble` — see `assemble.rs`'s `merge_map`.
     pub domains: BTreeMap<String, Domain>,
     pub directives: BTreeMap<String, DirectiveDecl>, // by ::name
+    /// Screen documents: the components, by tag name. A namespace apart from
+    /// [`Self::directives`], so a component may share a directive's name.
+    /// `permissions.directives` does not filter them; `permissions.kinds`
+    /// does, by `screen`. GUARDED in [`capability_version`].
+    pub elements: BTreeMap<String, DirectiveDecl>,
+    /// The `catalogId` the active plugins declare, which a screen document's
+    /// surface names. GUARDED in [`capability_version`].
+    pub catalog_id: Option<String>,
+    /// Catalog functions (`functions:` export), by name. GUARDED in
+    /// [`capability_version`].
+    pub functions: BTreeMap<String, FunctionDecl>,
     /// Owning plugin for each resolved directive. Core directives are owned by
     /// `lute.core`; plugin directives retain their package id in compiled IR.
     pub directive_owners: BTreeMap<String, String>,
@@ -228,6 +239,11 @@ impl CapabilitySnapshot {
 
     pub fn directive(&self, name: &str) -> Option<&DirectiveDecl> {
         self.directives.get(name)
+    }
+
+    /// The component a screen document's tag `name` names.
+    pub fn element(&self, name: &str) -> Option<&DirectiveDecl> {
+        self.elements.get(name)
     }
 
     pub fn event(&self, name: &str) -> Option<&EventDecl> {
@@ -465,6 +481,29 @@ pub fn capability_version(snap: &CapabilitySnapshot) -> String {
             h.update(b";");
         }
     }
+    // GUARDED: a snapshot with no screen vocabulary keeps its stamp.
+    if !snap.elements.is_empty() {
+        h.update(b"\nelements\n");
+        for (name, d) in &snap.elements {
+            h.update(name.as_bytes());
+            h.update(b"=");
+            h.update(format!("{d:?}").as_bytes());
+            h.update(b";");
+        }
+    }
+    if let Some(id) = &snap.catalog_id {
+        h.update(b"\ncatalogId\n");
+        h.update(id.as_bytes());
+    }
+    if !snap.functions.is_empty() {
+        h.update(b"\nfunctions\n");
+        for (name, f) in &snap.functions {
+            h.update(name.as_bytes());
+            h.update(b"=");
+            h.update(format!("{f:?}").as_bytes());
+            h.update(b";");
+        }
+    }
     // GUARDED: policy-free snapshots keep the exact pre-permissions stamp.
     // Retained layers are normalized before hashing so list order, duplicate
     // entries, wildcard-plus-redundant names, and explicit `true` do not
@@ -557,6 +596,9 @@ mod tests {
                         kind: "builtin".into(),
                         name: "noop".into(),
                     },
+                    description: None,
+                    example: None,
+                    component: None,
                 },
             );
             snap.version = capability_version(&snap);

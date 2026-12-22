@@ -645,6 +645,13 @@ fn collect_lines(
             Node::Objective(objective) => {
                 collect_lines(&objective.body, guards, path, speaker, out);
             }
+            Node::Element(element) => {
+                let mut g = guards.to_vec();
+                if let Some(when) = &element.when {
+                    g.push(when.raw.clone());
+                }
+                collect_lines(&element.body, &g, path, speaker, out);
+            }
             Node::Timeline(_)
             | Node::Directive(_)
             | Node::Set(_)

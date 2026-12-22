@@ -145,6 +145,8 @@ fn def_body_diagnostics(
 const STRUCTURAL_CODES: &[&str] = &[
     "E-UNCLASSIFIED",
     "E-UNCLOSED-TAG",
+    "E-UNCLOSED-BRACE",
+    "E-UNCLOSED-STRING",
     "E-COMMENT-UNTERMINATED",
     "E-META-PARSE",
     // dsl 0.5.0 §2.1: split off E-UNCLASSIFIED / E-UNCLOSED-TAG — each
@@ -571,6 +573,13 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
                 walker.walk(&beat.body, &ctx);
             }
         }
+        // A screen body is judged by the screen checker alone: its tags name
+        // `snapshot.elements`, never directives.
+        crate::meta::DocKind::Screen => {
+            walker
+                .diags
+                .extend(crate::screen::resolve_screen(&doc, &folded, input).1);
+        }
     }
 
     // dsl 0.27.0 §4: the gates of the occasions this document's beats answer
@@ -712,6 +721,8 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
             }
             ds
         }
+        // `data.*` is given by the host, never assigned on a path to a read.
+        crate::meta::DocKind::Screen => Vec::new(),
     };
 
     // 6b. Duplicate authored line codes (dsl §12): two `:line`s for the same
@@ -813,6 +824,7 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
                     .flat_map(|b| b.body.iter().map(node_summary)),
             )
             .collect(),
+        crate::meta::DocKind::Screen => doc.screen.iter().map(node_summary).collect(),
     };
 
     // 8. Collect every diagnostic, then apply the ordering contract.
@@ -1186,5 +1198,6 @@ fn node_summary(node: &Node) -> String {
         Node::Objective(o) => format!("<objective id=\"{}\">", o.id),
         Node::Assert(a) => format!("::assert{{{}(…)}}", a.pattern.relation),
         Node::Retract(r) => format!("::retract{{{}(…)}}", r.pattern.relation),
+        Node::Element(e) => format!("<{}> ({} children)", e.tag, e.body.len()),
     }
 }

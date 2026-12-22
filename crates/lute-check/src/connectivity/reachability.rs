@@ -826,6 +826,7 @@ pub fn collect_asserts<'d>(nodes: &'d [Node], out: &mut Vec<&'d Assert>) {
             }
             Node::On(o) => collect_asserts(&o.body, out),
             Node::Objective(o) => collect_asserts(&o.body, out),
+            Node::Element(e) => collect_asserts(&e.body, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

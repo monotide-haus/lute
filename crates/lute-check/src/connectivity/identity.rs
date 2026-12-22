@@ -289,7 +289,8 @@ pub(crate) fn document_id_set(docs: &[ProjectDoc<'_>]) -> BTreeMap<String, Vec<(
                 Some(id) => (id, "id"),
                 None => continue,
             },
-            None => continue,
+            // A screen's `id:` is not a scene, quest or lore identity.
+            Some(DocKind::Screen) | None => continue,
         };
         by_id
             .entry(key)

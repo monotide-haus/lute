@@ -15,7 +15,10 @@
 //! - a content-line attr key -> its meaning (delivery flags select the line
 //!   role), and the `@speaker` -> the line's role (dsl 0.37.0 §3.4);
 //! - an inline modifier name in line text -> `pause`/`speed`/`textStyle`
-//!   (dsl 0.37.0 §3.6).
+//!   (dsl 0.37.0 §3.6);
+//! - in a `kind: screen` document, a tag -> the component's (or row's)
+//!   description, attributes and example, and a key -> its type and
+//!   description ([`super::screen`]).
 //!
 //! A plain-string `assetId` (an attr NOT typed `assetKind`) or any other value
 //! with no capability match yields `None`. `Hover.range` is `None`: highlighting the hovered
@@ -46,10 +49,25 @@ pub fn hover_at(
 ) -> Option<Hover> {
     let (mut meta, _) = parse_meta(&doc.meta, snapshot);
     lute_resolve::cursor::merge_imports(&mut meta, imports);
+    let screen = lute_resolve::screen::is_screen(doc);
+    if screen {
+        if let Some(md) = super::screen::hover(doc, snapshot, off) {
+            return Some(markdown(md));
+        }
+    }
     let Some(cursor) = lute_resolve::cursor::resolve(doc, off) else {
         return hover_with_identity(doc, off, modifier_hover(doc, off));
     };
     let md = match cursor {
+        // A screen's tags name components, answered above; never a directive.
+        Cursor::DirectiveName(_)
+        | Cursor::DirectiveAttrArea { .. }
+        | Cursor::AttrKey {
+            directive: Some(_), ..
+        }
+        | Cursor::AttrValue {
+            directive: Some(_), ..
+        } if screen => None,
         Cursor::DirectiveName(tag) => directive_hover(snapshot, tag),
         Cursor::AttrValue {
             directive: Some(dir),
@@ -765,6 +783,7 @@ mod tests {
                 required: true,
                 ty: Type::AssetKind("CH".to_string()),
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: None,
@@ -774,6 +793,9 @@ mod tests {
                 kind: "builtin".to_string(),
                 name: "portrait".to_string(),
             },
+            description: None,
+            example: None,
+            component: None,
         };
         let mut snap = CapabilitySnapshot::default();
         snap.asset_kinds.insert("CH".to_string(), ch);

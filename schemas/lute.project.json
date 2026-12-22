@@ -158,6 +158,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "kinds": { "type": "array", "items": { "enum": ["*", "scene", "quest", "lore", "screen"] } },
         "directives": {
           "type": "array",
           "items": {

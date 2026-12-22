@@ -7,6 +7,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.21.0 §7a.3", "dsl 0.24.0 §2", "dsl 0.25.0 §5", "dsl 0.50.0 §5.2"],
     },
     Code {
+        code: "E-ACTION-SHAPE",
+        summary: "An `action` or a check's `call` is not one call, or an event's context is not one map with quoted keys.",
+        spec: &[],
+    },
+    Code {
         code: "E-ADVANCE-CASCADE",
         summary: "A repeatable beat answers the clock raise that presents it and advances into the next position, creating a repeating nested `advances:` cascade.",
         spec: &["dsl 0.31.0 §1"],
@@ -18,7 +23,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-APP-READONLY",
-        summary: "A `::set` directive writes to the `app.*` namespace, which content may never write because the engine or settings layer owns it exclusively.",
+        summary: "A `::set` directive writes to the `app.*` namespace, which content may never write because the engine or settings layer owns it exclusively, or to `data.*`, the data of a screen, which the host gives.",
         spec: &["dsl §9.5"],
     },
     Code {
@@ -1382,6 +1387,46 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.40.0 §4.3"],
     },
     Code {
+        code: "E-SCREEN-CATALOG",
+        summary: "A screen document is compiled while no active plugin declares a `catalogId`, so its surface has no catalog to name.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-CHILD",
+        summary: "A component of a screen is given children it cannot hold as written.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-CONTENT",
+        summary: "A screen document holds a story construct.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-DATA",
+        summary: "A screen condition cannot be decided from the data model: a value it reads is missing, or no arm matches.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-ID",
+        summary: "A component id cannot be kept: two components use it, or it conflicts with the id `root` of the root component.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-ID-DUP",
+        summary: "Two components that can be shown together have the same `id`.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-ROOT",
+        summary: "A screen document does not always show exactly one root component.",
+        spec: &[],
+    },
+    Code {
+        code: "E-SCREEN-SLOT",
+        summary: "A slot that holds one component is left with none or with several after the conditions are decided.",
+        spec: &[],
+    },
+    Code {
         code: "E-SEASON-DECL",
         summary: r#"A `seasons:` declaration is malformed (an entry that is not a map, a missing or empty `live`, an unknown key, a bad season name), two schemas declare one season differently, or a `season.<name>.*` path, `once: season:<name>` or `tier="season:<name>"` names an undeclared season, or a scene's legacy `season:` key (the episode number) holds a declared season's name; a write to `prev.season.*` is `E-QUEST-RESERVED-WRITE` instead."#,
         spec: &["dsl 0.27.0 §5"],
@@ -1418,7 +1463,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-STATE-COLLECTION",
-        summary: "A `state:` declaration gives a path a collection type (`list`/`record`/`map`), but author state must be scalar.",
+        summary: "A `state:` declaration outside `data.*` gives a path a collection type (`list`/`record`/`map`), but author state must be scalar.",
         spec: &["dsl 0.3.0 §3"],
     },
     Code {
@@ -1617,6 +1662,16 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.5.0 §2.1"],
     },
     Code {
+        code: "E-UNCLOSED-BRACE",
+        summary: "A `{` that opens the attributes of a directive has no closing `}` on its line.",
+        spec: &[],
+    },
+    Code {
+        code: "E-UNCLOSED-STRING",
+        summary: "A `\"` that opens an attribute value has no closing `\"` on its line.",
+        spec: &[],
+    },
+    Code {
         code: "E-UNCLOSED-TAG",
         summary: "A block is never closed — its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>` — or a `</tag>` closes no open block.",
         spec: &["dsl §5", "dsl §7.3"],
@@ -1635,6 +1690,11 @@ pub(crate) const CODES: &[Code] = &[
         code: "E-UNKNOWN-ATTR",
         summary: "A content line, directive or logic element carries an attribute key that the content-line grammar, the directive's own declaration or the element's fixed attribute table does not recognize, or a timing key (`wait`/`duration`/`delay`) or plugin stamp on a directive with no stamp carrier (`::jump`, `::label`, `::clear`), which would drop it. A plugin stamp scoped with `on:` to other surfaces is named with the surfaces it applies to; on `<branch>`, `<hub>` and `<choice>` the message also lists the stamps scoped to that element, and on a `<reward>` the attributes its reward kind declares (which it admits). `code=` on a directive without a `text` attribute names why: `code` is the localization identity of a directive with one.",
         spec: &["dsl 0.1.0 §7.1", "dsl 0.49.0 §4.1", "dsl 0.50.0 §3.4", "dsl 0.51.0 §5.2", "dsl 0.52.0 §7.2"],
+    },
+    Code {
+        code: "E-UNKNOWN-COMPONENT",
+        summary: "A tag in a screen document names no component an active plugin declares.",
+        spec: &[],
     },
     Code {
         code: "E-UNKNOWN-DIRECTIVE",

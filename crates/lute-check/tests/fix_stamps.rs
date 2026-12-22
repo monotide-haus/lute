@@ -20,6 +20,7 @@ fn action() -> AttrDecl {
         required: false,
         ty: Type::Str,
         default: None,
+        description: None,
     }
 }
 

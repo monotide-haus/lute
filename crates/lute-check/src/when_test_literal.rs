@@ -301,6 +301,7 @@ pub(crate) fn when_test_rewrites(doc: &Document, src: &str) -> Vec<WhenTestRewri
     for beat in &doc.beats {
         collect(&beat.body, src.as_bytes(), &mut out);
     }
+    collect(&doc.screen, src.as_bytes(), &mut out);
     out
 }
 
@@ -332,6 +333,7 @@ fn collect(nodes: &[Node], src: &[u8], out: &mut Vec<WhenTestRewrite>) {
             }
             Node::On(o) => collect(&o.body, src, out),
             Node::Objective(o) => collect(&o.body, src, out),
+            Node::Element(e) => collect(&e.body, src, out),
             Node::Line(_) | Node::Directive(_) | Node::Set(_) | Node::Timeline(_) => {}
             Node::Assert(_) | Node::Retract(_) => {}
         }

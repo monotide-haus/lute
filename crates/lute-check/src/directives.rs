@@ -585,6 +585,7 @@ pub(crate) fn universal_timing_decl(key: &str) -> Option<AttrDecl> {
         required: false,
         ty: ty.clone(),
         default: None,
+        description: None,
     })
 }
 
@@ -1281,6 +1282,9 @@ fn describe(ty: &Type) -> &'static str {
         Type::Entity(_) => "an entity id",
         Type::AssetKind(_) => "an asset id",
         Type::NarrativeTime => "a narrative-time value",
+        Type::Action => "an action",
+        Type::Component => "a component",
+        Type::Scalar => "text, a number or a boolean",
     }
 }
 
@@ -1409,6 +1413,7 @@ mod tests {
                     required: false,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 }],
                 semantics: Vec::new(),
                 state: None,
@@ -1418,6 +1423,9 @@ mod tests {
                     kind: "builtin".to_string(),
                     name: "noop".to_string(),
                 },
+                description: None,
+                example: None,
+                component: None,
             },
         );
         snap

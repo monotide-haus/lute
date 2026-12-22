@@ -706,6 +706,7 @@ fn scan<'n>(nodes: &'n [Node], f: &mut impl FnMut(&'n Node)) {
             }
             Node::On(o) => scan(&o.body, f),
             Node::Objective(o) => scan(&o.body, f),
+            Node::Element(e) => scan(&e.body, f),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)
@@ -1219,6 +1220,16 @@ impl<'a> Walk<'a> {
                     self.grants = grants;
                     self.walk(&o.body, &mut body);
                 }
+                Node::Element(e) => match &e.when {
+                    None => self.walk(&e.body, flow),
+                    Some(when) => {
+                        self.record(when, flow);
+                        let mut inner = flow.clone();
+                        self.assume(when, &mut inner);
+                        self.walk(&e.body, &mut inner);
+                        meet(flow, inner);
+                    }
+                },
                 Node::Set(_) | Node::Timeline(_) => {}
             }
         }

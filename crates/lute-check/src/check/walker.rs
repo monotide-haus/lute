@@ -651,6 +651,14 @@ impl<'a> Walker<'a> {
                     self.diags
                         .extend(check_guard(r.when.as_ref(), self.arena, ctx));
                 }
+                // An element's tag names `snapshot.elements`, never a
+                // directive: nothing here looks it up.
+                Node::Element(e) => {
+                    self.check_attr_refs(&e.attrs, ctx, &AttrSite::Untyped);
+                    self.diags
+                        .extend(check_guard(e.when.as_ref(), self.arena, ctx));
+                    self.walk(&e.body, ctx);
+                }
             }
         }
     }

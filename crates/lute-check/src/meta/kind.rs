@@ -67,6 +67,10 @@ const LORE_KEYS: &[&str] = &["id", "series", "pov", "monoSpeakers"];
 /// declared cast (dsl 0.23.0 §7).
 const SCHEMA_KEYS: &[&str] = &["cast", "clock", "terminal", "seasons"];
 
+/// Frontmatter keys valid ONLY in a `MetaKind::Screen` document: the optional
+/// document id. No scene, quest, lore or beat key is legal there.
+const SCREEN_KEYS: &[&str] = &["id"];
+
 /// The kind-specific core keys of `kind` beyond [`UNIVERSAL_KEYS`] and the
 /// root-wide `kind:`/`extra:` — empty for the import-role kinds.
 pub(crate) fn kind_keys(kind: MetaKind) -> &'static [&'static str] {
@@ -76,6 +80,7 @@ pub(crate) fn kind_keys(kind: MetaKind) -> &'static [&'static str] {
         MetaKind::Lore => LORE_KEYS,
         MetaKind::Schema => SCHEMA_KEYS,
         MetaKind::Component => &[],
+        MetaKind::Screen => SCREEN_KEYS,
     }
 }
 
@@ -101,8 +106,8 @@ pub(crate) const COMPONENT_ONLY_KEYS: &[&str] = &["component", "params", "effect
 /// The other quest/lore kind key, lore `series:` (D-K), is per-document too,
 /// so only the SCENE kind keys are ever defaultable. dsl 0.21.0 §3.1: the
 /// beat keys are one scene's own declaration — never defaultable either.
-/// `extra:` is legal on every ROOT kind — Scene, Quest, and Lore all carry
-/// it (§3).
+/// `extra:` is legal on every ROOT kind — Scene, Quest, Lore, and Screen all
+/// carry it (§3).
 pub fn default_key_legal_on(key: &str, kind: MetaKind) -> bool {
     if key == "id" || crate::beats::BEAT_KEYS.contains(&key) {
         return false;
@@ -114,8 +119,9 @@ pub fn default_key_legal_on(key: &str, kind: MetaKind) -> bool {
         || (key == "kind" && kind.is_root())
         || (kind == MetaKind::Scene && SCENE_KEYS.contains(&key))
         // dsl 0.37.0 §3.4: the effective POV and its `mono` allow-list
-        // govern every root document's lines (quest and lore bodies too).
-        || (kind.is_root() && matches!(key, "pov" | "monoSpeakers"))
+        // govern every story document's lines (quest and lore bodies too).
+        // A screen document has no lines.
+        || (kind.is_root() && kind != MetaKind::Screen && matches!(key, "pov" | "monoSpeakers"))
 }
 
 /// dsl 0.26.0 §2.4: `defaults.questTier` is the `tier=` of every `<quest>`
@@ -155,7 +161,9 @@ pub(crate) fn unknown_key_hint(key: &str, kind: MetaKind, component_key_allowed:
                 `start=\"visited('<scene id>')\"`)"
             .to_string();
     }
-    if crate::beats::BEAT_KEYS.contains(&key) && matches!(kind, MetaKind::Quest | MetaKind::Lore) {
+    if crate::beats::BEAT_KEYS.contains(&key)
+        && matches!(kind, MetaKind::Quest | MetaKind::Lore | MetaKind::Screen)
+    {
         return if kind == MetaKind::Lore && matches!(key, "on" | "priority" | "target" | "when") {
             format!(
                 " — only a scene's frontmatter declares a beat; a lore entry answers an occasion \
@@ -263,20 +271,27 @@ pub enum MetaKind {
     /// frontmatter keys are the quest document's — no required keys, rejects
     /// [`SCENE_KEYS`].
     Lore,
+    /// The screen kind: a fourth ROOT document kind whose body is a tree of
+    /// components. No required keys; its one kind key is the optional `id`.
+    Screen,
 }
 
 impl MetaKind {
     /// `true` for a ROOT document kind — one that carries `kind:` and the
-    /// `extra:` block (Scene, Quest, Lore) — never an import-role fragment.
+    /// `extra:` block (Scene, Quest, Lore, Screen) — never an import-role
+    /// fragment.
     pub fn is_root(self) -> bool {
-        matches!(self, MetaKind::Scene | MetaKind::Quest | MetaKind::Lore)
+        matches!(
+            self,
+            MetaKind::Scene | MetaKind::Quest | MetaKind::Lore | MetaKind::Screen
+        )
     }
 }
 
 /// A ROOT document's domain kind (dsl 0.2.0 §3.1, dsl 0.19.0 §2): the
 /// frontmatter `kind:` discriminator. Import-role docs
 /// (`MetaKind::Schema`/`MetaKind::Component`) never carry `kind:` and are never
-/// a `DocKind` — only a Scene, Quest, or Lore root document resolves one.
+/// a `DocKind` — only a Scene, Quest, Lore, or Screen root document resolves one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DocKind {
     Scene,
@@ -284,6 +299,9 @@ pub enum DocKind {
     /// `kind: lore` (dsl 0.19.0 §2): a document whose top level is one or more
     /// `<entry>` declarations — content the engine looks up, not plays.
     Lore,
+    /// `kind: screen`: a document whose body is a tree of plugin-declared
+    /// components.
+    Screen,
 }
 
 /// The IR's `kind` discriminator ([`lute_ir::DocKind`]): mapped once, here.
@@ -293,6 +311,7 @@ impl From<DocKind> for lute_ir::DocKind {
             DocKind::Scene => lute_ir::DocKind::Scene,
             DocKind::Quest => lute_ir::DocKind::Quest,
             DocKind::Lore => lute_ir::DocKind::Lore,
+            DocKind::Screen => lute_ir::DocKind::Screen,
         }
     }
 }
@@ -324,6 +343,7 @@ pub fn authored_doc_kind(yaml: Option<&yaml_serde::Value>) -> Option<DocKind> {
         "scene" => Some(DocKind::Scene),
         "quest" => Some(DocKind::Quest),
         "lore" => Some(DocKind::Lore),
+        "screen" => Some(DocKind::Screen),
         _ => None,
     }
 }
@@ -358,8 +378,8 @@ pub fn resolve_doc_kind(meta: &Meta) -> (Option<DocKind>, Vec<Diagnostic>) {
             vec![err(
                 E_KIND_MISSING,
                 "required frontmatter key `kind` is missing; every root document must \
-                 declare `kind: scene`, `kind: quest`, or `kind: lore` (dsl 0.2.0 §3.1, \
-                 dsl 0.19.0 §2)"
+                 declare `kind: scene`, `kind: quest`, `kind: lore`, or `kind: screen` \
+                 (dsl 0.2.0 §3.1, dsl 0.19.0 §2)"
                     .to_string(),
             )],
         ),
@@ -369,14 +389,18 @@ pub fn resolve_doc_kind(meta: &Meta) -> (Option<DocKind>, Vec<Diagnostic>) {
                 "scene" => (Some(DocKind::Scene), Vec::new()),
                 "quest" => (Some(DocKind::Quest), Vec::new()),
                 "lore" => (Some(DocKind::Lore), Vec::new()),
+                "screen" => (Some(DocKind::Screen), Vec::new()),
                 other => (
                     None,
                     vec![err(
                         E_UNKNOWN_KIND,
                         format!(
-                            "unknown document kind `{other}`{}; expected `scene`, `quest`, or \
-                             `lore`",
-                            lute_manifest::suggest::did_you_mean(other, ["scene", "quest", "lore"])
+                            "unknown document kind `{other}`{}; expected `scene`, `quest`, \
+                             `lore`, or `screen`",
+                            lute_manifest::suggest::did_you_mean(
+                                other,
+                                ["scene", "quest", "lore", "screen"]
+                            )
                         ),
                     )],
                 ),

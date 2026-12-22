@@ -340,6 +340,7 @@ fn collect_sets<'a>(nodes: &'a [Node], out: &mut Vec<&'a lute_syntax::ast::Set>)
             }
             Node::Objective(o) => collect_sets(&o.body, out),
             Node::On(o) => collect_sets(&o.body, out),
+            Node::Element(e) => collect_sets(&e.body, out),
             _ => {}
         }
     }

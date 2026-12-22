@@ -297,6 +297,8 @@ impl ProjectModel {
                     || !raw_check.ok
                     || document.resolve_error
                     || document.folded.typed.component.is_some()
+                    // A screen compiles to messages, never to an artifact.
+                    || document.folded.doc_kind == lute_check::DocKind::Screen
                 {
                     continue;
                 }

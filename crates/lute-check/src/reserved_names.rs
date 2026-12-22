@@ -371,6 +371,7 @@ fn walk(nodes: &[Node], text: &str, diags: &mut Vec<Diagnostic>) {
                     o.id_span,
                 ));
             }
+            Node::Element(e) => walk(&e.body, text, diags),
             _ => {}
         }
     }

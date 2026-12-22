@@ -123,6 +123,13 @@ static OUTPUTS: &[(&str, &[Output])] = &[
         "catalog refresh",
         &[report_output("--json", version::CATALOG_REFRESH)],
     ),
+    (
+        "catalog import",
+        &[report_output(
+            "--json",
+            crate::cmd_catalog_import::SCHEMA_VERSION,
+        )],
+    ),
     ("init", &[report_output("--json", version::INIT)]),
     ("new scene", &[report_output("--json", version::NEW)]),
     ("new quest", &[report_output("--json", version::NEW)]),

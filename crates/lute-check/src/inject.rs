@@ -2684,6 +2684,7 @@ mod tests {
                     required: true,
                     ty: lute_manifest::types::Type::Str,
                     default: None,
+                    description: None,
                 }],
                 lower: Lowering::Record {
                     record: "bg".into(),
@@ -2694,6 +2695,9 @@ mod tests {
                 state: None,
                 effects: None,
                 bridge: None,
+                description: None,
+                example: None,
+                component: None,
             },
         );
         let node = Node::Directive(Directive {
@@ -2730,12 +2734,14 @@ mod tests {
                         required: true,
                         ty: lute_manifest::types::Type::Str,
                         default: None,
+                        description: None,
                     },
                     lute_manifest::schema::AttrDecl {
                         name: "gone".into(),
                         required: false,
                         ty: lute_manifest::types::Type::Bool,
                         default: None,
+                        description: None,
                     },
                 ],
                 lower: Lowering::Record {
@@ -2750,6 +2756,9 @@ mod tests {
                 state: None,
                 effects: None,
                 bridge: None,
+                description: None,
+                example: None,
+                component: None,
             },
         );
         let show = Node::Directive(Directive {

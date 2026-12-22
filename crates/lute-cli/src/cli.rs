@@ -206,7 +206,9 @@ pub(crate) enum Command {
     /// into `-o <DIR>` plus a `project.index.json` unioning their
     /// vocabularies. With `--stream <FILE>`, incrementally compile body text
     /// from stdin against the checked scene prefix, flushing execution IR
-    /// snapshots as newline-delimited JSON.
+    /// snapshots as newline-delimited JSON. A `kind: screen` document compiles
+    /// to its A2UI messages instead, a JSON array: conditions are decided from
+    /// the declared defaults of `data.*` and the values of `--data`.
     Compile {
         /// Document to compile; omit to compile the whole project.
         #[arg(value_name = "FILE")]
@@ -218,8 +220,9 @@ pub(crate) enum Command {
         #[command(flatten)]
         permission_profile: PermissionProfileOpt,
         /// Write the primary output here instead of stdout: the execution IR
-        /// file for a document, the output DIRECTORY (required) for a whole
-        /// project, mirroring the project's own directory layout.
+        /// or A2UI message file for a document, the output DIRECTORY
+        /// (required) for a whole project, mirroring the project's own
+        /// directory layout.
         #[arg(short = 'o', long = "output", value_name = "PATH")]
         output: Option<PathBuf>,
         /// Merge a locale bundle (`lute loc import`) into the execution IR:
@@ -231,14 +234,19 @@ pub(crate) enum Command {
         /// source's is `E-L10N-MARKERS` and fails the build.
         #[arg(long = "locale-bundle", value_name = "FILE")]
         locale_bundle: Option<PathBuf>,
+        /// Data of a `kind: screen` document: a JSON object whose values
+        /// replace the declared defaults (`{"form": {"email": "…"}}` sets
+        /// `data.form.email`). Takes a screen document.
+        #[arg(long = "data", value_name = "FILE")]
+        data: Option<PathBuf>,
         #[command(flatten)]
         gate: GateOpts,
         #[command(flatten)]
         json: JsonOpt,
         /// Stream NDJSON snapshots: read the body text from stdin, compile it
         /// incrementally against the scene prefix in `<FILE>`. Takes a
-        /// document; not with `-o`, `--locale-bundle`, `--json`, `--deny` or
-        /// `--deny-warnings`.
+        /// document; not with `-o`, `--locale-bundle`, `--data`, `--json`,
+        /// `--deny` or `--deny-warnings`.
         #[arg(long)]
         stream: bool,
     },
@@ -476,7 +484,7 @@ pub(crate) enum Command {
         #[arg(long)]
         expand: bool,
     },
-    /// Provider-catalog maintenance.
+    /// Provider snapshots and A2UI catalogs.
     #[command(subcommand)]
     Catalog(CatalogCommand),
     /// Scaffold a new Lute project directory.
@@ -909,6 +917,7 @@ impl Command {
             Command::Patch { .. } => "patch",
             Command::Trace { .. } => "trace",
             Command::Catalog(CatalogCommand::Refresh { .. }) => "catalog refresh",
+            Command::Catalog(CatalogCommand::Import { .. }) => "catalog import",
             Command::Init { .. } => "init",
             Command::New(NewCommand::Scene { .. }) => "new scene",
             Command::New(NewCommand::Quest { .. }) => "new quest",
@@ -1120,6 +1129,30 @@ pub(crate) enum CatalogCommand {
         project: ProjectOpt,
         #[command(flatten)]
         providers: ProvidersOpt,
+        #[command(flatten)]
+        json: JsonOpt,
+    },
+    /// Write a plugin of screen components from an A2UI catalog.
+    ///
+    /// Write a plugin (`plugin.yaml`, `directives/`, `functions/`) from the
+    /// components and functions of an A2UI v1.0 catalog, and a profile of the
+    /// same id that activates it for `screen` documents. A project without a
+    /// `lute.project.yaml` gets one, with that profile as the default; an
+    /// existing one is never rewritten — until a profile of it activates the
+    /// plugin, the command prints the lines to add and writes nothing. What
+    /// the declaration language cannot express is a warning on stderr. Exit
+    /// `0`; `1` when the catalog cannot be read as one (nothing written); `2`
+    /// on a usage or I/O failure or a refusal.
+    Import {
+        /// The A2UI catalog (JSON).
+        #[arg(value_name = "FILE")]
+        catalog: PathBuf,
+        /// The id of the plugin to write.
+        #[arg(long, value_name = "ID")]
+        plugin: String,
+        /// The project directory the plugin and its profile are written into.
+        #[arg(long, value_name = "DIR")]
+        into: PathBuf,
         #[command(flatten)]
         json: JsonOpt,
     },

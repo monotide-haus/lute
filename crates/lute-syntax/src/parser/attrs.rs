@@ -11,7 +11,9 @@
 //! [`crate::authored_attrs`] re-reads a node's head as written with the same
 //! function, so there is one attribute grammar.
 
-use super::{is_ident_byte, Parser, E_ATTR_QUOTE, E_STRING_ESCAPE};
+use super::{
+    is_ident_byte, Parser, E_ATTR_QUOTE, E_STRING_ESCAPE, E_UNCLOSED_BRACE, E_UNCLOSED_STRING,
+};
 use crate::ast::{Attr, AttrValue, CelKind, CelSlot};
 use lute_core_span::{Layer, Span};
 
@@ -54,6 +56,12 @@ pub(crate) struct AttrScan {
     /// `(start, end, quote)` of each curly quote used as a delimiter
     /// (`E-ATTR-QUOTE`).
     pub(crate) curly: Vec<(usize, usize, char)>,
+    /// The terminator was reached.
+    pub(crate) closed: bool,
+    /// Offset of a quote still open at the line end (`E-UNCLOSED-STRING`).
+    pub(crate) unclosed_string: Option<usize>,
+    /// A `'…` value ran to the line end; its `E-ATTR-QUOTE` names the fault.
+    pub(crate) open_single_quote: bool,
 }
 
 /// Scan the attribute list of `text` from offset `start` up to the unquoted
@@ -149,6 +157,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 scan.curly.push((at, at + 3, q));
                 inner_end = at;
                 j = at + 3;
+            } else {
+                scan.unclosed_string = Some(inner_start - 1);
             }
             ScannedValue::Quoted(inner_start, inner_end)
         } else if j < n && b[j] == b'@' {
@@ -161,7 +171,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 // Consume balanced `(...)` args, honoring quotes.
                 j += 1;
                 let mut depth = 1;
-                let mut q: Option<u8> = None;
+                let mut q: Option<(u8, usize)> = None;
                 let mut e2 = false;
                 while j < n && depth > 0 {
                     let c = b[j];
@@ -172,7 +182,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                         break;
                     }
                     match q {
-                        Some(qc) => {
+                        Some((qc, _)) => {
                             if e2 {
                                 e2 = false;
                             } else if c == b'\\' {
@@ -182,7 +192,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                             }
                         }
                         None => match c {
-                            b'"' | b'\'' => q = Some(c),
+                            b'"' | b'\'' => q = Some((c, j)),
                             b'(' => depth += 1,
                             b')' => depth -= 1,
                             _ => {}
@@ -190,6 +200,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     }
                     j += 1;
                 }
+                scan.unclosed_string = q.map(|(_, at)| at);
             }
             ScannedValue::Ref(ref_start, j)
         } else if j < n && b[j] == b'\'' {
@@ -215,6 +226,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
             let inner_end = j;
             if j < n && b[j] == b'\'' {
                 j += 1;
+            } else {
+                scan.open_single_quote = true;
             }
             scan.single_quoted.push((quote_start, j));
             ScannedValue::Verbatim(inner_start, inner_end)
@@ -268,7 +281,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
         };
         scan.attrs.push(ScannedAttr { key, value, end: j });
     }
-    scan.after = if j < n && b[j] == term { j + 1 } else { j };
+    scan.closed = j < n && b[j] == term;
+    scan.after = if scan.closed { j + 1 } else { j };
     scan
 }
 
@@ -279,12 +293,15 @@ impl Parser<'_> {
     /// Each [`Attr`] carries `value_span` — the span of its *value* (inner string
     /// for `Str`, the `@ref` for `Ref`, the key for `BoolTrue`) — so `take_cel`
     /// builds `CelSlot`s whose span bounds exactly `raw`. `after` is the body
-    /// offset just past the terminator (or line end).
+    /// offset just past the terminator (or line end), and `closed` says whether
+    /// the terminator was reached.
     ///
     /// Takes `&mut self` to emit [`E_STRING_ESCAPE`] (§4.4) for undefined
     /// backslash escapes in quoted values; scanning always continues so one bad
-    /// escape degrades safely rather than derailing the attribute list.
-    pub(crate) fn scan_attrs(&mut self, start: usize, term: u8) -> (Vec<Attr>, usize) {
+    /// escape degrades safely rather than derailing the attribute list. A list
+    /// cut off before its end is `E-UNCLOSED-STRING` or `E-UNCLOSED-BRACE`
+    /// (lute#311).
+    pub(crate) fn scan_attrs(&mut self, start: usize, term: u8) -> (Vec<Attr>, usize, bool) {
         let scan = scan_attr_list(&self.body, start, term);
         let mut attrs = Vec::with_capacity(scan.attrs.len());
         for a in &scan.attrs {
@@ -345,22 +362,59 @@ impl Parser<'_> {
                 Layer::Content,
             );
         }
-        (attrs, scan.after)
+        match scan.unclosed_string {
+            // A tag line that does not end in `>` is the caller's
+            // `E-TAG-NOT-ONE-LINE`.
+            Some(quote) if term == b'}' || self.body[..scan.after].ends_with('>') => {
+                self.report_unclosed_string(quote, Layer::Content);
+            }
+            // A `{` list: `start` is just past the brace.
+            None if term == b'}' && !scan.closed && !scan.open_single_quote => {
+                self.report_unclosed_brace(start - 1, Layer::Content);
+            }
+            _ => {}
+        }
+        (attrs, scan.after, scan.closed)
+    }
+
+    /// `E-UNCLOSED-BRACE` at the `{` at body offset `open`.
+    pub(crate) fn report_unclosed_brace(&mut self, open: usize, layer: Layer) {
+        self.emit_o(
+            E_UNCLOSED_BRACE,
+            "this `{` is never closed — add `}` on the same line (dsl §2.3)".to_string(),
+            self.orig(open),
+            self.orig(open + 1),
+            layer,
+        );
+    }
+
+    /// `E-UNCLOSED-STRING` at the quote at body offset `quote`.
+    pub(crate) fn report_unclosed_string(&mut self, quote: usize, layer: Layer) {
+        self.emit_o(
+            E_UNCLOSED_STRING,
+            "this string is never closed — add the closing quote on the same line (dsl §2.3)"
+                .to_string(),
+            self.orig(quote),
+            self.orig(quote + 1),
+            layer,
+        );
     }
 
     /// Body offset of the `}` matching the `{` at `open`, honoring `"`/`'` quotes
-    /// (a CEL RHS may contain nested `{}` map literals). `None` if unbalanced.
-    pub(crate) fn find_matching_brace(&self, open: usize) -> Option<usize> {
+    /// (a CEL RHS may contain nested `{}` map literals). The scan stops at the
+    /// line end (dsl §2.3); when the brace is unmatched, the error holds the
+    /// offset of the quote still open there, if one is.
+    pub(crate) fn find_matching_brace(&self, open: usize) -> Result<usize, Option<usize>> {
         let b = self.body.as_bytes();
         let n = b.len();
         let mut depth = 0usize;
-        let mut q: Option<u8> = None;
+        let mut q: Option<(u8, usize)> = None;
         let mut esc = false;
         let mut i = open;
-        while i < n {
+        while i < n && b[i] != b'\n' {
             let c = b[i];
             match q {
-                Some(qc) => {
+                Some((qc, _)) => {
                     if esc {
                         esc = false;
                     } else if c == b'\\' {
@@ -370,21 +424,20 @@ impl Parser<'_> {
                     }
                 }
                 None => match c {
-                    b'"' | b'\'' => q = Some(c),
+                    b'"' | b'\'' => q = Some((c, i)),
                     b'{' => depth += 1,
                     b'}' => {
                         depth -= 1;
                         if depth == 0 {
-                            return Some(i);
+                            return Ok(i);
                         }
                     }
-                    b'\n' => return None,
                     _ => {}
                 },
             }
             i += 1;
         }
-        None
+        Err(q.map(|(_, at)| at))
     }
 }
 

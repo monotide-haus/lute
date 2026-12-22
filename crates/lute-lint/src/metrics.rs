@@ -450,6 +450,7 @@ impl Walker {
                 }
                 Node::Objective(o) => self.visit_nodes(&o.body),
                 Node::On(o) => self.visit_nodes(&o.body),
+                Node::Element(e) => self.visit_nodes(&e.body),
                 Node::Timeline(_) | Node::Assert(_) | Node::Retract(_) => {}
             }
         }

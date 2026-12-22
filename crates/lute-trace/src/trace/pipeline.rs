@@ -151,6 +151,19 @@ pub(crate) fn trace_pipeline(
     let _ = lute_cel::fill_document(&mut arena, &mut doc);
     let (folded, _fd1, _fd2) = lute_check::fold_env(&doc, input);
 
+    // A screen document has nothing to walk yet: the screen tracer replaces
+    // this refusal.
+    if folded.doc_kind == lute_check::DocKind::Screen {
+        return (
+            empty_report(&input.uri, &mocks),
+            TraceExit::Refused(vec![logic_diag(
+                "E-COMPILE-INTERNAL",
+                "`kind: screen` documents cannot be traced yet".to_string(),
+                doc.meta.span,
+            )]),
+        );
+    }
+
     // 3. Mock validation (§4.3): any E-TRACE-* -> Refused. `--entry` (dsl
     //    0.19.0 §8) / `--beat` (dsl 0.23.0 §4) first: a non-lore document /
     //    unknown id is refused before any mock is judged against it.

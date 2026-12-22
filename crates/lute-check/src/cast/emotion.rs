@@ -167,6 +167,7 @@ pub(crate) fn visit<'n>(nodes: &'n [Node], f: &mut impl FnMut(&'n Node)) {
             }
             Node::On(o) => visit(&o.body, f),
             Node::Objective(o) => visit(&o.body, f),
+            Node::Element(e) => visit(&e.body, f),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

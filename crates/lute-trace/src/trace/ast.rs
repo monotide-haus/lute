@@ -89,6 +89,7 @@ impl AstIndex {
                 }
                 Node::On(o) => self.nodes(&o.body),
                 Node::Objective(o) => self.nodes(&o.body),
+                Node::Element(e) => self.nodes(&e.body),
                 Node::Directive(_)
                 | Node::Set(_)
                 | Node::Assert(_)

@@ -19,6 +19,10 @@ Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 
 
 명세: [dsl 0.21.0 §7a.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.24.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.25.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md), [dsl 0.50.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md)
 
+### E-ACTION-SHAPE
+
+`action`이나 `::check`의 `call`에 호출 하나가 아닌 값을 썼거나, 이벤트에 보내는 값을 따옴표로 감싼 키의 맵 하나로 쓰지 않았습니다.
+
 ### E-ADVANCE-CASCADE
 
 반복 가능한 비트가 자신을 표시한 클록 상승 이벤트에 응답하면서 다음 위치로 시간을 이동해, 반복되는 중첩 `advances:` 연쇄를 만듭니다.
@@ -33,7 +37,7 @@ Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 
 
 ### E-APP-READONLY
 
-`::set` 지시어가 `app.*` 네임스페이스에 씁니다. 이 네임스페이스는 엔진/설정 계층만 소유하므로 콘텐츠가 쓸 수 없습니다.
+`::set` 지시어가 `app.*`나 `data.*`에 씁니다. `app.*`는 엔진/설정 계층만 소유하고 `data.*`는 호스트가 넘기는 화면 데이터이므로, 콘텐츠가 쓸 수 없습니다.
 
 명세: [dsl §9.5](/ko/spec/)
 
@@ -1610,6 +1614,38 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 명세: [dsl 0.40.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.40.0.md)
 
+### E-SCREEN-CATALOG
+
+활성화된 플러그인 중 `catalogId`를 선언한 것이 없는데 화면 문서를 컴파일했습니다. 화면에는 카탈로그 id가 필요합니다.
+
+### E-SCREEN-CHILD
+
+화면의 컴포넌트 안에 그 컴포넌트가 받을 수 없는 자식을 썼습니다.
+
+### E-SCREEN-CONTENT
+
+화면 문서에 대사, 분기, `::set` 같은 이야기 구문을 썼습니다.
+
+### E-SCREEN-DATA
+
+화면의 조건을 데이터로 판정할 수 없습니다. 조건에서 읽는 값이 없거나, 값에 맞는 분기가 없습니다.
+
+### E-SCREEN-ID
+
+컴포넌트 id를 그대로 쓸 수 없습니다. 두 컴포넌트에 같은 id를 썼거나, 루트 컴포넌트의 id인 `root`와 충돌합니다.
+
+### E-SCREEN-ID-DUP
+
+함께 표시될 수 있는 두 컴포넌트의 `id`가 같습니다.
+
+### E-SCREEN-ROOT
+
+화면 문서에 루트 컴포넌트가 항상 하나만 표시되지 않습니다.
+
+### E-SCREEN-SLOT
+
+조건을 판정한 뒤 컴포넌트 하나를 담는 자리가 비었거나, 그 자리에 컴포넌트가 둘 이상 남았습니다.
+
 ### E-SEASON-DECL
 
 명세: [dsl 0.27.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md)
@@ -1652,7 +1688,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-STATE-COLLECTION
 
-`state:` 선언이 경로에 컬렉션 타입(`list`/`record`/`map`)을 지정했지만, 작성자 state는 스칼라여야 합니다.
+`data.*` 밖의 `state:` 선언에서 경로에 컬렉션 타입(`list`/`record`/`map`)을 지정했습니다. 작성자 state는 스칼라여야 합니다.
 
 명세: [dsl 0.3.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
 
@@ -1870,6 +1906,14 @@ state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로�
 
 명세: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
 
+### E-UNCLOSED-BRACE
+
+디렉티브의 속성을 여는 `{`가 같은 줄에서 `}`로 닫히지 않았습니다.
+
+### E-UNCLOSED-STRING
+
+속성 값을 여는 `"`가 같은 줄에서 `"`로 닫히지 않았습니다.
+
 ### E-UNCLOSED-TAG
 
 블록이 닫히지 않았습니다 — 자기 `</tag>`보다 먼저 파일 끝, `## ` 제목, 또는 바깥 블록의 닫는 태그에 이르렀습니다 — 또는 `</tag>`가 열려 있는 어떤 블록도 닫지 않습니다.
@@ -1897,6 +1941,10 @@ CEL 슬롯, `::set` 대상, 또는 규칙 가드가 어떤 스키마에도 선�
 0.52.0부터 `<reward>`는 보상 종류가 `attrs:`에 선언한 속성을 받습니다(디렉티브 속성처럼 타입을 검사합니다). 그런 종류의 `<reward>`에서는 메시지가 선언된 속성도 나열합니다: `` `<reward>` has no attribute `rarety` — did you mean `rarity`?; its attributes are `id`, `kind`, `target`, `amount`, `when`, `outcome`, and kind `BADGE` declares `rarity` ``. 속성을 선언하지 않은 종류나 알 수 없는 종류에서는 메시지가 그대로입니다.
 
 명세: [dsl 0.1.0 §7.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.1.0.md), [dsl 0.49.0 §4.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md), [dsl 0.50.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md), [dsl 0.51.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md), [dsl 0.52.0 §7.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
+
+### E-UNKNOWN-COMPONENT
+
+화면 문서의 태그가 활성화된 플러그인에서 선언한 컴포넌트가 아닙니다.
 
 ### E-UNKNOWN-DIRECTIVE
 

@@ -406,6 +406,7 @@ mod tests {
             required: false,
             ty,
             default: None,
+            description: None,
         }
     }
 

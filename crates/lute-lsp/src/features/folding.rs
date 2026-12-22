@@ -59,6 +59,7 @@ pub fn folding_ranges(doc: &Document, idx: &TextIndex) -> Vec<FoldingRange> {
         push_fold(&mut out, &beat.span, idx);
         fold_nodes(&beat.body, idx, &mut out);
     }
+    fold_nodes(&doc.screen, idx, &mut out);
     out
 }
 
@@ -101,6 +102,10 @@ fn fold_nodes(nodes: &[Node], idx: &TextIndex, out: &mut Vec<FoldingRange>) {
             Node::Objective(ob) => {
                 push_fold(out, &ob.span, idx);
                 fold_nodes(&ob.body, idx, out);
+            }
+            Node::Element(e) => {
+                push_fold(out, &e.span, idx);
+                fold_nodes(&e.body, idx, out);
             }
             // Leaf nodes (`:line`, `::directive`, `::set`) are single
             // constructs, not foldable regions.
@@ -371,5 +376,17 @@ mod tests {
                 "no fold anchored on {needle}: {all:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_screens_component_tree_folds_at_every_block() {
+        let text =
+            "---\nkind: screen\n---\n<card>\n<column>\n::text{text=\"a\"}\n</column>\n</card>\n";
+        let (doc, _) = lute_syntax::parse(text);
+        let lines: Vec<(u32, u32)> = folding_ranges(&doc, &TextIndex::new(text))
+            .into_iter()
+            .map(|f| (f.start_line, f.end_line))
+            .collect();
+        assert_eq!(lines, [(3, 7), (4, 6)]);
     }
 }

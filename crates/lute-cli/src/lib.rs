@@ -64,6 +64,7 @@ mod bindings;
 mod bundle;
 mod cli;
 mod cmd_catalog;
+mod cmd_catalog_import;
 mod cmd_check;
 mod cmd_check_project;
 mod cmd_compile;
@@ -81,6 +82,7 @@ mod cmd_version;
 mod codes;
 mod compile_all;
 mod context;
+mod context_screen;
 #[cfg(test)]
 mod differential;
 mod doctor;
@@ -284,6 +286,7 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             permission_profile,
             output,
             locale_bundle,
+            data,
             gate,
             json,
             stream,
@@ -295,6 +298,7 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             permission_profile: permission_profile.permission_profile.as_deref(),
             output: output.as_deref(),
             locale_bundle: locale_bundle.as_deref(),
+            data: data.as_deref(),
             deny: &gate.deny,
             deny_warnings: gate.deny_warnings,
             stream,
@@ -426,6 +430,12 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             providers.providers.as_deref(),
             json.json,
         ),
+        Command::Catalog(CatalogCommand::Import {
+            catalog,
+            plugin,
+            into,
+            json,
+        }) => cmd_catalog_import::run_import(&catalog, &plugin, &into, json.json),
         Command::Init { dir, template, .. } => {
             scaffold::run_init(dir.as_deref(), template.as_deref())
         }

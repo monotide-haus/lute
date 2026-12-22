@@ -32,14 +32,18 @@
 //! symbol positions carry the same UTF-16-correct ranges as every other surface.
 
 use lute_core_span::TextIndex;
-use lute_syntax::ast::{Arm, AttrValue, BundleBeat, Document, Entry, Match, Node, Quest, Section};
+use lute_syntax::ast::{
+    Arm, Attr, AttrValue, BundleBeat, Document, Entry, Match, Node, Quest, Section,
+};
 use tower_lsp_server::ls_types::{DocumentSymbol, Range, SymbolKind};
 
 use crate::backend::{byte_to_position, span_to_range};
 use lute_resolve::cursor::byte_span;
+use lute_resolve::screen::CHECK_TAG;
 
 /// The document outline: one symbol per section, with its `<branch>`/`<match>`
-/// blocks and `::label`s nested as children.
+/// blocks and `::label`s nested as children; for a screen document, its
+/// component tree.
 pub fn document_symbols(doc: &Document, idx: &TextIndex) -> Vec<DocumentSymbol> {
     let mut out: Vec<DocumentSymbol> = doc
         .sections
@@ -59,6 +63,7 @@ pub fn document_symbols(doc: &Document, idx: &TextIndex) -> Vec<DocumentSymbol> 
         .collect();
     lore.sort_by_key(|(start, _)| *start);
     out.extend(lore.into_iter().map(|(_, s)| s));
+    collect_components(&doc.screen, idx, &mut out);
     out
 }
 
@@ -218,6 +223,8 @@ fn collect_children(nodes: &[Node], idx: &TextIndex, out: &mut Vec<DocumentSymbo
                     kids,
                 ));
             }
+            // A screen's elements are collected by [`collect_components`].
+            Node::Element(_) => {}
             // A `::label{name}` is a named jump target; its selection is the
             // name value.
             Node::Directive(d) if d.tag == lute_manifest::core::LABEL_DIRECTIVE => {
@@ -242,6 +249,64 @@ fn collect_children(nodes: &[Node], idx: &TextIndex, out: &mut Vec<DocumentSymbo
             Node::Assert(_) | Node::Retract(_) => {}
         }
     }
+}
+
+/// A screen document's component tree: every component, block or leaf, named
+/// by its tag with its `id` as detail, and the `<match>` blocks between them.
+fn collect_components(nodes: &[Node], idx: &TextIndex, out: &mut Vec<DocumentSymbol>) {
+    for node in nodes {
+        match node {
+            Node::Element(e) => {
+                let mut kids = Vec::new();
+                collect_components(&e.body, idx, &mut kids);
+                let mut sym = symbol(
+                    e.tag.clone(),
+                    SymbolKind::OBJECT,
+                    span_to_range(&e.span, idx),
+                    span_to_range(&e.tag_span, idx),
+                    kids,
+                );
+                sym.detail = component_id(&e.attrs);
+                out.push(sym);
+            }
+            // A symbol needs a name, and `::check` is no component.
+            Node::Directive(d) if !d.tag.is_empty() && d.tag != CHECK_TAG => {
+                let name_start = d.span.byte_start + "::".len();
+                let mut sym = symbol(
+                    d.tag.clone(),
+                    SymbolKind::OBJECT,
+                    span_to_range(&d.span, idx),
+                    span_to_range(&byte_span(name_start, name_start + d.tag.len()), idx),
+                    Vec::new(),
+                );
+                sym.detail = component_id(&d.attrs);
+                out.push(sym);
+            }
+            Node::Match(m) => {
+                let mut kids = Vec::new();
+                for arm in &m.arms {
+                    let (Arm::When { body, .. } | Arm::Otherwise { body, .. }) = arm;
+                    collect_components(body, idx, &mut kids);
+                }
+                out.push(symbol(
+                    match_name(m),
+                    SymbolKind::OBJECT,
+                    span_to_range(&m.span, idx),
+                    keyword_range(m.span.byte_start, "<match", idx),
+                    kids,
+                ));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `#id` for a component that writes one.
+fn component_id(attrs: &[Attr]) -> Option<String> {
+    attrs.iter().find_map(|a| match &a.value {
+        AttrValue::Str(id) if a.key == "id" => Some(format!("#{id}")),
+        _ => None,
+    })
 }
 
 /// A match's display name: its subject text (`scene.choices.number`), or the bare
@@ -381,6 +446,24 @@ mod tests {
         assert!(
             s.range.end.line >= s.selection_range.end.line,
             "range encloses selection"
+        );
+    }
+
+    #[test]
+    fn a_screen_outlines_its_component_tree() {
+        let text = "---\nkind: screen\n---\n<card>\n  <column id=\"form\">\n    ::text{text=\"a\"}\n    <match subject=\"data.x\">\n    <otherwise>\n      ::divider\n    </otherwise>\n    </match>\n    <textField>\n      ::check{call=\"required()\" message=\"m\"}\n    </textField>\n  </column>\n</card>\n";
+        fn outline(syms: &[DocumentSymbol]) -> String {
+            syms.iter()
+                .map(|s| {
+                    let detail = s.detail.as_deref().unwrap_or_default();
+                    let kids = s.children.as_deref().map_or_else(String::new, outline);
+                    format!("{}{detail}({kids})", s.name)
+                })
+                .collect()
+        }
+        assert_eq!(
+            outline(&symbols(text)),
+            "card(column#form(text()data.x(divider())textField()))"
         );
     }
 

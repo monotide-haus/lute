@@ -241,6 +241,7 @@ fn writing_directive_is_component_state() {
             required: false,
             ty: Type::Bool,
             default: None,
+            description: None,
         }],
         semantics: Vec::new(),
         state: Some(DirectiveState {
@@ -256,6 +257,9 @@ fn writing_directive_is_component_state() {
             kind: "builtin".to_string(),
             name: "noop".to_string(),
         },
+        description: None,
+        example: None,
+        component: None,
     };
     let snapshot = snapshot_with_directive(decl);
     let cs = codes_with_snapshot(&dir, &s, snapshot);

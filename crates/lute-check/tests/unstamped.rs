@@ -23,6 +23,7 @@ fn snapshot() -> CapabilitySnapshot {
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             },
         ))
         .unwrap();

@@ -28,6 +28,7 @@ fn snap() -> CapabilitySnapshot {
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: None,
@@ -37,6 +38,9 @@ fn snap() -> CapabilitySnapshot {
                 kind: "builtin".to_string(),
                 name: "noop".to_string(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     for (name, ty) in [("bonusId", Type::Str), ("bonusScore", Type::Int)] {
@@ -48,6 +52,7 @@ fn snap() -> CapabilitySnapshot {
                     required: false,
                     ty,
                     default: None,
+                    description: None,
                 },
             ))
             .unwrap();
@@ -201,6 +206,7 @@ fn a_directives_own_attr_wins_over_a_same_named_stamp_attr() {
                 required: false,
                 ty: Type::Int,
                 default: None,
+                description: None,
             },
         ))
         .unwrap();
@@ -224,6 +230,7 @@ fn a_content_lines_own_attr_wins_over_a_same_named_stamp_attr() {
                 required: false,
                 ty: Type::Bool,
                 default: None,
+                description: None,
             },
         ))
         .unwrap();
@@ -270,6 +277,7 @@ fn scoped_snap() -> CapabilitySnapshot {
         required,
         ty: Type::Str,
         default: Some(lute_manifest::types::Literal::Str("x".into())),
+        description: None,
     };
     for (d, on) in [
         (

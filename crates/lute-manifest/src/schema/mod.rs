@@ -43,13 +43,15 @@ mod tests;
 mod vocabulary;
 
 pub use directives::{
-    AttrDecl, BridgeRef, DirectiveDecl, DirectiveEffects, DirectiveState, FactEffect,
-    FactEffectArg, Lowering, OpBy, RaiseDecl, RaiseTargetDecl, SlotDecl, WriteDecl, WriteValue,
-    BUILTIN_LOWERING_HOOKS, DIRECTIVE_TEXT_CODE_ATTR, WRITE_OPS,
+    AttrDecl, BridgeRef, ComponentDecl, DirectiveDecl, DirectiveEffects, DirectiveState,
+    FactEffect, FactEffectArg, FunctionDecl, FunctionReturn, Lowering, OpBy, RaiseDecl,
+    RaiseTargetDecl, SlotDecl, WriteDecl, WriteValue, BUILTIN_LOWERING_HOOKS,
+    DIRECTIVE_TEXT_CODE_ATTR, WRITE_OPS,
 };
 pub use files::{
     BridgeFile, DefsFile, DirectivesFile, EnumDecl, EnumsFile, EventsFile, FrontmatterDecl,
-    FrontmatterFile, LintsFile, ProvidersFile, StampAttrEntry, StampAttrsFile, StateFile,
+    FrontmatterFile, FunctionsFile, LintsFile, ProvidersFile, StampAttrEntry, StampAttrsFile,
+    StateFile,
 };
 pub use host_tokens::{HostTokenBody, HostTokenDecl, HostTokenType, HostTokensFile, CORE_PLUGIN};
 pub use manifest::{

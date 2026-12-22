@@ -1342,6 +1342,7 @@ fn collect_set_paths(nodes: &[Node], out: &mut BTreeSet<String>) {
             }
             Node::Objective(o) => collect_set_paths(&o.body, out),
             Node::On(o) => collect_set_paths(&o.body, out),
+            Node::Element(e) => collect_set_paths(&e.body, out),
             _ => {}
         }
     }

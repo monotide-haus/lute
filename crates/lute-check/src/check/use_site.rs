@@ -177,6 +177,7 @@ pub(crate) fn check_instance_scope(nodes: &[Node], diags: &mut Vec<Diagnostic>) 
                 }
                 Node::On(on) => walk(&on.body, seen, diags),
                 Node::Objective(objective) => walk(&objective.body, seen, diags),
+                Node::Element(e) => walk(&e.body, seen, diags),
                 Node::Line(_)
                 | Node::Directive(_)
                 | Node::Set(_)
@@ -571,6 +572,7 @@ fn component_bound_params(
                         walk(body, components, stack, facts, index);
                     }
                 }
+                Node::Element(e) => walk(&e.body, components, stack, facts, index),
                 _ => {}
             }
         }
@@ -884,6 +886,7 @@ pub(crate) fn check_use_typed_args(
                     required: false,
                     ty: pty.clone(),
                     default: None,
+                    description: None,
                 },
             ));
         }
@@ -972,6 +975,7 @@ fn typed_param_sinks(
                                     required: false,
                                     ty: ty.clone(),
                                     default: None,
+                                    description: None,
                                 },
                             ));
                         }
@@ -1030,6 +1034,7 @@ fn typed_param_sinks(
                 }
                 Node::On(o) => walk(&o.body, f, out),
                 Node::Objective(o) => walk(&o.body, f, out),
+                Node::Element(e) => walk(&e.body, f, out),
                 Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
             }
         }
@@ -1079,6 +1084,7 @@ fn body_interpolates(
             };
             body_interpolates(body, components, param, seen)
         }),
+        Node::Element(e) => body_interpolates(&e.body, components, param, seen),
         Node::Directive(d) if d.tag == "use" => {
             let Some(inner) = d.attrs.iter().find_map(|a| match &a.value {
                 AttrValue::Str(s) if a.key == "component" => Some(s.as_str()),
@@ -1191,6 +1197,7 @@ fn body_speaks_as_param(nodes: &[Node]) -> bool {
             let (Arm::When { body, .. } | Arm::Otherwise { body, .. }) = arm;
             body_speaks_as_param(body)
         }),
+        Node::Element(e) => body_speaks_as_param(&e.body),
         _ => false,
     })
 }
@@ -1214,6 +1221,7 @@ pub(crate) fn collect_use_directives<'a>(nodes: &'a [Node], out: &mut Vec<&'a Di
             }
             Node::On(o) => collect_use_directives(&o.body, out),
             Node::Objective(o) => collect_use_directives(&o.body, out),
+            Node::Element(e) => collect_use_directives(&e.body, out),
             Node::Match(m) => {
                 for arm in &m.arms {
                     match arm {

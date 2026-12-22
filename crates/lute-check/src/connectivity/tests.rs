@@ -24,6 +24,7 @@ fn doc(raw_yaml: &str) -> Document {
         entries: Vec::new(),
         beats: Vec::new(),
         span: span(0),
+        screen: Vec::new(),
     }
 }
 fn views(docs: Vec<(PathBuf, Document)>) -> crate::ProjectDocs<'static> {

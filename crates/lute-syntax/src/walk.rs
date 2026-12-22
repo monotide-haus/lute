@@ -25,10 +25,12 @@
 //! - [`Node::On`] → `when` (if any); `attrs` refs; then `body`.
 //! - [`Node::Assert`] / [`Node::Retract`] → `when` (if any, dsl 0.26.0 §4);
 //!   the args are compile-time-ground (0.3.0 T2).
+//! - [`Node::Element`] → `when` (if any); `attrs` refs; then `body`.
 //!
 //! ## Document-level order (dsl 0.2.0, 0.19.0, 0.23.0)
-//! Every `shot.body` (as above), THEN every `quest` in `doc.quests`, THEN
-//! every `entry` in `doc.entries`, THEN every bundle `beat` in `doc.beats`.
+//! Every `shot.body` (as above), THEN the `doc.screen` nodes, THEN every
+//! `quest` in `doc.quests`, THEN every `entry` in `doc.entries`, THEN every
+//! bundle `beat` in `doc.beats`.
 //! Per [`Quest`]: `start` (if any), `fail` (if any), `attrs` refs, then
 //! `body`. Per [`Entry`] and [`BundleBeat`]: `when` (if any), `attrs` refs,
 //! then `body`.
@@ -50,6 +52,7 @@ pub fn for_each_cel_slot<'a>(doc: &'a Document, f: &mut impl FnMut(&'a CelSlot))
     for shot in &doc.sections {
         body(&shot.body, f);
     }
+    body(&doc.screen, f);
     for q in &doc.quests {
         quest(q, f);
     }
@@ -100,6 +103,13 @@ fn node<'a>(n: &'a Node, f: &mut impl FnMut(&'a CelSlot)) {
             if let Some(w) = &r.when {
                 f(w);
             }
+        }
+        Node::Element(e) => {
+            if let Some(w) = &e.when {
+                f(w);
+            }
+            attrs(&e.attrs, f);
+            body(&e.body, f);
         }
     }
 }
@@ -257,6 +267,7 @@ pub fn for_each_cel_slot_mut(doc: &mut Document, f: &mut impl FnMut(&mut CelSlot
     for shot in &mut doc.sections {
         body_mut(&mut shot.body, f);
     }
+    body_mut(&mut doc.screen, f);
     for q in &mut doc.quests {
         quest_mut(q, f);
     }
@@ -307,6 +318,13 @@ fn node_mut(n: &mut Node, f: &mut impl FnMut(&mut CelSlot)) {
             if let Some(w) = &mut r.when {
                 f(w);
             }
+        }
+        Node::Element(e) => {
+            if let Some(w) = &mut e.when {
+                f(w);
+            }
+            attrs_mut(&mut e.attrs, f);
+            body_mut(&mut e.body, f);
         }
     }
 }
@@ -645,6 +663,7 @@ mod tests {
             quests: Vec::new(),
             entries: Vec::new(),
             beats: Vec::new(),
+            screen: Vec::new(),
             span: span(),
         }
     }
@@ -679,6 +698,23 @@ mod tests {
         let mut ids = Vec::new();
         for_each_cel_slot(&doc, &mut |s| ids.push(s.id.0));
         assert_eq!(ids, (1..=18).collect::<Vec<u64>>());
+    }
+
+    #[test]
+    fn both_walks_visit_the_slots_of_a_screen() {
+        let (mut doc, diags) = crate::parse(
+            "---\nkind: screen\n---\n<column when=\"data.a\">\n::text{text=\"x\" when=\"data.b\"}\n\
+             <match subject=\"data.c\">\n<when is=\"1\">\n::text{text=@d}\n</when>\n</match>\n\
+             </column>\n",
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+        let mut read = Vec::new();
+        for_each_cel_slot(&doc, &mut |s| read.push(s.raw.clone()));
+        // The empty slot is the arm's guard, which `is=` leaves unwritten.
+        assert_eq!(read, ["data.a", "data.b", "data.c", "", "@d"]);
+        let mut written = Vec::new();
+        for_each_cel_slot_mut(&mut doc, &mut |s| written.push(s.raw.clone()));
+        assert_eq!(written, read);
     }
 
     #[test]

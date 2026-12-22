@@ -258,6 +258,9 @@ impl PermissionChecker<'_> {
                     self.walk_nodes(&objective.body);
                 }
                 Node::On(on) => self.walk_nodes(&on.body),
+                // An element's tag names `snapshot.elements`, never a
+                // directive, so no directive ceiling applies to it.
+                Node::Element(element) => self.walk_nodes(&element.body),
             }
         }
     }

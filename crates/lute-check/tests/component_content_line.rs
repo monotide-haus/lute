@@ -269,6 +269,7 @@ fn stamp_attr_is_admitted_in_component_body() {
                 ty: lute_manifest::types::Type::Str,
                 required: false,
                 default: None,
+                description: None,
             },
         ))
         .unwrap();

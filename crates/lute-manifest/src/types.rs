@@ -42,6 +42,19 @@ pub enum Type {
     /// engine->state contract) can surface an anchor path. No `Literal`
     /// inhabits it (`type_accepts` below always returns `false`).
     NarrativeTime,
+    /// Screen documents: one call an interaction sends or runs. Valid only
+    /// in the attribute types of a component. It is written as an
+    /// expression, so no `Literal` inhabits it.
+    Action,
+    /// Screen documents: a child slot, one child component (`component`) or
+    /// many (`{ list: component }`). Valid only in the attribute types of a
+    /// component. Children are written as elements, so no `Literal` inhabits
+    /// it.
+    Component,
+    /// Screen documents: text, a number or a boolean, as the authored text
+    /// reads (`412`, `true`, anything else). Valid only in the attribute types
+    /// of a component.
+    Scalar,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -142,12 +155,32 @@ impl Type {
     /// 0.51.0 §5.1: whether `text` occurs anywhere in this type, nested in a
     /// `list`, `map` or `record` included.
     pub fn contains_text(&self) -> bool {
-        match self {
-            Type::Text => true,
-            Type::List(inner) => inner.contains_text(),
-            Type::Map { key, value } => key.contains_text() || value.contains_text(),
-            Type::Record(fields) => fields.iter().any(|f| f.ty.contains_text()),
-            _ => false,
+        self.any(&|t| matches!(t, Type::Text))
+    }
+
+    /// Whether `pred` holds for this type or for one nested in it through a
+    /// `list`, `map` or `record`.
+    pub fn any(&self, pred: &impl Fn(&Type) -> bool) -> bool {
+        pred(self)
+            || match self {
+                Type::List(inner) => inner.any(pred),
+                Type::Map { key, value } => key.any(pred) || value.any(pred),
+                Type::Record(fields) => fields.iter().any(|f| f.ty.any(pred)),
+                _ => false,
+            }
+    }
+
+    /// `action`, `component` or `scalar` when this type uses it, however
+    /// deeply: the types only a component's attributes may declare.
+    pub fn component_only(&self) -> Option<&'static str> {
+        if self.any(&|t| matches!(t, Type::Action)) {
+            Some("action")
+        } else if self.any(&|t| matches!(t, Type::Component)) {
+            Some("component")
+        } else if self.any(&|t| matches!(t, Type::Scalar)) {
+            Some("scalar")
+        } else {
+            None
         }
     }
 }
@@ -186,9 +219,14 @@ pub fn type_accepts(ty: &Type, lit: &Literal) -> bool {
         // concern (mirrors `assetKind`/`providerRef`).
         (Type::Domain(_), Literal::Str(_)) => true,
         (Type::Entity(_), Literal::Str(_)) => true,
-        // dsl 0.3.0 §6: narrative-time is opaque — no `Literal` ever
-        // inhabits it (not a bool, number, string, or anything else).
-        (Type::NarrativeTime, _) => false,
+        (
+            Type::Scalar,
+            Literal::Bool(_) | Literal::Int(_) | Literal::Double(_) | Literal::Str(_),
+        ) => true,
+        // dsl 0.3.0 §6: narrative-time is opaque, an `action` is an
+        // expression and a `component` is written as an element — no
+        // `Literal` ever inhabits any of them.
+        (Type::NarrativeTime | Type::Action | Type::Component, _) => false,
         _ => false,
     }
 }
@@ -238,6 +276,9 @@ pub fn type_str(ty: &Type) -> String {
         Type::SlotId { namespace } => format!("slotId:{namespace}"),
         Type::AssetKind(name) => format!("assetKind:{name}"),
         Type::NarrativeTime => "narrativeTime".to_string(),
+        Type::Action => "action".to_string(),
+        Type::Component => "component".to_string(),
+        Type::Scalar => "scalar".to_string(),
     }
 }
 
@@ -294,6 +335,9 @@ enum TypeDef {
     },
     AssetKind(String),
     NarrativeTime,
+    Action,
+    Component,
+    Scalar,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -331,6 +375,9 @@ impl From<TypeDef> for Type {
             TypeDef::SlotId { namespace } => Type::SlotId { namespace },
             TypeDef::AssetKind(s) => Type::AssetKind(s),
             TypeDef::NarrativeTime => Type::NarrativeTime,
+            TypeDef::Action => Type::Action,
+            TypeDef::Component => Type::Component,
+            TypeDef::Scalar => Type::Scalar,
         }
     }
 }
@@ -359,6 +406,9 @@ impl From<&Type> for TypeDef {
             },
             Type::AssetKind(s) => TypeDef::AssetKind(s.clone()),
             Type::NarrativeTime => TypeDef::NarrativeTime,
+            Type::Action => TypeDef::Action,
+            Type::Component => TypeDef::Component,
+            Type::Scalar => TypeDef::Scalar,
         }
     }
 }

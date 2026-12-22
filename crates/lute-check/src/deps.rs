@@ -97,6 +97,7 @@ pub fn collect_document_dependencies(doc: &Document) -> DependencyFeed {
     for shot in &doc.sections {
         walk_nodes(&shot.body, &mut out);
     }
+    walk_nodes(&doc.screen, &mut out);
     for quest in &doc.quests {
         scan_attrs(&quest.attrs, &mut out);
         scan_slot(quest.start.as_ref(), &mut out);
@@ -265,6 +266,11 @@ fn walk_nodes(nodes: &[Node], out: &mut DependencyFeed) {
                 scan_attrs(&on.attrs, out);
                 scan_slot(on.when.as_ref(), out);
                 walk_nodes(&on.body, out);
+            }
+            Node::Element(e) => {
+                scan_slot(e.when.as_ref(), out);
+                scan_attrs(&e.attrs, out);
+                walk_nodes(&e.body, out);
             }
         }
     }

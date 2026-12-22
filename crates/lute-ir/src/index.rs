@@ -22,7 +22,7 @@ pub struct IndexDocument {
     /// Its compiled artifact, relative to the output directory
     /// (`quests/a.lute.json`).
     pub artifact: String,
-    /// The document kind: `scene`, `quest` or `lore`.
+    /// The document kind: `scene`, `quest`, `lore` or `screen`.
     #[serde(default)]
     pub kind: DocKind,
     /// The document's canonical node key: a scene's `{character}.{episodeId}`

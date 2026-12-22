@@ -187,6 +187,7 @@ episode: 1
                 required: true,
                 ty: Type::Str,
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: Some(DirectiveState {
@@ -225,6 +226,9 @@ episode: 1
                 kind: "builtin".into(),
                 name: "remote".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     // Apply the policy to the augmented capability surface.

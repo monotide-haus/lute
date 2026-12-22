@@ -13,6 +13,7 @@
 //! folds — with zero duplicated logic. Purely a visibility grant; neither
 //! function's behavior changed for THIS crate's own [`compile`] pipeline.
 
+pub mod a2ui;
 pub mod address;
 pub mod cfg;
 pub mod expand;
@@ -467,6 +468,74 @@ pub fn compile_mapped_parsed(
     let artifact = compile_inner(input, result, identity, Some(&mut map), Some((doc, folded)))?;
     Ok((artifact, map))
 }
+
+/// Whether `input` is a `kind: screen` document, which [`compile_screen`]
+/// compiles.
+pub fn is_screen(input: &CheckInput) -> bool {
+    let (doc, _) = lute_syntax::parse(&input.text);
+    lute_check::meta::resolve_doc_kind_with_defaults(&doc.meta, input.defaults()).0
+        == Some(lute_check::DocKind::Screen)
+}
+
+/// Compile a checked screen document to its A2UI messages, gated as
+/// [`compile_with_check`] is. `given` holds the host's data values, laid over
+/// the declared defaults of `data.*`.
+///
+/// # Errors
+/// Returns the gating diagnostics, or those of [`a2ui::messages`]: a condition
+/// the data does not decide.
+pub fn compile_screen(
+    input: &CheckInput,
+    result: CheckResult,
+    given: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Vec<serde_json::Value>, Vec<Diagnostic>> {
+    gate(input, result)?;
+    let (doc, folded) = prepare(input);
+    let (tree, diagnostics) = lute_check::resolve_screen(&doc, &folded, input);
+    let Some(tree) = tree else {
+        return Err(diagnostics);
+    };
+    let Some(catalog_id) = input.snapshot().catalog_id.as_deref() else {
+        return Err(vec![a2ui::error(
+            "E-SCREEN-CATALOG",
+            doc.meta.span,
+            "no active plugin declares a `catalogId`, which the screen's surface has to name — \
+             add `catalogId:` to the `plugin.yaml` that declares the components"
+                .to_string(),
+        )]);
+    };
+    let data = a2ui::initial_data(&folded.env.state, given);
+    a2ui::messages(&tree, catalog_id, &data)
+}
+
+/// D6 gate: codegen runs only on a clean check, so every later pass may RELY
+/// on checker-proven invariants (declared paths, exhaustiveness, acyclic
+/// components, @ref arity, unique choice ids via E-CHOICE-DUP).
+fn gate(input: &CheckInput, result: CheckResult) -> Result<(), Vec<Diagnostic>> {
+    if !result.ok {
+        return Err(result.diagnostics);
+    }
+    // A caller-supplied CheckResult may have been produced under a different,
+    // less restrictive capability policy. Re-run only the shared permission
+    // pass against this exact input before any normalization or lowering.
+    let permission_diagnostics = lute_check::check_permissions(input);
+    if permission_diagnostics.is_empty() {
+        Ok(())
+    } else {
+        Err(permission_diagnostics)
+    }
+}
+
+/// The parsed, desugared and CEL-filled document with its folded environment.
+fn prepare(input: &CheckInput) -> (Document, FoldedEnv) {
+    let (mut doc, _) = lute_syntax::parse(&input.text);
+    lute_check::desugar_document(&mut doc, input);
+    let mut arena = CelArena::default();
+    let _ = lute_cel::fill_document(&mut arena, &mut doc);
+    let (folded, _, _) = fold_env(&doc, input);
+    (doc, folded)
+}
+
 /// The one compile pipeline; `map` is filled when given. When `parts` is
 /// supplied, it contains the already parsed/desugared document and folded
 /// environment from the checker, avoiding a second parse on the model path.
@@ -477,35 +546,23 @@ fn compile_inner(
     mut map: Option<&mut SourceMap>,
     parts: Option<(lute_syntax::ast::Document, FoldedEnv)>,
 ) -> Result<ExecutionIr, Vec<Diagnostic>> {
-    // D6 gate: codegen runs only on a clean check, so every pass below may
-    // RELY on checker-proven invariants (declared paths, exhaustiveness,
-    // acyclic components, @ref arity, unique choice ids via E-CHOICE-DUP).
-    if !result.ok {
-        return Err(result.diagnostics);
-    }
-
-    // A caller-supplied CheckResult may have been produced under a different,
-    // less restrictive capability policy. Re-run only the shared permission
-    // pass against this exact input before any normalization or lowering.
-    let permission_diagnostics = lute_check::check_permissions(input);
-    if !permission_diagnostics.is_empty() {
-        return Err(permission_diagnostics);
-    }
+    gate(input, result)?;
 
     // Reuse the parsed, CEL-filled document and folded environment when the
     // model has already assembled them; standalone callers retain the original
     // parse path and its diagnostics/order.
-    let (mut doc, folded) = match parts {
-        Some((doc, folded)) => (doc, folded),
-        None => {
-            let (mut doc, _) = lute_syntax::parse(&input.text);
-            lute_check::desugar_document(&mut doc, input);
-            let mut arena = CelArena::default();
-            let _ = lute_cel::fill_document(&mut arena, &mut doc);
-            let (folded, _, _) = fold_env(&doc, input);
-            (doc, folded)
-        }
-    };
+    let (mut doc, folded) = parts.unwrap_or_else(|| prepare(input));
+
+    // A screen has no execution IR: [`compile_screen`] compiles it.
+    if folded.doc_kind == lute_check::DocKind::Screen {
+        return Err(vec![a2ui::error(
+            "E-COMPILE-INTERNAL",
+            doc.meta.span,
+            "a `kind: screen` document compiles to A2UI messages, not to execution IR — compile \
+             it on its own with `lute compile <screen.lute>`"
+                .to_string(),
+        )]);
+    }
 
     // §5 pass 2 — AST normalization (D8): components + persist.
     let cast = lute_check::declared_cast(input.snapshot(), input.imports(), &folded.typed.cast);
@@ -705,6 +762,9 @@ fn compile_inner(
                 commands,
                 addr_diags,
             )
+        }
+        lute_check::DocKind::Screen => {
+            unreachable!("compile_inner returns for a screen document before lowering")
         }
     };
     diags.extend(addr_diags);
@@ -1388,6 +1448,8 @@ fn prereq_edge_entries(doc: &Document, folded: &FoldedEnv) -> Vec<PrereqEdgeEntr
                 }
             }
         }
+        // A screen declares no prerequisite.
+        lute_check::DocKind::Screen => {}
     }
     out.sort_by(|a, b| a.node.cmp(&b.node));
     out
@@ -1683,6 +1745,7 @@ fn collect_branch_paths_nodes(nodes: &[Node], paths: &mut BTreeSet<String>) {
             // `lute_check::check::fold_branches_nodes`).
             Node::On(o) => collect_branch_paths_nodes(&o.body, paths),
             Node::Objective(o) => collect_branch_paths_nodes(&o.body, paths),
+            Node::Element(e) => collect_branch_paths_nodes(&e.body, paths),
             // Lines/directives/sets carry no branches; timeline clips are
             // `Directive|Set` only (mirrors `fold_branches`, which skips them).
             _ => {}
@@ -1757,6 +1820,10 @@ fn type_label(append_unset: bool, ty: &Type) -> (String, Option<Vec<String>>) {
         // matches the state-decl `type:` form. Never author-writable (D11);
         // only reachable here via a folded plugin capability anchor path.
         Type::NarrativeTime => ("narrativeTime".to_string(), None),
+        // Attribute types of components only; no state slot has them.
+        Type::Action => ("action".to_string(), None),
+        Type::Component => ("component".to_string(), None),
+        Type::Scalar => ("scalar".to_string(), None),
     }
 }
 

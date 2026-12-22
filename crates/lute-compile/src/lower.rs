@@ -1315,6 +1315,7 @@ mod tests {
                         required: false,
                         ty: ty.clone(),
                         default: None,
+                        description: None,
                     })
                     .collect(),
                 semantics: vec![],
@@ -1322,6 +1323,9 @@ mod tests {
                 effects: None,
                 bridge: None,
                 lower,
+                description: None,
+                example: None,
+                component: None,
             },
         );
         snap

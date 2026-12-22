@@ -10,12 +10,12 @@
 use super::attrs::{take_cel, take_flag, take_str, take_str_spanned};
 use super::{
     close_tag_name, open_tag_name, Parser, E_LOGIC_CONTENT, E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE,
-    E_TIMELINE_CONTENT, E_UNCLOSED_TAG,
+    E_TIMELINE_CONTENT, E_UNCLASSIFIED, E_UNCLOSED_TAG,
 };
 use crate::ast::{
     Arm, Attr, AttrValue, Branch, BundleBeat, CelKind, CelSlot, Choice, Clip, ClipAt, ClipNode,
-    Entry, Hub, HubReturn, IsPattern, Match, Node, Objective, On, Quest, TemplateUse, Timeline,
-    Track, TrackKey,
+    Directive, Element, Entry, Hub, HubReturn, IsPattern, Match, Node, Objective, On, Quest,
+    TemplateUse, Timeline, Track, TrackKey,
 };
 use lute_core_span::Layer;
 
@@ -48,7 +48,7 @@ impl Parser<'_> {
         while j < e && super::is_ident_byte(b[j]) {
             j += 1;
         }
-        let (attrs, after) = self.scan_attrs(j, b'>');
+        let (attrs, after, _) = self.scan_attrs(j, b'>');
         let start_o = self.orig(cstart);
         let end_o = self.orig(after);
         // dsl 0.5.0 §2.1/§2.3 `E-TAG-NOT-ONE-LINE`: `scan_attrs` hard-stops on
@@ -819,15 +819,21 @@ impl Parser<'_> {
                     self.skip_block(&open, "match", tag, &trimmed);
                 }
                 _ => {
-                    // §7.3: a <match> body admits only <when>/<otherwise> arms.
-                    // Report the stray line before skipping it (mirroring
-                    // <track>/E-TIMELINE-CONTENT), not a silent drop.
-                    self.emit_line(
-                        E_LOGIC_CONTENT,
-                        "a <match> body may contain only <when> and <otherwise> children (dsl §7.3)",
-                        self.cursor,
-                        Layer::Logic,
-                    );
+                    if self.is_screen() && trimmed.starts_with("## ") {
+                        self.report_screen_heading();
+                    } else {
+                        // §7.3: a <match> body admits only <when>/<otherwise>
+                        // arms. Report the stray line before skipping it
+                        // (mirroring <track>/E-TIMELINE-CONTENT), not a silent
+                        // drop.
+                        self.emit_line(
+                            E_LOGIC_CONTENT,
+                            "a <match> body may contain only <when> and <otherwise> children \
+                             (dsl §7.3)",
+                            self.cursor,
+                            Layer::Logic,
+                        );
+                    }
                     self.skip_stray();
                 }
             }
@@ -1050,6 +1056,43 @@ impl Parser<'_> {
         (body, end_o)
     }
 
+    /// `Element ::= "<" name Attrs ">" Node* "</" name ">"`: a component with
+    /// children in a screen document. A self-closing `<name/>` is reported and
+    /// recovered as the leaf `::name`.
+    pub(crate) fn parse_element(&mut self, tag: &str) -> Node {
+        let mut open = self.parse_open_tag();
+        let mut attrs = std::mem::take(&mut open.attrs);
+        let when = take_cel(&mut attrs, "when", CelKind::Condition);
+        if open.self_closing {
+            self.emit_o(
+                E_UNCLASSIFIED,
+                format!(
+                    "`<{tag}/>` is not a block — write a component without children as \
+                     `::{tag}{{…}}`"
+                ),
+                open.start_o,
+                open.end_o,
+                Layer::Logic,
+            );
+            return Node::Directive(Directive {
+                tag: tag.to_string(),
+                attrs,
+                when,
+                span: self.span_o(open.start_o, open.end_o),
+            });
+        }
+        let (body, end_o) = self.parse_block_body(tag, &open);
+        let name_start = open.start_o + 1;
+        Node::Element(Element {
+            tag: tag.to_string(),
+            tag_span: self.span_o(name_start, name_start + tag.len()),
+            attrs,
+            when,
+            body,
+            span: self.span_o(open.start_o, end_o),
+        })
+    }
+
     /// At the opener of the next arm of the block enclosing `name` — a
     /// `<choice>` inside a `<branch>`/`<hub>`, a `<when>`/`<otherwise>` inside
     /// a `<match>` — while the arm `name` is still open: the author forgot
@@ -1207,9 +1250,12 @@ impl Parser<'_> {
         open.inline_closed || self.cursor >= self.lines.len() || self.stop_at_heading()
     }
 
-    /// True if `cursor` sits on a shot heading (`## `) — a hard block terminator.
-    fn stop_at_heading(&self) -> bool {
-        self.cursor < self.lines.len() && self.trimmed(self.cursor).starts_with("## ")
+    /// True if `cursor` sits on a shot heading (`## `) — a hard block
+    /// terminator. A screen document has no sections, so there it ends nothing.
+    pub(crate) fn stop_at_heading(&self) -> bool {
+        !self.is_screen()
+            && self.cursor < self.lines.len()
+            && self.trimmed(self.cursor).starts_with("## ")
     }
 
     /// Skip one stray line inside a block (structure the checker will flag).

@@ -389,6 +389,7 @@ fn for_each_directive<'n>(nodes: &'n [Node], f: &mut dyn FnMut(&'n Directive)) {
             }
             Node::On(o) => for_each_directive(&o.body, f),
             Node::Objective(o) => for_each_directive(&o.body, f),
+            Node::Element(e) => for_each_directive(&e.body, f),
             Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
     }

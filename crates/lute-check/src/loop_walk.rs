@@ -283,6 +283,7 @@ fn holds_back_edge(node: &Node, head: &str) -> bool {
             .any(|b| b.iter().any(|n| holds_back_edge(n, head))),
         Node::On(o) => o.body.iter().any(|n| holds_back_edge(n, head)),
         Node::Objective(o) => o.body.iter().any(|n| holds_back_edge(n, head)),
+        Node::Element(e) => e.body.iter().any(|n| holds_back_edge(n, head)),
         Node::Line(_) | Node::Set(_) | Node::Timeline(_) | Node::Assert(_) | Node::Retract(_) => {
             false
         }

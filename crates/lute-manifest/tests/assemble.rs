@@ -17,6 +17,7 @@ fn plugin_with_directive(id: &str, dname: &str) -> LoadedPlugin {
             depends: vec![],
             exports: BTreeMap::new(),
             options: vec![],
+            catalog_id: None,
         },
         directives: vec![DirectiveDecl {
             name: dname.into(),
@@ -26,6 +27,7 @@ fn plugin_with_directive(id: &str, dname: &str) -> LoadedPlugin {
                 required: false,
                 ty: Type::Bool,
                 default: None,
+                description: None,
             }],
             semantics: vec![],
             state: None,
@@ -35,7 +37,11 @@ fn plugin_with_directive(id: &str, dname: &str) -> LoadedPlugin {
                 kind: "builtin".into(),
                 name: "n".into(),
             },
+            description: None,
+            example: None,
+            component: None,
         }],
+        functions: vec![],
         enums: BTreeMap::new(),
         state_shapes: vec![],
         state_templates: vec![],
@@ -488,6 +494,7 @@ fn directive_with_asset_ref(dname: &str, kind: &str) -> DirectiveDecl {
             required: true,
             ty: Type::AssetKind(kind.into()),
             default: None,
+            description: None,
         }],
         semantics: vec![],
         state: None,
@@ -497,6 +504,9 @@ fn directive_with_asset_ref(dname: &str, kind: &str) -> DirectiveDecl {
             kind: "builtin".into(),
             name: "n".into(),
         },
+        description: None,
+        example: None,
+        component: None,
     }
 }
 
@@ -928,12 +938,14 @@ fn assemble_rejects_reserved_names_in_stamp_attrs_export() {
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             },
             AttrDecl {
                 name: "bonusId".into(),
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             },
         ]);
         let reg = InstalledPlugins {
@@ -1054,12 +1066,14 @@ fn a_structured_stamp_attr_type_is_refused() {
                 required: false,
                 ty: ty.clone(),
                 default: None,
+                description: None,
             },
             AttrDecl {
                 name: "bonusId".into(),
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             },
         ]);
         let (snap, errs) = assemble_one(p);
@@ -1097,12 +1111,14 @@ fn text_attrs_and_stamps_are_judged_at_assembly() {
             required: false,
             ty: Type::Text,
             default: Some(lute_manifest::types::Literal::Str("hi".into())),
+            description: None,
         },
         AttrDecl {
             name: "code".into(),
             required: false,
             ty: Type::Str,
             default: None,
+            description: None,
         },
     ];
     let mut bridged = p.directives[0].clone();
@@ -1120,6 +1136,7 @@ fn text_attrs_and_stamps_are_judged_at_assembly() {
         required: false,
         ty: Type::Text,
         default: None,
+        description: None,
     }]);
     let (snap, errs) = assemble_one(p);
     let shown: Vec<(&str, String)> = errs.iter().map(|e| (e.code(), e.to_string())).collect();
@@ -1171,12 +1188,14 @@ fn stamp_attrs_merge_and_participate_in_capability_version() {
             required: false,
             ty: Type::Str,
             default: None,
+            description: None,
         },
         AttrDecl {
             name: "bonusScore".into(),
             required: false,
             ty: Type::Int,
             default: None,
+            description: None,
         },
     ]);
     let active = vec![

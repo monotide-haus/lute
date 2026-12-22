@@ -723,6 +723,9 @@ fn add_choice_nodes(
                 add_choice_nodes(g, d, doc_id, parent, &objective.body, owners);
             }
             Node::On(on) => add_choice_nodes(g, d, doc_id, parent, &on.body, owners),
+            Node::Element(element) => {
+                add_choice_nodes(g, d, doc_id, parent, &element.body, owners);
+            }
             _ => {}
         }
     }
@@ -1103,6 +1106,7 @@ fn authored_line_spans(doc: &lute_syntax::ast::Document) -> BTreeSet<(usize, usi
                 }
                 Node::Objective(objective) => walk(&objective.body, out),
                 Node::On(on) => walk(&on.body, out),
+                Node::Element(element) => walk(&element.body, out),
                 Node::Directive(_)
                 | Node::Set(_)
                 | Node::Timeline(_)

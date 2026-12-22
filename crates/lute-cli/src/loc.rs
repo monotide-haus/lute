@@ -479,6 +479,7 @@ fn walk_nodes<'a>(
             }
             Node::Objective(o) => walk_nodes(cx, &o.body, region, prefix, out),
             Node::On(o) => walk_nodes(cx, &o.body, region, prefix, out),
+            Node::Element(e) => walk_nodes(cx, &e.body, region, prefix, out),
             Node::Directive(d) => walk_directive(cx, d, region, prefix, out),
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|track| &track.clips) {

@@ -28,6 +28,7 @@ fn asset_directive(name: &str, kind: &str) -> DirectiveDecl {
             required: false,
             ty: Type::AssetKind(kind.into()),
             default: None,
+            description: None,
         }],
         semantics: vec![],
         state: None,
@@ -37,6 +38,9 @@ fn asset_directive(name: &str, kind: &str) -> DirectiveDecl {
             kind: "builtin".into(),
             name: "n".into(),
         },
+        description: None,
+        example: None,
+        component: None,
     }
 }
 

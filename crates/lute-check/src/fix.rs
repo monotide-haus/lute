@@ -578,6 +578,9 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
     for body in &bodies {
         collect_directives(body, &mut directives, &mut matches);
     }
+    // A screen's `<match>` takes the same rewrites; its component tags are not
+    // directives, so the directive renames must not see them.
+    collect_directives(&doc2.screen, &mut Vec::new(), &mut matches);
     let mut kept = Vec::new();
     for d in &directives {
         directive_renames(bytes1, d, snapshot, &mut edits2, &mut kept);
@@ -656,6 +659,7 @@ fn collect_choices<'a>(nodes: &'a [Node], out: &mut Vec<&'a Choice>) {
             }
             Node::On(o) => collect_choices(&o.body, out),
             Node::Objective(o) => collect_choices(&o.body, out),
+            Node::Element(e) => collect_choices(&e.body, out),
             Node::Line(_) | Node::Directive(_) | Node::Set(_) | Node::Timeline(_) => {}
             Node::Assert(_) | Node::Retract(_) => {}
         }
@@ -809,6 +813,7 @@ fn collect_directives<'a>(
             }
             Node::On(o) => collect_directives(&o.body, out, matches),
             Node::Objective(o) => collect_directives(&o.body, out, matches),
+            Node::Element(e) => collect_directives(&e.body, out, matches),
             Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
     }
@@ -843,6 +848,7 @@ fn collect_lines<'a>(nodes: &'a [Node], out: &mut Vec<&'a Line>) {
             }
             Node::On(o) => collect_lines(&o.body, out),
             Node::Objective(o) => collect_lines(&o.body, out),
+            Node::Element(e) => collect_lines(&e.body, out),
             Node::Directive(_) | Node::Set(_) | Node::Timeline(_) => {}
             Node::Assert(_) | Node::Retract(_) => {}
         }

@@ -18,9 +18,10 @@
 //!   (`text` on a choice, `subject` on a match);
 //! - after `:` in content-line text -> inline modifier names (`pause`,
 //!   `speed`, and the project's `textStyle` members);
-//! - `@` in a CEL slot -> author `defs:` + snapshot def names;
-//! - a `<match subject=…>` subject -> `scene.choices.<id>` ids from every `<branch>`;
 //! - any other state-path position in CEL -> declared state paths.
+//!
+//! A `kind: screen` document has its own vocabulary and is answered by
+//! [`super::screen`]; nothing above is offered there.
 //!
 //! Empty result (`vec![]`) when nothing is offerable — never a placeholder item.
 
@@ -61,6 +62,9 @@ pub fn complete_at(
     }
     let (mut meta, _) = parse_meta(&doc.meta, snapshot);
     lute_resolve::cursor::merge_imports(&mut meta, imports);
+    if lute_resolve::screen::is_screen(doc) {
+        return super::screen::completion(doc, src, snapshot, imports, &meta, off);
+    }
     let cursor = lute_resolve::cursor::resolve(doc, off);
     // A `<branch>`/`<choice>`/`<match>` open tag has no cursor of its own (or
     // only a residual-attr key one): its fixed key set comes from the tag.
@@ -185,7 +189,7 @@ pub fn complete_at(
 /// `HUB_CHOICE_ATTRS`; `lute_check::logic_attrs`: `MATCH_ATTRS`) but which the cursor resolver gives no
 /// attr-area cursor of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum OpenTag {
+pub(crate) enum OpenTag {
     Branch,
     BranchChoice,
     HubChoice,
@@ -227,7 +231,11 @@ impl OpenTag {
 /// The open tag (`<branch …>`, `<choice …>`, `<match …>`) whose interior
 /// holds `off`, with that interior's source text (between the keyword and the
 /// closing `>`). `None` when `off` is not inside such an open tag.
-fn open_tag_at<'s>(doc: &Document, src: &'s str, off: usize) -> Option<(OpenTag, &'s str)> {
+pub(crate) fn open_tag_at<'s>(
+    doc: &Document,
+    src: &'s str,
+    off: usize,
+) -> Option<(OpenTag, &'s str)> {
     fn interior<'s>(src: &'s str, start: usize, keyword: &str, off: usize) -> Option<&'s str> {
         if !src.get(start..)?.starts_with(keyword) {
             return None;
@@ -280,6 +288,7 @@ fn open_tag_at<'s>(doc: &Document, src: &'s str, off: usize) -> Option<(OpenTag,
             }
             Node::On(o) => scan(&o.body, src, off),
             Node::Objective(ob) => scan(&ob.body, src, off),
+            Node::Element(e) => scan(&e.body, src, off),
             _ => None,
         }
     }
@@ -289,6 +298,7 @@ fn open_tag_at<'s>(doc: &Document, src: &'s str, off: usize) -> Option<(OpenTag,
         .chain(doc.quests.iter().map(|q| &q.body))
         .chain(doc.entries.iter().map(|e| &e.body))
         .chain(doc.beats.iter().map(|b| &b.body))
+        .chain(std::iter::once(&doc.screen))
         .find_map(|body| scan(body, src, off))
 }
 
@@ -306,6 +316,7 @@ fn node_span(node: &Node) -> Span {
         Node::Objective(o) => o.span,
         Node::Assert(a) => a.span,
         Node::Retract(r) => r.span,
+        Node::Element(e) => e.span,
     }
 }
 /// Completion values for `<branch default="…">`: only direct option ids are
@@ -391,7 +402,7 @@ fn branch_default_items(doc: &Document, off: usize) -> Vec<CompletionItem> {
 }
 
 /// The keys of `tag` not yet written in its open-tag `interior`, kind `FIELD`.
-fn open_tag_items(tag: OpenTag, interior: &str) -> Vec<CompletionItem> {
+pub(crate) fn open_tag_items(tag: OpenTag, interior: &str) -> Vec<CompletionItem> {
     // Every identifier outside a quoted value is (at worst) an attr key.
     let mut present = BTreeSet::new();
     let mut quoted = false;
@@ -821,8 +832,9 @@ fn kind_value_items(
             return None; // cursor is on the `kind` KEY, not its value.
         }
         return Some(
-            ["scene", "quest", "lore"]
+            ["scene", "quest", "lore", "screen"]
                 .into_iter()
+                .filter(|kind| snapshot.permissions.allows_kind(kind))
                 .filter(|kind| *kind != "quest" || snapshot.permissions.allows_quests())
                 .map(|kind| CompletionItem {
                     label: kind.to_string(),
@@ -1006,7 +1018,10 @@ fn asset_segment_items(
 }
 
 /// Author `defs:` + snapshot def names for an `@ref` position, kind `VARIABLE`.
-fn def_items(meta: &lute_check::TypedMeta, snapshot: &CapabilitySnapshot) -> Vec<CompletionItem> {
+pub(crate) fn def_items(
+    meta: &lute_check::TypedMeta,
+    snapshot: &CapabilitySnapshot,
+) -> Vec<CompletionItem> {
     let mut names: std::collections::BTreeSet<String> = meta.defs.keys().cloned().collect();
     names.extend(snapshot.defs.keys().cloned());
     names
@@ -1123,7 +1138,7 @@ fn choice_path_items(doc: &Document) -> Vec<CompletionItem> {
 /// so hover + completion never diverge. Empty when the subject has no finite
 /// domain. The whole `is=` value is ONE cursor span, so every domain member is
 /// offered regardless of the cursor's position among prior `|`-alternatives.
-fn is_pattern_items(
+pub(crate) fn is_pattern_items(
     doc: &Document,
     meta: &lute_check::TypedMeta,
     subject_path: &str,
@@ -1251,7 +1266,7 @@ fn present_attr_keys(doc: &Document, off: usize) -> Vec<String> {
 
 /// True if the byte just before `local` (slot-relative) sits in an `@`-prefixed
 /// token — i.e. the cursor is completing a `@ref` name.
-fn at_ref(raw: &str, local: usize) -> bool {
+pub(crate) fn at_ref(raw: &str, local: usize) -> bool {
     let b = raw.as_bytes();
     let mut i = local.min(b.len());
     while i > 0 {
@@ -1377,7 +1392,29 @@ mod tests {
             off,
         );
         // Only `quest` is permission-gated; `lore` is not quest authoring.
-        assert_eq!(labels(&items), vec!["scene", "lore"]);
+        assert_eq!(labels(&items), vec!["scene", "lore", "screen"]);
+    }
+
+    #[test]
+    fn kind_completion_offers_only_the_kinds_the_profile_allows() {
+        let snapshot = restrict_snapshot(
+            load_core_snapshot(),
+            lute_manifest::permissions::PermissionSet {
+                kinds: Some(std::collections::BTreeSet::from(["screen".to_string()])),
+                ..Default::default()
+            },
+        );
+        let text = "---\nkind: \n---\n";
+        let off = text.find("kind: ").unwrap() + "kind: ".len();
+        let items = complete_at(
+            &parsed(text),
+            text,
+            &snapshot,
+            &ProviderSet::default(),
+            &SchemaImports::default(),
+            off,
+        );
+        assert_eq!(labels(&items), vec!["screen"]);
     }
 
     #[test]
@@ -1657,6 +1694,7 @@ mod tests {
                 required: true,
                 ty: Type::AssetKind("CH".to_string()),
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: None,
@@ -1666,6 +1704,9 @@ mod tests {
                 kind: "builtin".to_string(),
                 name: "portrait".to_string(),
             },
+            description: None,
+            example: None,
+            component: None,
         };
         let mut snap = CapabilitySnapshot::default();
         snap.asset_kinds.insert("CH".to_string(), ch);
@@ -2085,7 +2126,7 @@ mod tests {
     }
 
     #[test]
-    fn kind_frontmatter_value_completion_lists_scene_quest_and_lore() {
+    fn kind_frontmatter_value_completion_lists_every_kind() {
         let text = "---\nkind: \n---\n";
         let off = text.find("kind: ").unwrap() + "kind: ".len();
         let items = complete(text, off);
@@ -2093,6 +2134,7 @@ mod tests {
         assert!(ls.contains(&"scene"), "{ls:?}");
         assert!(ls.contains(&"quest"), "{ls:?}");
         assert!(ls.contains(&"lore"), "{ls:?}");
+        assert!(ls.contains(&"screen"), "{ls:?}");
     }
 
     /// dsl 0.19.0 §3: a cursor inside an `<entry …>` open tag offers the

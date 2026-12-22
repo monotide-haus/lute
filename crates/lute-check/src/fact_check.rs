@@ -441,6 +441,7 @@ fn target_matches<'n>(nodes: &'n [Node], out: &mut Vec<&'n lute_syntax::ast::Mat
             }
             Node::On(o) => target_matches(&o.body, out),
             Node::Objective(o) => target_matches(&o.body, out),
+            Node::Element(e) => target_matches(&e.body, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)
@@ -1179,6 +1180,31 @@ impl<'a> Guards<'a> {
                     self.objective(o, out);
                     self.walk(&o.body, out);
                 }
+                Node::Element(e) => {
+                    if let Some(when) = &e.when {
+                        self.guard(
+                            when,
+                            None,
+                            |v| {
+                                diag(
+                                    E_ARM_DEAD,
+                                    Severity::Error,
+                                    format!(
+                                        "this `<{}>` never shows: its `when` guard `{}` is \
+                                         provably false — {} (dsl 0.20.0 §5)",
+                                        e.tag,
+                                        when.raw.trim(),
+                                        v.dead_reasons()
+                                    ),
+                                    when.span,
+                                )
+                            },
+                            false,
+                            out,
+                        );
+                    }
+                    self.walk(&e.body, out);
+                }
                 Node::Line(l) => {
                     if let Some(when) = &l.when {
                         self.guard(
@@ -1398,6 +1424,7 @@ impl<'a> Guards<'a> {
                 .any(|c| self.has_dead_required_objective(&c.body)),
             Node::Hub(h) => h.bodies().any(|b| self.has_dead_required_objective(b)),
             Node::On(o) => self.has_dead_required_objective(&o.body),
+            Node::Element(e) => self.has_dead_required_objective(&e.body),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

@@ -40,6 +40,11 @@ pub(crate) fn fold_injections(
             *state = flow.label(id, &nodes[i + 1..], state.take());
             continue;
         }
+        // A component stages nothing; its children are walked in order.
+        if let Node::Element(e) = node {
+            fold_injections(&e.body, state, out, flow);
+            continue;
+        }
         if let Node::Directive(d) = node {
             if d.tag == lute_manifest::core::JUMP_DIRECTIVE {
                 flow.jump(d, state);

@@ -102,6 +102,7 @@ fn scan_nodes(nodes: &[Node], out: &mut BTreeSet<String>) {
             Node::On(on) => scan_on(on, out),
             Node::Objective(o) => scan_objective(o, out),
             Node::Timeline(tl) => scan_timeline(tl, out),
+            Node::Element(e) => scan_nodes(&e.body, out),
             // Content lines carry only `{{…}}` reads; directives carry no
             // state write; `::assert`/`::retract` target relational facts,
             // not `state:` paths (dsl 0.3.0 §5) — none contribute to `P`.

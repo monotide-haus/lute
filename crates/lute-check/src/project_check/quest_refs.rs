@@ -235,6 +235,7 @@ fn nodes_interps(nodes: &[Node], snapshot: &CapabilitySnapshot, f: &mut impl FnM
             }
             Node::Objective(o) => nodes_interps(&o.body, snapshot, f),
             Node::On(o) => nodes_interps(&o.body, snapshot, f),
+            Node::Element(e) => nodes_interps(&e.body, snapshot, f),
             Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
     }

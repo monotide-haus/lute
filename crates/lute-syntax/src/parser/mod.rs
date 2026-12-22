@@ -38,6 +38,13 @@ pub const E_UNCLASSIFIED: &str = "E-UNCLASSIFIED";
 /// the `<tag>…</tag>` bracket rule (§5) for a nesting construct (§7.3, §7.4)
 /// was left open at EOF.
 pub const E_UNCLOSED_TAG: &str = "E-UNCLOSED-TAG";
+/// Diagnostic code: an attribute block `{` had no `}` on its own physical line
+/// (§2.3, lute#311). A tag's unreached `>` is [`E_TAG_NOT_ONE_LINE`], and a
+/// fact pattern's missing `}` is [`E_DATALOG_PARSE`].
+pub const E_UNCLOSED_BRACE: &str = "E-UNCLOSED-BRACE";
+/// Diagnostic code: a quoted attribute or `::set` string had no closing quote
+/// on its own physical line (§2.3, §4.4, lute#311).
+pub const E_UNCLOSED_STRING: &str = "E-UNCLOSED-STRING";
 /// Diagnostic code: non-staging content inside a `<timeline>`/`<track>` (§7.4).
 pub const E_TIMELINE_CONTENT: &str = "E-TIMELINE-CONTENT";
 /// Diagnostic code: a `<branch>` body held a non-`<choice>` child, or a
@@ -137,6 +144,13 @@ pub fn parse(text: &str) -> (Document, Vec<Diagnostic>) {
     let frame = parse_frontmatter(text, &idx, &mut diags);
     let body = parse_body(text, frame.body_start, &idx, &mut diags);
     let mut p = initialize_parser(idx, body, frame.body_start, &frame.raw_yaml, diags);
+    // A screen body is one node list that takes every line, so the section
+    // loop after it finds nothing.
+    let screen = if p.is_screen() {
+        p.parse_section_body()
+    } else {
+        Vec::new()
+    };
     let (sections, quests, entries, beats) = p.parse_document_inner();
     let doc = Document {
         meta: Meta {
@@ -147,6 +161,7 @@ pub fn parse(text: &str) -> (Document, Vec<Diagnostic>) {
         quests,
         entries,
         beats,
+        screen,
         span: Span::from_bytes(&p.idx, 0, text.len()),
     };
     (doc, p.diags)
@@ -746,6 +761,24 @@ impl Parser<'_> {
         }
     }
 
+    /// `kind: screen`: the body is a component tree with no sections.
+    fn is_screen(&self) -> bool {
+        self.doc_kind.as_deref() == Some("screen")
+    }
+
+    /// Report the `## ` line at `cursor` in a screen document.
+    fn report_screen_heading(&mut self) {
+        self.emit_line(
+            E_UNCLASSIFIED,
+            "a screen document has no sections — remove this `## ` heading; the body is one \
+             component tree",
+            self.cursor,
+            Layer::Content,
+        );
+    }
+
+    /// The nodes of a section body, or — in a screen document, where no
+    /// heading ends it — the whole body.
     fn parse_section_body(&mut self) -> Vec<Node> {
         let mut nodes = Vec::new();
         loop {
@@ -754,7 +787,7 @@ impl Parser<'_> {
                 break;
             }
             let trimmed = self.trimmed(self.cursor);
-            if trimmed.starts_with("## ") {
+            if self.stop_at_heading() {
                 break; // next shot: leave for the document loop.
             }
             if trimmed.starts_with("</") {
@@ -774,6 +807,11 @@ impl Parser<'_> {
     /// Precondition: `cursor` is on a non-blank, non-heading, non-close line.
     fn next_node(&mut self) -> Option<Node> {
         let trimmed = self.trimmed(self.cursor);
+        if self.is_screen() && trimmed.starts_with("## ") {
+            self.report_screen_heading();
+            self.cursor += 1;
+            return None;
+        }
         if trimmed.starts_with("::assert{") {
             return Some(self.parse_fact_directive(false));
         }
@@ -818,8 +856,18 @@ impl Parser<'_> {
                     self.cursor += 1;
                     return None;
                 }
+                Some(tag)
+                    if self.is_screen()
+                        && !matches!(tag, "entry" | "beat" | "quest")
+                        && tag.starts_with(|c: char| c.is_ascii_alphabetic()) =>
+                {
+                    return Some(self.parse_element(tag));
+                }
                 other => {
                     let msg = match other {
+                        Some(tag @ ("entry" | "beat" | "quest")) if self.is_screen() => {
+                            format!("a `<{tag}>` block does not belong in a screen document")
+                        }
                         Some(tag @ ("entry" | "beat" | "quest")) => format!(
                             "a `<{tag}>` block belongs at the top level of the document, not \
                              inside a shot"
@@ -872,7 +920,7 @@ impl Parser<'_> {
         }
         let tag = self.body[id_start..j].to_string();
         let (mut attrs, end) = if j < e && b[j] == b'{' {
-            let (attrs, after) = self.scan_attrs(j + 1, b'}');
+            let (attrs, after, _) = self.scan_attrs(j + 1, b'}');
             (attrs, after)
         } else {
             (Vec::new(), j)
@@ -895,7 +943,16 @@ impl Parser<'_> {
         let (s, e) = self.lines[i];
         let cstart = s + leading_ws(&self.body[s..e]);
         let open = cstart + "::set".len(); // at '{'
-        let close = self.find_matching_brace(open);
+        let close = match self.find_matching_brace(open) {
+            Ok(close) => Some(close),
+            Err(quote) => {
+                match quote {
+                    Some(quote) => self.report_unclosed_string(quote, Layer::Logic),
+                    None => self.report_unclosed_brace(open, Layer::Logic),
+                }
+                None
+            }
+        };
         let inner_start = open + 1;
         let inner_end = close.unwrap_or(e);
         let node_end = close.map_or(e, |c| c + 1);
@@ -1222,7 +1279,7 @@ impl Parser<'_> {
         let close = self.find_matching_brace(open);
         self.cursor += 1;
 
-        let Some(close) = close else {
+        let Ok(close) = close else {
             self.emit_line(
                 E_DATALOG_PARSE,
                 "malformed fact pattern: missing closing `}` (dsl 0.3.0 §5, Appendix C)",
@@ -1508,6 +1565,7 @@ fn node_end(n: &Node) -> usize {
         Node::On(o) => o.span.byte_end,
         Node::Assert(a) => a.span.byte_end,
         Node::Retract(r) => r.span.byte_end,
+        Node::Element(e) => e.span.byte_end,
     }
 }
 

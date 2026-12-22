@@ -1284,6 +1284,7 @@ fn collect_choice_ids_nodes(nodes: &[Node], out: &mut BTreeMap<String, Vec<Strin
             }
             Node::On(o) => collect_choice_ids_nodes(&o.body, out),
             Node::Objective(o) => collect_choice_ids_nodes(&o.body, out),
+            Node::Element(e) => collect_choice_ids_nodes(&e.body, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

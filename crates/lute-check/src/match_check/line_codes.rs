@@ -161,6 +161,7 @@ pub(crate) fn collect_text_directives<'a>(
             }
             Node::Objective(o) => collect_text_directives(&o.body, has_text, out),
             Node::On(o) => collect_text_directives(&o.body, has_text, out),
+            Node::Element(e) => collect_text_directives(&e.body, has_text, out),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)
@@ -244,6 +245,7 @@ pub(crate) fn collect_lines<'a>(nodes: &'a [Node], out: &mut Vec<&'a Line>) {
             }
             Node::Objective(o) => collect_lines(&o.body, out),
             Node::On(o) => collect_lines(&o.body, out),
+            Node::Element(e) => collect_lines(&e.body, out),
             Node::Directive(_) | Node::Set(_) | Node::Timeline(_) => {}
             Node::Assert(_) | Node::Retract(_) => {}
         }

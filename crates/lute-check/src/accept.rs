@@ -413,6 +413,7 @@ pub(crate) fn walk<'a>(nodes: &'a [Node], f: &mut impl FnMut(&'a Directive)) {
                 }
             }
             Node::Objective(o) => walk(&o.body, f),
+            Node::Element(e) => walk(&e.body, f),
             Node::On(o) => walk(&o.body, f),
             Node::Line(_)
             | Node::Directive(_)

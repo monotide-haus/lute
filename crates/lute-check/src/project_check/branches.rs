@@ -56,6 +56,7 @@ pub fn check_project_branch_ids(
                 }
                 Node::On(o) => menus(&o.body, out),
                 Node::Objective(o) => menus(&o.body, out),
+                Node::Element(e) => menus(&e.body, out),
                 Node::Line(_)
                 | Node::Directive(_)
                 | Node::Set(_)

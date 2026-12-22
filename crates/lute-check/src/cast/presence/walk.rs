@@ -181,6 +181,7 @@ impl Presence<'_> {
                         self.changed = before;
                     }
                 }
+                Node::Element(e) => self.walk(&e.body),
             }
         }
     }

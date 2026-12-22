@@ -3,6 +3,7 @@ pub mod completion;
 pub mod folding;
 pub mod hover;
 pub mod nav;
+pub mod screen;
 pub mod semtok;
 pub mod symbols;
 
@@ -126,6 +127,11 @@ pub fn identity_at(doc: &Document, off: usize) -> Option<IdentityAt> {
                         return Some(found);
                     }
                 }
+                Node::Element(element) => {
+                    if let Some(found) = scan(&element.body, off) {
+                        return Some(found);
+                    }
+                }
                 Node::Line(_)
                 | Node::Timeline(_)
                 | Node::Set(_)
@@ -142,10 +148,12 @@ pub fn identity_at(doc: &Document, off: usize) -> Option<IdentityAt> {
         .or_else(|| doc.quests.iter().find_map(|quest| scan(&quest.body, off)))
         .or_else(|| doc.entries.iter().find_map(|entry| scan(&entry.body, off)))
         .or_else(|| doc.beats.iter().find_map(|beat| scan(&beat.body, off)))
+        .or_else(|| scan(&doc.screen, off))
 }
 
 /// Every body of `doc` in document order: section bodies, then quest, lore
-/// entry and lore beat bodies — the same roots the cursor resolver walks.
+/// entry and lore beat bodies, then a screen's component tree — the same roots
+/// the cursor resolver walks.
 fn root_bodies(doc: &Document) -> impl Iterator<Item = &[Node]> {
     doc.sections
         .iter()
@@ -153,6 +161,7 @@ fn root_bodies(doc: &Document) -> impl Iterator<Item = &[Node]> {
         .chain(doc.quests.iter().map(|q| q.body.as_slice()))
         .chain(doc.entries.iter().map(|e| e.body.as_slice()))
         .chain(doc.beats.iter().map(|b| b.body.as_slice()))
+        .chain(std::iter::once(doc.screen.as_slice()))
 }
 
 /// Visit every node of `nodes`, descending through every nested body
@@ -180,6 +189,7 @@ fn walk_nodes<'a>(nodes: &'a [Node], f: &mut impl FnMut(&'a Node)) {
             }
             Node::On(o) => walk_nodes(&o.body, f),
             Node::Objective(ob) => walk_nodes(&ob.body, f),
+            Node::Element(e) => walk_nodes(&e.body, f),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

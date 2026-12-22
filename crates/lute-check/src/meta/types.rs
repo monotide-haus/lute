@@ -17,6 +17,8 @@ pub enum Namespace {
     /// dsl 0.27.0 §5: `season.<name>.*` — a declared season's tier, reset
     /// to its defaults each time the season opens.
     Season,
+    /// `data.*`: the data model of a screen document.
+    Data,
 }
 
 /// A single `state:` declaration (dsl §9.3): `type` + optional `default`, plus

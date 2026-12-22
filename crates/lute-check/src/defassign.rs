@@ -412,6 +412,7 @@ fn collect_exhaustive_spans(nodes: &[Node], cx: &Scope<'_>, spans: &mut Vec<Span
                     }
                 }
             }
+            Node::Element(e) => collect_exhaustive_spans(&e.body, cx, spans),
             Node::Line(_)
             | Node::Set(_)
             | Node::Directive(_)
@@ -483,6 +484,23 @@ impl Walk<'_, '_> {
                 // T2; write policy is Task 10).
                 Node::Assert(_) | Node::Retract(_) => {}
                 Node::Directive(d) => self.directive(d, flow),
+                // A guarded element's guard proves reads inside it only.
+                Node::Element(e) => match &e.when {
+                    None => self.nodes(&e.body, flow),
+                    Some(when) => {
+                        let mut inner = flow.clone();
+                        if let Some(f) = inner.as_mut() {
+                            apply_condition(
+                                when,
+                                cx,
+                                &mut f.available,
+                                &mut self.diags,
+                                &mut self.reads,
+                            );
+                        }
+                        self.nodes(&e.body, &mut inner);
+                    }
+                },
                 Node::Set(_) | Node::Timeline(_) | Node::Line(_) => {
                     let Some(f) = flow.as_mut() else {
                         continue;
@@ -1084,6 +1102,7 @@ fn hint_choice_records(nodes: &[Node], reads: &[(String, Span)], diags: &mut [Di
                     .collect(),
                 Node::On(o) => vec![o.body.as_slice()],
                 Node::Objective(o) => vec![o.body.as_slice()],
+                Node::Element(e) => vec![e.body.as_slice()],
                 _ => Vec::new(),
             };
             inner.into_iter().find_map(|b| find(b, id))

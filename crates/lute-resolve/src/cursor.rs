@@ -145,6 +145,9 @@ pub fn resolve(doc: &Document, off: usize) -> Option<Cursor<'_>> {
             }
         }
     }
+    if let Some(c) = resolve_nodes(&doc.screen, off) {
+        return Some(c);
+    }
     None
 }
 
@@ -361,6 +364,18 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
         }
         Node::On(o) => Some(resolve_on(o, off)),
         Node::Objective(ob) => Some(resolve_objective(ob, off)),
+        Node::Element(e) => {
+            if let Some(w) = &e.when {
+                if span_contains(w.span, off) {
+                    return Some(Cursor::Cel {
+                        slot: w,
+                        in_match_subject: false,
+                    });
+                }
+            }
+            // The tag names `snapshot.elements`, never a directive.
+            resolve_nodes(&e.body, off).or_else(|| resolve_attrs(&e.attrs, None, off))
+        }
         // Fact args are ground — no `@ref`/CEL slot/attr to resolve a
         // hover/definition cursor into (0.3.0 T2).
         Node::Assert(_) | Node::Retract(_) => None,
@@ -427,6 +442,13 @@ fn resolve_objective(ob: &Objective, off: usize) -> Cursor<'_> {
 /// the attr area (inside the braces but between attributes). Always `Some` — the
 /// caller only descends here when `off` is within the directive span.
 fn resolve_directive(d: &Directive, off: usize) -> Cursor<'_> {
+    // `when=` is lifted out of the attributes into its own slot.
+    if let Some(w) = d.when.as_ref().filter(|w| span_contains(w.span, off)) {
+        return Cursor::Cel {
+            slot: w,
+            in_match_subject: false,
+        };
+    }
     // `::` + tag: the head runs from span start through the end of the tag ident.
     let tag_end = d.span.byte_start + 2 + d.tag.len();
     if off <= tag_end {
@@ -526,7 +548,7 @@ fn resolve_attrs<'a>(
 }
 
 /// Original-text span of any [`Node`].
-fn node_span(node: &Node) -> Span {
+pub(crate) fn node_span(node: &Node) -> Span {
     match node {
         Node::Line(l) => l.span,
         Node::Directive(d) => d.span,
@@ -539,6 +561,7 @@ fn node_span(node: &Node) -> Span {
         Node::Objective(o) => o.span,
         Node::Assert(a) => a.span,
         Node::Retract(r) => r.span,
+        Node::Element(e) => e.span,
     }
 }
 
@@ -664,6 +687,9 @@ pub fn type_label(ty: &Type) -> String {
         Type::SlotId { namespace } => format!("slotId({namespace})"),
         Type::AssetKind(k) => format!("assetKind({k})"),
         Type::NarrativeTime => "narrativeTime".to_string(),
+        Type::Action => "action".to_string(),
+        Type::Component => "component".to_string(),
+        Type::Scalar => "scalar".to_string(),
     }
 }
 
@@ -718,7 +744,17 @@ pub fn attr_enum_values(
 ) -> Option<Vec<String>> {
     let decl = snapshot.directive(directive)?;
     let attr = decl.attrs.iter().find(|a| a.name == key)?;
-    match &attr.ty {
+    type_enum_values(snapshot, imports, meta, &attr.ty)
+}
+
+/// The members of an enum-like attribute type; see [`attr_enum_values`].
+pub fn type_enum_values(
+    snapshot: &CapabilitySnapshot,
+    imports: &lute_check::SchemaImports,
+    meta: &lute_check::TypedMeta,
+    ty: &Type,
+) -> Option<Vec<String>> {
+    match ty {
         Type::Enum(members) => Some(members.clone()),
         Type::EnumFromOption(name) => snapshot.enums.get(name).cloned(),
         Type::Domain(name) | Type::Entity(name) => {
@@ -809,6 +845,7 @@ pub fn attr_at(doc: &Document, off: usize) -> Option<&Attr> {
                 Node::Objective(ob) => {
                     return in_attrs(&ob.attrs, off).or_else(|| scan(&ob.body, off))
                 }
+                Node::Element(e) => return in_attrs(&e.attrs, off).or_else(|| scan(&e.body, off)),
                 // No `Attr`s on a fact leaf (ground args, not key=value).
                 Node::Assert(_) | Node::Retract(_) => return None,
             }
@@ -852,7 +889,7 @@ pub fn attr_at(doc: &Document, off: usize) -> Option<&Attr> {
             }
         }
     }
-    None
+    scan(&doc.screen, off)
 }
 
 /// If the attr `key` on directive `directive` is declared `Type::AssetKind(name)`,
@@ -897,9 +934,10 @@ pub fn choice_id(path: &str) -> Option<&str> {
     Some(rest.split('.').next().unwrap_or(rest))
 }
 
-/// True for a state-tier path (dsl §9.1 namespaces).
+/// True for a state-tier path (dsl §9.1 namespaces), a screen document's
+/// `data.` model included.
 pub fn is_state_path(path: &str) -> bool {
-    ["scene.", "run.", "user.", "app."]
+    ["scene.", "run.", "user.", "app.", "data."]
         .iter()
         .any(|t| path.starts_with(t))
 }
@@ -915,6 +953,7 @@ pub fn branch_span(doc: &Document, id: &str) -> Option<Span> {
                 .iter()
                 .find_map(|q| branch_span_nodes(&q.body, id))
         })
+        .or_else(|| branch_span_nodes(&doc.screen, id))
 }
 
 fn branch_span_nodes(nodes: &[Node], id: &str) -> Option<Span> {
@@ -954,6 +993,11 @@ fn branch_span_nodes(nodes: &[Node], id: &str) -> Option<Span> {
             }
             Node::Objective(ob) => {
                 if let Some(sp) = branch_span_nodes(&ob.body, id) {
+                    return Some(sp);
+                }
+            }
+            Node::Element(e) => {
+                if let Some(sp) = branch_span_nodes(&e.body, id) {
                     return Some(sp);
                 }
             }
@@ -1084,6 +1128,7 @@ fn branch_choice_ids(doc: &Document, id: &str) -> Option<Vec<String>> {
     for shot in &doc.sections {
         branch_choice_ids_nodes(&shot.body, id, &mut latest);
     }
+    branch_choice_ids_nodes(&doc.screen, id, &mut latest);
     latest
 }
 
@@ -1120,6 +1165,7 @@ fn branch_choice_ids_nodes(nodes: &[Node], id: &str, latest: &mut Option<Vec<Str
                     branch_choice_ids_nodes(body, id, latest);
                 }
             }
+            Node::Element(e) => branch_choice_ids_nodes(&e.body, id, latest),
             _ => {}
         }
     }
@@ -1143,6 +1189,7 @@ fn is_visited_bool(doc: &Document, path: &str) -> bool {
     doc.sections
         .iter()
         .any(|s| visited_in_nodes(&s.body, hub, choice))
+        || visited_in_nodes(&doc.screen, hub, choice)
 }
 
 fn visited_in_nodes(nodes: &[Node], hub: &str, choice: &str) -> bool {
@@ -1174,6 +1221,7 @@ fn visited_in_nodes(nodes: &[Node], hub: &str, choice: &str) -> bool {
                     }
                 }
             }
+            Node::Element(e) if visited_in_nodes(&e.body, hub, choice) => return true,
             _ => {}
         }
     }
@@ -1260,13 +1308,12 @@ pub fn ref_uses(doc: &Document, name: &str) -> Vec<Span> {
             }
         }
     }
+    let names_it =
+        |i: &Interp| i.kind == InterpKind::Ref && interp_ref_name(&i.raw).as_deref() == Some(name);
     for shot in &doc.sections {
-        collect_line_interps(
-            &shot.body,
-            &|i| i.kind == InterpKind::Ref && interp_ref_name(&i.raw).as_deref() == Some(name),
-            &mut out,
-        );
+        collect_line_interps(&shot.body, &names_it, &mut out);
     }
+    collect_line_interps(&doc.screen, &names_it, &mut out);
     out
 }
 
@@ -1275,14 +1322,13 @@ pub fn ref_uses(doc: &Document, name: &str) -> Vec<Span> {
 /// (bare or quoted, [`path_tokens`]), plus content-line `{{path}}` interps.
 pub fn path_uses(doc: &Document, path: &str) -> Vec<Span> {
     let mut out = Vec::new();
+    let names_it = |i: &Interp| i.kind == InterpKind::Path && interp_path(&i.raw) == path;
     for shot in &doc.sections {
         collect_set_paths(&shot.body, path, &mut out);
-        collect_line_interps(
-            &shot.body,
-            &|i| i.kind == InterpKind::Path && interp_path(&i.raw) == path,
-            &mut out,
-        );
+        collect_line_interps(&shot.body, &names_it, &mut out);
     }
+    collect_set_paths(&doc.screen, path, &mut out);
+    collect_line_interps(&doc.screen, &names_it, &mut out);
     for quest in &doc.quests {
         collect_set_paths(&quest.body, path, &mut out);
     }
@@ -1339,6 +1385,7 @@ fn collect_set_paths(nodes: &[Node], path: &str, out: &mut Vec<Span>) {
             }
             Node::On(o) => collect_set_paths(&o.body, path, out),
             Node::Objective(ob) => collect_set_paths(&ob.body, path, out),
+            Node::Element(e) => collect_set_paths(&e.body, path, out),
             _ => {}
         }
     }
@@ -1378,6 +1425,7 @@ fn collect_line_interps(nodes: &[Node], matches: &impl Fn(&Interp) -> bool, out:
                     collect_line_interps(body, matches, out);
                 }
             }
+            Node::Element(e) => collect_line_interps(&e.body, matches, out),
             _ => {}
         }
     }

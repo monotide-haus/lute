@@ -442,6 +442,7 @@ fn scan<'n>(nodes: &'n [Node], f: &mut impl FnMut(&'n Node)) {
             }
             Node::On(o) => scan(&o.body, f),
             Node::Objective(o) => scan(&o.body, f),
+            Node::Element(e) => scan(&e.body, f),
             Node::Line(_)
             | Node::Directive(_)
             | Node::Set(_)

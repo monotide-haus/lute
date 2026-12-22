@@ -236,6 +236,7 @@ pub fn run(
         return ExitCode::FAILURE;
     }
 
+    let mut screens = 0usize;
     let mut compiled = Vec::new();
     let mut failures = BTreeMap::new();
     let mut denied = 0usize;
@@ -285,6 +286,9 @@ pub fn run(
             continue;
         }
         let Some(mut artifact) = doc.artifact.clone() else {
+            // A screen has no execution IR: what its conditions leave depends
+            // on the data each run gives it.
+            screens += usize::from(doc.folded.doc_kind == lute_check::DocKind::Screen);
             continue;
         };
         if let Some(bundle) = bundle {
@@ -444,6 +448,12 @@ pub fn run(
         ));
     }
 
+    if screens > 0 {
+        eprintln!(
+            "lute compile: {screens} screen document(s) not written; compile each on its own \
+             with its data: lute compile <SCREEN> [--data <FILE>]"
+        );
+    }
     eprintln!(
         "lute compile: {} document(s) -> {}",
         compiled.len(),

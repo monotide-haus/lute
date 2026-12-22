@@ -138,6 +138,7 @@ fn collect_staged<'a>(nodes: &'a [Node], out: &mut Vec<(&'static str, &'a str, S
                 }
             }
             Node::Objective(o) => collect_staged(&o.body, out),
+            Node::Element(e) => collect_staged(&e.body, out),
             Node::On(o) => collect_staged(&o.body, out),
             Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }

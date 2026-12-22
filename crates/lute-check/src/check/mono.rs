@@ -102,6 +102,7 @@ fn walk<'a>(
             }
             Node::On(o) => walk(&o.body, line, uses),
             Node::Objective(o) => walk(&o.body, line, uses),
+            Node::Element(e) => walk(&e.body, line, uses),
             Node::Match(m) => {
                 for arm in &m.arms {
                     let (Arm::When { body, .. } | Arm::Otherwise { body, .. }) = arm;

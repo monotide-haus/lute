@@ -416,6 +416,7 @@ impl<'d> Child<'d> {
             Child::Node(Node::Timeline(_)) => element("timeline"),
             Child::Node(Node::Objective(_)) => element("objective"),
             Child::Node(Node::On(_)) => element("on"),
+            Child::Node(Node::Element(e)) => ("element", e.tag.as_str()),
             Child::Choice(_) => element("choice"),
             Child::Return(_) => element("return"),
             Child::Arm(Arm::When { .. }) => element("when"),
@@ -449,6 +450,7 @@ impl<'d> Child<'d> {
                 Node::On(o) => o.span,
                 Node::Assert(a) => a.span,
                 Node::Retract(r) => r.span,
+                Node::Element(e) => e.span,
             },
             Child::Choice(c) => c.span,
             Child::Return(r) => r.span,
@@ -485,6 +487,7 @@ impl<'d> Child<'d> {
                 Node::Match(m) => m.arms.iter().map(Child::Arm).collect(),
                 Node::Objective(o) => with_rewards(nodes(&o.body), &o.rewards),
                 Node::On(o) => nodes(&o.body),
+                Node::Element(e) => nodes(&e.body),
                 Node::Line(_)
                 | Node::Directive(_)
                 | Node::Set(_)
@@ -607,6 +610,13 @@ pub fn walk_nodes_with(
         section: &outside,
     };
     walk.body(&decls, scope, true, visitor);
+    // A screen document's component tree: one body outside any section.
+    if !doc.screen.is_empty() {
+        let kids: Vec<Child<'_>> = doc.screen.iter().map(Child::Node).collect();
+        visitor.scope_start();
+        walk.body(&kids, scope, false, visitor);
+        visitor.scope_end();
+    }
     visitor.document_end();
     let mut stats = walk.stats;
     stats.preceding_lookups = walk.counters.lookups.get();

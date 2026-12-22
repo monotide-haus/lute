@@ -41,6 +41,7 @@ pub static DIAGNOSTIC_CLASSIFICATIONS: DiagnosticClassifications = DiagnosticCla
 static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| {
     vec![
         ("E-ACCEPT-TARGET", DiagnosticClass::SourceError),
+        ("E-ACTION-SHAPE", DiagnosticClass::SourceError),
         (
             "E-ADVANCE-CASCADE",
             DiagnosticClass::Analysis {
@@ -394,6 +395,14 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-RUNTIME-TIMEOUT", DiagnosticClass::SourceError),
         ("E-RUNTIME-SNAPSHOT-PROJECT", DiagnosticClass::SourceError),
         ("E-RUNTIME-SNAPSHOT-VERSION", DiagnosticClass::SourceError),
+        ("E-SCREEN-CATALOG", DiagnosticClass::SourceError),
+        ("E-SCREEN-CHILD", DiagnosticClass::SourceError),
+        ("E-SCREEN-CONTENT", DiagnosticClass::SourceError),
+        ("E-SCREEN-DATA", DiagnosticClass::SourceError),
+        ("E-SCREEN-ID", DiagnosticClass::SourceError),
+        ("E-SCREEN-ID-DUP", DiagnosticClass::SourceError),
+        ("E-SCREEN-ROOT", DiagnosticClass::SourceError),
+        ("E-SCREEN-SLOT", DiagnosticClass::SourceError),
         ("E-SEASON-DECL", DiagnosticClass::SourceError),
         ("E-SECTION-DUP", DiagnosticClass::SourceError),
         ("E-SECTION-SUFFIX", DiagnosticClass::SourceError),
@@ -441,10 +450,13 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-TRACK-KEY", DiagnosticClass::SourceError),
         ("E-TYPE-NUMBER", DiagnosticClass::SourceError),
         ("E-UNCLASSIFIED", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-BRACE", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-STRING", DiagnosticClass::SourceError),
         ("E-UNCLOSED-TAG", DiagnosticClass::SourceError),
         ("E-UNDECLARED", DiagnosticClass::SourceError),
         ("E-UNDECLARED-REF", DiagnosticClass::SourceError),
         ("E-UNKNOWN-ATTR", DiagnosticClass::SourceError),
+        ("E-UNKNOWN-COMPONENT", DiagnosticClass::SourceError),
         ("E-UNKNOWN-DIRECTIVE", DiagnosticClass::SourceError),
         ("E-UNKNOWN-EVENT", DiagnosticClass::SourceError),
         ("E-UNKNOWN-ID", DiagnosticClass::SourceError),

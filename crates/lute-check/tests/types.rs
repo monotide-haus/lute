@@ -399,6 +399,9 @@ fn with_tip(text: &str, writes: &[(&str, &[&str])]) -> Vec<Diagnostic> {
             }),
             bridge: None,
             lower: Lowering::Passthrough,
+            description: None,
+            example: None,
+            component: None,
         },
     );
     check(&CheckInput::new(

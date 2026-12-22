@@ -45,12 +45,13 @@ impl LanguageServer for Backend {
                     },
                 )),
                 // 6.3 editor features. Trigger chars fire completion where the
-                // resolver keys off punctuation: `::` (directive head), `@` (a
-                // CEL `@ref`), `{` (a directive attr area), `.` (a state path).
+                // resolver keys off punctuation: `::` (directive head), `<` (a
+                // screen's component block), `@` (a CEL `@ref`), `{` (a
+                // directive attr area), `.` (a state path).
                 hover_provider: Some(HoverProviderCapability::Simple(true)),
                 completion_provider: Some(CompletionOptions {
                     trigger_characters: Some(
-                        [":", "@", "{", "."]
+                        [":", "<", "@", "{", "."]
                             .iter()
                             .map(std::string::ToString::to_string)
                             .collect(),
@@ -193,7 +194,7 @@ impl LanguageServer for Backend {
         let idx = TextIndex::new(&text);
         let off = position_to_byte(&text, pos.position);
         Ok(
-            nav::definition_at(&doc, snapshot, imports, off).map(|span| {
+            nav::definition_at(&doc, &text, snapshot, imports, off).map(|span| {
                 GotoDefinitionResponse::Scalar(Location {
                     uri,
                     range: span_to_range(&span, &idx),
@@ -220,6 +221,7 @@ impl LanguageServer for Backend {
         let off = position_to_byte(&text, pos.position);
         let locs: Vec<Location> = nav::references_at(
             &doc,
+            &text,
             snapshot,
             imports,
             off,

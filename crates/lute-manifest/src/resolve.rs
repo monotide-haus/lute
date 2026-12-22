@@ -508,6 +508,7 @@ mod tests {
             }],
             exports: BTreeMap::new(),
             options: vec![],
+            catalog_id: None,
         };
         let reg = InstalledPlugins {
             by_id: BTreeMap::from([(
@@ -723,6 +724,7 @@ mod tests {
                 .collect(),
             exports: std::collections::BTreeMap::new(),
             options: vec![],
+            catalog_id: None,
         }
     }
 
@@ -730,6 +732,7 @@ mod tests {
         crate::loader::LoadedPlugin {
             manifest: m,
             directives: vec![],
+            functions: vec![],
             enums: Default::default(),
             state_shapes: vec![],
             state_templates: vec![],

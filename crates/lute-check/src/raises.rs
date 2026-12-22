@@ -426,6 +426,7 @@ impl<'d> Walk<'_, 'd> {
                 }
                 Node::Objective(o) => self.nodes(&o.body, source, within, stack),
                 Node::On(o) => self.nodes(&o.body, source, within, stack),
+                Node::Element(e) => self.nodes(&e.body, source, within, stack),
                 Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
             }
         }

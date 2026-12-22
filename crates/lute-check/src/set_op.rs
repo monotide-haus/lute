@@ -58,6 +58,8 @@ pub enum WriteOwner {
     /// `app.*` (dsl §9.5): read-only to content, the engine/settings layer
     /// owns these writes.
     AppReadonly,
+    /// `data.*`: the data model of a screen, which the host writes.
+    ScreenData,
     /// A reserved `quest.<id>.state` / `quest.<id>.objectives.<oid>.done` path
     /// (dsl 0.2.0 §5.2, §5.4): engine-populated, author-unwritable.
     QuestReserved,
@@ -91,6 +93,8 @@ pub enum WriteOwner {
 pub(crate) fn classify_write(path: &str, schema: &crate::StateView) -> WriteOwner {
     if namespace_of(path) == Some(Namespace::App) {
         WriteOwner::AppReadonly
+    } else if namespace_of(path) == Some(Namespace::Data) {
+        WriteOwner::ScreenData
     } else if is_reserved_quest_path(path) {
         WriteOwner::QuestReserved
     } else if is_entry_path(path) {
@@ -178,12 +182,12 @@ fn reserved_write_why(
 
 /// Why `writer` (`` `::set` ``, or a plugin directive's declared effect,
 /// dsl 0.28.0 T1-18) cannot write `path`, as `(code, message)`: the
-/// write-policy verdict ([`classify_write`]) — `app.*` is read-only to
-/// content, a reserved quest/entry/prev/clock/record/occasion path is the
-/// engine's, an `owner: engine` path is written only by the engine — and
-/// then declaredness (§7.3.4/§9.4): the target must resolve to a declared
-/// state path; §9.1 admits no bare, un-namespaced state names, so BOTH a
-/// declared-tier path absent from the schema AND a non-tier target
+/// write-policy verdict ([`classify_write`]) — `app.*` and `data.*` are
+/// read-only to content, a reserved quest/entry/prev/clock/record/occasion
+/// path is the engine's, an `owner: engine` path is written only by the
+/// engine — and then declaredness (§7.3.4/§9.4): the target must resolve to a
+/// declared state path; §9.1 admits no bare, un-namespaced state names, so
+/// BOTH a declared-tier path absent from the schema AND a non-tier target
 /// (`foo.bar`) are undeclared. `None` for a declared content path.
 pub(crate) fn write_fault(
     path: &str,
@@ -197,6 +201,16 @@ pub(crate) fn write_fault(
                 format!(
                     "{writer} cannot write `{path}`: the `app.*` namespace is read-only to \
                      content (dsl §9.5); the engine/settings layer owns these writes"
+                ),
+            ))
+        }
+        WriteOwner::ScreenData => {
+            return Some((
+                "E-APP-READONLY",
+                format!(
+                    "{writer} cannot write `{path}`: `data.*` is the data of a screen, which the \
+                     host gives and content only reads — keep story state in a `run.`, `user.` or \
+                     `scene.` path"
                 ),
             ))
         }
@@ -386,6 +400,9 @@ fn type_name(ty: &Type) -> &'static str {
         Type::SlotId { .. } => "slotId",
         Type::AssetKind(_) => "assetKind",
         Type::NarrativeTime => "narrativeTime",
+        Type::Action => "action",
+        Type::Component => "component",
+        Type::Scalar => "scalar",
     }
 }
 
@@ -476,6 +493,17 @@ mod tests {
     fn app_write_errors() {
         let errs = check_set(&set("app.lang", "=", "'en'"), &schema_app_lang(), &ctx());
         assert!(errs.iter().any(|e| e.code == "E-APP-READONLY"));
+    }
+
+    #[test]
+    fn screen_data_is_read_only_to_content_declared_or_not() {
+        let declared = schema_of("data.count", Type::Int, Namespace::Data);
+        for schema in [declared, StateView::default()] {
+            let errs = check_set(&set("data.count", "=", "1"), &schema, &ctx());
+            let codes: Vec<&str> = errs.iter().map(|e| e.code.as_str()).collect();
+            assert_eq!(codes, ["E-APP-READONLY"], "{errs:?}");
+            assert!(errs[0].message.contains("`data.*`"), "{}", errs[0].message);
+        }
     }
 
     #[test]

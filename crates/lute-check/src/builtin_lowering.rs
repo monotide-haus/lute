@@ -58,6 +58,7 @@ pub fn canonicalize_builtin_directives(doc: &mut Document, snapshot: &Capability
                 }
                 Node::On(o) => walk(&mut o.body, f),
                 Node::Objective(o) => walk(&mut o.body, f),
+                Node::Element(e) => walk(&mut e.body, f),
                 Node::Timeline(tl) => {
                     for clip in tl.tracks.iter_mut().flat_map(|t| &mut t.clips) {
                         if let ClipNode::Directive(d) = &mut clip.node {

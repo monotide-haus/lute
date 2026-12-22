@@ -529,6 +529,10 @@ impl<'d> Collector<'d> {
                     let inner = self.open(BodyKind::Objective(&o.id), Some(body));
                     self.walk(&o.body, inner);
                 }
+                Node::Element(e) => {
+                    self.tick();
+                    self.walk(&e.body, body);
+                }
             }
         }
     }
@@ -1010,6 +1014,7 @@ fn not_a_mark(doc: &Document, to: &str) -> Option<String> {
                 }
                 Node::On(o) => return find(&o.body, to),
                 Node::Objective(o) => return find(&o.body, to),
+                Node::Element(e) => return find(&e.body, to),
                 _ => return None,
             };
             let menu = id.map_or(format!("`<{tag}>`"), |id| format!("`<{tag} id=\"{id}\">`"));
@@ -1073,6 +1078,7 @@ pub(crate) fn holds_label(node: &Node, targets: &BTreeSet<String>) -> bool {
         }),
         Node::On(o) => any(&o.body),
         Node::Objective(o) => any(&o.body),
+        Node::Element(e) => any(&e.body),
         Node::Set(_) | Node::Assert(_) | Node::Retract(_) | Node::Timeline(_) => false,
     }
 }

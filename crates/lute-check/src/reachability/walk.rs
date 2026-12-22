@@ -159,6 +159,16 @@ pub(crate) fn walk_reach(
                 diags.extend(check_objective_reach(o, defs, ctx));
                 walk_reach(&o.body, defs, rx, ctx, diags);
             }
+            Node::Element(e) => {
+                if e.when.is_some() {
+                    let what = format!(
+                        "this `<{}>` never shows: its `when` guard is provably false (dsl 0.26.0 §4)",
+                        e.tag
+                    );
+                    guard_reach(e.when.as_ref(), what, defs, ctx, rx.picks, diags);
+                }
+                walk_reach(&e.body, defs, rx, ctx, diags);
+            }
             Node::Line(l) => {
                 // dsl 0.4.0 §7.2: a gated line (`when=`) is a one-arm
                 // construct — the SAME cause-1 rule a `<when test>` arm gets

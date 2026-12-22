@@ -480,6 +480,7 @@ fn raised_regions<'d>(
                     raised_regions(body, occasions, regions, between);
                 }
             }
+            Node::Element(e) => raised_regions(&e.body, occasions, regions, between),
             _ => {}
         }
     }

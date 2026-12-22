@@ -93,6 +93,10 @@ fn nodes(list: &[Node], out: &mut Vec<Diagnostic>) {
                 attrs(&o.attrs, Layer::Logic, out);
                 nodes(&o.body, out);
             }
+            Node::Element(e) => {
+                attrs(&e.attrs, Layer::Staging, out);
+                nodes(&e.body, out);
+            }
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|track| &track.clips) {
                     match &clip.node {
@@ -128,6 +132,7 @@ pub(crate) fn check_author_case(doc: &Document) -> Vec<Diagnostic> {
     for s in &doc.sections {
         nodes(&s.body, &mut out);
     }
+    nodes(&doc.screen, &mut out);
     for q in &doc.quests {
         attrs(&q.attrs, Layer::Logic, &mut out);
         for r in &q.rewards {

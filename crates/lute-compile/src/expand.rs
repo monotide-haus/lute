@@ -228,6 +228,13 @@ fn expand_nodes(
                 expand_attrs(&mut o.attrs, defs, subject, diags);
                 expand_nodes(&mut o.body, defs, subject, diags);
             }
+            Node::Element(e) => {
+                expand_attrs(&mut e.attrs, defs, subject, diags);
+                if let Some(w) = &mut e.when {
+                    expand_slot(w, defs, subject, diags);
+                }
+                expand_nodes(&mut e.body, defs, subject, diags);
+            }
             // Fact args are ground (no `@ref`/`@fn`/`$`, no `{{…}}`) — nothing
             // to expand (0.3.0 T2).
             Node::Assert(_) | Node::Retract(_) => {}
@@ -411,6 +418,10 @@ fn fold_nodes(nodes: &mut [Node], schema: &lute_check::StateView, diags: &mut Ve
             Node::Objective(o) => {
                 fold_attrs(&mut o.attrs, schema, diags);
                 fold_nodes(&mut o.body, schema, diags);
+            }
+            Node::Element(e) => {
+                fold_attrs(&mut e.attrs, schema, diags);
+                fold_nodes(&mut e.body, schema, diags);
             }
             Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }

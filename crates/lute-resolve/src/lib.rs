@@ -5,6 +5,7 @@
 //! boundary with `TextIndex`.
 
 pub mod cursor;
+pub mod screen;
 use std::path::PathBuf;
 
 use lute_check::schema_import::SchemaImports;
@@ -181,9 +182,18 @@ fn expected_for_slot(
             .and_then(|(_, path)| resolve_state_type(&meta.state.decls, &path)),
         CelKind::MatchSubject => path_type(&slot.raw, &meta.state.decls),
         CelKind::AttrValue => find_attr_for_slot(doc, slot).and_then(|(tag, key)| {
-            snapshot
-                .directive(&tag)
-                .and_then(|decl| decl.attrs.iter().find(|attr| attr.name == key))
+            // A screen document's tags name components and rows, never
+            // directives.
+            if screen::is_screen(doc) {
+                let decl = screen::site_at(doc, snapshot, slot.span.byte_start)
+                    .head?
+                    .decl?;
+                return decl.key(&key).map(|attr| attr.ty.clone());
+            }
+            let decl = snapshot.directive(&tag)?;
+            decl.attrs
+                .iter()
+                .find(|attr| attr.name == key)
                 .map(|attr| attr.ty.clone())
         }),
     }
@@ -224,6 +234,7 @@ fn find_attr_for_slot(doc: &Document, slot: &CelSlot) -> Option<(String, String)
             Node::Match(m) => Some(("match", &m.attrs)),
             Node::Objective(o) => Some(("objective", &o.attrs)),
             Node::On(o) => Some(("on", &o.attrs)),
+            Node::Element(e) => Some((&e.tag, &e.attrs)),
             _ => None,
         };
         if let Some((tag, attrs)) = attrs {
@@ -281,6 +292,7 @@ fn visit_nodes(doc: &Document, f: &mut impl FnMut(&Node)) {
                 }
                 Node::Objective(o) => body(&o.body, f),
                 Node::On(o) => body(&o.body, f),
+                Node::Element(e) => body(&e.body, f),
                 _ => {}
             }
         }
@@ -297,6 +309,7 @@ fn visit_nodes(doc: &Document, f: &mut impl FnMut(&Node)) {
     for b in &doc.beats {
         body(&b.body, f);
     }
+    body(&doc.screen, f);
 }
 
 fn find_set_path(doc: &Document, off: usize) -> Option<(Span, String)> {
@@ -322,6 +335,7 @@ fn find_attribute_or_construct(doc: &Document, off: usize) -> Option<Cursor> {
             Node::Hub(h) => ("hub", h.span),
             Node::Objective(o) => ("objective", o.span),
             Node::On(o) => ("on", o.span),
+            Node::Element(e) => ("element", e.span),
             _ => return,
         };
         if span.byte_start <= off && off <= span.byte_end {

@@ -7,7 +7,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 /// An absent field is unrestricted. An explicit empty set denies every member
 /// of that category. `true` for a boolean category is likewise unrestricted,
 /// while `false` denies it.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionSet {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -22,6 +22,31 @@ pub struct PermissionSet {
     pub rewards: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quests: Option<bool>,
+    /// The document kinds ([`DOCUMENT_KINDS`]) a document may declare.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kinds: Option<BTreeSet<String>>,
+}
+
+/// The document kinds `permissions.kinds` may name.
+pub const DOCUMENT_KINDS: &[&str] = &["scene", "quest", "lore", "screen"];
+
+/// Hand-written so a set without `kinds` prints exactly as it did before the
+/// category existed: `capabilitySnapshot` hashes the `Debug` of every
+/// restrictive layer.
+impl std::fmt::Debug for PermissionSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("PermissionSet");
+        s.field("directives", &self.directives);
+        s.field("state_writes", &self.state_writes);
+        s.field("fact_writes", &self.fact_writes);
+        s.field("bridges", &self.bridges);
+        s.field("rewards", &self.rewards);
+        s.field("quests", &self.quests);
+        if self.kinds.is_some() {
+            s.field("kinds", &self.kinds);
+        }
+        s.finish()
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -39,6 +64,8 @@ struct RawPermissionSet {
     rewards: Option<bool>,
     #[serde(default, deserialize_with = "deserialize_present_bool")]
     quests: Option<bool>,
+    #[serde(default, deserialize_with = "deserialize_kinds")]
+    kinds: Option<BTreeSet<String>>,
 }
 
 impl<'de> Deserialize<'de> for PermissionSet {
@@ -51,6 +78,7 @@ impl<'de> Deserialize<'de> for PermissionSet {
             bridges: raw.bridges,
             rewards: raw.rewards,
             quests: raw.quests,
+            kinds: raw.kinds,
         }
         .normalized())
     }
@@ -65,38 +93,50 @@ fn deserialize_present_bool<'de, D: Deserializer<'de>>(
 fn deserialize_directives<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<BTreeSet<String>>, D::Error> {
-    deserialize_set(deserializer, "directive", valid_directive)
+    deserialize_set(deserializer, "directive", valid_directive, "")
 }
 
 fn deserialize_state_writes<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<BTreeSet<String>>, D::Error> {
-    deserialize_set(deserializer, "state-write pattern", valid_state_pattern)
+    deserialize_set(deserializer, "state-write pattern", valid_state_pattern, "")
 }
 
 fn deserialize_fact_writes<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<BTreeSet<String>>, D::Error> {
-    deserialize_set(deserializer, "relation", valid_relation)
+    deserialize_set(deserializer, "relation", valid_relation, "")
 }
 
 fn deserialize_bridges<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<BTreeSet<String>>, D::Error> {
-    deserialize_set(deserializer, "bridge", valid_bridge)
+    deserialize_set(deserializer, "bridge", valid_bridge, "")
+}
+
+fn deserialize_kinds<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<BTreeSet<String>>, D::Error> {
+    let expected = format!(" (the kinds are {}, or `*`)", DOCUMENT_KINDS.join(", "));
+    deserialize_set(deserializer, "document kind", valid_kind, &expected)
+}
+
+fn valid_kind(value: &str) -> bool {
+    value == "*" || DOCUMENT_KINDS.contains(&value)
 }
 
 fn deserialize_set<'de, D: Deserializer<'de>>(
     deserializer: D,
     kind: &str,
     valid: fn(&str) -> bool,
+    expected: &str,
 ) -> Result<Option<BTreeSet<String>>, D::Error> {
     let values = Vec::<String>::deserialize(deserializer)?;
     let mut set = BTreeSet::new();
     for value in values {
         if !valid(&value) {
             return Err(serde::de::Error::custom(format!(
-                "invalid permission {kind} `{value}`"
+                "invalid permission {kind} `{value}`{expected}"
             )));
         }
         set.insert(value);
@@ -156,6 +196,7 @@ impl PermissionSet {
         normalize_wildcard(&mut self.state_writes);
         normalize_wildcard(&mut self.fact_writes);
         normalize_wildcard(&mut self.bridges);
+        normalize_wildcard(&mut self.kinds);
         if self.rewards == Some(true) {
             self.rewards = None;
         }
@@ -170,6 +211,7 @@ impl PermissionSet {
             && set_is_unrestricted(&self.state_writes)
             && set_is_unrestricted(&self.fact_writes)
             && set_is_unrestricted(&self.bridges)
+            && set_is_unrestricted(&self.kinds)
             && self.rewards != Some(false)
             && self.quests != Some(false)
     }
@@ -237,6 +279,13 @@ impl Permissions {
 
     pub fn allows_quests(&self) -> bool {
         self.layers.iter().all(|layer| layer.quests != Some(false))
+    }
+
+    /// Whether a document of `kind` ([`DOCUMENT_KINDS`]) is allowed.
+    pub fn allows_kind(&self, kind: &str) -> bool {
+        self.layers
+            .iter()
+            .all(|layer| allows_exact(&layer.kinds, kind))
     }
 
     /// Add every restrictive layer in `other` to this conjunction.
@@ -373,5 +422,46 @@ mod tests {
             serde_json::json!(["aRelation", "zRelation"])
         );
         assert!(json.get("state_writes").is_none());
+    }
+
+    #[test]
+    fn kinds_conjoin_across_layers() {
+        let mut permissions = Permissions::default();
+        permissions.push(parse("kinds: [scene, screen]\n"));
+        permissions.push(parse("kinds: [screen, quest]\n"));
+        assert!(permissions.allows_kind("screen"));
+        assert!(!permissions.allows_kind("scene"));
+        assert!(!permissions.allows_kind("quest"));
+        assert!(!permissions.allows_kind("lore"));
+        assert!(
+            permissions.allows_directive("bg"),
+            "kinds restrict kinds only"
+        );
+        assert!(parse("kinds: ['*', scene]\n").is_unrestricted());
+    }
+
+    #[test]
+    fn an_unknown_kind_is_rejected_with_the_kinds_that_exist() {
+        let message = yaml_serde::from_str::<PermissionSet>("kinds: [screens]\n")
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("`screens`"), "{message}");
+        assert!(message.contains("scene, quest, lore, screen"), "{message}");
+    }
+
+    /// `capabilitySnapshot` hashes a layer's `Debug`, and the IR serializes
+    /// the set: neither changes for a set that names no `kinds`.
+    #[test]
+    fn a_set_without_kinds_prints_and_serializes_as_before() {
+        let set = parse("quests: false\n");
+        assert_eq!(
+            format!("{set:?}"),
+            "PermissionSet { directives: None, state_writes: None, fact_writes: None, \
+             bridges: None, rewards: None, quests: Some(false) }"
+        );
+        assert_eq!(
+            serde_json::to_value(&set).unwrap(),
+            serde_json::json!({ "quests": false })
+        );
     }
 }

@@ -63,6 +63,8 @@ pub enum NodeKind {
     Objective,
     Assert,
     Retract,
+    /// A block component of a screen document.
+    Element,
 }
 
 /// Classify a [`Node`] by its grammar terminal (exhaustive — see [`NodeKind`]).
@@ -79,6 +81,7 @@ pub fn node_kind(node: &Node) -> NodeKind {
         Node::Objective(_) => NodeKind::Objective,
         Node::Assert(_) => NodeKind::Assert,
         Node::Retract(_) => NodeKind::Retract,
+        Node::Element(_) => NodeKind::Element,
     }
 }
 
@@ -132,7 +135,7 @@ fn admits(doc: DocKind, ctx: GrammarContext<'_>, nk: NodeKind) -> bool {
             | NodeKind::Timeline
             | NodeKind::Assert
             | NodeKind::Retract => true,
-            NodeKind::On | NodeKind::Objective => false,
+            NodeKind::On | NodeKind::Objective | NodeKind::Element => false,
         },
         GrammarContext::QuestBody { .. } => match nk {
             NodeKind::On | NodeKind::Objective => true,
@@ -144,7 +147,8 @@ fn admits(doc: DocKind, ctx: GrammarContext<'_>, nk: NodeKind) -> bool {
             | NodeKind::Hub
             | NodeKind::Timeline
             | NodeKind::Assert
-            | NodeKind::Retract => false,
+            | NodeKind::Retract
+            | NodeKind::Element => false,
         },
         GrammarContext::Emittable => match nk {
             NodeKind::Line
@@ -154,7 +158,11 @@ fn admits(doc: DocKind, ctx: GrammarContext<'_>, nk: NodeKind) -> bool {
             | NodeKind::Match
             | NodeKind::Assert
             | NodeKind::Retract => true,
-            NodeKind::Hub | NodeKind::Timeline | NodeKind::On | NodeKind::Objective => false,
+            NodeKind::Hub
+            | NodeKind::Timeline
+            | NodeKind::On
+            | NodeKind::Objective
+            | NodeKind::Element => false,
         },
         GrammarContext::EntryBody => match nk {
             NodeKind::Line
@@ -167,7 +175,8 @@ fn admits(doc: DocKind, ctx: GrammarContext<'_>, nk: NodeKind) -> bool {
             | NodeKind::Hub
             | NodeKind::Timeline
             | NodeKind::On
-            | NodeKind::Objective => false,
+            | NodeKind::Objective
+            | NodeKind::Element => false,
         },
     }
 }
@@ -311,6 +320,9 @@ pub fn check_admission(
                 );
             }
         }
+        // The screen grammar is the screen checker's (second wave): nothing
+        // is admitted or refused here.
+        DocKind::Screen => {}
     }
 
     diags
@@ -385,6 +397,8 @@ fn reject_beats(doc: &Document, kind: &str, diags: &mut Vec<Diagnostic>) {
 /// * `entries` — UNWALKED (dsl 0.19.0 §2): a top-level `<entry>` is a lore
 ///   declaration, never presentational content, and reported exactly like a
 ///   `<quest>`.
+/// * `screen` — empty: only a `kind: screen` document has screen nodes, and a
+///   component file refuses the `kind:` key.
 /// * `span` — the document's own byte extent, not content.
 ///
 /// Reported at each declaration's own span; `validate_components` re-anchors
@@ -403,6 +417,7 @@ pub fn check_component_toplevel(doc: &Document) -> Vec<Diagnostic> {
         quests,
         entries,
         beats,
+        screen: _,
         span: _,
     } = doc;
     let quest_diags = quests.iter().map(|quest| {
@@ -533,6 +548,14 @@ fn walk_in(
                 effect_only,
                 diags,
             ),
+            Node::Element(e) => walk_in(
+                &e.body,
+                doc,
+                nested_ctx(doc, ctx),
+                Some(nk),
+                effect_only,
+                diags,
+            ),
             // `Timeline`'s clips are `ClipNode` (`Directive`/`Set` only) — a
             // strictly narrower shape than `Node` that cannot carry an
             // inadmissible construct, so there is nothing further to walk.
@@ -552,6 +575,11 @@ fn not_admitted_message(
     nk: NodeKind,
     parent: Option<NodeKind>,
 ) -> String {
+    if nk == NodeKind::Element {
+        return "a component block is not admitted here: components belong to a `kind: screen` \
+                document"
+            .to_string();
+    }
     if let GrammarContext::QuestBody { quest } = ctx {
         if !matches!(nk, NodeKind::Hub | NodeKind::Timeline) {
             return format!(
@@ -605,6 +633,7 @@ fn nested_ctx(doc: DocKind, ctx: GrammarContext<'_>) -> GrammarContext<'static> 
         DocKind::Quest => GrammarContext::Emittable,
         DocKind::Lore if ctx == GrammarContext::BeatBody => GrammarContext::BeatBody,
         DocKind::Lore => GrammarContext::EntryBody,
+        DocKind::Screen => unreachable!("the story admission walk never starts on a screen"),
     }
 }
 
@@ -621,6 +650,7 @@ fn describe(nk: NodeKind) -> &'static str {
         NodeKind::Objective => "an `<objective>`",
         NodeKind::Assert => "an `::assert`",
         NodeKind::Retract => "a `::retract`",
+        NodeKind::Element => "a component block",
     }
 }
 
@@ -642,6 +672,7 @@ fn context_reason(doc: DocKind, ctx: GrammarContext<'_>) -> &'static str {
              plugin directive whose whole behaviour is its declared `effects:` (dsl 0.19.0 \
              §4, dsl 0.27.0 §4)"
         }
+        (DocKind::Screen, _) => "a screen body is a tree of components",
     }
 }
 
@@ -661,6 +692,7 @@ pub(crate) fn node_span(node: &Node) -> Span {
         Node::Objective(o) => o.span,
         Node::Assert(a) => a.span,
         Node::Retract(r) => r.span,
+        Node::Element(e) => e.span,
     }
 }
 

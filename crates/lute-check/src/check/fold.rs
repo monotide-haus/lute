@@ -43,13 +43,15 @@ pub(crate) fn resolve_kinds(
     let has_body = !doc.sections.is_empty()
         || !doc.quests.is_empty()
         || !doc.entries.is_empty()
-        || !doc.beats.is_empty();
+        || !doc.beats.is_empty()
+        || !doc.screen.is_empty();
     match resolved_kind {
         Some(DocKind::Scene) => (DocKind::Scene, MetaKind::Scene, kind_diags),
         Some(DocKind::Quest) => (DocKind::Quest, MetaKind::Quest, kind_diags),
         // dsl 0.19.0 §2: a lore document takes the quest-document frontmatter
         // keys (`MetaKind::Lore` mirrors `MetaKind::Quest`'s key set).
         Some(DocKind::Lore) => (DocKind::Lore, MetaKind::Lore, kind_diags),
+        Some(DocKind::Screen) => (DocKind::Screen, MetaKind::Screen, kind_diags),
         None => match crate::meta::infer_meta_kind_from_shape(&doc.meta, has_body) {
             // A fragment opened standalone: validate in its import role, drop the
             // root-only E-KIND-MISSING/E-META-MISSING false positives. Any body
@@ -1605,6 +1607,7 @@ fn fold_branches_nodes(
             // recurses through them too.
             Node::On(o) => fold_branches_nodes(&o.body, schema, seen, diags),
             Node::Objective(o) => fold_branches_nodes(&o.body, schema, seen, diags),
+            Node::Element(e) => fold_branches_nodes(&e.body, schema, seen, diags),
             Node::Line(_) | Node::Directive(_) | Node::Set(_) | Node::Timeline(_) => {}
             Node::Assert(_) | Node::Retract(_) => {}
         }
@@ -1706,6 +1709,9 @@ impl SlotFold<'_> {
                 // as a scene shot's directives do.
                 Node::On(o) => self.nodes(&o.body, bind),
                 Node::Objective(o) => self.nodes(&o.body, bind),
+                // A component declares no state slots; its children may hold
+                // a `<match>`.
+                Node::Element(e) => self.nodes(&e.body, bind),
                 Node::Line(_) | Node::Set(_) => {}
                 Node::Assert(_) | Node::Retract(_) => {}
             }

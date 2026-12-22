@@ -6,13 +6,105 @@
 //! quest / entry id the project declares.
 //!
 //! The capability surface itself (directives, state schema, relations, …)
-//! is assembled by `authoring_surface` in `main.rs`; this module adds the
-//! keys that do not come from a snapshot, and renders them in the outline.
+//! is assembled by `authoring_surface` in `cmd_context.rs`; this module adds
+//! the keys that do not come from a snapshot, and renders them in the outline.
+//! [`Kinds`] decides which sections there are; `context_screen.rs` holds those
+//! of screen documents.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use lute_manifest::permissions::Permissions;
 use serde_json::{json, Map, Value};
+
+/// The document kinds the profile allows (`permissions.kinds`). A section is
+/// on the surface only when one of them can use it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Kinds {
+    pub(crate) scene: bool,
+    pub(crate) quest: bool,
+    pub(crate) lore: bool,
+    pub(crate) screen: bool,
+}
+
+impl Kinds {
+    pub(crate) fn of(permissions: &Permissions) -> Self {
+        Kinds {
+            scene: permissions.allows_kind("scene"),
+            quest: permissions.allows_kind("quest"),
+            lore: permissions.allows_kind("lore"),
+            screen: permissions.allows_kind("screen"),
+        }
+    }
+
+    /// Whether any kind the story engine plays is allowed.
+    pub(crate) fn story(self) -> bool {
+        self.scene || self.quest || self.lore
+    }
+
+    /// Whether an allowed kind admits the built-in directive `name`: every
+    /// story kind does, but `::body` stands for a `<beat use=…>`'s body, and
+    /// only a lore document has one.
+    fn admits_builtin(self, name: &str) -> bool {
+        if name == lute_check::templates::BODY_DIRECTIVE {
+            self.lore
+        } else {
+            self.story()
+        }
+    }
+}
+
+/// The effective permission layers. Without a story kind the other categories
+/// restrict nothing a document could hold, so only the allowed kinds are shown.
+pub(crate) fn permissions_json(permissions: &Permissions, kinds: Kinds) -> Value {
+    if kinds.story() {
+        return serde_json::to_value(permissions).unwrap_or_else(|_| json!({ "layers": [] }));
+    }
+    let allowed: &[&str] = if kinds.screen { &["screen"] } else { &[] };
+    json!({ "layers": [{ "kinds": allowed }] })
+}
+
+/// Add `defs`: every def the document can `@ref` (plugin < imported < inline,
+/// the checker's own precedence), name-sorted, with its (declared or inferred)
+/// result type, ordered params, and CEL body. Without a story kind, only the
+/// defs a screen can use, and no key when there is none.
+pub(crate) fn insert_defs(
+    root: &mut Map<String, Value>,
+    folded: &lute_check::FoldedEnv,
+    kinds: Kinds,
+) {
+    let env = &folded.env;
+    let defs: Vec<Value> = folded
+        .def_bodies
+        .iter()
+        .filter(|(name, _)| {
+            kinds.story()
+                || (kinds.screen && crate::context_screen::def_reads_data_only(name, folded))
+        })
+        .map(|(name, body)| {
+            let mut o = Map::new();
+            o.insert("name".into(), name.clone().into());
+            if let Some(ty) = env.def_types.get(name) {
+                o.insert("type".into(), crate::attr_type_str(ty).0.into());
+            }
+            let params: Vec<Value> = env
+                .def_params
+                .get(name)
+                .map(|ps| {
+                    ps.iter()
+                        .map(|(p, ty)| json!({ "name": p, "type": crate::attr_type_str(ty).0 }))
+                        .collect()
+                })
+                .unwrap_or_default();
+            o.insert("params".into(), params.into());
+            o.insert("body".into(), body.clone().into());
+            Value::Object(o)
+        })
+        .collect();
+    if kinds.story() || !defs.is_empty() {
+        root.insert("defs".into(), defs.into());
+    }
+}
 
 /// Render a `lute.core` directive's call shape from its snapshot
 /// declaration: required attrs bare, optional ones in brackets, and the
@@ -207,12 +299,11 @@ fn attr_rows(keys: &[&str], docs: &[(&str, &str, &str)]) -> Value {
         .into()
 }
 
-/// Add the non-snapshot keys to the authoring `surface`:
+/// Add the story keys that do not come from a snapshot to the authoring
+/// surface, those of one kind only when `kinds` allows it:
 ///
-/// - `defs`: every def the document can `@ref` (plugin < imported < inline,
-///   the checker's own precedence), name-sorted, with its (declared or
-///   inferred) result type, ordered params, and CEL body;
-/// - `builtinDirectives`: the checker's [`LANGUAGE_DIRECTIVES`]
+/// - `builtinDirectives`: the checker's [`LANGUAGE_DIRECTIVES`] that the
+///   `directives` permission ceiling and an allowed kind admit
 ///   (`lute.core` ones with their declared attrs); `beatKeys`; `questKeys` /
 ///   `objectiveKeys` / `rewardKeys`: the checker's attribute lists in
 ///   attribute spelling;
@@ -228,44 +319,20 @@ fn attr_rows(keys: &[&str], docs: &[(&str, &str, &str)]) -> Value {
 /// - `ids`: the scene, quest and entry ids declared across the project
 ///   (`--project <dir>`), or in the document alone without one.
 pub(crate) fn extend_surface(
-    surface: &mut Value,
+    root: &mut Map<String, Value>,
     folded: &lute_check::FoldedEnv,
     input: &lute_check::CheckInput,
+    kinds: Kinds,
     referenced: &std::collections::BTreeSet<String>,
     file: &Path,
     project: Option<&Path>,
 ) {
-    let Some(root) = surface.as_object_mut() else {
-        return;
-    };
     let env = &folded.env;
-    let defs: Vec<Value> = folded
-        .def_bodies
-        .iter()
-        .map(|(name, body)| {
-            let mut o = Map::new();
-            o.insert("name".into(), name.clone().into());
-            if let Some(ty) = env.def_types.get(name) {
-                o.insert("type".into(), crate::attr_type_str(ty).0.into());
-            }
-            let params: Vec<Value> = env
-                .def_params
-                .get(name)
-                .map(|ps| {
-                    ps.iter()
-                        .map(|(p, ty)| json!({ "name": p, "type": crate::attr_type_str(ty).0 }))
-                        .collect()
-                })
-                .unwrap_or_default();
-            o.insert("params".into(), params.into());
-            o.insert("body".into(), body.clone().into());
-            Value::Object(o)
-        })
-        .collect();
-    root.insert("defs".into(), defs.into());
-
     let builtins: Vec<Value> = lute_check::directives::LANGUAGE_DIRECTIVES
         .iter()
+        .filter(|d| {
+            input.snapshot().permissions.allows_directive(d.name) && kinds.admits_builtin(d.name)
+        })
         .map(|d| {
             let syntax = d
                 .syntax
@@ -322,18 +389,22 @@ pub(crate) fn extend_surface(
             .collect::<Vec<_>>()
             .into()
     };
-    root.insert("beatKeys".into(), keys(BEAT_KEYS));
-    use lute_check::logic_attrs::{OBJECTIVE_ATTRS, QUEST_ATTRS};
-    use lute_manifest::core::REWARD_ATTRS;
-    root.insert("questKeys".into(), attr_rows(QUEST_ATTRS, QUEST_KEY_DOCS));
-    root.insert(
-        "objectiveKeys".into(),
-        attr_rows(OBJECTIVE_ATTRS, OBJECTIVE_KEY_DOCS),
-    );
-    root.insert(
-        "rewardKeys".into(),
-        attr_rows(REWARD_ATTRS, REWARD_KEY_DOCS),
-    );
+    if kinds.scene || kinds.lore {
+        root.insert("beatKeys".into(), keys(BEAT_KEYS));
+    }
+    if kinds.quest {
+        use lute_check::logic_attrs::{OBJECTIVE_ATTRS, QUEST_ATTRS};
+        use lute_manifest::core::REWARD_ATTRS;
+        root.insert("questKeys".into(), attr_rows(QUEST_ATTRS, QUEST_KEY_DOCS));
+        root.insert(
+            "objectiveKeys".into(),
+            attr_rows(OBJECTIVE_ATTRS, OBJECTIVE_KEY_DOCS),
+        );
+        root.insert(
+            "rewardKeys".into(),
+            attr_rows(REWARD_ATTRS, REWARD_KEY_DOCS),
+        );
+    }
     root.insert("enginePaths".into(), engine_paths());
 
     if let Some(clock) = &env.clock {
@@ -366,7 +437,7 @@ pub(crate) fn extend_surface(
             })
         })
         .collect();
-    if !chapters.is_empty() {
+    if kinds.scene && !chapters.is_empty() {
         root.insert("chapters".into(), chapters.into());
     }
 
@@ -522,13 +593,13 @@ fn project_ids(docs: &[(PathBuf, lute_syntax::ast::Document, lute_check::TypedMe
     ids
 }
 
-fn strs(v: &Value) -> Vec<&str> {
+pub(crate) fn strs(v: &Value) -> Vec<&str> {
     v.as_array()
         .map(|a| a.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default()
 }
 
-/// Render the [`extend_surface`] keys in the human outline.
+/// Render the [`insert_defs`] and [`extend_surface`] keys in the human outline.
 pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
     if let Some(defs) = surface["defs"].as_array() {
         if !defs.is_empty() {
@@ -566,7 +637,10 @@ pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
             }
         }
     }
-    if let Some(builtins) = surface["builtinDirectives"].as_array() {
+    if let Some(builtins) = surface["builtinDirectives"]
+        .as_array()
+        .filter(|b| !b.is_empty())
+    {
         let _ = writeln!(out, "builtinDirectives ({}):", builtins.len());
         for b in builtins {
             let _ = writeln!(

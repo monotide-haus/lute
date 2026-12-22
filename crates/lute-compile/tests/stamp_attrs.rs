@@ -31,6 +31,7 @@ fn snap_with_stamp_attrs() -> CapabilitySnapshot {
                 required: false,
                 ty: Type::Str,
                 default: None,
+                description: None,
             }],
             semantics: Vec::new(),
             state: None,
@@ -40,6 +41,9 @@ fn snap_with_stamp_attrs() -> CapabilitySnapshot {
                 kind: "builtin".to_string(),
                 name: "noop".to_string(),
             },
+            description: None,
+            example: None,
+            component: None,
         },
     );
     for (name, ty) in [("bonusId", Type::Str), ("bonusScore", Type::Double)] {
@@ -51,6 +55,7 @@ fn snap_with_stamp_attrs() -> CapabilitySnapshot {
                     required: false,
                     ty,
                     default: None,
+                    description: None,
                 },
             ))
             .unwrap();
@@ -198,8 +203,10 @@ fn assembled_snapshot(directives: Vec<DirectiveDecl>, stamps: &[&str]) -> Capabi
             depends: Vec::new(),
             exports: BTreeMap::new(),
             options: Vec::new(),
+            catalog_id: None,
         },
         directives,
+        functions: Vec::new(),
         enums: BTreeMap::new(),
         state_shapes: Vec::new(),
         state_templates: Vec::new(),
@@ -218,6 +225,7 @@ fn assembled_snapshot(directives: Vec<DirectiveDecl>, stamps: &[&str]) -> Capabi
                     required: false,
                     ty: Type::Str,
                     default: None,
+                    description: None,
                 },
                 on: None,
                 site: None,
@@ -435,12 +443,16 @@ fn a_stamp_named_like_a_record_key_nests_instead_of_repeating_it() {
             required: false,
             ty: Type::Str,
             default: None,
+            description: None,
         }],
         semantics: Vec::new(),
         state: None,
         effects: None,
         bridge: None,
         lower: Lowering::Passthrough,
+        description: None,
+        example: None,
+        component: None,
     };
     let snap = assembled_snapshot(vec![signal], &["tag", "kind", "position"]);
     let text = format!(

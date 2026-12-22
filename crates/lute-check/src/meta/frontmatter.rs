@@ -1001,6 +1001,7 @@ pub(crate) fn check_frontmatter_refs(
             required: false,
             ty: r.ty.clone(),
             default: None,
+            description: None,
         };
         let attr = lute_syntax::ast::Attr {
             key: key.clone(),

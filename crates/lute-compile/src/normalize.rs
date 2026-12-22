@@ -227,6 +227,7 @@ fn visit_directives(nodes: &mut [Node], f: &mut dyn FnMut(&mut Directive)) {
             }
             Node::Objective(o) => visit_directives(&mut o.body, f),
             Node::On(o) => visit_directives(&mut o.body, f),
+            Node::Element(e) => visit_directives(&mut e.body, f),
             Node::Line(_) | Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
     }
@@ -348,6 +349,7 @@ fn visit_lines(nodes: &mut [Node], f: &mut dyn FnMut(&mut Line)) {
             }
             Node::Objective(o) => visit_lines(&mut o.body, f),
             Node::On(o) => visit_lines(&mut o.body, f),
+            Node::Element(e) => visit_lines(&mut e.body, f),
             Node::Directive(_)
             | Node::Set(_)
             | Node::Timeline(_)
@@ -513,6 +515,7 @@ fn expand_target_uses(nodes: &mut Vec<Node>, targets: &OccasionScopes) {
                 }
                 Node::On(on) => expand_target_uses(&mut on.body, targets),
                 Node::Objective(o) => expand_target_uses(&mut o.body, targets),
+                Node::Element(e) => expand_target_uses(&mut e.body, targets),
                 _ => {}
             }
             i += 1;
@@ -857,6 +860,7 @@ fn normalize_nodes(
             }
             Node::On(on) => normalize_nodes(&mut on.body, components, schema, uses, diags),
             Node::Objective(o) => normalize_nodes(&mut o.body, components, schema, uses, diags),
+            Node::Element(e) => normalize_nodes(&mut e.body, components, schema, uses, diags),
             _ => {}
         }
         i += 1;

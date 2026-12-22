@@ -1,4 +1,4 @@
-use super::directives::{AttrDecl, DirectiveDecl};
+use super::directives::{AttrDecl, DirectiveDecl, FunctionDecl};
 use super::vocabulary::{
     BridgeCapability, DefDecl, EventDecl, ProviderDecl, StateShape, StateTemplate,
 };
@@ -16,6 +16,13 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct DirectivesFile {
     pub directives: Vec<DirectiveDecl>,
+}
+
+/// A `functions/*.yaml` export file: the catalog functions.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionsFile {
+    pub functions: Vec<FunctionDecl>,
 }
 
 /// A `state/*.yaml` export file: `stateShapes:` and/or `stateTemplates:`.
@@ -238,7 +245,8 @@ pub struct StampAttrEntry {
     pub ty: Type,
     #[serde(default)]
     pub default: Option<Literal>,
-    /// `Some(Null)` for an `on:` written without a value.
+    #[serde(default)]
+    pub description: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub on: Option<yaml_serde::Value>,
 }
@@ -252,6 +260,7 @@ impl StampAttrEntry {
                 required: self.required,
                 ty: self.ty,
                 default: self.default,
+                description: self.description,
             },
             self.on,
         )

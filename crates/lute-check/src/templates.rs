@@ -1175,6 +1175,7 @@ fn collect_nested<'a>(nodes: &'a [Node], out: &mut Vec<&'a Directive>) {
             }
             Node::On(o) => collect_all(&o.body, out),
             Node::Objective(o) => collect_all(&o.body, out),
+            Node::Element(e) => collect_all(&e.body, out),
             _ => {}
         }
     }

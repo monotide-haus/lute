@@ -164,6 +164,7 @@ pub fn semantic_tokens(doc: &Document, idx: &TextIndex) -> Vec<SemanticToken> {
         );
         walk_nodes(&beat.body, idx.text(), &mut raw);
     }
+    walk_nodes(&doc.screen, idx.text(), &mut raw);
     // CEL sub-tokens: every slot's `@ref`s, state paths, and plain tokens.
     for slot in all_slots(doc) {
         slot_tokens(slot.span.byte_start, &slot.raw, &mut raw);
@@ -322,6 +323,17 @@ fn walk_nodes(nodes: &[Node], src: &str, out: &mut Vec<RawTok>) {
                     TokType::Logic,
                 );
                 walk_nodes(&ob.body, src, out);
+            }
+            // A component block's `<name` reads as staging, like a leaf's
+            // `::name`.
+            Node::Element(e) => {
+                push(
+                    out,
+                    e.span.byte_start,
+                    e.span.byte_start + "<".len() + e.tag.len(),
+                    TokType::Staging,
+                );
+                walk_nodes(&e.body, src, out);
             }
             // Semantic tokens for the payload are a non-goal; TextMate covers
             // coloring (0.3.0 T2/T3).

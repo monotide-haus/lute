@@ -69,6 +69,9 @@ pub(crate) fn ty_desc(t: &Type) -> String {
         Type::SlotId { .. } => "a slot id".to_string(),
         Type::AssetKind(_) => "an asset kind".to_string(),
         Type::NarrativeTime => "a narrative-time value".to_string(),
+        Type::Action => "an action".to_string(),
+        Type::Component => "a component".to_string(),
+        Type::Scalar => "text, a number or a bool".to_string(),
     }
 }
 

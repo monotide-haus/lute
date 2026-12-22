@@ -1,8 +1,9 @@
 use super::{
     engine_namespace, is_reserved_quest_path, meta_key_span, meta_path_span, namespace_of,
     per_family, per_fault, per_members, scalar_default, sorted_members, state_decl_message,
-    unknown_state_row_keys, yaml_key, Diagnostic, Layer, Literal, Meta, PendingPer, Precedence,
-    Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, E_PATH_IDENT, E_STATE_COLLECTION,
+    unknown_state_row_keys, yaml_key, Diagnostic, Layer, Literal, Meta, Namespace, PendingPer,
+    Precedence, Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, E_PATH_IDENT,
+    E_STATE_COLLECTION,
 };
 
 pub(crate) fn parse_state(
@@ -58,7 +59,8 @@ pub(crate) fn parse_state(
                         let why = engine_namespace(path).unwrap_or_else(|| {
                             format!(
                                 "state path `{path}` must begin with an author tier: `run.`, \
-                                 `user.`, `scene.`, `app.`, `season.<name>.` or `quest.<id>.`"
+                                 `user.`, `scene.`, `app.`, `season.<name>.` or `quest.<id>.` — \
+                                 or `data.`, the data of a screen"
                             )
                         });
                         diags.push(err_at("E-STATE-NAMESPACE", why, meta_key_span(meta, path)));
@@ -123,6 +125,20 @@ pub(crate) fn parse_state(
                                 meta_key_span(meta, path),
                             ));
                         }
+                        Ok(raw) if raw.ty.component_only().is_some() => {
+                            // A call and a child component are written on a
+                            // component of a screen; no path can hold one.
+                            let word = raw.ty.component_only().unwrap_or_default();
+                            diags.push(err_at(
+                                "E-STATE-DECL",
+                                format!(
+                                    "state path `{path}` cannot declare the type `{word}`, which \
+                                     is admitted only as the type of a component's attribute — \
+                                     state holds values"
+                                ),
+                                meta_key_span(meta, path),
+                            ));
+                        }
                         Ok(raw) if matches!(raw.ty, Type::NarrativeTime) => {
                             // D11: `narrativeTime` is engine-surfaced only (a
                             // plugin capability's `state_shapes` anchor path,
@@ -142,10 +158,11 @@ pub(crate) fn parse_state(
                             ));
                         }
                         Ok(raw)
-                            if matches!(
-                                raw.ty,
-                                Type::List(_) | Type::Record(_) | Type::Map { .. }
-                            ) =>
+                            if namespace != Namespace::Data
+                                && matches!(
+                                    raw.ty,
+                                    Type::List(_) | Type::Record(_) | Type::Map { .. }
+                                ) =>
                         {
                             // dsl 0.8.0 §4: author `state:` is SCALAR
                             // (`number|bool|string|enum`). `StateDeclRaw`
@@ -197,7 +214,7 @@ pub(crate) fn parse_state(
                             match raw.per {
                                 None => {
                                     let default = match raw.default {
-                                        Some(Literal::Map(_)) => {
+                                        Some(Literal::Map(_)) if namespace != Namespace::Data => {
                                             diags.push(err_at(
                                                 "E-STATE-DECL",
                                                 format!(

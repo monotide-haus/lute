@@ -306,6 +306,10 @@ impl Cx<'_> {
                     self.attrs(&o.attrs, &AttrSite::Untyped);
                     self.nodes(&o.body);
                 }
+                Node::Element(e) => {
+                    self.attrs(&e.attrs, &AttrSite::Untyped);
+                    self.nodes(&e.body);
+                }
                 Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
             }
         }
@@ -546,6 +550,9 @@ fn body_attr_use(
                     ClipNode::Set(_) => None,
                 })
             }),
+            Node::Element(e) => {
+                in_attrs(&e.attrs).or_else(|| body_attr_use(set, &e.body, param, seen))
+            }
             _ => None,
         };
         if hit.is_some() {

@@ -99,7 +99,7 @@ pub struct Group {
 
 /// The state roots: a bare one in a condition starts a state path.
 pub const STATE_ROOTS: &[&str] = &[
-    "scene", "run", "user", "app", "quest", "entry", "prev", "clock", "occasion", "season",
+    "scene", "run", "user", "app", "quest", "entry", "prev", "clock", "occasion", "season", "data",
 ];
 
 /// CEL's literal words.
@@ -109,8 +109,8 @@ pub const CEL_LITERALS: &[&str] = &["true", "false", "null"];
 /// as a state root and a bare `{{true}}` as the literal, so neither is ever
 /// classified as a host token.
 pub const HOST_TOKEN_RESERVED: &[&str] = &[
-    "scene", "run", "user", "app", "quest", "entry", "prev", "clock", "occasion", "season", "true",
-    "false", "null",
+    "scene", "run", "user", "app", "quest", "entry", "prev", "clock", "occasion", "season", "data",
+    "true", "false", "null",
 ];
 
 /// CEL's reserved words (besides its literals): none can be written as an
@@ -176,6 +176,16 @@ pub const CORE_TAG_NAMES: &[&str] = &[
     "reward",
     "return",
 ];
+
+/// The words a screen document uses itself (`<match>`, `<when>`,
+/// `<otherwise>`, `::check`): no plugin component can take one. Components are
+/// a namespace apart from directives, so no other reserved name applies to
+/// them and [`GROUPS`] does not list them.
+pub const SCREEN_DOCUMENT_WORDS: &[&str] = &["match", "when", "otherwise", "check"];
+
+/// The keys every component of a screen document takes, so a plugin component
+/// cannot declare an attribute of one of these names.
+pub const SCREEN_COMPONENT_KEYS: &[&str] = &["id", "when", "each"];
 
 /// The keys that make a play-script step do something (`- newRun: true`).
 /// The play parser reads its action keys from here.
@@ -275,7 +285,7 @@ pub const GROUPS: &[Group] = &[
     Group {
         names: &[
             "scene", "run", "user", "app", "quest", "entry", "prev", "clock", "occasion", "season",
-            "day", "week", "slot",
+            "data", "day", "week", "slot",
         ],
         slots: &[Slot::Season],
         is: "a state root or a `once`/tier period, so `once=\"season:run\"` would sit beside \

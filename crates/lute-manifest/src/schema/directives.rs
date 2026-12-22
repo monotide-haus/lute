@@ -2,7 +2,7 @@ use super::occasions::shown_yaml;
 use super::SchemaError;
 use crate::types::{Literal, PathSegment, Type};
 use serde::{Deserialize, Serialize};
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DirectiveDecl {
     pub name: String,
@@ -23,6 +23,72 @@ pub struct DirectiveDecl {
     /// generic `kind: "plugin"` passthrough record (dsl 0.24.0 T3-7).
     #[serde(default, skip_serializing_if = "Lowering::is_passthrough")]
     pub lower: Lowering,
+    /// One line, shown by `lute context` and completion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// One source line that checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
+    /// Marks the directive a component of screen documents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<ComponentDecl>,
+}
+
+/// Hand-written so a declaration without `description`, `example` and
+/// `component` prints exactly as it did before they existed:
+/// `capabilitySnapshot` hashes this `Debug`.
+impl std::fmt::Debug for DirectiveDecl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("DirectiveDecl");
+        s.field("name", &self.name);
+        s.field("layer", &self.layer);
+        s.field("attrs", &self.attrs);
+        s.field("semantics", &self.semantics);
+        s.field("state", &self.state);
+        s.field("effects", &self.effects);
+        s.field("bridge", &self.bridge);
+        s.field("lower", &self.lower);
+        if self.description.is_some() {
+            s.field("description", &self.description);
+        }
+        if self.example.is_some() {
+            s.field("example", &self.example);
+        }
+        if self.component.is_some() {
+            s.field("component", &self.component);
+        }
+        s.finish()
+    }
+}
+
+/// A directive's `component:` block: the screen component it declares.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDecl {
+    /// The wire name: the component's name in the catalog.
+    pub name: String,
+}
+
+/// One catalog function a plugin declares (`functions:` export): a call an
+/// `action` attribute or a `::check` names.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionDecl {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Each a scalar or a `{ list: <scalar> }`.
+    pub args: Vec<AttrDecl>,
+    pub returns: FunctionReturn,
+}
+
+/// What a catalog function returns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FunctionReturn {
+    Bool,
+    String,
+    None,
 }
 
 /// 0.51.0 §5.3: the identity attribute of a directive with a `text`
@@ -48,9 +114,30 @@ impl DirectiveDecl {
         self.attrs.iter().any(|a| a.name == key)
             || (key == DIRECTIVE_TEXT_CODE_ATTR && self.has_text_attr())
     }
+
+    /// The attributes that hold child components (`component` or
+    /// `{ list: component }`), in declaration order. Children written
+    /// directly inside the component fill the first; a component without one
+    /// is a leaf.
+    pub fn child_slots(&self) -> impl Iterator<Item = &AttrDecl> {
+        self.attrs.iter().filter(|a| match &a.ty {
+            Type::List(inner) => **inner == Type::Component,
+            ty => *ty == Type::Component,
+        })
+    }
+
+    /// The namespace the declaration's name lives in: a component is not a
+    /// directive, so the two may share a name.
+    pub(crate) fn namespace(&self) -> &'static str {
+        if self.component.is_some() {
+            "component"
+        } else {
+            "directive"
+        }
+    }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AttrDecl {
     pub name: String,
@@ -60,6 +147,25 @@ pub struct AttrDecl {
     pub ty: Type,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<Literal>,
+    /// One line, shown by `lute context` and completion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+}
+
+/// Hand-written so an attribute without `description` prints exactly as it
+/// did before the key existed: `capabilitySnapshot` hashes this `Debug`.
+impl std::fmt::Debug for AttrDecl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("AttrDecl");
+        s.field("name", &self.name);
+        s.field("required", &self.required);
+        s.field("ty", &self.ty);
+        s.field("default", &self.default);
+        if self.description.is_some() {
+            s.field("description", &self.description);
+        }
+        s.finish()
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -42,6 +42,8 @@ pub(crate) enum AttrOwner<'a> {
     Line(&'a str),
     /// A directive (`::use` included), by its tag.
     Directive(&'a str),
+    /// A screen component block, by its tag.
+    Element(&'a str),
 }
 
 impl fmt::Display for AttrOwner<'_> {
@@ -49,6 +51,7 @@ impl fmt::Display for AttrOwner<'_> {
         let tag = match self {
             Self::Line(speaker) => return write!(f, "@{speaker}"),
             Self::Directive(tag) => return write!(f, "::{tag}"),
+            Self::Element(tag) => return write!(f, "<{tag}>"),
             Self::Choice => "choice",
             Self::Branch => "branch",
             Self::Hub => "hub",
@@ -198,6 +201,10 @@ impl Walk<'_> {
             Node::On(o) => {
                 self.head(AttrOwner::On, o.span);
                 self.body(&o.body);
+            }
+            Node::Element(e) => {
+                self.head(AttrOwner::Element(&e.tag), e.span);
+                self.body(&e.body);
             }
             // `::set`, `::assert` and `::retract` write a statement, not an
             // attribute list.

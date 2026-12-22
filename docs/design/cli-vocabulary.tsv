@@ -15,6 +15,7 @@ option	value	concept
 --conditions-output	FILE	Secondary output file: JSONL of every CEL condition evaluation
 --config	FILE	A lint configuration file
 --coverage	-	Report which project units the scripts exercise
+--data	FILE	The data values a screen is compiled with
 --deny	CODE	Fail on a diagnostic code (repeatable)
 --deny-warnings	-	Fail on every warning
 --derivation	ATOM	Explain how a fact atom was derived
@@ -28,6 +29,7 @@ option	value	concept
 --fact	ATOM	A fact atom asserted before the walk
 --facts	-	Add the fact edges to a scenario graph
 --format	FORMAT	Another output or file format; never json (grammar section 1)
+--into	DIR	The project directory an import writes into
 --ir	-	Print the execution IR the play ran
 --json	-	Machine-readable output: one JSON document (grammar section 1.1)
 --locale-bundle	FILE	A locale bundle file
@@ -39,6 +41,7 @@ option	value	concept
 --occasion-axes	OCCASION=AXES	Per-occasion axis variation, OCCASION=AXES
 --output	PATH	The primary output file or directory (short -o)
 --permission-profile	NAME	Permission profile applied as a host ceiling
+--plugin	ID	The id of the plugin an import writes
 --project	DIR	The project (grammar section 2)
 --providers	DIR	Plugin provider snapshots
 --quiet	-	Suppress the human transcript

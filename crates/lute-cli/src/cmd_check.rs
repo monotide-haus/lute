@@ -65,6 +65,7 @@ fn document_uses_component(doc: &lute_syntax::ast::Document, name: &str) -> bool
             beat.template.as_ref().is_some_and(|t| t.name == name)
                 || nodes_use_component(&beat.body, name)
         })
+        || nodes_use_component(&doc.screen, name)
 }
 
 /// Whether `d` is a `::use` of `name`.
@@ -87,6 +88,7 @@ fn nodes_use_component(nodes: &[lute_syntax::ast::Node], name: &str) -> bool {
         Node::Hub(h) => h.bodies().any(|b| nodes_use_component(b, name)),
         Node::On(o) => nodes_use_component(&o.body, name),
         Node::Objective(o) => nodes_use_component(&o.body, name),
+        Node::Element(e) => nodes_use_component(&e.body, name),
         Node::Match(m) => m.arms.iter().any(|arm| match arm {
             Arm::When { body, .. } | Arm::Otherwise { body, .. } => nodes_use_component(body, name),
         }),
