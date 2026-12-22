@@ -43,6 +43,6 @@ player-web: mount ─► PixiApp ─► World/PixiPresenter
 각 패키지 디렉터리에서 `bun run typecheck`를 실행해 패키지 타입을
 검사합니다. 이 스크립트는 `bun check`입니다. `scripts/build.ts` 경로가
 `tsc`를 호출해 선언 파일을 생성하는 `bun run build`와는 구별됩니다. CI는
-Bun 1.4.3을 고정합니다.
+루트 `package.json`의 `packageManager`에 적힌 Bun 판을 씁니다.
 
 코어 API는 호스트에 종속되지 않습니다. 다른 렌더러를 사용하려면 `Presenter`, `AudioPort`, `AssetLoader`를 구현하고, 브리지 호출, plugin 레코드, idle 정책에는 `PlayerHost`를 사용합니다. 플레이어 핸들은 idle이나 엔딩에서 런타임 입력을 보내고(`send`), 호스트 체크포인트에서 이어 가며(`restore`), 호스트 질의를 위해 런타임 `session`과 그 `program`을 노출합니다. 플레이어는 seed, 스냅숏, 호스트가 만든 런타임 세션 중 하나에서 시작할 수 있습니다. 자세한 내용은 [커스텀 호스트](/ko/player/custom-hosts/)를 참고하세요. 전체 staging 어휘는 [바인딩](/ko/player/bindings/)에서, 브라우저 경로는 [시작하기](/ko/player/getting-started/)에서 설명합니다.

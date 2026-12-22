@@ -393,7 +393,7 @@ loader and audio port resolve files against `assetsBase`.
 
 From each package directory, `bun run typecheck` is the package typecheck; it
 runs `bun check`. `bun run build` remains the declaration-emitting path through
-`scripts/build.ts` and `tsc`. CI pins Bun 1.4.3.
+`scripts/build.ts` and `tsc`. CI uses the Bun version in the root `package.json` (`packageManager`).
 
 ## Hosting recipes (0.44)
 

@@ -216,4 +216,4 @@ window sees the new line and speaker, not the fading ones).
 
 `@lute-lang/player-web` uses `bun run typecheck` as its package typecheck; it
 runs `bun check`. `bun run build` remains the declaration-emitting
-`scripts/build.ts`/`tsc` path. CI pins Bun 1.4.3.
+`scripts/build.ts`/`tsc` path. CI uses the Bun version in the root `package.json` (`packageManager`).
