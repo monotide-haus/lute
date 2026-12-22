@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "kind": "vocabulary",
+  "invariants": [
+    {
+      "id": "concept-id-unique",
+      "rule": "A concept id names one concept.",
+      "type": "unique",
+      "values": "$.concepts[*].id"
+    },
+    {
+      "id": "english-label-unique",
+      "rule": "One English preferred label names one concept: a concept has one name.",
+      "type": "unique",
+      "values": "$.concepts[*].prefLabel.en"
+    },
+    {
+      "id": "related-concept-exists",
+      "rule": "A related id is a concept.",
+      "type": "references",
+      "values": "$.concepts[*].related[*]",
+      "in": "$.concepts[*].id"
+    },
+    {
+      "id": "enum-id-unique",
+      "rule": "An enum id names one enum.",
+      "type": "unique",
+      "values": "$.enums[*].id"
+    },
+    {
+      "id": "enum-concept-exists",
+      "rule": "An enum belongs to a concept.",
+      "type": "references",
+      "values": "$.enums[*].concept",
+      "in": "$.concepts[*].id"
+    },
+    {
+      "id": "enum-source-exists",
+      "rule": "An enum names the file that defines it.",
+      "type": "paths-exist",
+      "values": "$.enums[*].source"
+    },
+    {
+      "id": "banned-id-unique",
+      "rule": "A banned-term id names one entry.",
+      "type": "unique",
+      "values": "$.bannedTerms[*].id"
+    },
+    {
+      "id": "banned-value-unique",
+      "rule": "A retired spelling is listed once.",
+      "type": "unique",
+      "values": "$.bannedTerms[*].value"
+    },
+    {
+      "id": "banned-concept-exists",
+      "rule": "A retired spelling belongs to a concept.",
+      "type": "references",
+      "values": "$.bannedTerms[*].concept",
+      "in": "$.concepts[*].id"
+    },
+    {
+      "id": "source-paths-exist",
+      "rule": "Every source path exists.",
+      "type": "paths-exist",
+      "values": "$.sources[*].path"
+    }
+  ]
+}

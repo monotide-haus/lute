@@ -24,6 +24,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage
 [dev-dependencies]
 lute-scratch = { path = "../lute-scratch" }
 serde_json = { workspace = true }
+jsonschema = { workspace = true }
 
 [lints]
 workspace = true

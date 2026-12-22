@@ -1,0 +1,653 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "schemaVersion": 1,
+  "scheme": {
+    "id": "lute",
+    "title": "Lute repository vocabulary",
+    "languages": [
+      "en",
+      "ko"
+    ],
+    "scope": "The words this repository defines, the closed lists it enforces and the spellings it has retired. Public language keywords are recorded as they are, never renamed here."
+  },
+  "concepts": [
+    {
+      "id": "actor",
+      "prefLabel": {
+        "en": "::actor"
+      },
+      "definition": "A lute.core staging directive for a character on stage.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "backlog",
+      "prefLabel": {
+        "en": "backlog",
+        "ko": "백로그"
+      },
+      "definition": "The lines already shown, kept so the player can scroll back through them.",
+      "ownerContext": "player"
+    },
+    {
+      "id": "beat",
+      "prefLabel": {
+        "en": "beat",
+        "ko": "비트"
+      },
+      "definition": "A scene, lore entry or bundled `<beat>` block that answers an engine occasion; the engine picks the winner among eligible beats.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "cg",
+      "prefLabel": {
+        "en": "::cg"
+      },
+      "definition": "A lute.core staging directive that shows a CG; its layouts come from the project's `cgLayout` members.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "chapters",
+      "prefLabel": {
+        "en": "chapters"
+      },
+      "definition": "The manifest key `chapters:`: a list of `{ on, scenes }` chains, one per occasion.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "check-report",
+      "prefLabel": {
+        "en": "check report",
+        "ko": "검사 보고서"
+      },
+      "definition": "The JSON document `lute check --json` prints, in document or project mode.",
+      "ownerContext": "tooling"
+    },
+    {
+      "id": "choice",
+      "prefLabel": {
+        "en": "choice",
+        "ko": "선택지"
+      },
+      "definition": "An option of a player-driven `<branch>` menu or a `<hub>`; the shown text is its `text=` attribute.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "content-vocabulary",
+      "prefLabel": {
+        "en": "content vocabulary",
+        "ko": "콘텐츠 어휘"
+      },
+      "definition": "The closed slots the compiler declares (emotions, anchors, camera framings, transitions, ...) with no members; each project declares its own members.",
+      "ownerContext": "language",
+      "scopeNote": "Not this repository's glossary: the content vocabulary is a language feature (slots the compiler declares, members a project declares); this file is the glossary of the repository's own words."
+    },
+    {
+      "id": "cue",
+      "prefLabel": {
+        "en": "cue",
+        "ko": "큐"
+      },
+      "definition": "An immutable command built from a runtime record; the scheduler only knows how to execute and complete it.",
+      "ownerContext": "player"
+    },
+    {
+      "id": "diagnostic",
+      "prefLabel": {
+        "en": "diagnostic",
+        "ko": "진단"
+      },
+      "definition": "A checker finding with a stable code (`E-*`, `W-*`), a severity, a layer and a span.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "directive",
+      "prefLabel": {
+        "en": "directive",
+        "ko": "디렉티브"
+      },
+      "definition": "A `::name{attrs}` leaf of a document. lute.core owns thirteen; plugins add typed ones.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "director",
+      "prefLabel": {
+        "en": "director",
+        "ko": "디렉터"
+      },
+      "definition": "The Effect service that owns the player's state-machine actor, timers and fibers and runs its commands through the ports.",
+      "ownerContext": "player"
+    },
+    {
+      "id": "engine",
+      "prefLabel": {
+        "en": "engine",
+        "ko": "엔진"
+      },
+      "definition": "The game engine that loads a compiled bundle and implements the runtime contract; the process that embeds the runtime is its host.",
+      "ownerContext": "runtime",
+      "related": [
+        "host"
+      ]
+    },
+    {
+      "id": "event",
+      "prefLabel": {
+        "en": "event",
+        "ko": "이벤트"
+      },
+      "definition": "One effect-as-data record in the batch a step returns (`eventVersion` stamps the contract).",
+      "ownerContext": "runtime"
+    },
+    {
+      "id": "execution-ir",
+      "prefLabel": {
+        "en": "execution IR",
+        "ko": "실행 IR"
+      },
+      "definition": "The compiled JSON artifact (command records plus the project index) that `lute compile` writes and an engine reads. Its wire types live in lute-ir; its shape is the schema in schemas/lute-ir-<release line>.schema.json.",
+      "ownerContext": "kernel"
+    },
+    {
+      "id": "frontmatter",
+      "prefLabel": {
+        "en": "frontmatter",
+        "ko": "프런트매터"
+      },
+      "definition": "The YAML block that opens every .lute document: its kind, id, imports and the profile and plugin selectors.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "host",
+      "prefLabel": {
+        "en": "host",
+        "ko": "호스트"
+      },
+      "definition": "The game, player or verification server that owns rendering, pacing, bridge calls and grant settlement; the runtime never calls those services itself.",
+      "ownerContext": "runtime",
+      "related": [
+        "engine"
+      ]
+    },
+    {
+      "id": "input-point",
+      "prefLabel": {
+        "en": "input point",
+        "ko": "입력 지점"
+      },
+      "definition": "The point at which a step stops and waits for the host's next input; one step collects every event up to it.",
+      "ownerContext": "runtime"
+    },
+    {
+      "id": "ir-version",
+      "prefLabel": {
+        "en": "irVersion",
+        "ko": "IR 버전"
+      },
+      "definition": "The version stamped on every compiled artifact. Before 1.0 an engine accepts exactly its own major.minor line (docs/versioning.md).",
+      "ownerContext": "kernel"
+    },
+    {
+      "id": "jump",
+      "prefLabel": {
+        "en": "::jump"
+      },
+      "definition": "A lute.core directive that transfers to a `::label` of the same document, forward or backward up to a bound (`max`).",
+      "ownerContext": "language"
+    },
+    {
+      "id": "label",
+      "prefLabel": {
+        "en": "::label"
+      },
+      "definition": "A lute.core directive that names the target of a `::jump` (`::label{name=...}`).",
+      "ownerContext": "language"
+    },
+    {
+      "id": "language-server",
+      "prefLabel": {
+        "en": "language server",
+        "ko": "언어 서버"
+      },
+      "definition": "lute-lsp: the Lute language server, serving diagnostics and cursor queries over the checker and the project model.",
+      "ownerContext": "tooling"
+    },
+    {
+      "id": "lint",
+      "prefLabel": {
+        "en": "lint",
+        "ko": "린트"
+      },
+      "definition": "An advisory editorial finding (`L-*` codes) configured in lute.lint.yaml; it never changes a check verdict.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "lore-entry",
+      "prefLabel": {
+        "en": "lore entry",
+        "ko": "로어 엔트리"
+      },
+      "definition": "An `<entry>` declaration of the lore document kind: content the engine looks up instead of plays (item text, notes, inscriptions, codex pages, barks).",
+      "ownerContext": "language"
+    },
+    {
+      "id": "manifest",
+      "prefLabel": {
+        "en": "manifest",
+        "ko": "매니페스트"
+      },
+      "definition": "The typed model of lute.project.yaml and its schema, provider and plugin files (lute-manifest): the vocabulary slots, capabilities and bindings that the checker, compiler and runtime read.",
+      "ownerContext": "kernel"
+    },
+    {
+      "id": "match",
+      "prefLabel": {
+        "en": "match"
+      },
+      "definition": "A state-driven `<match subject=...>` block whose `<when>` arms are judged first-match-wins.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "objective",
+      "prefLabel": {
+        "en": "objective",
+        "ko": "목표"
+      },
+      "definition": "An `<objective>` of a quest; `visibleWhen=` only hides it, `done=` gates it.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "occasion",
+      "prefLabel": {
+        "en": "occasion",
+        "ko": "계기"
+      },
+      "definition": "An engine moment at which a story beat may be chosen (a hub visit, entering a room); declared by the project, raised by the engine.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "player-bindings",
+      "prefLabel": {
+        "en": "player bindings",
+        "ko": "플레이어 바인딩"
+      },
+      "definition": "The player.bindings.yaml project file that binds staging vocabulary to the presentation effects the player runs.",
+      "ownerContext": "player"
+    },
+    {
+      "id": "playground",
+      "prefLabel": {
+        "en": "playground",
+        "ko": "플레이그라운드"
+      },
+      "definition": "The browser surface over the core compiled to WASM (lute-wasm).",
+      "ownerContext": "tooling"
+    },
+    {
+      "id": "plugin",
+      "prefLabel": {
+        "en": "plugin",
+        "ko": "플러그인"
+      },
+      "definition": "A plugin.yaml pack that extends the vocabulary and capability surface of a project without touching the grammar or the compiler; every declaration is validated, never trusted.",
+      "ownerContext": "kernel"
+    },
+    {
+      "id": "quest",
+      "prefLabel": {
+        "en": "quest",
+        "ko": "퀘스트"
+      },
+      "definition": "The goal-machine document kind: objectives, derived completion, run, user or season tiers, and `rearm` conditions.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "reference-player",
+      "prefLabel": {
+        "en": "reference player",
+        "ko": "참조 플레이어"
+      },
+      "definition": "`lute play`: walks a scripted playthrough and stands in for the engine; `lute test` runs the same scripts as assertions.",
+      "ownerContext": "tooling"
+    },
+    {
+      "id": "reward",
+      "prefLabel": {
+        "en": "reward"
+      },
+      "definition": "A `<reward>` of a quest: granted on complete, or when the quest fails with `outcome=\"failed\"`.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "rollback",
+      "prefLabel": {
+        "en": "rollback",
+        "ko": "롤백"
+      },
+      "definition": "Returning the session to an earlier state by restoring a cloned predecessor.",
+      "ownerContext": "player"
+    },
+    {
+      "id": "scene",
+      "prefLabel": {
+        "en": "scene",
+        "ko": "씬"
+      },
+      "definition": "The document kind that is played: staging lines, dialogue, choices and logic, sequenced with `after:`.",
+      "ownerContext": "language"
+    },
+    {
+      "id": "seed",
+      "prefLabel": {
+        "en": "seed",
+        "ko": "시드"
+      },
+      "definition": "What a host passes to `begin` to start a run: it is not an input.",
+      "ownerContext": "runtime"
+    },
+    {
+      "id": "snapshot",
+      "prefLabel": {
+        "en": "snapshot",
+        "ko": "스냅샷"
+      },
+      "definition": "The serialized runtime state that `restore` rebuilds a run from.",
+      "ownerContext": "runtime"
+    },
+    {
+      "id": "span",
+      "prefLabel": {
+        "en": "span",
+        "ko": "스팬"
+      },
+      "definition": "A source range that every syntax node and every diagnostic carries (lute-core-span).",
+      "ownerContext": "kernel"
+    },
+    {
+      "id": "website",
+      "prefLabel": {
+        "en": "documentation site"
+      },
+      "definition": "The public documentation site; its canonical domain is lute-lang.vercel.app.",
+      "ownerContext": "tooling"
+    }
+  ],
+  "enums": [
+    {
+      "id": "severity",
+      "title": "Diagnostic severity",
+      "members": [
+        "error",
+        "warning",
+        "info",
+        "hint"
+      ],
+      "source": "crates/lute-core-span/src/lib.rs",
+      "concept": "diagnostic"
+    },
+    {
+      "id": "diagnostic-layer",
+      "title": "Diagnostic layer",
+      "members": [
+        "content",
+        "staging",
+        "logic",
+        "cel"
+      ],
+      "source": "crates/lute-core-span/src/lib.rs",
+      "concept": "diagnostic"
+    },
+    {
+      "id": "evidence",
+      "title": "Evidence behind a finding",
+      "members": [
+        "proven",
+        "witnessed",
+        "bounded",
+        "heuristic",
+        "unknown"
+      ],
+      "source": "crates/lute-core-span/src/lib.rs",
+      "concept": "diagnostic"
+    },
+    {
+      "id": "document-kind",
+      "title": "Document kind (`kind:` frontmatter)",
+      "members": [
+        "scene",
+        "quest",
+        "lore"
+      ],
+      "source": "docs/architecture.md",
+      "concept": "frontmatter"
+    },
+    {
+      "id": "version-axis",
+      "title": "Version axis",
+      "members": [
+        "toolchain",
+        "language",
+        "ir",
+        "event",
+        "capability",
+        "plugin",
+        "player-packages"
+      ],
+      "source": "docs/versioning/versioning.json",
+      "concept": "ir-version"
+    }
+  ],
+  "bannedTerms": [
+    {
+      "id": "banned-1",
+      "value": "::auto",
+      "status": "superseded",
+      "replacement": "::actor",
+      "scope": "directive tag",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-DIRECTIVE",
+      "concept": "actor"
+    },
+    {
+      "id": "banned-2",
+      "value": "::cut",
+      "status": "superseded",
+      "replacement": "::cg",
+      "scope": "directive tag",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-DIRECTIVE",
+      "concept": "cg"
+    },
+    {
+      "id": "banned-3",
+      "value": "::next",
+      "status": "superseded",
+      "replacement": "::jump",
+      "scope": "directive tag",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-DIRECTIVE",
+      "concept": "jump"
+    },
+    {
+      "id": "banned-4",
+      "value": "::mark",
+      "status": "superseded",
+      "replacement": "::label",
+      "scope": "directive tag",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-DIRECTIVE",
+      "concept": "label"
+    },
+    {
+      "id": "banned-5",
+      "value": "<choice label=>",
+      "status": "superseded",
+      "replacement": "text=",
+      "scope": "attribute of <choice>",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-TAG-ATTR",
+      "concept": "choice"
+    },
+    {
+      "id": "banned-6",
+      "value": "<match on=>",
+      "status": "superseded",
+      "replacement": "subject=",
+      "scope": "attribute of <match>",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-TAG-ATTR",
+      "concept": "match"
+    },
+    {
+      "id": "banned-7",
+      "value": "::music{action}",
+      "status": "superseded",
+      "replacement": "playback",
+      "scope": "attribute of ::music",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-ATTR",
+      "concept": "content-vocabulary"
+    },
+    {
+      "id": "banned-8",
+      "value": "::video{action}, ::cg{action}",
+      "status": "superseded",
+      "replacement": "display",
+      "scope": "attribute of ::video and ::cg",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-ATTR",
+      "concept": "cg"
+    },
+    {
+      "id": "banned-9",
+      "value": "::label{id}",
+      "status": "superseded",
+      "replacement": "name",
+      "scope": "attribute of ::label",
+      "since": "0.37.0",
+      "enforcedBy": "E-RENAMED-ATTR",
+      "concept": "label"
+    },
+    {
+      "id": "banned-10",
+      "value": "musicAction",
+      "status": "superseded",
+      "replacement": "musicPlayback",
+      "scope": "content vocabulary domain",
+      "since": "0.37.0",
+      "enforcedBy": "E-DOMAIN-UNKNOWN (rename hint); `lute fix` rewrites it",
+      "concept": "content-vocabulary"
+    },
+    {
+      "id": "banned-11",
+      "value": "<quest after=>",
+      "status": "superseded",
+      "replacement": "follows=",
+      "scope": "attribute of <quest>",
+      "since": "0.28.0",
+      "enforcedBy": "E-UNKNOWN-ATTR",
+      "concept": "quest",
+      "note": "`after:` is still the scene sequencing key; only `<quest after=>` is retired, and `follows=` does not gate the quest."
+    },
+    {
+      "id": "banned-12",
+      "value": "<reward on=>",
+      "status": "superseded",
+      "replacement": "outcome=",
+      "scope": "attribute of <reward>",
+      "since": "0.28.0",
+      "enforcedBy": "E-UNKNOWN-ATTR",
+      "concept": "reward"
+    },
+    {
+      "id": "banned-13",
+      "value": "<objective when=>",
+      "status": "superseded",
+      "replacement": "visibleWhen=",
+      "scope": "attribute of <objective>",
+      "since": "0.28.0",
+      "enforcedBy": "E-UNKNOWN-ATTR",
+      "concept": "objective"
+    },
+    {
+      "id": "banned-14",
+      "value": "sequence:",
+      "status": "superseded",
+      "replacement": "chapters:",
+      "scope": "manifest key",
+      "since": "0.28.0",
+      "enforcedBy": "dsl 0.28.0 section 6 (old spelling is an error naming the new)",
+      "concept": "chapters",
+      "note": "The `::sequence` staging directive is unrelated and stays."
+    },
+    {
+      "id": "banned-15",
+      "value": "expect.offered",
+      "status": "superseded",
+      "replacement": "expect.options",
+      "scope": "play and test script key",
+      "since": "0.28.0",
+      "enforcedBy": "dsl 0.28.0 section 6 (old spelling is an error naming the new)",
+      "concept": "reference-player"
+    },
+    {
+      "id": "banned-16",
+      "value": "rewardkinds, assetkinds, stampattrs",
+      "status": "superseded",
+      "replacement": "rewardKinds, assetKinds, stampAttrs",
+      "scope": "plugin manifest exports key",
+      "since": "0.28.0",
+      "enforcedBy": "plugin manifest check (diagnostics reference)",
+      "concept": "plugin"
+    },
+    {
+      "id": "banned-17",
+      "value": "move-x, move-y",
+      "status": "superseded",
+      "replacement": "moveX, moveY",
+      "scope": "attribute of ::camera",
+      "since": "0.28.0",
+      "enforcedBy": "dsl 0.28.0 section 6 (old spelling is an error naming the new)",
+      "concept": "content-vocabulary"
+    },
+    {
+      "id": "banned-18",
+      "value": "lute new --on",
+      "status": "superseded",
+      "replacement": "--occasion",
+      "scope": "CLI option",
+      "since": "0.28.0",
+      "enforcedBy": "dsl 0.28.0 section 6 (old spelling is an error naming the new)",
+      "concept": "occasion"
+    }
+  ],
+  "sources": [
+    {
+      "path": "docs/design/cli-vocabulary.tsv",
+      "note": "The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar_048.rs."
+    },
+    {
+      "path": "crates/lute-check/src/renames.rs",
+      "note": "The renamed directive tables the checker and `lute fix` both read."
+    },
+    {
+      "path": "crates/lute-check/src/logic_attrs.rs",
+      "note": "The renamed attribute and domain tables."
+    },
+    {
+      "path": "docs/proposals/scenario-dsl/0.28.0.md",
+      "note": "The renames of the 0.28 cleanup (section 6)."
+    },
+    {
+      "path": "packages/website/src/content/docs/reference/reserved-names.md",
+      "note": "The names the language keeps for itself and where each is refused."
+    },
+    {
+      "path": "packages/website/src/content/docs/language/vocabulary.md",
+      "note": "The content vocabulary of a project, which is a language feature and not this glossary."
+    },
+    {
+      "path": "scripts/check-docs-consistency.py",
+      "note": "Refuses the retired host name of the documentation site; the canonical host is named under the documentation site concept."
+    }
+  ]
+}

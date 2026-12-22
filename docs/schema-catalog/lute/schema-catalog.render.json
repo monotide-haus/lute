@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "kind": "schema-catalog",
+  "tables": [
+    {
+      "id": "schemas",
+      "title": "Schemas",
+      "rows": "$.schemas[*]",
+      "anchor": "schema",
+      "columns": [
+        {
+          "title": "schema",
+          "value": "$.id"
+        },
+        {
+          "title": "file",
+          "value": "$.path"
+        },
+        {
+          "title": "origin",
+          "value": "$.origin"
+        },
+        {
+          "title": "stability",
+          "value": "$.stability"
+        },
+        {
+          "title": "compatibility",
+          "value": "$.compatibility"
+        },
+        {
+          "title": "surface",
+          "value": "$.surface"
+        },
+        {
+          "title": "note",
+          "value": "$.note"
+        }
+      ]
+    },
+    {
+      "id": "derived-copies",
+      "title": "Derived copies in other stacks",
+      "rows": "$.derivedCopies[*]",
+      "columns": [
+        {
+          "title": "copy",
+          "value": "$.path"
+        },
+        {
+          "title": "generated from",
+          "value": "$.from"
+        },
+        {
+          "title": "generate",
+          "value": "$.generatorCommand"
+        },
+        {
+          "title": "drift check",
+          "value": "$.check"
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "title": "Sources",
+      "rows": "$.sources[*]",
+      "columns": [
+        {
+          "title": "path",
+          "value": "$.path"
+        },
+        {
+          "title": "note",
+          "value": "$.note"
+        }
+      ]
+    }
+  ]
+}

@@ -3,9 +3,11 @@
     "agent_id": "canon-plan-import-canon"
   },
   "at": "2026-12-08T15:37:06.630622328Z",
+  "authority": "unrecorded",
   "change_id": "sealed-cast-names",
+  "digest": "sha256:5a0908446c9bd11f2b141fcac05a3e8756c6624e895642f534715dcbadcc2d9f",
   "kind": "change",
-  "schema": 2,
+  "schema": 3,
   "status": "proposed",
   "subject_ids": [
     "sealed-cast-names"

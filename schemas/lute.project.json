@@ -1,6 +1,6 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://lute.dev/schemas/lute.project.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute.project.json",
   "title": "Lute project configuration",
   "description": "Configuration for lute.project.yaml. Permission fields are trusted project/host ceilings and are never source- or plugin-authored.",
   "type": "object",
@@ -18,12 +18,12 @@
       "type": "string"
     },
     "permissions": {
-      "$ref": "#/definitions/permissionSet"
+      "$ref": "#/$defs/permissionSet"
     },
     "profiles": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/definitions/profile"
+        "$ref": "#/$defs/profile"
       }
     },
     "identity": {
@@ -67,7 +67,7 @@
     ,
     "constraints": {
       "type": "array",
-      "items": { "$ref": "#/definitions/constraint" }
+      "items": { "$ref": "#/$defs/constraint" }
     },
     "diagnostics": {
       "description": "dsl 0.50.0 §6: the project's level for a warning code (`W-*`), everywhere or under project-relative `paths` globs. Levels change only what is reported and the exit status.",
@@ -75,13 +75,13 @@
       "propertyNames": { "pattern": "^W-[A-Z0-9-]+$" },
       "additionalProperties": {
         "oneOf": [
-          { "$ref": "#/definitions/diagnosticLevel" },
+          { "$ref": "#/$defs/diagnosticLevel" },
           {
             "type": "object",
             "additionalProperties": false,
             "required": ["level"],
             "properties": {
-              "level": { "$ref": "#/definitions/diagnosticLevel" },
+              "level": { "$ref": "#/$defs/diagnosticLevel" },
               "paths": {
                 "type": "array",
                 "minItems": 1,
@@ -93,7 +93,7 @@
       }
     }
   },
-  "definitions": {
+  "$defs": {
     "diagnosticLevel": { "enum": ["off", "info", "warn", "error"] },
     "constraint": {
       "type": "object",
@@ -149,7 +149,7 @@
           "type": "object"
         },
         "permissions": {
-          "$ref": "#/definitions/permissionSet"
+          "$ref": "#/$defs/permissionSet"
         }
       }
     },

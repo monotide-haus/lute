@@ -640,8 +640,8 @@ SELF_TEST_STAMPS = (
     ("play", '{"eventVersion":"0.52.0","snapshotVersion":"0.52.0"}', '{"eventVersion":"0.53.0","snapshotVersion":"0.53.0"}'),
     (
         "schema",
-        '"$id": "https://lute-lang.vercel.app/schemas/lute-ir-0.52.schema.json"',
-        '"$id": "https://lute-lang.vercel.app/schemas/lute-ir-0.53.schema.json"',
+        '"$id": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.52.schema.json"',
+        '"$id": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.53.schema.json"',
     ),
     ("run", "the engine accepts `0.52.0` artifacts", "the engine accepts `0.53.0` artifacts"),
     ("version", "lute toolchain 0.52.0\nlanguage      0.52.0\n", "lute toolchain 0.53.0\nlanguage      0.53.0\n"),

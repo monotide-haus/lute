@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/docs/schema-catalog/lute/schema-catalog.schema.json",
+  "title": "Lute schema catalog",
+  "description": "Every schema the repository publishes or persists: its canonical source (a hand-written file or Rust types it is generated from), stability, compatibility mode and surface, and the generated copies in other stacks. The shape follows the schema-catalog document kind of the stack standard, with a note per schema and a list of derived copies.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "repo",
+    "schemas",
+    "derivedCopies",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+    },
+    "schemas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "schemaId",
+          "path",
+          "origin",
+          "stability",
+          "compatibility",
+          "surface",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9.]+)*$"
+          },
+          "schemaId": {
+            "type": "string",
+            "pattern": "^https://github\\.com/"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "enum": [
+              "canonical-json-schema",
+              "derived-effect-schema",
+              "derived-schemars",
+              "derived-atip",
+              "derived-weaver"
+            ]
+          },
+          "generatorCommand": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stability": {
+            "enum": [
+              "alpha",
+              "beta",
+              "stable"
+            ]
+          },
+          "compatibility": {
+            "enum": [
+              "backward-transitive",
+              "full",
+              "none"
+            ]
+          },
+          "surface": {
+            "enum": [
+              "event-payload",
+              "http-wire",
+              "cli-mcp-wire",
+              "persisted-record"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "derivedCopies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "from",
+          "generatorCommand",
+          "check"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "generatorCommand": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

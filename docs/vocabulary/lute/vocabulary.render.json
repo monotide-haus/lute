@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "kind": "vocabulary",
+  "tables": [
+    {
+      "id": "glossary",
+      "title": "Glossary",
+      "rows": "$.concepts[*]",
+      "anchor": "concept",
+      "columns": [
+        {
+          "title": "concept",
+          "value": "$.id"
+        },
+        {
+          "title": "English",
+          "value": "$.prefLabel.en"
+        },
+        {
+          "title": "Korean",
+          "value": "$.prefLabel.ko"
+        },
+        {
+          "title": "definition",
+          "value": "$.definition"
+        },
+        {
+          "title": "owner context",
+          "value": "$.ownerContext"
+        }
+      ]
+    },
+    {
+      "id": "enums",
+      "title": "Closed lists",
+      "rows": "$.enums[*]",
+      "anchor": "enum",
+      "columns": [
+        {
+          "title": "list",
+          "value": "$.id"
+        },
+        {
+          "title": "title",
+          "value": "$.title"
+        },
+        {
+          "title": "members",
+          "value": "$.members"
+        },
+        {
+          "title": "defined in",
+          "value": "$.source"
+        }
+      ]
+    },
+    {
+      "id": "banned-terms",
+      "title": "Retired spellings (do not use)",
+      "rows": "$.bannedTerms[*]",
+      "anchor": "banned",
+      "columns": [
+        {
+          "title": "entry",
+          "value": "$.id"
+        },
+        {
+          "title": "retired",
+          "value": "$.value"
+        },
+        {
+          "title": "use",
+          "value": "$.replacement"
+        },
+        {
+          "title": "where",
+          "value": "$.scope"
+        },
+        {
+          "title": "since",
+          "value": "$.since"
+        },
+        {
+          "title": "enforced by",
+          "value": "$.enforcedBy"
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "title": "Sources",
+      "rows": "$.sources[*]",
+      "columns": [
+        {
+          "title": "path",
+          "value": "$.path"
+        },
+        {
+          "title": "note",
+          "value": "$.note"
+        }
+      ]
+    }
+  ]
+}

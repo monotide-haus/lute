@@ -1,6 +1,8 @@
 schema: agent-packs/1
 harnesses: []
 packs:
+  stack-standard:
+    version: 2.0.1
   cli-design:
     version: 1.3.4
   docs:

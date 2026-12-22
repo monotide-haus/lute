@@ -1,70 +1,70 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://lute.dev/schemas/lute.plugin.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute.plugin.json",
   "title": "Lute plugin manifest + export files",
   "description": "STRUCTURE-only schema for `plugin.yaml` (PluginManifest, plugin §5) and every export file kind it can `exports:` (plugin §6-10, §14, lint-system §6): directives, state/{shapes,templates}, providers, bridge, defs (LIST form), frontmatter, enums, events, assetKinds, stampAttrs, rewardKinds, occasions, cast, lints, hostTokens. Mirrors `crates/lute-manifest/src/schema.rs` 1:1 (each definition below is named after its Rust struct). `additionalProperties` is left permissive everywhere EXCEPT `plugin.yaml` itself (closed, as the loader refuses unknown keys) and two shapes borrowed from lute.schema.json — the `type:` tagged-map forms, whose `singleton_map_recursive` genuinely requires a closed single-key shape, and the `enums:` long form, closed deliberately AGAINST serde's silent tolerance because an unknown key there (a typo'd `exit:`) loses vocabulary semantics with no diagnostic. Otherwise none of these structs derive `#[serde(deny_unknown_fields)]`. A document matches exactly ONE of the `oneOf` branches below, discriminated by its own required top-level key (`directives:`, `stateShapes:`, `id:`+`version:`+`kind:`+`exports:`, …).",
   "oneOf": [
     {
-      "$ref": "#/definitions/pluginManifest"
+      "$ref": "#/$defs/pluginManifest"
     },
     {
-      "$ref": "#/definitions/directivesFile"
+      "$ref": "#/$defs/directivesFile"
     },
     {
-      "$ref": "#/definitions/shapesFile"
+      "$ref": "#/$defs/shapesFile"
     },
     {
-      "$ref": "#/definitions/templatesFile"
+      "$ref": "#/$defs/templatesFile"
     },
     {
-      "$ref": "#/definitions/providersFile"
+      "$ref": "#/$defs/providersFile"
     },
     {
-      "$ref": "#/definitions/bridgeFile"
+      "$ref": "#/$defs/bridgeFile"
     },
     {
-      "$ref": "#/definitions/defsFile"
+      "$ref": "#/$defs/defsFile"
     },
     {
-      "$ref": "#/definitions/frontmatterFile"
+      "$ref": "#/$defs/frontmatterFile"
     },
     {
-      "$ref": "#/definitions/enumsFile"
+      "$ref": "#/$defs/enumsFile"
     },
     {
-      "$ref": "#/definitions/eventsFile"
+      "$ref": "#/$defs/eventsFile"
     },
     {
-      "$ref": "#/definitions/assetKindsFile"
+      "$ref": "#/$defs/assetKindsFile"
     },
     {
-      "$ref": "#/definitions/stampAttrsFile"
+      "$ref": "#/$defs/stampAttrsFile"
     },
     {
-      "$ref": "#/definitions/rewardKindsFile"
+      "$ref": "#/$defs/rewardKindsFile"
     },
     {
-      "$ref": "#/definitions/hostTokensFile"
+      "$ref": "#/$defs/hostTokensFile"
     },
     {
-      "$ref": "#/definitions/lintsFile"
+      "$ref": "#/$defs/lintsFile"
     },
     {
-      "$ref": "#/definitions/occasionsFile"
+      "$ref": "#/$defs/occasionsFile"
     }
   ],
-  "definitions": {
+  "$defs": {
     "type": {
-      "$ref": "https://lute.dev/schemas/lute.schema.json#/definitions/type"
+      "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/type"
     },
     "field": {
-      "$ref": "https://lute.dev/schemas/lute.schema.json#/definitions/field"
+      "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/field"
     },
     "literal": {
-      "$ref": "https://lute.dev/schemas/lute.schema.json#/definitions/literal"
+      "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/literal"
     },
     "enumDecl": {
-      "$ref": "https://lute.dev/schemas/lute.schema.json#/definitions/enumDecl"
+      "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/enumDecl"
     },
     "pluginManifest": {
       "description": "schema.rs::PluginManifest — plugin.yaml root. Closed: loader.rs refuses any other key (E-PLUGIN-KEY).",
@@ -92,7 +92,7 @@
         "depends": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/depends"
+            "$ref": "#/$defs/depends"
           }
         },
         "exports": {
@@ -125,7 +125,7 @@
         "options": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/optionDecl"
+            "$ref": "#/$defs/optionDecl"
           }
         }
       }
@@ -160,10 +160,10 @@
           "type": "string"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         }
       }
     },
@@ -177,7 +177,7 @@
         "directives": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/directiveDecl"
+            "$ref": "#/$defs/directiveDecl"
           }
         }
       }
@@ -199,7 +199,7 @@
         "attrs": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/directiveAttrDecl"
+            "$ref": "#/$defs/directiveAttrDecl"
           }
         },
         "semantics": {
@@ -210,16 +210,16 @@
           "description": "Closed vocabulary — validated by the checker, not shape-checked here."
         },
         "state": {
-          "$ref": "#/definitions/directiveState"
+          "$ref": "#/$defs/directiveState"
         },
         "effects": {
-          "$ref": "#/definitions/directiveEffects"
+          "$ref": "#/$defs/directiveEffects"
         },
         "bridge": {
-          "$ref": "#/definitions/bridgeRef"
+          "$ref": "#/$defs/bridgeRef"
         },
         "lower": {
-          "$ref": "#/definitions/lowering",
+          "$ref": "#/$defs/lowering",
           "description": "Optional (0.24.0): absent means the generic `kind: \"plugin\"` passthrough."
         }
       }
@@ -241,7 +241,7 @@
         "type": {
           "oneOf": [
             {
-              "$ref": "#/definitions/type"
+              "$ref": "#/$defs/type"
             },
             {
               "const": "text"
@@ -249,7 +249,7 @@
           ]
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         }
       }
     },
@@ -268,10 +268,10 @@
           "type": "boolean"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         }
       }
     },
@@ -285,7 +285,7 @@
         "declares": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/slotDecl"
+            "$ref": "#/$defs/slotDecl"
           }
         }
       }
@@ -305,7 +305,7 @@
         "path": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/pathSegment"
+            "$ref": "#/$defs/pathSegment"
           }
         },
         "shape": {
@@ -326,7 +326,7 @@
           ],
           "properties": {
             "fromAttr": {
-              "$ref": "#/definitions/fromAttr"
+              "$ref": "#/$defs/fromAttr"
             }
           }
         }
@@ -354,7 +354,7 @@
         "writes": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/writeDecl"
+            "$ref": "#/$defs/writeDecl"
           }
         },
         "asserts": {
@@ -370,7 +370,7 @@
           }
         },
         "raises": {
-          "$ref": "#/definitions/raises"
+          "$ref": "#/$defs/raises"
         }
       }
     },
@@ -410,11 +410,11 @@
         "path": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/pathSegment"
+            "$ref": "#/$defs/pathSegment"
           }
         },
         "value": {
-          "$ref": "#/definitions/writeValue"
+          "$ref": "#/$defs/writeValue"
         }
       }
     },
@@ -448,7 +448,7 @@
           }
         },
         {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         }
       ]
     },
@@ -510,7 +510,7 @@
         "stateShapes": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/stateShape"
+            "$ref": "#/$defs/stateShape"
           }
         }
       }
@@ -529,7 +529,7 @@
         "fields": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/field"
+            "$ref": "#/$defs/field"
           }
         }
       }
@@ -544,7 +544,7 @@
         "stateTemplates": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/stateTemplate"
+            "$ref": "#/$defs/stateTemplate"
           }
         }
       }
@@ -568,7 +568,7 @@
         "path": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/pathSegment"
+            "$ref": "#/$defs/pathSegment"
           }
         },
         "shape": {
@@ -586,7 +586,7 @@
         "providers": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/providerDecl"
+            "$ref": "#/$defs/providerDecl"
           }
         }
       }
@@ -620,7 +620,7 @@
         "bridgeCapabilities": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/bridgeCapability"
+            "$ref": "#/$defs/bridgeCapability"
           }
         }
       }
@@ -645,7 +645,7 @@
         "result": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/field"
+            "$ref": "#/$defs/field"
           }
         }
       }
@@ -660,7 +660,7 @@
         "defs": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/defDecl"
+            "$ref": "#/$defs/defDecl"
           }
         }
       }
@@ -678,10 +678,10 @@
           "type": "string"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "params": {
-          "$ref": "https://lute.dev/schemas/lute.schema.json#/definitions/params"
+          "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/params"
         },
         "cel": {
           "type": "string"
@@ -714,7 +714,7 @@
         "frontmatter": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/frontmatterDecl"
+            "$ref": "#/$defs/frontmatterDecl"
           }
         }
       }
@@ -731,7 +731,7 @@
           "type": "string"
         },
         "schema": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         }
       }
     },
@@ -745,7 +745,7 @@
         "enums": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/enumDecl"
+            "$ref": "#/$defs/enumDecl"
           }
         }
       }
@@ -760,7 +760,7 @@
         "events": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/eventDecl"
+            "$ref": "#/$defs/eventDecl"
           }
         }
       }
@@ -787,7 +787,7 @@
         "stampAttrs": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/stampAttrEntry"
+            "$ref": "#/$defs/stampAttrEntry"
           }
         }
       }
@@ -807,10 +807,10 @@
           "type": "boolean"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         },
         "default": {
-          "$ref": "#/definitions/literal"
+          "$ref": "#/$defs/literal"
         },
         "on": {
           "type": "array",
@@ -832,7 +832,7 @@
         "lints": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/lintRuleDecl"
+            "$ref": "#/$defs/lintRuleDecl"
           }
         }
       }
@@ -955,7 +955,7 @@
         "rewardKinds": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/rewardKindBody"
+            "$ref": "#/$defs/rewardKindBody"
           }
         }
       }
@@ -973,7 +973,7 @@
             "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
           },
           "additionalProperties": {
-            "$ref": "#/definitions/hostTokenBody"
+            "$ref": "#/$defs/hostTokenBody"
           }
         }
       }
@@ -1019,20 +1019,20 @@
       "additionalProperties": false,
       "properties": {
         "target": {
-          "$ref": "#/definitions/rewardTarget"
+          "$ref": "#/$defs/rewardTarget"
         },
         "attrs": {
           "description": "0.52.0 §7.1: declared like a directive's attributes (one scalar type each, a `default:` of that type, each name once); the loader refuses a name `<reward>` already has (`id`, `kind`, `target`, `amount`, `when`, `outcome`), a repeat, a mistyped default and a `list`/`map`/`record` type (E-PLUGIN-PARSE).",
           "type": "array",
           "items": {
-            "$ref": "#/definitions/attrDecl"
+            "$ref": "#/$defs/attrDecl"
           }
         },
         "credits": {
           "type": "string"
         },
         "effects": {
-          "$ref": "#/definitions/rewardEffects"
+          "$ref": "#/$defs/rewardEffects"
         }
       }
     },
@@ -1061,7 +1061,7 @@
           }
         },
         "raises": {
-          "$ref": "#/definitions/raises"
+          "$ref": "#/$defs/raises"
         }
       }
     },
@@ -1131,7 +1131,7 @@
         "assetKinds": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/assetKindDecl"
+            "$ref": "#/$defs/assetKindDecl"
           }
         }
       }
@@ -1158,7 +1158,7 @@
         "segments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/assetSegment"
+            "$ref": "#/$defs/assetSegment"
           }
         },
         "provider": {
@@ -1167,7 +1167,7 @@
         "match": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/assetMatch"
+            "$ref": "#/$defs/assetMatch"
           }
         },
         "aliases": {
@@ -1201,7 +1201,7 @@
           "type": "string"
         },
         "type": {
-          "$ref": "#/definitions/type"
+          "$ref": "#/$defs/type"
         }
       }
     },
@@ -1234,7 +1234,7 @@
         "occasions": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/occasionBody"
+            "$ref": "#/$defs/occasionBody"
           }
         }
       }

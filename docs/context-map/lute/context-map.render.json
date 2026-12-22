@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "kind": "context-map",
+  "tables": [
+    {
+      "id": "contexts",
+      "title": "Contexts",
+      "rows": "$.contexts[*]",
+      "anchor": "context",
+      "columns": [
+        {
+          "title": "context",
+          "value": "$.id"
+        },
+        {
+          "title": "name",
+          "value": "$.name"
+        },
+        {
+          "title": "class",
+          "value": "$.classification"
+        },
+        {
+          "title": "purpose",
+          "value": "$.purpose"
+        },
+        {
+          "title": "code paths",
+          "value": "$.codePaths"
+        },
+        {
+          "title": "published contracts",
+          "value": "$.publishedContracts"
+        }
+      ]
+    },
+    {
+      "id": "external-contexts",
+      "title": "Contexts outside the repository",
+      "rows": "$.externalContexts[*]",
+      "anchor": "external",
+      "columns": [
+        {
+          "title": "context",
+          "value": "$.id"
+        },
+        {
+          "title": "name",
+          "value": "$.name"
+        },
+        {
+          "title": "purpose",
+          "value": "$.purpose"
+        }
+      ]
+    },
+    {
+      "id": "relationships",
+      "title": "Relationships",
+      "rows": "$.relationships[*]",
+      "anchor": "relationship",
+      "columns": [
+        {
+          "title": "relationship",
+          "value": "$.id"
+        },
+        {
+          "title": "upstream",
+          "value": "$.upstream"
+        },
+        {
+          "title": "downstream",
+          "value": "$.downstream"
+        },
+        {
+          "title": "pattern",
+          "value": "$.pattern"
+        },
+        {
+          "title": "contract kind",
+          "value": "$.contractKind"
+        },
+        {
+          "title": "contract",
+          "value": "$.contractRef"
+        },
+        {
+          "title": "translation rule",
+          "value": "$.translationRule"
+        }
+      ]
+    },
+    {
+      "id": "terms-kernel",
+      "title": "Owned terms: kernel",
+      "rows": "$.contexts[?@.id=='kernel'].ownedTerms[*]",
+      "columns": [
+        {
+          "title": "term",
+          "value": "$.termEn"
+        },
+        {
+          "title": "Korean",
+          "value": "$.termKo"
+        },
+        {
+          "title": "meaning",
+          "value": "$.meaning"
+        }
+      ]
+    },
+    {
+      "id": "terms-language",
+      "title": "Owned terms: language",
+      "rows": "$.contexts[?@.id=='language'].ownedTerms[*]",
+      "columns": [
+        {
+          "title": "term",
+          "value": "$.termEn"
+        },
+        {
+          "title": "Korean",
+          "value": "$.termKo"
+        },
+        {
+          "title": "meaning",
+          "value": "$.meaning"
+        }
+      ]
+    },
+    {
+      "id": "terms-runtime",
+      "title": "Owned terms: runtime",
+      "rows": "$.contexts[?@.id=='runtime'].ownedTerms[*]",
+      "columns": [
+        {
+          "title": "term",
+          "value": "$.termEn"
+        },
+        {
+          "title": "Korean",
+          "value": "$.termKo"
+        },
+        {
+          "title": "meaning",
+          "value": "$.meaning"
+        }
+      ]
+    },
+    {
+      "id": "terms-player",
+      "title": "Owned terms: player",
+      "rows": "$.contexts[?@.id=='player'].ownedTerms[*]",
+      "columns": [
+        {
+          "title": "term",
+          "value": "$.termEn"
+        },
+        {
+          "title": "Korean",
+          "value": "$.termKo"
+        },
+        {
+          "title": "meaning",
+          "value": "$.meaning"
+        }
+      ]
+    },
+    {
+      "id": "terms-tooling",
+      "title": "Owned terms: tooling",
+      "rows": "$.contexts[?@.id=='tooling'].ownedTerms[*]",
+      "columns": [
+        {
+          "title": "term",
+          "value": "$.termEn"
+        },
+        {
+          "title": "Korean",
+          "value": "$.termKo"
+        },
+        {
+          "title": "meaning",
+          "value": "$.meaning"
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "title": "Sources",
+      "rows": "$.sources[*]",
+      "columns": [
+        {
+          "title": "path",
+          "value": "$.path"
+        },
+        {
+          "title": "note",
+          "value": "$.note"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "id": "context-graph",
+      "title": "Context graph (upstream to downstream)",
+      "direction": "LR",
+      "nodes": "$.contexts[*]",
+      "label": "$.name",
+      "edges": "$.relationships[*]",
+      "from": "upstream",
+      "to": "downstream"
+    }
+  ]
+}

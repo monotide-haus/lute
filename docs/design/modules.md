@@ -15,6 +15,11 @@ Structured source data lives in [`docs/modules/modules.json`](../modules/modules
 and the generated tables and dependency graph live in
 [`docs/modules/modules.gen.md`](../modules/modules.gen.md).
 
+These modules sit inside one bounded context, the scenario language. The
+boundaries between the repository's contexts (language, kernel, runtime,
+player, tooling) are declared in the
+[context map](../context-map/lute/context-map.gen.md).
+
 ## Module registry
 
 See the generated [Module registry](../modules/modules.gen.md#module-core) table:
