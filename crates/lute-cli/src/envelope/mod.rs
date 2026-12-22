@@ -304,18 +304,19 @@ fn unanswered(code: ExitCode, notes: &mut Vec<String>) -> Answer {
     }
 }
 
-/// A failure: the human message, and the fields of the error object.
+/// A failure: the human message, and the fields of the error object. Boxed
+/// slices keep it small in the `Result`s that carry it.
 #[derive(Debug)]
 pub(crate) struct CliError {
     code: ErrorCode,
     reason: Option<Reason>,
-    message: String,
+    message: Box<str>,
     /// The argument at fault as an author types it: `--max-items`, or a
     /// positional's value name (`FILE`).
-    argument: Option<String>,
-    hint: Option<String>,
-    expected: Vec<String>,
-    suggestions: Vec<String>,
+    argument: Option<Box<str>>,
+    hint: Option<Box<str>>,
+    expected: Box<[String]>,
+    suggestions: Box<[String]>,
     /// Members of `error.x-lute`: what the contract has no member for.
     extra: Map<String, Value>,
 }
@@ -323,14 +324,15 @@ pub(crate) struct CliError {
 impl CliError {
     /// `code` with the human `message`.
     pub(crate) fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        let message: String = message.into();
         CliError {
             code,
             reason: None,
-            message: message.into(),
+            message: message.into_boxed_str(),
             argument: None,
             hint: None,
-            expected: Vec::new(),
-            suggestions: Vec::new(),
+            expected: Box::default(),
+            suggestions: Box::default(),
             extra: Map::new(),
         }
     }
@@ -372,7 +374,7 @@ impl CliError {
     /// empty for the top level.
     pub(crate) fn operation_not_found(parent: &str, message: impl Into<String>) -> Self {
         CliError {
-            expected: argv::operations_under(parent),
+            expected: argv::operations_under(parent).into_boxed_slice(),
             ..CliError::new(ErrorCode::OperationNotFound, message)
         }
     }
@@ -380,7 +382,7 @@ impl CliError {
     /// The command line stops at `parent`, a command group or the top level.
     pub(crate) fn operation_required(parent: &str, message: impl Into<String>) -> Self {
         CliError {
-            expected: argv::operations_under(parent),
+            expected: argv::operations_under(parent).into_boxed_slice(),
             ..CliError::new(ErrorCode::OperationRequired, message)
         }
     }
@@ -429,25 +431,27 @@ impl CliError {
     /// The argument at fault as an author types it: `--max-items`, or a
     /// positional's value name (`FILE`). Never the value that was given.
     pub(crate) fn with_argument(mut self, argument: impl Into<String>) -> Self {
-        self.argument = Some(argument.into());
+        let argument: String = argument.into();
+        self.argument = Some(argument.into_boxed_str());
         self
     }
 
     /// What to do instead, as one sentence or one command line.
     pub(crate) fn with_hint(mut self, hint: impl Into<String>) -> Self {
-        self.hint = Some(hint.into());
+        let hint: String = hint.into();
+        self.hint = Some(hint.into_boxed_str());
         self
     }
 
     /// The values the argument takes.
     fn with_expected(mut self, expected: Vec<String>) -> Self {
-        self.expected = expected;
+        self.expected = expected.into_boxed_slice();
         self
     }
 
     /// Close matches from the expected values, best first.
     fn with_suggestions(mut self, suggestions: Vec<String>) -> Self {
-        self.suggestions = suggestions;
+        self.suggestions = suggestions.into_boxed_slice();
         self
     }
 
@@ -457,7 +461,7 @@ impl CliError {
         error.insert("code".into(), self.code.as_str().into());
         error.insert("refused".into(), self.code.refused().into());
         error.insert("retryable".into(), false.into());
-        error.insert("message".into(), self.message.as_str().into());
+        error.insert("message".into(), Value::from(&*self.message));
         if let Some(reason) = self.reason {
             error.insert("reason".into(), reason.as_str().into());
         }
@@ -471,13 +475,13 @@ impl CliError {
             Some(Reason::UnknownArgument | Reason::MissingArgument) => {
                 argv::declared_arguments(command)
             }
-            _ => self.expected.clone(),
+            _ => self.expected.to_vec(),
         };
         if !expected.is_empty() {
             error.insert("expected".into(), expected.into());
         }
         if !self.suggestions.is_empty() {
-            error.insert("suggestions".into(), self.suggestions.clone().into());
+            error.insert("suggestions".into(), self.suggestions.to_vec().into());
         }
         if let Some(hint) = &self.hint {
             error.insert("hint".into(), json!({ "text": hint }));

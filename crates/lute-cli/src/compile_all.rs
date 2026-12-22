@@ -279,7 +279,7 @@ pub fn run(
     if json && (!failures.is_empty() || denied > 0) {
         let mut groups: Vec<(&Path, &[Diagnostic])> = failures
             .iter()
-            .map(|(path, diagnostics)| (*path, &diagnostics[..]))
+            .map(|(path, diagnostics)| (*path, &**diagnostics))
             .chain(
                 warnings
                     .iter()

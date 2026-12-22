@@ -108,7 +108,10 @@ fn write(file: &Path, text: &str) -> Result<(), CliError> {
 /// Read every one of `files` before any is rewritten: a refusal leaves the
 /// tree as it was.
 fn require_readable(files: &[PathBuf]) -> Result<(), CliError> {
-    files.iter().try_for_each(|file| read(file).map(drop))
+    for file in files {
+        read(file)?;
+    }
+    Ok(())
 }
 
 /// The files an operand list selects (`dir_files` expands a directory), and

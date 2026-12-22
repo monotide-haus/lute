@@ -219,8 +219,8 @@ mod tests {
                     .and_then(|subject| subject.strip_suffix('_'))
                     .is_some_and(|subject| !subject.is_empty())
             };
-            let refusal = REFUSALS.iter().any(|c| ends(&c));
-            let ran = ["FAILED", "INCOMPLETE"].iter().any(|c| ends(&c));
+            let refusal = REFUSALS.iter().any(ends);
+            let ran = ["FAILED", "INCOMPLETE"].iter().any(ends);
             assert!(refusal ^ ran, "{name} names one condition");
             assert_eq!(code.refused(), refusal, "{name}");
         }
