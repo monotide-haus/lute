@@ -4,10 +4,12 @@
     "role": "planner"
   },
   "at": "2026-12-08T15:37:02.929616484Z",
+  "authority": "unrecorded",
+  "digest": "sha256:61a2329cb811269be48acf7bfcb10323e3f2af49564c5c56d2f825f3a25448e9",
   "domain": "language",
   "kind": "subject",
   "owner_role": "implementer",
-  "schema": 1,
+  "schema": 2,
   "status": "proposed",
   "subject_id": "state-writers",
   "summary": "Only the units a state declaration lists may write the path (issue 253)",
