@@ -254,7 +254,7 @@ then the `slot` raise), in order; `winner`, `offered` and `notOffered`
 judge the `slot` raise. An `occasion:` step that raises the clock's own
 `dayEnd` / `dayStart` prints a note — the next advance across that
 midnight raises it again. An `engine:` step that moves
-`clock.index` backward is a usage error (exit 2); `newRun` starts the clock
+`clock.index` backward stops the play (exit 1); `newRun` starts the clock
 over. `lute calendar --axis clock=d1..d2` expands to every slot of those
 days in clock order (bare `clock`: one week from day 1, or day 1 without a
 `week:`); `--occasion-axes dayEnd=clock.day,clock.slot=night` (or the clock's own

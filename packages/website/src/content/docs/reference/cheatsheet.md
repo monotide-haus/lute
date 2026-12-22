@@ -1768,8 +1768,8 @@ expect:                                 # judged at the end; a miss exits 1
   is not active) prints `note: accept of quest c spent — its parent quest p is not active yet …`.
 - An `advance:` step moves the clock forward only. Its `engine:` writes land where the clock
   arrives, after any `dayEnd` / `dayStart` raised on the way and before the final settle and
-  raise; writing the clock's own day or slot path there, or an `engine:` step that moves
-  `clock.index` backward, is a usage error (exit 2). So is an `include:` cycle.
+  raise; writing the clock's own day or slot path there is a usage error (exit 2), and so is an
+  `include:` cycle. An `engine:` step that moves `clock.index` backward stops the play (exit 1).
 - `bridges:` (0.24.0): each answer gives exactly the result fields the call reads. The top-level
   list is consumed in call order across the play; a step's own `bridges:` is consumed first by
   that step's calls, and answers it leaves over fail the step. An unknown tag, a stray or missing
@@ -1948,7 +1948,7 @@ state:
 
 A quest's status is not an engine write either: an `engine:` step refuses `quest.*`. Seed a save's
 quest status with the script's top-level `quests:`. With a clock (0.24.0), move time with an
-`advance:` step; an `engine:` step that moves `clock.index` backward is a usage error.
+`advance:` step; an `engine:` step that moves `clock.index` backward stops the play.
 
 **A `::bg` scene change takes everyone off stage.** A character it auto-hid is recorded as exited,
 so a later line by them is `W-STAGE-ABSENT` until an `::actor` shows them again. `::clear` (0.24.0)

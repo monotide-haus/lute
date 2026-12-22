@@ -576,10 +576,11 @@ fn a_manual_day_end_no_advance_passes_is_not_noted() {
     assert!(!t.contains("note: `dayEnd`"), "{t}");
 }
 
-/// dsl 0.24.0 §1: an `engine:` step moving `clock.index` backward is a
-/// usage error; forward is legal, and a `newRun` starts the clock over.
+/// dsl 0.24.0 §1: an `engine:` step moving `clock.index` backward stops the
+/// play there, which fails it (exit 1: it ran); forward is legal, and a
+/// `newRun` starts the clock over.
 #[test]
-fn an_engine_step_moving_the_clock_backward_is_a_usage_error() {
+fn an_engine_step_moving_the_clock_backward_fails_the_play() {
     let out = clock_play(
         "backward",
         CLOCK,
@@ -588,7 +589,7 @@ fn an_engine_step_moving_the_clock_backward_is_a_usage_error() {
          - engine: { state: { run.day: 3 } }\n  - engine: { state: { run.slot: afternoon, run.day: 2 } }\n",
     );
     let t = text(&out);
-    assert_eq!(out.status.code(), Some(2), "{t}");
+    assert_eq!(out.status.code(), Some(1), "{t}");
     assert!(
         t.contains("step 4: `engine:` moves the clock backward, from day 3 (Wed) morning to day 2 (Tue) afternoon (clock.index 6 → 4)"),
         "{t}"

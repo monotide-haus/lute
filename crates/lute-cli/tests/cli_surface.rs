@@ -234,14 +234,14 @@ fn removed_spellings_answer_with_the_replacement_in_text_and_envelope() {
             "scenario reach",
             "",
             "scenario reach --project d --node foo",
-            &["scenario reach --project <DIR> --node <NODE>"],
+            &["scenario reach --project <DIR>", "--node <NODE>"],
         ),
         (
             &["scenario", "d", "envelope", "foo"],
             "scenario envelope",
             "",
             "scenario envelope --project d --node foo",
-            &["scenario envelope --project <DIR> --node <NODE>"],
+            &["scenario envelope --project <DIR>", "--node <NODE>"],
         ),
         (
             &["scenario", "d", "knowledge", "--for", "foo"],
@@ -1182,12 +1182,7 @@ fn loc_export_is_json_by_default_csv_on_request_and_refuses_format_json() {
         "json",
         "--json",
     ]);
-    assert_usage(
-        &out,
-        "UNKNOWN_ARGUMENT",
-        "/format",
-        &["JSON is the default"],
-    );
+    assert_usage(&out, "INVALID_VALUE", "/format", &["JSON is the default"]);
     // `-o, --output` writes the artifact instead of stdout.
     let target = lute_scratch::ScratchDir::named("loc-export-output");
     let file = target.join("export.json");

@@ -1234,8 +1234,8 @@ expect:
 규칙을 따르지만, `advance:` 옆에서 시계 자신의 `day`나 `slot` 경로를 쓰는 것은 사용법 오류(종료 코드 2)입니다:
 `` step 1: `engine:` writes `run.day`, which the `advance:` beside it moves — write the clock in a step of its own, or let `advance:` move it ``.
 
-시계는 앞으로만 움직입니다. `clock.index`를 뒤로 움직이는 `engine:` 스텝은 그 스텝에서 워크를 멈춥니다 —
-스텝이 실행될 때 발견되는 사용법 오류, 종료 코드 2 — 그리고 두 위치를 모두 댑니다:
+시계는 앞으로만 움직입니다. `clock.index`를 뒤로 움직이는 `engine:` 스텝은 그 스텝에서 워크를 멈추고(종료 코드 1)
+두 위치를 모두 댑니다:
 
 ```
 ── step 2 · engine ──────────────
@@ -2465,7 +2465,7 @@ explain safe(warden): holds
 읽고, 메시지가 그렇다고 알려 줍니다
 (`` `facts:` entry `heard(tavi` is not a ground fact `rel(arg, …)` — quote the atom: YAML splits an unquoted `[a(b, c)]` at the comma (write `["a(b, c)"]`) ``).
 시드에서도, `engine:`이나 `newRun` 쓰기에서도 같습니다. 시계를 뒤로 움직이는 `engine:` 스텝은 실행될 때에야
-발견됩니다: 워크는 거기서 멈추며, 역시 종료 코드 2입니다([시계 앞으로 돌리기](#시계-앞으로-돌리기) 참고).
+발견됩니다: 워크는 거기서 멈추며, 0.54부터 종료 코드 1입니다([시계 앞으로 돌리기](#시계-앞으로-돌리기) 참고).
 
 ### 각 스텝이 하는 일
 
@@ -2538,8 +2538,8 @@ explain safe(warden): holds
 | 코드 | 의미 |
 |---|---|
 | `0` | 완료 — 모든 스텝이 재생되었거나, `end: true` 스텝이 플레이스루를 끝냈거나, 플레이가 스키마의 [끝난 상태](#게임이-끝났을-때)로 끝났고, 모든 기대값이 성립함. |
-| `1` | 오류 — 프로젝트 컴파일 실패(dsl 0.26.0부터 문서들이 한 상태 경로를 두 가지로 선언한 경우, `E-STATE-DECL-CONFLICT`도 포함), 어휘 충돌, 자격이 없는 `pick`, 자격 있는 비트가 있는데 `pick`이 없는 `select: all` 스텝, 메뉴가 제시하지 않는 `choose:` 결정(자격 없는 선택지나 이미 고른 `once` hub 선택지), 스텝 자신의 `bridges:` 응답이 다 소비되지 않음, 함께 성립한 두 [배타 관계](#배타-관계)(dsl 0.25.0), `raisedWhen` 관문이 거짓인 계기를 발생시키는 스텝이나 게임이 끝난 뒤의 `occasion:` / `advance:` 스텝(`E-OCCASION-GATE`, dsl 0.27.0 §4), 끝난 시계를 넘는 `advance:`(`E-CLOCK-END`), 또는 기대값 불일치. 또는 미완료 — 스크립트에 없는 choice나 hub, 바닥난 branch `choose:` 목록, unknown으로 평가되는 `when`이나 퀘스트 목표, 해석되지 않은 `now()` / `validAt()`, 또는 브리지 결과에 `bridges:` 응답이 없는 플러그인 호출. `--json`에서는 도달한 기대값이 모두 성립한 미완료 플레이가 `PLAY_INCOMPLETE`이고 나머지는 `PLAY_FAILED`입니다. |
-| `2` | 사용법 또는 I/O — 잘못된 스크립트([사용법 오류](#사용법-오류) 참고), 알 수 없는 계기나 월드 이벤트, 누락되었거나 도메인 밖인 `target`, 잘못된 시드나 `engine:` 쓰기, 수락 방식이 아닌 퀘스트의 `engine: { accept }`, 선언된 슬롯이나 요일을 가리키지 않는 `advance: { to }`, 시계를 뒤로 움직이는 `engine:` 스텝, 어떤 호출에도 맞지 않거나 어떤 결과 슬롯이나 capability `result:`도 타입을 정하지 않는 `bridges:` 응답(dsl 0.26.0), 그라운드가 아닌 `--derivation` 원자, 읽을 수 없는 프로젝트, 잘못된 산출물. |
+| `1` | 오류 — 프로젝트 컴파일 실패(dsl 0.26.0부터 문서들이 한 상태 경로를 두 가지로 선언한 경우, `E-STATE-DECL-CONFLICT`도 포함), 어휘 충돌, 자격이 없는 `pick`, 자격 있는 비트가 있는데 `pick`이 없는 `select: all` 스텝, 메뉴가 제시하지 않는 `choose:` 결정(자격 없는 선택지나 이미 고른 `once` hub 선택지), 스텝 자신의 `bridges:` 응답이 다 소비되지 않음, 함께 성립한 두 [배타 관계](#배타-관계)(dsl 0.25.0), `raisedWhen` 관문이 거짓인 계기를 발생시키는 스텝이나 게임이 끝난 뒤의 `occasion:` / `advance:` 스텝(`E-OCCASION-GATE`, dsl 0.27.0 §4), 끝난 시계를 넘는 `advance:`(`E-CLOCK-END`), 시계를 뒤로 움직이는 `engine:` 스텝, 또는 기대값 불일치. 또는 미완료 — 스크립트에 없는 choice나 hub, 바닥난 branch `choose:` 목록, unknown으로 평가되는 `when`이나 퀘스트 목표, 해석되지 않은 `now()` / `validAt()`, 또는 브리지 결과에 `bridges:` 응답이 없는 플러그인 호출. `--json`에서는 도달한 기대값이 모두 성립한 미완료 플레이가 `PLAY_INCOMPLETE`이고 나머지는 `PLAY_FAILED`입니다. |
+| `2` | 사용법 또는 I/O — 잘못된 스크립트([사용법 오류](#사용법-오류) 참고), 알 수 없는 계기나 월드 이벤트, 누락되었거나 도메인 밖인 `target`, 잘못된 시드나 `engine:` 쓰기, 수락 방식이 아닌 퀘스트의 `engine: { accept }`, 선언된 슬롯이나 요일을 가리키지 않는 `advance: { to }`, 어떤 호출에도 맞지 않거나 어떤 결과 슬롯이나 capability `result:`도 타입을 정하지 않는 `bridges:` 응답(dsl 0.26.0), 그라운드가 아닌 `--derivation` 원자, 읽을 수 없는 프로젝트, 잘못된 산출물. |
 
 ## 트랜스크립트
 

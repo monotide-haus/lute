@@ -500,8 +500,8 @@ and the writes together. Writing the clock's own `day` or `slot` path there is a
 (exit 2): a clock move goes in a step of its own, or through `advance:`.
 
 An `engine:` step may still write `run.day` or `run.slot` directly, but one that moves
-`clock.index` backward is a usage error (exit 2) naming both positions. `advance:` on a project
-without a clock is a usage error too. A week of routine is often the same steps for several
+`clock.index` backward stops the play (exit 1) naming both positions. `advance:` on a project
+without a clock is a usage error (exit 2). A week of routine is often the same steps for several
 routes, so a step may also be `include: <file>`, which splices that file's steps in its place. The
 file's path is relative to the including script, and an include cycle is a usage error.
 [Playing a story](/tooling/play/) has the full step reference and the `--json` shape of an advance,

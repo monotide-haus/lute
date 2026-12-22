@@ -68,6 +68,7 @@ Which axes moved substantively:
 | CLI | `E-CLI-USAGE`, `E-CLI-IO` and `E-CLI-INPUT` are gone, and a refused `patch` has no document of its own. Every failure is `error` with a registered code. | See [error codes](#error-codes). |
 | CLI | Exit status `3` is gone: an incomplete walk of `trace`, `run` or `play` (`--events` included) exits `1`, in text mode too. | See [exit statuses](#exit-statuses). |
 | CLI | An output that cannot be written exits `1` (`OUTPUT_FAILED`), in text mode too; it was `2`. `compile --stream` keeps `2`. | Treat `1` as "ran", `2` as "refused, nothing changed". |
+| CLI | A `play` that stops because an `engine:` step moves the clock backward exits `1` (`PLAY_FAILED`), in text mode too; it was `2`. | None, or treat it as any other failed play. |
 | CLI | `compile --locale-bundle` with a file that is not a locale bundle is refused with exit `2` (`DOCUMENT_INVALID`), in text mode too; it was `1`. | Treat `2` as "refused, nothing changed". |
 | CLI | In JSON mode stderr is empty. | Read `error.message` and `meta.warnings`. |
 | CLI | `lute schema` prints text; the JSON tree needs `--json`. | `lute schema --json`, tree under `.data`. |
@@ -248,6 +249,7 @@ any other ending is a refusal. `error.refused` says the same.
 | `1` | `1` | ran, and the answer is negative |
 | `3` | `1` | ran, and stopped at something it could not decide |
 | `2`, an output could not be written | `1` | ran, and could not write the result |
+| `2`, a `play` step moved the clock backward | `1` | ran, and stopped there |
 | `1`, `compile --locale-bundle` with a file that is no bundle | `2` | refused; nothing changed |
 | `2`, anything else | `2` | refused; nothing changed |
 

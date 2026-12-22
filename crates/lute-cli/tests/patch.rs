@@ -217,7 +217,9 @@ fn a_path_the_project_cannot_hold_is_refused() {
     let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
     let base = format!("sha256:{}", model.revisions().sha256);
     let scene = std::fs::read_to_string(root.join("scene.lute")).unwrap();
-    let patch = root.join("patch.json");
+    // Outside the project: a file there that names `scene.lute` holds its move.
+    let request_dir = lute_scratch::ScratchDir::new();
+    let patch = request_dir.join("patch.json");
     for (files, edit) in [
         (
             serde_json::json!({}),

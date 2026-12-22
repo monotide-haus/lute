@@ -20,7 +20,7 @@ fn patch_schema() -> Value {
     assert!(out.status.success(), "{out:?}");
     let answer = support::answer(&out);
     assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
-    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "2.0", "{answer}");
     answer["data"].clone()
 }
 
