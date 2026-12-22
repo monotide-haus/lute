@@ -50,5 +50,8 @@
     "lint": "oxlint packages",
     "fmt": "oxfmt packages",
     "fmt:check": "oxfmt --check packages"
+  },
+  "overrides": {
+    "css-select": "^7.0.0"
   }
 }
