@@ -13,7 +13,7 @@ import {
 } from "../engine/behaviours.js";
 import type { WipeDirection } from "../engine/behaviours.js";
 import type { Behaviour } from "../engine/types.js";
-import { linear } from "../engine/easing.js";
+import { linear, swell } from "../engine/easing.js";
 
 /**
  * Names in the player effect catalogue. `custom` (a project vfx, spec 0.41.0
