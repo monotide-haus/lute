@@ -8,7 +8,7 @@ import type {
   PlayerMachineContext,
   PlayerView,
 } from "../model.js";
-import type { ScreenModel } from "../ports/index.js";
+import type { ScreenModel, SlotId } from "../ports/index.js";
 
 const eventSchemas = {
   advance: types<Extract<MachineEvent, { readonly type: "advance" }>>(),
@@ -88,6 +88,18 @@ const initialContext: PlayerMachineContext = {
   haltedMessage: undefined,
   confirmsLines: false,
   advanceBuffered: false,
+};
+
+/** Whether Continue resumes `slot`: the quick and the auto save, never a numbered one. */
+export const isResumable = (slot: SlotId): boolean => slot === "quick" || slot === "auto";
+
+/** `slots` once `event` was applied. */
+const occupiedAfter = (
+  slots: ReadonlyArray<SlotId>,
+  event: { readonly slot: SlotId; readonly occupied: boolean },
+): ReadonlyArray<SlotId> => {
+  if (!event.occupied) return slots.filter((slot) => slot !== event.slot);
+  return slots.includes(event.slot) ? slots : [...slots, event.slot];
 };
 
 /** The flow after a load, rollback or host `restore`, by the restored await. */
@@ -226,14 +238,16 @@ export const playerMachine = initial.createMachine({
         boot: {
           on: {
             "boot.ready": ({ event }, enq) => {
+              const canContinue = event.occupiedSlots.some(isResumable);
               emit(enq, {
                 type: "screen.show",
-                screen: { _tag: "Title", canContinue: event.canContinue, background: undefined },
+                screen: { _tag: "Title", canContinue, background: undefined },
               });
               return {
                 target: "title",
                 context: {
-                  canContinue: event.canContinue,
+                  canContinue,
+                  occupiedSlots: event.occupiedSlots,
                   confirmsLines: event.confirmsLines === true,
                 },
               };
@@ -259,6 +273,15 @@ export const playerMachine = initial.createMachine({
             failed: ({ event }, enq) => {
               emit(enq, { type: "screen.show", screen: showHalted(event.message) });
               return { target: "error", context: { haltedMessage: event.message } };
+            },
+            // A save deleted from the title's load screen may be the last one Continue had.
+            "slot.occupied": ({ context, event }, enq) => {
+              const canContinue = occupiedAfter(context.occupiedSlots, event).some(isResumable);
+              if (canContinue === context.canContinue) return;
+              emit(enq, {
+                type: "screen.show",
+                screen: { _tag: "Title", canContinue, background: undefined },
+              });
             },
             // A host `restore` from the title screen (spec 0.41.0 §7.4).
             "load.done": flowLoadDone,
@@ -658,8 +681,18 @@ export const playerMachine = initial.createMachine({
             },
             "auto.elapsed": ({ context }) =>
               context.autoPending ? { context: { autoPending: false } } : undefined,
-            "*": ({ context }, enq) => {
-              if (context.uiHidden || !context.autoPending) return;
+            "load.done": ({ context }, enq) => {
+              if (context.autoPending) emit(enq, { type: "auto.cancel" });
+              emit(enq, { type: "mode.changed", mode: "normal" });
+              return {
+                target: "#playerModeNormal",
+                context: { mode: "normal", autoPending: false },
+              };
+            },
+            "*": ({ context, event }, enq) => {
+              // A rollback may find no earlier point and change nothing; one
+              // that restores a point ends the mode at `load.done`.
+              if (context.uiHidden || !context.autoPending || event.type === "rollback") return;
               emit(enq, { type: "auto.cancel" });
               return { context: { autoPending: false } };
             },
@@ -875,14 +908,8 @@ export const playerMachine = initial.createMachine({
       },
       on: {
         "slot.occupied": ({ context, event }) => {
-          const occupiedSlots = event.occupied
-            ? context.occupiedSlots.includes(event.slot)
-              ? context.occupiedSlots
-              : [...context.occupiedSlots, event.slot]
-            : context.occupiedSlots.filter((slot) => slot !== event.slot);
-          // Continue resumes the quick or auto slot.
-          const resumable = occupiedSlots.some((slot) => slot === "quick" || slot === "auto");
-          return { context: { occupiedSlots, canContinue: context.canContinue || resumable } };
+          const occupiedSlots = occupiedAfter(context.occupiedSlots, event);
+          return { context: { occupiedSlots, canContinue: occupiedSlots.some(isResumable) } };
         },
         "load.done": ({ event }) => ({
           target: "#playerOverlayNone",

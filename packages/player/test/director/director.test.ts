@@ -337,7 +337,8 @@ describe("Director", () => {
   it.effect.each(["quick", "auto"] as const)(
     "Continue resumes the %s save when it is the later one (#324)",
     (later) =>
-      withHarness(hubFixtureRoot, {}, (h) =>
+      // No autosave: the slots hold only what the test writes.
+      withHarness(hubFixtureRoot, { autosave: false }, (h) =>
         Effect.gen(function* () {
           const write = (slot: "quick" | "auto", label: string) =>
             Effect.gen(function* () {

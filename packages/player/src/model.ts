@@ -119,8 +119,15 @@ export type SchedulerEvent =
 
 export type MachineEvent =
   | PlayerAction
-  /** `confirmsLines`: the presenter's {@link Presenter.confirmsLines} (spec 0.41.0 §7.5). */
-  | { readonly type: "boot.ready"; readonly canContinue: boolean; readonly confirmsLines?: boolean }
+  /**
+   * `occupiedSlots`: the slots that hold a save. `confirmsLines`: the
+   * presenter's {@link Presenter.confirmsLines} (spec 0.41.0 §7.5).
+   */
+  | {
+      readonly type: "boot.ready";
+      readonly occupiedSlots: ReadonlyArray<SlotId>;
+      readonly confirmsLines?: boolean;
+    }
   | { readonly type: "batch.started" }
   | { readonly type: "batch.settled"; readonly await: Await }
   /** A line started typing. */
