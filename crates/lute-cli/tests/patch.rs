@@ -209,6 +209,57 @@ fn cli_failure_05_a_stale_patch_is_refused_and_changes_nothing() {
     assert_eq!(std::fs::read_to_string(&scene).unwrap(), moved);
 }
 
+/// A path no edit can create, and a base path outside the project, are
+/// refused like any other bad edit: nothing is written.
+#[test]
+fn a_path_the_project_cannot_hold_is_refused() {
+    let root = project();
+    let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
+    let base = format!("sha256:{}", model.revisions().sha256);
+    let scene = std::fs::read_to_string(root.join("scene.lute")).unwrap();
+    let patch = root.join("patch.json");
+    for (files, edit) in [
+        (
+            serde_json::json!({}),
+            serde_json::json!({"op": "createFile", "path": "scene.lute/under.lute", "text": scene}),
+        ),
+        (
+            serde_json::json!({}),
+            serde_json::json!({"op": "moveFile", "from": "scene.lute", "to": "scene.lute/a.lute"}),
+        ),
+        (
+            serde_json::json!({"../outside.lute": base}),
+            serde_json::json!({"op": "createFile", "path": "new.lute", "text": scene}),
+        ),
+    ] {
+        let request = serde_json::json!({
+            "base": {"project": base, "files": files},
+            "targets": [],
+            "edits": [edit],
+            "preserve": []
+        });
+        std::fs::write(&patch, serde_json::to_vec(&request).unwrap()).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_lute"))
+            .args([
+                "patch",
+                "--project",
+                root.to_str().unwrap(),
+                patch.to_str().unwrap(),
+                "--json",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{request}: {output:?}");
+        let answer = support::answer(&output);
+        assert_eq!(answer["error"]["code"], "PATCH_EDIT_INVALID", "{answer}");
+        assert_eq!(
+            std::fs::read_to_string(root.join("scene.lute")).unwrap(),
+            scene
+        );
+        assert!(!root.join("new.lute").exists());
+    }
+}
+
 /// #123 through the binary: two `replaceNode` edits in one file, the second
 /// below indented lines the first edit's growth shifts. `accepted`, the file
 /// passes `lute fmt --check`, and only the two nodes' lines changed.

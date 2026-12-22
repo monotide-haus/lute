@@ -19,7 +19,7 @@ mod argv;
 pub(crate) mod outputs;
 mod registry;
 
-pub(crate) use argv::{command_id_in, is_display, json_mode_in, refusal_from_clap};
+pub(crate) use argv::{command_id_in, is_display, json_mode_in, placeholders, refusal_from_clap};
 pub(crate) use outputs::{outputs, Output};
 pub(crate) use registry::{ErrorCode, Reason};
 
@@ -269,7 +269,8 @@ pub(crate) fn defect(message: String) -> ExitCode {
 }
 
 /// End the invocation whose command returned `code`: in JSON mode print the
-/// answer and return the exit code it names.
+/// answer and return the exit code it names. An answer nobody can read fails
+/// a command that ran; a refusal stays one.
 pub(crate) fn finish(code: ExitCode) -> ExitCode {
     if !json_mode() {
         return code;
@@ -278,10 +279,11 @@ pub(crate) fn finish(code: ExitCode) -> ExitCode {
     let answer = lock(&ANSWER)
         .take()
         .unwrap_or_else(|| unanswered(code, &mut notes));
+    let exit = answer.exit();
     if crate::write_stdout(&answer.line(&notes)).is_err() {
-        return ExitCode::from(ErrorCode::OutputFailed.exit());
+        return ExitCode::from(exit.max(ErrorCode::OutputFailed.exit()));
     }
-    ExitCode::from(answer.exit())
+    ExitCode::from(exit)
 }
 
 /// The answer of a command that returned `code` without giving one. One that

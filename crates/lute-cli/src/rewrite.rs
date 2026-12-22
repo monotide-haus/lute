@@ -258,7 +258,12 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
                     std::slice::from_ref(&*conflict),
                     &crate::SeverityPolicy::default(),
                 );
-                out(shown.trim_end());
+                // The report names the refused file, not where the fault is.
+                if envelope::json_mode() {
+                    eprintln!("{}", shown.trim_end());
+                } else {
+                    out(shown.trim_end());
+                }
                 let mut record = TagFile::new(file, opts.renumber);
                 record.refused = Some(conflict.message);
                 records.push(record);

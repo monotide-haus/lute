@@ -303,7 +303,7 @@ fn install_condition_dump(
     path: &Path,
 ) -> Result<(), CliError> {
     let file = std::fs::File::create(path).map_err(|e| {
-        CliError::io(
+        CliError::output(
             path,
             format!(
                 "lute play: cannot create conditions-output file {}: {e}",

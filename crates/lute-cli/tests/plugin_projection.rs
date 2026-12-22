@@ -5,7 +5,6 @@
 
 mod support;
 
-use serde_json::Value;
 use std::process::Command;
 
 fn lute_bin() -> &'static str {
@@ -32,7 +31,7 @@ fn typed_projection_preserves_core_records_and_host_fields() {
         String::from_utf8_lossy(&output.stdout)
     );
 
-    let artifact: Value = support::data(&output);
+    let artifact = support::data(&output);
     let commands = artifact["commands"].as_array().expect("commands array");
 
     assert_eq!(commands[0]["kind"], "bg");

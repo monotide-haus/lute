@@ -614,7 +614,7 @@ fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
     for (args, rewritten) in [
         (
             vec!["check-project", "docs/x", "--json"],
-            "lute check --project docs/x --json",
+            "lute check --project <DIR> --json",
         ),
         (
             vec!["check-project", "--wip", "--json"],
@@ -622,11 +622,11 @@ fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
         ),
         (
             vec!["check-project", "--wip", "d", "--deny", "W-WIP", "--json"],
-            "lute check --project d --wip --deny W-WIP --json",
+            "lute check --project <DIR> --wip --deny <CODE> --json",
         ),
         (
             vec!["compile-stream", "s.lute", "--providers", "p", "--json"],
-            "lute compile --stream s.lute --providers p",
+            "lute compile --stream <FILE> --providers <DIR>",
         ),
     ] {
         let out = Command::new(BIN)
@@ -659,7 +659,7 @@ fn removed_compile_options_answer_with_the_replacement() {
         (
             vec!["compile", "--all", "proj", "-o", "out", "--json"],
             "/all",
-            "lute compile --project proj -o out --json",
+            "lute compile --project <DIR> -o <PATH> --json",
         ),
         (
             vec![
@@ -672,17 +672,17 @@ fn removed_compile_options_answer_with_the_replacement() {
                 "--json",
             ],
             "/all",
-            "lute compile --project proj -o out --json",
+            "lute compile --project <DIR> -o <PATH> --json",
         ),
         (
             vec!["compile", "scene.lute", "--out", "x.json", "--json"],
             "/out",
-            "lute compile scene.lute --output x.json --json",
+            "lute compile <FILE> --output <PATH> --json",
         ),
         (
             vec!["compile", "scene.lute", "--locales=b.json", "--json"],
             "/locales",
-            "lute compile scene.lute --locale-bundle=b.json --json",
+            "lute compile <FILE> --locale-bundle=<FILE> --json",
         ),
     ] {
         let out = lute_in(&dir, &args);

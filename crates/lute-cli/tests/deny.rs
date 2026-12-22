@@ -155,12 +155,8 @@ fn unknown_deny_code_is_usage_error() {
         "unknown --deny code must be a usage error"
     );
     let error = support::error(&out);
-    assert!(
-        error["message"]
-            .as_str()
-            .is_some_and(|m| m.contains("W-NOPE-NOT-REAL")),
-        "the refusal names the offending code: {error}"
-    );
+    assert_eq!(error["reason"], "INVALID_VALUE", "{error}");
+    assert_eq!(error["field"], "/deny", "{error}");
 }
 
 /// A `--deny` naming a real code that is NOT present in the document protects

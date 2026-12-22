@@ -68,6 +68,7 @@ Which axes moved substantively:
 | CLI | `E-CLI-USAGE`, `E-CLI-IO` and `E-CLI-INPUT` are gone, and a refused `patch` has no document of its own. Every failure is `error` with a registered code. | See [error codes](#error-codes). |
 | CLI | Exit status `3` is gone: an incomplete walk of `trace`, `run` or `play` (`--events` included) exits `1`, in text mode too. | See [exit statuses](#exit-statuses). |
 | CLI | An output that cannot be written exits `1` (`OUTPUT_FAILED`), in text mode too; it was `2`. `compile --stream` keeps `2`. | Treat `1` as "ran", `2` as "refused, nothing changed". |
+| CLI | `compile --locale-bundle` with a file that is not a locale bundle is refused with exit `2` (`DOCUMENT_INVALID`), in text mode too; it was `1`. | Treat `2` as "refused, nothing changed". |
 | CLI | In JSON mode stderr is empty. | Read `error.message` and `meta.warnings`. |
 | CLI | `lute schema` prints text; the JSON tree needs `--json`. | `lute schema --json`, tree under `.data`. |
 | CLI | `--help` or `--version` together with `--json` is refused (exit `2`). | Leave `--json` out, or use `lute schema --json` and `lute version --json`. |
@@ -75,7 +76,7 @@ Which axes moved substantively:
 | CLI | `context --node` and `--at` in text mode print their line without `schemaVersion`. | None, or use `--json` and `meta.schemaVersion`. |
 | Tooling | Telemetry records only a command that ran. A refusal, `--help`, `--version` and `schema` record nothing. | None. A count of failed calls no longer includes refusals. |
 | Tooling | `schemas/lute-check-report-1.0.schema.json` replaces `schemas/lute-check-report-0.48.schema.json` and describes the `data` of `lute check --json`. | Point validators at the new file and pass them `.data`. |
-| Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`). | Match on the variant. |
+| Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`). `PatchRefusal::Commit` (`lute-model`) is split from `Io`: the result could not be written. | Match on the variant. |
 | Release | All axes `0.54.0`; schemas `-0.54`; `bindingsVersion` and saves `"0.54"`. | Widen gates from `0.53` to `0.54`; a `"0.53"` save is refused as every minor's is. |
 
 ### Syntax
@@ -110,6 +111,9 @@ Which axes moved substantively:
   and no `meta.operation`, where 0.53 answered `command: null`. (#293)
 - An unknown or missing argument is refused with the names of every argument
   of the command in `error.expected`.
+- A refused command line names the argument and the rule in `error.message` and
+  `error.hint`, never the value that was given: a rewritten command reads
+  `lute check --project <DIR>`. Text mode still shows the values.
 - `loc export` takes `--json`: `data` is the rows. With `-o` it writes the file
   and answers `{output, units}`, the path and the number of rows. `--format csv
   --json` needs `-o`.
@@ -177,7 +181,7 @@ lute check scene.lute --json | jq '.data.files'
 | the whole document of `compile --json`, `run --json`, `version --json` | `.data` |
 | `lute schema [COMMAND]` | `lute schema [COMMAND] --json`, then `.data` |
 | `lute loc export` parsed as JSON | unchanged without `--json`; with `--json` the rows are `.data` |
-| `patch`: `.accepted`, `.diff` | `.data.accepted`, `.data.diff` |
+| `patch`: `.accepted`, `.diff` | `.data.accepted`, `.data.diff`; `.diff.schemaVersion` is gone, read `.meta.schemaVersion` |
 | several pretty-printed lines | one line; pipe through `jq .` to read it |
 | text on stderr beside the JSON | `.error.message`, `.meta.warnings[].message` |
 
@@ -237,6 +241,7 @@ any other ending is a refusal. `error.refused` says the same.
 | `1` | `1` | ran, and the answer is negative |
 | `3` | `1` | ran, and stopped at something it could not decide |
 | `2`, an output could not be written | `1` | ran, and could not write the result |
+| `1`, `compile --locale-bundle` with a file that is no bundle | `2` | refused; nothing changed |
 | `2`, anything else | `2` | refused; nothing changed |
 
 A script that told `3` from `1` adds `--json` and tests `error.code`:

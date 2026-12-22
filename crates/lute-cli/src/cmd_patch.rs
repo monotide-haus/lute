@@ -18,7 +18,7 @@ struct Accepted<'a> {
 
 /// The failure a refused patch answers with: its message is the text-mode
 /// stderr line, its detail is in `error.x-lute`.
-fn refusal_error(dir: &Path, dry_run: bool, refusal: PatchRefusal) -> CliError {
+fn refusal_error(dir: &Path, refusal: PatchRefusal) -> CliError {
     let message = format!("lute patch: {refusal}");
     match refusal {
         PatchRefusal::Stale { expected, actual } => CliError::new(ErrorCode::PatchStale, message)
@@ -61,20 +61,18 @@ fn refusal_error(dir: &Path, dry_run: bool, refusal: PatchRefusal) -> CliError {
             CliError::new(ErrorCode::PatchFormatInvalid, message).with_path(&path)
         }
         PatchRefusal::Io { path, .. } => {
-            // `Io` covers both a project the patch could not read or stage and
-            // a failed commit of the result. Only a commit writes under `dir`,
-            // and it names the file by its path inside it. Every other path (the
-            // root, the removed staging copy) is a fault of the project.
+            // A file of the project is named by its path inside it. Every
+            // other path (the root, the removed staging copy) is a fault of
+            // the project.
             let inside =
                 path != dir && path.components().all(|c| matches!(c, Component::Normal(_)));
-            if !inside {
-                CliError::io(dir, message)
-            } else if dry_run {
+            if inside {
                 CliError::io(&dir.join(path), message)
             } else {
-                CliError::output(&dir.join(path), message)
+                CliError::io(dir, message)
             }
         }
+        PatchRefusal::Commit { path, .. } => CliError::output(&dir.join(path), message),
     }
 }
 
@@ -113,7 +111,7 @@ pub(crate) fn run(
     };
     let report = match apply_patch(dir, request, dry_run, opts) {
         Ok(report) => report,
-        Err(refusal) => return envelope::fail(refusal_error(dir, dry_run, refusal)),
+        Err(refusal) => return envelope::fail(refusal_error(dir, refusal)),
     };
     let outcome = Outcome::passed(report.diff.changes.is_empty());
     if json {

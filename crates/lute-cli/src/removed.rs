@@ -1,13 +1,14 @@
 //! Removed spellings (0.48.0 §5): a command line that uses a spelling 0.48
 //! removed is refused with the replacement and, as far as the rest of the
-//! line allows, the full rewritten command as the hint. Read from the raw
-//! arguments before clap parses them. A removed command (`check-project`,
-//! `compile-stream`) is not a command at all (`OPERATION_NOT_FOUND`); a
-//! removed option is one the command does not declare.
+//! line allows, the full rewritten command as the hint; in JSON mode its
+//! values are placeholders. Read from the raw arguments before clap parses
+//! them. A removed command (`check-project`, `compile-stream`) is not a
+//! command at all (`OPERATION_NOT_FOUND`); a removed option is one the
+//! command does not declare.
 
 use std::ffi::OsString;
 
-use crate::envelope::CliError;
+use crate::envelope::{self, CliError};
 
 /// The refusal of the first removed spelling in `args` (without the
 /// program name), if any.
@@ -42,8 +43,12 @@ pub(crate) fn check(args: &[OsString]) -> Option<CliError> {
     }
 }
 
-/// `lute <words…>` as one shell-quotable command line.
+/// `lute <words…>` as one shell-quotable command line; in JSON mode without
+/// the caller's values, which a refusal does not repeat.
 fn line(words: &[String]) -> String {
+    if envelope::json_mode() {
+        return format!("lute {}", envelope::placeholders(words).join(" "));
+    }
     let mut out = String::from("lute");
     for word in words {
         out.push(' ');
@@ -281,6 +286,16 @@ fn spec_of(command: &[&str]) -> Spec {
     }
 }
 
+/// What a removed spelling is of the command that no longer takes it.
+enum Removed {
+    /// An option the command does not declare any more.
+    Option(&'static str),
+    /// A value a declared option does not take any more.
+    Value(&'static str),
+    /// An operand the command does not take any more.
+    Operand,
+}
+
 /// The 0.48 spelling of `command`'s remaining arguments `rest`, as one
 /// refusal, when any of them is a removed spelling (§5).
 fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
@@ -289,9 +304,9 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
     let mut options: Vec<String> = Vec::new();
     let mut operands: Vec<(String, bool)> = Vec::new();
     let mut reasons: Vec<String> = Vec::new();
-    let mut first: Option<String> = None;
-    let mut note = |reasons: &mut Vec<String>, argument: &str, reason: String| {
-        first.get_or_insert_with(|| argument.to_string());
+    let mut first: Option<Removed> = None;
+    let mut note = |reasons: &mut Vec<String>, removed: Removed, reason: String| {
+        first.get_or_insert(removed);
         reasons.push(reason);
     };
     let mut iter = rest.iter().peekable();
@@ -303,7 +318,11 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             _ => (word.as_str(), None),
         };
         if let Some((old, new, valued)) = spec.renames.iter().find(|(old, ..)| *old == flag) {
-            note(&mut reasons, old, format!("`{old}` is now `{new}`"));
+            note(
+                &mut reasons,
+                Removed::Option(*old),
+                format!("`{old}` is now `{new}`"),
+            );
             options.push((*new).to_string());
             if *valued {
                 match inline {
@@ -323,7 +342,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             (["tag"], "--force") => {
                 note(
                     &mut reasons,
-                    "--force",
+                    Removed::Option("--force"),
                     "`--force` is now `--renumber --commit` (`--renumber` alone previews)"
                         .to_string(),
                 );
@@ -333,7 +352,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             (["calendar"], "--csv") => {
                 note(
                     &mut reasons,
-                    "--csv",
+                    Removed::Option("--csv"),
                     "`--csv` is now `--format csv`".to_string(),
                 );
                 options.extend(["--format".to_string(), "csv".to_string()]);
@@ -348,10 +367,9 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
                     Some((occasion, axes)) => {
                         note(
                             &mut reasons,
-                            "--occasion",
-                            format!(
-                                "`--occasion {occasion}@{axes}` is now `--occasion-axes {occasion}={axes}`"
-                            ),
+                            Removed::Value("--occasion"),
+                            "`--occasion <OCCASION>@<AXES>` is now `--occasion-axes <OCCASION>=<AXES>`"
+                                .to_string(),
                         );
                         options
                             .extend(["--occasion-axes".to_string(), format!("{occasion}={axes}")]);
@@ -372,14 +390,14 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
                     (["scenario"], Some("json")) => {
                         note(
                             &mut reasons,
-                            "--format",
+                            Removed::Value("--format"),
                             "`--format json` is now `--json`".to_string(),
                         );
                         options.push("--json".to_string());
                     }
                     (["loc", _], Some("json")) => note(
                         &mut reasons,
-                        "--format",
+                        Removed::Value("--format"),
                         "`--format json` is gone: JSON is the default (omit `--format`)"
                             .to_string(),
                     ),
@@ -391,7 +409,11 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
                 continue;
             }
             (["scenario"], "--for") => {
-                note(&mut reasons, "--for", "`--for` is now `--node`".to_string());
+                note(
+                    &mut reasons,
+                    Removed::Option("--for"),
+                    "`--for` is now `--node`".to_string(),
+                );
                 options.push("--node".to_string());
                 match inline {
                     Some(value) => {
@@ -439,7 +461,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             if let Some(dir) = operands.next() {
                 note(
                     &mut reasons,
-                    "--providers",
+                    Removed::Operand,
                     "`catalog refresh <DIR>` is now `--providers <DIR>`".to_string(),
                 );
                 leading.extend(["--providers".to_string(), dir]);
@@ -451,7 +473,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             if let [dir, patch] = both.as_slice() {
                 note(
                     &mut reasons,
-                    "--project",
+                    Removed::Operand,
                     "a project directory operand is now `--project <DIR>`".to_string(),
                 );
                 leading.extend([patch.clone(), "--project".to_string(), dir.clone()]);
@@ -471,7 +493,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             if dir.is_some() || target.is_some() {
                 note(
                     &mut reasons,
-                    "--project",
+                    Removed::Operand,
                     "`impact <DIR> <TARGET>` is now `impact --project <DIR> --node <TARGET>`"
                         .to_string(),
                 );
@@ -487,7 +509,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
             if let Some(dir) = operands.next() {
                 note(
                     &mut reasons,
-                    "--project",
+                    Removed::Operand,
                     "a project directory operand is now `--project <DIR>`".to_string(),
                 );
                 leading.extend(["--project".to_string(), dir]);
@@ -500,7 +522,7 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
         if let Some(node) = after_sub.into_iter().next() {
             note(
                 &mut reasons,
-                "--node",
+                Removed::Operand,
                 format!("`scenario {sub} <NODE>` is now `scenario {sub} --node <NODE>`"),
             );
             options.extend(["--node".to_string(), node]);
@@ -527,11 +549,11 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
         words.extend(rest_operands);
     }
     let rewritten = line(&words);
-    Some(
-        CliError::unknown_argument(
-            &first,
-            format!("lute {name}: {}; use `{rewritten}`", reasons.join("; ")),
-        )
-        .with_hint(rewritten),
-    )
+    let message = format!("lute {name}: {}; use `{rewritten}`", reasons.join("; "));
+    let error = match first {
+        Removed::Option(option) => CliError::unknown_argument(option, message),
+        Removed::Value(option) => CliError::usage(message).with_argument(option),
+        Removed::Operand => CliError::syntax(message),
+    };
+    Some(error.with_hint(rewritten))
 }

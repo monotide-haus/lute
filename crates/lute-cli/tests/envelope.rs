@@ -39,7 +39,8 @@ fn project(tag: &str) -> (TempProject, PathBuf) {
 }
 
 /// The answer to `args`, which lute refuses with `code`: no `data`, and the
-/// same words on stderr alone when the call is not in JSON mode.
+/// refusal on stderr alone when the call is not in JSON mode, in the same
+/// words unless it is of the command line, whose values only the text repeats.
 #[track_caller]
 fn refused(args: &[&str], code: &str) -> Value {
     let value = answer(&lute(args));
@@ -53,15 +54,14 @@ fn refused(args: &[&str], code: &str) -> Value {
     assert_eq!(text.status.code(), Some(2), "{args:?}");
     assert!(text.stdout.is_empty(), "{args:?}: a refusal is on stderr");
     let stderr = String::from_utf8_lossy(&text.stderr);
-    let first = value["error"]["message"]
-        .as_str()
-        .and_then(|message| message.lines().next())
-        .expect("a message");
-    // clap words a missing argument over several lines; the answer in one.
-    if value["error"]["reason"] != "MISSING_ARGUMENT" && code != "OPERATION_REQUIRED" {
-        assert!(stderr.contains(first), "{args:?}: {first:?} in {stderr}");
-    } else {
+    let message = value["error"]["message"].as_str().expect("a message");
+    if code == "INPUT_INVALID" || code.starts_with("OPERATION_") {
         assert!(!stderr.is_empty(), "{args:?}");
+    } else {
+        assert!(
+            stderr.contains(message),
+            "{args:?}: {message:?} in {stderr}"
+        );
     }
     value
 }
@@ -156,14 +156,13 @@ fn cli_json_02_a_command_with_several_outputs_names_the_one_it_gave() {
     let (project, scene) = project("envelope-outputs");
     let (dir, scene) = (path(&project), path(&scene));
     let at = format!("{scene}:7:1");
-    let mut names = Vec::new();
+    let mut names = std::collections::HashSet::new();
     for select in [&[][..], &["--node", "scene:hall"], &["--at", &at]] {
         let base = ["context", scene, "--project", dir, "--json"];
         let value = answer(&run_cli([&base[..], select].concat()));
         assert_eq!(value["ok"], true, "{select:?}: {value}");
-        names.push(value["meta"]["output"].as_str().unwrap().to_string());
+        names.insert(value["meta"]["output"].as_str().unwrap().to_string());
     }
-    names.dedup();
     assert_eq!(names.len(), 3, "each output has its own name: {names:?}");
 
     let single = answer(&run_cli(["check", scene, "--json"]));
@@ -318,6 +317,48 @@ fn cli_failure_02_a_malformed_command_line_says_how() {
     let expected = value["error"]["expected"].as_array().unwrap();
     assert!(expected.contains(&"project".into()), "{value}");
     assert_eq!(value["error"]["suggestions"], json!(["project"]), "{value}");
+}
+
+/// A refusal of the command line names the argument and the rule, never the
+/// value: it may be a secret (ATIP-0006 1.1).
+#[test]
+fn a_refused_command_line_repeats_no_value() {
+    const VALUE: &str = "sw0rdf1sh";
+    let range = format!("run.day=1..{VALUE}");
+    let axes = format!("{VALUE}@run.day");
+    let attached = format!("--json={VALUE}");
+    let cases: &[&[&str]] = &[
+        &[VALUE],
+        &["loc", VALUE],
+        &["loc", "--password", VALUE],
+        &["version", VALUE],
+        &["version", &attached],
+        &["--explain", VALUE],
+        &["explain", "E-SW0RDF1SH"],
+        &["check", "--deny", VALUE],
+        &["lint", "--deny", VALUE],
+        &["context", "a.lute", "--max-items", VALUE],
+        &["trace", "a.lute", "--state", VALUE],
+        &["trace", "a.lute", "--choice", VALUE],
+        &["calendar", "--format", VALUE],
+        &["calendar", "--axis", VALUE],
+        &["calendar", "--axis", &range],
+        &["calendar", "--occasion-axes", VALUE],
+        // Spellings 0.48 removed.
+        &["check-project", VALUE],
+        &["compile-stream", VALUE, "--providers", VALUE],
+        &["compile", "--all", VALUE, "-o", VALUE],
+        &["calendar", "--occasion", &axes],
+        &["impact", VALUE],
+        &["new", "scene", VALUE, "--dir", VALUE],
+    ];
+    for args in cases {
+        let output = lute(&args.to_vec_json());
+        let value = answer(&output);
+        assert_eq!(value["error"]["refused"], true, "{args:?}: {value}");
+        let line = String::from_utf8_lossy(&output.stdout).to_lowercase();
+        assert!(!line.contains(VALUE), "{args:?}: {line}");
+    }
 }
 
 /// cli.failure.03

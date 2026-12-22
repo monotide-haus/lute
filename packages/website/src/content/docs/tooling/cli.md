@@ -153,7 +153,7 @@ esac
 | `code` | always | one of the codes below; branch on it, not on `message` |
 | `refused` | always | `true` for exit **2**, `false` for exit **1** |
 | `retryable` | always | `false`: the same call fails again until its input changes |
-| `message` | always | one explanation for a person |
+| `message` | always | one explanation for a person; a refused command line is explained by its argument and the rule, without the value that was given |
 | `reason` | `INPUT_INVALID` | what is wrong with the command line |
 | `field` | an argument is at fault | an RFC 6901 pointer to it: `/` and the option's long name in camel case (`--max-items` is `/maxItems`), or the operand's name (`/file`). `""` means the command line as a whole |
 | `expected` | when there is a closed set | the commands, arguments or values that are accepted |
@@ -668,6 +668,8 @@ The project compile writes, but never prunes: an artifact whose source document 
 ### `--locale-bundle` — merge a translation bundle
 
 `--locale-bundle <bundle.json>` merges a locale bundle (see [`loc import`](#loc-import)) into the artifact: a `texts` map on every line record and on every choice/hub option, keyed by `lineId`, a `promptTexts` map on a branch or hub with `prompt=`, keyed by its `promptLineId`, plus `localeSegments` on a line that uses inline modifiers. The source-language `text` is never overwritten, and the maps are omitted when empty — so a document compiled without `--locale-bundle` is byte-identical to before. A bundle entry matching nothing in this document is ignored; a bundle legitimately spans a whole project. It composes with the project compile, merging the one bundle into every artifact. A translation whose inline modifiers (name, form, and attributes, as a multiset) differ from the source line's is not merged: `E-L10N-MODIFIERS`, and no artifact is emitted.
+
+A file that is not a locale bundle refuses the compile (exit **2**, `DOCUMENT_INVALID`); the message names `E-LOCALE-BUNDLE`.
 
 A translatable record missing a locale the bundle declares is `W-L10N-MISSING`, one per `(lineId, locale)` pair, written to stderr. It is a warning: the artifact still emits, carrying the source-language string. `--deny W-L10N-MISSING` (or `--deny-warnings`) promotes it, so CI can require a complete translation before anything ships:
 
@@ -1665,7 +1667,7 @@ With `--node`, the `data` of `context` holds `projectRevision`, `files`, `target
 
 ## Removed in 0.48
 
-Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`. A removed option is `INPUT_INVALID` with reason `UNKNOWN_ARGUMENT`, and `error.field` names it. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
+Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`, with placeholders for the values (`lute check --project <DIR> --json`). A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
 
 | Removed | Replacement |
 |---|---|

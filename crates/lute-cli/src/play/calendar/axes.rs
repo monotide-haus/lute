@@ -53,10 +53,10 @@ pub(crate) fn parse_axis_flag(raw: &str) -> Result<(String, Vec<String>), String
     }
     let (path, spec) = raw
         .split_once('=')
-        .ok_or_else(|| format!("expected <path>=<lo>..<hi> or <path>=<a>,<b>,…, got `{raw}`"))?;
+        .ok_or("expected <path>=<lo>..<hi> or <path>=<a>,<b>,…")?;
     let path = path.trim();
     if path.is_empty() {
-        return Err(format!("`{raw}` names no state path before `=`"));
+        return Err("there is no state path before `=`".to_string());
     }
     let spec = spec.trim();
     let values: Vec<String> = match spec.split_once("..") {
@@ -68,21 +68,21 @@ pub(crate) fn parse_axis_flag(raw: &str) -> Result<(String, Vec<String>), String
             let bound = |s: &str| {
                 s.trim()
                     .parse::<i64>()
-                    .map_err(|_| format!("`{spec}`: a range's bounds are integers (`1..7`)"))
+                    .map_err(|_| "a range's bounds are integers (`1..7`)")
             };
             let (lo, hi) = (bound(lo)?, bound(hi)?);
             if lo > hi {
-                return Err(format!("`{spec}`: the range is empty ({lo} > {hi})"));
+                return Err("the range is empty: it starts after its end".to_string());
             }
             if hi.abs_diff(lo) >= MAX_CELLS as u64 {
-                return Err(format!("`{spec}`: more than {MAX_CELLS} values"));
+                return Err(format!("the range has more than {MAX_CELLS} values"));
             }
             (lo..=hi).map(|n| n.to_string()).collect()
         }
         None => spec.split(',').map(|v| v.trim().to_string()).collect(),
     };
     if values.iter().any(String::is_empty) {
-        return Err(format!("`{raw}` has an empty value"));
+        return Err("one of the values is empty".to_string());
     }
     // `run.visits["lab-b2"]` names the member `run.visits.lab-b2` does.
     Ok((lute_trace::state_key(path), values))

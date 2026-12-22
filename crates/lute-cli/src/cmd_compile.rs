@@ -173,7 +173,7 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
 /// Run `compile` over one file. Exit `0` with the execution IR on stdout (the
 /// answer's `data` in JSON mode) or written to `-o <FILE>`, `1` when the check
 /// gate fails (diagnostics on stdout, human or `--json`) or the output cannot
-/// be written, `2` when an input cannot be read.
+/// be written, `2` when an input cannot be read or is not valid.
 ///
 /// With `--locale-bundle <bundle.json>` the compiled execution IR additionally carries
 /// per-record locale texts ([`load_locale_bundle`] then
@@ -422,10 +422,10 @@ fn stamp_project_identity_renames(
     Ok(())
 }
 
-/// Read + parse a `--locale-bundle <bundle.json>` file (dsl 0.8.0 §7). A missing or
-/// unreadable file is I/O (`2`, matching every other file the CLI opens); a
-/// file that IS readable but is not a bundle is `E-LOCALE-BUNDLE` (`1`) — the
-/// same code `lute loc import` reports for a malformed input, so the two ends
+/// Read + parse a `--locale-bundle <bundle.json>` file (dsl 0.8.0 §7). One that
+/// cannot be read, or that is not a bundle, refuses the compile (`2`) as every
+/// other input file does. The message of the latter names `E-LOCALE-BUNDLE`,
+/// the code `lute loc import` reports for a malformed input, so the two ends
 /// of the round trip name the same defect the same way.
 fn load_locale_bundle(path: &Path) -> Result<lute_compile::locale::LocaleBundle, ExitCode> {
     let text = std::fs::read_to_string(path).map_err(|e| {
@@ -436,7 +436,9 @@ fn load_locale_bundle(path: &Path) -> Result<lute_compile::locale::LocaleBundle,
         ))
     })?;
     lute_compile::locale::LocaleBundle::parse(&text).map_err(|msg| {
-        eprintln!("{}: error [{}] {msg}", path.display(), loc::E_LOCALE_BUNDLE);
-        ExitCode::FAILURE
+        envelope::fail(CliError::input(
+            path,
+            format!("{}: error [{}] {msg}", path.display(), loc::E_LOCALE_BUNDLE),
+        ))
     })
 }

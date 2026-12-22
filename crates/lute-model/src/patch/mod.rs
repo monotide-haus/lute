@@ -38,7 +38,7 @@ use lute_semantic::{NodeKey, NodeKind};
 #[serde(deny_unknown_fields)]
 pub struct PatchBase {
     pub project: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "base_files")]
     pub files: BTreeMap<PathBuf, String>,
 }
 
@@ -201,6 +201,19 @@ fn required_path<E: de::Error>(value: Option<&Value>, name: &str) -> Result<Path
     let path = PathBuf::from(text);
     safe_relative(&path).map_err(de::Error::custom)
 }
+/// `base.files`, whose paths stay inside the project as every other path of a
+/// request does.
+fn base_files<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<BTreeMap<PathBuf, String>, D::Error> {
+    BTreeMap::<PathBuf, String>::deserialize(deserializer)?
+        .into_iter()
+        .map(|(path, sha)| {
+            let path = safe_relative(&path).map_err(<D::Error as de::Error>::custom)?;
+            Ok((path, sha))
+        })
+        .collect()
+}
 fn parse_node<E: de::Error>(value: Option<&Value>, name: &str) -> Result<NodeKey, E> {
     let text = required_string(value, name)?;
     parse_node_key(&text).map_err(de::Error::custom)
@@ -312,7 +325,13 @@ pub enum PatchRefusal {
     Format {
         path: PathBuf,
     },
+    /// The project cannot be read, staged or built.
     Io {
+        path: PathBuf,
+        message: String,
+    },
+    /// The patch was accepted and its result could not be written.
+    Commit {
         path: PathBuf,
         message: String,
     },
@@ -326,7 +345,7 @@ impl PatchRefusal {
             Self::Check(_) => "E-PATCH-CHECK",
             Self::Preserve(_) => "E-PATCH-PRESERVE",
             Self::Format { .. } => "E-PATCH-FORMAT",
-            Self::Io { .. } => "",
+            Self::Io { .. } | Self::Commit { .. } => "",
         }
     }
     pub fn message(&self) -> String {
@@ -342,7 +361,9 @@ impl PatchRefusal {
                 "{}: formatting the patched regions would leave the file non-canonical",
                 path.display()
             ),
-            Self::Io { path, message } => format!("{}: {message}", path.display()),
+            Self::Io { path, message } | Self::Commit { path, message } => {
+                format!("{}: {message}", path.display())
+            }
         }
     }
 }
@@ -645,9 +666,9 @@ pub fn apply_patch_to(
                     });
                 }
                 if let Some(parent) = stage.root.join(&path).parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| PatchRefusal::Io {
-                        path: path.clone(),
-                        message: e.to_string(),
+                    std::fs::create_dir_all(parent).map_err(|e| PatchRefusal::Edit {
+                        index,
+                        reason: format!("cannot create {}: {e}", path.display()),
                     })?;
                 }
                 let formatted = if path.extension().is_some_and(|x| x == "lute") {
@@ -661,9 +682,9 @@ pub fn apply_patch_to(
                     lute_syntax::format_yaml_source(text).text
                 };
                 std::fs::write(stage.root.join(&path), formatted).map_err(|e| {
-                    PatchRefusal::Io {
-                        path: path.clone(),
-                        message: e.to_string(),
+                    PatchRefusal::Edit {
+                        index,
+                        reason: format!("cannot create {}: {e}", path.display()),
                     }
                 })?;
             }
@@ -682,7 +703,7 @@ pub fn apply_patch_to(
                         reason: "invalid move source or destination".into(),
                     });
                 }
-                moves.push((from, to));
+                moves.push((index, from, to));
             }
         }
     }
@@ -743,7 +764,7 @@ pub fn apply_patch_to(
             message: e.to_string(),
         })?;
     }
-    for (from, to) in &moves {
+    for (index, from, to) in &moves {
         if let Some(path) =
             stale_move_reference(&stage.root, from).map_err(|message| PatchRefusal::Io {
                 path: from.clone(),
@@ -757,15 +778,15 @@ pub fn apply_patch_to(
             ))]));
         }
         if let Some(parent) = stage.root.join(to).parent() {
-            std::fs::create_dir_all(parent).map_err(|e| PatchRefusal::Io {
-                path: to.clone(),
-                message: e.to_string(),
+            std::fs::create_dir_all(parent).map_err(|e| PatchRefusal::Edit {
+                index: *index,
+                reason: format!("cannot create {}: {e}", to.display()),
             })?;
         }
         std::fs::rename(stage.root.join(from), stage.root.join(to)).map_err(|e| {
-            PatchRefusal::Io {
-                path: from.clone(),
-                message: e.to_string(),
+            PatchRefusal::Edit {
+                index: *index,
+                reason: format!("cannot create {}: {e}", to.display()),
             }
         })?;
     }
@@ -823,7 +844,7 @@ pub fn apply_patch_to(
     };
     if !dry_run {
         atomic_commit(root, &stage.root, &writes)
-            .map_err(|(path, message)| PatchRefusal::Io { path, message })?;
+            .map_err(|(path, message)| PatchRefusal::Commit { path, message })?;
     }
     Ok(report)
 }
@@ -1256,7 +1277,7 @@ fn preserve_violations(
 impl fmt::Display for PatchRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io { path, message } => write!(f, "error: {}: {message}", path.display()),
+            Self::Io { .. } | Self::Commit { .. } => write!(f, "error: {}", self.message()),
             _ => write!(f, "{}: {}", self.code(), self.message()),
         }
     }

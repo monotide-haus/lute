@@ -25,7 +25,7 @@ description: 모든 lute 하위 명령 — init, new, check, compile, expr, run,
 | Providers | `--providers <DIR>` | `check`, `compile`, `context`, `trace`, `lint`, `impact`, `constraints`, `patch`, `play`, `test`, `scenario`(전역), `calendar`, 그리고 `catalog refresh`(다시 스탬프할 디렉터리) |
 | 권한 프로필 | `--permission-profile <NAME>` | `check`, `compile`, `context`, `trace`, `expr`, `patch`, `play`, `test`, `calendar` |
 | 진단 게이트 | `--deny <CODE>`(반복 가능), `--deny-warnings` | `check`, `compile`(`--stream`과는 함께 쓸 수 없음), `lint`, `trace`, `expr`, `play`, `test`, `calendar` |
-| JSON | `--json` | 결과를 보고하는 모든 명령. 단 `schema`(항상 JSON)와 산출물을 쓰는 `loc export`는 제외 |
+| JSON | `--json` | 결과를 보고하는 모든 명령 |
 
 명령은 결과를 바꿀 수 있는 `--providers`/`--permission-profile`만 받으며, 이 옵션들은 명령이 만드는 프로젝트 모델에 그대로 전달됩니다. `--deny`/`--deny-warnings`는 명령이 종료 코드를 결정하는 판정의 진단을 승격합니다. `trace`는 check 게이트(거부, 종료 **1**), `expr`은 lowering 진단, `play`와 `calendar`는 프로젝트 compile 게이트, `test`는 테스트가 참조하는 모든 check 판정(추적한 문서마다의 check와 플레이마다의 compile 게이트)에 적용하므로, 승격된 경고는 그 테스트를 실패시킵니다.
 
@@ -159,7 +159,7 @@ esac
 | `code` | 항상 | 아래 코드 중 하나. `message`가 아니라 이 값으로 분기하세요 |
 | `refused` | 항상 | 종료 **2**이면 `true`, 종료 **1**이면 `false` |
 | `retryable` | 항상 | `false`. 입력이 바뀌기 전에는 같은 호출이 다시 실패합니다 |
-| `message` | 항상 | 사람이 읽는 설명 하나 |
+| `message` | 항상 | 사람이 읽는 설명 하나. 명령줄이 거부되면 받은 값은 빼고 인자와 규칙만 알려 줍니다 |
 | `reason` | `INPUT_INVALID` | 명령줄의 무엇이 잘못되었는지 |
 | `field` | 인자가 문제일 때 | 그 인자를 가리키는 RFC 6901 포인터. `/` 뒤에 옵션의 긴 이름을 camel case로 쓰거나(`--max-items`는 `/maxItems`) 피연산자 이름을 씁니다(`/file`). `""`는 명령줄 전체를 뜻합니다 |
 | `expected` | 닫힌 집합이 있을 때 | 받아들이는 명령, 인자 또는 값 |
@@ -638,6 +638,8 @@ lute compile: 1 vocabulary conflict(s); no output written
 ### `--locale-bundle` — 번역 번들 병합
 
 `--locale-bundle <bundle.json>`은 로케일 번들을([`loc import`](#loc-import) 참고) 아티팩트에 병합합니다. 모든 줄 레코드와 모든 choice/hub 옵션에 `lineId`를 키로 하는 `texts` 맵을, `prompt=`가 있는 branch/hub에는 `promptLineId`를 키로 하는 `promptTexts` 맵을 추가하고, 인라인 수정자를 사용하는 줄에는 `localeSegments`를 추가합니다. 소스 언어의 `text`는 덮어쓰지 않으며 맵이 비어 있으면 생략합니다. 따라서 `--locale-bundle` 없이 컴파일한 문서는 이전과 바이트 단위로 동일합니다. 이 문서와 일치하는 항목이 없는 번들 항목은 무시됩니다. 번들은 프로젝트 전체에 걸쳐도 됩니다. 프로젝트 컴파일과 함께 사용하면 하나의 번들을 모든 아티팩트에 병합합니다. 인라인 수정자(이름, 형식, 속성의 멀티셋)가 소스 줄과 다른 번역은 병합하지 않습니다(`E-L10N-MODIFIERS`). 이 경우 아티팩트가 출력되지 않습니다.
+
+로케일 번들이 아닌 파일을 주면 컴파일이 거부됩니다(종료 **2**, `DOCUMENT_INVALID`). 메시지에 `E-LOCALE-BUNDLE`이 나옵니다.
 
 번들이 선언한 로케일 중 번역 가능한 레코드에 없는 로케일은 `(lineId, locale)` 쌍마다 하나씩 `W-L10N-MISSING`으로 stderr에 기록됩니다. 이는 경고이므로 소스 언어 문자열을 담은 아티팩트는 여전히 출력됩니다. `--deny W-L10N-MISSING`(또는 `--deny-warnings`)을 사용하면 이를 승격하여, 아무것도 출시하기 전에 완전한 번역을 요구하도록 CI를 구성할 수 있습니다.
 
@@ -1508,7 +1510,7 @@ $ lute version [--json]
 
 ## 0.48에서 제거된 철자
 
-0.48.0은 CLI 문법을 한 번에 바꿨습니다. 제거된 철자는 모두 거부되며(종료 **2**), 메시지는 대체 철자를, 나머지 명령줄이 허락하는 경우에는 다시 쓴 전체 명령을 알려 줍니다(``lute check-project docs/x`` → ``lute check-project is now `lute check --project docs/x` ``). JSON 모드에서는 다시 쓴 명령이 `error.hint.text`입니다. 제거된 옵션은 `INPUT_INVALID`, reason `UNKNOWN_ARGUMENT`이고 `error.field`가 그 옵션을 가리킵니다. 제거된 명령은 명령이 아니므로 `OPERATION_NOT_FOUND`이고 `meta`에 `operation`이 없습니다.
+0.48.0은 CLI 문법을 한 번에 바꿨습니다. 제거된 철자는 모두 거부되며(종료 **2**), 메시지는 대체 철자를, 나머지 명령줄이 허락하는 경우에는 다시 쓴 전체 명령을 알려 줍니다(``lute check-project docs/x`` → ``lute check-project is now `lute check --project docs/x` ``). JSON 모드에서는 다시 쓴 명령이 `error.hint.text`이며, 값 자리에는 자리표시자가 들어갑니다(`lute check --project <DIR> --json`). 제거된 철자는 `INPUT_INVALID`입니다. 옵션이면 reason이 `UNKNOWN_ARGUMENT`이고, 남아 있는 옵션의 값이면 `INVALID_VALUE`이며, 둘 다 `error.field`가 그 옵션을 가리킵니다. 피연산자이면 `SYNTAX`입니다. 제거된 명령은 명령이 아니므로 `OPERATION_NOT_FOUND`이고 `meta`에 `operation`이 없습니다.
 
 | 제거된 철자 | 대체 |
 |---|---|

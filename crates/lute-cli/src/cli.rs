@@ -1129,6 +1129,9 @@ pub(crate) enum CatalogCommand {
     },
 }
 
+// The value parsers below say the rule a value breaks and leave the value
+// out: clap quotes it in text mode, and a JSON refusal repeats none.
+
 /// Parse a `--state <path>=<literal>` flag into `(path, literal)` — a plain
 /// clap `value_parser`, so a malformed flag (no `=`) is rejected by clap
 /// ITSELF as a usage error (exit `2`, matching the `2` = "I/O/usage" tier of
@@ -1136,7 +1139,7 @@ pub(crate) enum CatalogCommand {
 fn parse_state_flag(raw: &str) -> Result<(String, String), String> {
     raw.split_once('=')
         .map(|(path, literal)| (path.to_string(), literal.to_string()))
-        .ok_or_else(|| format!("`--state` must be `<path>=<literal>`, got `{raw}`"))
+        .ok_or_else(|| "it must be `<path>=<literal>`".to_string())
 }
 
 /// Parse a `--choice <branchOrHubId>=<choiceId>[,<choiceId>…]` flag into
@@ -1144,14 +1147,11 @@ fn parse_state_flag(raw: &str) -> Result<(String, String), String> {
 /// sequence (dsl 0.4.0 §4.3/§4.4). Same clap-level rejection as
 /// [`parse_state_flag`] for a malformed flag.
 fn parse_choice_flag(raw: &str) -> Result<(String, Vec<String>), String> {
-    let (id, rest) = raw.split_once('=').ok_or_else(|| {
-        format!("`--choice` must be `<branch>=<choice>[,<choice>...]`, got `{raw}`")
-    })?;
+    let rule = "it must be `<branch>=<choice>[,<choice>...]`";
+    let (id, rest) = raw.split_once('=').ok_or(rule)?;
     let choices: Vec<String> = rest.split(',').map(str::to_string).collect();
     if id.is_empty() || choices.iter().any(std::string::String::is_empty) {
-        return Err(format!(
-            "`--choice` must be `<branch>=<choice>[,<choice>...]`, got `{raw}`"
-        ));
+        return Err(rule.to_string());
     }
     Ok((id.to_string(), choices))
 }
@@ -1165,8 +1165,6 @@ fn parse_occasion_axes_flag(raw: &str) -> Result<(String, String), String> {
         Some((occasion, axes)) if !occasion.is_empty() && !axes.is_empty() => {
             Ok((occasion.to_string(), axes.to_string()))
         }
-        _ => Err(format!(
-            "`--occasion-axes` must be `<occasion>=<axes>`, got `{raw}`"
-        )),
+        _ => Err("it must be `<occasion>=<axes>`".to_string()),
     }
 }

@@ -54,11 +54,10 @@ pub(crate) fn parse_lint_deny_code(raw: &str) -> Result<String, String> {
     if is_lint_deniable(raw) {
         Ok(raw.to_string())
     } else {
-        Err(format!(
-            "unknown diagnostic code `{raw}` (expected `L-<CODE>` or \
+        Err("unknown diagnostic code (expected `L-<CODE>` or \
              `E-LINT-CONFIG`/`E-LINT-EXPR`/`E-LINT-RULE`/`W-DISPLAY-NAME-DUP`); a typo'd `--deny` \
              would silently protect nothing"
-        ))
+            .to_string())
     }
 }
 

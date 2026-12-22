@@ -232,6 +232,12 @@ fn dispatch(args: &[std::ffi::OsString]) -> Ended {
             let command = envelope::command_id_in(args);
             envelope::set_command(command.clone());
             if let Some(code) = explain_subcommand_typo() {
+                // A refusal in JSON mode repeats no value.
+                let code = if envelope::json_mode() {
+                    "<CODE>"
+                } else {
+                    code.as_str()
+                };
                 return Ended::Ran(envelope::fail(
                     CliError::operation_not_found(
                         "",
