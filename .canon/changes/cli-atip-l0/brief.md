@@ -102,3 +102,5 @@ Found by `rg` over `scripts`, `packages`, `editors`, `.github`, `conformance` an
 - The language, the IR schema, the diagnostics catalog and the runtime; only the CLI's JSON wrapper changes.
 - Keeping the 0.43 envelope behind a flag, an alias or an environment variable.
 - Any change to `lute-bench`, `lute-lsp`, the VS Code extension and the npm launcher.
+
+Approved: journey 2026-12-22T19:57:58Z (approval) — "clean plan review: round 1 approve, no open blocker (review 01MAFN5KV3H92XQ1NR2ZXJEHQ8)" (delegated to orchestrator secretariat under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAFN5KV3H92XQ1NR2ZXJEHQ8) (code tree 304bb202461615867f7f006f9e8d752b094e62ba) (brief sha256:2dacd4261b606b44fdc185bb25b1efabe80129760dbba90e7a4e50e53479fb78)
