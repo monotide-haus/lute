@@ -2,14 +2,16 @@
 //! was, or that it was not taken — over the `bounded-jump` conformance
 //! fixture.
 
+mod support;
+
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/bounded-jump")
 }
 
-fn trace(extra: &[&str]) -> String {
+fn trace(extra: &[&str]) -> Output {
     let dir = fixture();
     let out = Command::new(env!("CARGO_BIN_EXE_lute"))
         .arg("trace")
@@ -25,12 +27,12 @@ fn trace(extra: &[&str]) -> String {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    String::from_utf8(out.stdout).unwrap()
+    out
 }
 
 #[test]
 fn trace_prints_each_take_and_the_fall_through() {
-    let text = trace(&[]);
+    let text = String::from_utf8(trace(&[]).stdout).unwrap();
     let jumps: Vec<&str> = text
         .lines()
         .map(str::trim)
@@ -62,7 +64,7 @@ fn trace_prints_each_take_and_the_fall_through() {
 
 #[test]
 fn trace_json_carries_the_bound() {
-    let report: serde_json::Value = serde_json::from_str(&trace(&["--json"])).unwrap();
+    let report = support::data(&trace(&["--json"]));
     let bounds: Vec<&serde_json::Value> = report["steps"]
         .as_array()
         .unwrap()
@@ -89,7 +91,7 @@ fn an_empty_loop_starts_over_on_each_outer_iteration() {
     let source = dir.join("scene.lute");
     std::fs::write(
         &source,
-        "---\nkind: scene\nluteVersion: \"0.53.2\"\nid: empty\ntitle: T\n---\n\n## Shot 1.\n\n\
+        "---\nkind: scene\nluteVersion: \"0.54.0\"\nid: empty\ntitle: T\n---\n\n## Shot 1.\n\n\
          ::label{name=\"outer\"}\n@narrator: Round.\n::label{name=\"inner\"}\n\
          ::jump{to=\"inner\" max=\"1\"}\n::jump{to=\"outer\" max=\"1\"}\n@narrator: Done.\n",
     )
@@ -164,7 +166,7 @@ fn each_component_instance_loops_on_its_own_label() {
         "component-loops",
         "---\ncomponent: c\n---\n## Body\n::label{name=\"inner\"}\n@narrator: In.\n\
          ::jump{to=\"inner\" max=\"1\"}\n",
-        "---\nkind: scene\nid: host\nluteVersion: \"0.53.2\"\ntitle: Host\n\
+        "---\nkind: scene\nid: host\nluteVersion: \"0.54.0\"\ntitle: Host\n\
          components: [c.component.lute]\n---\n## Shot 1.\n\
          ::use{component=\"c\" instance=\"first\"}\n::label{name=\"outer\"}\n@narrator: Mid.\n\
          ::use{component=\"c\" instance=\"second\"}\n::jump{to=\"outer\" max=\"1\"}\n\
@@ -184,7 +186,7 @@ fn a_forward_jump_stays_in_its_component_instance() {
         "component-forward",
         "---\ncomponent: c\n---\n## Body\n@narrator: In.\n::jump{to=\"skip\"}\n\
          @narrator: Skipped.\n::label{name=\"skip\"}\n@narrator: After.\n",
-        "---\nkind: scene\nid: host\nluteVersion: \"0.53.2\"\ntitle: Host\n\
+        "---\nkind: scene\nid: host\nluteVersion: \"0.54.0\"\ntitle: Host\n\
          components: [c.component.lute]\n---\n## Shot 1.\n\
          ::use{component=\"c\" instance=\"first\"}\n@narrator: Between.\n\
          ::use{component=\"c\" instance=\"second\"}\n@narrator: End.\n",

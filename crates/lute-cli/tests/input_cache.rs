@@ -10,6 +10,8 @@
 //! fresh cache), and `doctor`, `catalog refresh` and `scenario reach
 //! --endings` built a whole model besides.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -268,11 +270,9 @@ fn doctor_uses_the_custom_catalog_dir_beside_an_unreadable_document() {
         .env("LUTE_TELEMETRY", "0")
         .output()
         .unwrap();
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let report: serde_json::Value =
-        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {stdout}"));
+    let report = support::data(&out);
     let detail = report["checks"]["providers"]["detail"]
         .as_str()
-        .unwrap_or_else(|| panic!("{stdout}"));
+        .unwrap_or_else(|| panic!("{report}"));
     assert_eq!(detail, "0 snapshot(s) at ./providers/, none stale");
 }

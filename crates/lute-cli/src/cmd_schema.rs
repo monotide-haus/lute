@@ -1,6 +1,6 @@
-//! `lute schema [COMMAND]...` (dsl 0.43.0 §5): the command tree as JSON,
-//! narrowing one level per path word. Arguments come from the clap command
-//! the parser uses; outputs from [`envelope::outputs`]; structured inputs
+//! `lute schema [COMMAND]...` (dsl 0.43.0 §5, 0.54.0 §3): the command tree,
+//! narrowing one level per path word: `data` with `--json`, else text.
+//! Arguments come from the clap command the parser uses; outputs from [`envelope::outputs`]; structured inputs
 //! (dsl 0.47.0 §5.2) from the table the request parser reads — none can drift
 //! from the CLI.
 
@@ -10,10 +10,9 @@ use clap::{Arg, ArgAction, Command, CommandFactory};
 use serde_json::{json, Map, Value};
 
 use crate::cli::Cli;
-use crate::envelope::{self, CliError};
-use crate::output::{pretty_json, write_stdout};
+use crate::envelope::{self, emit_report, emit_text, outputs, CliError, Outcome};
 
-pub(crate) fn run(path: &[String]) -> ExitCode {
+pub(crate) fn run(path: &[String], json: bool) -> ExitCode {
     let mut root = Cli::command();
     root.build();
     let payload = if path.is_empty() {
@@ -27,17 +26,14 @@ pub(crate) fn run(path: &[String]) -> ExitCode {
         let mut id = String::new();
         for word in path {
             let Some(next) = visible_subcommands(command).find(|c| c.get_name() == word) else {
-                let unknown = if id.is_empty() {
-                    word.clone()
-                } else {
-                    format!("{id} {word}")
-                };
-                return envelope::fail(
-                    CliError::usage(format!(
-                        "lute schema: there is no command `{unknown}`; `lute schema` lists them"
-                    ))
-                    .with_argument(word.clone()),
-                );
+                let unknown = format!("{id} {word}");
+                return envelope::fail(CliError::operation_not_found(
+                    &id,
+                    format!(
+                        "lute schema: there is no command `{}`; `lute schema` lists them",
+                        unknown.trim_start()
+                    ),
+                ));
             };
             if !id.is_empty() {
                 id.push(' ');
@@ -47,11 +43,96 @@ pub(crate) fn run(path: &[String]) -> ExitCode {
         }
         describe(&id, command)
     };
-    let report = envelope::report(envelope::version::SCHEMA, 0, payload);
-    match pretty_json(&report).map(|text| write_stdout(&(text + "\n"))) {
-        Ok(Ok(())) => ExitCode::SUCCESS,
-        _ => ExitCode::from(2),
+    if json {
+        emit_report(&outputs::SCHEMA, Outcome::Success, &payload)
+    } else {
+        emit_text(&render(&payload), Outcome::Success)
     }
+}
+
+/// `payload` as text: one line per command, or a command's arguments,
+/// options, subcommands and outputs.
+fn render(payload: &Value) -> String {
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
+    let rows = |rows: Vec<(String, String)>| {
+        let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
+        let mut out = String::new();
+        for (name, about) in rows {
+            outln!(out, "{}", format!("  {name:width$}  {about}").trim_end());
+        }
+        out
+    };
+    let list = |key: &str| {
+        payload[key]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    };
+    if payload["commands"].is_array() {
+        let commands = list("commands")
+            .iter()
+            .map(|c| (text(&c["id"]), text(&c["summary"])))
+            .collect();
+        return rows(commands);
+    }
+    let mut out = String::new();
+    outln!(
+        out,
+        "lute {}: {}",
+        text(&payload["id"]),
+        text(&payload["summary"])
+    );
+    for (key, title) in [("arguments", "Arguments"), ("options", "Options")] {
+        let described: Vec<(String, String)> = list(key)
+            .iter()
+            .map(|a| {
+                let mut name = text(&a["name"]);
+                if let Some(value) = a["valueName"].as_str() {
+                    name.push_str(&format!(" <{value}>"));
+                }
+                if a["repeatable"] == true {
+                    name.push_str("...");
+                }
+                let required = if a["required"] == true {
+                    "(required) "
+                } else {
+                    ""
+                };
+                (name, format!("{required}{}", text(&a["help"])))
+            })
+            .collect();
+        if !described.is_empty() {
+            outln!(out, "{title}:");
+            out.push_str(&rows(described));
+        }
+    }
+    let subcommands: Vec<(String, String)> = list("subcommands")
+        .iter()
+        .map(|c| (text(&c["id"]), text(&c["summary"])))
+        .collect();
+    if !subcommands.is_empty() {
+        outln!(out, "Subcommands:");
+        out.push_str(&rows(subcommands));
+    }
+    let outputs: Vec<(String, String)> = list("outputs")
+        .iter()
+        .map(|o| {
+            let version = o["schemaVersion"].as_str();
+            (
+                format!("{} ({})", text(&o["name"]), text(&o["kind"])),
+                [o["flag"].as_str(), version]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join("  "),
+            )
+        })
+        .collect();
+    if !outputs.is_empty() {
+        outln!(out, "Outputs:");
+        out.push_str(&rows(outputs));
+    }
+    out
 }
 
 /// Subcommands an author can type: not hidden, and not clap's `help`.
@@ -78,6 +159,7 @@ fn describe(id: &str, command: &Command) -> Value {
         .iter()
         .map(|o| {
             json!({
+                "name": o.name,
                 "flag": o.flag,
                 "kind": o.kind.as_str(),
                 "schemaVersion": o.schema_version,

@@ -49,7 +49,7 @@
     "seen(jon, key)",
     "seen(mira, map)"
   ],
-  "irVersion": "0.53",
+  "irVersion": "0.54",
   "kind": "scene",
   "quests": {},
   "state": {}

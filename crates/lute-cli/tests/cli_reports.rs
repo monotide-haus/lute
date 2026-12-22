@@ -1,6 +1,6 @@
 //! 0.48.0 §3.7, §3.8, §3.10, §3.12, §3.13, §3.15 (`loc import`), §4: the
-//! rewriters and scaffolders report with `--json` (`0.48.0.tag`, `.fix`,
-//! `.fmt`, `.catalog-refresh`, `.init`, `.new`, `.loc-import`), `tag
+//! rewriters and scaffolders report with `--json` (`tag`, `fix`,
+//! `fmt`, `catalog refresh`, `init`, `new`, `loc import`), `tag
 //! --renumber` previews and `--commit` writes, `--check` verifies without
 //! writing, `fmt`/`fix`/`tag` default to `.`, and `init` refuses to write over
 //! an existing file. Every test fails on 0.47.2 (the option, the report or the
@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use serde_json::Value;
+
+mod support;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -31,11 +33,6 @@ fn stderr(out: &Output) -> String {
 
 fn all(out: &Output) -> String {
     format!("{}{}", stdout(out), stderr(out))
-}
-
-/// The one JSON document on stdout.
-fn json(out: &Output) -> Value {
-    serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", all(out)))
 }
 
 fn write(dir: &Path, rel: &str, text: &str) -> PathBuf {
@@ -100,15 +97,16 @@ fn force_is_removed_and_names_the_replacement() {
     write(&dir, "d.lute", DRAFT);
     let out = lute_in(&dir, &["tag", "--force", "d.lute", "--json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["error"]["code"], "E-CLI-USAGE", "{v}");
-    assert_eq!(v["error"]["argument"], "--force", "{v}");
+    let error = support::error(&out);
+    assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+    assert_eq!(error["reason"], "UNKNOWN_ARGUMENT", "{error}");
+    assert_eq!(error["field"], "/force", "{error}");
     assert!(
-        v["error"]["message"]
+        error["message"]
             .as_str()
             .unwrap()
             .contains("--renumber --commit"),
-        "{v}"
+        "{error}"
     );
     assert_eq!(read(&dir.join("d.lute")), DRAFT);
 }
@@ -117,20 +115,31 @@ fn force_is_removed_and_names_the_replacement() {
 fn commit_needs_renumber_and_excludes_check() {
     let dir = lute_lib_scratch("commit-conflicts");
     write(&dir, "d.lute", DRAFT);
-    for args in [
-        &["tag", "--commit", "d.lute", "--json"][..],
-        &[
-            "tag",
-            "--renumber",
-            "--commit",
-            "--check",
-            "d.lute",
-            "--json",
-        ][..],
+    for (args, reason, field) in [
+        (
+            &["tag", "--commit", "d.lute", "--json"][..],
+            "MISSING_ARGUMENT",
+            "/renumber",
+        ),
+        (
+            &[
+                "tag",
+                "--renumber",
+                "--commit",
+                "--check",
+                "d.lute",
+                "--json",
+            ][..],
+            "CONSTRAINT",
+            "/commit",
+        ),
     ] {
         let out = lute_in(&dir, args);
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
-        assert_eq!(json(&out)["error"]["code"], "E-CLI-USAGE", "{args:?}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "INPUT_INVALID", "{args:?}");
+        assert_eq!(error["reason"], reason, "{args:?}: {error}");
+        assert_eq!(error["field"], field, "{args:?}: {error}");
     }
     assert_eq!(read(&dir.join("d.lute")), DRAFT);
 }
@@ -190,10 +199,11 @@ fn tag_report_in_both_modes() {
     write(&dir, "d.lute", DRAFT);
     let out = lute_in(&dir, &["tag", "u.lute", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "tag", "{v}");
-    assert_eq!(v["schemaVersion"], "0.48.0.tag", "{v}");
-    assert_eq!(v["ok"], true);
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "tag", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["ok"], true);
+    let v = &answer["data"];
     assert_eq!(v["mode"], "tag");
     assert_eq!(v["applied"], true);
     assert_eq!(
@@ -201,13 +211,13 @@ fn tag_report_in_both_modes() {
         serde_json::json!([{"path": "u.lute", "changed": true, "lines": 2, "instances": 0}])
     );
     // Untouched: nothing changed, nothing applied.
-    let v = json(&lute_in(&dir, &["tag", "u.lute", "--json"]));
+    let v = support::data(&lute_in(&dir, &["tag", "u.lute", "--json"]));
     assert_eq!(v["applied"], false, "{v}");
     assert_eq!(v["files"][0]["changed"], false, "{v}");
 
     let out = lute_in(&dir, &["tag", "--renumber", "d.lute", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
+    let v = support::data(&out);
     assert_eq!(v["mode"], "renumber");
     assert_eq!(v["applied"], false, "a preview applies nothing: {v}");
     assert_eq!(
@@ -218,14 +228,8 @@ fn tag_report_in_both_modes() {
         ])
     );
     assert_eq!(v["files"][0]["lines"], 2);
-    // The human lines moved to stderr.
-    assert!(
-        stderr(&out).contains("d.lute:6: 0050 -> 0010"),
-        "{}",
-        all(&out)
-    );
 
-    let v = json(&lute_in(
+    let v = support::data(&lute_in(
         &dir,
         &["tag", "--renumber", "--commit", "d.lute", "--json"],
     ));
@@ -252,8 +256,10 @@ fn codes_locked_refuses_the_renumber_but_adds_instance_keys() {
     let after = read(&f);
     assert!(after.contains("instance=\"use-001\""), "{after}");
     assert!(after.contains("code=\"0050\""), "{after}");
-    let v = json(&out);
-    assert_eq!(v["ok"], false, "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], false, "{answer}");
+    assert_eq!(answer["error"]["code"], "TAG_FAILED", "{answer}");
+    let v = &answer["data"];
     assert_eq!(v["applied"], true, "{v}");
     assert_eq!(v["files"][0]["instances"], 1, "{v}");
     assert!(
@@ -276,10 +282,11 @@ fn fix_check_writes_nothing_and_reports() {
     let f = write(&dir, "s.lute", OLD_STAMP);
     let out = lute_in(&dir, &["fix", "--check", "s.lute", "--json"]);
     assert_eq!(out.status.code(), Some(1), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "fix", "{v}");
-    assert_eq!(v["schemaVersion"], "0.53.0.fix", "{v}");
-    assert_eq!(v["ok"], false);
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "fix", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["ok"], false);
+    let v = &answer["data"];
     assert_eq!(v["applied"], false);
     assert_eq!(v["files"][0]["path"], "s.lute");
     assert_eq!(v["files"][0]["changed"], true);
@@ -293,7 +300,7 @@ fn fix_check_writes_nothing_and_reports() {
     // Applying, with the default path `.`.
     let out = lute_in(&dir, &["fix", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
+    let v = support::data(&out);
     assert_eq!(v["applied"], true, "{v}");
     assert_ne!(read(&f), OLD_STAMP);
     let out = lute_in(&dir, &["fix", "--check"]);
@@ -308,9 +315,10 @@ fn fmt_reports_every_selected_file_and_defaults_to_the_current_directory() {
     write(&dir, "b.lute", "## S\n@narrator: hi\n");
     let out = lute_in(&dir, &["fmt", "--check", "--json"]);
     assert_eq!(out.status.code(), Some(1), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "fmt", "{v}");
-    assert_eq!(v["schemaVersion"], "0.48.0.fmt", "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "fmt", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let v = &answer["data"];
     assert_eq!(v["applied"], false);
     assert_eq!(
         v["files"],
@@ -319,12 +327,10 @@ fn fmt_reports_every_selected_file_and_defaults_to_the_current_directory() {
             {"path": "./b.lute", "changed": false}
         ])
     );
-    // The path line of check mode went to stderr.
-    assert!(stderr(&out).contains("a.lute"), "{}", all(&out));
     assert_eq!(read(&dir.join("a.lute")), messy);
     let out = lute_in(&dir, &["fmt", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
+    let v = support::data(&out);
     assert_eq!(v["applied"], true, "{v}");
     assert_ne!(read(&dir.join("a.lute")), messy);
 }
@@ -347,9 +353,10 @@ fn catalog_refresh_reports_refreshed_and_skipped_snapshots() {
     );
     let out = lute_in(&dir, &["catalog", "refresh", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "catalog refresh", "{v}");
-    assert_eq!(v["schemaVersion"], "0.48.0.catalog-refresh", "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "catalog.refresh", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let v = &answer["data"];
     assert!(v["providers"].as_str().unwrap().contains("catalog"), "{v}");
     assert!(v["capabilitySnapshot"].is_string(), "{v}");
     assert_eq!(
@@ -367,9 +374,10 @@ fn init_defaults_to_the_current_directory_and_reports() {
     let dir = lute_lib_scratch("init-default");
     let out = lute_in(&dir, &["init", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "init", "{v}");
-    assert_eq!(v["schemaVersion"], "0.48.0.init", "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "init", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let v = &answer["data"];
     assert_eq!(v["dir"], ".");
     assert_eq!(v["template"], "minimal");
     let files = v["files"].as_array().unwrap();
@@ -377,12 +385,6 @@ fn init_defaults_to_the_current_directory_and_reports() {
     for file in files {
         assert!(dir.join(file.as_str().unwrap()).is_file(), "{file}");
     }
-    // The human summary is on stderr in JSON mode.
-    assert!(
-        stderr(&out).contains("Initialized `minimal`"),
-        "{}",
-        all(&out)
-    );
 }
 
 #[test]
@@ -391,14 +393,11 @@ fn init_refuses_when_any_file_it_would_write_exists() {
     let readme = write(&dir, "README.md", "mine\n");
     let out = lute_in(&dir, &["init", "--json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["ok"], false);
+    let error = support::error(&out);
+    assert_eq!(error["code"], "PATH_EXISTS", "{error}");
     assert!(
-        v["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains("README.md"),
-        "names the file: {v}"
+        error["message"].as_str().unwrap().contains("README.md"),
+        "names the file: {error}"
     );
     assert_eq!(read(&readme), "mine\n", "never overwritten");
     assert!(
@@ -430,18 +429,23 @@ fn new_reports_kind_id_and_path_for_each_kind() {
         full.push("--json");
         let out = lute_in(&dir, &full);
         assert_eq!(out.status.code(), Some(0), "{full:?}: {}", all(&out));
-        let v = json(&out);
-        assert_eq!(v["command"], format!("new {kind}"), "{v}");
-        assert_eq!(v["schemaVersion"], "0.48.0.new", "{v}");
+        let answer = support::answer(&out);
+        assert_eq!(
+            answer["meta"]["operation"],
+            format!("new.{kind}"),
+            "{answer}"
+        );
+        assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+        let v = &answer["data"];
         assert_eq!(v["kind"], kind);
         assert_eq!(v["id"], id);
         let path = v["path"].as_str().unwrap();
         assert!(dir.join(path).is_file() || Path::new(path).is_file(), "{v}");
     }
-    // A refusal is the error envelope.
+    // A refusal answers with the error alone.
     let out = lute_in(&dir, &["new", "scene", "harborNight", "--json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    assert_eq!(json(&out)["error"]["code"], "E-CLI-IO");
+    assert_eq!(support::error(&out)["code"], "PATH_EXISTS");
 }
 
 // --- loc import ----------------------------------------------------------------
@@ -459,18 +463,20 @@ fn loc_import_reports_locales_lines_skipped_and_diagnostics() {
     // `--json` needs `--output`: stdout carries the report, not the bundle.
     let out = lute_in(&dir, &["loc", "import", "ja-JP.json", "--json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["error"]["code"], "E-CLI-USAGE", "{v}");
-    assert_eq!(v["error"]["argument"], "--output", "{v}");
+    let error = support::error(&out);
+    assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+    assert_eq!(error["reason"], "MISSING_ARGUMENT", "{error}");
+    assert_eq!(error["field"], "/output", "{error}");
 
     let out = lute_in(
         &dir,
         &["loc", "import", "ja-JP.json", "-o", "bundle.json", "--json"],
     );
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["command"], "loc import", "{v}");
-    assert_eq!(v["schemaVersion"], "0.48.0.loc-import", "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "loc.import", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let v = &answer["data"];
     assert_eq!(v["output"], "bundle.json");
     assert_eq!(v["locales"], serde_json::json!(["ja-JP"]));
     assert_eq!(v["lines"], 2);
@@ -489,8 +495,9 @@ fn loc_import_reports_locales_lines_skipped_and_diagnostics() {
         &["loc", "import", "en-US.json", "-o", "en.json", "--json"],
     );
     assert_eq!(out.status.code(), Some(1), "{}", all(&out));
-    let v = json(&out);
-    assert_eq!(v["ok"], false, "{v}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], false, "{answer}");
+    let v = &answer["data"];
     assert_eq!(v["output"], Value::Null);
     assert_eq!(v["diagnostics"][0]["code"], "E-LOCALE-BUNDLE", "{v}");
     assert_eq!(v["diagnostics"][0]["path"], "en-US.json", "{v}");
@@ -527,28 +534,23 @@ fn tag_directory_summary_counts_codes_and_instance_keys() {
 }
 
 #[test]
-fn tree_summaries_are_printed_before_an_io_failure() {
+fn an_unreadable_file_refuses_the_tree_rewriters_before_any_write() {
     let dir = lute_lib_scratch("summary-io");
-    write(
-        &dir,
-        "a.lute",
-        "---\nkind: scene\nid: a\n---\n## S\n@ann: one\n",
-    );
+    let source = "---\nkind: scene\nid: a\n---\n## S\n@ann: one\n";
+    let a = write(&dir, "a.lute", source);
     std::fs::write(dir.join("bad.lute"), [0xff, 0xfe, 0x00]).unwrap();
-    for (args, summary) in [
-        (&["tag"][..], "tagged 1 line(s) in 1 of 2 file(s)"),
-        (&["fix"][..], "applied 0 fix(es) in 0 of 2 file(s)"),
-    ] {
+    for args in [&["tag"][..], &["fix"][..]] {
         let out = lute_in(&dir, args);
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
-        assert!(stdout(&out).contains(summary), "{args:?}: {}", all(&out));
+        assert_eq!(stdout(&out), "", "{args:?}: no summary of a refused run");
         assert!(stderr(&out).contains("cannot read"), "{}", all(&out));
-        // JSON mode: the error envelope instead of the report.
+        // JSON mode: the refusal instead of the report.
         let mut json_args = args.to_vec();
         json_args.push("--json");
         let out = lute_in(&dir, &json_args);
         assert_eq!(out.status.code(), Some(2));
-        assert_eq!(json(&out)["error"]["code"], "E-CLI-IO");
+        assert_eq!(support::error(&out)["code"], "PATH_INVALID");
+        assert_eq!(read(&a), source, "{args:?}: nothing was written");
     }
 }
 
@@ -571,10 +573,11 @@ fn init_refuses_before_writing_when_a_parent_is_not_a_directory() {
     write(&dir, "scenes", "a file where a directory goes\n");
     let out = lute_in(&dir, &["init", "--json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    let v = json(&out);
+    let error = support::error(&out);
+    assert_eq!(error["code"], "PATH_EXISTS", "{error}");
     assert!(
-        v["error"]["message"].as_str().unwrap().contains("scenes"),
-        "{v}"
+        error["message"].as_str().unwrap().contains("scenes"),
+        "{error}"
     );
     assert!(!dir.join("lute.project.yaml").exists(), "nothing written");
     assert_eq!(read(&dir.join("scenes")), "a file where a directory goes\n");

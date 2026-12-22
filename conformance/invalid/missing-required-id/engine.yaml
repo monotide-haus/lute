@@ -1,4 +1,4 @@
 engine: minimal
-irVersion: "0.53.2"
+irVersion: "0.54.0"
 supportedIds:
   - lute.core/1

@@ -83,10 +83,7 @@ pub(crate) fn parse_explain_code(raw: &str) -> Result<&'static Code, String> {
 /// `lute --explain <CODE>`: the code and its grade, its sentence, the spec
 /// sections behind it, and its section of the website reference.
 pub(crate) fn explain(code: &Code) -> ExitCode {
-    match crate::write_stdout(&explain_text(code)) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(_) => ExitCode::from(2),
-    }
+    crate::envelope::emit_text(&explain_text(code), crate::envelope::Outcome::Success)
 }
 
 /// The codes whose entry also lists every reserved name (the one table,

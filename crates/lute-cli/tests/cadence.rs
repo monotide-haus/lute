@@ -2,6 +2,8 @@
 //! `rearm`, and seasons — checked and played through the built `lute`
 //! binary over small temp projects.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -598,7 +600,7 @@ fn beats_lists_spent_by_week_and_season_cadences() {
     assert!(t.contains("fair    scene  season:harvest       -"), "{t}");
     assert!(!t.contains("shadowed"), "{t}");
     let out = beats(true);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let rows = v["roots"][0]["ladders"][0]["beats"].as_array().unwrap();
     let row = |id: &str| rows.iter().find(|r| r["id"] == id).unwrap();
     assert_eq!(row("valves")["spentBy"], "run.solved", "{v}");

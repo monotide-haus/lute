@@ -67,6 +67,28 @@ pub(crate) fn model_cli_error_with_message(
     }
 }
 
+/// `error`, for a command gated on the project's verdict.
+pub(crate) fn gate_cli_error(error: lute_model::GateError) -> CliError {
+    let message = error.to_string();
+    match error {
+        lute_model::GateError::Build { dir, error } => {
+            model_cli_error_with_message(&dir, &error, message)
+        }
+        lute_model::GateError::Unreadable(error) => error.into(),
+        lute_model::GateError::Outside { file, .. } => CliError::usage(message)
+            .with_argument("--project")
+            .with_path(&file),
+    }
+}
+
+/// Print each project-resolution line `built` carries, as every command that
+/// gates on them does.
+pub(crate) fn note_project_diags(built: &lute_load::BuiltInput) {
+    for message in &built.project_diags {
+        eprintln!("{}", lute_load::project_diag_line(message));
+    }
+}
+
 /// Walk `dir` for `.lute` files ([`find_lute_files`]), `check()` +
 /// `fold_env` each one, and group the parsed docs by resolved project root
 /// — the shared file-collection step whole-project `check`, `lute scenario`
@@ -82,9 +104,8 @@ pub(crate) fn model_cli_error_with_message(
 /// against exactly `dir`, no nested nearest-root search — the compile/trace
 /// `--project <dir>` gate).
 ///
-/// `Err(ExitCode::from(2))` on the same I/O failures `run_check_project`
-/// always had: the walk itself failing, or `build_input` unable to read a
-/// file; `Err(ExitCode::from(1))` on a capability-resolution error (under
+/// `Err(ExitCode::from(2))`, reported, when the walk fails or a file cannot
+/// be read; `Err(ExitCode::from(1))` on a capability-resolution error (under
 /// per-file roots), printed.
 pub(crate) fn collect_project_docs(
     dir: &Path,
@@ -125,9 +146,7 @@ pub(crate) fn project_models_in(
             "lute: cannot build project under {}: {error}",
             dir.display()
         );
-        let envelope_error = model_cli_error_with_message(dir, &error, message.clone());
-        eprintln!("{message}");
-        envelope::fail_quietly(envelope_error)
+        envelope::fail(model_cli_error_with_message(dir, &error, message))
     })
 }
 
@@ -301,9 +320,7 @@ fn compiled_models_in(
     if single_root {
         let model = memo.single_root(dir, &opts).map_err(|error| {
             let message = format!("lute: cannot build project {}: {error}", dir.display());
-            let envelope_error = model_cli_error_with_message(dir, &error, message.clone());
-            eprintln!("{message}");
-            envelope::fail_quietly(envelope_error)
+            envelope::fail(model_cli_error_with_message(dir, &error, message))
         })?;
         Ok(vec![(dir.to_path_buf(), model)])
     } else {
@@ -312,9 +329,7 @@ fn compiled_models_in(
                 "lute: cannot build project under {}: {error}",
                 dir.display()
             );
-            let envelope_error = model_cli_error_with_message(dir, &error, message.clone());
-            eprintln!("{message}");
-            envelope::fail_quietly(envelope_error)
+            envelope::fail(model_cli_error_with_message(dir, &error, message))
         })
     }
 }
@@ -456,7 +471,7 @@ pub(crate) fn discover_project_from_cwd() -> Option<PathBuf> {
 
 /// The project a command that needs one works on (0.48.0 §2.1): `--project`
 /// as given, else the nearest ancestor of the current directory with a
-/// `lute.project.yaml`. With neither, `E-CLI-USAGE` naming `--project`.
+/// `lute.project.yaml`. With neither, a refusal naming `--project`.
 pub(crate) fn require_project(command: &str, project: Option<&Path>) -> Result<PathBuf, CliError> {
     if let Some(project) = project {
         return Ok(project.to_path_buf());
@@ -464,10 +479,12 @@ pub(crate) fn require_project(command: &str, project: Option<&Path>) -> Result<P
     discover_project_from_cwd().ok_or_else(|| {
         let here = std::env::current_dir()
             .map_or_else(|_| ".".to_string(), |dir| dir.display().to_string());
-        CliError::usage(format!(
-            "lute {command}: no lute.project.yaml at or above {here} — pass the project directory with --project <DIR>"
-        ))
-        .with_argument("--project")
+        CliError::missing(
+            "--project",
+            format!(
+                "lute {command}: no lute.project.yaml at or above {here} — pass the project directory with --project <DIR>"
+            ),
+        )
     })
 }
 

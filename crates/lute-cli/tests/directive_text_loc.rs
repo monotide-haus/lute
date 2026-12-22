@@ -8,6 +8,8 @@
 //! On 0.50.0 `type: text` is an unknown type: the plugin fails to load, so
 //! no export row, bundle entry or record here exists.
 
+mod support;
+
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -311,11 +313,9 @@ fn loc_report_counts_directive_texts_only_when_present() {
         "scenes/plain.lute",
         "---\nkind: scene\nid: plain\n---\n\n## Shot\n\n@narrator{code=\"0010\"}: Two words.\n",
     );
-    let report: Value = serde_json::from_str(&ok(&lute(
-        &dir,
-        &["loc", "report", "--project", ".", "--json"],
-    )))
-    .unwrap();
+    let out = lute(&dir, &["loc", "report", "--project", ".", "--json"]);
+    ok(&out);
+    let report = support::data(&out);
     let docs = report["documents"].as_array().unwrap();
     let intro = docs
         .iter()
@@ -342,7 +342,9 @@ fn loc_report_counts_directive_texts_only_when_present() {
 
     // A project without `text` attributes reports as before.
     std::fs::remove_file(dir.join("scenes/intro.lute")).unwrap();
-    let report = ok(&lute(&dir, &["loc", "report", "--project", ".", "--json"]));
+    let out = lute(&dir, &["loc", "report", "--project", ".", "--json"]);
+    ok(&out);
+    let report = support::data(&out).to_string();
     assert!(!report.contains("directiveTexts"), "{report}");
     let human = ok(&lute(&dir, &["loc", "report", "--project", "."]));
     assert!(!human.contains("directive"), "{human}");
@@ -428,7 +430,9 @@ fn lute_run_leaves_localized_out() {
         "bundle/{}",
         index["documents"][0]["artifact"].as_str().unwrap()
     );
-    let transcript = ok(&lute(&dir, &["run", &artifact, "--json"]));
+    let out = lute(&dir, &["run", &artifact, "--json"]);
+    ok(&out);
+    let transcript = support::data(&out).to_string();
     assert!(
         transcript.contains("Welcome, {{userName}}: 3 gold"),
         "{transcript}"

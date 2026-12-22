@@ -178,6 +178,5 @@ failed: s.lute (2 error(s), 0 warning(s))
 ## JSON 도구 참고
 
 어휘 선언은 사람이 읽는 트랜스크립트가 아니라 컴파일 아티팩트와 capability 보고서에 반영됩니다.
-기계 소비자는 `command`, `schemaVersion`, `ok`를 포함한 보고서 봉투를 사용하고
-`lute context --json`을 capability 표면으로 취급하세요. CLI 명령 트리와 출력 스키마는
-`LUTE_TELEMETRY=0 target/debug/lute schema context`에서 확인할 수 있습니다.
+기계 소비자는 `lute context --json`의 `data`를 capability 표면으로 취급하세요. 이를 감싸는 envelope는
+[CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 정의합니다. 명령과 출력은 `lute schema context --json`에서 확인할 수 있습니다.

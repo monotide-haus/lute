@@ -3,6 +3,8 @@
 //! (refused steps, skipped clock raises, `end: terminal`) and as `lute beats`
 //! marks them (a target whose gate can never hold).
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -224,7 +226,7 @@ fn a_test_judges_the_gate_and_terminal_like_play() {
     );
     assert!(t.contains("PASS  ") && t.contains("open.test.yaml"), "{t}");
 
-    let v: serde_json::Value = serde_json::from_slice(&test_in(&dir, true).stdout).unwrap();
+    let v = support::data(&test_in(&dir, true));
     let not_raised = |test: &str| {
         v["tests"]
             .as_array()
@@ -339,7 +341,7 @@ fn an_occasion_steps_engine_write_is_judged_with_its_raise() {
          engine: { facts: [canEnter(office)] }\n",
         true,
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["steps"][0]["beforeRaise"], true, "{}", text(&out));
     assert_eq!(v["steps"][1]["winner"], "office", "{}", text(&out));
     assert!(v["steps"][1].get("beforeRaise").is_none(), "{}", text(&out));
@@ -387,7 +389,7 @@ fn a_gated_clock_raise_is_skipped_with_a_note() {
     );
     let t = text(&out);
     assert!(out.status.success(), "{t}");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["steps"][0]["winner"], "strike", "{t}");
     assert!(v["steps"][0].get("notes").is_none(), "{t}");
     let step3 = &v["steps"][2];
@@ -422,7 +424,7 @@ fn the_game_over_ends_the_play_in_the_terminal_state() {
     );
 
     let out = play(&dir, "steps:\n  - occasion: knock\n", true);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["end"], "terminal", "{}", text(&out));
     assert_eq!(v["exit"], "complete", "{}", text(&out));
     // A play that never reaches it ended `complete`, not `terminal`.
@@ -431,7 +433,7 @@ fn the_game_over_ends_the_play_in_the_terminal_state() {
         "steps:\n  - occasion: enter\n    target: room.lobby\n",
         true,
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["end"], "complete", "{}", text(&out));
 }
 
@@ -659,7 +661,7 @@ fn lute_beats_marks_a_target_whose_gate_never_holds() {
         .arg("--json")
         .output()
         .unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let ladders = v["roots"][0]["ladders"]
         .as_array()
         .cloned()
@@ -788,15 +790,14 @@ fn tools_show_gates_for_beats_terminal_endings_and_structured_writers() {
     assert!(!t.contains(" no "), "{t}");
     let t = lute(&["beats", "--project", d, "--occasion", "evening"]);
     assert!(t.contains("end.each (for kind:room)"), "{t}");
-    let v: serde_json::Value = serde_json::from_str(&lute(&[
+    let v = support::data(&support::run_cli([
         "beats",
         "--project",
         d,
         "--occasion",
         "evening",
         "--json",
-    ]))
-    .unwrap();
+    ]));
     let row = &v["roots"][0]["ladders"][0]["beats"][0];
     assert_eq!(row["for"], "kind:room", "{v}");
     assert_eq!(row["forKind"]["kind"], "room", "{v}");
@@ -821,15 +822,14 @@ fn tools_show_gates_for_beats_terminal_endings_and_structured_writers() {
         ),
         "{t}"
     );
-    let v: serde_json::Value = serde_json::from_str(&lute(&[
+    let v = support::data(&support::run_cli([
         "scenario",
         "--project",
         d,
         "--json",
         "reach",
         "--endings=knock",
-    ]))
-    .unwrap();
+    ]));
     let alive = v["roots"][0]["endings"]
         .as_array()
         .unwrap()
@@ -926,20 +926,21 @@ fn a_calendar_cell_whose_gate_is_false_says_so() {
             .output()
             .unwrap();
         assert!(out.status.success(), "{}", text(&out));
-        String::from_utf8_lossy(&out.stdout).to_string()
+        out
     };
-    let t = calendar(&[]);
+    let human = |extra: &[&str]| String::from_utf8_lossy(&calendar(extra).stdout).into_owned();
+    let t = human(&[]);
     let row = t
         .lines()
         .find(|l| l.contains("lobby") && !l.contains("room."))
         .unwrap_or_else(|| panic!("{t}"));
     assert!(row.starts_with("gate false"), "{t}");
-    let csv = calendar(&["--format", "csv"]);
+    let csv = human(&["--format", "csv"]);
     assert!(
         csv.contains("enter,room.office,first,,,,,gate false"),
         "{csv}"
     );
-    let v: serde_json::Value = serde_json::from_str(&calendar(&["--json"])).unwrap();
+    let v = support::data(&calendar(&["--json"]));
     let results = v["cells"][0]["results"].as_array().unwrap();
     let at = |t: &str| results.iter().find(|r| r["target"] == t).unwrap();
     assert_eq!(at("room.office")["gated"], true, "{v}");
@@ -1023,7 +1024,7 @@ fn a_gate_over_a_member_family_names_the_member_path_and_is_not_raised() {
     assert!(!t.contains("`user.bond` is unset"), "{t}");
     assert!(t.contains("  (not raised: gate false)"), "{t}");
     assert!(!t.contains("(no candidates)"), "{t}");
-    let v: serde_json::Value = serde_json::from_slice(&play(&dir, script, true).stdout).unwrap();
+    let v = support::data(&play(&dir, script, true));
     assert_eq!(v["steps"][0]["notRaised"], "gate false", "{v}");
 }
 

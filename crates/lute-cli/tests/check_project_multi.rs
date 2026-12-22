@@ -81,8 +81,8 @@ fn check_project_same_quest_id_in_sibling_subprojects_is_not_a_collision() {
     );
 
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(0), "{v}");
     assert_eq!(v["files"].as_array().unwrap().len(), 2, "{v}");
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
@@ -121,8 +121,8 @@ fn check_project_same_quest_id_twice_within_one_project_root_still_collides() {
     assert!(stdout.contains("b.lute"), "must name file b: {stdout}");
 
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(1), "{v}");
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert_eq!(project_diags.len(), 1, "{v}");
     assert_eq!(project_diags[0]["code"], "E-QUEST-ID-DUP");

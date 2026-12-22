@@ -3,9 +3,11 @@
 //! Spawns the built `lute` binary against temp projects and asserts the
 //! surface contract: default runs fire built-in rules, `lute.lint.yaml`
 //! overrides them, `--deny` promotes non-errors, `--json` emits the
-//! `{ok, diagnostics, configDiagnostics}` shape, malformed YAML exits 2,
+//! `{diagnostics, configDiagnostics}` report under `data`, malformed YAML exits 2,
 //! and a plugin's `lints/` export fires when its plugin is active in the
 //! project's default profile.
+
+mod support;
 
 use std::path::Path;
 use std::process::Command;
@@ -133,15 +135,15 @@ fn ignore_glob_excludes_matching_docs() {
 
     let out = run(&["lint", dir.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(0));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let diags = v["diagnostics"].as_array().unwrap();
     let paths: Vec<&str> = diags.iter().map(|d| d["path"].as_str().unwrap()).collect();
     assert!(paths.contains(&"keep.lute"), "{paths:?}");
     assert!(!paths.iter().any(|p| p.starts_with("drafts/")), "{paths:?}");
 }
 
-/// `--json` emits the documented shape: top-level `ok`, `diagnostics`
-/// (with `path`), and `configDiagnostics` — even when empty.
+/// `--json` emits the documented shape: `ok`, and `data` with `diagnostics`
+/// (with `path`) and `configDiagnostics` — even when empty.
 #[test]
 fn json_shape_is_stable() {
     let dir = lute_scratch::ScratchDir::named("json");
@@ -149,8 +151,9 @@ fn json_shape_is_stable() {
 
     let out = run(&["lint", dir.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(0));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true);
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], true);
+    let v = &answer["data"];
     assert!(v["diagnostics"].is_array(), "{v}");
     assert!(v["configDiagnostics"].is_array(), "{v}");
     let d = v["diagnostics"]
@@ -184,8 +187,7 @@ fn deny_promotes_lint_code() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    let v = support::data(&out);
     let d = v["diagnostics"]
         .as_array()
         .unwrap()
@@ -271,7 +273,7 @@ fn plugin_lint_export_fires_end_to_end() {
         String::from_utf8_lossy(&out.stderr),
         String::from_utf8_lossy(&out.stdout),
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let diags = v["diagnostics"].as_array().unwrap();
     let hit = diags
         .iter()
@@ -307,13 +309,7 @@ fn chapters_listed_scene_lints_as_a_beat() {
     );
 
     let out = run(&["lint", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
-        panic!(
-            "stdout: {}\nstderr: {}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
+    let v = support::data(&out);
     let bg: Vec<_> = v["diagnostics"]
         .as_array()
         .unwrap()

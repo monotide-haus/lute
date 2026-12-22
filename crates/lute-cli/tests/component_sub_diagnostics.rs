@@ -5,6 +5,8 @@
 //! an "(N issue(s))" count), spans relative to the component file. Mirrors
 //! the temp-dir harness in `uses_import.rs`.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -67,7 +69,7 @@ fn json_output_carries_structured_component_sub_diagnostics() {
         .output()
         .unwrap();
     assert!(!out.status.success(), "a broken component import must fail");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let diags = v["files"][0]["diagnostics"]
         .as_array()
         .expect("diagnostics array");
@@ -138,7 +140,7 @@ fn issue_count_includes_a_reclassified_component_state_child() {
         .output()
         .unwrap();
     assert!(!out.status.success(), "a broken component import must fail");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let diags = v["files"][0]["diagnostics"]
         .as_array()
         .expect("diagnostics array");

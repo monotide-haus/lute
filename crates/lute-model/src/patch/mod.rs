@@ -1328,7 +1328,6 @@ mod tests {
             };
         let revision = model.revisions().clone();
         let make_diff = |change| crate::SemanticDiff {
-            schema_version: "0.36.0.diff",
             before: revision.clone(),
             after: revision.clone(),
             changes: vec![change],
@@ -1415,7 +1414,6 @@ mod tests {
         let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
         let revision = model.revisions().clone();
         let make = |node: NodeKey, field: &str| crate::SemanticDiff {
-            schema_version: "0.36.0.diff",
             before: revision.clone(),
             after: revision.clone(),
             changes: vec![SemanticChange {
@@ -1461,7 +1459,6 @@ mod tests {
         let after = ProjectModel::build_single_root(&after_root, &ModelOptions::default()).unwrap();
         let node = NodeKey::new(NodeKind::Scene, "hall");
         let diff = crate::SemanticDiff {
-            schema_version: "0.36.0.diff",
             before: before.revisions().clone(),
             after: after.revisions().clone(),
             changes: vec![],
@@ -1518,7 +1515,6 @@ mod tests {
             Some(&Value::String("holds".into()))
         );
         let diff = crate::SemanticDiff {
-            schema_version: "0.36.0.diff",
             before: before.revisions().clone(),
             after: after.revisions().clone(),
             changes: vec![],

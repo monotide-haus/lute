@@ -787,22 +787,19 @@ fn run_tests(
                 project_asserts,
             ),
         };
-        if exit.code() != 0 {
-            let reason = match &exit {
-                lute_trace::TraceExit::Refused(diags) => diags
-                    .iter()
-                    .map(|diagnostic| format!("{}: {}", diagnostic.code, diagnostic.message))
-                    .collect::<Vec<_>>()
-                    .join("; "),
-                lute_trace::TraceExit::Incomplete => "incomplete trace".to_string(),
-                lute_trace::TraceExit::Complete => "unexpected complete exit".to_string(),
-            };
-            return Err(format!(
-                "{}: playback exited {} ({reason})",
-                test.path.display(),
-                exit.code()
-            ));
-        }
+        let reason = match &exit {
+            lute_trace::TraceExit::Complete => continue,
+            lute_trace::TraceExit::Refused(diags) => diags
+                .iter()
+                .map(|diagnostic| format!("{}: {}", diagnostic.code, diagnostic.message))
+                .collect::<Vec<_>>()
+                .join("; "),
+            lute_trace::TraceExit::Incomplete => "incomplete trace".to_string(),
+        };
+        return Err(format!(
+            "{}: playback did not complete ({reason})",
+            test.path.display(),
+        ));
     }
     Ok(())
 }

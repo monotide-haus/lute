@@ -11,6 +11,7 @@ use lute_core_span::{Severity, Span};
 use crate::cmd_scenario::{
     node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref, NodeRef, RootScenario,
 };
+use crate::envelope::{self as cli_envelope, CliError};
 use crate::knowledge;
 use crate::project::{ByRoot, RootModels};
 
@@ -453,11 +454,8 @@ pub(crate) fn run_scenario_envelope(
     by_root: &ByRoot,
     models: &RootModels,
     node_id_raw: &str,
-) -> ExitCode {
-    let (node_ref, root, scenario) = match resolve_node_ref(dir, models, node_id_raw) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
+) -> Result<(), ExitCode> {
+    let (node_ref, root, scenario) = resolve_node_ref(dir, models, node_id_raw)?;
     let docs = lute_model::project_docs(
         by_root
             .get(root)
@@ -466,7 +464,7 @@ pub(crate) fn run_scenario_envelope(
     if let Some(note) = primary_node_ambiguity_note(scenario, &node_ref) {
         let node_id = node_ref_to_id(&node_ref);
         outln!(out, "envelope for {node_id}: unavailable -- {note}");
-        return ExitCode::SUCCESS;
+        return Ok(());
     }
     match &node_ref {
         NodeRef::Scene(key) | NodeRef::Beat(key) => {
@@ -478,11 +476,12 @@ pub(crate) fn run_scenario_envelope(
                 .flat_map(|d| d.doc.quests.iter())
                 .find(|q| &q.id == id)
             else {
-                eprintln!("lute: internal error: quest `{id}` resolved but no declaration found");
-                return ExitCode::from(2);
+                return Err(cli_envelope::fail(CliError::internal(format!(
+                    "lute: internal error: quest `{id}` resolved but no declaration found"
+                ))));
             };
             print_quest_envelope(out, scenario, &docs, id, quest, root);
         }
     }
-    ExitCode::SUCCESS
+    Ok(())
 }

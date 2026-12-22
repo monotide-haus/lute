@@ -5,6 +5,8 @@
 //! test` / `lute trace` judge a kind beat reading `occasion.target` as a
 //! fact argument and a family index from the mocked member.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -83,6 +85,8 @@ fn project(tag: &str) -> lute_scratch::ScratchDir {
     dir
 }
 
+/// `lute play --json`: the exit status, the report (null on a refusal) and
+/// the text to judge it by — a refusal's message.
 fn play(dir: &Path, script: &str) -> (Option<i32>, Json, String) {
     write(dir, "s.play.yaml", script);
     let out = run(
@@ -96,8 +100,13 @@ fn play(dir: &Path, script: &str) -> (Option<i32>, Json, String) {
             "--json",
         ],
     );
-    let v = serde_json::from_slice(&out.stdout).unwrap_or(Json::Null);
-    (out.status.code(), v, text(&out))
+    let mut answer = support::answer(&out);
+    let report = answer["data"].take();
+    let t = match answer["error"]["message"].as_str() {
+        Some(message) if report.is_null() => message.to_owned(),
+        _ => text(&out),
+    };
+    (out.status.code(), report, t)
 }
 
 /// Every line a step presented: its first presentation, then each `then`.
@@ -257,7 +266,8 @@ fn test_and_trace_judge_a_kind_beat_by_the_mocked_member() {
         ],
     );
     let t = text(&out);
-    assert_eq!(out.status.code(), Some(3), "{t}");
+    assert_eq!(out.status.code(), Some(1), "{t}");
+    assert!(t.contains("trace incomplete:"), "{t}");
     assert_eq!(
         t.matches("--state occasion.target=<aria|bram|cyra>")
             .count(),
@@ -338,7 +348,8 @@ fn trace_binds_the_member_a_raise_names() {
     assert!(t.contains("A marlin!"), "{t}");
 
     let (code, t) = trace("land", &[]);
-    assert_eq!(code, Some(3), "{t}");
+    assert_eq!(code, Some(1), "{t}");
+    assert!(t.contains("trace incomplete:"), "{t}");
     assert!(!t.contains("{{occasion.target}}"), "{t}");
     assert!(!t.contains("match ``"), "{t}");
 }

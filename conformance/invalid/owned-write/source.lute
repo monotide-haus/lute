@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: ownedWrite
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: Invalid Owned Write
 uses: ./schema.yaml
 ---

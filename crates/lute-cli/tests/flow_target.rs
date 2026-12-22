@@ -5,6 +5,8 @@
 //! player suite raises them through the runtime
 //! (`packages/player/test/flow-target.test.ts`).
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -27,7 +29,7 @@ fn check(tag: &str, bindings: Option<&str>, occasions: Option<&str>) -> (i32, Ve
         .args(["check", "--project", &dir.to_string_lossy(), "--json"])
         .output()
         .unwrap();
-    let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let value = support::data(&out);
     let keys = value["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -59,7 +61,7 @@ fn menu(targets: &[(&str, &str)]) -> String {
         })
         .collect();
     format!(
-        "bindingsVersion: \"0.53\"\ncanvas: {{ width: 1920, height: 1080 }}\nflow:\n  \
+        "bindingsVersion: \"0.54\"\ncanvas: {{ width: 1920, height: 1080 }}\nflow:\n  \
          newGame: {{ occasion: begin }}\n  idle:\n    menu:\n{items}"
     )
 }
@@ -144,7 +146,7 @@ fn an_open_kind_admits_any_prefixed_id_and_names_the_form() {
             .args(["check", "--project", &dir.to_string_lossy(), "--json"])
             .output()
             .unwrap();
-        let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let value = support::data(&out);
         let keys: Vec<&str> = value["project_diagnostics"]
             .as_array()
             .unwrap()

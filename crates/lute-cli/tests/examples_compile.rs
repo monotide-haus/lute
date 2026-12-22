@@ -17,6 +17,8 @@
 // the affected arm would compile to a bare `jump` and the corresponding
 // (speaker, text) pair would vanish from this list — reddening the test.
 
+mod support;
+
 use std::process::Command;
 
 fn compile(args: &[&str]) -> std::process::Output {
@@ -37,15 +39,13 @@ fn compiled_line_pairs(args: &[&str]) -> Vec<(String, String)> {
     let out = compile(&full_args);
     assert!(
         out.status.success(),
-        "compile {:?} failed (status {:?}); stdout: {}\nstderr: {}",
+        "compile {:?} failed (status {:?}); stdout: {}",
         args,
         out.status.code(),
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
 
-    let artifact: serde_json::Value =
-        serde_json::from_slice(&out.stdout).expect("compiled artifact is valid JSON");
+    let artifact = support::data(&out);
     artifact["commands"]
         .as_array()
         .expect("artifact has a `commands` array")

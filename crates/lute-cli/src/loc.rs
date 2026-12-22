@@ -87,10 +87,13 @@
 //! runs regardless of directory-iteration order, and a whole expansion sorts
 //! where its invocation sits. JSON
 //! (the default) emits a stable JSON array; `--format csv` emits an RFC-4180 file
-//! (header row, minimal quoting). An unknown format is a usage error (exit 2).
-//! `-o <FILE>` writes the export there; otherwise it goes to stdout. When any
-//! exported content line is untagged, a single `N lines untagged — run lute tag`
-//! summary is written to stderr (advisory; never changes the exit code).
+//! (header row, minimal quoting). An unknown format is refused.
+//! `-o <FILE>` writes the export there; otherwise it goes to stdout. With
+//! `--json` and no `-o` the array is the answer's `data`, so `--format csv`
+//! needs `-o` there; with `-o` the answer names the file and counts its units.
+//! When any exported content line is untagged, a single
+//! `N lines untagged — run lute tag` summary is noted (advisory; never changes
+//! the exit code).
 //!
 //! ## `import` — the reverse direction
 //! [`run_import`] canonicalizes one translated export PER LOCALE into a locale
@@ -127,6 +130,8 @@ use lute_load::{build_input_with, find_lute_files, project_root_for, InputCache}
 use lute_manifest::project::IdentityTemplates;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::{Arm, Attr, AttrValue, Choice, ClipNode, Directive, Document, Node};
+
+use crate::envelope::{outputs, Outcome};
 
 /// One translatable unit extracted from a document, carrying the byte offset
 /// used to sort the export deterministically.
@@ -621,8 +626,7 @@ fn collect_units(dir: &Path) -> Result<Vec<Unit>, ExitCode> {
     let files = find_lute_files(dir).map_err(|e| {
         let e = lute_manifest::io_reason(&e);
         let message = format!("lute loc: cannot walk {}: {e}", dir.display());
-        eprintln!("{message}");
-        crate::envelope::fail_quietly(crate::envelope::CliError::io(dir, message))
+        crate::envelope::fail(crate::envelope::CliError::io(dir, message))
     })?;
     let cache = InputCache::default();
     let mut units = Vec::new();
@@ -635,12 +639,16 @@ fn collect_units(dir: &Path) -> Result<Vec<Unit>, ExitCode> {
         // `expand_document` is deliberately NOT run, because `{{…}}`
         // interpolation is what a translator must see intact.
         let root = project_root_for(path, dir);
-        let Some(built) = build_input_with(&cache, path, None, Some(&root), None) else {
-            eprintln!(
-                "lute loc: skipping {} — cannot resolve inputs",
-                path.display()
-            );
-            continue;
+        let built = match build_input_with(&cache, path, None, Some(&root), None) {
+            Ok(built) => built,
+            Err(e) => {
+                eprintln!("{e}");
+                eprintln!(
+                    "lute loc: skipping {} — cannot resolve inputs",
+                    path.display()
+                );
+                continue;
+            }
         };
         let lute_load::BuiltInput {
             input, manifest, ..
@@ -698,14 +706,20 @@ fn collect_units(dir: &Path) -> Result<Vec<Unit>, ExitCode> {
 }
 
 /// Extract translatable lines to a localization export. See [`crate::LocCommand::Export`].
-pub fn run_export(dir: &Path, format: &str, out: Option<&Path>) -> ExitCode {
+pub fn run_export(dir: &Path, format: &str, out: Option<&Path>, json: bool) -> ExitCode {
     if format != "json" && format != "csv" {
         let message =
             format!("lute loc export: unknown format `{format}` (expected `json` or `csv`)");
-        eprintln!("{message}");
-        return crate::envelope::fail_quietly(
+        return crate::envelope::fail(
             crate::envelope::CliError::usage(message).with_argument("--format"),
         );
+    }
+    if json && out.is_none() && format == "csv" {
+        return crate::envelope::fail(crate::envelope::CliError::conflict(
+            "--format",
+            "lute loc export: --json answers with the JSON units; --format csv needs \
+             -o, --output to write the CSV file",
+        ));
     }
     let units = match collect_units(dir) {
         Ok(u) => u,
@@ -721,24 +735,22 @@ pub fn run_export(dir: &Path, format: &str, out: Option<&Path>) -> ExitCode {
         .filter(|u| matches!(u, Unit::Directive { code: None, .. }))
         .count();
 
-    let rendered = match format {
+    let render = || match format {
         "json" => render_json(&units),
         _ => render_csv(&units),
     };
 
-    let write_result = match out {
-        Some(path) => std::fs::write(path, rendered.as_bytes()).map_err(|e| {
+    if let Some(path) = out {
+        if let Err(e) = std::fs::write(path, render().as_bytes()) {
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute loc export: cannot write {}: {e}", path.display());
-            eprintln!("{message}");
-            crate::envelope::CliError::io(path, message)
-        }),
-        None => crate::write_stdout(&rendered).map_err(|e| {
-            crate::envelope::CliError::io_without_path(format!("lute: cannot write stdout: {e}"))
-        }),
-    };
-    if let Err(err) = write_result {
-        return crate::envelope::fail_quietly(err);
+            return crate::envelope::fail(crate::envelope::CliError::output(path, message));
+        }
+    } else if !json {
+        let written = crate::envelope::emit_text(&render(), Outcome::Success);
+        if written != ExitCode::SUCCESS {
+            return written;
+        }
     }
 
     if untagged > 0 {
@@ -747,7 +759,22 @@ pub fn run_export(dir: &Path, format: &str, out: Option<&Path>) -> ExitCode {
     if untagged_texts > 0 {
         eprintln!("{untagged_texts} directive texts untagged — run lute tag");
     }
-    ExitCode::SUCCESS
+    if !json {
+        return ExitCode::SUCCESS;
+    }
+    match out {
+        Some(path) => crate::envelope::emit_report(
+            &outputs::LOC_FILE,
+            Outcome::Success,
+            &serde_json::json!({
+                "output": path.display().to_string(),
+                "units": units.len(),
+            }),
+        ),
+        None => {
+            crate::envelope::emit_report(&outputs::LOC_UNITS, Outcome::Success, &units_json(&units))
+        }
+    }
 }
 
 /// Serialize the export as a stable JSON array (object keys are emitted in
@@ -757,7 +784,7 @@ pub fn run_export(dir: &Path, format: &str, out: Option<&Path>) -> ExitCode {
 ///
 /// `source` is present on EVERY row, `null` when the line was authored in the
 /// document itself, so the shape does not vary with authoring.
-fn render_json(units: &[Unit]) -> String {
+fn units_json(units: &[Unit]) -> serde_json::Value {
     let source_of = |u: &Unit| match u.source() {
         Some((file, line)) => serde_json::json!({ "file": file, "line": line }),
         None => serde_json::Value::Null,
@@ -823,7 +850,12 @@ fn render_json(units: &[Unit]) -> String {
             }),
         })
         .collect();
-    let mut s = serde_json::to_string_pretty(&serde_json::Value::Array(arr))
+    serde_json::Value::Array(arr)
+}
+
+/// [`units_json`] as the export file holds it.
+fn render_json(units: &[Unit]) -> String {
+    let mut s = serde_json::to_string_pretty(&units_json(units))
         .expect("Value -> JSON serialization is infallible");
     s.push('\n');
     s
@@ -1048,26 +1080,18 @@ pub fn run_report(dir: &Path, json: bool) -> ExitCode {
         }
     }
 
-    let rendered = if json {
-        let payload: serde_json::Value = serde_json::from_str(&render_report_json(&docs, &totals))
-            .expect("loc report serializes");
-        let wrapped = crate::envelope::report(crate::envelope::version::LOC_REPORT, 0, payload);
-        let mut text = serde_json::to_string_pretty(&wrapped).expect("loc envelope serializes");
-        text.push('\n');
-        text
-    } else {
-        render_report_human(&docs, &totals)
-    };
-    if let Err(e) = crate::write_stdout(&rendered) {
-        return crate::envelope::fail_quietly(crate::envelope::CliError::io_without_path(format!(
-            "lute: cannot write stdout: {e}"
-        )));
+    if json {
+        return crate::envelope::emit_report(
+            &outputs::LOC_REPORT,
+            Outcome::Success,
+            &report_json(&docs, &totals),
+        );
     }
-    ExitCode::SUCCESS
+    crate::envelope::emit_text(&render_report_human(&docs, &totals), Outcome::Success)
 }
 
-/// Serialize the report as a stable JSON object.
-fn render_report_json(docs: &BTreeMap<String, DocStat>, totals: &DocStat) -> String {
+/// The report as a stable JSON object.
+fn report_json(docs: &BTreeMap<String, DocStat>, totals: &DocStat) -> serde_json::Value {
     let speakers_json = |speakers: &BTreeMap<String, SpeakerStat>| -> Vec<serde_json::Value> {
         speakers
             .iter()
@@ -1111,10 +1135,7 @@ fn render_report_json(docs: &BTreeMap<String, DocStat>, totals: &DocStat) -> Str
     if totals.directive_texts > 0 {
         value["totals"]["directiveTexts"] = totals.directive_texts.into();
     }
-    let mut s =
-        serde_json::to_string_pretty(&value).expect("Value -> JSON serialization is infallible");
-    s.push('\n');
-    s
+    value
 }
 
 /// Render the report as aligned human tables: a per-document summary, a
@@ -1263,17 +1284,16 @@ struct ImportRow {
 /// and no bundle is written. Whether the markers are the source's is
 /// judged by `compile --locale-bundle`, which has the source text.
 ///
-/// Exit `0` on success, `1` on `E-LOCALE-BUNDLE` or `E-L10N-MARKERS`, `2` on
-/// an I/O failure.
+/// Exit `0` on success; `1` on `E-LOCALE-BUNDLE` or `E-L10N-MARKERS`, or when
+/// the bundle cannot be written; `2` on a refusal (an unreadable input, or
+/// `--json` without `-o`, `--output`).
 pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode {
     if json && out.is_none() {
-        return crate::envelope::fail(
-            crate::envelope::CliError::usage(
-                "lute loc import: --json needs -o, --output: the bundle is the artifact and \
-                 goes to the file, stdout carries the report",
-            )
-            .with_argument("--output"),
-        );
+        return crate::envelope::fail(crate::envelope::CliError::missing(
+            "--output",
+            "lute loc import: --json needs -o, --output: the bundle is the artifact and \
+             goes to the file, stdout carries the report",
+        ));
     }
     let mut diagnostics: Vec<serde_json::Value> = Vec::new();
     let mut errors = 0usize;
@@ -1291,8 +1311,7 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
             Err(e) => {
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute loc import: cannot read {}: {e}", file.display());
-                eprintln!("{message}");
-                return crate::envelope::fail_quietly(crate::envelope::CliError::io(file, message));
+                return crate::envelope::fail(crate::envelope::CliError::io(file, message));
             }
         };
         let is_csv = file
@@ -1396,11 +1415,11 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
         .into_iter()
         .collect();
     let lines = triples.len();
-    let report = |output: Option<&Path>, exit: u8| {
+    let report = |output: Option<&Path>, outcome: Outcome| {
         crate::envelope::emit_report(
-            crate::envelope::version::LOC_IMPORT,
-            exit,
-            serde_json::json!({
+            &outputs::LOC_IMPORT,
+            outcome,
+            &serde_json::json!({
                 "output": output.map(|p| p.display().to_string()),
                 "locales": locales,
                 "lines": lines,
@@ -1411,14 +1430,14 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
     };
 
     if errors > 0 || marker_errors > 0 {
+        if json {
+            return report(None, Outcome::Failed);
+        }
         if errors > 0 {
             eprintln!("{errors} {E_LOCALE_BUNDLE} error(s); no bundle emitted");
         }
         if marker_errors > 0 {
             eprintln!("{marker_errors} {E_L10N_MARKERS} error(s); no bundle emitted");
-        }
-        if json {
-            return report(None, 1);
         }
         return ExitCode::FAILURE;
     }
@@ -1432,26 +1451,25 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
             .insert(locale, hash);
     }
     let rendered = bundle.to_json();
-    let write_result = match out {
-        Some(path) => std::fs::write(path, rendered.as_bytes()).map_err(|e| {
+    if let Some(path) = out {
+        if let Err(e) = std::fs::write(path, rendered.as_bytes()) {
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute loc import: cannot write {}: {e}", path.display());
-            eprintln!("{message}");
-            crate::envelope::CliError::io(path, message)
-        }),
-        None => crate::write_stdout(&rendered).map_err(|e| {
-            crate::envelope::CliError::io_without_path(format!("lute: cannot write stdout: {e}"))
-        }),
-    };
-    if let Err(err) = write_result {
-        return crate::envelope::fail_quietly(err);
+            return crate::envelope::fail(crate::envelope::CliError::output(path, message));
+        }
+    } else {
+        // `--json` without `--output` was refused above.
+        let written = crate::envelope::emit_text(&rendered, Outcome::Success);
+        if written != ExitCode::SUCCESS {
+            return written;
+        }
     }
 
+    if json {
+        return report(out, Outcome::Success);
+    }
     if skipped > 0 {
         eprintln!("{skipped} rows skipped (no lineId) — run lute tag, then re-export");
-    }
-    if json {
-        return report(out, 0);
     }
     ExitCode::SUCCESS
 }
@@ -1461,7 +1479,10 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
 /// rather than a `line:column` because an export row has no source span (the
 /// row number lives in `message` instead).
 fn bundle_error(diagnostics: &mut Vec<serde_json::Value>, file: &Path, message: &str) {
-    eprintln!("{}: error [{E_LOCALE_BUNDLE}] {message}", file.display());
+    // In JSON mode the report's `diagnostics` carry the same line.
+    if !crate::envelope::json_mode() {
+        eprintln!("{}: error [{E_LOCALE_BUNDLE}] {message}", file.display());
+    }
     diagnostics.push(serde_json::json!({
         "path": file.display().to_string(),
         "code": E_LOCALE_BUNDLE,
@@ -1472,7 +1493,9 @@ fn bundle_error(diagnostics: &mut Vec<serde_json::Value>, file: &Path, message: 
 /// One `E-L10N-MARKERS` line (0.53.0 §8.1), naming the file like
 /// [`bundle_error`].
 fn markers_error(diagnostics: &mut Vec<serde_json::Value>, file: &Path, message: &str) {
-    eprintln!("{}: error [{E_L10N_MARKERS}] {message}", file.display());
+    if !crate::envelope::json_mode() {
+        eprintln!("{}: error [{E_L10N_MARKERS}] {message}", file.display());
+    }
     diagnostics.push(serde_json::json!({
         "path": file.display().to_string(),
         "code": E_L10N_MARKERS,

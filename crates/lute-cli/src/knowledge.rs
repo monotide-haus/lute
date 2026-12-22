@@ -1476,18 +1476,24 @@ pub(crate) fn collect(by_root: &ByRoot) -> Vec<RootKnowledge> {
 }
 
 /// The text view (`lute scenario knowledge`).
-pub(crate) fn run_text(out: &mut String, by_root: &ByRoot, node: Option<&str>) -> ExitCode {
+pub(crate) fn run_text(
+    out: &mut String,
+    by_root: &ByRoot,
+    node: Option<&str>,
+) -> Result<(), ExitCode> {
     let roots = collect(by_root);
     let picked = match select(&roots, node) {
         Ok(p) => p,
         Err(e) => {
             let message = format!("lute scenario knowledge: {e}");
-            return envelope::fail(CliError::usage(message).with_argument("--node"));
+            return Err(envelope::fail(
+                CliError::usage(message).with_argument("--node"),
+            ));
         }
     };
     if by_root.is_empty() {
         outln!(out, "lute: no .lute files found");
-        return ExitCode::SUCCESS;
+        return Ok(());
     }
     for (k, elements) in picked {
         outln!(out, "project root: {}", k.root.display());
@@ -1527,7 +1533,7 @@ pub(crate) fn run_text(out: &mut String, by_root: &ByRoot, node: Option<&str>) -
             }
         }
     }
-    ExitCode::SUCCESS
+    Ok(())
 }
 
 /// One derived atom the may set holds, as `lute lore`'s "Derived" section

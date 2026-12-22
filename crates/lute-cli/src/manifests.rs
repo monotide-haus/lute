@@ -207,15 +207,32 @@ pub fn report_and_gate(verdicts: &[ManifestVerdict]) -> bool {
     invalid
 }
 
-/// dsl 0.28.0 §4: for a command that builds the project (whole-project `compile`,
-/// `play`), a malformed `chapters:` is fatal —
-/// a chain would silently not apply. Prints each, located, and returns
-/// `true` when there is one.
-pub fn gate_chapters(verdicts: &[ManifestVerdict]) -> bool {
-    let mut invalid = false;
+/// Every verdict's diagnostics, each at its manifest, for a JSON report: a
+/// manifest that did not load is an `E-PROJECT-CONFIG` one.
+pub fn verdict_diagnostics(verdicts: &[ManifestVerdict]) -> Vec<(PathBuf, Diagnostic)> {
+    let mut out = Vec::new();
     for v in verdicts {
+        if let Some(e) = &v.load_error {
+            out.push((
+                v.path.clone(),
+                as_diagnostic("E-PROJECT-CONFIG", e.to_string()),
+            ));
+        }
+        out.extend(v.diags.iter().map(|d| (v.path.clone(), d.clone())));
+    }
+    out
+}
+
+/// Every malformed-`chapters:` diagnostic of `verdicts`, located in its
+/// manifest.
+pub fn chapter_diagnostics(verdicts: &[ManifestVerdict]) -> Vec<(PathBuf, Diagnostic)> {
+    let mut out = Vec::new();
+    for v in verdicts {
+        let Some(config) = v.config.as_ref().filter(|c| !c.chapter_diags.is_empty()) else {
+            continue;
+        };
         let text = std::fs::read_to_string(&v.path).unwrap_or_default();
-        for d in v.config.iter().flat_map(|c| &c.chapter_diags) {
+        for d in &config.chapter_diags {
             let span = lute_check::chapters::locate_in_manifest(&text, &d.anchor);
             let d = located_diagnostic(
                 &text,
@@ -223,14 +240,25 @@ pub fn gate_chapters(verdicts: &[ManifestVerdict]) -> bool {
                 d.message.clone(),
                 Some(&span),
             );
-            println!(
-                "{}",
-                spanless_line(&v.path, &d, crate::output::Reported::native(&d))
-            );
-            invalid = true;
+            out.push((v.path.clone(), d));
         }
     }
-    invalid
+    out
+}
+
+/// dsl 0.28.0 §4: for a command that builds the project (whole-project `compile`,
+/// `play`), a malformed `chapters:` is fatal —
+/// a chain would silently not apply. Prints each, located, and returns
+/// `true` when there is one.
+pub fn gate_chapters(verdicts: &[ManifestVerdict]) -> bool {
+    let found = chapter_diagnostics(verdicts);
+    for (path, d) in &found {
+        println!(
+            "{}",
+            spanless_line(path, d, crate::output::Reported::native(d))
+        );
+    }
+    !found.is_empty()
 }
 
 /// 0.10.0 §7 / D-S: a nested `lute.project.yaml` under the invoked root that

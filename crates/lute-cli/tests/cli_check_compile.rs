@@ -1,5 +1,5 @@
 //! 0.48.0 §2.1, §3.1, §3.2, §5: project discovery, `check` (documents and
-//! whole project, one `0.48.0.check` report), `compile` (document, whole
+//! whole project, one report), `compile` (document, whole
 //! project, `--stream`) and the removed spellings that answer with their
 //! replacement. Every test fails on 0.47.2 (`check-project`, `compile --all`,
 //! `compile-stream`, no discovery gate).
@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use serde_json::Value;
+
+mod support;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 const PROJECT_YAML: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n";
@@ -35,11 +37,6 @@ fn stdout(out: &Output) -> String {
 
 fn stderr(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
-}
-
-fn json(out: &Output) -> Value {
-    serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}{}", stdout(out), stderr(out)))
 }
 
 /// A project of two clean scenes and a nested subproject.
@@ -125,10 +122,11 @@ fn none_found_is_a_usage_error_naming_project() {
     ] {
         let out = lute_in(&empty, args);
         assert_eq!(out.status.code(), Some(2), "{args:?}");
-        let v = json(&out);
-        assert_eq!(v["error"]["code"], "E-CLI-USAGE");
-        assert_eq!(v["error"]["argument"], "--project");
-        let message = v["error"]["message"].as_str().unwrap();
+        let error = support::error(&out);
+        assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+        assert_eq!(error["reason"], "MISSING_ARGUMENT", "{error}");
+        assert_eq!(error["field"], "/project", "{error}");
+        let message = error["message"].as_str().unwrap();
         assert!(
             message.starts_with(&format!(
                 "lute {}: no lute.project.yaml at or above ",
@@ -165,7 +163,7 @@ fn an_explicit_directory_without_a_manifest_is_a_workspace_and_nested_projects_k
         stdout(&out),
         stderr(&out)
     );
-    let v = json(&out);
+    let v = support::data(&out);
     let files = v["files"].as_array().unwrap();
     let entry = |suffix: &str| {
         files
@@ -239,10 +237,11 @@ fn document_mode_reports_one_entry_per_document_in_operand_order() {
         ],
     );
     assert_eq!(out.status.code(), Some(1));
-    let v = json(&out);
-    assert_eq!(v["command"], "check");
-    assert_eq!(v["schemaVersion"], "0.48.0.check");
-    assert_eq!(v["ok"], false);
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "check");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0");
+    assert_eq!(answer["ok"], false);
+    let v = &answer["data"];
     let files = v["files"].as_array().unwrap();
     assert_eq!(files.len(), 2);
     assert_eq!(files[0]["path"], bad.to_str().unwrap());
@@ -266,29 +265,32 @@ fn wip_is_whole_project_only_and_a_directory_operand_names_project() {
     let a = dir.join("scenes/a.lute");
     let wip = lute_in(&dir, &["check", a.to_str().unwrap(), "--wip", "--json"]);
     assert_eq!(wip.status.code(), Some(2));
-    let v = json(&wip);
-    assert_eq!(v["error"]["code"], "E-CLI-USAGE");
-    assert_eq!(v["error"]["argument"], "--wip");
+    let error = support::error(&wip);
+    assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+    assert_eq!(error["reason"], "CONSTRAINT", "{error}");
+    assert_eq!(error["field"], "/wip", "{error}");
     assert_eq!(lute_in(&dir, &["check", "--wip"]).status.code(), Some(0));
 
     let operand = dir.join("scenes");
     let by_dir = lute_in(&dir, &["check", operand.to_str().unwrap(), "--json"]);
     assert_eq!(by_dir.status.code(), Some(2));
-    let v = json(&by_dir);
-    assert_eq!(v["error"]["code"], "E-CLI-USAGE");
-    let message = v["error"]["message"].as_str().unwrap();
+    let error = support::error(&by_dir);
+    assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+    assert_eq!(error["reason"], "INVALID_VALUE", "{error}");
+    assert_eq!(error["field"], "/files", "{error}");
+    let message = error["message"].as_str().unwrap();
     assert!(
         message.contains("is a directory — check the whole project with lute check --project"),
         "{message}"
     );
     assert_eq!(
-        v["error"]["hint"],
+        error["hint"]["text"],
         format!("lute check --project {}", operand.display())
     );
 }
 
 #[test]
-fn an_unreadable_operand_ends_the_run_with_the_io_envelope_and_no_report() {
+fn an_unreadable_operand_ends_the_run_with_the_io_refusal_and_no_report() {
     let dir = project("doc-io");
     let a = dir.join("scenes/a.lute");
     let out = lute_in(
@@ -296,10 +298,10 @@ fn an_unreadable_operand_ends_the_run_with_the_io_envelope_and_no_report() {
         &["check", a.to_str().unwrap(), "no/such.lute", "--json"],
     );
     assert_eq!(out.status.code(), Some(2));
-    let v = json(&out);
-    assert_eq!(v["schemaVersion"], "0.43.0.error");
-    assert_eq!(v["error"]["code"], "E-CLI-IO");
-    assert!(v.get("files").is_none());
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0");
+    assert_eq!(answer["error"]["code"], "PATH_NOT_FOUND", "{answer}");
+    assert!(answer.get("data").is_none(), "{answer}");
 }
 
 #[test]
@@ -323,9 +325,9 @@ fn a_document_whose_project_does_not_resolve_has_an_ok_false_entry() {
         stdout(&out),
         stderr(&out)
     );
-    let v = json(&out);
-    assert_eq!(v["ok"], false);
-    let entry = &v["files"][0];
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], false);
+    let entry = &answer["data"]["files"][0];
     assert_eq!(entry["ok"], false);
     assert!(entry["resolved"].is_null());
     let diagnostics = entry["diagnostics"].as_array().unwrap();
@@ -345,9 +347,10 @@ fn whole_project_reports_files_and_project_diagnostics() {
     write(&dir, "scenes/bad.lute", BAD_SCENE);
     let out = lute_in(&dir, &["check", "--project", ".", "--json"]);
     assert_eq!(out.status.code(), Some(1));
-    let v = json(&out);
-    assert_eq!(v["command"], "check");
-    assert_eq!(v["schemaVersion"], "0.48.0.check");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "check");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0");
+    let v = &answer["data"];
     assert_eq!(v["files"].as_array().unwrap().len(), 3);
     assert!(v["project_diagnostics"].is_array());
 }
@@ -359,8 +362,9 @@ fn an_invalid_manifest_prints_the_report_with_the_manifest_diagnostics() {
     write(&dir, "a.lute", SCENE);
     let out = lute_in(&dir, &["check", "--project", ".", "--json"]);
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
-    let v = json(&out);
-    assert_eq!(v["ok"], false);
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], false);
+    let v = &answer["data"];
     assert_eq!(v["files"], serde_json::json!([]));
     let rows = v["project_diagnostics"].as_array().unwrap();
     assert!(!rows.is_empty());
@@ -427,24 +431,28 @@ fn the_permission_profile_reaches_the_whole_project_check() {
 
 #[test]
 fn check_outputs_name_the_new_report_version() {
-    let out = lute_in(Path::new("."), &["schema", "check"]);
-    let v = json(&out);
+    let outputs = |command: &str| {
+        support::data(&lute_in(Path::new("."), &["schema", command, "--json"]))["outputs"].clone()
+    };
     assert_eq!(
-        v["outputs"],
-        serde_json::json!([{"flag": "--json", "kind": "report", "schemaVersion": "0.48.0.check"}])
+        outputs("check"),
+        serde_json::json!([
+            {"name": "check", "flag": "--json", "kind": "report", "schemaVersion": "1.0"}
+        ])
     );
-    let compile = json(&lute_in(Path::new("."), &["schema", "compile"]));
-    let outputs: Vec<(Value, Value)> = compile["outputs"]
+    let compile: Vec<(Value, Value)> = outputs("compile")
         .as_array()
         .unwrap()
         .iter()
         .map(|o| (o["kind"].clone(), o["flag"].clone()))
         .collect();
     assert_eq!(
-        outputs,
+        compile,
         vec![
-            ("artifact".into(), Value::Null),
+            ("artifact".into(), "--json".into()),
+            ("report".into(), "--json --output".into()),
             ("report".into(), "--json".into()),
+            ("artifact".into(), Value::Null),
             ("stream".into(), "--stream".into()),
         ]
     );
@@ -467,7 +475,9 @@ fn compile_without_a_document_writes_the_project_and_its_index() {
     assert!(dir.join("out/scenes/a.lute.json").is_file());
     let missing = lute_in(&dir, &["compile", "--json"]);
     assert_eq!(missing.status.code(), Some(2));
-    assert_eq!(json(&missing)["error"]["argument"], "--output");
+    let error = support::error(&missing);
+    assert_eq!(error["reason"], "MISSING_ARGUMENT", "{error}");
+    assert_eq!(error["field"], "/output", "{error}");
 }
 
 #[test]
@@ -539,10 +549,11 @@ fn stream_is_the_old_compile_stream_and_its_conflicts_name_the_option() {
     assert!(lines.iter().all(|l| l.get("kind").is_some()), "{lines:?}");
 
     let p = prefix.to_str().unwrap();
-    for (args, argument) in [
+    for (args, reason, field) in [
         (
             vec!["compile", "--stream", p, "-o", "x.json", "--json"],
-            "--output",
+            "CONSTRAINT",
+            "/output",
         ),
         (
             vec![
@@ -553,16 +564,26 @@ fn stream_is_the_old_compile_stream_and_its_conflicts_name_the_option() {
                 "x.json",
                 "--json",
             ],
-            "--locale-bundle",
+            "CONSTRAINT",
+            "/localeBundle",
         ),
-        (vec!["compile", "--stream", p, "--json"], "--json"),
-        (vec!["compile", "--stream", "--json"], "--stream"),
+        (
+            vec!["compile", "--stream", p, "--json"],
+            "CONSTRAINT",
+            "/json",
+        ),
+        (
+            vec!["compile", "--stream", "--json"],
+            "MISSING_ARGUMENT",
+            "/file",
+        ),
     ] {
         let out = lute_in(&dir, &args);
         assert_eq!(out.status.code(), Some(2), "{args:?}");
-        let v = json(&out);
-        assert_eq!(v["error"]["code"], "E-CLI-USAGE", "{args:?}");
-        assert_eq!(v["error"]["argument"], argument, "{args:?}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "INPUT_INVALID", "{args:?}");
+        assert_eq!(error["reason"], reason, "{args:?}: {error}");
+        assert_eq!(error["field"], field, "{args:?}: {error}");
     }
 }
 
@@ -590,25 +611,21 @@ fn stream_refuses_the_gate_options() {
 fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
     let dir = project("removed-commands");
     let state = lute_scratch::ScratchDir::named("removed-telemetry");
-    for (args, argument, rewritten) in [
+    for (args, rewritten) in [
         (
             vec!["check-project", "docs/x", "--json"],
-            "check-project",
             "lute check --project docs/x --json",
         ),
         (
             vec!["check-project", "--wip", "--json"],
-            "check-project",
             "lute check --project <DIR> --wip --json",
         ),
         (
             vec!["check-project", "--wip", "d", "--deny", "W-WIP", "--json"],
-            "check-project",
             "lute check --project d --wip --deny W-WIP --json",
         ),
         (
             vec!["compile-stream", "s.lute", "--providers", "p", "--json"],
-            "compile-stream",
             "lute compile --stream s.lute --providers p",
         ),
     ] {
@@ -621,32 +638,27 @@ fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
             .output()
             .unwrap();
         assert_eq!(out.status.code(), Some(2), "{args:?}");
-        let v = json(&out);
-        assert_eq!(v["command"], Value::Null, "{args:?}");
-        assert_eq!(v["error"]["code"], "E-CLI-USAGE");
-        assert_eq!(v["error"]["argument"], argument);
-        assert_eq!(v["error"]["hint"], rewritten);
+        let answer = support::answer(&out);
+        assert!(answer["meta"].get("operation").is_none(), "{answer}");
+        let error = &answer["error"];
+        assert_eq!(error["code"], "OPERATION_NOT_FOUND", "{answer}");
+        assert_eq!(error["hint"]["text"], rewritten);
         assert_eq!(
-            v["error"]["message"],
-            format!("lute {argument} is now `{rewritten}`")
+            error["message"],
+            format!("lute {} is now `{rewritten}`", args[0])
         );
-        assert!(stderr(&out).contains(rewritten), "{}", stderr(&out));
     }
-    let telemetry = std::fs::read_to_string(state.join("lute/telemetry.jsonl")).unwrap();
-    for line in telemetry.lines() {
-        let record: Value = serde_json::from_str(line).unwrap();
-        assert_eq!(record["command"], Value::Null, "{record}");
-    }
-    assert_eq!(telemetry.lines().count(), 4);
+    // A refusal leaves no telemetry record.
+    assert!(!state.join("lute/telemetry.jsonl").exists());
 }
 
 #[test]
 fn removed_compile_options_answer_with_the_replacement() {
     let dir = project("removed-compile");
-    for (args, argument, rewritten) in [
+    for (args, field, rewritten) in [
         (
             vec!["compile", "--all", "proj", "-o", "out", "--json"],
-            "--all",
+            "/all",
             "lute compile --project proj -o out --json",
         ),
         (
@@ -659,30 +671,32 @@ fn removed_compile_options_answer_with_the_replacement() {
                 "out",
                 "--json",
             ],
-            "--all",
+            "/all",
             "lute compile --project proj -o out --json",
         ),
         (
             vec!["compile", "scene.lute", "--out", "x.json", "--json"],
-            "--out",
+            "/out",
             "lute compile scene.lute --output x.json --json",
         ),
         (
             vec!["compile", "scene.lute", "--locales=b.json", "--json"],
-            "--locales",
+            "/locales",
             "lute compile scene.lute --locale-bundle=b.json --json",
         ),
     ] {
         let out = lute_in(&dir, &args);
         assert_eq!(out.status.code(), Some(2), "{args:?}");
-        let v = json(&out);
-        assert_eq!(v["command"], "compile", "{args:?}");
-        assert_eq!(v["error"]["code"], "E-CLI-USAGE");
-        assert_eq!(v["error"]["argument"], argument, "{args:?}");
-        assert_eq!(v["error"]["hint"], rewritten, "{args:?}");
+        let answer = support::answer(&out);
+        assert_eq!(answer["meta"]["operation"], "compile", "{args:?}");
+        let error = &answer["error"];
+        assert_eq!(error["code"], "INPUT_INVALID", "{answer}");
+        assert_eq!(error["reason"], "UNKNOWN_ARGUMENT", "{answer}");
+        assert_eq!(error["field"], field, "{args:?}");
+        assert_eq!(error["hint"]["text"], rewritten, "{args:?}");
         assert!(
-            v["error"]["message"].as_str().unwrap().contains(rewritten),
-            "{v}"
+            error["message"].as_str().unwrap().contains(rewritten),
+            "{answer}"
         );
     }
     assert!(!dir.join("out").exists());
@@ -692,7 +706,7 @@ fn removed_compile_options_answer_with_the_replacement() {
 fn trace_of_a_document_gates_on_the_discovered_project_verdict() {
     // 0.47.2 refused this document with exit 1 (single-file E-MAYBE-UNSET);
     // the discovered project is the explicit one: the trace runs and, with an
-    // unresolved guard, ends incomplete (exit 3).
+    // unresolved guard, ends incomplete.
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/examples");
     let file = examples.join("connected-outro.lute");
     let discovered = lute_in(&examples, &["trace", file.to_str().unwrap()]);
@@ -705,7 +719,10 @@ fn trace_of_a_document_gates_on_the_discovered_project_verdict() {
             examples.to_str().unwrap(),
         ],
     );
-    assert_eq!(discovered.status.code(), Some(3), "{}", stdout(&discovered));
-    assert_eq!(explicit.status.code(), Some(3), "{}", stdout(&explicit));
+    assert_eq!(discovered.status.code(), Some(1), "{}", stdout(&discovered));
+    assert_eq!(explicit.status.code(), Some(1), "{}", stdout(&explicit));
     assert_eq!(stdout(&discovered), stdout(&explicit));
+    // Exit 1 is also a refused gate: the code says the walk ran.
+    let json = lute_in(&examples, &["trace", file.to_str().unwrap(), "--json"]);
+    assert_eq!(support::error(&json)["code"], "TRACE_INCOMPLETE");
 }

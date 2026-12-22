@@ -1,4 +1,4 @@
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, Outcome};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -145,7 +145,10 @@ pub(crate) fn run_constraints(
     let models = match memo.roots_under(dir, &opts) {
         Ok(models) => models,
         Err(error) => {
-            return envelope::fail(CliError::io(dir, format!("lute constraints: {error}")));
+            let message = format!("lute constraints: {error}");
+            return envelope::fail(crate::project::model_cli_error_with_message(
+                dir, &error, message,
+            ));
         }
     };
     let mut all = Vec::<serde_json::Value>::new();
@@ -234,24 +237,12 @@ pub(crate) fn run_constraints(
             }
         }
     }
-    let exit = if failed { 1 } else { 0 };
+    let outcome = Outcome::passed(!failed);
     if json {
         let payload = serde_json::json!({"diagnostics": diagnostics, "constraints": all});
-        let report = envelope::report(crate::envelope::version::CONSTRAINTS, exit, payload);
-        match serde_json::to_string_pretty(&report) {
-            Ok(text) => println!("{text}"),
-            Err(error) => {
-                return envelope::fail(CliError::io_without_path(format!(
-                    "lute constraints: {error}"
-                )));
-            }
-        }
+        return envelope::emit_report(&outputs::CONSTRAINTS, outcome, &payload);
     }
-    if failed {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    }
+    outcome.into()
 }
 
 /// One `diagnostics` entry of the JSON report: a manifest diagnostic of

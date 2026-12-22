@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { withHarness, record, flush } from "./support.js";
 
 const cases = sessionCases();
-const noFlow = { bindingsVersion: "0.53" as const, canvas: { width: 1920, height: 1080 } };
+const noFlow = { bindingsVersion: "0.54" as const, canvas: { width: 1920, height: 1080 } };
 const timed = () => compileBundle(join(sessionRoot, "timed-choice", "project"));
 const drain = <
   A extends {

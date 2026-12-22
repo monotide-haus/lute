@@ -46,7 +46,7 @@ const runtime: SaveRuntime = {
     continuation: null,
     project,
     request: 0,
-    snapshotVersion: "0.53",
+    snapshotVersion: "0.54",
     world,
   },
   log: [],

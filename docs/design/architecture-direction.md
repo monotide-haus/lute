@@ -215,7 +215,7 @@ These are settled and are not re-litigated below.
 
 - Build on the verdicts Lute already computes: *impossible* / *guaranteed* /
   *possible* (dsl 0.20.0; sound proofs, *possible* = undecided), `trace`'s
-  `unknown` (exit 3), and `calendar`'s grid (bounded over stated axes).
+  `unknown` (exit 1, `TRACE_INCOMPLETE`), and `calendar`'s grid (bounded over stated axes).
   Unify them into one evidence vocabulary across `check`, `scenario`,
   `beats`, `calendar`, `trace` and `play` output, adding *Witnessed* (a
   play/trace input reproduces it) and *Bounded* (checked within a stated

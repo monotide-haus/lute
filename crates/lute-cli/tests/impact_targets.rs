@@ -1,3 +1,5 @@
+mod support;
+
 use serde_json::Value;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -61,14 +63,8 @@ fn fixture(tag: &str) -> lute_scratch::ScratchDir {
 
 fn assert_target(dir: &Path, target: &str, kind: &str) {
     let output = run(dir, target);
-    let combined = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(output.status.code(), Some(0), "{target}: {combined}");
-    let report: Value = serde_json::from_slice(&output.stdout)
-        .unwrap_or_else(|error| panic!("{target}: {error}: {combined}"));
+    assert_eq!(output.status.code(), Some(0), "{target}: {output:?}");
+    let report = support::data(&output);
     assert_eq!(report["target"]["kind"], kind, "{target}: {report}");
 }
 
@@ -81,7 +77,7 @@ fn impact_line_items_include_declaration_metadata() {
     let dir = fixture("line-metadata");
     let output = run(&dir, "state:run.score");
     assert!(output.status.success(), "{output:?}");
-    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let report = support::data(&output);
     let line = report["items"]["lines"]
         .as_array()
         .unwrap()
@@ -154,13 +150,10 @@ fn malformed_impact_targets_are_usage_errors() {
         "fact:knows(kai",
     ] {
         let output = run(&dir, target);
-        let combined = format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert_eq!(output.status.code(), Some(2), "{target:?}: {combined}");
-        assert!(combined.contains("lute impact"), "{target:?}: {combined}");
+        assert_eq!(output.status.code(), Some(2), "{target:?}: {output:?}");
+        let error = support::error(&output);
+        let message = error["message"].as_str().unwrap();
+        assert!(message.contains("lute impact"), "{target:?}: {error}");
     }
 }
 
@@ -204,13 +197,8 @@ fn dogfood_fixture(tag: &str) -> lute_scratch::ScratchDir {
 
 fn report(dir: &Path, target: &str) -> Value {
     let output = run(dir, target);
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "{target}: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    serde_json::from_slice(&output.stdout).unwrap()
+    assert_eq!(output.status.code(), Some(0), "{target}: {output:?}");
+    support::data(&output)
 }
 
 /// The key of every item in `group` (`writers` reads the report's writers).
@@ -332,14 +320,15 @@ fn state_family_covers_members_and_undeclared_path_is_a_usage_error() {
         ("state:run.sen", Some("did you mean `run.seen`?")),
     ] {
         let output = run(&dir, target);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert_eq!(output.status.code(), Some(2), "{target}: {stderr}");
+        assert_eq!(output.status.code(), Some(2), "{target}: {output:?}");
+        let error = support::error(&output);
+        let message = error["message"].as_str().unwrap();
         assert!(
-            stderr.contains("is not a declared state path in this project"),
-            "{target}: {stderr}"
+            message.contains("is not a declared state path in this project"),
+            "{target}: {error}"
         );
         if let Some(hint) = hint {
-            assert!(stderr.contains(hint), "{target}: {stderr}");
+            assert!(message.contains(hint), "{target}: {error}");
         }
     }
 }

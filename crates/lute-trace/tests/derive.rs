@@ -87,7 +87,7 @@ fn rule_derived_facts_complete_objectives_without_mocking_the_conclusion() {
 }
 
 /// `derive: false` is the 0.21 model: the seeds are not loaded, derived
-/// objectives read unknown (exit 3), and each derived relation read is
+/// objectives read unknown (incomplete), and each derived relation read is
 /// named in a note.
 #[test]
 fn derive_false_leaves_derived_atoms_unknown_and_notes_each_derived_read() {

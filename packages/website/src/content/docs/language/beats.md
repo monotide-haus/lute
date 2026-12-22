@@ -1036,8 +1036,8 @@ objective, and an objective a beat of another document can complete.
 
 ## JSON for beat tooling
 
-`lute beats --json` is a report, not an artifact stream. Consume its top-level
-`command`, `schemaVersion: "0.43.0.beats"`, and `ok` fields, then the beat verdicts and
-their `evidence` (`proven`, `heuristic`, or `bounded`). Do not infer eligibility from
-human formatting. The command identity and all report versions are discoverable with
-`LUTE_TELEMETRY=0 target/debug/lute schema beats`.
+`lute beats --json` is a report, not an artifact stream. Check `ok`, then read
+the beat verdicts and their `evidence` (`proven`, `heuristic`, or `bounded`) from `data`. Do not
+infer eligibility from human formatting. `lute schema beats --json` describes the command and its
+output; the [CLI reference](/tooling/cli/#machine-readable-output)
+defines the envelope.

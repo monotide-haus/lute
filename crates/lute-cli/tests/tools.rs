@@ -2,6 +2,8 @@
 //! must set (T3-2), `lute beats`' `covered by` verdict (T3-3), `lute scenario
 //! --facts` (T3-11) and `lute doctor --strict` (T3-12).
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -137,11 +139,8 @@ fn beats_shows_a_fallback_covered_by_an_earlier_beat() {
     assert!(row("spineGate").contains("covered by areaGate"), "{t}");
     assert!(!row("liveGate").contains("covered by"), "{t}");
     let json = run(&["beats", "--project", dir.to_str().unwrap(), "--json"]);
-    assert!(
-        text(&json).contains("\"coveredBy\": \"areaGate\""),
-        "{}",
-        text(&json)
-    );
+    let report = support::data(&json).to_string();
+    assert!(report.contains("\"coveredBy\":\"areaGate\""), "{report}");
 }
 
 #[test]
@@ -159,15 +158,16 @@ fn scenario_facts_draws_producer_edges_and_layers_over_them() {
     // `tower` moves out of layer 0 behind its producer.
     let layer0 = t.lines().find(|l| l.contains("layer 0:")).unwrap();
     assert!(!layer0.contains("scene(tower)"), "{t}");
-    let json = text(&run(&[
+    let json = support::data(&run(&[
         "scenario",
         "--project",
         dir.to_str().unwrap(),
         "--facts",
         "--json",
-    ]));
+    ]))
+    .to_string();
     assert!(json.contains("\"factEdges\""), "{json}");
-    assert!(json.contains("\"via\": \"canPass(lens)\""), "{json}");
+    assert!(json.contains("\"via\":\"canPass(lens)\""), "{json}");
     // A sub-view has no graph to draw edges on.
     let bad = run(&[
         "scenario",

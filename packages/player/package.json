@@ -1,6 +1,6 @@
 {
   "name": "@lute-lang/player",
-  "version": "0.53.2",
+  "version": "0.54.0",
   "description": "The Lute visual-novel player core: progression statechart, cue scheduler, saves, read history, backlog and rollback over the Lute runtime (Effect 4 + XState v6). Renderer-free.",
   "license": "MIT",
   "type": "module",

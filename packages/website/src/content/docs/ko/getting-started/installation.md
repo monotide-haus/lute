@@ -5,7 +5,7 @@ description: bunx, 전역 bun 설치, 또는 Rust 소스로 Lute CLI를 설치�
 
 Lute는 단일 명령줄 도구 `lute` 하나로 제공됩니다. 이 도구는 `.lute` 시나리오 파일을 읽어
 검사(check), 컴파일(compile), 트레이스(trace)하고 그 내용을 살펴봅니다. 현재 언어 버전은
-**0.53.2**입니다.
+**0.54.0**입니다.
 
 ## `bunx`로 빠르게 시작하기
 
@@ -61,9 +61,9 @@ cargo install --path crates/lute-cli
 
 ```
 $ lute version
-lute toolchain 0.53.2
-language      0.53.2
-IR schema     0.53.2
+lute toolchain 0.54.0
+language      0.54.0
+IR schema     0.54.0
 ```
 
 세 줄은 **toolchain**(이 CLI), 체커가 강제하는 **language**, 그리고 `lute compile`이 모든 산출물에
@@ -71,14 +71,14 @@ IR schema     0.53.2
 세 줄에 같은 버전이 보여야 합니다. 축이 왜 셋인지, 엔진이 `irVersion`으로 어떻게 게이팅하는지는
 [버전 정책](https://github.com/journeyWorker/lute/blob/main/docs/versioning.md)에 있습니다.
 
-스크립트와 CI에서는 `--json`이 같은 세 축을 하나의 객체로 출력합니다:
+스크립트와 CI에서는 `--json`이 한 줄로 답하며, 같은 세 축이 그 `data`입니다:
 
 ```
 $ lute version --json
-{"toolchain":"0.53.2","language":"0.53.2","ir":"0.53.2"}
+{"ok":true,"data":{"ir":"0.54.0","language":"0.54.0","toolchain":"0.54.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.0"}}
 ```
 
-(`lute --version`도 동작하며 `lute 0.53.2`만 출력합니다 — toolchain 축 하나뿐입니다.)
+(`lute --version`도 동작하며 `lute 0.54.0`만 출력합니다 — toolchain 축 하나뿐입니다.)
 
 에디터에서 언어 서버를 쓴다면 같은 빌드인지 확인하세요: `lute-lsp --version`은
 `lute-lsp <version>`을 출력하고, `lute doctor`는 `PATH`에서 가장 먼저 찾은 `lute-lsp`를 이 CLI 옆의

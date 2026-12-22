@@ -1,3 +1,5 @@
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -98,13 +100,8 @@ fn context_reports_the_same_effective_ceiling_and_filters_authoring_surface() {
         "--permission-profile",
         "restricted",
     ]);
-    assert_eq!(
-        result.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let context: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(result.status.code(), Some(0), "{result:?}");
+    let context = support::data(&result);
     assert_eq!(
         context["permissions"]["layers"][0]["directives"][0],
         "camera"
@@ -191,7 +188,7 @@ fn omitting_permission_profile_preserves_existing_behavior_and_surface() {
         dir.to_str().unwrap(),
     ]);
     assert_eq!(context.status.code(), Some(0));
-    let context: serde_json::Value = serde_json::from_slice(&context.stdout).unwrap();
+    let context = support::data(&context);
     assert_eq!(context["permissions"]["layers"], serde_json::json!([]));
     assert!(context["directives"]
         .as_array()

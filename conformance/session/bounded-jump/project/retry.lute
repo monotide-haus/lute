@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: retry
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: retry
 on: visit
 priority: 0

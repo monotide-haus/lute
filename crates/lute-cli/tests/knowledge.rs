@@ -5,6 +5,8 @@
 //! tree printed once; `lute play --derivation` provenance; `lute lore`'s entry
 //! `when` and Derived section; `lute scenario envelope`'s producer wording.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -368,8 +370,9 @@ fn lore_shows_entry_when_and_the_derived_conclusions() {
         "{derived}"
     );
 
-    let v: serde_json::Value =
-        serde_json::from_str(&ok(&["lore", "--project", d, "--json"])).unwrap();
+    let out = lute(&["lore", "--project", d, "--json"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
+    let v = support::data(&out);
     let liar = v["derived"]
         .as_array()
         .unwrap()
@@ -479,7 +482,7 @@ fn knowledge_reads_an_entity_kind_premise_as_membership_and_lists_cel_premises()
         "--node",
         "s",
     ]);
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let j = support::data(&out);
     let rels = &j["roots"][0]["relations"];
     assert!(
         rels.get("suitor").is_none() && rels.get("person").is_none(),

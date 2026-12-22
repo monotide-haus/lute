@@ -1,5 +1,7 @@
 //! Artifact-level staging dispatch tests for plugin lowerings in 0.45.
 
+mod support;
+
 use serde_json::Value;
 use std::process::Command;
 
@@ -17,9 +19,9 @@ fn plugin_bg_and_actor_follow_lowered_records_in_artifact() {
     assert!(
         output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&output.stdout)
     );
-    let artifact: Value = serde_json::from_slice(&output.stdout).expect("artifact JSON");
+    let artifact = support::data(&output);
     let commands = artifact["commands"].as_array().expect("commands");
 
     let authored: Vec<&Value> = commands
@@ -101,9 +103,9 @@ fn plugin_stage_warnings_and_trace_exit_are_record_kind_driven() {
     assert!(
         traced.status.success(),
         "{}",
-        String::from_utf8_lossy(&traced.stderr)
+        String::from_utf8_lossy(&traced.stdout)
     );
-    let report: Value = serde_json::from_slice(&traced.stdout).expect("trace JSON");
+    let report = support::data(&traced);
     assert!(report["steps"].as_array().unwrap().iter().any(|step| {
         step["kind"] == "directive" && step["tag"] == "portrait" && step["exit"] == true
     }));
@@ -121,9 +123,9 @@ fn plugin_actor_in_quest_gets_entry_emotion_preload() {
     assert!(
         output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&output.stdout)
     );
-    let artifact: Value = serde_json::from_slice(&output.stdout).expect("quest artifact JSON");
+    let artifact = support::data(&output);
     let commands = artifact["commands"].as_array().expect("quest commands");
     let actor = commands
         .iter()

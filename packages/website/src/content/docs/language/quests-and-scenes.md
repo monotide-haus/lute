@@ -1153,8 +1153,9 @@ the stamp exists for any activated instance, and a read is only meaningful insid
 
 ## JSON reports for quests
 
-`lute scenario --json` returns one report object with `command`,
-`schemaVersion: "0.43.0.scenario"`, and `ok`; `scenario reach --json` uses
-`0.43.0.scenario-reach`. These are reports, while compiled artifacts and `run --json`
-remain their own contracts. In automation, inspect the envelope before reading anchors,
+`lute scenario --json` and `lute scenario reach --json` answer with one line,
+`{ok, data | error, meta}`: the report is `data`, and `meta.operation` is `scenario` or
+`scenario.reach`. `lute run --json` and `lute compile --json` use the same envelope; a file that
+`lute compile -o` writes is the bare artifact. See the
+[CLI reference](/tooling/cli/#machine-readable-output). In automation, check `ok` before reading anchors,
 edges, or quest state. Use `LUTE_TELEMETRY=0` for reproducible command examples.

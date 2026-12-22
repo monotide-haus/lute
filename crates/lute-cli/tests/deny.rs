@@ -8,6 +8,8 @@
 //! (`W-LUTE-VERSION-STALE`, spec §3): a warning-grade freshness signal that
 //! never flips a clean verdict on its own.
 
+mod support;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -41,8 +43,7 @@ fn warning_doc_clean_without_flags() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert_eq!(out.status.code(), Some(0));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true);
+    let v = support::data(&out);
     let diags = v["files"][0]["diagnostics"].as_array().unwrap();
     let stale = diags
         .iter()
@@ -73,8 +74,7 @@ fn deny_specific_code_promotes_to_error() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    let v = support::data(&out);
     let stale = v["files"][0]["diagnostics"]
         .as_array()
         .unwrap()
@@ -99,8 +99,7 @@ fn deny_warnings_promotes_to_error() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    let v = support::data(&out);
     let stale = v["files"][0]["diagnostics"]
         .as_array()
         .unwrap()
@@ -155,11 +154,12 @@ fn unknown_deny_code_is_usage_error() {
         Some(2),
         "unknown --deny code must be a usage error"
     );
-    // clap usage errors go to stderr, not the JSON stdout surface.
+    let error = support::error(&out);
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("W-NOPE-NOT-REAL"),
-        "stderr names the offending code: {}",
-        String::from_utf8_lossy(&out.stderr)
+        error["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("W-NOPE-NOT-REAL")),
+        "the refusal names the offending code: {error}"
     );
 }
 
@@ -181,8 +181,7 @@ fn deny_nonmatching_code_leaves_verdict_unchanged() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true);
+    assert_eq!(support::answer(&out)["ok"], true);
 }
 
 /// whole-project `check` honors `--deny-warnings` over per-file diagnostics: a
@@ -206,8 +205,7 @@ fn check_project_deny_warnings_promotes() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    let v = support::data(&out);
     let file0 = &v["files"].as_array().unwrap()[0];
     assert_eq!(file0["ok"], false, "the promoted file's own ok flips too");
     let stale = file0["diagnostics"]

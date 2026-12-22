@@ -56,15 +56,50 @@ where
     Command::new(BIN).args(args).output().expect("run lute CLI")
 }
 
-pub fn json(output: &Output) -> serde_json::Value {
-    serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
-        panic!(
-            "invalid CLI JSON ({error}): {}",
-            String::from_utf8_lossy(&output.stdout)
-        )
-    })
+/// The whole answer of a `--json` call, checked against what every answer
+/// owes: one compact line, nothing on stderr, `ok` exactly when the exit
+/// status is 0, and exit status 2 exactly when the call was refused.
+#[track_caller]
+pub fn answer(output: &Output) -> serde_json::Value {
+    let stdout = std::str::from_utf8(&output.stdout).expect("stdout is UTF-8");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let line = stdout
+        .strip_suffix('\n')
+        .unwrap_or_else(|| panic!("the answer ends with a newline: {stdout:?}; stderr: {stderr}"));
+    assert!(!line.contains('\n'), "the answer is one line: {stdout}");
+    let value: serde_json::Value = serde_json::from_str(line)
+        .unwrap_or_else(|error| panic!("invalid CLI JSON ({error}): {stdout}; stderr: {stderr}"));
+    assert_eq!(
+        stderr, "",
+        "a --json call writes nothing on stderr: {value}"
+    );
+    assert_eq!(value["meta"]["contract"], "atip/2", "{value}");
+    let code = output.status.code();
+    assert_eq!(value["ok"] == true, code == Some(0), "{code:?}: {value}");
+    assert_eq!(
+        value["error"]["refused"] == true,
+        code == Some(2),
+        "{code:?}: {value}"
+    );
+    value
 }
 
-pub fn json_text(text: &str) -> serde_json::Value {
-    serde_json::from_str(text).expect("valid JSON")
+/// The report of a `--json` call: the `data` of its answer.
+#[track_caller]
+pub fn data(output: &Output) -> serde_json::Value {
+    let mut value = answer(output);
+    match value.get_mut("data") {
+        Some(data) => data.take(),
+        None => panic!("the answer has no data: {value}"),
+    }
+}
+
+/// The error of a `--json` call that did not succeed.
+#[track_caller]
+pub fn error(output: &Output) -> serde_json::Value {
+    let mut value = answer(output);
+    match value.get_mut("error") {
+        Some(error) => error.take(),
+        None => panic!("the answer has no error: {value}"),
+    }
 }

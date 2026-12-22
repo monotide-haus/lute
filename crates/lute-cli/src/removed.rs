@@ -1,15 +1,15 @@
 //! Removed spellings (0.48.0 §5): a command line that uses a spelling 0.48
-//! removed is `E-CLI-USAGE` naming the replacement and, as far as the rest of
-//! the line allows, the full rewritten command. Read from the raw arguments
-//! before clap parses them, so a removed command (`check-project`,
-//! `compile-stream`) is not a command at all: its error envelope has
-//! `command: null` and telemetry records no command id for it.
+//! removed is refused with the replacement and, as far as the rest of the
+//! line allows, the full rewritten command as the hint. Read from the raw
+//! arguments before clap parses them. A removed command (`check-project`,
+//! `compile-stream`) is not a command at all (`OPERATION_NOT_FOUND`); a
+//! removed option is one the command does not declare.
 
 use std::ffi::OsString;
 
 use crate::envelope::CliError;
 
-/// The usage error for the first removed spelling in `args` (without the
+/// The refusal of the first removed spelling in `args` (without the
 /// program name), if any.
 pub(crate) fn check(args: &[OsString]) -> Option<CliError> {
     let words: Vec<String> = args
@@ -40,20 +40,6 @@ pub(crate) fn check(args: &[OsString]) -> Option<CliError> {
         | "beats" | "calendar" | "lore" | "refs" | "tag" => rewrite(&[words[at].as_str()], rest),
         _ => None,
     }
-}
-
-/// Whether `args` carry the removed `--format json` (before any `--`): its
-/// usage error is an envelope although the line no longer selects JSON mode
-/// (0.48.0 §2.3), as the author who typed it meant a machine-readable run.
-pub(crate) fn names_format_json(args: &[OsString]) -> bool {
-    let words: Vec<String> = args
-        .iter()
-        .map(|a| a.to_string_lossy().into_owned())
-        .take_while(|a| a != "--")
-        .collect();
-    words.iter().enumerate().any(|(i, w)| {
-        w == "--format=json" || (w == "--format" && words.get(i + 1).is_some_and(|v| v == "json"))
-    })
 }
 
 /// `lute <words…>` as one shell-quotable command line.
@@ -103,8 +89,7 @@ fn check_project(rest: &[String]) -> CliError {
     );
     words.extend(options);
     let rewritten = line(&words);
-    CliError::usage(format!("lute check-project is now `{rewritten}`"))
-        .with_argument("check-project")
+    CliError::operation_not_found("", format!("lute check-project is now `{rewritten}`"))
         .with_hint(rewritten)
 }
 
@@ -121,8 +106,7 @@ fn compile_stream(rest: &[String]) -> CliError {
     // not carried over.
     words.extend(options.into_iter().filter(|o| o != "--json"));
     let rewritten = line(&words);
-    CliError::usage(format!("lute compile-stream is now `{rewritten}`"))
-        .with_argument("compile-stream")
+    CliError::operation_not_found("", format!("lute compile-stream is now `{rewritten}`"))
         .with_hint(rewritten)
 }
 
@@ -200,11 +184,7 @@ fn compile(rest: &[String]) -> Option<CliError> {
         "--out" => format!("lute compile --out is now `-o, --output`: `{rewritten}`"),
         _ => format!("lute compile --locales is now `--locale-bundle`: `{rewritten}`"),
     };
-    Some(
-        CliError::usage(message)
-            .with_argument(first)
-            .with_hint(rewritten),
-    )
+    Some(CliError::unknown_argument(first, message).with_hint(rewritten))
 }
 
 /// Options that take a value in some command this module rewrites, so the
@@ -302,7 +282,7 @@ fn spec_of(command: &[&str]) -> Spec {
 }
 
 /// The 0.48 spelling of `command`'s remaining arguments `rest`, as one
-/// `E-CLI-USAGE`, when any of them is a removed spelling (§5).
+/// refusal, when any of them is a removed spelling (§5).
 fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
     let spec = spec_of(command);
     let name = command.join(" ");
@@ -548,11 +528,10 @@ fn rewrite(command: &[&str], rest: &[String]) -> Option<CliError> {
     }
     let rewritten = line(&words);
     Some(
-        CliError::usage(format!(
-            "lute {name}: {}; use `{rewritten}`",
-            reasons.join("; ")
-        ))
-        .with_argument(first)
+        CliError::unknown_argument(
+            &first,
+            format!("lute {name}: {}; use `{rewritten}`", reasons.join("; ")),
+        )
         .with_hint(rewritten),
     )
 }

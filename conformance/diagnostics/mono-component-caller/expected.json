@@ -1,5 +1,4 @@
 {
-  "command": "check",
   "files": [
     {
       "diagnostics": [
@@ -57,7 +56,5 @@
         "timeline_tables": []
       }
     }
-  ],
-  "ok": false,
-  "schemaVersion": "0.48.0.check"
+  ]
 }

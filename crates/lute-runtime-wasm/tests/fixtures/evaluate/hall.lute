@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: hall
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: hall
 on: visit
 priority: 0

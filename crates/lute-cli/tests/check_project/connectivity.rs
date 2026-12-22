@@ -55,8 +55,7 @@ fn envelope_guaranteed_read_drops_the_reconciled_maybe_unset_and_exits_zero() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out);
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
         "{v}"
@@ -103,8 +102,7 @@ fn envelope_possible_not_guaranteed_read_is_fully_suppressed_by_default() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out);
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
         "{v}"
@@ -154,8 +152,7 @@ fn envelope_never_possible_read_replaces_maybe_unset_with_state_unavailable_erro
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert_eq!(project_diags.len(), 1, "{v}");
     assert_eq!(project_diags[0]["code"], "E-STATE-MAYBE-UNAVAILABLE");
@@ -320,7 +317,7 @@ fn envelope_tainted_node_leaves_maybe_unset_untouched() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert!(
         !v["project_diagnostics"]
             .as_array()
@@ -393,7 +390,7 @@ fn envelope_reconciliation_is_per_node_across_a_cycle() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         project_diags.iter().any(|d| d["code"] == "E-CONN-CYCLE"),
@@ -470,8 +467,7 @@ fn envelope_out_of_scope_scene_maybe_unset_survives_check_project() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out);
     assert!(
         !v["project_diagnostics"]
             .as_array()
@@ -516,7 +512,7 @@ fn envelope_out_of_scope_quest_state_read_is_clean_in_check_project() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert!(
         !v["project_diagnostics"]
             .as_array()
@@ -560,7 +556,7 @@ fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
 
     // Standalone red proof: BOTH reads flag E-MAYBE-UNSET at the same span.
     let out_x = run(&["check", dir.join("x.lute").to_str().unwrap(), "--json"]);
-    let vx: serde_json::Value = serde_json::from_slice(&out_x.stdout).unwrap();
+    let vx = support::data(&out_x);
     let unset: Vec<&serde_json::Value> = vx["files"][0]["diagnostics"]
         .as_array()
         .unwrap()
@@ -584,8 +580,7 @@ fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out);
     assert!(
         !v["project_diagnostics"]
             .as_array()

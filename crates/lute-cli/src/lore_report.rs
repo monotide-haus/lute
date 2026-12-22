@@ -41,6 +41,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::ExitCode;
 
+use crate::envelope::{self, outputs, CliError, Outcome};
+
 use lute_core_span::Severity;
 use lute_manifest::fact::{FactPattern, FactTerm};
 use lute_syntax::ast::{Arm, Document, Node};
@@ -662,8 +664,7 @@ pub fn run_lore(dir: &Path, json: bool) -> ExitCode {
         Err(e) => {
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute lore: cannot walk {}: {e}", dir.display());
-            eprintln!("{message}");
-            return crate::envelope::fail_quietly(crate::envelope::CliError::io(dir, message));
+            return envelope::fail(CliError::io(dir, message));
         }
     };
     // Every file reads and parses independently (desugared as every pass
@@ -705,8 +706,7 @@ pub fn run_lore(dir: &Path, json: bool) -> ExitCode {
             Err(e) => {
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute lore: cannot read {}: {e}", path.display());
-                eprintln!("{message}");
-                return crate::envelope::fail_quietly(crate::envelope::CliError::io(path, message));
+                return envelope::fail(CliError::io(path, message));
             }
         };
         if errors > 0 {
@@ -741,20 +741,9 @@ pub fn run_lore(dir: &Path, json: bool) -> ExitCode {
                 .map(|(relation, facts)| DerivedGroup { relation, facts }),
         );
     }
-    let text = if json {
-        let payload = serde_json::to_value(&report).expect("lore report serializes");
-        let wrapped = crate::envelope::report(crate::envelope::version::LORE, 0, payload);
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(&wrapped).expect("lore envelope serializes")
-        )
+    if json {
+        envelope::emit_report(&outputs::LORE, Outcome::Success, &report)
     } else {
-        render_text(&report)
-    };
-    if let Err(e) = crate::write_stdout(&text) {
-        return crate::envelope::fail_quietly(crate::envelope::CliError::io_without_path(format!(
-            "lute: cannot write stdout: {e}"
-        )));
+        envelope::emit_text(&render_text(&report), Outcome::Success)
     }
-    ExitCode::SUCCESS
 }

@@ -9,7 +9,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 
 use lute_runtime::runtime::{
     AdvanceBy, Await, ClockPosition, Input, Output, PickInput, Rejected, SaveInput, Seed, State,
@@ -87,9 +86,9 @@ pub enum ScriptRunError {
     Compile { dir: PathBuf, message: String },
     /// The runtime refused the compiled bundle.
     Runtime(Rejected),
-    /// The compiled bundle does not load for `lute play`'s report path; the
-    /// loader printed its reasons and chose `exit`.
-    Load { dir: PathBuf, exit: ExitCode },
+    /// The compiled bundle does not load for `lute play`'s report path; its
+    /// reasons are printed.
+    Load { dir: PathBuf },
     /// The script does not plan: `lute play`'s usage message.
     Plan(String),
 }
@@ -105,7 +104,7 @@ impl std::fmt::Display for ScriptRunError {
             ScriptRunError::Runtime(rejected) => {
                 write!(f, "{}: {}", rejected.code, rejected.message)
             }
-            ScriptRunError::Load { dir, .. } => {
+            ScriptRunError::Load { dir } => {
                 write!(f, "{} does not load", dir.display())
             }
         }
@@ -122,29 +121,35 @@ pub(crate) fn script_run_with(
     no_derive: bool,
     build: &super::Build,
 ) -> Result<ScriptRun, ScriptRunError> {
-    let script =
-        super::load_script(script_path).map_err(|(_, message)| ScriptRunError::Script(message))?;
-    let compiled = super::project::compile_play_bundle(
+    let script = super::load_script(script_path).map_err(ScriptRunError::Script)?;
+    let not_compiled = |message| ScriptRunError::Compile {
+        dir: dir.to_path_buf(),
+        message,
+    };
+    super::project::require_directory(dir).map_err(not_compiled)?;
+    let compiled = super::project::compile_bundle(
         &lute_model::ModelMemo::default(),
         dir,
         super::project::PLAY,
         &crate::EngineMatrix::reference(),
         build,
     )
-    .map_err(|(_, message)| ScriptRunError::Compile {
-        dir: dir.to_path_buf(),
-        message,
+    .map_err(|stop| {
+        stop.print();
+        not_compiled(String::new())
     })?;
     // The runtime loads the bundle as a host would; `lute play`'s report
     // path loads the same bundle with its report data.
     let runtime = Runtime::load(compiled.bundle.clone()).map_err(ScriptRunError::Runtime)?;
-    let (project, needles) = compiled.load().map_err(|exit| ScriptRunError::Load {
-        dir: dir.to_path_buf(),
-        exit,
+    let (project, needles) = compiled.load().map_err(|stop| {
+        stop.print();
+        ScriptRunError::Load {
+            dir: dir.to_path_buf(),
+        }
     })?;
     let (plan, world) =
         super::plan::plan_script(&project, &needles, &script, script_path, no_derive)
-            .map_err(|(_, message)| ScriptRunError::Plan(message))?;
+            .map_err(ScriptRunError::Plan)?;
     let mut driver = super::driver_for(&project, &script, None);
     let played = super::run::execute(
         &script,
@@ -313,10 +318,7 @@ pub fn drive_events(
     })
 }
 
-/// `lute play --events`: the JSON Lines stream of a driven script, its exit
-/// code — 0 when it completes, 3 when the runtime halts incomplete or awaits
-/// an answer the script lacks, 1 on a rejected input, an error halt or a
-/// divergence — and a message for stderr.
+/// One line of the stream.
 fn json_line<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_value(value)
         .expect("runtime JSON serializes")
@@ -324,7 +326,11 @@ fn json_line<T: serde::Serialize>(value: &T) -> String {
         + "\n"
 }
 
-/// `lute play --events`: the JSON Lines stream, exit code and stderr message.
+/// `lute play --events`: the JSON Lines stream of a driven script, how it
+/// ended — `0` when it completes, `3` when the runtime halts incomplete or
+/// awaits an answer the script lacks, `1` on a rejected input, an error halt
+/// or a divergence; the command exits `1` for both `1` and `3` — and a
+/// message for stderr.
 pub fn run_events(run: &ScriptRun) -> (String, u8, Option<String>) {
     let seed = &run.seed;
     let mut observed: Vec<(Option<Input>, String)> = Vec::new();

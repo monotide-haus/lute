@@ -32,14 +32,6 @@ pub struct BuiltInput {
     pub manifest: SharedManifest,
 }
 
-impl BuiltInput {
-    pub fn report_project_diags(&self) {
-        for m in &self.project_diags {
-            eprintln!("{}", project_diag_line(m));
-        }
-    }
-}
-
 /// The governing manifest as the run's [`InputCache`] loaded it, shared
 /// (`Arc`) by every document of the root. Absent for a loose document, and
 /// read as absent when the manifest failed to load (its error is one of the
@@ -107,12 +99,16 @@ pub fn project_diag_line(m: &str) -> String {
 /// [`build_input_with`] on a fresh [`InputCache`]: for a command that reads
 /// one document. A command that reads two or more assembles them through
 /// one cache for the run instead (spec 0.53.0 §3.1).
+///
+/// # Errors
+///
+/// [`ReadError`]: `file` cannot be read.
 pub fn build_input(
     file: &Path,
     providers: Option<&Path>,
     project: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Option<BuiltInput> {
+) -> Result<BuiltInput, ReadError> {
     build_input_with_mode(
         &InputCache::default(),
         file,
@@ -123,13 +119,18 @@ pub fn build_input(
     )
 }
 
+/// [`build_input_with_mode`] in [`Mode::Ci`].
+///
+/// # Errors
+///
+/// [`ReadError`]: `file` cannot be read.
 pub fn build_input_with(
     cache: &InputCache,
     file: &Path,
     providers: Option<&Path>,
     project: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Option<BuiltInput> {
+) -> Result<BuiltInput, ReadError> {
     build_input_with_mode(
         cache,
         file,
@@ -140,6 +141,11 @@ pub fn build_input_with(
     )
 }
 
+/// Read `file` and assemble its input on `cache`'s shared layer.
+///
+/// # Errors
+///
+/// [`ReadError`]: `file` cannot be read.
 pub fn build_input_with_mode(
     cache: &InputCache,
     file: &Path,
@@ -147,25 +153,18 @@ pub fn build_input_with_mode(
     project: Option<&Path>,
     permission_profile: Option<&str>,
     mode: Mode,
-) -> Option<BuiltInput> {
-    match read_document(file) {
-        Ok(text) => Some(
-            assemble_input_with_mode(
-                cache,
-                file,
-                text,
-                providers,
-                project,
-                permission_profile,
-                mode,
-            )
-            .0,
-        ),
-        Err(message) => {
-            eprintln!("{message}");
-            None
-        }
-    }
+) -> Result<BuiltInput, ReadError> {
+    let text = read_document(file)?;
+    let (built, _) = assemble_input_with_mode(
+        cache,
+        file,
+        text,
+        providers,
+        project,
+        permission_profile,
+        mode,
+    );
+    Ok(built)
 }
 
 /// Read one source document.

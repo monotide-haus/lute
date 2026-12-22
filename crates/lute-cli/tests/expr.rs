@@ -3,6 +3,8 @@
 //! project's documents import, its plugin set, and the project index defs —
 //! with checker diagnostics and exit codes 0 / 1 / 2.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -24,14 +26,13 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn json_report(out: &Output) -> Value {
-    let stdout = text(&out.stdout);
-    assert_eq!(
-        stdout.lines().count(),
-        1,
-        "one JSON object on one line: {stdout}"
-    );
-    serde_json::from_str(&stdout).unwrap()
+/// The answer of an `expr --json` call, naming the command and its version.
+#[track_caller]
+fn answer(out: &Output) -> Value {
+    let answer = support::answer(out);
+    assert_eq!(answer["meta"]["operation"], "expr", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    answer
 }
 
 #[test]
@@ -70,13 +71,10 @@ fn the_json_report_carries_the_cel_slot_a_compiled_beat_carries() {
 
     let out = expr(&["--json", "@atLeast(3)"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    let report = json_report(&out);
+    let report = answer(&out)["data"].take();
     assert_eq!(
         report,
         json!({
-            "command": "expr",
-            "schemaVersion": "0.43.0.expr",
-            "ok": true,
             "cel": when["cel"],
             "authored": when["authored"],
             "expr": when["expr"],
@@ -86,13 +84,11 @@ fn the_json_report_carries_the_cel_slot_a_compiled_beat_carries() {
     assert_eq!(report["cel"], "(run.gold >= 3)");
 
     // Without expansion there is no `authored`.
-    let report = json_report(&expr(&["--json", "run.gold >= 3"]));
+    let out = expr(&["--json", "run.gold >= 3"]);
+    assert_eq!(out.status.code(), Some(0));
     assert_eq!(
-        report,
+        answer(&out)["data"],
         json!({
-            "command": "expr",
-            "schemaVersion": "0.43.0.expr",
-            "ok": true,
             "cel": "run.gold >= 3",
             "expr": {"op": ">=", "l": {"path": "run.gold"}, "r": {"int": 3}},
             "diagnostics": [],
@@ -104,11 +100,9 @@ fn the_json_report_carries_the_cel_slot_a_compiled_beat_carries() {
 fn the_vocabulary_is_every_imported_schema_the_plugins_and_the_index_defs() {
     // `run.reputation` and `@respected` come from a schema only the guild
     // scene imports; `@marketOpen` is the plugin's host def.
-    let report = json_report(&expr(&[
-        "--json",
-        "@respected && @marketOpen && run.reputation < 9",
-    ]));
-    assert_eq!(report["ok"], true, "{report}");
+    let out = expr(&["--json", "@respected && @marketOpen && run.reputation < 9"]);
+    assert_eq!(out.status.code(), Some(0));
+    let report = support::data(&out);
     assert_eq!(
         report["cel"],
         "(run.reputation > 2) && (run.slot != 'night') && run.reputation < 9"
@@ -118,9 +112,8 @@ fn the_vocabulary_is_every_imported_schema_the_plugins_and_the_index_defs() {
     // `guild.schema.yaml`: the index omits it, so `lute expr` does too.
     let out = expr(&["--json", "@rich"]);
     assert_eq!(out.status.code(), Some(1));
-    let report = json_report(&out);
-    assert_eq!(report["ok"], false);
-    assert_eq!(report.as_object().unwrap().len(), 4, "{report}");
+    let report = support::data(&out);
+    assert_eq!(report.as_object().unwrap().len(), 1, "{report}");
     assert_eq!(
         report["diagnostics"][0]["code"], "E-UNDECLARED-REF",
         "{report}"
@@ -141,7 +134,7 @@ fn errors_are_checker_diagnostics_in_the_expression_text() {
     // Columns count from 1 in the expression.
     let out = expr(&["--json", "run.slot == 'nite'"]);
     assert_eq!(out.status.code(), Some(1));
-    let report = json_report(&out);
+    let report = support::data(&out);
     let diagnostic = &report["diagnostics"][0];
     assert_eq!(diagnostic["code"], "E-WHEN-LITERAL-DOMAIN", "{report}");
     assert_eq!(diagnostic["span"]["line"], 1);
@@ -158,10 +151,8 @@ fn errors_are_checker_diagnostics_in_the_expression_text() {
     ] {
         let out = expr(&["--json", cel]);
         assert_eq!(out.status.code(), Some(1), "{cel}");
-        let report = json_report(&out);
-        assert_eq!(report["ok"], false, "{cel}: {report}");
+        let report = support::data(&out);
         assert_eq!(report["diagnostics"][0]["code"], code, "{cel}: {report}");
-        assert!(text(&out.stderr).is_empty(), "{cel}: {}", text(&out.stderr));
     }
 }
 
@@ -176,8 +167,9 @@ fn warnings_go_to_stderr_and_the_condition_still_lowers() {
         text(&out.stderr)
     );
 
-    let report = json_report(&expr(&["--json", "has(quest.errand.state)"]));
-    assert_eq!(report["ok"], true);
+    let out = expr(&["--json", "has(quest.errand.state)"]);
+    assert_eq!(out.status.code(), Some(0));
+    let report = support::data(&out);
     assert_eq!(report["diagnostics"][0]["code"], "W-QUEST-STATE-HAS");
 }
 
@@ -213,10 +205,8 @@ fn a_project_that_does_not_resolve_reports_in_the_json_report_alone() {
 
     let out = run(true);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(text(&out.stderr), "", "stdout is self-contained");
-    let report = json_report(&out);
-    assert_eq!(report.as_object().unwrap().len(), 4, "{report}");
-    assert_eq!(report["ok"], false);
+    let report = support::data(&out);
+    assert_eq!(report.as_object().unwrap().len(), 1, "{report}");
     let diagnostics = report["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 1, "{report}");
     assert_eq!(diagnostics[0]["code"], "E-USES-NOT-FOUND");
@@ -265,16 +255,18 @@ fn the_project_defaults_to_the_current_directory_and_must_have_a_manifest() {
             .unwrap();
         assert_eq!(out.status.code(), Some(2), "{args:?}");
         if args[0] == "--json" {
-            let error: Value = serde_json::from_slice(&out.stdout).unwrap();
-            assert_eq!(error["error"]["code"], "E-CLI-USAGE");
-            assert_eq!(error["error"]["argument"], "--project");
+            let error = support::error(&out);
+            assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+            assert_eq!(error["field"], "/project", "{error}");
+            let message = error["message"].as_str().unwrap();
+            assert!(message.contains("no lute.project.yaml"), "{error}");
         } else {
             assert_eq!(text(&out.stdout), "");
+            assert!(
+                text(&out.stderr).contains("no lute.project.yaml"),
+                "{}",
+                text(&out.stderr)
+            );
         }
-        assert!(
-            text(&out.stderr).contains("no lute.project.yaml"),
-            "{}",
-            text(&out.stderr)
-        );
     }
 }

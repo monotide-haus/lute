@@ -947,7 +947,9 @@ fn prepare(file: &Path, rel: String, project: Option<&Path>, gates: &Gates) -> O
             artifact,
         ));
     }
-    let built = build_input(file, None, project, None)?;
+    let built = build_input(file, None, project, None)
+        .inspect_err(|e| eprintln!("{e}"))
+        .ok()?;
     let crate::BuiltInput {
         input, manifest, ..
     } = built;
@@ -1187,8 +1189,8 @@ fn presentation_cases(
     gates: &Gates,
 ) -> Result<Vec<Case>, String> {
     let project = project_root(play, &root.dir).ok_or("no lute.project.yaml above the play")?;
-    // A root `lute play` refuses refuses every play under it, with
-    // `compile_play_project`'s empty message.
+    // A root `lute play` refuses refuses every play under it, with an empty
+    // message.
     let (exec, needles) = gates
         .project(&project)
         .and_then(|data| data.exec.as_ref())

@@ -8,6 +8,8 @@ use super::{
     StderrLine, TestResult, TraceExit, TraceReport, UnresolvedEntry, QUEST_STATES,
     TEST_EXPECT_KEYS,
 };
+use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::play::Stop;
 use lute_load::build_input_with;
 /// `lute test`'s flags (0.48.0 §3.14), resolved by the dispatcher.
 pub struct TestOptions<'a> {
@@ -37,7 +39,7 @@ pub enum DiscoveryNote {
 
 /// Collect the scripts `operands` select (the project directory when none):
 /// a `*.test.yaml` / `*.play.yaml` file, or a directory walked for both.
-/// `Err` is the exit code after the error envelope printed.
+/// `Err` is the exit code of the refusal.
 fn select_scripts(
     project: &Path,
     operands: &[PathBuf],
@@ -58,12 +60,13 @@ fn select_scripts(
             } else if name.ends_with(".play.yaml") {
                 play_files.push(operand.clone());
             } else {
-                return Err(crate::envelope::fail(crate::envelope::CliError::usage(
-                    format!(
+                return Err(envelope::fail(
+                    CliError::usage(format!(
                         "lute test: {} is not a directory, a `*.test.yaml` or a `*.play.yaml`",
                         operand.display()
-                    ),
-                )));
+                    ))
+                    .with_argument("PATH"),
+                ));
             }
         } else {
             match (
@@ -76,7 +79,7 @@ fn select_scripts(
                 }
                 (Err(e), _) | (_, Err(e)) => {
                     let e = lute_manifest::io_reason(&e);
-                    return Err(crate::envelope::fail(crate::envelope::CliError::io(
+                    return Err(envelope::fail(CliError::io(
                         operand,
                         format!("lute: cannot walk {}: {e}", operand.display()),
                     )));
@@ -134,7 +137,7 @@ pub fn run_test(options: &TestOptions) -> ExitCode {
     };
     let mut shared = match Shared::for_tests(&memo, &test_files, build) {
         Ok(shared) => shared,
-        Err(code) => return code,
+        Err(stop) => return stop.answer(),
     };
     // — then the run is refused, instead of one failed test (and one
     // `<doc>:1:1` copy) per document that imports it.
@@ -196,9 +199,9 @@ pub fn run_test(options: &TestOptions) -> ExitCode {
                 cov.merge(local);
             }
             // A malformed test yaml or an unreadable referenced document is a
-            // usage/I-O failure (exit 2) — never a silent skip that would let
-            // a broken suite report "all passed".
-            Err(code) => return code,
+            // refusal — never a silent skip that would let a broken suite
+            // report "all passed".
+            Err(stop) => return stop.answer(),
         }
     }
 
@@ -267,40 +270,14 @@ pub fn run_test(options: &TestOptions) -> ExitCode {
     };
 
     // T3-15: the whole report is rendered first and written once, so a
-    // closed pipe (`lute test … | head`) is an I/O exit rather than a panic.
-    let text = if json {
-        let payload = render_json(
-            &results,
-            coverage.then_some((&cov, coverage_root.as_path())),
-            &units,
-        );
-        let wrapped = crate::envelope::report(
-            crate::envelope::version::TEST,
-            if failed > 0 { 1 } else { 0 },
-            payload,
-        );
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(&wrapped).expect("test report serializes")
-        )
+    // closed pipe (`lute test … | head`) is an exit code rather than a panic.
+    let outcome = Outcome::passed(failed == 0);
+    let covered = coverage.then_some((&cov, coverage_root.as_path()));
+    if json {
+        let payload = render_json(&results, covered, &units);
+        envelope::emit_report(&outputs::TEST, outcome, &payload)
     } else {
-        render_human(
-            dir,
-            &results,
-            coverage.then_some((&cov, coverage_root.as_path())),
-            &units,
-        )
-    };
-    if let Err(e) = crate::write_stdout(&text) {
-        return crate::envelope::fail_quietly(crate::envelope::CliError::io_without_path(format!(
-            "lute: cannot write stdout: {e}"
-        )));
-    }
-
-    if failed > 0 {
-        ExitCode::from(1)
-    } else {
-        ExitCode::SUCCESS
+        envelope::emit_text(&render_human(dir, &results, covered, &units), outcome)
     }
 }
 
@@ -350,7 +327,7 @@ impl Shared {
         memo: &lute_model::ModelMemo,
         test_files: &[PathBuf],
         build: &crate::play::Build,
-    ) -> Result<Self, ExitCode> {
+    ) -> Result<Self, Stop> {
         let providers = build.providers;
         let mut model_roots: BTreeSet<PathBuf> = BTreeSet::new();
         let mut producer_roots: BTreeSet<PathBuf> = BTreeSet::new();
@@ -395,15 +372,16 @@ impl Shared {
             let model = memo.single_root(&root, &opts).map_err(|error| {
                 let message = format!("lute: cannot build project {}: {error}", root.display());
                 match *error {
-                    ModelError::Io(_) => {
-                        crate::envelope::fail_quietly(crate::envelope::CliError::io(&root, message))
+                    ModelError::Io(_) | ModelError::Input(_) => {
+                        Stop::Refused(crate::project::model_cli_error_with_message(
+                            &root,
+                            &error,
+                            lute_core_span::plain_message(&message).into_owned(),
+                        ))
                     }
-                    ModelError::Input(_) => crate::envelope::fail_quietly(
-                        crate::envelope::CliError::input(&root, message),
-                    ),
                     ModelError::Resolve(_) | ModelError::Compile { .. } | ModelError::Index(_) => {
                         eprintln!("{message}");
-                        ExitCode::from(1)
+                        Stop::Failed
                     }
                 }
             })?;
@@ -419,7 +397,7 @@ impl Shared {
                     }
                 }
                 eprintln!("lute test: project resolution failed; refusing to run the tests");
-                return Err(ExitCode::from(1));
+                return Err(Stop::Failed);
             }
             shared
                 .quests
@@ -506,15 +484,6 @@ impl Shared {
     }
 }
 
-/// Trace one test file and evaluate its expectations. `Err(code)` is an I/O /
-/// malformed-yaml failure (exit 2). `Ok` is a decided pass/fail verdict —
-/// including a refused trace, which is a test FAILURE (semantic), not an I/O
-/// error. When `cov` is `Some`, the produced report is folded into it.
-///
-/// The traced document resolves against its nearest project (module docs). A project-resolution `E-` diagnostic
-/// (`resolve_error`) is therefore a build-failing error here too — `Err(1)`,
-/// never folded into a per-test `TestResult` where a caller filtering on
-/// `passed` could mistake a broken manifest for a failing assertion.
 /// Run one scenario test in-process over `memo`'s models and report only a
 /// quest completion transition observed by its trace. Seeded `complete`
 /// status is not enough.
@@ -548,10 +517,16 @@ fn witness_run(
     build: &crate::play::Build<'_>,
 ) -> Option<TestResult> {
     let files = [script.to_path_buf()];
-    let shared = Shared::for_tests(memo, &files, build).ok()?;
+    // The command that asked for a witness answers for itself: what stops a
+    // script's run is only printed.
+    let shared = Shared::for_tests(memo, &files, build)
+        .map_err(Stop::print)
+        .ok()?;
     // A witness run announces as 0.51 did; only `lute test` knows whether
     // its project was given (0.52.0 §8.4).
-    run_one_test(script, build, false, DiscoveryNote::Announce, &shared, None).ok()
+    run_one_test(script, build, false, DiscoveryNote::Announce, &shared, None)
+        .map_err(Stop::print)
+        .ok()
 }
 
 /// Everything a witness test run decides, for comparing two runs: its
@@ -616,6 +591,25 @@ fn traced_document_id(path: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// The refusal of a test file that is not one: `message`, as plain text.
+fn invalid_test(test_file: &Path, message: &str) -> Stop {
+    Stop::Refused(CliError::input(
+        test_file,
+        lute_core_span::plain_message(message),
+    ))
+}
+
+/// Trace one test file and evaluate its expectations. `Err` stops the whole
+/// run: an unreadable file or a malformed test yaml is a refusal, a project
+/// that does not resolve a failed run. `Ok` is a decided pass/fail verdict —
+/// including a refused trace, which is a test FAILURE (semantic). When `cov`
+/// is `Some`, the produced report is folded into it.
+///
+/// The traced document resolves against its nearest project (module docs). A
+/// project-resolution `E-` diagnostic (`resolve_error`) is therefore a
+/// build-failing error here too, never folded into a per-test `TestResult`
+/// where a caller filtering on `passed` could mistake a broken manifest for a
+/// failing assertion.
 fn run_one_test(
     test_file: &Path,
     build: &crate::play::Build,
@@ -623,17 +617,17 @@ fn run_one_test(
     note: DiscoveryNote,
     shared: &Shared,
     cov: Option<&mut CoverageAccum>,
-) -> Result<TestResult, ExitCode> {
+) -> Result<TestResult, Stop> {
     let providers = build.providers;
     let text = match std::fs::read_to_string(test_file) {
         Ok(t) => t,
         Err(e) => {
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute: cannot read {}: {e}", test_file.display());
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::io(test_file, message),
-            ));
+            return Err(Stop::Refused(CliError::io(
+                test_file,
+                lute_core_span::plain_message(&message),
+            )));
         }
     };
 
@@ -646,10 +640,7 @@ fn run_one_test(
         Ok(m) => m,
         Err(d) => {
             let message = format!("lute: {}: [{}] {}", test_file.display(), d.code, d.text());
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
     };
     // `--no-derive` wins over the test's own `derive:` key (dsl 0.22.0 §6).
@@ -664,10 +655,7 @@ fn run_one_test(
         Ok(v) => v,
         Err(e) => {
             let message = format!("lute: {}: malformed test yaml: {e}", test_file.display());
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
     };
     let Some(map) = top.as_mapping() else {
@@ -675,10 +663,7 @@ fn run_one_test(
             "lute: {}: a test file must be a YAML mapping with a `file:` key",
             test_file.display()
         );
-        eprintln!("{message}");
-        return Err(crate::envelope::fail_quietly(
-            crate::envelope::CliError::input(test_file, message),
-        ));
+        return Err(invalid_test(test_file, &message));
     };
 
     // #2(a) / D-B: the key set is closed at BOTH levels. A violation is a
@@ -728,17 +713,11 @@ fn run_one_test(
                 "lute: {}: missing required `file:` (path to the `.lute` under test)",
                 test_file.display()
             );
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
         Err(d) => {
             let message = format!("lute: {}: [{}] {}", test_file.display(), d.code, d.text());
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
     };
     // dsl 0.22.0 §5: `entry: <id>` / `entries: [ids]` — the lore entries to
@@ -760,20 +739,14 @@ fn run_one_test(
                  `entries: [ids]`, not both",
                 test_file.display()
             );
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
         _ => {
             let message = format!(
                 "lute: {}: `entry:` must be one entry id and `entries:` a list of entry ids",
                 test_file.display()
             );
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
     };
     let beat: Option<String> = match map.get("beat") {
@@ -785,10 +758,7 @@ fn run_one_test(
                  `<document id>.<beat id>`)",
                 test_file.display()
             );
-            eprintln!("{message}");
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::input(test_file, message),
-            ));
+            return Err(invalid_test(test_file, &message));
         }
     };
     if beat.is_some() && !entries.is_empty() {
@@ -796,10 +766,7 @@ fn run_one_test(
             "lute: {}: a test presents ONE of `beat:` or `entry:` / `entries:`, not both",
             test_file.display()
         );
-        eprintln!("{message}");
-        return Err(crate::envelope::fail_quietly(
-            crate::envelope::CliError::input(test_file, message),
-        ));
+        return Err(invalid_test(test_file, &message));
     }
 
     let base = test_file.parent().unwrap_or_else(|| Path::new("."));
@@ -886,20 +853,17 @@ fn run_one_test(
                 "lute: project model has no document {}",
                 lute_path.display()
             );
-            return Err(ExitCode::from(1));
+            return Err(Stop::Failed);
         }
-        let Some(built) = build_input_with(
+        let built = build_input_with(
             &shared.standalone,
             &lute_path,
             providers,
             None,
             build.permission_profile,
-        ) else {
-            return Err(crate::envelope::fail_quietly(
-                crate::envelope::CliError::unreadable_document(&lute_path),
-            ));
-        };
-        built.report_project_diags();
+        )
+        .map_err(|e| Stop::Refused(e.into()))?;
+        crate::project::note_project_diags(&built);
         Some(built)
     } else {
         None
@@ -952,7 +916,7 @@ fn run_one_test(
     // option, missing active plugin, bad identity template) is a build-failing
     // error; it printed above, and it MUST gate here or it would pass silently.
     if resolve_error {
-        return Err(ExitCode::from(1));
+        return Err(Stop::Failed);
     }
 
     // 0.27 prerelease OT-F-2 / OT N-2: a needle speaker or attribute no

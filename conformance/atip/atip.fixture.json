@@ -1,0 +1,247 @@
+{
+  "probe": {
+    "operation": "version",
+    "arguments": {}
+  },
+  "registry": [
+    {
+      "code": "INPUT_INVALID",
+      "refused": true,
+      "retryable": false,
+      "reasons": [
+        "SYNTAX",
+        "UNKNOWN_ARGUMENT",
+        "MISSING_ARGUMENT",
+        "INVALID_VALUE",
+        "CONSTRAINT"
+      ]
+    },
+    {
+      "code": "INPUT_TOO_LARGE",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "OPERATION_NOT_FOUND",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "OPERATION_REQUIRED",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "AUTHENTICATION_REQUIRED",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "INTERNAL",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "PATH_NOT_FOUND",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATH_DENIED",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATH_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATH_EXISTS",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "DOCUMENT_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "OUTPUT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_STALE",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_TARGET_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_EDIT_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_RESULT_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_PRESERVE_CONFLICT",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_FORMAT_INVALID",
+      "refused": true,
+      "retryable": false
+    },
+    {
+      "code": "CALENDAR_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "CHECK_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "COMPILE_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "CONSTRAINTS_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "CONTEXT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "DOCTOR_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "EXPR_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "FIX_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "FMT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "LINT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "LOC_IMPORT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "PATCH_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "PLAY_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "PLAY_INCOMPLETE",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "RUN_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "RUN_INCOMPLETE",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "SCENARIO_REACH_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "TAG_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "TEST_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "TRACE_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "TRACE_INCOMPLETE",
+      "refused": false,
+      "retryable": false
+    }
+  ],
+  "warnings": [
+    "COMMAND_NOTED"
+  ],
+  "operations": {
+    "version": {
+      "ok": [
+        {
+          "operation": "version",
+          "arguments": {}
+        }
+      ]
+    },
+    "schema": {
+      "ok": [
+        {
+          "operation": "schema",
+          "arguments": {}
+        }
+      ]
+    },
+    "check": {
+      "missingValue": [
+        {
+          "operation": "check",
+          "arguments": {}
+        }
+      ]
+    },
+    "trace": {
+      "missingValue": [
+        {
+          "operation": "trace",
+          "arguments": {}
+        }
+      ]
+    }
+  }
+}

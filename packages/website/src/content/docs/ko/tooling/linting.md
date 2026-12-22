@@ -2,9 +2,9 @@
 title: 린팅
 description: "lute lint — lute.lint.yaml에서 설정하는 자문형 프로젝트별 editorial lint(L-* 코드), 일곱 core 규칙, 프로젝트 로컬 custom 규칙, 플러그인 lint export, 규칙이 읽는 metric table, display-name advisory W-DISPLAY-NAME-DUP(dsl 0.26.0), 종료 코드 계약입니다."
 ---
-## 기계 판독 출력 (0.43)
+## 기계 판독 출력
 
-`lute lint --json`은 `command`, `schemaVersion`, `ok`와 진단 payload를 담은 CLI envelope를 사용합니다. 오류는 `ok: false`와 `error` 객체로 반환되고, 진단 결과는 성공 payload에 남습니다. `--deny` 또는 `--deny-warnings`로 경고를 승격한 경우에도 종료 코드가 권위 있는 결과입니다.
+`lute lint --json`은 한 줄 `{ok, data | error, meta}`로 답합니다. 결과는 `data.diagnostics`에, `lute.lint.yaml` 자체의 문제는 `data.configDiagnostics`에 있습니다. 오류 심각도 결과가 있으면 `error.code`는 `LINT_FAILED`이고 종료 **1**이며, `--deny`나 `--deny-warnings`가 승격한 경우도 같습니다. 이때도 `data`가 있습니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요.
 
 `lute lint [PATH]`는 설정 가능한 editorial 및 composition 문제를 검토합니다. 가장 가까운 `lute.project.yaml`별로 문서를 모으고, 활성화된 각 규칙에 대해 같은 metric table을 계산한 뒤, 일반 human 또는 `--json` 진단 형식으로 결과를 보고합니다.
 
@@ -13,7 +13,7 @@ Linting은 `lute check`를 대체하지 않고 보완합니다:
 - **`lute check`**는 언어와 프로젝트 의미를 검증합니다. 기존 `W-TIMELINE-*` threshold를 포함한 계약은 변하지 않습니다.
 - **`lute lint`**는 자문형 콘텐츠 규칙을 평가합니다. level과 threshold는 프로젝트 정책이므로 lint 규칙은 capability snapshot 또는 `capabilitySnapshot`에 참여하지 않으며 아티팩트 identity를 절대 바꾸지 않습니다.
 
-설정 없이 `lute lint`를 실행하면 내장 규칙 기본값을 사용합니다. 선택적 `--config PATH`는 다른 config 파일을 선택하며, 그렇지 않으면 명령은 `<project root>/lute.lint.yaml`을 사용합니다. `--json`은 기존 JSON 진단 형식을 사용합니다.
+설정 없이 `lute lint`를 실행하면 내장 규칙 기본값을 사용합니다. 선택적 `--config PATH`는 다른 config 파일을 선택하며, 그렇지 않으면 명령은 `<project root>/lute.lint.yaml`을 사용합니다. `--json`은 결과를 JSON 진단으로 보고합니다.
 
 ## `lute.lint.yaml`
 

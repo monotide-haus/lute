@@ -35,7 +35,7 @@
     "seen(jon, key)",
     "suspected(mira)"
   ],
-  "irVersion": "0.53",
+  "irVersion": "0.54",
   "kind": "scene",
   "quests": {},
   "state": {}

@@ -10,7 +10,6 @@ use std::sync::Arc;
 
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::diagnostic_levels::DiagnosticLevels;
-use serde::Serialize;
 use serde_json::{Map, Value};
 
 /// The file a configured level comes from, as the JSON `configured` marker
@@ -251,7 +250,7 @@ pub(crate) fn check_result_json(
     Ok(value)
 }
 
-/// Serialize the `0.48.0.check` payload (both modes): one `files[]` entry per
+/// Serialize the `check` report (both modes): one `files[]` entry per
 /// document checked (`policy_of(i)` is the i-th file's policy: each file is
 /// reported under its own project), and `project_diagnostics` exactly when
 /// the whole project ran, under `project_policy`. File rows and project
@@ -260,7 +259,6 @@ pub(crate) fn check_result_json(
 pub(crate) fn check_report_json<'p>(
     file_results: &[(PathBuf, lute_check::CheckResult)],
     project_diags: Option<&[(PathBuf, Diagnostic)]>,
-    ok: bool,
     policy_of: impl Fn(usize) -> &'p SeverityPolicy,
     project_policy: &SeverityPolicy,
 ) -> Result<Value, serde_json::Error> {
@@ -279,7 +277,6 @@ pub(crate) fn check_report_json<'p>(
         .collect::<Result<Vec<_>, serde_json::Error>>()?;
     let mut report = Value::Object(Map::new());
     if let Value::Object(map) = &mut report {
-        map.insert("ok".into(), ok.into());
         map.insert("files".into(), files.into());
     }
     if let Some(project_diags) = project_diags {
@@ -306,14 +303,10 @@ pub(crate) fn check_report_json<'p>(
     Ok(report)
 }
 
-pub(crate) fn pretty_json<T: Serialize>(value: &T) -> Result<String, serde_json::Error> {
-    serde_json::to_string_pretty(value)
-}
-
 /// Write `s` to stdout as raw bytes, returning any I/O error instead of
 /// panicking the way `print!`/`println!` do when the pipe is closed (EPIPE,
-/// e.g. `lute compile f.lute | head`). Callers map `Err` to exit `2`, matching
-/// the `-o` file-write error path (compiler CLI spec: `2` on an I/O failure).
+/// e.g. `lute compile f.lute | head`). A command prints its text-mode result
+/// with [`crate::envelope::emit_text`], which maps the error to exit `1`.
 pub(crate) fn write_stdout(s: &str) -> std::io::Result<()> {
     let mut o = std::io::stdout().lock();
     o.write_all(s.as_bytes())?;

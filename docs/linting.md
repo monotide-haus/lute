@@ -3,7 +3,7 @@
 `lute lint [PATH]` reviews project content for configurable editorial and
 composition concerns. It collects documents by their nearest `lute.project.yaml`,
 computes the same metric tables for every enabled rule, and reports findings in
-the normal human or `--json` diagnostic form.
+text or, with `--json`, as one JSON answer.
 
 Linting complements, rather than replaces, `lute check`:
 
@@ -15,8 +15,9 @@ Linting complements, rather than replaces, `lute check`:
 
 Run `lute lint` with no configuration to use the built-in rule defaults. The
 optional `--config PATH` selects a different config file; otherwise the command
-uses `<project root>/lute.lint.yaml`. `--json` uses the existing JSON diagnostic
-format.
+uses `<project root>/lute.lint.yaml`. With `--json` the findings are
+`data.diagnostics` and the config errors `data.configDiagnostics` of the
+[answer](proposals/scenario-dsl/0.54.0.md#2-the-answer).
 
 ## `lute.lint.yaml`
 

@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: grantInstance
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: Grant Instance
 uses: ./schema.yaml
 ---

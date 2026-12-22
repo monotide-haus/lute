@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::project::model_cli_error_with_message;
 use lute_model::{diff, ModelOptions, ProjectModel};
 struct Materialized {
     /// The project root the model is built from.
@@ -89,21 +90,51 @@ fn validate_archive_entries(listing: &[u8], detailed: &[u8]) -> Result<(), Strin
     Ok(())
 }
 
-fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
+/// Why a side of the diff cannot be read.
+enum SideError {
+    /// The revision, or the directory in it, does not exist.
+    Absent(String),
+    /// It exists and cannot be used.
+    Unusable(String),
+}
+impl From<String> for SideError {
+    fn from(message: String) -> Self {
+        SideError::Unusable(message)
+    }
+}
+impl From<&str> for SideError {
+    fn from(message: &str) -> Self {
+        SideError::Unusable(message.to_owned())
+    }
+}
+
+fn materialize(side: &Path, other: &Path) -> Result<Materialized, CliError> {
     let text = side.to_string_lossy();
-    if !text.starts_with("git:") {
+    let Some(revision) = text.strip_prefix("git:") else {
         if !side.is_dir() {
-            return Err(format!("{} is not a project directory", side.display()));
+            return Err(CliError::io(
+                side,
+                format!("lute diff: {} is not a project directory", side.display()),
+            ));
         }
         return Ok(Materialized {
             root: side.to_path_buf(),
             temp: None,
         });
+    };
+    materialize_revision(revision, other).map_err(|error| {
+        let (code, message) = match error {
+            SideError::Absent(message) => (ErrorCode::PathNotFound, message),
+            SideError::Unusable(message) => (ErrorCode::PathInvalid, message),
+        };
+        CliError::new(code, format!("lute diff: {message}")).with_path(side)
+    })
+}
+
+fn materialize_revision(revision: &str, other: &Path) -> Result<Materialized, SideError> {
+    if revision.is_empty() {
+        return Err("empty git revision".into());
     }
-    let revision = text
-        .strip_prefix("git:")
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| "empty git revision".to_string())?;
     let source = git_source(other);
     let pathspec = source
         .subtree
@@ -134,9 +165,9 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
         if resolves(&format!("{revision}^{{tree}}")).is_some()
             && resolves(&format!("{revision}:{pathspec}")).as_deref() != Some("tree")
         {
-            return Err(format!(
+            return Err(SideError::Absent(format!(
                 "`{pathspec}` is not a directory at git revision `{revision}`"
-            ));
+            )));
         }
     }
     let stamp = SystemTime::now()
@@ -158,10 +189,10 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
         .map_err(|e| format!("cannot invoke git archive: {e}"))?;
     if !status.status.success() {
         let _ = std::fs::remove_dir_all(&root);
-        return Err(format!(
+        return Err(SideError::Absent(format!(
             "git archive {revision} failed: {}",
             String::from_utf8_lossy(&status.stderr).trim()
-        ));
+        )));
     }
     std::fs::write(&archive, status.stdout)
         .map_err(|e| format!("cannot write git archive: {e}"))?;
@@ -185,7 +216,7 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
     }
     if let Err(error) = validate_archive_entries(&listing.stdout, &detailed.stdout) {
         let _ = std::fs::remove_dir_all(&root);
-        return Err(error);
+        return Err(error.into());
     }
     let status = Command::new("tar")
         .args(["-xf"])
@@ -240,10 +271,10 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
             let metadata = std::fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
             if metadata.file_type().is_symlink() || (!metadata.is_file() && !metadata.is_dir()) {
                 let _ = std::fs::remove_dir_all(&root);
-                return Err(format!(
+                return Err(SideError::Unusable(format!(
                     "unsafe materialized archive entry `{}`",
                     path.display()
-                ));
+                )));
             }
             if metadata.is_dir() {
                 stack.push(path);
@@ -259,11 +290,11 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, String> {
 pub(crate) fn run(before: &Path, after: &Path, json: bool) -> ExitCode {
     let before_side = match materialize(before, after) {
         Ok(side) => side,
-        Err(e) => return envelope::fail(CliError::io(before, format!("lute diff: {e}"))),
+        Err(error) => return envelope::fail(error),
     };
     let after_side = match materialize(after, before) {
         Ok(side) => side,
-        Err(e) => return envelope::fail(CliError::io(after, format!("lute diff: {e}"))),
+        Err(error) => return envelope::fail(error),
     };
     let (before, after) = (before_side, after_side);
     let opts = ModelOptions {
@@ -273,8 +304,9 @@ pub(crate) fn run(before: &Path, after: &Path, json: bool) -> ExitCode {
     let before_model = match ProjectModel::build_single_root(&before.root, &opts) {
         Ok(model) => model,
         Err(e) => {
-            return envelope::fail(CliError::io(
+            return envelope::fail(model_cli_error_with_message(
                 &before.root,
+                &e,
                 format!("lute diff: cannot build before model: {e}"),
             ));
         }
@@ -282,8 +314,9 @@ pub(crate) fn run(before: &Path, after: &Path, json: bool) -> ExitCode {
     let after_model = match ProjectModel::build_single_root(&after.root, &opts) {
         Ok(model) => model,
         Err(e) => {
-            return envelope::fail(CliError::io(
+            return envelope::fail(model_cli_error_with_message(
                 &after.root,
+                &e,
                 format!("lute diff: cannot build after model: {e}"),
             ));
         }
@@ -294,30 +327,10 @@ pub(crate) fn run(before: &Path, after: &Path, json: bool) -> ExitCode {
             return envelope::fail(CliError::input_without_path(format!("lute diff: {e}")));
         }
     };
-    let output: Result<String, String> = if json {
-        match serde_json::to_value(&report) {
-            Ok(payload) => {
-                let value = envelope::report(crate::envelope::version::DIFF, 0, payload);
-                serde_json::to_string_pretty(&value)
-                    .map(|text| format!("{text}\n"))
-                    .map_err(|e| e.to_string())
-            }
-            Err(e) => Err(e.to_string()),
-        }
+    if json {
+        envelope::emit_report(&outputs::DIFF, Outcome::Success, &report)
     } else {
-        Ok(diff::human(&report))
-    };
-    match output {
-        Ok(text) => {
-            if crate::output::write_stdout(&text).is_ok() {
-                ExitCode::SUCCESS
-            } else {
-                envelope::fail_quietly(CliError::io_without_path("lute diff: cannot write stdout"))
-            }
-        }
-        Err(e) => envelope::fail(CliError::io_without_path(format!(
-            "lute diff: cannot serialize report: {e}"
-        ))),
+        envelope::emit_text(&diff::human(&report), Outcome::Success)
     }
 }
 

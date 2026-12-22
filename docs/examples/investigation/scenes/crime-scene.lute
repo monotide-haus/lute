@@ -1,6 +1,6 @@
 ---
 kind: scene
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 id: detective.s01ep01
 title: The Study
 # No `after:`, so this scene is where the case starts.

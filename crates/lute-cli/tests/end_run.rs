@@ -6,6 +6,8 @@
 //! `tests/conformance.rs`, which replays EVERY fixture in the corpus instead
 //! of this one — a strict superset of the check it replaces.
 
+mod support;
+
 use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
@@ -45,9 +47,9 @@ fn compile_and_run(tag: &str, source: &str, mock: Option<&str>) -> serde_json::V
     assert!(
         out.status.success(),
         "run: {}",
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 const HDR: &str = "---\nkind: scene\nluteVersion: \"0.8.0\"\ncharacter: hero\nseason: 1\n\

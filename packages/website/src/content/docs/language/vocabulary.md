@@ -246,6 +246,6 @@ longer checks clean through a `::use` while the same lines report at scene level
 ## JSON tooling note
 
 Vocabulary declarations are reflected in compiled artifacts and capability reports, not in a
-human-readable transcript. For machine consumers, use the report envelope (`command`,
-`schemaVersion`, `ok`) and treat `lute context --json` as the capability surface. The CLI
-command tree and output schema are available from `LUTE_TELEMETRY=0 target/debug/lute schema context`.
+human-readable transcript. For machine consumers, treat the `data` of `lute context --json` as the capability
+surface; the [CLI reference](/tooling/cli/#machine-readable-output) defines the
+envelope around it. `lute schema context --json` describes the command and its outputs.

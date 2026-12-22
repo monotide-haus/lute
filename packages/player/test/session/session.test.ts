@@ -22,11 +22,11 @@ import { join } from "node:path";
 
 const started: Contract.Seed = { derive: true };
 const bindings = {
-  bindingsVersion: "0.53",
+  bindingsVersion: "0.54",
   canvas: { width: 1920, height: 1080 },
   flow: { newGame: { occasion: "visit" } },
 };
-const noFlowBindings = { bindingsVersion: "0.53", canvas: { width: 1920, height: 1080 } };
+const noFlowBindings = { bindingsVersion: "0.54", canvas: { width: 1920, height: 1080 } };
 const runtimeLayer = (bundle: string, seed = started) =>
   RuntimeSession.layer({ seed }).pipe(
     Layer.provide(Layer.mergeAll(LuteBun.runtime, LuteBun.bundle(bundle))),
@@ -208,7 +208,7 @@ describe("PlayerSession", () => {
   it("idle resolves raise and menu forms", () => {
     expect(
       idle({
-        bindingsVersion: "0.53",
+        bindingsVersion: "0.54",
         canvas: { width: 1, height: 1 },
         flow: { idle: { raise: { occasion: "visit", target: "door" } } },
       }),
@@ -218,7 +218,7 @@ describe("PlayerSession", () => {
     });
     expect(
       idle({
-        bindingsVersion: "0.53",
+        bindingsVersion: "0.54",
         canvas: { width: 1, height: 1 },
         flow: { idle: { menu: [{ label: "Visit", occasion: "visit" }] } },
       }),

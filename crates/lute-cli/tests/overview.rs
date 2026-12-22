@@ -5,6 +5,8 @@
 //! the scenario graph's note on references it cannot draw, and the play
 //! transcript's `read` mark on an already-read entry beat.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -122,7 +124,7 @@ fn calendar_json(dir: &Path, extra: &[&str]) -> Json {
     args.extend_from_slice(extra);
     let out = lute(&args);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    serde_json::from_slice(&out.stdout).expect("--json emits one object")
+    support::data(&out)
 }
 
 /// The result of `occasion[@target]` at cell `n` (0-based, odometer order).
@@ -375,7 +377,7 @@ fn calendar_replays_the_route_and_applies_quest_fact_and_where_axes() {
         args.extend_from_slice(extra);
         let out = lute(&args);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-        serde_json::from_slice::<Json>(&out.stdout).unwrap()
+        support::data(&out)
     };
     // Replayed up to the labelled step: ada was met and `inn.ada` visited.
     let base = [
@@ -481,7 +483,7 @@ fn calendar_visited_axis_gates_after_and_bad_axes_name_the_kinds() {
     full.extend(args);
     let out = lute(&full);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["cells"][0]["at"]["visited('inn.ada')"], true);
     assert_eq!(
         result(&v, 0, "placeVisit", Some("place.inn"))["winner"],
@@ -787,7 +789,7 @@ fn calendar_family_axes_set_every_member_or_the_one_another_axis_names() {
         args.extend_from_slice(axes);
         let out = lute(&args);
         assert_eq!(out.status.code(), Some(0), "{axes:?}: {}", text(&out));
-        serde_json::from_slice(&out.stdout).unwrap()
+        support::data(&out)
     };
     let winners = |v: &Json| -> Vec<String> {
         (0..v["cells"].as_array().unwrap().len())
@@ -920,7 +922,7 @@ fn beats_ladder_lists_selection_order_and_check_verdicts() {
     let d = dir.to_str().unwrap();
     let out = lute(&["beats", "--project", d, "--occasion", "dayStart", "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let ladders = v["roots"][0]["ladders"].as_array().unwrap();
     assert_eq!(ladders.len(), 1, "{ladders:?}");
     let rows = ladders[0]["beats"].as_array().unwrap();
@@ -1046,7 +1048,7 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
 
     let json = lute(&["scenario", "--project", d, "--json", "knowledge"]);
     assert_eq!(json.status.code(), Some(0), "{}", text(&json));
-    let v: Json = serde_json::from_slice(&json.stdout).unwrap();
+    let v = support::data(&json);
     let rel = &v["roots"][0]["relations"];
     assert_eq!(
         rel["met"]["assertedBy"][0],
@@ -1209,7 +1211,7 @@ fn play_marks_an_already_read_entry_candidate() {
     let (f, s) = (fixture.to_str().unwrap(), script.to_str().unwrap());
     let out = lute(&["play", "--project", f, "--script", s, "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let meg = |step: usize| {
         v["steps"][step]["candidates"]
             .as_array()
@@ -1282,7 +1284,7 @@ fn beats_show_the_authored_when_and_expand_on_request() {
     );
 
     let out = lute(&["beats", "--project", d, "--occasion", "dayStart", "--json"]);
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let late = v["roots"][0]["ladders"][0]["beats"]
         .as_array()
         .unwrap()

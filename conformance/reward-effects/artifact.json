@@ -1,7 +1,7 @@
 {
   "kind": "quest",
-  "lute": "0.53.2",
-  "irVersion": "0.53.2",
+  "lute": "0.54.0",
+  "irVersion": "0.54.0",
   "capabilitySnapshot": "ac1baeb778d880c74daa833a2bd54cec38bfd1ee315499bd7994c27482b996bf",
   "requiredSemantics": [
     "lute.core/1",

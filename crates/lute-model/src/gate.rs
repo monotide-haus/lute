@@ -3,14 +3,48 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::sync::Arc;
 
 use lute_core_span::{Diagnostic, Severity, Span};
 
 use crate::reconcile::relocate_imported_diags;
 use crate::scenario::node_cycle_degraded;
-use crate::{ModelOptions, ProjectModel};
-use lute_load::normalize_span_from_text;
+use crate::{ModelError, ModelOptions, ProjectModel};
+use lute_load::{normalize_span_from_text, ReadError};
+
+/// Why a project gives no gate verdict for a document. `Display` is the line
+/// the CLI prints.
+#[derive(Debug)]
+pub enum GateError {
+    /// The project at `dir` does not build.
+    Build {
+        dir: PathBuf,
+        error: Arc<ModelError>,
+    },
+    /// The document cannot be read.
+    Unreadable(ReadError),
+    /// The document is not part of the project at `dir`.
+    Outside { file: PathBuf, dir: PathBuf },
+}
+
+impl std::fmt::Display for GateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            GateError::Build { dir, error } => {
+                write!(f, "lute: cannot build project {}: {error}", dir.display())
+            }
+            GateError::Unreadable(error) => error.fmt(f),
+            GateError::Outside { file, dir } => write!(
+                f,
+                "lute: {} is not within --project {} (the connectivity gate requires the target to be part of the project)",
+                file.display(),
+                dir.display()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for GateError {}
 
 /// The reconciled project analysis for the compile/trace project-aware gate
 /// (connectivity design spec §5): per-document reconciled `CheckResult`s
@@ -90,13 +124,15 @@ impl ReconciledProject {
 /// `load_project(dir)`, no nested nearest-root search — that directory-walk
 /// discovery is whole-project `check`'s alone). The reusable seam the compile/trace
 /// gate pulls the target document's reconciled `CheckResult` from.
-/// `Err(ExitCode::from(2))` on the same I/O failures [`collect_project_docs`]
-/// surfaces.
+///
+/// # Errors
+///
+/// [`GateError::Build`]: the project does not build.
 pub fn reconciled_project_results(
     dir: &Path,
     providers: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Result<ReconciledProject, ExitCode> {
+) -> Result<ReconciledProject, GateError> {
     reconciled_project_results_in(
         &crate::ModelMemo::default(),
         dir,
@@ -111,7 +147,7 @@ pub fn reconciled_project_results_in(
     dir: &Path,
     providers: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Result<ReconciledProject, ExitCode> {
+) -> Result<ReconciledProject, GateError> {
     let opts = ModelOptions {
         providers: providers.map(Path::to_path_buf),
         permission_profile: permission_profile.map(str::to_owned),
@@ -119,10 +155,12 @@ pub fn reconciled_project_results_in(
         compile: false,
         wip: false,
     };
-    let model = memo.single_root(dir, &opts).map_err(|error| {
-        eprintln!("lute: cannot build project {}: {error}", dir.display());
-        ExitCode::from(2)
-    })?;
+    let model = memo
+        .single_root(dir, &opts)
+        .map_err(|error| GateError::Build {
+            dir: dir.to_path_buf(),
+            error,
+        })?;
     Ok(ReconciledProject::analysis_of(&model))
 }
 
@@ -186,14 +224,14 @@ impl ReconciledProject {
 ///
 /// **Out-of-tree (normative, §5):** if the canonicalized `file` is NOT within
 /// `dir`'s recursively-collected `.lute` set, this errors EXPLICITLY
-/// (`ExitCode::from(2)`) rather than silently falling back to a standalone
+/// ([`GateError::Outside`]) rather than silently falling back to a standalone
 /// `check` — a silent fallback would mask a mistyped path or wrong `--project`.
 pub fn project_gate_result(
     file: &Path,
     dir: &Path,
     providers: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Result<lute_check::CheckResult, ExitCode> {
+) -> Result<lute_check::CheckResult, GateError> {
     project_gate_result_in(
         &crate::ModelMemo::default(),
         file,
@@ -210,20 +248,17 @@ pub fn project_gate_result_in(
     dir: &Path,
     providers: Option<&Path>,
     permission_profile: Option<&str>,
-) -> Result<lute_check::CheckResult, ExitCode> {
+) -> Result<lute_check::CheckResult, GateError> {
     let reconciled = reconciled_project_results_in(memo, dir, providers, permission_profile)?;
-    if let Err(e) = std::fs::canonicalize(file) {
-        let e = lute_manifest::io_reason(&e);
-        eprintln!("lute: cannot read {}: {e}", file.display());
-        return Err(ExitCode::from(2));
+    if let Err(source) = std::fs::canonicalize(file) {
+        return Err(GateError::Unreadable(ReadError {
+            path: file.to_path_buf(),
+            source,
+        }));
     }
-    reconciled.gate(file).ok_or_else(|| {
-        eprintln!(
-            "lute: {} is not within --project {} (the connectivity gate requires the target to be part of the project)",
-            file.display(),
-            dir.display()
-        );
-        ExitCode::from(2)
+    reconciled.gate(file).ok_or_else(|| GateError::Outside {
+        file: file.to_path_buf(),
+        dir: dir.to_path_buf(),
     })
 }
 

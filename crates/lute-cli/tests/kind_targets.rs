@@ -5,6 +5,8 @@
 //! project index carry the resolved `targetKind`, and `lute beats` lists the
 //! kind's own ladder.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -88,7 +90,7 @@ fn play(dir: &Path, script: &str) -> Json {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 fn candidates(step: &Json) -> Vec<(&str, bool)> {
@@ -232,7 +234,7 @@ fn lute_beats_lists_the_kind_ladder_and_each_named_member() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let ladders: Vec<(String, Vec<String>)> = v["roots"][0]["ladders"]
         .as_array()
         .unwrap()
@@ -368,7 +370,7 @@ fn lute_beats_gives_each_ladder_cell_its_own_verdict() {
     assert!(!row("s.limitedGlow").contains("shadowed"), "{t}");
     let shadowed_by = |target: &str| -> Json {
         let out = run(&["beats", "--project", d, "--target", target, "--json"]);
-        let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+        let v = support::data(&out);
         v["roots"][0]["ladders"][0]["beats"]
             .as_array()
             .unwrap()
@@ -382,7 +384,7 @@ fn lute_beats_gives_each_ladder_cell_its_own_verdict() {
     assert_eq!(shadowed_by("hero.cyra"), json!(["s.limitedGlow"]));
     assert_eq!(shadowed_by("hero.aria"), Json::Null);
     let out = run(&["beats", "--project", d, "--target", "hero.cyra", "--json"]);
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let row = v["roots"][0]["ladders"][0]["beats"]
         .as_array()
         .unwrap()
@@ -419,7 +421,7 @@ fn lute_beats_marks_the_members_a_kind_beat_never_plays_for() {
     let never_for = |target: &str| -> Vec<(String, Json)> {
         let out = run(&["beats", "--project", d, "--target", target, "--json"]);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-        let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+        let v = support::data(&out);
         v["roots"][0]["ladders"][0]["beats"]
             .as_array()
             .unwrap()

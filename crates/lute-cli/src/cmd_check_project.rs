@@ -53,36 +53,21 @@ pub(crate) fn run_check_project(
     // the per-document `lute:` replay never carried.
     let manifest_invalid = match manifests::validate_manifests_under(dir) {
         Ok(verdicts) if json => {
-            // JSON mode prints one document on stdout: the manifest lines go to
-            // stderr, and an invalid manifest ends the run with its diagnostics
+            // An invalid manifest ends the run with the manifest diagnostics
             // in `project_diagnostics` (§3.1).
-            let mut manifest_diags: Vec<(PathBuf, Diagnostic)> = Vec::new();
-            let mut invalid = false;
-            for verdict in &verdicts {
-                if let Some(error) = &verdict.load_error {
-                    eprintln!("{error}");
-                    manifest_diags.push((
-                        verdict.path.clone(),
-                        manifests::as_diagnostic("E-PROJECT-CONFIG", error.to_string()),
-                    ));
-                }
-                for d in &verdict.diags {
-                    eprintln!(
-                        "{}",
-                        manifests::spanless_line(&verdict.path, d, Reported::native(d))
-                    );
-                    manifest_diags.push((verdict.path.clone(), d.clone()));
-                }
-                invalid |= verdict.is_invalid();
-            }
-            if invalid {
-                return crate::cmd_check::print_check_report(
+            let manifest_diags = manifests::verdict_diagnostics(&verdicts);
+            if verdicts.iter().any(manifests::ManifestVerdict::is_invalid) {
+                return crate::cmd_check::emit_check_report(
                     &[],
                     Some(&manifest_diags),
                     false,
                     |_| policy,
                     policy,
                 );
+            }
+            // A warning of a manifest that loads is not part of the report.
+            for (path, d) in &manifest_diags {
+                eprintln!("{}", manifests::spanless_line(path, d, Reported::native(d)));
             }
             false
         }
@@ -498,7 +483,7 @@ pub(crate) fn run_check_project(
     let ok = project_ok && file_results.iter().all(|(path, r)| file_ok(path, r));
 
     if json {
-        return crate::cmd_check::print_check_report(
+        return crate::cmd_check::emit_check_report(
             &file_results,
             Some(&project_diags),
             ok,

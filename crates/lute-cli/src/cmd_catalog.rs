@@ -6,11 +6,13 @@ use lute_manifest::provider::ProviderSnapshot;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, Outcome};
 
 /// Re-stamp every provider snapshot in `dir` to the current `capabilitySnapshot`
 /// and clear `stale`, rewriting each file in place (plugin §10). A missing dir is
-/// created empty. Exit `0` on success, `2` on an I/O failure.
+/// created empty. Exit `0` on success, `2` when the directory or a snapshot
+/// cannot be read (no snapshot is rewritten then), `1` when a snapshot cannot
+/// be written.
 ///
 /// With `--project`, the stamp is the RESOLVED multi-plugin `capabilitySnapshot`
 /// (no scene ⇒ default profile, via `resolve_document_snapshot`), matching what a
@@ -42,13 +44,11 @@ pub(crate) fn run_refresh(
             .and_then(|context| context.project.as_ref())
             .map_or_else(|| root.join("catalog"), |config| config.catalog_dir.clone()),
         (None, None) => {
-            return envelope::fail(
-                CliError::usage(
-                    "lute catalog refresh: no snapshot directory — pass --providers <DIR>, \
-                     or run inside a project (or pass --project <DIR>) to refresh its catalogDir",
-                )
-                .with_argument("--providers"),
-            );
+            return envelope::fail(CliError::missing(
+                "--providers",
+                "lute catalog refresh: no snapshot directory — pass --providers <DIR>, \
+                 or run inside a project (or pass --project <DIR>) to refresh its catalogDir",
+            ));
         }
     };
     let dir = dir.as_path();
@@ -91,7 +91,8 @@ pub(crate) fn run_refresh(
         .collect();
     paths.sort();
 
-    let mut refreshed: Vec<String> = Vec::new();
+    // Every snapshot is read and re-stamped before any is written.
+    let mut stamped: Vec<(&Path, String)> = Vec::new();
     let mut skipped: Vec<serde_json::Value> = Vec::new();
     for path in &paths {
         let raw = match std::fs::read_to_string(path) {
@@ -107,10 +108,13 @@ pub(crate) fn run_refresh(
         let mut snap: ProviderSnapshot = match yaml_serde::from_str(&raw) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!(
-                    "lute: skipping {} (not a provider snapshot): {e}",
-                    path.display()
-                );
+                // The report's `skipped` rows carry this.
+                if !json {
+                    eprintln!(
+                        "lute: skipping {} (not a provider snapshot): {e}",
+                        path.display()
+                    );
+                }
                 skipped.push(serde_json::json!({
                     "path": path.display().to_string(),
                     "reason": format!("not a provider snapshot: {e}"),
@@ -120,42 +124,44 @@ pub(crate) fn run_refresh(
         };
         snap.manifest_version = version.clone();
         snap.stale = false;
-        let out = match yaml_serde::to_string(&snap) {
-            Ok(o) => o,
+        match yaml_serde::to_string(&snap) {
+            Ok(out) => stamped.push((path.as_path(), out)),
             Err(e) => {
-                return envelope::fail(CliError::io(
-                    path,
-                    format!("lute: cannot serialize {}: {e}", path.display()),
-                ));
+                return envelope::fail(CliError::internal(format!(
+                    "lute: cannot serialize {}: {e}",
+                    path.display()
+                )));
             }
-        };
+        }
+    }
+    for (path, out) in &stamped {
         if let Err(e) = std::fs::write(path, out) {
             let e = lute_manifest::io_reason(&e);
-            return envelope::fail(CliError::io(
+            return envelope::fail(CliError::output(
                 path,
                 format!("lute: cannot write {}: {e}", path.display()),
             ));
         }
-        refreshed.push(path.display().to_string());
     }
 
-    let line = format!(
-        "refreshed {} snapshot(s) in {} (capabilitySnapshot {version})",
-        refreshed.len(),
-        dir.display()
-    );
     if !json {
-        println!("{line}");
+        println!(
+            "refreshed {} snapshot(s) in {} (capabilitySnapshot {version})",
+            stamped.len(),
+            dir.display()
+        );
         return ExitCode::SUCCESS;
     }
-    eprintln!("{line}");
     envelope::emit_report(
-        envelope::version::CATALOG_REFRESH,
-        0,
-        serde_json::json!({
+        &outputs::CATALOG_REFRESH,
+        Outcome::Success,
+        &serde_json::json!({
             "providers": dir.display().to_string(),
             "capabilitySnapshot": version,
-            "refreshed": refreshed,
+            "refreshed": stamped
+                .iter()
+                .map(|(path, _)| path.display().to_string())
+                .collect::<Vec<_>>(),
             "skipped": skipped,
         }),
     )

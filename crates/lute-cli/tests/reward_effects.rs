@@ -8,6 +8,8 @@
 //! plugin fails to load (`E-PLUGIN-MISSING-ACTIVE`), so every test below
 //! fails there: each asserts the project's exact diagnostics.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -653,8 +655,7 @@ fn lore_names_the_reward_that_produces_a_fact() {
             && human.contains("produced by reward BADGE of quest `firstVisit` (quests/q.lute)"),
         "{human}"
     );
-    let json: serde_json::Value =
-        serde_json::from_slice(&lute(&dir, &["lore", "--project", ".", "--json"]).stdout).unwrap();
+    let json = support::data(&lute(&dir, &["lore", "--project", ".", "--json"]));
     let row = &json["relations"][0]["facts"][0];
     assert_eq!(row["revealedBy"], "rewards", "{json}");
     assert_eq!(

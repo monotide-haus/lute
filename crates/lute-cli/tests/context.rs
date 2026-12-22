@@ -4,6 +4,8 @@
 //! the built-in directives, occasion target domains and descriptions, and
 //! every scene / quest / entry id in the project.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -64,7 +66,7 @@ fn project() -> lute_scratch::ScratchDir {
     proj
 }
 
-fn context(proj: &Path, json: bool) -> String {
+fn context(proj: &Path, json: bool) -> std::process::Output {
     let mut cmd = Command::new(BIN);
     cmd.arg("context").arg(proj.join("scenes/mara.lute"));
     if json {
@@ -72,13 +74,21 @@ fn context(proj: &Path, json: bool) -> String {
     }
     let out = cmd.arg("--project").arg(proj).output().unwrap();
     assert!(out.status.success(), "{out:?}");
-    String::from_utf8_lossy(&out.stdout).to_string()
+    out
+}
+
+fn context_json(proj: &Path) -> serde_json::Value {
+    support::data(&context(proj, true))
+}
+
+fn context_text(proj: &Path) -> String {
+    String::from_utf8_lossy(&context(proj, false).stdout).to_string()
 }
 
 #[test]
 fn context_json_lists_defs_ownership_tiers_builtins_and_ids() {
     let proj = project();
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
 
     let def = |name: &str| {
         v["defs"]
@@ -215,7 +225,7 @@ fn context_json_lists_defs_ownership_tiers_builtins_and_ids() {
 #[test]
 fn context_outline_shows_the_new_sections() {
     let proj = project();
-    let text = context(&proj, false);
+    let text = context_text(&proj);
     for expected in [
         "  talk (select: first, target: npc.<person>) — The player talks to someone",
         "  run.day: int (owner: engine)",
@@ -255,7 +265,7 @@ fn context_shows_component_param_defaults_and_directive_guards() {
          mood: { type: { enum: [warm, cold] }, default: warm }\n  trust: { type: bool, default: \"@trusted\" }\n  \
          depth: int\n---\n\n## Nod\n\n@narrator: A nod.\n",
     );
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
     let nod = v["components"]
         .as_array()
         .unwrap()
@@ -279,7 +289,7 @@ fn context_shows_component_param_defaults_and_directive_guards() {
         "{nod}"
     );
 
-    let text = context(&proj, false);
+    let text = context_text(&proj);
     for expected in [
         "  nod(who: string = \"The inspector\", mood: enum[warm, cold] = warm, trust: bool = @trusted, depth: int)",
         "  ::set{ <path> = <expr> [when=\"<condition>\"] }  (also += / -=) — write a declared state path; engine-owned paths are the engine's (E-ENGINE-OWNED-WRITE)",
@@ -305,10 +315,10 @@ fn context_lists_bundle_beat_canonical_ids() {
         "lore/barks.lute",
         "---\nkind: lore\nid: lore.barks\n---\n\n<beat id=\"greet\" on=\"talk\" target=\"npc.mara\">\n  @mara: Hi.\n</beat>\n",
     );
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
     assert_eq!(v["ids"]["beats"], serde_json::json!(["lore.barks.greet"]));
     assert_eq!(v["ids"]["entries"], serde_json::json!(["lampNote"]));
-    let text = context(&proj, false);
+    let text = context_text(&proj);
     for expected in [
         "beats (1; bundle beats; read as visited(\"<id>\")):",
         "  lore.barks.greet",
@@ -356,7 +366,7 @@ fn context_shows_the_0_27_project_keys() {
         "---\ncomponent: nod\nparams:\n  who: { entity: person }\nbeat:\n  on: talk\n  target: \"npc.@who\"\n  once: user\n---\n\n\
          ## Nod\n\n@narrator: A nod.\n",
     );
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
     assert_eq!(v["occasions"]["talk"]["raisedWhen"], "run.day <= 3");
     assert_eq!(
         v["occasions"]["summon"]["payload"],
@@ -405,7 +415,7 @@ fn context_shows_the_0_27_project_keys() {
         v["stateSchema"]
     );
 
-    let text = context(&proj, false);
+    let text = context_text(&proj);
     for expected in [
         "  talk (select: first, target: npc.<person>, raisedWhen: run.day <= 3)",
         "  summon (select: sequence, payload: { occasion.payload.copies: int })",
@@ -468,7 +478,7 @@ fn context_shows_directive_effects_judge_and_speaker_params() {
         "scenes/mara.lute",
         "---\nkind: scene\nid: mara.first\non: dusk\nwhen: \"occasion.payload.seconds > 1\"\ncomponents: [../components/nod.component.lute]\n---\n\n## Mara\n\n@mara: Hello.\n",
     );
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
     let salvage = v["directives"]
         .as_array()
         .unwrap()
@@ -488,7 +498,7 @@ fn context_shows_directive_effects_judge_and_speaker_params() {
         "{}",
         v["stateSchema"]
     );
-    let text = context(&proj, false);
+    let text = context_text(&proj);
     for expected in [
         "  salvage: what: string (required)",
         // Declared effects read as writes, not as raw IR JSON.
@@ -511,7 +521,7 @@ fn context_shows_directive_effects_judge_and_speaker_params() {
 #[test]
 fn context_lists_every_beat_key_and_quest_attribute() {
     let proj = project();
-    let v: serde_json::Value = serde_json::from_str(&context(&proj, true)).unwrap();
+    let v = context_json(&proj);
     let listed = |key: &str| -> Vec<(String, String)> {
         v[key]
             .as_array()
@@ -572,7 +582,7 @@ fn task_context_refuses_unknown_and_reports_target() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let value = support::data(&output);
     assert_eq!(value["target"]["kind"], "scene");
     assert_eq!(value["target"]["key"], "mara.first");
 
@@ -610,7 +620,7 @@ fn position_context_resolves_imported_state_type() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let value = support::data(&output);
     assert_eq!(value["expectedType"], "int");
     assert_eq!(value["cursor"]["kind"], "state-path");
     assert!(value["visibleSymbols"]
@@ -661,7 +671,7 @@ fn drowned_crown_target_context_golden() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let value = support::data(&output);
     assert_eq!(
         value["target"],
         serde_json::json!({
@@ -710,7 +720,7 @@ fn task_context_discovers_project_root_for_file_targets() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let value = support::data(&output);
     assert_eq!(value["target"]["key"], "mara.first");
     assert_eq!(value["target"]["file"], "scenes/mara.lute");
 }
@@ -761,7 +771,7 @@ fn related_scripts_use_typed_include_expansion() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let value = support::data(&output);
     assert!(value["plays"].as_array().unwrap().iter().any(|play| {
         play["file"] == "plays/linked.play.yaml" && play["classification"] == "static"
     }));

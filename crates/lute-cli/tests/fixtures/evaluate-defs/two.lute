@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: two
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: two
 uses: b.schema.yaml
 on: visit

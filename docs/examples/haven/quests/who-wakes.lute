@@ -1,6 +1,6 @@
 ---
 kind: quest
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 uses: ../world.schema.yaml
 title: Who Wakes
 ---

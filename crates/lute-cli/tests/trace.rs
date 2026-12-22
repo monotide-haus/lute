@@ -1,13 +1,15 @@
 //! `lute trace` end-to-end (dsl 0.4.0 §4.3/§4.5/§4.6, Task 21): spawn the
 //! built `lute` binary and assert exit codes + output, the `examples_check.rs`
 //! binary-spawn idiom. Pins the CLI grammar, the exit-code map (`Complete`->0,
-//! `Refused`->1, `Incomplete`->3), the `--json` determinism contract, and the
+//! `Refused`->1, `Incomplete`->1), the `--json` determinism contract, and the
 //! ONE reverse Cargo edge this task wires (D15).
+
+mod support;
 
 use std::path::PathBuf;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_lute");
+use support::BIN;
 
 fn trace(args: &[&str]) -> std::process::Output {
     Command::new(BIN).arg("trace").args(args).output().unwrap()
@@ -66,15 +68,10 @@ fn json_contract() {
     assert!(
         first.status.success(),
         "{}",
-        String::from_utf8_lossy(&first.stderr)
+        String::from_utf8_lossy(&first.stdout)
     );
 
-    let v: serde_json::Value = serde_json::from_slice(&first.stdout).unwrap_or_else(|e| {
-        panic!(
-            "--json output must parse: {e}\n{}",
-            String::from_utf8_lossy(&first.stdout)
-        )
-    });
+    let v = support::data(&first);
     for key in [
         "file",
         "seeds",
@@ -156,10 +153,10 @@ fn bad_mock_exits_1() {
 // 0.4.0 §4.4); `questActive` fires automatically from that ONE transition
 // (no `--event questActive` — that lifecycle name is now `E-TRACE-EVENT`-
 // rejected, §4.3); under `--no-derive` `reach`/`learn` read derived
-// relations with no supplying `--fact` -> unresolved -> exit 3.
+// relations with no supplying `--fact` -> unresolved -> incomplete, exit 1.
 
 #[test]
-fn incomplete_exits_3() {
+fn incomplete_exits_1() {
     let out = trace(&[
         "../../docs/examples/quest-rescue-halsin.lute",
         "--fact",
@@ -170,11 +167,12 @@ fn incomplete_exits_3() {
     ]);
     assert_eq!(
         out.status.code(),
-        Some(3),
+        Some(1),
         "an unresolved objective atom must halt the trace incomplete: {}",
         String::from_utf8_lossy(&out.stdout)
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("trace incomplete:"), "{stdout}");
     assert!(
         stdout.contains("derived relation `believesLocation`"),
         "each derived read is noted under --no-derive: {stdout}"
@@ -279,7 +277,8 @@ fn declares_seed_facts_with_no_mocks_prints_not_auto_loaded_note() {
     ]);
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        out.status.code() == Some(0) || out.status.code() == Some(3),
+        out.status.code() == Some(0)
+            || out.status.code() == Some(1) && stdout.contains("trace incomplete:"),
         "an informational note must never change the exit code: {}\n{stdout}",
         String::from_utf8_lossy(&out.stderr)
     );
@@ -443,7 +442,7 @@ fn trace_renders_the_end_reason_and_reports_a_disposition() {
         "../../docs/examples/haven",
         "--json",
     ]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).expect("trace --json");
+    let v = support::data(&out);
     assert_eq!(
         v["disposition"], "ended",
         "a harness must tell a terminated walk from a spent one"
@@ -458,7 +457,7 @@ fn trace_renders_the_end_reason_and_reports_a_disposition() {
         "../../docs/examples/haven",
         "--json",
     ]);
-    let vw: serde_json::Value = serde_json::from_slice(&out.stdout).expect("trace --json");
+    let vw = support::data(&out);
     assert_eq!(vw["disposition"], "complete");
     assert!(vw["endReason"].is_null(), "{vw:#?}");
 }
@@ -606,7 +605,7 @@ fn trace_quest_json(dir: &std::path::Path, extra: &[&str]) -> serde_json::Value 
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 /// Every outcome recorded for `construct` `id`, in walk order.
@@ -763,17 +762,17 @@ fn run_raises_an_occasion_on_a_compiled_quest_artifact() {
         assert_eq!(
             out.status.code(),
             Some(0),
-            "{}",
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         );
-        String::from_utf8_lossy(&out.stdout).into_owned()
+        out
     };
 
-    let v: serde_json::Value = serde_json::from_str(&run(&["--json"])).unwrap();
+    let v = support::data(&run(&["--json"]));
     assert_eq!(v["quests"]["holdLine"], "active", "{v}");
 
-    let v: serde_json::Value =
-        serde_json::from_str(&run(&["--occasion", "runEnd", "--json"])).unwrap();
+    let v = support::data(&run(&["--occasion", "runEnd", "--json"]));
     assert_eq!(v["quests"]["holdLine"], "complete", "{v}");
     let records = v["commands"].as_array().unwrap();
     let at = |pred: &dyn Fn(&serde_json::Value) -> bool| {
@@ -787,7 +786,8 @@ fn run_raises_an_occasion_on_a_compiled_quest_artifact() {
     let complete = at(&|r| r["kind"] == "quest" && r["state"] == "complete");
     assert!(raised < judged && judged < complete, "{v}");
 
-    let text = run(&["--occasion", "runEnd"]);
+    let out = run(&["--occasion", "runEnd"]);
+    let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.lines().any(|l| l == "  occasion runEnd"), "{text}");
 }
 
@@ -881,19 +881,20 @@ fn trace_prints_authored_def_refs_and_expands_on_request() {
     )
     .unwrap();
     let path = scene.to_str().unwrap();
-    let human = |extra: &[&str]| {
+    let traced = |extra: &[&str]| {
         let mut args = vec![path, "--state", "run.day=4"];
         args.extend_from_slice(extra);
         let out = trace(&args);
-        let s = String::from_utf8_lossy(&out.stdout).to_string();
         assert_eq!(
             out.status.code(),
             Some(0),
-            "{s}{}",
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         );
-        s
+        out
     };
+    let human = |extra: &[&str]| String::from_utf8_lossy(&traced(extra).stdout).into_owned();
 
     let authored = human(&[]);
     assert!(
@@ -914,15 +915,14 @@ fn trace_prints_authored_def_refs_and_expands_on_request() {
     );
     assert!(expanded.contains("-> arm 1 ((run.day >= 3))"), "{expanded}");
 
-    let json = human(&["--json"]);
-    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let v = support::data(&traced(&["--json"]));
     let first = &v["decisions"][0];
     assert_eq!(first["id"], "(run.day == 1 ? 'mon' : 'tue')");
     assert_eq!(first["authoredId"], "@weekday");
     assert_eq!(v["decisions"][1]["guard"], "(run.day >= 3)");
     assert_eq!(v["decisions"][1]["authoredGuard"], "@atLeast(3)");
     // An unchanged construct carries no authored key.
-    assert!(v["decisions"][1].get("authoredId").is_none(), "{json}");
+    assert!(v["decisions"][1].get("authoredId").is_none(), "{v}");
 }
 
 /// Round-5 FS-F12: a line's delivery flag and attrs are part of how it is
@@ -954,7 +954,7 @@ fn trace_shows_a_line_delivery_as_authored() {
     }
 
     let out = trace(&[scene.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let lines: Vec<&serde_json::Value> = v["steps"]
         .as_array()
         .unwrap()
@@ -1009,7 +1009,7 @@ fn trace_names_a_component_site_relative_to_the_current_directory() {
     );
 
     let out = run(true);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert!(
         v["coverage"]["arms"]
             .get("components/card.component.lute:9:1 (card#1)")

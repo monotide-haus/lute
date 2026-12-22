@@ -2,9 +2,9 @@
 title: Tracing guide
 description: "Preview a scene before you ship it — seeding state, facts, choices, events, accepts, the visited set, a save's quest status and entry reads, raised occasions (for a target, too), the previous run and plugin bridge answers via flags or a mock YAML file, credited rewards and objective bodies, quest structure, presenting one bundle beat or a kind beat's member, how the project's rules derive over them, reading the decision transcript (def references as authored, or `--expand`ed; a taken `::jump` followed to its label), and the E-TRACE-* refusals."
 ---
-## Machine-readable output (0.43)
+## Machine-readable output
 
-`lute trace --json` returns a single `{ "command", "schemaVersion", "ok", ... }` envelope. A refused trace has `ok: false` and a structured `error`; a nonzero exit status must be handled before parsing stdout. This differs from `--events`, which is NDJSON.
+`lute trace --json` answers with one line, `{ok, data | error, meta}`. A complete trace is `data` with exit **0**. A refused trace exits **1** with `TRACE_FAILED` and lists its diagnostics in `data.diagnostics`. A walk that an `unknown` guard halted also exits **1**, with `TRACE_INCOMPLETE` and the walk so far in `data`. See the [CLI reference](/tooling/cli/#machine-readable-output).
 
 `lute trace` walks a document once, deterministically, against **author-supplied mocks**, reporting every decision and why. It is an authoring preview, not a guarantee: it never feeds `check`/`compile`, and is never a static reachability proof. It explores only the mock scenarios you supply — a coverage aid, never a proof. Since 0.22.0 it applies the project's seed facts and Datalog rules over those mocks by default, exactly as `lute run` and `lute play` do — see [Derivation](#derivation). Since dsl 0.26.0 it also follows a taken `::jump` to its `::label` and applies a quest `<on>` handler's `::accept`, as play does, and `lute test` fails a test that presents a beat its mocks make ineligible — see [Following a taken `::jump`](#following-a-taken-jump) and [`lute test`](/tooling/cli/#test).
 
@@ -23,7 +23,7 @@ $ lute trace scene.lute \
 
 - `--state <path>=<literal>` — a scalar seed on a declared path.
 - `--fact "<rel>(<arg>…)"` — a ground fact, valid-now, over the declared vocabulary (a *supplied answer*, so it may name a `derive:`/`reserved:` relation).
-- `--choice <id>=<choiceId>[,<choiceId>…]` — a menu selection at a `<branch>`/`<hub>` id; a hub may force a whole ordered visit sequence via one flag's comma list. A hub whose list runs out before it exits halts the walk incomplete (exit 3) and names the list, as `lute play` does.
+- `--choice <id>=<choiceId>[,<choiceId>…]` — a menu selection at a `<branch>`/`<hub>` id; a hub may force a whole ordered visit sequence via one flag's comma list. A hub whose list runs out before it exits halts the walk incomplete (exit 1) and names the list, as `lute play` does.
 - `--event <name>` — fire a capability/world event, in CLI order.
 - `--accepted-quest <questId>` — simulate accepting a `start`-less (accept-driven) quest. With a project, since dsl 0.26.0, it may name any quest of the project, not only one the traced document declares; an id no quest declares is `E-TRACE-ACCEPT`.
 
@@ -201,7 +201,7 @@ trace: docs/examples/choice-persist.lute  (seeds: 0 paths, 0 facts; 1 selection)
 trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @42:1)
 ```
 
-An `unknown` guard halts the walk at that construct (exit 3) and reports the unresolved atoms — which paths or facts a mock would need. Trace never guesses past unknown eligibility; forcing past an unknown guard via `--choice` is the documented escape hatch. A forced choice still counts: the summary reads `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)` and names the atoms that would decide it, and `--json` lists it under `forcedUnknown`. The exit code stays what the rest of the walk earned. Reserved quest reads (`quest.<id>.state`, `…objectives.<oid>.done`, and since 0.24.0 `quest.<id>.failedBy` and `…objectives.<oid>.failed`) resolve to their defaults (`unset` / `false`) unless mocked (`quests:` or `--state`); without a project each carries an "existence unverified" note, and with one trace checks the id against the project's quests.
+An `unknown` guard halts the walk at that construct (exit 1) and reports the unresolved atoms — which paths or facts a mock would need. Trace never guesses past unknown eligibility; forcing past an unknown guard via `--choice` is the documented escape hatch. A forced choice still counts: the summary reads `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)` and names the atoms that would decide it, and `--json` lists it under `forcedUnknown`. The exit code stays what the rest of the walk earned. Reserved quest reads (`quest.<id>.state`, `…objectives.<oid>.done`, and since 0.24.0 `quest.<id>.failedBy` and `…objectives.<oid>.failed`) resolve to their defaults (`unset` / `false`) unless mocked (`quests:` or `--state`); without a project each carries an "existence unverified" note, and with one trace checks the id against the project's quests.
 
 **Def references read as authored** (dsl 0.24.0). A `<match subject="@def">` header, an arm or choice guard, and the coverage summary print a def reference the way the author wrote it; `--expand` prints the expansion the walk evaluated:
 
@@ -297,7 +297,7 @@ trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
     <check>
       (bridge unanswered: no `bridges.check` answer — its results read unknown)
-trace incomplete: 1 unresolved atom (exit 3)
+trace incomplete: 1 unresolved atom (exit 1)
   unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <int> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
 ```
 
@@ -483,7 +483,7 @@ trace complete: 1 decision; 1 unresolved (forced past an unknown guard — the w
 
 With `--state run.day=3` the rule concludes `warrant(ann)` and `now` is eligible outright.
 
-**`derive: false` restores 0.21.** The mock key `derive: false` (also accepted in a `*.test.yaml`), or the `--no-derive` flag on `lute trace` and `lute test` — the flag wins over the key — brings back the lookup-only model: the seed facts are not loaded, the rules are not applied, and a fact of a derived relation that you did not mock is **unknown**, so a guard on it halts the walk (exit 3) unless forced. A note says so when the schema declares seed facts you did not supply, and another names each derived relation the walk read. (`lute play` takes the same key and flag; there the seed facts still load and only the rules stop — see [Playing a story](/tooling/play/#derivation-and---derivation).)
+**`derive: false` restores 0.21.** The mock key `derive: false` (also accepted in a `*.test.yaml`), or the `--no-derive` flag on `lute trace` and `lute test` — the flag wins over the key — brings back the lookup-only model: the seed facts are not loaded, the rules are not applied, and a fact of a derived relation that you did not mock is **unknown**, so a guard on it halts the walk (exit 1) unless forced. A note says so when the schema declares seed facts you did not supply, and another names each derived relation the walk read. (`lute play` takes the same key and flag; there the seed facts still load and only the rules stop — see [Playing a story](/tooling/play/#derivation-and---derivation).)
 
 ```console
 $ lute trace accuse.lute --choice ask=skip --choice verdict=ann --no-derive
@@ -500,7 +500,7 @@ trace complete: 2 decisions; 1 unresolved (forced past an unknown guard — the 
   unresolved (forced): branch `verdict -> ann` choice guard `holds('culprit', ['ann'])` was unknown — supply --fact "culprit(ann)" as a mock to decide it
 ```
 
-**Migrating from 0.21.** A test that relied on an unmocked derived atom being unknown (exit 3), or on a seeded relation reading empty, now sees the derived or seeded answer and may change verdict. Pin `derive: false` in that test or mock to keep the old one — or, better, assert what the rules conclude with `expect.facts` / `expect.notFacts`. To walk everything the old way at once, run `lute test --no-derive`, which overrides every test's and play script's own `derive:`.
+**Migrating from 0.21.** A test that relied on an unmocked derived atom being unknown (exit 1), or on a seeded relation reading empty, now sees the derived or seeded answer and may change verdict. Pin `derive: false` in that test or mock to keep the old one — or, better, assert what the rules conclude with `expect.facts` / `expect.notFacts`. To walk everything the old way at once, run `lute test --no-derive`, which overrides every test's and play script's own `derive:`.
 
 ## Exclusive relations
 

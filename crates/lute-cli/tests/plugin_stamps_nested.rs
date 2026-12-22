@@ -5,6 +5,8 @@
 //! key (`tag` here) no longer repeats that key. Transcripts render a line's
 //! stamps as authored, so a needle naming one still matches.
 
+mod support;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output as ProcessOutput};
@@ -196,11 +198,13 @@ fn a_halted_plugin_record_carries_stamps() {
     ]);
     assert_eq!(
         out.status.code(),
-        Some(3),
+        Some(1),
         "{}",
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
-    let report: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let answer = support::answer(&out);
+    assert_eq!(answer["error"]["code"], "PLAY_INCOMPLETE", "{answer}");
+    let report = &answer["data"];
     let commands = report["steps"][0]["presented"]["commands"]
         .as_array()
         .unwrap();

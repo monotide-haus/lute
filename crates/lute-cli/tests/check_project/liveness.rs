@@ -40,7 +40,7 @@ fn dead_required_objective_scalar_marks_completed_gate_unreachable() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         project_diags
@@ -88,7 +88,7 @@ fn dead_required_objective_relational_marks_completed_gate_unreachable() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         project_diags
@@ -128,7 +128,7 @@ fn optional_dead_objective_does_not_make_quest_unreachable() {
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         !project_diags
@@ -174,7 +174,7 @@ fn start_false_quest_still_marks_completed_gate_unreachable() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         project_diags
@@ -218,8 +218,7 @@ fn live_quest_completed_gate_stays_reachable() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out);
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
         "{v}"
@@ -238,7 +237,7 @@ fn episode_id_dup_span_points_at_character_line() {
     write(&dir, "b.lute", scene);
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let d = v["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -263,7 +262,7 @@ fn unknown_node_span_points_at_after_line() {
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let d = v["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -294,7 +293,7 @@ fn cycle_span_points_at_a_cyclic_scenes_own_frontmatter() {
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let d = v["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -325,7 +324,7 @@ fn unreachable_span_points_at_gated_scenes_own_frontmatter() {
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let d = v["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -391,7 +390,7 @@ fn fixpoint_closure_propagates_through_a_multi_hop_chain() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
 
     let unreachable_paths: Vec<&str> = project_diags
@@ -442,7 +441,7 @@ fn dead_required_objective_never_drops_a_sibling_optional_objectives_live_assert
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"].as_array().unwrap();
     assert!(
         !project_diags

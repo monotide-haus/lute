@@ -6,6 +6,8 @@
 //! carries both forms). The checker rejects a malformed plural hint and a
 //! label for an id the kind does not have.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -106,7 +108,7 @@ fn play_renders_kind_labels_and_the_plural_form() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(
         lines(&v["steps"][0]),
         [
@@ -313,7 +315,7 @@ fn a_kind_label_wins_over_a_cast_name_in_text() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(
         lines(&v["steps"][0])[0],
         "You step into the children's ward, past the chapel and the chapel.",

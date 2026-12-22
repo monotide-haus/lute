@@ -4,6 +4,8 @@
 //! (`E-L10N-MODIFIERS`), `play --json` line events carry `segments` beside
 //! the plain `text`, and `context` describes the modifier surface.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -104,7 +106,7 @@ fn play_json_line_events_carry_segments_and_plain_text() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let mut found = None;
     for step in v["steps"].as_array().unwrap() {
         for r in step["presented"]["commands"]
@@ -137,7 +139,7 @@ fn context_describes_core_modifiers_and_text_styles() {
     let scene = game().join("scenes/arrival.lute");
     let out = run(&["context", scene.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let mods = &v["textModifiers"];
     let core: Vec<&str> = mods["core"]
         .as_array()
@@ -207,7 +209,7 @@ fn play_json_segments_render_each_marker_by_its_global_index() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let line = v["steps"][0]["presented"]["commands"]
         .as_array()
         .unwrap()

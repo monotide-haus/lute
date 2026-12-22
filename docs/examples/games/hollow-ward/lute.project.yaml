@@ -8,7 +8,7 @@ identity:
   requireStable: true
 defaults:
   pov: nell
-  luteVersion: "0.53.2"
+  luteVersion: "0.54.0"
   uses:
     - schema/world.schema.yaml
     - schema/vocabulary.schema.yaml

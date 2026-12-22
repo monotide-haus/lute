@@ -152,9 +152,9 @@ fn final_branch_snapshot_runs_through_the_existing_runner() {
         run.status.code(),
         Some(0),
         "{}",
-        String::from_utf8_lossy(&run.stderr)
+        String::from_utf8_lossy(&run.stdout)
     );
-    let transcript: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+    let transcript = support::data(&run);
     assert_eq!(transcript["exit"], "complete");
     assert_eq!(transcript["state"]["run.result"], "left");
     assert!(

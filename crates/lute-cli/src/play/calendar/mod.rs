@@ -49,7 +49,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError};
 use lute_ir::IndexBeat;
 use lute_manifest::relations::KindShape;
 use lute_manifest::schema::OccasionSelect;
@@ -296,16 +296,7 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         &args.build,
     ) {
         Ok((p, _)) => p,
-        Err(code) if code == ExitCode::from(2) => {
-            return envelope::fail_quietly(CliError::io(
-                dir,
-                format!(
-                    "lute calendar: cannot build project under {}",
-                    dir.display()
-                ),
-            ));
-        }
-        Err(code) => return code,
+        Err(stop) => return stop.answer(),
     };
     let mut resolved = Vec::with_capacity(args.axes.len());
     for (path, values) in args.axes {
@@ -740,23 +731,19 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         never_presented: listed(|s| s.eligible && !s.presented),
         unraised: &unraised,
     };
-    let out = if args.json {
-        let wrapped =
-            crate::envelope::report(crate::envelope::version::CALENDAR, 0, render_json(&report));
-        let mut s = serde_json::to_string_pretty(&wrapped).unwrap_or_default();
-        s.push('\n');
-        s
-    } else if args.csv {
+    if args.json {
+        return envelope::emit_report(
+            &outputs::CALENDAR,
+            envelope::Outcome::Success,
+            &render_json(&report),
+        );
+    }
+    let out = if args.csv {
         render_csv(&report)
     } else {
         render_text(dir, &report)
     };
-    match crate::write_stdout(&out) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => envelope::fail_quietly(CliError::io_without_path(format!(
-            "lute calendar: cannot write stdout: {e}"
-        ))),
-    }
+    envelope::emit_text(&out, envelope::Outcome::Success)
 }
 
 /// Everything a rendering reads.

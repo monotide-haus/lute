@@ -6,7 +6,7 @@ season: 1
 episode: 2
 title: The Revisit Hub
 pov: fixer
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 # Root capability profile (project lute.project.yaml), with the SAME scene-local
 # `plugins:` options episode01.lute narrows to: a project compiles to one capability
 # snapshot (`compile --project`, `play`, `check --project` refuse two — E-CAPABILITY-MISMATCH),

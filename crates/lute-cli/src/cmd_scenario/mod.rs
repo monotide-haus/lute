@@ -15,9 +15,8 @@ use crate::cmd_scenario::graph::run_scenario_graph;
 use crate::cmd_scenario::node_envelope::run_scenario_envelope;
 use crate::cmd_scenario::reach::run_scenario_reach;
 use crate::endings;
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, CliError, Outcome};
 use crate::knowledge;
-use crate::output::write_stdout;
 use crate::project::{project_models_in, RootModels};
 use lute_model::{ModelMemo, RootScenario};
 
@@ -98,8 +97,8 @@ fn find_matching_roots<'a>(
 }
 
 /// Reduce an already-computed [`find_matching_roots`] result to exactly
-/// ONE matching root, or `Err(ExitCode::from(2))` with a clear stderr
-/// message when it is declared in ZERO roots (unknown node) or 2+ roots
+/// ONE matching root, or refuse `--node` (`Err` is the reported refusal's
+/// exit) when it is declared in ZERO roots (unknown node) or 2+ roots
 /// (ambiguous — Main review: a scene/quest id is only unique WITHIN one
 /// resolved root, dsl §2.3/§6.3; the SAME id may legitimately exist in
 /// independent sibling roots, so this NEVER silently picks the
@@ -113,7 +112,7 @@ fn pick_unique_root<'a>(
         0 => {
             let message = format!("lute: unknown node `{node_id_raw}` under {}", dir.display());
             Err(envelope::fail(
-                CliError::usage(message).with_argument(node_id_raw),
+                CliError::usage(message).with_argument("--node"),
             ))
         }
         1 => Ok(matches.pop().expect("len == 1")),
@@ -131,7 +130,7 @@ fn pick_unique_root<'a>(
                 roots.join(", ")
             );
             Err(envelope::fail(
-                CliError::usage(message).with_argument(node_id_raw),
+                CliError::usage(message).with_argument("--node"),
             ))
         }
     }
@@ -197,7 +196,7 @@ pub(crate) fn resolve_node_ref<'a>(
         0 => {
             let message = format!("lute: unknown node `{node_id_raw}` under {}", dir.display());
             Err(envelope::fail(
-                CliError::usage(message).with_argument(node_id_raw),
+                CliError::usage(message).with_argument("--node"),
             ))
         }
         1 => {
@@ -229,7 +228,7 @@ pub(crate) fn resolve_node_ref<'a>(
                 prefixes.join(" or "),
             );
             Err(envelope::fail(
-                CliError::usage(message).with_argument(node_id_raw),
+                CliError::usage(message).with_argument("--node"),
             ))
         }
     }
@@ -300,11 +299,14 @@ pub(crate) fn run_scenario(
     };
     let by_root = crate::project::root_groups(&models);
     // T3-15: the report is built into one buffer and written once through
-    // [`write_stdout`] — `lute scenario … | head` used to panic on EPIPE
-    // from a bare `println!`.
+    // [`envelope::emit_text`] — `lute scenario … | head` used to panic on
+    // EPIPE from a bare `println!`.
     let mut out = String::new();
-    let code = match command {
-        None => run_scenario_graph(&mut out, &by_root, &models, facts),
+    let ran = match command {
+        None => {
+            run_scenario_graph(&mut out, &by_root, &models, facts);
+            Ok(Outcome::Success)
+        }
         Some(ScenarioCommand::Reach {
             endings: Some(occasion),
             ..
@@ -320,18 +322,18 @@ pub(crate) fn run_scenario(
             &by_root,
             &models,
             node.as_deref().unwrap_or_default(),
-        ),
+        )
+        .map(|()| Outcome::Success),
         Some(ScenarioCommand::Envelope { node }) => {
             run_scenario_envelope(&mut out, dir, &by_root, &models, &node)
+                .map(|()| Outcome::Success)
         }
         Some(ScenarioCommand::Knowledge { node }) => {
-            knowledge::run_text(&mut out, &by_root, node.as_deref())
+            knowledge::run_text(&mut out, &by_root, node.as_deref()).map(|()| Outcome::Success)
         }
     };
-    if write_stdout(&out).is_err() {
-        return envelope::fail_quietly(CliError::io_without_path(
-            "lute scenario: cannot write stdout",
-        ));
+    match ran {
+        Ok(outcome) => envelope::emit_text(&out, outcome),
+        Err(code) => code,
     }
-    code
 }

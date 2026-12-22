@@ -2,9 +2,9 @@
 title: 스토리 플레이
 description: "계기(occasion)와 비트(beat, dsl 0.21.0) — 어떤 스토리 조각이 어떤 엔진 순간에 응답하는지 프로젝트가 선언하는 방법 — 그리고 스크립트로 적은 플레이스루를 프로젝트 전체에 걸쳐 걷는 참조 플레이어 `lute play`: 발생시킨 계기, 엔진 자신의 쓰기, 출발점이 되는 세이브, `lute test`가 실행하는 단언(dsl 0.22.0), 시퀀스 전체를 재생하는 계기, 곁들이는 대사, 기한, 대상 지정 목표, 비트 번들(dsl 0.23.0), 스크립트가 앞으로 돌리는 시계, 플러그인 브리지 호출에 대한 응답, 트랜스크립트에 드러나는 퀘스트 구조(dsl 0.24.0), 그리고 이름 붙은 슬롯이나 요일까지 돌리는 시계, 엔진이 수락하는 퀘스트, 엔티티 종류 전체에 응답하는 비트(dsl 0.26.0, 초안)."
 ---
-## 기계 판독 출력 (0.43)
+## 기계 판독 출력
 
-`--json`을 붙인 `lute play`는 배열이 아닌 `command`, `schemaVersion`, `ok`와 payload를 담은 하나의 envelope 객체를 반환합니다. 실패는 `ok: false`와 구조화된 `error`로 반환되므로 stdout을 해석하기 전에 종료 코드를 확인하세요. `--events`는 별도의 NDJSON 스트림 계약입니다.
+`--json`을 붙인 `lute play`는 한 줄 `{ok, data | error, meta}`로 답합니다. 이 페이지의 JSON 형태는 `data`입니다. 실패한 플레이는 `PLAY_FAILED`로, 판정할 수 없는 것을 만나 멈춘 플레이는 `PLAY_INCOMPLETE`로 종료 **1**이며, 플레이가 시작되었으면 둘 다 `data`에 트랜스크립트가 있습니다. 거부된 호출은 종료 **2**이고 `data`가 없습니다. `--events`는 별도의 NDJSON 스트림이며 `--json`과 함께 쓰면 거부됩니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요.
 
 내러티브 게임은 저마다의 순간에 다음 스토리 조각을 고릅니다: 마을 방문, 방 입장, NPC와의 대화, 새로운
 하루, 새 런의 시작. Lute는 그런 순간을 **계기(occasion)**, 그 순간에 응답하는 스토리 조각을
@@ -329,15 +329,15 @@ steps:
 
 `--events`는 재개 가능한 런타임 스트림을 compact JSON Lines로 출력합니다. 첫 줄에는 시드와 그 출력이,
 그 다음 줄부터는 플레이어가 보낸 각 입력과 출력이 짝을 이룹니다(`choose`, `bridgeResult` 응답도 포함).
-모든 출력에는 `eventVersion: "0.41.1"`이 붙습니다. `--json`, `--ir`, `--derivation`, `--conditions-output`와
+모든 출력에는 `eventVersion: "0.54.0"`이 붙습니다. `--json`, `--ir`, `--derivation`, `--conditions-output`와
 함께 사용할 수 없습니다.
 
 허브 적합성 프로젝트에서 얻은 짧은 실제 스트림은 다음과 같습니다(첫 선택 뒤에 두 번째 대기가 열립니다).
 
 ```json
-{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.41.1","events":[]}}
-{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.41.1","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
-{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.41.1","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
+{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.54.0","events":[]}}
+{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.54.0","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
+{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.54.0","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
 ```
 
 - `--project <DIR>` — 프로젝트 루트(`lute.project.yaml`과 그 플러그인). 프로젝트는 `compile --project`와 같은
@@ -347,7 +347,7 @@ steps:
   아니라 프로젝트 루트마다 한 번 준비하므로, Monster League(비트 818개, 정적 팩트 211개)의 로드는 약 12초에서
   약 1.5초로 줄었고, 긴 플레이의 시간은 로드가 아니라 스텝이 정합니다.
 - `--script <FILE>` — 필수: 플레이 스크립트, `*.play.yaml` 파일.
-- `--json` — 같은 트랜스크립트를 stdout에 JSON 객체 하나로 출력합니다.
+- `--json` — 같은 트랜스크립트를 JSON 답의 `data`로 출력합니다.
 - `--ir` — 스테이징을 작성한 그대로의 지시어 대신 낮춰진 IR 레코드(`::bg`, `::actor`, 그리고 컴파일러가
   주입한 프리로드와 포즈 리셋)로 출력합니다. [트랜스크립트](#트랜스크립트)를 보세요.
 - `--quiet` — 각 발생에서 적격이 아니었던 후보를 빼고 출력합니다. 승자, 대사, 퀘스트, 기대값은 그대로
@@ -517,7 +517,7 @@ expect:                                   # assert the end of the play
 - `choose:`의 결정 하나는 그 branch나 hub가 제시될 때마다 답합니다. **hub**의 목록은 방문 순서 하나이며
   제시될 때마다 다시 쓰입니다. **branch**에 두 개 이상의 목록을 주면 플레이스루 전체에 걸쳐 제시될
   때마다 순서대로 하나씩 소비됩니다. 그래서 사흘 밤 재생되는 씬이 밤마다 다르게 결정할 수 있습니다.
-  목록이 바닥나면 워크는 그 사실을 알리며 미완료(종료 코드 3)로 멈춥니다.
+  목록이 바닥나면 워크는 그 사실을 알리며 미완료(종료 코드 1)로 멈춥니다.
 - 그 순간 메뉴가 제시하지 않는 결정은 워크를 오류(종료 코드 1)로 멈춥니다: 가드가 거짓인 선택지, 또는
   이미 고른 `once` hub 선택지(`lute trace`와 같은 `E-TRACE-CHOICE`).
 
@@ -525,7 +525,7 @@ expect:                                   # assert the end of the play
 
 한정된 뒤로 가는 `::jump{to="…" max="N"}`([디렉티브](/ko/language/directives/#한정된-뒤로-점프--max) 참고)는 루프 안의 `<branch>`나 `<hub>`를 한 장면에서 여러 번 제시되게 만듭니다. 위의 목록은 제시마다 적용됩니다:
 
-- 이후 반복에서 다시 도달한 **branch**는 새 메뉴(새 `awaitChoice` 요청)이며, 그 목록은 제시마다 결정 하나씩 소비됩니다. `choose: { retry: [yes, yes, no] }`는 반복 세 번을 이끕니다. 점프를 되돌리는 `yes` 두 번, 그리고 루프를 떠나는 `no`입니다. 루프가 먼저 소진되면 남은 항목은 그냥 쓰이지 않고, 걷기가 아직 묻는데 목록이 바닥나면 위와 같이 미완료(종료 코드 3)로 멈춥니다.
+- 이후 반복에서 다시 도달한 **branch**는 새 메뉴(새 `awaitChoice` 요청)이며, 그 목록은 제시마다 결정 하나씩 소비됩니다. `choose: { retry: [yes, yes, no] }`는 반복 세 번을 이끕니다. 점프를 되돌리는 `yes` 두 번, 그리고 루프를 떠나는 `no`입니다. 루프가 먼저 소진되면 남은 항목은 그냥 쓰이지 않고, 걷기가 아직 묻는데 목록이 바닥나면 위와 같이 미완료(종료 코드 1)로 멈춥니다.
 - 루프 안의 **hub**는 방문마다 제시 0에서 시작하며, 목록은 0.49와 같이 방문마다 따로입니다. 루프가 걷기를 hub로 되돌릴 때마다 목록은 첫 항목부터 다시 쓰입니다. 앞선 방문에서 고른 `once` 선택지는 계속 소진된 상태이므로, 그것을 다시 지정하는 목록은 `E-TRACE-CHOICE`(종료 코드 1)로 멈춥니다.
 
 ```yaml
@@ -2142,7 +2142,7 @@ steps:
 ── halted: scene `ping.s` (scenes/ping.lute): the `bridges.ping` answer to plugin call `ping`: `ok` lands on `scene.ping.k.ok`, which no state slot of this artifact declares, and no bridge capability declares a `result:` type for it — an untyped answer is refused ──────────────
 ```
 
-- **응답이 없으면 추측도 없음.** 남은 응답이 없는 호출은 워크를 **그 호출에서** 미완료(종료 코드 3)로
+- **응답이 없으면 추측도 없음.** 남은 응답이 없는 호출은 워크를 **그 호출에서** 미완료(종료 코드 1)로
   멈추며, 그 뒤의 것 — `<match>`와 기본 갈래 포함 — 은 걷지 않습니다. 0.24 전에는 기본 갈래를 출력한 뒤에야
   멈췄습니다:
 
@@ -2294,8 +2294,8 @@ dsl 0.27.0부터 바늘의 속성 블록은 버리지 않고 판정합니다(0.2
 적은 줄 — 긴 줄의 나머지는 공짜이므로, 짧은 줄은 다를 글자가 적다는 이유만으로 긴 바늘에 "가깝지" 않습니다.
 
 불일치가 있으면 `lute play`는 종료 코드 1로 끝납니다. 단, 워크 자체가 이미 오류(종료 코드 1)나 잘못된
-산출물로 인한 러너 실패(종료 코드 2)로 끝났다면 그 코드를 따릅니다. 모든 기대값이 성립했어도 미완료(3)로
-멈춘 워크는 여전히 3으로 끝납니다.
+산출물로 인한 러너 실패(종료 코드 2)로 끝났다면 그 코드를 따릅니다. 미완료로 멈춘 워크는
+모든 기대값이 성립했어도 종료 코드 1로 끝나며, 그때 `--json`의 코드는 `PLAY_INCOMPLETE`입니다.
 
 `lute test`는 디렉터리 아래에서 `expect:`를 — 스텝에든 최상위에든 — 가진 모든 `*.play.yaml`을
 `*.test.yaml` 시나리오 테스트와 나란히, `--project`에 대해 또는 없으면 플레이 위쪽의 가장 가까운
@@ -2318,7 +2318,7 @@ dsl 0.27.0부터 바늘의 속성 블록은 버리지 않고 판정합니다(0.2
 
 스크립트의 `derive: false`, 또는 명령줄의 `--no-derive`(플래그가 우선)는 규칙 적용을 멈춥니다: 시드
 팩트는 여전히 로드되지만, 파생 관계의 원자는 모두 unknown으로 읽힙니다 — 스크립트는 그런 원자를 단언할 수
-없습니다. 그런 원자에 의존하는 `when`은 워크를 미완료(종료 코드 3)로 멈추고, 플레이 종료 시점의
+없습니다. 그런 원자에 의존하는 `when`은 워크를 미완료(종료 코드 1)로 멈추고, 플레이 종료 시점의
 `facts:` / `notFacts:` 기대값은 기반 팩트만 봅니다:
 
 ```console
@@ -2482,7 +2482,7 @@ explain safe(warden): holds
    상태의 `completed` / `active` 집합에 대해 평가), `when`이 성립할 때(참조 러너의 CEL 평가기가 실시간
    상태와 팩트에 대해, Datalog 규칙을 적용해 평가) 자격이 있습니다. `when`이 unknown으로 평가되면 —
    `validAt(…)`, `now()`, 또는 `--no-derive`에서의 파생 원자 — 그 비트를 이름 붙여
-   **미완료(종료 코드 3)**로 정지합니다. 단, `select: first` 계기에서 확실히 자격 있는 비트가 그보다
+   **미완료(종료 코드 1)**로 정지합니다. 단, `select: first` 계기에서 확실히 자격 있는 비트가 그보다
    앞서면 승자를 바꿀 수 없으므로 정지하지 않습니다. 판정은 여기서 한 번 정해집니다: (5)의 제시가 무엇을
    하든 이 스텝에서 어떤 비트가 재생되는지는 바뀌지 않습니다.
 3. **순서** — 자격 있는 비트를 priority 내림차순, 그다음 프로젝트 순서로.
@@ -2495,7 +2495,7 @@ explain safe(warden): holds
 5. **제시** — 씬 비트는 참조 러너(`lute run`의 평가기)로 실행됩니다: `scene.*`는 씬 자신의 기본값으로
    초기화되고, `run.*` / `user.*` / `app.*` / `quest.*` 상태와 팩트는 이어지며, 스크립트의 `choose:` —
    그 위에 스텝 자신의 `choose:` — 가 branch와 hub를 결정합니다. 스크립트에 없는 결정은
-   **미완료(종료 코드 3)**로 정지합니다. 번들 비트도 로어 산출물의 `beat` 레코드부터 같은 방식으로
+   **미완료(종료 코드 1)**로 정지합니다. 번들 비트도 로어 산출물의 `beat` 레코드부터 같은 방식으로
    실행됩니다. 엔트리 비트는 로어 엔트리 규칙으로 제시됩니다: 효과는 첫 읽기에만
    적용되고, 그 뒤 `entry.<id>.read`와 `entry.<id>.everRead`가 true가 됩니다. `::end`는 그것이 실행된
    제시만 끝냅니다: 퀘스트 진행(6), 스텝의 다른 제시(`also` 비트, `sequence`의 나머지), 계기의 목표
@@ -2504,7 +2504,7 @@ explain safe(warden): holds
    제시 직후의 진행에서 활성화됩니다. 씬이나 번들 비트는 제시가 끝나면 — `after:`와 모든 조건의
    `visited('<id>')`에 대해 — 방문한 것으로 셉니다. 효과가 브리지 결과를 읽는 플러그인 호출은 그 태그의 다음
    [`bridges:`](#브리지-호출에-답하기) 응답 — 스텝 자신의 것 먼저, 그다음 최상위 대기열 — 을 가져가며, 남은
-   응답이 없으면 워크는 그 호출에서 **미완료(종료 코드 3)**로 멈춥니다. 한 스텝이 여러 비트를
+   응답이 없으면 워크는 그 호출에서 **미완료(종료 코드 1)**로 멈춥니다. 한 스텝이 여러 비트를
    제시하면(`sequence`, `also`) (5)와 (6)이 비트마다 차례로 실행됩니다.
 6. **퀘스트** — 매 제시 후, 모든 퀘스트 라이프사이클이 `lute run`이 퀘스트 산출물을 진행시키는 것과
    정확히 같게 진행됩니다: 활성화(`start`, 없으면 제시된 씬의 `::accept` — `activate="accept"` 하위 퀘스트는
@@ -2538,9 +2538,8 @@ explain safe(warden): holds
 | 코드 | 의미 |
 |---|---|
 | `0` | 완료 — 모든 스텝이 재생되었거나, `end: true` 스텝이 플레이스루를 끝냈거나, 플레이가 스키마의 [끝난 상태](#게임이-끝났을-때)로 끝났고, 모든 기대값이 성립함. |
-| `1` | 오류 — 프로젝트 컴파일 실패(dsl 0.26.0부터 문서들이 한 상태 경로를 두 가지로 선언한 경우, `E-STATE-DECL-CONFLICT`도 포함), 어휘 충돌, 자격이 없는 `pick`, 자격 있는 비트가 있는데 `pick`이 없는 `select: all` 스텝, 메뉴가 제시하지 않는 `choose:` 결정(자격 없는 선택지나 이미 고른 `once` hub 선택지), 스텝 자신의 `bridges:` 응답이 다 소비되지 않음, 함께 성립한 두 [배타 관계](#배타-관계)(dsl 0.25.0), `raisedWhen` 관문이 거짓인 계기를 발생시키는 스텝이나 게임이 끝난 뒤의 `occasion:` / `advance:` 스텝(`E-OCCASION-GATE`, dsl 0.27.0 §4), 끝난 시계를 넘는 `advance:`(`E-CLOCK-END`), 또는 기대값 불일치. |
+| `1` | 오류 — 프로젝트 컴파일 실패(dsl 0.26.0부터 문서들이 한 상태 경로를 두 가지로 선언한 경우, `E-STATE-DECL-CONFLICT`도 포함), 어휘 충돌, 자격이 없는 `pick`, 자격 있는 비트가 있는데 `pick`이 없는 `select: all` 스텝, 메뉴가 제시하지 않는 `choose:` 결정(자격 없는 선택지나 이미 고른 `once` hub 선택지), 스텝 자신의 `bridges:` 응답이 다 소비되지 않음, 함께 성립한 두 [배타 관계](#배타-관계)(dsl 0.25.0), `raisedWhen` 관문이 거짓인 계기를 발생시키는 스텝이나 게임이 끝난 뒤의 `occasion:` / `advance:` 스텝(`E-OCCASION-GATE`, dsl 0.27.0 §4), 끝난 시계를 넘는 `advance:`(`E-CLOCK-END`), 또는 기대값 불일치. 또는 미완료 — 스크립트에 없는 choice나 hub, 바닥난 branch `choose:` 목록, unknown으로 평가되는 `when`이나 퀘스트 목표, 해석되지 않은 `now()` / `validAt()`, 또는 브리지 결과에 `bridges:` 응답이 없는 플러그인 호출. `--json`에서는 도달한 기대값이 모두 성립한 미완료 플레이가 `PLAY_INCOMPLETE`이고 나머지는 `PLAY_FAILED`입니다. |
 | `2` | 사용법 또는 I/O — 잘못된 스크립트([사용법 오류](#사용법-오류) 참고), 알 수 없는 계기나 월드 이벤트, 누락되었거나 도메인 밖인 `target`, 잘못된 시드나 `engine:` 쓰기, 수락 방식이 아닌 퀘스트의 `engine: { accept }`, 선언된 슬롯이나 요일을 가리키지 않는 `advance: { to }`, 시계를 뒤로 움직이는 `engine:` 스텝, 어떤 호출에도 맞지 않거나 어떤 결과 슬롯이나 capability `result:`도 타입을 정하지 않는 `bridges:` 응답(dsl 0.26.0), 그라운드가 아닌 `--derivation` 원자, 읽을 수 없는 프로젝트, 잘못된 산출물. |
-| `3` | 미완료 — 스크립트에 없는 choice나 hub, 바닥난 branch `choose:` 목록, unknown으로 평가되는 `when`이나 퀘스트 목표, 해석되지 않은 `now()` / `validAt()`, 또는 브리지 결과에 `bridges:` 응답이 없는 플러그인 호출. |
 
 ## 트랜스크립트
 
@@ -2731,7 +2730,7 @@ explain safe(warden): holds
 ── end: complete (2 steps) ──────────────
 ```
 
-`--json`은 같은 워크를 객체 하나로 출력합니다:
+`--json`이면 `data`는 같은 워크를 담은 객체 하나입니다:
 
 ```ts
 type PlayTranscript = {

@@ -1,11 +1,11 @@
 ---
-title: "AI harness surface — 0.53.2"
+title: "AI harness surface — 0.54.0"
 status: Implemented
 ---
 # AI harness surface
 
-This page is the thin adapter contract for 0.53.2. The current language is
-0.53.2; the CLI's machine-readable reports use a common JSON envelope. The
+This page is the thin adapter contract for 0.54.0. The current language is
+0.54.0; with `--json` every command answers in one JSON envelope. The
 CLI is the boundary, not a chat app, session manager, MCP server, or
 Lute-specific agent protocol
 (`docs/design/architecture-direction.md:225-241`).
@@ -23,41 +23,66 @@ Lute-specific agent protocol
    reference executor; a patch does not claim runtime success merely because
    static checks pass.
 
-Every report JSON object has `command`, `schemaVersion`, and `ok`; `ok` is
-`true` exactly when the process exits 0. A refusal or I/O failure has
-`ok: false`; JSON-mode I/O failures use the `0.43.0.error` envelope and
-retain the command name and structured `error`. `run --json` and
-`play --events` are deliberately unwrapped runtime/artifact streams.
+## Reading an answer
 
-`lute check --json` prints one `0.48.0.check` report in both modes (documents,
+With `--json` a command prints one compact line on stdout,
+`{ok, data | error, meta}`, and nothing on stderr. The CLI claims
+`ATIP 2.0 CLI L0`; the contract is
+[0.54.0](../proposals/scenario-dsl/0.54.0.md).
+
+| Exit | Answer | What to do |
+|---|---|---|
+| `0` | `ok: true`, the result in `data` | Read `data`. |
+| `1` | `ok: false`, `error.refused: false`, the report in `data` when there is one | The command ran and the answer is negative or incomplete. Read `data`, then `error.code`. |
+| `2` | `ok: false`, `error.refused: true`, no `data` | Nothing changed. Correct what `error.field`, `error.expected` or `error["x-lute"]` names. |
+
+Branch on `error.code`, never on `error.message`. `meta.operation` names the
+command (`scenario.reach`), `meta.output` the output of a command that has
+several, and `meta.schemaVersion` the version of the shape `data` follows.
+`meta.warnings` holds the notes text mode prints on stderr. `lute schema
+--json` describes every command.
+
+`compile --stream` and `play --events` are streams with line protocols of
+their own. They are outside the claim and are refused together with `--json`.
+
+`lute check --json` answers with one report in both modes (documents,
 or the whole project with `--project <dir>`): `files[]` holds one entry per
 document checked, and `project_diagnostics` is present exactly when the whole
-project ran.
+project ran. Spread over lines for reading:
 
 ```json
 {
-  "command": "check",
-  "schemaVersion": "0.48.0.check",
   "ok": true,
-  "files": [
-    {"path": "scenes/a.lute", "ok": true, "diagnostics": [], "resolved": {"commands_preview": [], "injections": [], "timeline_tables": []}}
-  ],
-  "project_diagnostics": []
+  "data": {
+    "files": [
+      {"path": "scenes/a.lute", "ok": true, "diagnostics": [], "resolved": {"commands_preview": [], "injections": [], "timeline_tables": []}}
+    ],
+    "project_diagnostics": []
+  },
+  "meta": {
+    "contract": "atip/2",
+    "contractVersion": "2.0",
+    "operation": "check",
+    "schemaVersion": "1.0",
+    "tool": "lute",
+    "toolVersion": "0.54.0"
+  }
 }
 ```
 
+The sections below name fields inside `data` unless they say otherwise.
 
 ## Revision contract
 
 `file` revisions are SHA-256 of exact bytes. `projectRevision` is SHA-256 over
 sorted, length-delimited `(root-relative-path, fileRevision)` pairs for every
 input read by the model. Context, patch, and diff return revisions. A patch
-with a stale project or asserted file revision exits 2 with `E-PATCH-STALE` and
-writes nothing.
+with a stale project or asserted file revision is refused with `PATCH_STALE`
+(exit 2) and writes nothing.
 
 ## Context JSON
 
-The context result contains `schemaVersion`, `projectRevision`, `files`,
+The context result contains `projectRevision`, `files`,
 `target`, `declared`, `references.in`/`out`, `affected`, `tests`, `plays`,
 `vocabulary`, and `notIncluded`. The authoring-surface form
 (`lute context <file> --json`) reports the `capabilitySnapshot` its vocabulary
@@ -101,8 +126,8 @@ used by LSP features; the CLI does not implement a second symbol/type resolver.
 }
 ```
 
-`lute schema patch` describes this request under `inputs`
-(`{argument: "PATCH", kind: "request", format: "json", fields, ops, preserve,
+`lute schema patch --json` describes this request under `data.inputs`
+(`{argument: "FILE", kind: "request", format: "json", fields, ops, preserve,
 nodeKinds}`), read from the same table as the request parser
 (`crates/lute-model/src/patch/request.rs`); the website's AI harness guide
 ("The patch request") documents every field, op, preserve key and node-key
@@ -114,7 +139,7 @@ kind with an example. Node keys come from `lute context --json`
 Operations are `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`,
 `removeNode`, `createFile`, `moveFile`, and exact-revision `replaceText`.
 Targets must be span-bearing source nodes. Project/dependency-only nodes with
-no source anchor are refused with `E-PATCH-TARGET`; schema state declarations
+no source anchor are refused with `PATCH_TARGET_INVALID`; schema state declarations
 expose YAML spans and are editable via `replaceText`. The patch stages all
 edits, formats touched regions, rebuilds/checks the model, computes semantic
 diff, enforces preserve, then writes all files or none. Every edit of a file is
@@ -123,13 +148,24 @@ through all of its edits, so several edits in one file do not shift each other
 (0.47). Before `accepted`, each region-formatted `.lute` file must satisfy: a
 file that was `lute fmt --check` clean is still clean; in any other file,
 formatting the touched lines again changes nothing. A violation refuses the
-patch with `E-PATCH-FORMAT` naming the file.
+patch with `PATCH_FORMAT_INVALID`, the file in `error["x-lute"].path`.
 
-An accepted patch exits 1 when it changes semantics (review the reported diff)
-and 0 when it doesn't. Refusal codes are `E-PATCH-STALE`, `E-PATCH-TARGET`,
-`E-PATCH-EDIT`, `E-PATCH-FORMAT`, `E-PATCH-CHECK`, and `E-PATCH-PRESERVE`; each refusal exits 2
-and includes structured details. I/O failures exit 2 with `error.kind: "io"`
-and no code. `--dry-run` performs every stage except writing.
+An accepted patch exits 0 when it changes no meaning. When it does, it exits 1
+with `PATCH_FAILED` and the full report in `data`: review the reported diff.
+A refused patch exits 2 with its detail in `error["x-lute"]`:
+
+| `error.code` | `error["x-lute"]` |
+|---|---|
+| `PATCH_STALE` | `expected`, `actual` |
+| `PATCH_TARGET_INVALID` | `target`, `reason` |
+| `PATCH_EDIT_INVALID` | `index`, `reason` |
+| `PATCH_RESULT_INVALID` | `diagnostics` |
+| `PATCH_PRESERVE_CONFLICT` | `changes` |
+| `PATCH_FORMAT_INVALID` | `path` |
+
+An unreadable project or patch file is a `PATH_*` refusal, and a result that
+cannot be written is `OUTPUT_FAILED` (exit 1).
+`--dry-run` performs every stage except writing.
 
 ## Diff JSON
 
@@ -140,7 +176,7 @@ directory afterward. When the other side is a directory inside the current
 work tree, the git side is archived from that subtree only (`git -C <toplevel>
 archive <rev> -- <path>`) and rooted there, so special files elsewhere in the
 repository do not matter (the path is literal; a directory missing at that
-revision is `E-CLI-IO` naming both); otherwise (the other side outside the repository, or
+revision is refused with a message naming both); otherwise (the other side outside the repository, or
 both sides `git:`) the current directory's tree is archived (0.47). The result includes both revisions and a sorted `changes`
 array. Changes match by NodeKey and report added, removed, moved, or per-node
 semantic fields; formatting-only changes produce an empty array. Guards compare
@@ -150,10 +186,10 @@ Scheduling inputs and authored-content reward identity are compared as
 specified by the proposal. Spans and build-local command `position` do not make a
 semantic change.
 
-Consumers MUST pin the returned JSON `schemaVersion`, treat refusal as a
+Consumers MUST check the major of `meta.schemaVersion`, treat refusal as a
 failure rather than retrying with a new base, and retain the diff/diagnostics
-for human review. Unknown fields are not silently interpreted in this pre-1.0
-internal surface.
+for human review. A consumer ignores fields it does not know and never infers
+from them that a check passed.
 
 ## Complete worked loop
 
@@ -168,17 +204,18 @@ $ lute context /tmp/drowned-crown/quests/library.lute --project /tmp/drowned-cro
 It writes stable positional line IDs (the position is part of the identity);
 do not invent IDs in a patch or renumber existing lines.
 
-Inspect `context.json`, then plan a request whose `base.project` and
-`base.files` are copied exactly from it. Preview it without writing:
+Inspect `context.json`, then plan a request whose `base.project` is its
+`data.projectRevision` and whose `base.files` are copied exactly from its
+`data.files`. Preview it without writing:
 
 ```console
 $ lute patch planned-patch.json --project /tmp/drowned-crown --dry-run --json
 ```
 
-The successful patch JSON has `schemaVersion: "0.43.0.patch"`, `accepted`,
-`ok`, `before`, `after`, `diff`, and `writes`. An accepted patch with semantic
-changes has `accepted: true` but `ok: false` and exits 1; formatting-only
-accepted patches have `ok: true`. `diff.changes` is the semantic review
+The `data` of an accepted patch has `accepted: true`, `before`, `after`, `diff`
+and `writes`. A patch with semantic changes answers `ok: false` with
+`PATCH_FAILED` and exits 1, and `data.accepted` is still `true`; a
+formatting-only patch answers `ok: true`. `diff.changes` is the semantic review
 surface; formatting-only edits have no changes. Apply the identical request
 only after review:
 

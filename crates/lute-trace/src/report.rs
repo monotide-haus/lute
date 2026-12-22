@@ -16,27 +16,16 @@ use serde::Serialize;
 
 use lute_runtime::value::Value;
 
-/// Exit-code contract (§4.5): `Complete` -> 0, `Refused` -> 1 (check errors,
-/// invalid mocks, or a walk-time forced-guard-false `E-TRACE-CHOICE`),
-/// `Incomplete` -> 3 (an `unknown` guard halted the walk, or D20's
-/// none-true-some-unknown auto-selection). Exit `2` (I/O) is the CLI's own
-/// concern (Task 21) — never produced here.
+/// How a walk ended (§4.5): `Complete`; `Refused` (check errors, invalid
+/// mocks, or a walk-time forced-guard-false `E-TRACE-CHOICE`); `Incomplete`
+/// (an `unknown` guard halted the walk, or D20's none-true-some-unknown
+/// auto-selection). The CLI maps `Complete` to exit status 0 and the other
+/// two to 1.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TraceExit {
     Complete,
     Refused(Vec<Diagnostic>),
     Incomplete,
-}
-
-impl TraceExit {
-    /// The §4.5 exit code this variant maps to.
-    pub fn code(&self) -> i32 {
-        match self {
-            TraceExit::Complete => 0,
-            TraceExit::Refused(_) => 1,
-            TraceExit::Incomplete => 3,
-        }
-    }
 }
 
 /// Mock-seed counts (§4.6 human form: `"seeds: N paths, M facts; K
@@ -703,7 +692,7 @@ impl TraceReport {
             ));
         } else {
             out.push_str(&format!(
-                "trace incomplete: {} unresolved atom{} (exit 3){forced_summary}",
+                "trace incomplete: {} unresolved atom{} (exit 1){forced_summary}",
                 self.unresolved.len(),
                 if self.unresolved.len() == 1 { "" } else { "s" }
             ));

@@ -4,6 +4,8 @@
 //! and known to the checker; a lore entry may call an effect-only directive
 //! (first read only). The project is modelled on round-5 hollow-ward.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -193,13 +195,15 @@ fn test_and_trace_apply_the_declared_assert() {
     );
     let (code, t) = run(&dir, &["test", "tests/tub.test.yaml", "--project", "."]);
     assert_eq!(code, Some(0), "{t}");
-    let (code, t) = run(
-        &dir,
-        &["trace", "scenes/tub.lute", "--project", ".", "--json"],
-    );
-    assert_eq!(code, Some(0), "{t}");
+    let out = Command::new(BIN)
+        .args(["trace", "scenes/tub.lute", "--project", ".", "--json"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let t = support::data(&out).to_string();
     assert!(
-        t.contains("\"kind\": \"assert\"") && t.contains("holding(brassKey)"),
+        t.contains("\"kind\":\"assert\"") && t.contains("holding(brassKey)"),
         "{t}"
     );
 }

@@ -4,6 +4,6 @@ profiles:
   stage:
     plugins: { acme.stage: true }
 defaults:
-  luteVersion: "0.53.2"
+  luteVersion: "0.54.0"
   contentLang: en
   uses: [world.schema.yaml]

@@ -2,6 +2,8 @@
 //! (§6) and a reward kind's `credits:` path receives the granted amount (§8).
 //! dsl 0.24.0 §1: an enum member's display label renders in `{{…}}`.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -74,16 +76,16 @@ fn new_run_snapshots_prev_run_and_a_grant_credits_its_path() {
         .arg(&dir)
         .output()
         .unwrap();
-    let text = String::from_utf8_lossy(&out.stdout);
     assert_eq!(
         out.status.code(),
         Some(0),
-        "{text}\n{}",
-        String::from_utf8_lossy(&out.stderr)
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
     );
+    let text = support::data(&out).to_string();
     // The grant record names where the amount landed.
     assert!(
-        text.contains("\"credited\"") && text.contains("\"path\": \"user.embers\""),
+        text.contains("\"credited\"") && text.contains("\"path\":\"user.embers\""),
         "{text}"
     );
     // The guarded `prev.run.floor` line played in the new run.

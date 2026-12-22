@@ -1121,7 +1121,8 @@ Consumers gated on `0.42` need no change. See the
 The CLI gains its agent-facing contract (one envelope for every `--json`
 report, a JSON error envelope with the codes `E-CLI-USAGE`, `E-CLI-IO` and
 `E-CLI-INPUT`, the `lute schema` command, and local, opt-out telemetry) and
-replaces `serde_yaml` with `yaml_serde`. Language, IR, Event, snapshot and
+replaces `serde_yaml` with `yaml_serde`. (`0.54.0` replaces that envelope and
+its codes.) Language, IR, Event, snapshot and
 bindings are stamp-only: no grammar, checker, artifact, event, snapshot or
 bindings field changes, but as a minor release the schema files move to the
 `0.43` line (`schemas/lute-ir-0.43.schema.json` and its siblings, bodies
@@ -1222,7 +1223,7 @@ The command line moves to one grammar: the project is `--project <DIR>` with
 upward discovery, `check`/`check-project` and `compile`/`compile-stream` fold
 into one command each, one option name per concept, `--json` on every
 reporting command, `tag --renumber` previews, and each removed spelling answers
-`E-CLI-USAGE` naming its replacement for one minor. Without `--project` a file
+`E-CLI-USAGE` (until `0.54.0`) naming its replacement for one minor. Without `--project` a file
 command now uses the nearest project, so three corpus documents that a
 single-file check refused now compile. The `check` report is `0.48.0.check`
 and `schema` is `0.48.0.schema`. The language, IR, Event and snapshot shapes
@@ -1399,3 +1400,22 @@ stamp-only: no field or meaning change. `luteVersion`, `irVersion`,
 keep their names and bodies, `bindingsVersion` and saves stay `"0.53"`, and
 engines and hosts gated on `0.53` need no gate change. See the
 [`0.53.2` proposal](proposals/scenario-dsl/0.53.2.md).
+
+**`0.54.0` aligns every visible axis at `0.54.0`; the toolchain earns it.**
+Every `lute … --json` answer moves to the public `atip/2` contract at level L0
+(`ATIP 2.0 CLI L0`): one compact line `{ok, data | error, meta}` with the
+former report under `data`, registered error codes in place of `E-CLI-USAGE`,
+`E-CLI-IO` and `E-CLI-INPUT`, and the exit statuses `0`, `1` and `2` only (an
+incomplete walk exits `1`, not `3`). Report versions leave the
+`<release>.<name>` form: each output has its own `<major>.<minor>` in
+`meta.schemaVersion`, `1.0` for all of them in this release, and it moves only
+when that output's shape does. It is not an axis and is not aligned. The check
+report schema is `schemas/lute-check-report-1.0.schema.json`. The language, IR,
+Event and snapshot are stamp-only: no field or meaning change. As a minor
+release the schema files move to the `0.54` line
+(`schemas/lute-ir-0.54.schema.json` and its siblings, bodies unchanged apart
+from `$id`, title and stamps), `bindingsVersion` becomes `"0.54"`, and player
+saves and profiles read `"0.54"`. Engines and hosts gated on `0.53` must widen
+their gates to `0.54`; there is nothing new to read. Callers of the CLI's JSON
+follow the migration in the [changelog](../CHANGELOG.md). See the
+[`0.54.0` proposal](proposals/scenario-dsl/0.54.0.md).

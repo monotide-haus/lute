@@ -15,6 +15,13 @@ description: 프로젝트 프로파일이나 호스트가 신뢰하는 권한 �
 [런타임/보안 가이드](https://github.com/journeyWorker/lute/blob/main/docs/runtime/capability-permissions.md)가
 원문 계약입니다.
 
+## 기계 판독 permission context
+
+`lute context --json`은 한 줄 `{ok, data | error, meta}`로 답하며, 아래의 permission 필드는 `data`에 있습니다.
+해석되지 않는 permission이나 프로파일은 `ok: false`, `error.code` `CONTEXT_FAILED`, 종료 **1**이고 `data`가
+없습니다. 빈 permission 목록이 아닙니다. 호스트는 `data`를 읽기 전에 종료 코드로 분기해야 합니다.
+[CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요.
+
 ## authored와 restricted 프로파일 설정
 
 ```yaml
@@ -138,7 +145,7 @@ $ printf '::set{scene.score = 1}\n' \
 
 ## context와 에디터 동작
 
-`lute context --json`은 유효 레이어를 `permissions: { layers: [...] }`로
+`lute context --json`의 `data`는 유효 레이어를 `permissions: { layers: [...] }`로
 직렬화합니다. `bridges`에는 허용된 브리지 기능 객체만, `rewardKinds`에는 허용된
 이름별 보상 종류만 들어가며(보상을 금지하면 `{}`), `questsAllowed`는 퀘스트 저작
 허용 여부를 나타냅니다. 기존 `directives` 배열도 디렉티브 이름이 금지되었거나 그

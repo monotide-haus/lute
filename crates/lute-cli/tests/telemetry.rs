@@ -1,7 +1,8 @@
-//! dsl 0.43.0 §6 (#92): local, opt-out telemetry — one record per
-//! invocation in the state directory, nothing but the specified fields, off
-//! under `LUTE_TELEMETRY=0` / `DO_NOT_TRACK`, and never visible in the
-//! command's output or exit code.
+//! dsl 0.43.0 §6 (#92): local, opt-out telemetry — one record per command
+//! that ran (exit 0 or 1) in the state directory, nothing but the specified
+//! fields, none for a refusal, `--help`, `--version` or `schema`, off under
+//! `LUTE_TELEMETRY=0` / `DO_NOT_TRACK`, and never visible in the command's
+//! output or exit code.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -60,8 +61,21 @@ fn the_repository_runs_its_own_binaries_opted_out() {
 }
 
 #[test]
-fn each_invocation_appends_one_record_of_the_specified_fields() {
+fn each_command_that_ran_appends_one_record_of_the_specified_fields() {
     let dir = state_dir("record");
+    let project = lute_scratch::ScratchDir::named("argument-marker-project");
+    std::fs::write(
+        project.join("scene.lute"),
+        "---\nkind: scene\ncharacter: hall\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n",
+    )
+    .unwrap();
+    let broken = lute_scratch::ScratchDir::named("argument-marker-broken");
+    let broken_file = broken.join("broken.lute");
+    std::fs::write(
+        &broken_file,
+        "---\nkind: scene\ncharacter: hall\nseason: 1\nepisode: 1\n---\n## Shot 1.\n::set{run.nope = 1}\n",
+    )
+    .unwrap();
     let without = Command::new(BIN)
         .args(["version", "--json"])
         .output()
@@ -69,26 +83,28 @@ fn each_invocation_appends_one_record_of_the_specified_fields() {
     let with = lute_recording(&dir, &["version", "--json"], &[]);
     assert_eq!(with.stdout, without.stdout, "recording changes no output");
     assert_eq!(with.stderr, without.stderr);
-    let missing = lute_recording(&dir, &["check", "--json", "no/such/file.lute"], &[]);
-    assert_eq!(missing.status.code(), Some(2));
-    let typo = lute_recording(&dir, &["chek"], &[]);
-    assert_eq!(typo.status.code(), Some(2));
+    let failed = lute_recording(
+        &dir,
+        &["check", "--json", broken_file.to_str().unwrap()],
+        &[],
+    );
+    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
     let nested = lute_recording(
         &dir,
         &[
             "scenario",
-            "no/such/dir",
+            "--project",
+            project.to_str().unwrap(),
             "reach",
-            "scene:x",
-            "--format",
-            "json",
+            "--node",
+            "hall.s01ep01",
         ],
         &[],
     );
-    assert_eq!(nested.status.code(), Some(2));
+    assert_eq!(nested.status.code(), Some(0), "{nested:?}");
 
     let all = records(&dir);
-    assert_eq!(all.len(), 4, "{all:?}");
+    assert_eq!(all.len(), 3, "{all:?}");
     for record in &all {
         let mut keys: Vec<&str> = record
             .as_object()
@@ -112,18 +128,48 @@ fn each_invocation_appends_one_record_of_the_specified_fields() {
     );
     assert_eq!(
         (&all[1]["command"], &all[1]["json"], &all[1]["exit"]),
-        (&"check".into(), &true.into(), &2.into())
+        (&"check".into(), &true.into(), &1.into())
     );
     assert_eq!(
-        (&all[2]["command"], &all[2]["exit"]),
-        (&Value::Null, &2.into())
+        (&all[2]["command"], &all[2]["json"], &all[2]["exit"]),
+        (&"scenario reach".into(), &false.into(), &0.into())
     );
-    assert_eq!(all[3]["command"], "scenario reach");
     let text = std::fs::read_to_string(dir.join("lute").join("telemetry.jsonl")).unwrap();
     assert!(
-        !text.contains("no/such"),
+        !text.contains("argument-marker"),
         "no argument value is recorded: {text}"
     );
+}
+
+/// cli.failure.07: a refusal leaves no trace on disk.
+#[test]
+fn cli_failure_07_a_refusal_leaves_no_trace_and_a_success_records_one_line() {
+    let dir = state_dir("no-trace");
+    for (args, exit) in [
+        (&["check", "--json", "no/such/file.lute"][..], 2),
+        (&["check", "no/such/file.lute"][..], 2),
+        (&["chek"][..], 2),
+        (&["chek", "--json"][..], 2),
+        (&["--help"][..], 0),
+        (&["check", "--help"][..], 0),
+        (&["--version"][..], 0),
+        (&["schema"][..], 0),
+        (&["schema", "check", "--json"][..], 0),
+        (&["schema", "chek", "--json"][..], 2),
+    ] {
+        let out = lute_recording(&dir, args, &[]);
+        assert_eq!(out.status.code(), Some(exit), "{args:?}: {out:?}");
+        assert!(
+            std::fs::read_dir(&dir).unwrap().next().is_none(),
+            "{args:?} wrote to the state directory"
+        );
+    }
+    let ran = lute_recording(&dir, &["version"], &[]);
+    assert_eq!(ran.status.code(), Some(0), "{ran:?}");
+    let all = records(&dir);
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0]["command"], "version");
+    assert_eq!(all[0]["exit"], 0);
 }
 
 #[test]

@@ -176,7 +176,6 @@ impl Serialize for SemanticChange {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SemanticDiff {
-    pub schema_version: &'static str,
     pub before: ProjectRevision,
     pub after: ProjectRevision,
     pub changes: Vec<SemanticChange>,
@@ -1090,7 +1089,6 @@ pub fn diff_models(before: &ProjectModel, after: &ProjectModel) -> Result<Semant
             .then_with(|| location_key(a).cmp(&location_key(b)))
     });
     Ok(SemanticDiff {
-        schema_version: "0.36.0.diff",
         before: before.revisions().clone(),
         after: after.revisions().clone(),
         changes,

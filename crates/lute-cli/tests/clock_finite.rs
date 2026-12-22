@@ -2,6 +2,8 @@
 //! — through the built `lute` binary, over a copy of hollow-ward's one-night
 //! clock (`h23` … `h05`, `raise: { slot: hourStrikes, dayEnd: dawn }`).
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -126,7 +128,7 @@ fn a_long_advance_stops_at_the_last_position() {
     let out = play(&dir, "steps:\n  - advance: 20\n", true);
     let t = text(&out);
     assert!(out.status.success(), "{t}");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let adv = &v["steps"][0]["advance"];
     assert_eq!(adv["to"], "day 1 h05", "{t}");
     assert_eq!(adv["ended"], true, "{t}");
@@ -137,7 +139,7 @@ fn a_long_advance_stops_at_the_last_position() {
     // A clock that never ends keeps rolling into the next night.
     let dir = ward("unbounded", "", &[]);
     let out = play(&dir, "steps:\n  - advance: 20\n", true);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(
         v["steps"][0]["advance"]["to"],
         "day 3 h05",

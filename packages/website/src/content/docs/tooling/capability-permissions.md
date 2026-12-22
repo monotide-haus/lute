@@ -14,9 +14,10 @@ This is an **Unreleased toolchain feature**, not a published-version claim. The
 [normative plugin-system delta](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.6.md)
 and [runtime/security guide](https://github.com/journeyWorker/lute/blob/main/docs/runtime/capability-permissions.md)
 are the source contracts.
-## Machine-readable permission context (0.43)
 
-`lute context --json` and other JSON-capable commands return the 0.43 envelope (`command`, `schemaVersion`, `ok`, and payload). Permission/profile resolution failures are structured `ok: false` errors with a stable code; they are not an empty successful permissions list. Hosts must branch on exit status before consuming the payload. Set `LUTE_TELEMETRY=0` for deterministic examples.
+## Machine-readable permission context
+
+`lute context --json` answers with one line, `{ok, data | error, meta}`; the permission fields below are in `data`. A permission or profile that does not resolve exits **1** with `ok: false`, `error.code` `CONTEXT_FAILED` and no `data`; it is not an empty permissions list. Hosts must branch on the exit status before they read `data`. See the [CLI reference](/tooling/cli/#machine-readable-output).
 
 ## Configure authored and restricted profiles
 
@@ -146,7 +147,7 @@ IR into an artifact.
 
 ## Context and editor behavior
 
-`lute context --json` makes the restriction explicit in four additive fields:
+The `data` of `lute context --json` makes the restriction explicit in four additive fields:
 
 ```json
 {

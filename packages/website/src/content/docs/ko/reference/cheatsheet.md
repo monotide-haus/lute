@@ -1592,7 +1592,7 @@ title: Retry
 | `lute fix <file\|dir>` | 기계적 이전을 제자리에서 적용합니다: 옛 `:line` 표기, `as=` → `into=`, `test="$ == …"` → `is=`, 그리고 이름이 바뀐 디렉티브·속성·태그 속성(`E-RENAMED-*`). 카메라 값, `cgLayout` 멤버, 시점(`pov`, `monoSpeakers`)처럼 판단이 필요한 것은 진단만 하고 추측하지 않습니다. 디렉터리를 주면 그 아래의 모든 `.lute` 파일을 재귀적으로, 정렬 순서대로 처리합니다. 0.53부터는 버전 올리기만이 아니라 이전 모든 릴리스의 모든 이전을 적용합니다. 바뀐 파일의 줄에 적용한 규칙 이름이 나오고, 프로필이 스탬프로 선언한 디렉티브 속성은 그대로 두며 stderr에 출력합니다. 먼저 `lute fix --check`를 실행해 diff를 검토하세요. |
 | `lute tag [<path>…] [--renumber [--commit]] [--check]` | 파일이나 디렉터리(기본 `.`) 아래 모든 `.lute` 파일의 모든 줄에 안정적인 `code`를 채웁니다. `--renumber`는 다시 번호를 매길 내용을 미리 보여 주기만 하고, `--renumber --commit`이 실제로 씁니다. `--check`는 아무것도 쓰지 않고 바뀔 파일이 있으면 `1`로 끝납니다. |
 | `lute compile <file> -o out.json` · `compile --project <DIR> -o <DIR>` (문서 피연산자 없음) · `compile --stream <file>` · `--locale-bundle <file>` | 산출물을 만듭니다. 프로젝트 모드는 `beats`를 포함한 `project.index.json`도 씁니다. `--stream`은 stdin의 본문을 이어 붙여 NDJSON 스냅숏을 냅니다. `--project`가 없으면 파일 하나를 그 위쪽에서 가장 가까운 `lute.project.yaml`로 컴파일합니다(0.27.0). `check`와 같습니다. |
-| `lute trace <file> [--mock m.yaml] [--state P=V] [--fact "r(a)"] [--choice id=c[,c]] [--event e] [--accepted-quest q] [--occasion o[@target]] [--entry id \| --beat id] [--no-derive] [--expand]` | 프로젝트의 시드 팩트와 규칙을 적용한 채 소스를 목에 맞춰 미리 봅니다. `--project`가 없으면 파일 위쪽에서 가장 가까운 `lute.project.yaml`이 프로젝트입니다(0.27.0, `check`와 같음). 종료 코드 `3`은 판정할 수 없는 가드를 만났다는 뜻입니다. `--occasion talk@npc.mira`는 대상에 대해 계기를 발생시킵니다(0.23.0). `--beat`는 번들 비트 하나를 로컬 id나 정식 id로 제시합니다(없는 id면 `E-TRACE-BEAT`). `@def`는 쓴 그대로 출력되고(`<match @weekday>`), `--expand`(0.24.0)는 펼친 식을 출력합니다. `--accepted-quest`는 `activate="accept"` 자식도 받습니다. 0.26.0: `--entry`는 `<doc>.<entry>`도 받고, 실행된 `::jump`는 label까지 따라갑니다. |
+| `lute trace <file> [--mock m.yaml] [--state P=V] [--fact "r(a)"] [--choice id=c[,c]] [--event e] [--accepted-quest q] [--occasion o[@target]] [--entry id \| --beat id] [--no-derive] [--expand]` | 프로젝트의 시드 팩트와 규칙을 적용한 채 소스를 목에 맞춰 미리 봅니다. `--project`가 없으면 파일 위쪽에서 가장 가까운 `lute.project.yaml`이 프로젝트입니다(0.27.0, `check`와 같음). 판정할 수 없는 가드를 만나면 워크를 멈춥니다(종료 코드 `1`, `--json`에서는 `TRACE_INCOMPLETE`). `--occasion talk@npc.mira`는 대상에 대해 계기를 발생시킵니다(0.23.0). `--beat`는 번들 비트 하나를 로컬 id나 정식 id로 제시합니다(없는 id면 `E-TRACE-BEAT`). `@def`는 쓴 그대로 출력되고(`<match @weekday>`), `--expand`(0.24.0)는 펼친 식을 출력합니다. `--accepted-quest`는 `activate="accept"` 자식도 받습니다. 0.26.0: `--entry`는 `<doc>.<entry>`도 받고, 실행된 `::jump`는 label까지 따라갑니다. |
 | `lute run <artifact> [--mock m.yaml] [--occasion o[@target]] [--entry id \| --beat id]` | 컴파일된 산출물을 엔진처럼 실행합니다. 로어 산출물에는 `--entry`와 `--beat`(번들 비트의 정식 id, 모호하지 않으면 로컬 id) 중 정확히 하나가 필요합니다. 목의 `bridges:`가 플러그인 호출에 응답합니다(0.24.0). |
 | `lute play --project <DIR> --script p.play.yaml [--json] [--ir] [--quiet] [--derivation <ATOM>] [--conditions-output <file>] [--no-derive]` | 프로젝트 전체에 계기를 발생시키며 퀘스트를 진행합니다. `expect:`가 어긋나면 종료 코드 `1`입니다. 연출은 작성한 그대로 출력되고, `--ir`은 대신 로워링된 레코드를 주입된 것까지 표시해 출력합니다. `--derivation`(반복 가능)은 플레이가 끝난 뒤 ground atom의 도출 트리를, 성립하지 않으면 그것을 결론 낼 수 있는 규칙마다 실패한 전제를 출력합니다. 0.24.0부터 assert된 잎은 출처를 밝힙니다(``asserted by scene `cafe.open`, step 1``). |
 | `lute test [<path>…] [--project <DIR>] [--coverage] [--no-derive]` | 모든 `*.test.yaml`과, `expect:`가 있는 모든 `*.play.yaml`을 실행합니다. 파일 하나를 주면 그 테스트나 플레이만 실행합니다. `--project`가 없으면 가장 가까운 `lute.project.yaml`을 기준으로 해석합니다(stderr에 알림). 미완료로 끝난 워크는 실패하고, `file:`이 없는 테스트도 스위트를 멈추지 않고 실패 하나(`E-TEST-FILE`)로 남습니다. `--coverage`는 `--project`나 가장 가까운 `lute.project.yaml`의 프로젝트에서 어떤 테스트도 트레이스하지 않고 어떤 플레이도 제시하지 않은 문서를 나열합니다. 0.24.0부터 `advance:` 스텝의 발생이 제시한 문서도 셈에 들고, 머리글은 두 수를 함께 셉니다: `coverage over N traced path(s) and M play(s) (…):`. 0.26.0부터 프로젝트를 한 번만 적재하고 테스트와 플레이를 병렬로 실행하며(`RAYON_NUM_THREADS` 존중), 결과는 원래 순서로 보고합니다. 0.27.0부터 단위는 비트입니다: 번들 비트와 엔트리를 하나씩 나열하고(`lore/endings/ren.lute: ember`), 플레이가 고른 선택지도 branch/hub 행에 세며, 머리글은 `(plays count toward what they presented and the choices they picked, not match arms)`이고, 마지막 절에 어떤 플레이도 제시하지 않은 비트를 나열합니다(`--json`: `untested`, `notPresentedByPlay`, 각각 `{file, id, kind}`). |
@@ -1782,7 +1782,7 @@ expect:                                 # judged at the end; a miss exits 1
 - `bridges:`(0.24.0): 응답마다 그 호출이 읽는 결과 필드를 정확히 줍니다. 최상위 목록은 플레이 전체에서
   호출 순서대로 소비되고, 스텝 자신의 `bridges:`는 그 스텝의 호출이 먼저 소비하며 남은 응답은 그 스텝을
   실패시킵니다. 모르는 태그, 남거나 빠진 필드, 맞지 않는 값은 로드 시점의 사용 오류입니다. 응답 없는 호출은
-  그 호출에서 플레이를 멈추고(종료 코드 3), `lute trace`와 `lute test`는 그 결과를 알 수 없음으로 읽습니다.
+  그 호출에서 플레이를 멈추고(종료 코드 1), `lute trace`와 `lute test`는 그 결과를 알 수 없음으로 읽습니다.
   목이나 테스트에서 빠진 필드는 그 파일 안을 가리키는 `E-TRACE-MOCK-TYPE`입니다. `scene.*` 시드는 더 이상
   호출에 응답하지 않으며, `lute play`는 그런 시드를 거부합니다(종료 코드 2).
 - 스텝의 `expect.options: { <branch 또는 hub>: [ids] }`(0.24.0)는 그 스텝이 제시한 선택지를 단언합니다.
@@ -2055,7 +2055,7 @@ stderr에 알립니다(`lute: note: using project <dir> (nearest lute.project.ya
 **`trace`, `test`, `play`는 도출합니다: 결론이 아니라 전제를 목으로 주세요.** 스키마의 `facts:` 시드를
 불러오고, 목으로 준 팩트와 assert된 팩트 위에 Datalog 규칙을 적용합니다. `lute run`과 같습니다. 도출된
 atom을 목으로 주어도 시드 하나로 받아들여집니다. 목으로 주지 않은 기본 팩트는 거짓입니다. trace가 판정할 수
-없는 상태에 걸린 규칙 가드는 결론을 unknown으로 남기고 워크를 멈춥니다(종료 코드 3). `lute test`에서는
+없는 상태에 걸린 규칙 가드는 결론을 unknown으로 남기고 워크를 멈춥니다(종료 코드 1). `lute test`에서는
 `expect: { end: incomplete }`를 선언하지 않은 테스트가 이때 실패합니다. `derive: false`(목, 테스트, 플레이
 스크립트 키)나 `--no-derive`는 0.21의 명시적 세계로 되돌립니다: 시드가 없고, 목으로 주지 않은 도출 atom은
 unknown입니다.
@@ -2181,7 +2181,7 @@ rules:
 
 **응답 없는 브리지는 멈춥니다. 기본값으로 채우지 않습니다.** 뒤의 가드가 결과를 읽는 플러그인 호출에는
 `bridges:` 응답이 필요합니다. 응답이 없으면 `lute play`는 기본 갈래로 가기 전에 그 호출에서 멈추고(종료
-코드 3), `lute trace` / `lute test`는 결과를 알 수 없음으로 읽어, 그대로 쓸 수 있는 답인
+코드 1), `lute trace` / `lute test`는 결과를 알 수 없음으로 읽어, 그대로 쓸 수 있는 답인
 `bridges: { check: [ { passed: <bool>, margin: <int> } ] }` 힌트와 함께 미완료로 멈춥니다. 예전에는 상태
 모양의 기본값을 읽었습니다. 결과 슬롯을 시드하던 0.23.1 테스트나 목(`state: { scene.check.guards.passed: true }`)은
 더 이상 가드를 정하지 못하니, 그 시드를 `bridges: { check: [ { passed: true, margin: 3 } ] }`로 바꾸세요.
@@ -2197,15 +2197,18 @@ rules:
 
 ## 기계 판독 CLI 출력
 
-에이전트는 사람이 읽는 출력을 파싱하지 말고 JSON 보고서 봉투를 사용해야 합니다. JSON 보고서는
-stdout에 `command`, `schemaVersion`, `ok`를 포함한 객체 하나를 출력하며, `ok`는 프로세스 종료 코드가
-0일 때만 `true`입니다. `LUTE_TELEMETRY=0 target/debug/lute schema check`의 실제 출력은
-`schemaVersion: "0.48.0.schema"`이며 `--json` 검사 보고서(`0.48.0.check`)의 인자와 출력을 설명합니다.
-`lute schema`는 항상 JSON이며 인자, 옵션, 출력, `inputs`(`lute schema patch`의 `FILE` 요청, 다른 명령은 빈 목록)를 나열합니다.
+에이전트는 사람이 읽는 출력을 파싱하지 말고 JSON을 읽어야 합니다. `--json`이면 모든 명령이 한 줄
+`{ok, data | error, meta}`를 출력하고 stderr는 비웁니다.
 
-JSON 모드의 사용법·I/O·입력 오류도 객체 하나입니다. `error.code`는 `E-CLI-USAGE`, `E-CLI-IO`,
-`E-CLI-INPUT` 중 하나이며 가능한 경우 `error.path`, `error.argument`, `error.hint`가 들어갑니다.
-[CLI 참고서의 기계 판독 출력](/ko/tooling/cli/#기계-판독-출력)에서 안정적인 필드를 확인하세요.
+| 종료 | `ok` | 읽을 것 |
+| --- | --- | --- |
+| `0` | `true` | 보고서인 `data` |
+| `1` | `false` | `error.code`(`CHECK_FAILED`, `TRACE_INCOMPLETE`)와 `data`의 보고서 |
+| `2` | `false` | `error.code`(`INPUT_INVALID`, `PATH_NOT_FOUND`), `error.field`, `error.hint`. 실행된 것은 없습니다 |
+
+`meta.operation`은 명령(`scenario.reach`)이고 `meta.schemaVersion`은 `data` 형태의 버전입니다.
+`lute schema check --json`은 한 명령의 인자, 옵션, 출력, `inputs`(`lute patch`의 `FILE` 요청, 다른 명령은
+빈 목록)를 설명합니다. 모든 코드와 멤버는 [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)에 있습니다.
 
 텔레메트리는 로컬에서만 기록되며 선택 해제할 수 있습니다. 결정적인 예제와 CI에서는
 `LUTE_TELEMETRY=0`(또는 `DO_NOT_TRACK=1`)을 설정하세요. 명령 출력은 바뀌지 않습니다.

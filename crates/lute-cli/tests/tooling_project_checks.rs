@@ -4,8 +4,10 @@
 //! #160 / #161 (hints). Each project is the issue's repro. #167 is in
 //! `check_project/late.rs`, next to the 0.28.0 test it narrows.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -23,14 +25,18 @@ fn project(name: &str, files: &[(&str, &str)]) -> lute_scratch::ScratchDir {
     dir
 }
 
-/// Exit code and stdout+stderr of `lute <args>` run in `dir`.
-fn run(dir: &Path, args: &[&str]) -> (i32, String) {
-    let out = Command::new(BIN)
+fn spawn(dir: &Path, args: &[&str]) -> Output {
+    Command::new(BIN)
         .current_dir(dir)
         .env("LUTE_TELEMETRY", "0")
         .args(args)
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+/// Exit code and stdout+stderr of `lute <args>` run in `dir`.
+fn run(dir: &Path, args: &[&str]) -> (i32, String) {
+    let out = spawn(dir, args);
     (
         out.status.code().unwrap(),
         format!(
@@ -412,12 +418,13 @@ fn lint_of_a_directory_inside_a_named_project() {
         out.contains("lute lint: .. is not inside the project deep"),
         "{out}"
     );
-    let (code, out) = run(
+    let out = spawn(
         &dir.join("story"),
         &["lint", "..", "--project", "deep", "--json"],
     );
-    assert_eq!(code, 2, "{out}");
-    assert!(out.contains("\"code\": \"E-CLI-USAGE\""), "{out}");
+    let error = support::error(&out);
+    assert_eq!(out.status.code(), Some(2), "{error}");
+    assert_eq!(error["code"], "INPUT_INVALID", "{error}");
 }
 
 // ---- #160 / #161 ------------------------------------------------------

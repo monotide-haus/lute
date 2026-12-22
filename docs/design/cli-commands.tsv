@@ -1,6 +1,6 @@
 # What each lute command takes (spec 0.48.0 section 2.2 and 6, decision note "Project option structs").
 # Columns, tab separated: command id, --project, --providers, --permission-profile,
-# --json (yes, or exempt: no --json because the command is an artifact writer or always JSON), gate
+# --json (yes, or exempt for a command without it; none is exempt since 0.54.0), gate
 # (--deny and --deny-warnings). A command takes --providers / --permission-profile exactly
 # when the option can change its result. A group that only groups subcommands has no row.
 command	project	providers	permission-profile	json	gate
@@ -19,7 +19,7 @@ fmt	no	no	no	yes	no
 impact	yes	yes	no	yes	no
 init	no	no	no	yes	no
 lint	yes	yes	no	yes	yes
-loc export	yes	no	no	exempt	no
+loc export	yes	no	no	yes	no
 loc import	no	no	no	yes	no
 loc report	yes	no	no	yes	no
 lore	yes	no	no	yes	no
@@ -35,7 +35,7 @@ scenario	yes	yes	no	yes	no
 scenario envelope	yes	yes	no	yes	no
 scenario knowledge	yes	yes	no	yes	no
 scenario reach	yes	yes	no	yes	no
-schema	no	no	no	exempt	no
+schema	no	no	no	yes	no
 tag	no	no	no	yes	no
 test	yes	yes	yes	yes	yes
 trace	yes	yes	yes	yes	yes

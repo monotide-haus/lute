@@ -8,6 +8,8 @@
 //! the plugin fails to load) and `{{playerName}}` is `E-CEL-PROFILE`, so the
 //! repro and every test that declares a token fail there.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -406,7 +408,7 @@ fn plugin_tokens_fold_into_the_snapshot_and_the_context_surface() {
             &["context", "scenes/a.lute", "--project", ".", "--json"],
         );
         assert!(o.status.success(), "{}", text(&o));
-        serde_json::from_slice(&o.stdout).unwrap()
+        support::data(&o)
     };
     let with = project("ht-ctx", TOKENS, "{{playerName}}");
     let without = project("ht-ctx-none", "hostTokens: {}\n", "hi");

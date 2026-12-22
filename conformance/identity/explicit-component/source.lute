@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: identity.explicit
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 components: [component.lute, nested.component.lute]
 ---
 

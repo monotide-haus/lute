@@ -2,9 +2,9 @@
 title: 트레이싱 가이드
 description: "출시 전에 씬 미리 보기 — 상태, 팩트, 선택지, 이벤트, 수락, 방문 집합, 세이브의 퀘스트 상태와 엔트리 읽기, 발생한 계기(대상 지정 포함), 이전 런, 플래그 또는 mock YAML 파일을 통한 플러그인 브리지 응답, 크레딧이 있는 보상과 목표 본문, 퀘스트 구조, 번들 비트 하나 또는 종류 비트의 멤버 제시, 프로젝트 규칙이 그 위에서 파생하는 방식, 결정 트랜스크립트 읽기(작성된 그대로의 def 참조 또는 `--expand` 확장, 선택된 `::jump`를 라벨까지 따라가기), E-TRACE-* 거부를 다룹니다."
 ---
-## 기계 판독 출력 (0.43)
+## 기계 판독 출력
 
-`lute trace --json`은 `{ "command", "schemaVersion", "ok", ... }` 하나의 envelope를 반환합니다. trace가 거부되면 `ok: false`와 구조화된 `error`가 나오며, stdout을 파싱하기 전에 종료 코드를 처리해야 합니다. `--events`는 NDJSON입니다.
+`lute trace --json`은 한 줄 `{ok, data | error, meta}`로 답합니다. 완료된 trace는 `data`이고 종료 **0**입니다. 거부된 trace는 `TRACE_FAILED`, 종료 **1**이며 진단을 `data.diagnostics`에 나열합니다. `unknown` 가드가 중단한 walk도 종료 **1**이지만 코드는 `TRACE_INCOMPLETE`이고 그때까지의 walk가 `data`에 있습니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요.
 
 `lute trace`는 **작성자가 제공한 mock**에 대해 문서 하나를 결정적으로 한 번 걸으며 모든 결정과 그 이유를 보고합니다. 이것은 작성 중 미리 보는 기능이지 보장이 아닙니다. `check`/`compile`에 절대로 입력하지 않으며 정적 도달 가능성 증명도 아닙니다. 사용자가 제공한 mock 시나리오만 탐색하므로, 증명이 아니라 커버리지 보조 수단입니다. 0.22.0부터는 기본적으로 프로젝트의 seed 팩트와 Datalog 규칙을 이 mock 위에 적용하며, `lute run`과 `lute play`가 하는 일과 정확히 같습니다 — [파생](#파생)을 참고하세요. dsl 0.26.0부터는 선택된 `::jump`를 그 `::label`까지 따라가고, 퀘스트 `<on>` 핸들러의 `::accept`도 `play`처럼 적용합니다. `lute test`는 mock 때문에 자격이 없어진 비트를 제시하는 테스트를 실패시킵니다 — [선택된 `::jump` 따라가기](#선택된-jump-따라가기)와 [`lute test`](/ko/tooling/cli/#test)를 참고하세요.
 
@@ -23,7 +23,7 @@ $ lute trace scene.lute \
 
 - `--state <path>=<literal>` — 선언된 경로에 대한 스칼라 시드입니다.
 - `--fact "<rel>(<arg>…)"` — 선언된 어휘 위에 놓인 ground 팩트로, 현재 유효합니다(명시한 답이므로 `derive:`/`reserved:` 관계를 가리킬 수도 있음).
-- `--choice <id>=<choiceId>[,<choiceId>…]` — `<branch>`/`<hub>` id에서 메뉴를 선택합니다. 하나의 플래그에서 쉼표로 나열하면 허브 전체의 순서 있는 방문 시퀀스를 강제할 수 있습니다. 목록이 끝나기 전에 허브가 종료되지 않으면 `lute play`와 같이 walk가 미완료로 멈추고(종료 3), 목록을 이름으로 표시합니다.
+- `--choice <id>=<choiceId>[,<choiceId>…]` — `<branch>`/`<hub>` id에서 메뉴를 선택합니다. 하나의 플래그에서 쉼표로 나열하면 허브 전체의 순서 있는 방문 시퀀스를 강제할 수 있습니다. 목록이 끝나기 전에 허브가 종료되지 않으면 `lute play`와 같이 walk가 미완료로 멈추고(종료 1), 목록을 이름으로 표시합니다.
 - `--event <name>` — capability/world 이벤트를 CLI 순서대로 발생시킵니다.
 - `--accepted-quest <questId>` — `start`가 없는(수락으로 구동되는) 퀘스트를 수락하는 일을 시뮬레이션합니다. 프로젝트가 있으면 dsl 0.26.0부터 추적 문서가 선언한 퀘스트뿐 아니라 프로젝트의 모든 퀘스트를 지정할 수 있습니다. 어떤 퀘스트도 선언하지 않은 id는 `E-TRACE-ACCEPT`입니다.
 
@@ -200,7 +200,7 @@ trace: docs/examples/choice-persist.lute  (seeds: 0 paths, 0 facts; 1 selection)
 trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @42:1)
 ```
 
-`unknown` 가드는 그 구성 요소에서 걷기를 멈추고(종료 3), mock에 필요한 미해결 원자 — 어떤 경로나 팩트가 필요한지 — 를 보고합니다. Trace는 자격이 `unknown`인 지점을 절대 추측해서 지나가지 않습니다. `--choice`로 `unknown` 가드를 강제로 지나가는 것이 문서화된 탈출구입니다. 강제 선택도 집계됩니다. 요약에는 `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)`가 표시되고, 이를 결정할 원자도 이름이 나옵니다. `--json`에서는 이를 `forcedUnknown` 아래에 나열합니다. 종료 코드는 나머지 걷기에서 얻은 값 그대로 유지됩니다. 예약된 퀘스트 읽기(`quest.<id>.state`, `…objectives.<oid>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy` 및 `…objectives.<oid>.failed`)는 mock(`quests:` 또는 `--state`)하지 않는 한 기본값(`unset` / `false`)으로 해석됩니다. 프로젝트가 없으면 각 읽기에 "existence unverified" 메모가 붙고, 프로젝트가 있으면 trace가 id를 프로젝트의 퀘스트와 대조합니다.
+`unknown` 가드는 그 구성 요소에서 걷기를 멈추고(종료 1), mock에 필요한 미해결 원자 — 어떤 경로나 팩트가 필요한지 — 를 보고합니다. Trace는 자격이 `unknown`인 지점을 절대 추측해서 지나가지 않습니다. `--choice`로 `unknown` 가드를 강제로 지나가는 것이 문서화된 탈출구입니다. 강제 선택도 집계됩니다. 요약에는 `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)`가 표시되고, 이를 결정할 원자도 이름이 나옵니다. `--json`에서는 이를 `forcedUnknown` 아래에 나열합니다. 종료 코드는 나머지 걷기에서 얻은 값 그대로 유지됩니다. 예약된 퀘스트 읽기(`quest.<id>.state`, `…objectives.<oid>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy` 및 `…objectives.<oid>.failed`)는 mock(`quests:` 또는 `--state`)하지 않는 한 기본값(`unset` / `false`)으로 해석됩니다. 프로젝트가 없으면 각 읽기에 "existence unverified" 메모가 붙고, 프로젝트가 있으면 trace가 id를 프로젝트의 퀘스트와 대조합니다.
 
 **def 참조를 작성된 그대로 읽기**(dsl 0.24.0). `<match subject="@def">` 헤더, arm 또는 choice 가드, 커버리지 요약은 작성자가 쓴 방식으로 def 참조를 출력합니다. `--expand`를 사용하면 걷기에서 평가한 확장 형태를 출력합니다:
 
@@ -296,7 +296,7 @@ trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
     <check>
       (bridge unanswered: no `bridges.check` answer — its results read unknown)
-trace incomplete: 1 unresolved atom (exit 3)
+trace incomplete: 1 unresolved atom (exit 1)
   unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <int> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
 ```
 
@@ -482,7 +482,7 @@ trace complete: 1 decision; 1 unresolved (forced past an unknown guard — the w
 
 `--state run.day=3`을 주면 규칙이 `warrant(ann)`을 결론 내리고 `now`는 곧바로 자격을 얻습니다.
 
-**`derive: false`는 0.21을 복원합니다.** mock 키 `derive: false`(`*.test.yaml`에서도 허용됨) 또는 `lute trace`와 `lute test`의 `--no-derive` 플래그 — 플래그가 키보다 우선함 — 는 조회만 하는 모델을 복원합니다. 시드 팩트는 불러오지 않고 규칙은 적용하지 않으며, mock하지 않은 파생 관계의 팩트는 **unknown**이 됩니다. 따라서 그 팩트의 가드는 강제하지 않는 한 걷기를 중단합니다(종료 3). 스키마가 공급되지 않은 시드 팩트를 선언한 경우 이를 알리는 메모리가 표시되고, 걷기에서 읽은 각 파생 관계를 이름으로 밝히는 메모리도 표시됩니다. (`lute play`도 같은 키와 플래그를 받지만, 그 경우 시드 팩트는 여전히 로드되고 규칙만 멈춥니다 — [스토리 플레이](/ko/tooling/play/#파생과---derivation)를 참고하세요.)
+**`derive: false`는 0.21을 복원합니다.** mock 키 `derive: false`(`*.test.yaml`에서도 허용됨) 또는 `lute trace`와 `lute test`의 `--no-derive` 플래그 — 플래그가 키보다 우선함 — 는 조회만 하는 모델을 복원합니다. 시드 팩트는 불러오지 않고 규칙은 적용하지 않으며, mock하지 않은 파생 관계의 팩트는 **unknown**이 됩니다. 따라서 그 팩트의 가드는 강제하지 않는 한 걷기를 중단합니다(종료 1). 스키마가 공급되지 않은 시드 팩트를 선언한 경우 이를 알리는 메모리가 표시되고, 걷기에서 읽은 각 파생 관계를 이름으로 밝히는 메모리도 표시됩니다. (`lute play`도 같은 키와 플래그를 받지만, 그 경우 시드 팩트는 여전히 로드되고 규칙만 멈춥니다 — [스토리 플레이](/ko/tooling/play/#파생과---derivation)를 참고하세요.)
 
 ```console
 $ lute trace accuse.lute --choice ask=skip --choice verdict=ann --no-derive
@@ -499,7 +499,7 @@ trace complete: 2 decisions; 1 unresolved (forced past an unknown guard — the 
   unresolved (forced): branch `verdict -> ann` choice guard `holds('culprit', ['ann'])` was unknown — supply --fact "culprit(ann)" as a mock to decide it
 ```
 
-**0.21에서 마이그레이션하기**. mock하지 않은 파생 원자가 unknown(종료 3)이거나 시드된 관계가 빈 값으로 읽히는 데 의존하던 테스트는 이제 파생 또는 시드된 답을 보고 판정이 바뀔 수 있습니다. 이전 동작을 유지하려면 그 테스트 또는 mock에 `derive: false`를 고정하세요. 더 나은 방법은 `expect.facts` / `expect.notFacts`로 규칙이 내리는 결론을 단언하는 것입니다. 한 번에 모든 것을 예전 방식으로 걷고 싶다면 `lute test --no-derive`를 실행하세요. 이 플래그는 각 테스트와 플레이 스크립트의 자체 `derive:`보다 우선합니다.
+**0.21에서 마이그레이션하기**. mock하지 않은 파생 원자가 unknown(종료 1)이거나 시드된 관계가 빈 값으로 읽히는 데 의존하던 테스트는 이제 파생 또는 시드된 답을 보고 판정이 바뀔 수 있습니다. 이전 동작을 유지하려면 그 테스트 또는 mock에 `derive: false`를 고정하세요. 더 나은 방법은 `expect.facts` / `expect.notFacts`로 규칙이 내리는 결론을 단언하는 것입니다. 한 번에 모든 것을 예전 방식으로 걷고 싶다면 `lute test --no-derive`를 실행하세요. 이 플래그는 각 테스트와 플레이 스크립트의 자체 `derive:`보다 우선합니다.
 ## 배타 관계
 
 [`excludes:`](/ko/state/facts-and-datalog/#배타적-관계-excludes)로 선언한 관계(dsl 0.25.0 §1)는 같은 인자에서 함께 성립하지 않습니다. Trace는 매번 쓰기가 끝난 뒤 mock, 시드, assert, 파생된 팩트를 검사하며, 두 배타 팩트를 함께 성립시키는 쓰기가 나오면 그 자리에서 걷기를 멈춥니다. `panicked(maren)`을 시드하고 `calm(maren)`을 assert하는 새벽 씬을 걸어 보세요.

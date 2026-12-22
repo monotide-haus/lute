@@ -43,7 +43,7 @@ fn check_project_reports_each_duplicate_entry_id_exactly_once() {
 
     // Red proof that a per-file twin exists to be suppressed.
     let single = run(&["check", dir.join("a.lute").to_str().unwrap(), "--json"]);
-    let sv: serde_json::Value = serde_json::from_slice(&single.stdout).unwrap();
+    let sv = support::data(&single);
     assert_eq!(
         sv["files"][0]["diagnostics"]
             .as_array()
@@ -62,7 +62,7 @@ fn check_project_reports_each_duplicate_entry_id_exactly_once() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let sites = entry_dup_sites(&v);
     let second_in_a = a.rfind("<entry").unwrap() as u64;
     let mut found: Vec<(bool, u64)> = sites
@@ -103,7 +103,7 @@ fn check_project_warns_on_an_unknown_entry_read() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let warns: Vec<&serde_json::Value> = v["project_diagnostics"]
         .as_array()
         .unwrap()
@@ -171,7 +171,7 @@ fn check_project_flags_a_line_guard_over_a_never_asserted_fact() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let diags = v["project_diagnostics"].as_array().unwrap();
     assert_eq!(diags.len(), 1, "only the never-asserted guard: {v}");
     assert_eq!(diags[0]["code"], "E-ARM-DEAD", "{v}");
@@ -218,7 +218,7 @@ fn argument_level_dead_objective_marks_completed_gate_unreachable() {
          after: 'completed(\"q\")'\n---\n## Shot 1.\n@narrator: hi\n",
     );
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let codes: Vec<&str> = v["project_diagnostics"]
         .as_array()
         .unwrap()

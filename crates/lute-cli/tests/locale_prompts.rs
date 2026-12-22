@@ -3,6 +3,8 @@
 //! prompt-id `E-CHOICE-DUP`), source hashes (`sourceHash` rows, bundle
 //! `schemaVersion: 2`, `W-L10N-STALE`) and the project index's `contentLang`.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -561,8 +563,9 @@ fn loc_report_counts_prompts_and_their_words() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    let report: Json = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(report["schemaVersion"], "0.47.0.loc-report");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let report = &answer["data"];
     let totals = &report["totals"];
     assert_eq!(totals["prompts"], 2, "{report:#}");
     assert_eq!(totals["choices"], 4, "{report:#}");

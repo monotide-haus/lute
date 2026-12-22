@@ -1,7 +1,7 @@
 //! spec 0.53.0 §4 (#224): `lute fix` reads each document's capability
 //! snapshot, keeps a plugin stamp named like a 0.37 renamed attribute, names
-//! its rules per file and reports the kept sites (stderr, and `kept` in the
-//! `0.53.0.fix` report). The #224 project fails on v0.52.0: `fix --check`
+//! its rules per file and reports the kept sites (stderr in text mode, `kept`
+//! rows of the `--json` report). The #224 project fails on v0.52.0: `fix --check`
 //! reports 3 fixes on `scenes/intro.lute`, and the fixed project fails
 //! `check`.
 
@@ -85,8 +85,10 @@ fn the_issue_project_keeps_its_stamps() {
 
     let out = lute_in(&p, &["fix", "--check", "--json", "."]);
     assert_eq!(out.status.code(), Some(1));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON report");
-    assert_eq!(v["schemaVersion"], "0.53.0.fix");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "fix", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let v = &answer["data"];
     assert_eq!(
         v["files"][0],
         json!({
@@ -218,7 +220,7 @@ fn an_unresolved_document_is_kept() {
     let p = issue_project("fix-stamps-missing", "{ name: action, type: string }");
     std::fs::remove_dir_all(p.join("plugins/acme.stage")).unwrap();
     let out = lute_in(&p, &["fix", "--check", "--json", "."]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON report");
+    let v = support::data(&out);
     let scene = v["files"]
         .as_array()
         .unwrap()
@@ -233,13 +235,15 @@ fn an_unresolved_document_is_kept() {
         .map(|k| k["reason"].as_str().unwrap())
         .collect();
     assert_eq!(reasons, ["unresolved"; 3], "{v}");
+    // JSON mode carries the sites as rows only; text mode says why.
+    let human = lute_in(&p, &["fix", "--check", "."]);
     assert!(
-        text(&out.stderr).contains(
+        text(&human.stderr).contains(
             "lute fix: ./scenes/intro.lute:9:22: kept `action` on `::cg` — the document's \
              capability snapshot did not resolve"
         ),
         "{}",
-        text(&out.stderr)
+        text(&human.stderr)
     );
 }
 

@@ -1,5 +1,7 @@
+mod support;
+
 use serde_json::Value;
-use std::process::Command;
+use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 const ROOT: &str = concat!(
@@ -1316,23 +1318,27 @@ const SLEW: &[E] = &[
     },
 ];
 
-fn run(target: &str, json: bool) -> String {
+fn run(target: &str, json: bool) -> Output {
     let mut cmd = Command::new(BIN);
     cmd.args(["impact", "--project", ROOT, "--node", target]);
     if json {
         cmd.arg("--json");
     }
     let out = cmd.output().expect("lute binary");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8(out.stdout).expect("utf8")
+    assert!(out.status.success(), "{out:?}");
+    out
+}
+
+fn report(target: &str) -> Value {
+    support::data(&run(target, true))
+}
+
+fn text(target: &str) -> String {
+    String::from_utf8(run(target, false).stdout).expect("utf8")
 }
 
 fn check(target: &str, expected: &[E]) {
-    let root: Value = serde_json::from_str(&run(target, true)).expect("impact JSON");
+    let root = report(target);
     assert!(root["root"]
         .as_str()
         .unwrap()
@@ -1378,8 +1384,8 @@ fn check(target: &str, expected: &[E]) {
 #[test]
 fn felled_golden() {
     check("fact:felled(regent)", FELLED);
-    let json = run("fact:felled(regent)", true);
-    let report: Value = serde_json::from_str(&json).unwrap();
+    let report = report("fact:felled(regent)");
+    let json = report.to_string();
     let line = report["items"]["lines"]
         .as_array()
         .unwrap()
@@ -1410,7 +1416,7 @@ fn felled_golden() {
     ] {
         assert!(!json.contains(forbidden), "forbidden {forbidden}");
     }
-    let text = run("fact:felled(regent)", false);
+    let text = text("fact:felled(regent)");
     assert!(text.contains("beats\n"));
     assert!(text.contains("    - queries: holds('felled', ['regent']) && !holds('told', ['brann', 'regent']) (lore/brann.lute:25)"));
 }
@@ -1418,7 +1424,7 @@ fn felled_golden() {
 #[test]
 fn slew_golden_and_negatives() {
     check("fact:slew(regent)", SLEW);
-    let json = run("fact:slew(regent)", true);
+    let json = report("fact:slew(regent)").to_string();
     for forbidden in [
         "scenes/talk/sefa-eel.lute",
         "codexHall",

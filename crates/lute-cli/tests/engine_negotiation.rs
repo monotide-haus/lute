@@ -1,3 +1,5 @@
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -133,9 +135,9 @@ fn run_engine_refuses_before_playback_and_accepts_all_required_ids() {
     assert!(
         played.status.success(),
         "{}",
-        String::from_utf8_lossy(&played.stderr)
+        String::from_utf8_lossy(&played.stdout)
     );
-    let transcript: Json = serde_json::from_slice(&played.stdout).unwrap();
+    let transcript = support::data(&played);
     assert!(transcript["commands"]
         .as_array()
         .unwrap()
@@ -303,9 +305,9 @@ fn check_engine_reports_staging_at_the_directive_line() {
         out.status.code(),
         Some(1),
         "{}",
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
-    let report: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let report = support::data(&out);
     let diag = report["files"][0]["diagnostics"]
         .as_array()
         .unwrap()
@@ -348,9 +350,9 @@ fn check_project_reports_each_contributing_document_and_clean_supports_all() {
         out.status.code(),
         Some(1),
         "{}",
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
-    let report: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let report = support::data(&out);
     let findings: Vec<&Json> = report["files"]
         .as_array()
         .unwrap()
@@ -384,10 +386,9 @@ fn check_project_reports_each_contributing_document_and_clean_supports_all() {
         clean.status.code(),
         Some(0),
         "{}",
-        String::from_utf8_lossy(&clean.stderr)
+        String::from_utf8_lossy(&clean.stdout)
     );
-    let clean_report: Json = serde_json::from_slice(&clean.stdout).unwrap();
-    assert_eq!(clean_report["ok"], true, "{clean_report}");
+    let clean_report = support::data(&clean);
     assert!(!clean_report["files"]
         .as_array()
         .unwrap()
@@ -437,9 +438,9 @@ fn check_engine_anchors_frontmatter_semantics_at_the_declaring_key() {
         out.status.code(),
         Some(1),
         "{}",
-        String::from_utf8_lossy(&out.stderr)
+        String::from_utf8_lossy(&out.stdout)
     );
-    let report: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let report = support::data(&out);
     let diag = report["files"][0]["diagnostics"]
         .as_array()
         .unwrap()
@@ -482,9 +483,9 @@ fn built_in_reference_plays_a_staging_corpus_game() {
     assert!(
         played.status.success(),
         "{}",
-        String::from_utf8_lossy(&played.stderr)
+        String::from_utf8_lossy(&played.stdout)
     );
-    let transcript: Json = serde_json::from_slice(&played.stdout).unwrap();
+    let transcript = support::data(&played);
     assert!(transcript["commands"]
         .as_array()
         .unwrap()
@@ -684,7 +685,7 @@ fn jump_scene(tag: &str, with_max: bool) -> (lute_scratch::ScratchDir, PathBuf, 
         &dir,
         "scene.lute",
         &format!(
-            "---\nkind: scene\nluteVersion: \"0.53.2\"\nid: loop\ntitle: T\n---\n\n## Shot \
+            "---\nkind: scene\nluteVersion: \"0.54.0\"\nid: loop\ntitle: T\n---\n\n## Shot \
              1.\n\n{jump}@narrator: Done.\n"
         ),
     );
@@ -785,7 +786,7 @@ fn hub_scene(tag: &str, leaves: bool) -> (lute_scratch::ScratchDir, PathBuf, Jso
         &dir,
         "scene.lute",
         &format!(
-            "---\nkind: scene\nluteVersion: \"0.53.2\"\nid: hub\ntitle: T\n---\n\n## Shot 1.\n\n\
+            "---\nkind: scene\nluteVersion: \"0.54.0\"\nid: hub\ntitle: T\n---\n\n## Shot 1.\n\n\
              <hub id=\"desk\">\n  <choice id=\"take\" text=\"Take it\">\n    @narrator: Taking.\n    \
              {jump}\n{inside}  </choice>\n  <choice id=\"leave\" text=\"Leave\" exit>\n    \
              @narrator: Leaving.\n  </choice>\n</hub>\n::label{{name=\"after\"}}\n\

@@ -15,5 +15,5 @@ Every schema this repository publishes or persists, with its canonical source.
 ## Identity and version
 
 - `$id` is the repository path of the file, `https://github.com/monotide-haus/lute/schemas/<file>`; it is an identifier and is never fetched. Every file declares `$schema` 2020-12 and refers only to its own `#/$defs`. `json_schema.test.js` checks all of this for every file in `schemas/`, and that every file is in this catalog.
-- Schemas that follow the release line carry it in the file name (`lute-ir-0.53.schema.json`). Before 1.0 a release line is the contract's major: an engine accepts exactly its own line, and a new line is a new file, never an edit that breaks the old one ([versioning](../../versioning.md)). Inside a line a file only gains optional properties.
+- Schemas that follow the release line carry it in the file name (`lute-ir-0.54.schema.json`). Before 1.0 a release line is the contract's major: an engine accepts exactly its own line, and a new line is a new file, never an edit that breaks the old one ([versioning](../../versioning.md)). Inside a line a file only gains optional properties.
 - The check report and the project, state and plugin schemas have their own versions: the report names the report version in its file name, the others are unversioned.

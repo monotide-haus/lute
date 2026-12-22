@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, emit_report, outputs, CliError, Outcome};
 use lute_check::ident_from_name;
 use lute_load::{build_input, manifest_context};
 use lute_manifest::project::MetaDefaults;
@@ -905,36 +905,21 @@ replace freely; these instructions stay true.
     )
 }
 
-/// One human line: stdout, or stderr in JSON mode (stdout carries the one
-/// JSON document).
-fn out(line: &str) {
-    if envelope::json_mode() {
-        eprintln!("{line}");
-    } else {
-        println!("{line}");
-    }
-}
-
-/// Refuse with `message` (exit `2`): on stderr, and in JSON mode the
-/// `E-CLI-USAGE` envelope on stdout.
-fn refuse(message: String) -> ExitCode {
-    eprintln!("{message}");
-    envelope::fail_quietly(CliError::usage(message))
-}
-
-/// [`refuse`] for a failure of the file system at `path` (`E-CLI-IO`).
-fn refuse_io(path: &Path, message: String) -> ExitCode {
-    eprintln!("{message}");
-    envelope::fail_quietly(CliError::io(path, message))
+/// The file standing where a directory above `path` is needed, if any.
+fn blocker(path: &Path) -> Option<&Path> {
+    path.ancestors()
+        .skip(1)
+        .find(|a| fs::metadata(a).is_ok_and(|m| !m.is_dir()))
 }
 
 /// Scaffold a new project directory. See [`crate::Command::Init`].
 ///
 /// `dir` defaults to `.`. Refuses (exit `2`, nothing written) an unknown
-/// template or when any file the template would write already exists, naming
-/// it. Otherwise creates the directory tree and every template file, then
-/// prints a friendly summary (stderr with `--json`, whose stdout is the
-/// `0.48.0.init` report). Exit `0` on success, `2` on any I/O failure.
+/// template, or when any file the template would write already exists or a
+/// file stands where one of its directories goes, naming it. Otherwise creates
+/// the directory tree and every template file, then prints a friendly summary
+/// or, with `--json`, answers `{dir, template, files}`. Exit `0` on success,
+/// `1` when a directory or file cannot be written.
 pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
     let dir = dir.unwrap_or(Path::new("."));
     let template = template.unwrap_or("minimal");
@@ -946,21 +931,15 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
             let message = format!(
                 "lute init: unknown template `{other}` (expected `minimal`, `investigation`, or `beats`)"
             );
-            eprintln!("{message}");
-            return envelope::fail_quietly(CliError::usage(message).with_argument("--template"));
+            return envelope::fail(CliError::usage(message).with_argument("--template"));
         }
     };
 
     // A file where a directory is needed would fail halfway; refuse first.
     for file in &files {
         let target = dir.join(file.rel);
-        let blocker = target
-            .ancestors()
-            .skip(1)
-            .take_while(|a| a.starts_with(dir))
-            .find(|a| fs::metadata(a).is_ok_and(|m| !m.is_dir()));
-        if let Some(blocker) = blocker {
-            return refuse_io(
+        if let Some(blocker) = blocker(&target) {
+            return envelope::fail(CliError::exists(
                 blocker,
                 format!(
                     "lute init: `{}` exists and is not a directory, so `{}` cannot be created — \
@@ -968,7 +947,7 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
                     blocker.display(),
                     target.display()
                 ),
-            );
+            ));
         }
     }
 
@@ -996,7 +975,7 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
                 if names.len() == 1 { "exists" } else { "exist" }
             )
         };
-        return refuse_io(&existing[0], message);
+        return envelope::fail(CliError::exists(&existing[0], message));
     }
 
     for file in &files {
@@ -1004,61 +983,58 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
         if let Some(parent) = path.parent() {
             if let Err(e) = fs::create_dir_all(parent) {
                 let e = lute_manifest::io_reason(&e);
-                return refuse_io(
+                return envelope::fail(CliError::output(
                     parent,
                     format!("lute init: cannot create `{}`: {e}", parent.display()),
-                );
+                ));
             }
         }
         if let Err(e) = fs::write(&path, &file.content) {
             let e = lute_manifest::io_reason(&e);
-            return refuse_io(
+            return envelope::fail(CliError::output(
                 &path,
                 format!("lute init: cannot write `{}`: {e}", path.display()),
-            );
+            ));
         }
     }
 
-    let d = dir.display();
-    out(&format!("Initialized `{template}` Lute project at {d}"));
-    out(&format!("  created {} file(s):", files.len()));
-    for file in &files {
-        out(&format!("    {}", dir.join(file.rel).display()));
+    if envelope::json_mode() {
+        return emit_report(
+            &outputs::INIT,
+            Outcome::Success,
+            &serde_json::json!({
+                "dir": dir.display().to_string(),
+                "template": template,
+                "files": files
+                    .iter()
+                    .map(|file| dir.join(file.rel).display().to_string())
+                    .collect::<Vec<_>>(),
+            }),
+        );
     }
-    out("");
-    out("Next steps:");
-    out(&format!("  lute check --project {d}"));
+    let d = dir.display();
+    println!("Initialized `{template}` Lute project at {d}");
+    println!("  created {} file(s):", files.len());
+    for file in &files {
+        println!("    {}", dir.join(file.rel).display());
+    }
+    println!("\nNext steps:");
+    println!("  lute check --project {d}");
     if files.iter().any(|f| f.rel.starts_with("tests/")) {
-        out(&format!("  lute test --project {d}"));
+        println!("  lute test --project {d}");
     }
     let play = files.iter().find(|f| f.rel.starts_with("plays/"));
     if let Some(play) = play {
-        out(&format!(
+        println!(
             "  lute play --project {d} --script {}",
             dir.join(play.rel).display()
-        ));
-        out(&format!(
-            "  lute new scene <name> --occasion <occasion> --project {d}"
-        ));
+        );
+        println!("  lute new scene <name> --occasion <occasion> --project {d}");
     } else {
-        out(&format!("  lute scenario --project {d}"));
-        out(&format!("  lute new scene <name> --project {d}"));
+        println!("  lute scenario --project {d}");
+        println!("  lute new scene <name> --project {d}");
     }
-    if !envelope::json_mode() {
-        return ExitCode::SUCCESS;
-    }
-    envelope::emit_report(
-        envelope::version::INIT,
-        0,
-        serde_json::json!({
-            "dir": dir.display().to_string(),
-            "template": template,
-            "files": files
-                .iter()
-                .map(|file| dir.join(file.rel).display().to_string())
-                .collect::<Vec<_>>(),
-        }),
-    )
+    ExitCode::SUCCESS
 }
 
 /// A `lute new` document id from its name: every `/`- or `.`-separated
@@ -1232,53 +1208,70 @@ impl Destination {
 }
 
 /// Create `path` with `content` (creating parent dirs), refusing to overwrite
-/// an existing file. `Err` is the exit code (`2`).
+/// an existing file. `Err` is the exit code of the reported failure: `2` for
+/// a refusal (nothing written), `1` when the file system cannot write.
 fn create(path: &Path, content: &str) -> Result<(), ExitCode> {
     if path.exists() {
-        return Err(refuse_io(
+        return Err(envelope::fail(CliError::exists(
             path,
             format!(
                 "lute new: `{}` already exists — refusing to overwrite",
                 path.display()
             ),
-        ));
+        )));
+    }
+    if let Some(blocker) = blocker(path) {
+        return Err(envelope::fail(CliError::exists(
+            blocker,
+            format!(
+                "lute new: `{}` exists and is not a directory, so `{}` cannot be created",
+                blocker.display(),
+                path.display()
+            ),
+        )));
     }
     if let Some(parent) = path.parent() {
         if let Err(e) = fs::create_dir_all(parent) {
             let e = lute_manifest::io_reason(&e);
-            return Err(refuse_io(
+            return Err(envelope::fail(CliError::output(
                 parent,
                 format!("lute new: cannot create `{}`: {e}", parent.display()),
-            ));
+            )));
         }
     }
     if let Err(e) = fs::write(path, content) {
         let e = lute_manifest::io_reason(&e);
-        return Err(refuse_io(
+        return Err(envelope::fail(CliError::output(
             path,
             format!("lute new: cannot write `{}`: {e}", path.display()),
-        ));
+        )));
     }
     Ok(())
 }
 
-/// The success lines of `lute new <kind>` and, with `--json`, its
-/// `0.48.0.new` report `{kind, id, path}`.
-fn created(kind: &str, id: &str, path: &Path, hint: &str) -> ExitCode {
-    out(&format!("created {}", path.display()));
-    out(&format!("  {hint}"));
-    if !envelope::json_mode() {
-        return ExitCode::SUCCESS;
+/// The success lines of `lute new <kind>` or, with `--json`, its
+/// `{kind, id, path}` report. `note` is what the report does not carry.
+fn created(kind: &str, id: &str, path: &Path, hint: &str, note: Option<&str>) -> ExitCode {
+    if envelope::json_mode() {
+        if let Some(note) = note {
+            eprintln!("{note}");
+        }
+        return emit_report(
+            &outputs::NEW,
+            Outcome::Success,
+            &serde_json::json!({
+                "kind": kind,
+                "id": id,
+                "path": path.display().to_string(),
+            }),
+        );
     }
-    envelope::emit_report(
-        envelope::version::NEW,
-        0,
-        serde_json::json!({
-            "kind": kind,
-            "id": id,
-            "path": path.display().to_string(),
-        }),
-    )
+    println!("created {}", path.display());
+    println!("  {hint}");
+    if let Some(note) = note {
+        println!("  {note}");
+    }
+    ExitCode::SUCCESS
 }
 
 /// Whether a beat on `on` (and `target`) answers something the project
@@ -1287,10 +1280,16 @@ fn created(kind: &str, id: &str, path: &Path, hint: &str) -> ExitCode {
 /// `fold_env`), so the scaffold cannot disagree with the checker. With no
 /// declared occasion vocabulary (shape-only, dsl 0.21.0 §2) any occasion is
 /// accepted. A targeted occasion needs `--target`: a scene without one
-/// answers every target, which a new scene almost never means (T3-27).
-fn validate_beat(path: &Path, root: &Path, on: &str, target: Option<&str>) -> Result<(), String> {
-    let built = build_input(path, None, Some(root), None)
-        .ok_or_else(|| format!("cannot read back `{}`", path.display()))?;
+/// answers every target, which a new scene almost never means (T3-27). `Err`
+/// is the refusal naming `--occasion` or `--target`.
+fn validate_beat(path: &Path, root: &Path, on: &str, target: Option<&str>) -> Result<(), CliError> {
+    let refused = |reason: &str| {
+        format!(
+            "lute new: {}; nothing was written",
+            lute_core_span::plain_message(reason)
+        )
+    };
+    let built = build_input(path, None, Some(root), None)?;
     let occasions = &built.input.snapshot().occasions;
     if occasions.is_empty() {
         return Ok(());
@@ -1298,10 +1297,11 @@ fn validate_beat(path: &Path, root: &Path, on: &str, target: Option<&str>) -> Re
     let Some(decl) = occasions.get(on) else {
         let declared: Vec<&str> = occasions.keys().map(String::as_str).collect();
         let hint = lute_manifest::suggest::did_you_mean(on, declared.iter().copied());
-        return Err(format!(
+        return Err(CliError::usage(refused(&format!(
             "occasion `{on}` is not declared by the project's plugins{hint} (declared: {})",
             declared.join(", ")
-        ));
+        )))
+        .with_argument("--occasion"));
     };
     match target {
         None if decl.target.takes_target() => {
@@ -1311,20 +1311,26 @@ fn validate_beat(path: &Path, root: &Path, on: &str, target: Option<&str>) -> Re
                 }
                 _ => "<target>".to_string(),
             };
-            Err(format!(
-                "occasion `{on}` is raised for a target, and a scene without `target:` would \
-                 play for every one — pass `--target {example}`, the target this scene answers"
+            Err(CliError::missing(
+                "--target",
+                refused(&format!(
+                    "occasion `{on}` is raised for a target, and a scene without `target:` would \
+                     play for every one — pass `--target {example}`, the target this scene answers"
+                )),
             ))
         }
         None => Ok(()),
-        Some(t) if !decl.target.takes_target() => Err(format!(
-            "occasion `{on}` is not raised for a target — drop `--target {t}`"
+        Some(t) if !decl.target.takes_target() => Err(CliError::conflict(
+            "--target",
+            refused(&format!(
+                "occasion `{on}` is not raised for a target — drop `--target {t}`"
+            )),
         )),
         Some(t) => {
             let (doc, _) = lute_syntax::parse(&built.input.text);
             let (folded, _, _) = lute_check::fold_env(&doc, &built.input);
             lute_check::occasion_target_ok(decl, t, &folded.env.rel_vocab.kinds)
-                .map_err(|e| e.to_string())
+                .map_err(|e| CliError::usage(refused(&e.to_string())).with_argument("--target"))
         }
     }
 }
@@ -1471,8 +1477,8 @@ fn beat_ladder(root: &Path, on: &str, target: Option<&str>) -> BeatLadder {
 /// (`talk/mara-first` → `talk.maraFirst`, `isolde.night` → `isolde.night`).
 /// With `--occasion` it is a beat answering that occasion (dsl 0.21.0 §3);
 /// the occasion and target are validated against the project — a targeted
-/// occasion needs `--target` — and the file is removed again when they do
-/// not resolve (exit `2`). Without `--occasion` it is a linear scene opening
+/// occasion needs `--target` — and the file, with any directory made for it,
+/// is removed again when they do not resolve (exit `2`). Without `--occasion` it is a linear scene opening
 /// on a `::bg`. `--occasion` always writes `on:`; when the occasion carries a
 /// chain of the project's `chapters:`, it also says how to make the scene a
 /// chapter instead (list it in the chain, drop `on:`).
@@ -1516,30 +1522,38 @@ fn new_scene(name: &str, dest: &Destination, on: Option<&str>, target: Option<&s
     };
     let depth = 1 + name.matches('/').count();
     let content = format!("{head}{front}{}---\n\n{body}", dest.uses(depth));
+    // The directories `create` makes for the file, deepest first: a refused
+    // beat takes them away with it.
+    let made: Vec<&Path> = path
+        .ancestors()
+        .skip(1)
+        .take_while(|a| !a.as_os_str().is_empty() && !a.exists())
+        .collect();
     if let Err(code) = create(&path, &content) {
         return code;
     }
-    if let Some(Err(reason)) = on.map(|on| validate_beat(&path, &dest.root, on, target)) {
+    // The beat is judged as the file it is: its `uses:` resolve against its
+    // own directory.
+    if let Some(Err(refusal)) = on.map(|on| validate_beat(&path, &dest.root, on, target)) {
         let _ = fs::remove_file(&path);
-        let message = format!(
-            "lute new: {}; nothing was written",
-            lute_core_span::plain_message(&reason)
-        );
-        return refuse(message);
+        for dir in made {
+            let _ = fs::remove_dir(dir);
+        }
+        return envelope::fail(refusal);
     }
-    let code = created(
+    let note = chapter.map(|on| {
+        format!(
+            "note: `{on}` carries a `chapters:` chain; to make `{id}` a chapter instead, add it \
+             to that chain's `scenes:` in lute.project.yaml and drop its `on:`"
+        )
+    });
+    created(
         "scene",
         &id,
         &path,
         &format!("check it with: lute check {}", path.display()),
-    );
-    if let Some(on) = chapter {
-        out(&format!(
-            "  note: `{on}` carries a `chapters:` chain; to make `{id}` a chapter instead, add it \
-             to that chain's `scenes:` in lute.project.yaml and drop its `on:`"
-        ));
-    }
-    code
+        note.as_deref(),
+    )
 }
 
 /// `lute new quest <name> [--start]`.
@@ -1616,6 +1630,7 @@ fn new_quest(name: &str, dest: &Destination, start: bool) -> ExitCode {
         &doc_id,
         &path,
         &format!("check it with: lute check {}", path.display()),
+        None,
     )
 }
 
@@ -1672,11 +1687,14 @@ fn refuse_taken_id(dest: &Destination, id: &str) -> Result<(), ExitCode> {
         return Ok(());
     };
     let shown = path.strip_prefix(&dest.root).unwrap_or(&path);
-    Err(refuse(format!(
-        "lute new: `{}` already declares `id: {id}` — scenes, quests and lore share one set of \
-         document ids; pick another name; nothing was written",
-        shown.display()
-    )))
+    Err(envelope::fail(
+        CliError::usage(format!(
+            "lute new: `{}` already declares `id: {id}` — scenes, quests and lore share one set \
+             of document ids; pick another name; nothing was written",
+            shown.display()
+        ))
+        .with_argument("NAME"),
+    ))
 }
 
 /// `lute new lore <name>` (dsl 0.19.0 §2).
@@ -1719,6 +1737,7 @@ fn new_lore(name: &str, dest: &Destination) -> ExitCode {
         &doc_id,
         &path,
         &format!("check it with: lute check {}", path.display()),
+        None,
     )
 }
 
@@ -1756,7 +1775,7 @@ state:
     } else {
         format!("import it with: uses: ./{name}.schema.yaml")
     };
-    created("schema", name, &path, &hint)
+    created("schema", name, &path, &hint, None)
 }
 
 /// Where `--project` should have pointed for a directory inside a project that is
@@ -1809,9 +1828,9 @@ fn nested_hint(kind: &str, name: &str, dir: &Path, root: &Path) -> String {
 
 /// Scaffold one new document into a project. See [`crate::Command::New`].
 ///
-/// Kinds `scene`/`quest`/`lore`/`schema`; an unknown kind, `--occasion` on
-/// a non-scene, `--target` without `--occasion`, or `--start` on a
-/// non-quest is a usage error (exit `2`). Refuses to overwrite an existing
+/// Kinds `scene`/`quest`/`lore`/`schema`; `--occasion` on a non-scene,
+/// `--target` without `--occasion`, or `--start` on a non-quest is refused
+/// (exit `2`), and an unknown kind is a defect. Refuses to overwrite an existing
 /// target (exit `2`). A `dir` inside a project but not its root is refused
 /// (exit `2`, nothing written) with the `<sub>/<name>` spelling to use:
 /// `--project` names the project, and writing to `<root>/scenes/<name>` when
@@ -1828,25 +1847,29 @@ pub fn run_new(
     start: bool,
 ) -> ExitCode {
     if !matches!(kind, "scene" | "quest" | "lore" | "schema") {
-        eprintln!("usage: lute new <scene|quest|lore|schema> <name> [--project <DIR>] [--occasion <OCCASION> [--target <TARGET>]] [--start]");
-        return refuse(format!(
+        return envelope::fail(CliError::internal(format!(
             "lute new: unknown kind `{kind}` (expected `scene`, `quest`, `lore`, or `schema`)"
-        ));
+        )));
     }
     if let (Some(_), false) = (on, kind == "scene") {
-        return refuse(format!(
-            "lute new: `--occasion` makes a scene a beat; a {kind} takes no `--occasion`"
+        return envelope::fail(CliError::conflict(
+            "--occasion",
+            format!("lute new: `--occasion` makes a scene a beat; a {kind} takes no `--occasion`"),
         ));
     }
     if let (Some(t), None) = (target, on) {
-        return refuse(format!(
-            "lute new: `--target {t}` names the target a beat answers for; pass the occasion \
-             too, `--occasion <OCCASION> --target {t}`"
+        return envelope::fail(CliError::missing(
+            "--occasion",
+            format!(
+                "lute new: `--target {t}` names the target a beat answers for; pass the occasion \
+                 too, `--occasion <OCCASION> --target {t}`"
+            ),
         ));
     }
     if start && kind != "quest" {
-        return refuse(format!(
-            "lute new: `--start` makes a quest auto-start; a {kind} takes no `--start`"
+        return envelope::fail(CliError::conflict(
+            "--start",
+            format!("lute new: `--start` makes a quest auto-start; a {kind} takes no `--start`"),
         ));
     }
     // `--project` names the project explicitly (and a non-root directory is
@@ -1863,17 +1886,22 @@ pub fn run_new(
     let dest = match Destination::find(dir) {
         Ok(dest) => dest,
         Err(root) => {
-            return refuse(nested_hint(kind, name, dir, &root));
+            return envelope::fail(
+                CliError::usage(nested_hint(kind, name, dir, &root)).with_argument("--project"),
+            );
         }
     };
     if !dest.in_project {
         if let Some(on) = on {
-            return refuse(format!(
-                "lute new: `{}` is not inside a Lute project (no lute.project.yaml at or above it), \
-                 so no occasion `{on}` is declared for a beat to answer — create one with \
-                 `lute init --template beats <dir>`",
-                dir.display()
-            ));
+            return envelope::fail(
+                CliError::usage(format!(
+                    "lute new: `{}` is not inside a Lute project (no lute.project.yaml at or \
+                     above it), so no occasion `{on}` is declared for a beat to answer — create \
+                     one with `lute init --template beats <dir>`",
+                    dir.display()
+                ))
+                .with_argument("--occasion"),
+            );
         }
         eprintln!(
             "lute new: note: `{}` is not inside a Lute project (no lute.project.yaml at or above \

@@ -72,12 +72,12 @@ pub(crate) struct GateOpts {
     pub(crate) deny_warnings: bool,
 }
 
-/// `--json`: print the report as one JSON document (the 0.43 envelope).
+/// `--json`: answer with one line of JSON (dsl 0.54.0 §2).
 /// `global` for `scenario`'s sub-views, like [`ProjectOpt`].
 #[derive(clap::Args)]
 pub(crate) struct JsonOpt {
-    /// Print the result as one JSON document on stdout instead of
-    /// human-readable lines.
+    /// Answer with one line of JSON on stdout, `{ok, data | error, meta}`,
+    /// instead of human-readable lines.
     #[arg(long = "json", global = true)]
     pub(crate) json: bool,
 }
@@ -366,9 +366,8 @@ pub(crate) enum Command {
         before: PathBuf,
         /// The after project directory or `git:<rev>` side.
         after: PathBuf,
-        /// Emit the versioned semantic diff as JSON.
-        #[arg(long)]
-        json: bool,
+        #[command(flatten)]
+        json: JsonOpt,
     },
     /// Apply an atomic, checked source patch.
     Patch {
@@ -868,26 +867,28 @@ pub(crate) enum Command {
     /// (the grammar/semantics the checker enforces), and the IR schema
     /// version (stamped as `irVersion` in every compiled execution IR). Distinct
     /// from clap's built-in `--version`, which prints only the toolchain
-    /// version. Human-readable lines by default; `--json` prints a single
-    /// object `{"toolchain":…,"language":…,"ir":…}`.
+    /// version. Human-readable lines by default; with `--json` the answer's
+    /// `data` is `{"toolchain":…,"language":…,"ir":…}`.
     Version {
-        /// Emit the three versions as one JSON object instead of human lines.
-        #[arg(long)]
-        json: bool,
+        #[command(flatten)]
+        json: JsonOpt,
     },
-    /// Describe commands as JSON: arguments, options and machine-readable outputs.
+    /// Describe commands: arguments, options and machine-readable outputs.
     ///
     /// With no path, lists the top-level commands; with a path (`lute schema
     /// scenario reach`), describes that command: its positional arguments
     /// and options (name, whether required or repeatable, value name,
     /// possible values, default), its subcommands, and each machine-readable
     /// output (the flag selecting it, `report`/`artifact`/`stream`, and a
-    /// report's `schemaVersion`). Always JSON; reads no files. Exit `0`, or
-    /// `2` for an unknown command path.
+    /// report's `schemaVersion`). Reads no files. Exit `0`, or `2` for an
+    /// unknown command path.
     Schema {
         /// A command path, e.g. `scenario reach`; omitted to list the
         /// top-level commands.
+        #[arg(value_name = "COMMAND")]
         path: Vec<String>,
+        #[command(flatten)]
+        json: JsonOpt,
     },
 }
 
@@ -1068,6 +1069,8 @@ pub(crate) enum LocCommand {
         /// Write the export here instead of stdout.
         #[arg(short = 'o', long = "output", value_name = "PATH")]
         output: Option<PathBuf>,
+        #[command(flatten)]
+        json: JsonOpt,
     },
     /// Canonicalize translated `loc export` files into one locale bundle.
     ///
@@ -1087,8 +1090,8 @@ pub(crate) enum LocCommand {
     /// `E-L10N-MARKERS` (a translation's `{{…}}` marker does not parse),
     /// `2` on I/O.
     ///
-    /// `--json` prints the `0.48.0.loc-import` report on stdout and so needs
-    /// `-o, --output` (the bundle is the artifact).
+    /// `--json` answers with a report and so needs `-o, --output` (the bundle
+    /// is the artifact).
     Import {
         /// One translated export per locale.
         #[arg(required = true, value_name = "FILE")]

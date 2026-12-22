@@ -29,7 +29,7 @@ Today an agent that drives `lute --json` must learn lute's own envelope: pretty-
 - JSON mode is any `--json` before the first `--`, even when argv parsing then fails (ATIP-0010 1.4). `schema` is no longer JSON mode by itself: without `--json` it prints text.
 - Every report keeps its fields, moved under `data` unchanged in name and content; `command` and the top-level `ok` of the 0.43 envelope are gone, and the command is `meta.operation`.
 - `meta.operation` is the command id with dots for spaces: `check`, `scenario.reach`, `loc.report`, `catalog.refresh`. It is omitted when no command resolved.
-- `meta.schemaVersion` is `<major>.<minor>` per output, starting at `1.0` for every output of 0.54.0. The `0.48.0.check`-style strings leave the wire; the release a shape was last changed in moves to the website reference.
+- `meta.schemaVersion` is `<major>.<minor>` per output, starting at `1.0` for every output of 0.54.0; a `schema` answer carries the contract minor `2.0` instead (ATIP-0001 1.5). The `0.48.0.check`-style strings leave the wire; the release a shape was last changed in moves to the website reference.
 - Output that was an artifact (`compile --json`, `run --json`, `version --json`) is also enveloped: the former document is `data`. The IR written by `compile -o` is a file and stays byte-identical, so engines read it as before.
 - Output is compact: no space, tab, CR or LF outside strings, one LF at the end. `pretty_json` leaves JSON mode.
 - Absent optional members are omitted. The 0.43 `null` values (`command: null`, `schemaVersion: null` in `lute schema` outputs) are gone outside `data`.

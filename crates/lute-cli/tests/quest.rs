@@ -4,6 +4,8 @@
 //! occasion `judge: before`, and `::accept{… at="nextRun"}` surviving the
 //! `newRun` reset.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -184,7 +186,7 @@ fn play(dir: &Path, tag: &str, script: &str, json: bool) -> Output {
 fn play_json(dir: &Path, tag: &str, script: &str) -> Json {
     let out = play(dir, tag, script, true);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 /// Every quest transition of step `n` (`0` = the start settle), as

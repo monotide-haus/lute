@@ -1,8 +1,8 @@
 # Lute
 
-> Lute is a statically analyzable narrative language for branching games: `.lute` documents compile to a versioned JSON IR plus CEL. Write dialogue, quests, cinematic beats, and relational world state; check reachability, simulate outcomes, and compile before you ship. The current language version is **0.53.2** and the current IR version is **0.53.2**.
+> Lute is a statically analyzable narrative language for branching games: `.lute` documents compile to a versioned JSON IR plus CEL. Write dialogue, quests, cinematic beats, and relational world state; check reachability, simulate outcomes, and compile before you ship. The current language version is **0.54.0** and the current IR version is **0.54.0**.
 
-Lute is deliberately non-Turing: every document is a finite, terminating artifact, so the checker can prove reachability, definite-assignment, and envelope properties instead of guessing. The CLI (`lute`) is a headless checker, compiler, and preview tool; `lute context --json` emits the project-resolved authoring surface an AI or human needs to write valid Lute, and `lute check --json` gives a machine-readable diagnostic loop. In 0.43, report JSON carries `command`, `schemaVersion`, and `ok` (`ok` matches exit status 0); failures use the `0.43.0.error` envelope. `run --json` artifacts and `play --events` rows remain unwrapped.
+Lute is deliberately non-Turing: every document is a finite, terminating artifact, so the checker can prove reachability, definite-assignment, and envelope properties instead of guessing. The CLI (`lute`) is a headless checker, compiler, and preview tool; `lute context --json` emits the project-resolved authoring surface an AI or human needs to write valid Lute, and `lute check --json` gives a machine-readable diagnostic loop. With `--json`, every command prints one line, `{ok, data | error, meta}` (`ATIP 2.0 CLI L0`), and leaves stderr empty. Exit 0 is success with the report in `data`; exit 1 is a negative answer, with `error.code` such as `CHECK_FAILED` or `TRACE_INCOMPLETE` and the report in `data`; exit 2 is a refused call, with `error.code` such as `INPUT_INVALID` or `PATH_NOT_FOUND`. `compile --stream` and `play --events` keep their own NDJSON protocols.
 
 ## 0.33 engine integration
 
@@ -54,7 +54,7 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 - [The scene graph and after:](https://lute-lang.vercel.app/connectivity/scene-graph/): How Lute assembles a project-wide prerequisite graph from each document's after declaration, the restricted visited/completed/active formula grammar, and the lute scenario graph view with its per-edge atom kinds and its bundle beat nodes.
 - [Reachability](https://lute-lang.vercel.app/connectivity/reachability/): How Lute proves whether a node has a satisfiable route under the declared after graph, the Reachable / Unreachable / Unknown verdicts, per-node cycle degradation, and lute scenario reach.
 - [Guaranteed / Possible envelopes](https://lute-lang.vercel.app/connectivity/envelopes/): The per-node available-state analysis — the Guaranteed and Possible tables over run/user state, the guaranteed-facts table beside them, why active(Q) is strictly weaker than completed(Q), the Possible-minus-Guaranteed warning, and quest addressing including the bare-quest defaults-only answer.
-- [CLI reference](https://lute-lang.vercel.app/tooling/cli/): Every lute subcommand — init, new, check, compile (incl. --stream), expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, fmt, lore, doctor, catalog refresh, version — with its 0.48 synopsis, the shared --project discovery rule, --json reports, the removed 0.47 spellings, and the exit-code contract.
+- [CLI reference](https://lute-lang.vercel.app/tooling/cli/): Every lute subcommand — init, new, check, compile (incl. --stream), expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, fmt, lore, doctor, catalog refresh, version — with its 0.48 synopsis, the shared --project discovery rule, the --json contract (ATIP 2.0 CLI L0), the removed 0.47 spellings, and the exit statuses.
 - [Impact and constraints (0.34.0)](https://lute-lang.vercel.app/tooling/cli/#impact): `lute impact --project <dir> --node <target>` computes a transitive reverse-dependency closure for `state:`, `fact:`, `relation:`, `scene:`, `quest:`, `objective:`, `entry:`, `beat:`, `occasion:`, `def:`, and `component:` targets. JSON items carry declaration `file`/`line` when known; line items additionally carry `lineId` and `speaker`. `lute constraints --project <dir> [--all-scripts]` reports every `reachable`, `completable`, `speaksOnlyWhen`, and `noSingleSlotProgress` verdict from manifest `constraints:` declarations. Results use evidence `proven`, `witnessed`, `bounded`, `heuristic`, and `unknown`.
 - [Evidence and project model (0.34.0)](https://lute-lang.vercel.app/tooling/cli/#evidence-levels): Project commands share one model per nearest manifest root. `trace`, `play`, `test`, `calendar`, `scenario`, and `beats` expose evidence fields; human output scopes bounded/heuristic/unknown claims and never says “no path exists” for a bounded search.
 - [Playing a story](https://lute-lang.vercel.app/tooling/play/): Occasions and beats (dsl 0.21.0) — how a project says which piece of story answers which engine moment — and `lute play`, the reference player that walks a scripted playthrough through a whole project: raised occasions, the engine's own writes, a save to start from, and assertions `lute test` runs (dsl 0.22.0); occasions that play a whole sequence, side remarks, deadlines, targeted objectives, and beat bundles (dsl 0.23.0); a clock the script advances, answers for plugin bridge calls, and quest structure in the transcript (dsl 0.24.0); a clock advanced to a named slot or weekday, quests the engine accepts, and beats that answer a whole kind (dsl 0.26.0).
@@ -73,10 +73,10 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 - [Typed bridge directives](https://lute-lang.vercel.app/plugins/bridge/): How a plugin declares a typed runtime bridge, the directive that invokes it, the declared result state it writes, sync semantics, and the match over its result slot.
 - [Profiles & activation](https://lute-lang.vercel.app/plugins/profiles/): Selecting capability plugins with a source profile, layering typed options, and distinguishing activation from trusted project/host permission ceilings.
 
-### Specification 0.53.2
+### Specification 0.54.0
 
-- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.53.2 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
-- [Specification index](https://lute-lang.vercel.app/spec/): Versioned proposal stack through 0.53.2, including the player contract and volume bindings release.
+- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.0 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
+- [Specification index](https://lute-lang.vercel.app/spec/): Versioned proposal stack through 0.54.0, including the player contract and volume bindings release.
 
 ### Specification 0.41.1 (historical)
 
@@ -84,7 +84,7 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 ## Specification
 
-- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.53.2 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
+- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.0 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
 - [Specification index](https://lute-lang.vercel.app/spec/): The versioned Lute spec stack — every scenario-DSL revision plus the plugin-system and character-cast capability proposals, with links to the normative repository sources.
 - [Normative proposals](https://github.com/journeyWorker/lute/tree/main/docs/proposals): The repository proposal files are the normative source of truth; the website is the readable companion.
 
@@ -98,26 +98,27 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 `lute fmt [--check] <path>…` deterministically formats Lute-owned source;
 YAML values are opaque. Exit 0 is canonical/success, 1 is noncanonical in
-check mode, and 2 is I/O, UTF-8, or parse failure.
+check mode or a file that cannot be written, and 2 is an unreadable path,
+invalid UTF-8, or a parse failure.
 
 `lute diff <before> <after> --json` compares directories or `git:<rev>` sides
-and returns `schemaVersion: "0.36.0.diff"`, `before`, `after`, and sorted
-semantic `changes` (format-only changes return `[]`). Exit 2 rejects invalid
-input or I/O failures.
+and returns `before`, `after`, and sorted semantic `changes` in `data`
+(format-only changes return `[]`). Exit 2 refuses invalid input or an
+unreadable path.
 
 `lute patch patch.json --project <dir> [--dry-run] --json` returns
-`schemaVersion: "0.43.0.patch", ok, accepted, before, after, diff, writes`.
-An accepted patch with semantic changes has `accepted: true` but `ok: false`
-and exits 1; formatting-only accepted patches have `ok: true`. Operations are
+`accepted`, `before`, `after`, `diff`, and `writes` in `data`. An accepted patch
+with semantic changes has `accepted: true` but `ok: false`, `PATCH_FAILED`, and
+exits 1; a meaning-preserving one has `ok: true`. Operations are
 `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`, `removeNode`,
 `createFile`, `moveFile`, and revision-guarded `replaceText`. Preserve kinds
 are `ids`, `lineIds`, `voiceKeys`, `choiceEffects`, `rewards`, `conditions`,
-`reachability`, `hostContracts`, and `constraints`. Refusals exit 2:
-`E-PATCH-STALE`, `E-PATCH-TARGET`, `E-PATCH-EDIT`, `E-PATCH-CHECK`, and
-`E-PATCH-PRESERVE`.
+`reachability`, `hostContracts`, and `constraints`. Refusals exit 2 without
+`data`: `PATCH_STALE`, `PATCH_TARGET_INVALID`, `PATCH_EDIT_INVALID`,
+`PATCH_RESULT_INVALID`, `PATCH_PRESERVE_CONFLICT`, and `PATCH_FORMAT_INVALID`.
 
 `lute context <FILE> --project <dir> --node <kind:key> --max-items N --json` or
-`--at <file>:<line>:<column>` returns `schemaVersion`, `projectRevision`,
+`--at <file>:<line>:<column>` returns `projectRevision` (in `data`),
 `files`, `target`, `declared`, `references`, `affected`, `tests`, `plays`,
 `vocabulary`, and `notIncluded`; `--script <FILE>` (or `--all-scripts`) records
 witnessed execution.
@@ -126,7 +127,7 @@ Lute 0.36 identity: authored `::use` instance keys, `identity.requireStable`,
 `lute tag` back-fill, `identity.renames`/`identityRenames`, and `lute diff`
 `renamed`/`unmappedIdentity` results are documented in the full reference.
 
-## Player (0.53.2)
+## Player (0.54.0)
 
 - [Player overview](https://lute-lang.vercel.app/player/overview/): The renderer-free `@lute-lang/player` core and PixiJS/Web Audio `@lute-lang/player-web` browser player, their architecture and package boundaries.
 - [Player getting started](https://lute-lang.vercel.app/player/getting-started/): Compile a project, validate `player.bindings.yaml` with whole-project `lute check`, serve bundle/wasm/assets, and mount with `mountPlayer`.

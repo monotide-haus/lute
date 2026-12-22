@@ -3,6 +3,8 @@
 //! request parser — every op, every preserve key, every node-key kind — so the
 //! description cannot drift from the parser.
 
+mod support;
+
 use std::process::Command;
 
 use lute_model::PatchRequest;
@@ -12,13 +14,14 @@ const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
 fn patch_schema() -> Value {
     let out = Command::new(BIN)
-        .args(["schema", "patch"])
+        .args(["schema", "patch", "--json"])
         .output()
         .unwrap();
-    assert!(out.status.success());
-    let value: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(value["schemaVersion"], "0.48.0.schema");
-    value
+    assert!(out.status.success(), "{out:?}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    answer["data"].clone()
 }
 
 fn request_input(schema: &Value) -> Value {

@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: night
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 title: night
 on: night
 priority: 0

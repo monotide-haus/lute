@@ -2,6 +2,8 @@
 //! holes the dogfood runs found (T1-13, T1-14, T2-5, T3-11, T3-15). Every
 //! test here reproduces a verdict the tool used to get wrong in silence.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
@@ -27,7 +29,7 @@ const MANIFEST: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {
 
 /// A scene whose `<match>` reads a DERIVED relation. Under `derive: false`
 /// (dsl 0.22.0 §6) `lute trace` runs no rules, so an unmocked derived atom is
-/// unknown and the walk halts there (exit 3) — the line after the match is
+/// unknown and the walk halts there (exit 1) — the line after the match is
 /// never reached. By default the rule derives it and the walk completes.
 const DERIVED_MATCH: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n\
      entities:\n  npc: { members: [ana, bo] }\n\
@@ -77,7 +79,7 @@ fn an_incomplete_trace_fails_unless_the_test_declares_it_and_names_what_to_suppl
 
     // --json carries the same, machine-readable.
     let out = lute(&["test", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let t = &v["tests"][0];
     assert_eq!(t["passed"], false, "{v:#}");
     assert_eq!(t["exit"], "incomplete", "{v:#}");
@@ -245,7 +247,12 @@ fn a_hub_whose_scripted_picks_run_out_halts_in_trace_and_test() {
 
     let s = dir.join("s.lute");
     let out = lute(&["trace", s.to_str().unwrap(), "--choice", "askCook=scullery"]);
-    assert_eq!(out.status.code(), Some(3), "{}", stdout(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("trace incomplete:"),
+        "{}",
+        stdout(&out)
+    );
     let out = lute(&[
         "trace",
         s.to_str().unwrap(),
@@ -451,7 +458,7 @@ fn a_selection_forced_past_an_unknown_guard_is_counted_unresolved() {
         "--no-derive",
         "--json",
     ]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["forcedUnknown"][0]["id"], "ask -> trust", "{v:#}");
 
     // By default the rule derives `allied(ana, bo)`: nothing is forced.
@@ -462,7 +469,7 @@ fn a_selection_forced_past_an_unknown_guard_is_counted_unresolved() {
         "ask=trust",
         "--json",
     ]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["forcedUnknown"], serde_json::json!([]), "{v:#}");
 }
 

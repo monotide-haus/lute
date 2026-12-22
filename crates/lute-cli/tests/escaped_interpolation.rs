@@ -6,6 +6,8 @@
 //! markers. Every scanner reads an odd backslash run before `{{` as the
 //! escape, so `\\{{run.b}}` is a backslash and a marker everywhere.
 
+mod support;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -275,7 +277,7 @@ fn lute_run_renders_the_same_text() {
     let artifact = out.join(index["documents"][0]["artifact"].as_str().unwrap());
     let ran = run(&["run", artifact.to_str().unwrap(), "--json"]);
     ok(&ran);
-    let transcript: Json = serde_json::from_slice(&ran.stdout).unwrap();
+    let transcript = support::data(&ran);
     let texts: Vec<&str> = transcript["commands"]
         .as_array()
         .unwrap()

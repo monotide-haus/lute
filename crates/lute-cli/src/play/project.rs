@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use crate::envelope::{self, CliError};
+
 use lute_compile::ExecutionIr;
 use lute_load::nearest_manifest_dir;
 use lute_model::{relocate_imported_diags, ModelMemo, ModelOptions, ProjectModel};
@@ -37,6 +39,55 @@ pub(crate) struct Build<'a> {
     pub policy: crate::SeverityPolicy,
 }
 
+/// Why a run stops as a whole: a value the code that hit it returns, so that
+/// the command answers once, on its own thread.
+#[derive(Debug)]
+pub(crate) enum Stop {
+    /// A refusal; nothing is printed yet.
+    Refused(CliError),
+    /// The run failed (exit `1`), and why is printed.
+    Failed,
+}
+
+impl Stop {
+    /// Print what is not printed yet, for a caller that does not answer with
+    /// the stop.
+    pub(crate) fn print(self) {
+        if let Stop::Refused(error) = self {
+            eprintln!("{error}");
+        }
+    }
+
+    /// Answer the command with the stop.
+    pub(crate) fn answer(self) -> ExitCode {
+        match self {
+            Stop::Refused(error) => envelope::fail(error),
+            Stop::Failed => ExitCode::from(1),
+        }
+    }
+}
+
+/// The stop of a loader's `(code, lines)`: `1` is a project that does not
+/// compile, printed here; any other code is the refusal `refusal` words.
+fn loader_stop(code: u8, lines: Vec<String>, refusal: fn(String) -> CliError) -> Stop {
+    if code != 1 {
+        return Stop::Refused(refusal(lines.join("\n")));
+    }
+    for line in &lines {
+        eprintln!("{line}");
+    }
+    Stop::Failed
+}
+
+/// `Err` says that `dir` is not a directory to compile.
+pub(crate) fn require_directory(dir: &Path) -> Result<(), String> {
+    if dir.is_dir() {
+        Ok(())
+    } else {
+        Err(format!("{} is not a project directory", dir.display()))
+    }
+}
+
 /// The command a project is compiled for, as its messages name it.
 #[derive(Clone, Copy)]
 pub(crate) struct Gate {
@@ -62,26 +113,25 @@ pub(crate) const TEST: Gate = Gate {
 /// Compile every non-component document under `project_dir` in memory with
 /// the whole-project `compile` gate — refusing to run `gate`'s command over a
 /// project that does not wholly compile — and build its index, over
-/// `memo`'s model of it. `Err` carries the exit code after the diagnostics
-/// are printed.
+/// `memo`'s model of it.
 pub(crate) fn compile_project(
     memo: &ModelMemo,
     project_dir: &Path,
     gate: Gate,
     matrix: &crate::EngineMatrix,
     build: &Build,
-) -> Result<(ExecProject, NeedleVocab), ExitCode> {
+) -> Result<(ExecProject, NeedleVocab), Stop> {
     compile_bundle(memo, project_dir, gate, matrix, build)?.load()
 }
 
 /// [`compile_project`] stopped at the bundle.
-fn compile_bundle(
+pub(crate) fn compile_bundle(
     memo: &ModelMemo,
     project_dir: &Path,
     gate: Gate,
     matrix: &crate::EngineMatrix,
     build: &Build,
-) -> Result<PlayBundle, ExitCode> {
+) -> Result<PlayBundle, Stop> {
     let project_dir =
         nearest_manifest_dir(project_dir).unwrap_or_else(|| project_dir.to_path_buf());
     manifest_gate(&project_dir, gate.cmd)?;
@@ -93,31 +143,33 @@ fn compile_bundle(
                 gate.cmd,
                 project_dir.display()
             );
-            ExitCode::from(1)
+            Stop::Failed
         })?;
     assemble_bundle_from_model(&project_dir, gate, matrix, &source_model, build)
 }
 
 /// Refuse a project whose manifests are invalid or whose chapters do not
-/// gate, printing the verdicts. `Err` carries the exit code.
-pub(crate) fn manifest_gate(project_dir: &Path, cmd: &str) -> Result<(), ExitCode> {
+/// gate, printing the verdicts.
+pub(crate) fn manifest_gate(project_dir: &Path, cmd: &str) -> Result<(), Stop> {
     match crate::manifests::validate_manifests_under(project_dir) {
         Ok(mut verdicts) => {
             crate::manifests::mark_inert_under(&mut verdicts, project_dir);
             if crate::manifests::report_and_gate(&verdicts)
                 | crate::manifests::gate_chapters(&verdicts)
             {
-                return Err(ExitCode::from(1));
+                return Err(Stop::Failed);
             }
             Ok(())
         }
         Err(e) => {
             let e = lute_manifest::io_reason(&e);
-            eprintln!(
-                "{cmd}: cannot walk {} for manifests: {e}",
-                project_dir.display()
-            );
-            Err(ExitCode::from(2))
+            Err(Stop::Refused(CliError::io(
+                project_dir,
+                format!(
+                    "{cmd}: cannot walk {} for manifests: {e}",
+                    project_dir.display()
+                ),
+            )))
         }
     }
 }
@@ -125,13 +177,13 @@ pub(crate) fn manifest_gate(project_dir: &Path, cmd: &str) -> Result<(), ExitCod
 /// Build the source model of the project nearest `project_dir` without the
 /// manifest gate, for the differential oracle that drives the gates itself.
 #[cfg(test)]
-pub(crate) fn build_project_model(project_dir: &Path) -> Result<ProjectModel, ExitCode> {
+pub(crate) fn build_project_model(project_dir: &Path) -> Result<ProjectModel, Stop> {
     let project_dir =
         nearest_manifest_dir(project_dir).unwrap_or_else(|| project_dir.to_path_buf());
     ProjectModel::build_single_root(&project_dir, &model_options(&Build::default())).map_err(
         |error| {
             eprintln!("lute: cannot build {}: {error}", project_dir.display());
-            ExitCode::from(1)
+            Stop::Failed
         },
     )
 }
@@ -154,7 +206,7 @@ pub(crate) fn assemble_project_from_model(
     gate: Gate,
     matrix: &crate::EngineMatrix,
     source_model: &ProjectModel,
-) -> Result<(ExecProject, NeedleVocab), ExitCode> {
+) -> Result<(ExecProject, NeedleVocab), Stop> {
     assemble_bundle_from_model(project_dir, gate, matrix, source_model, &Build::default())?.load()
 }
 
@@ -165,7 +217,7 @@ fn assemble_bundle_from_model(
     matrix: &crate::EngineMatrix,
     source_model: &ProjectModel,
     build: &Build,
-) -> Result<PlayBundle, ExitCode> {
+) -> Result<PlayBundle, Stop> {
     let Gate { cmd, refuses } = gate;
     let policy = &build.policy;
     // A selecting memo's model is spelled from the root its command named
@@ -186,7 +238,7 @@ fn assemble_bundle_from_model(
             }
         }
         eprintln!("{cmd}: project resolution failed; refusing to {refuses}");
-        return Err(ExitCode::from(1));
+        return Err(Stop::Failed);
     }
     let mut project_diagnostics: Vec<_> = source_model
         .project_diagnostics()
@@ -231,7 +283,7 @@ fn assemble_bundle_from_model(
             "{cmd}: {} project diagnostic(s); refusing to {refuses}",
             project_errors.len()
         );
-        return Err(ExitCode::from(1));
+        return Err(Stop::Failed);
     }
     let mut compiled: BTreeMap<String, ExecutionIr> = BTreeMap::new();
     let mut failures: BTreeMap<PathBuf, String> = BTreeMap::new();
@@ -256,12 +308,11 @@ fn assemble_bundle_from_model(
             continue;
         }
         let Some(rel) = project_rel(file, project_dir) else {
-            eprintln!(
+            return Err(Stop::Refused(CliError::internal(format!(
                 "{cmd}: {} is not under {}",
                 file.display(),
                 project_dir.display()
-            );
-            return Err(ExitCode::from(2));
+            ))));
         };
         let input = &source.input;
         needles.union(lute_trace::exec::record::needle_vocab(
@@ -289,8 +340,9 @@ fn assemble_bundle_from_model(
             continue;
         };
         if let Err(e) = matrix.negotiate(&serde_json::to_value(&artifact).unwrap_or_default()) {
-            eprintln!("{cmd}: {e}");
-            return Err(ExitCode::from(2));
+            return Err(Stop::Refused(CliError::input_without_path(format!(
+                "{cmd}: {e}"
+            ))));
         }
         compiled.insert(rel, artifact);
     }
@@ -304,16 +356,14 @@ fn assemble_bundle_from_model(
             failures.len(),
             failures.len() + compiled.len()
         );
-        return Err(ExitCode::from(1));
+        return Err(Stop::Failed);
     }
 
     let unions = crate::bundle::collect_index_unions(source_model);
-    let bundle = crate::bundle::build_bundle(&compiled, &unions).map_err(|(code, lines)| {
-        for line in &lines {
-            eprintln!("{line}");
-        }
-        ExitCode::from(code)
-    })?;
+    // What `build_bundle` refuses, a vocabulary conflict (`1`) aside, is an
+    // artifact it cannot serialize.
+    let bundle = crate::bundle::build_bundle(&compiled, &unions)
+        .map_err(|(code, lines)| loader_stop(code, lines, CliError::internal))?;
     let authored = compiled
         .iter()
         .filter_map(|(path, artifact)| {
@@ -355,20 +405,16 @@ pub(crate) struct PlayBundle {
 }
 
 impl PlayBundle {
-    fn load_inner(self) -> Result<(ExecProject, NeedleVocab, CoverageMaps), ExitCode> {
-        let mut project = ExecProject::load(self.bundle).map_err(|(code, lines)| {
-            for line in &lines {
-                eprintln!("{line}");
-            }
-            ExitCode::from(code)
-        })?;
+    fn load_inner(self) -> Result<(ExecProject, NeedleVocab, CoverageMaps), Stop> {
+        let mut project = ExecProject::load(self.bundle)
+            .map_err(|(code, lines)| loader_stop(code, lines, CliError::input_without_path))?;
         project.authored = self.authored;
         project.chapter_afters = self.chapter_afters;
         Ok((project, self.needles, self.coverage_maps))
     }
 
     /// The project a command walks: the runtime bundle plus report data.
-    pub(crate) fn load(self) -> Result<(ExecProject, NeedleVocab), ExitCode> {
+    pub(crate) fn load(self) -> Result<(ExecProject, NeedleVocab), Stop> {
         let (project, needles, _) = self.load_inner()?;
         Ok((project, needles))
     }
@@ -376,38 +422,7 @@ impl PlayBundle {
     /// The project plus source locations used by `lute test --coverage`.
     pub(crate) fn load_with_coverage(
         self,
-    ) -> Result<(ExecProject, NeedleVocab, CoverageMaps), ExitCode> {
+    ) -> Result<(ExecProject, NeedleVocab, CoverageMaps), Stop> {
         self.load_inner()
     }
-}
-
-/// Compile the project `gate`'s command runs over ([`compile_project`]);
-/// `dir` must be a directory (exit 2 with the usage error).
-pub(crate) fn compile_play_project(
-    memo: &ModelMemo,
-    dir: &Path,
-    gate: Gate,
-    matrix: &crate::EngineMatrix,
-    build: &Build,
-) -> Result<(ExecProject, NeedleVocab), (ExitCode, String)> {
-    compile_play_bundle(memo, dir, gate, matrix, build)?
-        .load()
-        .map_err(|code| (code, String::new()))
-}
-
-/// [`compile_play_project`] stopped at the bundle.
-pub(crate) fn compile_play_bundle(
-    memo: &ModelMemo,
-    dir: &Path,
-    gate: Gate,
-    matrix: &crate::EngineMatrix,
-    build: &Build,
-) -> Result<PlayBundle, (ExitCode, String)> {
-    if !dir.is_dir() {
-        return Err((
-            ExitCode::from(2),
-            format!("{} is not a project directory", dir.display()),
-        ));
-    }
-    compile_bundle(memo, dir, gate, matrix, build).map_err(|code| (code, String::new()))
 }

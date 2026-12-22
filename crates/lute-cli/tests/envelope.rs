@@ -1,0 +1,454 @@
+//! The JSON contract of the CLI (dsl 0.54.0): what every `--json` answer
+//! looks like, on success, on a negative answer and on a refusal. Every test
+//! reads its answers through [`support::answer`], which holds the rules all
+//! answers share.
+
+mod support;
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::{json, Value};
+use support::{answer, data, run_cli, TempProject, BIN};
+
+const PROJECT: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n";
+const SCENE: &str =
+    "---\nkind: scene\nid: hall\ntitle: Hall\n---\n\n## Start\n\n@narrator: hello\n";
+const BROKEN: &str =
+    "---\nkind: scene\nid: hall\ntitle: Hall\n---\n\n## Start\n\n@narrator: {{run.missing}}\n";
+
+/// Run in the repository root, where the example projects are.
+fn lute(args: &[&str]) -> Output {
+    Command::new(BIN)
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .args(args)
+        .output()
+        .expect("run lute CLI")
+}
+
+fn path(path: &Path) -> &str {
+    path.to_str().expect("UTF-8 path")
+}
+
+/// A project of one clean scene.
+fn project(tag: &str) -> (TempProject, PathBuf) {
+    let project = TempProject::new(tag);
+    project.write("lute.project.yaml", PROJECT);
+    let scene = project.write("scene.lute", SCENE);
+    (project, scene)
+}
+
+/// The answer to `args`, which lute refuses with `code`: no `data`, and the
+/// same words on stderr alone when the call is not in JSON mode.
+#[track_caller]
+fn refused(args: &[&str], code: &str) -> Value {
+    let value = answer(&lute(args));
+    assert_eq!(value["error"]["code"], code, "{args:?}: {value}");
+    assert_eq!(value["error"]["refused"], true, "{args:?}: {value}");
+    assert_eq!(value["error"]["retryable"], false, "{args:?}: {value}");
+    assert!(value.get("data").is_none(), "{args:?}: {value}");
+
+    let text: Vec<&str> = args.iter().copied().filter(|a| *a != "--json").collect();
+    let text = lute(&text);
+    assert_eq!(text.status.code(), Some(2), "{args:?}");
+    assert!(text.stdout.is_empty(), "{args:?}: a refusal is on stderr");
+    let stderr = String::from_utf8_lossy(&text.stderr);
+    let first = value["error"]["message"]
+        .as_str()
+        .and_then(|message| message.lines().next())
+        .expect("a message");
+    // clap words a missing argument over several lines; the answer in one.
+    if value["error"]["reason"] != "MISSING_ARGUMENT" && code != "OPERATION_REQUIRED" {
+        assert!(stderr.contains(first), "{args:?}: {first:?} in {stderr}");
+    } else {
+        assert!(!stderr.is_empty(), "{args:?}");
+    }
+    value
+}
+
+/// cli.json.01
+#[test]
+fn cli_json_01_a_success_is_one_compact_line() {
+    let (project, _) = project("envelope-success");
+    let output = run_cli(["check", "--project", path(&project), "--json"]);
+    assert_eq!(output.status.code(), Some(0));
+    let value = answer(&output);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).len(),
+        value.to_string().len() + 1,
+        "no space outside a string: {value}"
+    );
+    assert_eq!(value["ok"], true);
+    assert!(value.get("error").is_none(), "{value}");
+    assert_eq!(value["data"]["files"][0]["ok"], true, "{value}");
+    assert_eq!(
+        value["meta"],
+        json!({
+            "contract": "atip/2",
+            "contractVersion": "2.0",
+            "schemaVersion": "1.0",
+            "tool": "lute",
+            "toolVersion": env!("CARGO_PKG_VERSION"),
+            "operation": "check",
+        })
+    );
+    for gone in ["command", "schemaVersion", "ok"] {
+        assert!(value["data"].get(gone).is_none(), "{gone}: {value}");
+    }
+}
+
+/// cli.json.01: every command that reports answers the same way.
+#[test]
+fn cli_json_01_every_report_names_its_operation() {
+    let arcia = "docs/examples/arcia-project";
+    let league = "docs/examples/games/monster-league";
+    let north = format!("{league}/plays/north.play.yaml");
+    let cases: &[(&[&str], &str, &str)] = &[
+        (&["beats", "--project", arcia], "beats", "roots"),
+        (
+            &["refs", "--project", arcia, "--reward", "ITEM"],
+            "refs",
+            "queries",
+        ),
+        (&["lore", "--project", "docs/examples"], "lore", "targets"),
+        (
+            &["loc", "report", "--project", arcia],
+            "loc.report",
+            "documents",
+        ),
+        (&["test", "--project", arcia], "test", "tests"),
+        (&["scenario", "--project", arcia], "scenario", "roots"),
+        (
+            &["doctor", "--project", "docs/examples"],
+            "doctor",
+            "checks",
+        ),
+        (
+            &["play", "--project", league, "--script", &north],
+            "play",
+            "steps",
+        ),
+        (
+            &[
+                "trace",
+                "conformance/choice-basic/source.lute",
+                "--mock",
+                "conformance/choice-basic/mock.yaml",
+            ],
+            "trace",
+            "steps",
+        ),
+        (&["version"], "version", "toolchain"),
+    ];
+    for (args, operation, member) in cases {
+        let value = answer(&lute(&[*args, &["--json"]].concat()));
+        assert_eq!(value["meta"]["operation"], *operation, "{args:?}: {value}");
+        assert!(
+            value["data"].get(member).is_some(),
+            "{args:?} has `{member}`: {value}"
+        );
+    }
+}
+
+/// cli.json.02
+#[test]
+fn cli_json_02_a_command_with_several_outputs_names_the_one_it_gave() {
+    let (project, scene) = project("envelope-outputs");
+    let (dir, scene) = (path(&project), path(&scene));
+    let at = format!("{scene}:7:1");
+    let mut names = Vec::new();
+    for select in [&[][..], &["--node", "scene:hall"], &["--at", &at]] {
+        let base = ["context", scene, "--project", dir, "--json"];
+        let value = answer(&run_cli([&base[..], select].concat()));
+        assert_eq!(value["ok"], true, "{select:?}: {value}");
+        names.push(value["meta"]["output"].as_str().unwrap().to_string());
+    }
+    names.dedup();
+    assert_eq!(names.len(), 3, "each output has its own name: {names:?}");
+
+    let single = answer(&run_cli(["check", scene, "--json"]));
+    assert!(single["meta"].get("output").is_none(), "{single}");
+}
+
+/// cli.json.03
+#[test]
+fn cli_json_03_a_line_beside_the_report_is_a_warning() {
+    let (_project, scene) = project("envelope-note");
+    let text = run_cli(["check", path(&scene)]);
+    let stderr = String::from_utf8_lossy(&text.stderr);
+    assert!(stderr.contains("using project"), "{stderr}");
+
+    let value = answer(&run_cli(["check", path(&scene), "--json"]));
+    let warnings = value["meta"]["warnings"].as_array().expect("warnings");
+    assert_eq!(warnings.len(), 1, "{value}");
+    assert_eq!(warnings[0]["code"], "COMMAND_NOTED");
+    assert_eq!(warnings[0]["message"], stderr.trim_end());
+}
+
+/// cli.json.04
+#[test]
+fn cli_json_04_an_artifact_is_enveloped_and_a_written_file_is_not() {
+    let (project, scene) = project("envelope-artifact");
+    let scene = path(&scene);
+    let plain = project.path().join("plain.json");
+    let beside = project.path().join("beside.json");
+
+    let ir = data(&run_cli(["compile", scene, "--json"]));
+    assert!(ir["irVersion"].is_string(), "{ir}");
+
+    let output = run_cli(["compile", scene, "-o", path(&plain)]);
+    assert_eq!(output.status.code(), Some(0));
+    let written = data(&run_cli(["compile", scene, "-o", path(&beside), "--json"]));
+    assert_eq!(written["output"], path(&beside), "{written}");
+    let bytes = std::fs::read(&beside).unwrap();
+    assert_eq!(bytes, std::fs::read(&plain).unwrap());
+    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), ir);
+
+    let run = data(&run_cli(["run", path(&plain), "--json"]));
+    assert_eq!(run["exit"], "complete", "{run}");
+}
+
+/// cli.json.05
+#[test]
+fn cli_json_05_only_json_before_a_double_dash_selects_json_mode() {
+    let (_project, scene) = project("envelope-mode");
+    let after = run_cli(["check", path(&scene), "--", "--json"]);
+    assert_eq!(after.status.code(), Some(2), "`--json` is an operand here");
+    assert!(after.stdout.is_empty());
+    assert!(!after.stderr.is_empty());
+
+    for args in [
+        &["schema"][..],
+        &["scenario", "--project", ".", "--format", "json"],
+    ] {
+        let stdout = run_cli(args).stdout;
+        assert!(
+            serde_json::from_slice::<Value>(&stdout).is_err(),
+            "{args:?} prints no JSON"
+        );
+    }
+
+    // The mode is read before the command line is.
+    let value = answer(&run_cli(["check", "--json", "--no-such-option"]));
+    assert_eq!(value["error"]["reason"], "UNKNOWN_ARGUMENT", "{value}");
+}
+
+/// cli.json.06: the line protocols are outside the claim.
+#[test]
+fn cli_json_06_a_stream_is_refused_in_json_mode() {
+    let session = "conformance/session/hub-once/project";
+    let script = format!("{session}/script.play.yaml");
+    let play = ["play", "--project", session, "--script", &script];
+    let events = lute(&[&play[..], &["--events"]].concat());
+    assert_eq!(events.status.code(), Some(0));
+    for line in String::from_utf8(events.stdout).unwrap().lines() {
+        let event: Value = serde_json::from_str(line).unwrap();
+        assert!(event.get("output").is_some(), "{line}");
+    }
+
+    let value = answer(&lute(&[&play[..], &["--events", "--json"]].concat()));
+    assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
+    let value = answer(&lute(&["compile", "--stream", "a.lute", "--json"]));
+    assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
+}
+
+/// cli.failure.01
+#[test]
+fn cli_failure_01_a_negative_answer_keeps_its_report() {
+    let project = TempProject::new("envelope-negative");
+    let scene = project.write("broken.lute", BROKEN);
+    for (command, code) in [("check", "CHECK_FAILED"), ("trace", "TRACE_FAILED")] {
+        let output = run_cli([command, path(&scene), "--json"]);
+        assert_eq!(output.status.code(), Some(1));
+        let value = answer(&output);
+        assert_eq!(value["ok"], false);
+        assert_eq!(value["error"]["code"], code, "{value}");
+        assert_eq!(value["error"]["refused"], false, "{value}");
+        let report = &value["data"];
+        let diagnostics = if command == "check" {
+            &report["files"][0]["diagnostics"]
+        } else {
+            &report["diagnostics"]
+        };
+        assert!(!diagnostics.as_array().unwrap().is_empty(), "{value}");
+    }
+}
+
+/// cli.failure.02
+#[test]
+fn cli_failure_02_a_malformed_command_line_says_how() {
+    let cases: &[(&[&str], &str, &str)] = &[
+        (
+            &["trace", "a.lute", "--target", "hero"],
+            "UNKNOWN_ARGUMENT",
+            "/target",
+        ),
+        (&["trace"], "MISSING_ARGUMENT", "/file"),
+        (
+            &[
+                "context",
+                "conformance/choice-basic/source.lute",
+                "--max-items",
+                "many",
+            ],
+            "INVALID_VALUE",
+            "/maxItems",
+        ),
+        (
+            &["run", "a.json", "--entry", "one", "--beat", "two"],
+            "CONSTRAINT",
+            "/entry",
+        ),
+        (&["trace", "a.lute", "--mock"], "SYNTAX", ""),
+        (
+            &["test", ".", "--project", "one", "--project", "two"],
+            "SYNTAX",
+            "",
+        ),
+    ];
+    for (args, reason, field) in cases {
+        let value = refused(&args.to_vec_json(), "INPUT_INVALID");
+        assert_eq!(value["error"]["reason"], *reason, "{args:?}: {value}");
+        assert_eq!(value["error"]["field"], *field, "{args:?}: {value}");
+        assert_eq!(value["meta"]["operation"], args[0], "{args:?}: {value}");
+    }
+
+    // A caller that named a wrong argument is told the right ones.
+    let value = answer(&lute(&["check", "--projet", ".", "--json"]));
+    let expected = value["error"]["expected"].as_array().unwrap();
+    assert!(expected.contains(&"project".into()), "{value}");
+    assert_eq!(value["error"]["suggestions"], json!(["project"]), "{value}");
+}
+
+/// cli.failure.03
+#[test]
+fn cli_failure_03_an_unknown_or_missing_command_lists_the_commands() {
+    let value = refused(&["chek", "--json"], "OPERATION_NOT_FOUND");
+    let expected = value["error"]["expected"].as_array().unwrap();
+    assert!(expected.contains(&"check".into()), "{value}");
+    assert!(value["meta"].get("operation").is_none(), "{value}");
+    assert!(value["error"].get("field").is_none(), "{value}");
+
+    let value = answer(&lute(&["--json"]));
+    assert_eq!(value["error"]["code"], "OPERATION_REQUIRED", "{value}");
+    assert!(value["error"]["expected"]
+        .as_array()
+        .unwrap()
+        .contains(&"check".into()));
+
+    let value = answer(&lute(&["loc", "--json"]));
+    assert_eq!(value["error"]["code"], "OPERATION_REQUIRED", "{value}");
+    assert_eq!(
+        value["error"]["expected"],
+        json!(["loc.export", "loc.import", "loc.report"])
+    );
+}
+
+/// cli.failure.04
+#[test]
+fn cli_failure_04_a_path_that_cannot_be_read_is_named() {
+    let project = TempProject::new("envelope-paths");
+    project.write("lute.project.yaml", PROJECT);
+    let dir = path(&project);
+    let absent = project.path().join("absent");
+    let absent = path(&absent);
+    let malformed = project.write("bad.play.yaml", "steps: [");
+    let malformed = path(&malformed);
+    let ir = project.write("bad.json", "{");
+    let ir = path(&ir);
+    let mock = project.write("bad.mock.yaml", "facts: [");
+    let mock = path(&mock);
+    let scene = project.write("scene.lute", SCENE);
+    let scene = path(&scene);
+
+    let cases: &[(&[&str], &str, &str)] = &[
+        (&["check", absent], "PATH_NOT_FOUND", absent),
+        (&["check", "--project", absent], "PATH_NOT_FOUND", absent),
+        (&["trace", absent], "PATH_NOT_FOUND", absent),
+        (&["compile", absent], "PATH_NOT_FOUND", absent),
+        (&["run", absent], "PATH_NOT_FOUND", absent),
+        (
+            &["play", "--project", dir, "--script", absent],
+            "PATH_NOT_FOUND",
+            absent,
+        ),
+        (&["calendar", "--project", absent], "PATH_NOT_FOUND", absent),
+        (&["test", "--project", absent], "PATH_NOT_FOUND", absent),
+        (&["lore", "--project", absent], "PATH_NOT_FOUND", absent),
+        (&["doctor", "--project", absent], "PATH_NOT_FOUND", absent),
+        (
+            &["loc", "report", "--project", absent],
+            "PATH_NOT_FOUND",
+            absent,
+        ),
+        (&["trace", dir], "PATH_INVALID", dir),
+        (&["run", dir], "PATH_INVALID", dir),
+        (&["run", ir], "DOCUMENT_INVALID", ir),
+        (&["trace", scene, "--mock", mock], "DOCUMENT_INVALID", mock),
+        (
+            &["play", "--project", dir, "--script", malformed],
+            "DOCUMENT_INVALID",
+            malformed,
+        ),
+        (
+            &["calendar", "--project", dir, "--script", malformed],
+            "DOCUMENT_INVALID",
+            malformed,
+        ),
+        (
+            &["patch", "--project", dir, ir],
+            "PATCH_EDIT_INVALID",
+            "invalid patch JSON",
+        ),
+    ];
+    for (args, code, named) in cases {
+        let value = refused(&args.to_vec_json(), code);
+        let message = value["error"]["message"].as_str().unwrap();
+        assert!(message.contains(named), "{args:?}: {message}");
+    }
+}
+
+/// cli.failure.06
+#[test]
+fn cli_failure_06_a_walk_that_stops_short_keeps_its_transcript() {
+    let project = TempProject::new("envelope-incomplete");
+    let scene = project.write(
+        "scene.lute",
+        "---\nkind: scene\nid: hall\ntitle: Hall\nstate:\n  run.y: { type: string }\n---\n\n\
+         ## Start\n\n<match subject=\"run.y\">\n<when test=\"$ == 'x'\">\n@narrator: x\n</when>\n\
+         <otherwise>\n@narrator: y\n</otherwise>\n</match>\n",
+    );
+    let output = run_cli(["trace", path(&scene), "--json"]);
+    assert_eq!(output.status.code(), Some(1));
+    let value = answer(&output);
+    assert_eq!(value["error"]["code"], "TRACE_INCOMPLETE", "{value}");
+    assert_eq!(value["error"]["refused"], false, "{value}");
+    assert!(
+        !value["data"]["unresolved"].as_array().unwrap().is_empty(),
+        "{value}"
+    );
+}
+
+/// cli.failure.08
+#[test]
+fn cli_failure_08_a_text_mode_refusal_is_on_stderr() {
+    for args in [&["chek"][..], &["check", "/no/such.lute"], &["loc"]] {
+        let output = lute(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(output.stdout.is_empty(), "{args:?}");
+        assert!(!output.stderr.is_empty(), "{args:?}");
+    }
+}
+
+/// `args` with `--json` after them.
+trait InJsonMode<'a> {
+    fn to_vec_json(&self) -> Vec<&'a str>;
+}
+
+impl<'a> InJsonMode<'a> for [&'a str] {
+    fn to_vec_json(&self) -> Vec<&'a str> {
+        let mut args = self.to_vec();
+        args.push("--json");
+        args
+    }
+}

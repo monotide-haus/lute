@@ -847,8 +847,8 @@ def capability_snapshots(lute: str) -> dict[str, str]:
         if rc != 0:
             return None
         try:
-            return json.loads(text).get("capabilitySnapshot")
-        except json.JSONDecodeError:
+            return json.loads(text)["data"].get("capabilitySnapshot")
+        except (json.JSONDecodeError, KeyError):
             return None
 
     probe = (

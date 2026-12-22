@@ -56,14 +56,11 @@ find "$root/docs/examples" -type d -name saves -prune -o -type f -name '*.play.y
     rel=${script#"$root"/}
     safe=${rel//\//__}
     out="$tmp/play-$safe.json"
-    if "$cargo_bin" play --project "$project" --script "$script" --conditions-output "$out" --json >/dev/null; then
-      :
-    else
-      status=$?
-      [[ "$status" -eq 3 ]] || {
-        echo "lute play failed (exit $status): $script" >&2
-        exit "$status"
-      }
+    status=0
+    answer=$("$cargo_bin" play --project "$project" --script "$script" --conditions-output "$out" --json) || status=$?
+    if [[ "$status" -ne 0 && "$(jq -r .error.code <<<"$answer")" != PLAY_INCOMPLETE ]]; then
+      echo "lute play failed (exit $status): $script: $answer" >&2
+      exit "$status"
     fi
   ' _ "$root" "$cargo_bin" "$tmp"
 

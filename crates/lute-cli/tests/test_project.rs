@@ -11,6 +11,8 @@
 //! plugin supplying the `::announce` directive — since those are the two things that
 //! actually broke.
 
+mod support;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -242,8 +244,21 @@ fn project_resolution_error_gates_the_exit_code() {
 /// visited AND `runEnd` is raised; `sideJob` is accept-driven (no `start`)
 /// and the shed scene's `take` arm accepts it. Writes `tests/t.test.yaml` =
 /// `test_yaml` and runs `lute test tests/ --project <dir>` (plus `extra`),
-/// returning `(exit code, stdout)`.
+/// returning `(exit code, stdout + stderr)`.
 fn run_quest_test(tag: &str, test_yaml: &str, extra: &[&str]) -> (Option<i32>, String) {
+    let out = quest_test(tag, test_yaml, extra);
+    (
+        out.status.code(),
+        format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ),
+    )
+}
+
+/// The run behind [`run_quest_test`].
+fn quest_test(tag: &str, test_yaml: &str, extra: &[&str]) -> std::process::Output {
     let dir = lute_scratch::ScratchDir::named(tag);
     write_at(
         &dir,
@@ -277,7 +292,7 @@ fn run_quest_test(tag: &str, test_yaml: &str, extra: &[&str]) -> (Option<i32>, S
          <choice id=\"pass\" text=\"Pass\">\n@guard: Suit yourself.\n</choice>\n</branch>\n",
     );
     write_at(&dir, "tests/t.test.yaml", test_yaml);
-    let out = Command::new(BIN)
+    Command::new(BIN)
         .args([
             "test",
             dir.join("tests").to_str().unwrap(),
@@ -286,15 +301,7 @@ fn run_quest_test(tag: &str, test_yaml: &str, extra: &[&str]) -> (Option<i32>, S
         ])
         .args(extra)
         .output()
-        .expect("run lute");
-    (
-        out.status.code(),
-        format!(
-            "{}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        ),
-    )
+        .expect("run lute")
 }
 
 #[test]
@@ -331,15 +338,14 @@ fn expect_quests_mismatch_fails_naming_expected_and_actual() {
     );
     assert!(text.contains("0 passed, 1 failed"), "{text}");
 
-    let (code, text) = run_quest_test("quests-fail-json", yaml, &["--json"]);
-    assert_eq!(code, Some(1), "{text}");
-    // The stderr note naming the discovered project precedes the document.
-    let json: String = text
-        .lines()
-        .filter(|l| !l.starts_with("lute: note:"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let out = quest_test("quests-fail-json", yaml, &["--json"]);
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let v = support::data(&out);
     let e = &v["tests"][0]["expectations"][0];
     assert_eq!(e["kind"], "quests", "{v}");
     assert_eq!(e["subject"], "holdLine");

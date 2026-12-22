@@ -3,7 +3,9 @@
 //! `hubVisit` / `talk` (targeted) / `inbox` (`select: all`) occasions — played
 //! end to end through the built `lute` binary: selection order, verdicts,
 //! `once` spending, `newRun`, quest-gated beats, entry beats, and the exit-code
-//! contract (0 complete, 1 error, 2 usage, 3 incomplete).
+//! contract (0 complete, 1 error or incomplete, 2 usage).
+
+mod support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -100,7 +102,7 @@ fn play_json(tag: &str, script: &str, exit: i32) -> Json {
         stdout(&out),
         stderr(&out)
     );
-    serde_json::from_slice(&out.stdout).expect("--json emits one JSON object")
+    support::data(&out)
 }
 
 fn step(v: &Json, n: usize) -> &Json {
@@ -174,7 +176,7 @@ fn a_choice_beat_advance_presents_the_lifecycle_beat() {
         true,
     );
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
-    let json: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let json = support::data(&out);
     assert_eq!(
         json["steps"][0]["presented"]["raised"][0]["id"], "b",
         "{json}"
@@ -485,7 +487,7 @@ fn an_unknown_when_halts_incomplete_naming_the_beat() {
     let v = play_json(
         "unknown-when",
         "steps:\n  - occasion: talk\n    target: npc.oracle\n",
-        3,
+        1,
     );
     assert_eq!(v["exit"], "incomplete");
     assert_eq!(candidate(&v, 1, "oracle.vision")["eligible"], Json::Null);
@@ -503,8 +505,9 @@ fn an_unscripted_branch_halts_incomplete() {
         "unscripted",
         "steps:\n  - occasion: hubVisit\n  - occasion: hubVisit\n  \
          - occasion: talk\n    target: npc.achilles\n",
-        3,
+        1,
     );
+    assert_eq!(v["exit"], "incomplete");
     let msg = v["error"]["message"].as_str().unwrap();
     assert!(
         msg.contains("achilles.proud") && msg.contains("`gift`") && msg.contains("accept, decline"),
@@ -733,7 +736,7 @@ fn play_project_json(project: &Path, tag: &str, script: &str) -> Json {
         stdout(&out),
         stderr(&out)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 /// Every quest record at `records` (a `start` or step `quests` array),
@@ -1227,8 +1230,9 @@ fn a_branch_choose_list_is_consumed_one_decision_per_presentation() {
         "steps:\n  - occasion: talk\n  - occasion: talk\n  - occasion: talk\nchoose:\n  ask: [notYet, accept]\n",
         true,
     );
-    assert_eq!(out.status.code(), Some(3), "{}", stdout(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let v = support::data(&out);
+    assert_eq!(v["exit"], "incomplete");
     let msg = v["error"]["message"].as_str().unwrap();
     assert!(
         msg.contains("choice `ask`") && msg.contains("all 2 decisions of its `choose:` list"),
@@ -1255,7 +1259,7 @@ fn forcing_a_spent_once_hub_option_halts_instead_of_being_skipped() {
     );
     // Before: the second `table` was silently dropped, `leave` played, exit 0.
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["exit"], "error");
     let msg = v["error"]["message"].as_str().unwrap();
     assert!(
@@ -1288,7 +1292,7 @@ fn an_ineligible_choose_is_an_error_like_an_ineligible_pick() {
         stdout(&out),
         stderr(&out)
     );
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["exit"], "error");
     let msg = v["error"]["message"].as_str().unwrap();
     assert!(
@@ -1452,7 +1456,7 @@ fn harness_json(tag: &str, script: &str, exit: i32) -> Json {
         stdout(&out),
         stderr(&out)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 /// `harness_project` played for its human transcript, asserting the exit.
@@ -2790,9 +2794,7 @@ fn a_roster_of_when_false_candidates_folds_into_a_count() {
         "{t}"
     );
 
-    let v: Json =
-        serde_json::from_slice(&play_with(&dir, "roster-json", script, &["--json"]).stdout)
-            .expect("--json emits one JSON object");
+    let v = support::data(&play_with(&dir, "roster-json", script, &["--json"]));
     assert_eq!(candidate_ids(&v, 1).len(), 8, "{v}");
 
     let dir = roster_project("roster-few", 4);
@@ -2907,7 +2909,7 @@ fn a_halt_names_the_include_that_scripted_its_choice_and_a_step_choose_is_noted(
         false,
     );
     let t = format!("{}{}", stdout(&out), stderr(&out));
-    assert_eq!(out.status.code(), Some(3), "{t}");
+    assert_eq!(out.status.code(), Some(1), "{t}");
     assert!(
         t.contains(
             "step 2 never used its own `choose: ask` (no presentation of the step presented `ask`)"
