@@ -231,8 +231,8 @@ jobs:
       - name: Install pinned wasm-bindgen CLI
         run: |
           set -euo pipefail
-          cargo install --locked wasm-bindgen-cli --version 0.2.126
-          test "$(wasm-bindgen --version)" = "wasm-bindgen 0.2.126"
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
+          test "$(wasm-bindgen --version)" = "wasm-bindgen 0.2.130"
 
       - name: Install pinned Binaryen
         env:
