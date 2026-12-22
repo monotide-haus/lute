@@ -384,8 +384,8 @@ jobs:
         # The cargo cache may restore the binary without cargo's install
         # metadata; reuse it when it is the pinned version.
         run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.126" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.126
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
           fi
 
       - name: Build lute CLI
@@ -447,8 +447,8 @@ jobs:
         # The cargo cache may restore the binary without cargo's install
         # metadata; reuse it when it is the pinned version.
         run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.126" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.126
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
           fi
 
       - name: Build lute CLI
