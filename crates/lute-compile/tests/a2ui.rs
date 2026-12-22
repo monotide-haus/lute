@@ -451,13 +451,12 @@ fn guards_are_decided_from_the_data() {
 }
 
 #[test]
-fn a_single_child_slot_left_empty_is_an_error() {
+fn an_optional_slot_guarded_out_is_left_out() {
     let hidden = guarded("data.show", 3, component("Text", vec![("text", text("x"))]));
     let root = node("Card", vec![("child", child(hidden))]);
-    assert_eq!(
-        failures(write(root, &json!({"show": false}))),
-        vec![("E-SCREEN-SLOT".to_string(), 0)]
-    );
+    let data = json!({"show": false});
+    let expected = json!([{"id": "root", "component": "Card"}]);
+    assert_eq!(write(root, &data), Ok(surface(expected, &data)));
 }
 
 #[test]

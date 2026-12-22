@@ -40,8 +40,8 @@ const TREE_SYNTAX: &[(&str, Option<&str>)] = &[
         Some("<name attr=\"value\">\n  ::child{attr=\"value\"}\n</name>"),
     ),
     (
-        "Write every value as `attr=\"value\"`, numbers and booleans too; `\\\"` is a quote inside \
-         one. Strings inside an expression take single quotes, and a list is `['a', 'b']`. Leave \
+        "Write every value as `attr=\"value\"` on one line, numbers and booleans too. Inside it `\\\"` is \
+         a quote, `\\\\` a backslash, `\\n` a line break and `\\{{` two braces that bind nothing. Strings inside an expression take single quotes, and a list is `['a', 'b']`. Leave \
          an optional attribute out to keep its default.",
         None,
     ),
@@ -98,8 +98,10 @@ const DYNAMIC_SYNTAX: &[(&str, Option<&str>)] = &[
     ),
     (
         "`when` leaves a component out if its condition is false. A condition reads only `data.*` \
-         and is decided once, when the document is compiled. int and double do not mix; \
-         `has(data.x)` tests for a value.",
+         and is decided once, when the document is compiled. It takes `==`, `!=`, `<`, `<=`, `>`, \
+         `>=`, `&&`, `||`, `!`, `+`, `-`, `*`, `/`, `%`, `?:`, `in` and `has(data.x)`, which \
+         tests for a value, and no other function. int and double do not mix; `double(data.n)` \
+         converts.",
         Some("::name{when=\"data.count > 0 && data.role in ['admin', 'owner']\"}"),
     ),
     (
@@ -127,13 +129,27 @@ const DYNAMIC_SYNTAX: &[(&str, Option<&str>)] = &[
     ),
 ];
 
+/// The commands an author of a screen asks, and what each answers.
+const COMMANDS: &[(&str, &str)] = &[
+    (
+        "lute check <file>",
+        "every problem in the document, with its line and what to write instead",
+    ),
+    (
+        "lute compile <file> --data <values.json>",
+        "the A2UI messages for those `data.*` values, which `when` and `<match>` are decided by; \
+         a path the file leaves out keeps its default, and one the document does not declare is \
+         an error",
+    ),
+];
+
 /// Whether `path` belongs to a screen's data model rather than to story state.
 pub(crate) fn is_data_path(path: &str) -> bool {
     path.starts_with(DATA_PREFIX)
 }
 
-/// Add `screenSyntax`, `screenComponents`, `functions` and `screenData` to the
-/// surface.
+/// Add `screenSyntax`, `screenComponents`, `functions`, `screenData` and
+/// `screenCommands` to the surface.
 pub(crate) fn extend_surface(
     root: &mut Map<String, Value>,
     folded: &FoldedEnv,
@@ -180,6 +196,11 @@ pub(crate) fn extend_surface(
         })
         .collect();
     root.insert("screenData".into(), data.into());
+    let commands: Vec<Value> = COMMANDS
+        .iter()
+        .map(|(command, answers)| json!({ "command": command, "answers": answers }))
+        .collect();
+    root.insert("screenCommands".into(), commands.into());
 }
 
 /// Whether the type of some component attribute is or holds one `pred` takes.
@@ -505,6 +526,13 @@ pub(crate) fn outline(out: &mut String, surface: &Value) {
                 type_text(d),
                 default_text(d)
             );
+        }
+    }
+    let commands = array(surface, "screenCommands");
+    if !commands.is_empty() {
+        out.push_str("screenCommands (what to run on a document, and what it answers):\n");
+        for c in commands {
+            let _ = writeln!(out, "  {} — {}", text(c, "command"), text(c, "answers"));
         }
     }
 }

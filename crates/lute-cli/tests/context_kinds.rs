@@ -101,11 +101,12 @@ defs:
 </panel>
 "#;
 
-const SCREEN_KEYS: [&str; 4] = [
+const SCREEN_KEYS: [&str; 5] = [
     "screenSyntax",
     "screenComponents",
     "functions",
     "screenData",
+    "screenCommands",
 ];
 
 fn project() -> lute_scratch::ScratchDir {

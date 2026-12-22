@@ -482,8 +482,8 @@ pub fn is_screen(input: &CheckInput) -> bool {
 /// the declared defaults of `data.*`.
 ///
 /// # Errors
-/// Returns the gating diagnostics, or those of [`a2ui::messages`]: a condition
-/// the data does not decide.
+/// Returns the gating diagnostics, those of [`a2ui::data_faults`], or those of
+/// [`a2ui::messages`]: a condition the data does not decide.
 pub fn compile_screen(
     input: &CheckInput,
     result: CheckResult,
@@ -504,6 +504,14 @@ pub fn compile_screen(
                 .to_string(),
         )]);
     };
+    let faults = a2ui::data_faults(&folded.env.state, given);
+    if !faults.is_empty() {
+        let at = doc.meta.span;
+        return Err(faults
+            .into_iter()
+            .map(|message| a2ui::error("E-SCREEN-DATA", at, message))
+            .collect());
+    }
     let data = a2ui::initial_data(&folded.env.state, given);
     a2ui::messages(&tree, catalog_id, &data)
 }

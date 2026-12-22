@@ -119,14 +119,16 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     // `\{{` is kept verbatim (0.52.0 §3.2): a literal `{{` in a
                     // value that takes the label grammar; the checker refuses
                     // it in any other value, which the lexer cannot tell.
-                    // Any other escape is undefined; span the two bytes `\x`.
+                    // Any other escape is undefined; span the backslash and
+                    // the character after it.
                     // A trailing `\` with no next byte (`j + 1 == n`) is an
                     // incomplete escape, not flagged.
                     if j + 1 < n {
                         let e = b[j + 1];
                         let opener = e == b'{' && b.get(j + 2) == Some(&b'{');
                         if !opener && !matches!(e, b'"' | b'\\' | b'n' | b't' | b'\'') {
-                            scan.escapes.push((j, j + 2));
+                            let escaped = text[j + 1..].chars().next().map_or(0, char::len_utf8);
+                            scan.escapes.push((j, j + 1 + escaped));
                         }
                     }
                 } else if c == b'"' {
@@ -392,7 +394,8 @@ impl Parser<'_> {
     pub(crate) fn report_unclosed_string(&mut self, quote: usize, layer: Layer) {
         self.emit_o(
             E_UNCLOSED_STRING,
-            "this string is never closed — add the closing quote on the same line (dsl §2.3)"
+            "this string is never closed — add the closing quote on the same line, and write a \
+             line break inside it as `\\n` (dsl §2.3)"
                 .to_string(),
             self.orig(quote),
             self.orig(quote + 1),
@@ -731,6 +734,16 @@ mod tests {
             diags.iter().all(|d| d.code != "E-STRING-ESCAPE"),
             "{diags:?}"
         );
+    }
+
+    // The character after the backslash may take several bytes (lute#320).
+    #[test]
+    fn an_undefined_escape_spans_its_whole_character() {
+        let source = "## Shot 1.\n::sfx{note=\"C:\\계약서\"}\n";
+        let (_, diags) = parse(source);
+        let escape = diags.iter().find(|d| d.code == "E-STRING-ESCAPE");
+        let span = escape.expect("`\\계` is no escape").span;
+        assert_eq!(&source[span.byte_start..span.byte_end], "\\계");
     }
 
     // A trailing backslash just before EOF must not panic or scan past the

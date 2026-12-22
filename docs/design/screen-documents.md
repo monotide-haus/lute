@@ -126,8 +126,11 @@ empty for every other kind.
 
 `lute compile` on a screen document writes `createSurface` with the catalog id,
 the components and the initial data. Conditions are decided at compile time
-from the data values the host passes; a condition without a value is an error.
-Every branch is checked, chosen or not.
+from the data values the host passes; a condition without a value is
+an error, and so is a value the screen does not declare or one of another type.
+Every branch is checked, chosen or not. An optional slot whose component is
+guarded out is left out of the message; `check` refuses a guard that could
+leave a required one empty.
 
 ## 7. The resolved tree
 

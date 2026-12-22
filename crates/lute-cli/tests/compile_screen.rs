@@ -113,6 +113,29 @@ fn data_replaces_the_declared_defaults_it_names() {
 }
 
 #[test]
+fn data_the_screen_does_not_declare_fails_the_compile() {
+    let project = project();
+    for (data, says) in [
+        (r#"{"role": "admin", "user": {"nmae": "Lee"}}"#, "did you mean `data.user.name`"),
+        (r#"{"data.role": "admin"}"#, "the names after `data.`"),
+        (r#"{"role": "admin", "user": {"age": "20"}}"#, "`data.user.age` a string"),
+        (r#"{"role": "admin", "user": "Lee"}"#, "`data.user` a string"),
+    ] {
+        std::fs::write(project.join("wrong.json"), data).unwrap();
+        let out = lute(
+            &project,
+            &["compile", "profile.lute", "--data", "wrong.json"],
+        );
+        assert_eq!(out.status.code(), Some(1), "{data}: {out:?}");
+        let text = stdout(&out);
+        assert!(
+            text.contains("[E-SCREEN-DATA]") && text.contains(says),
+            "{data}: {text}"
+        );
+    }
+}
+
+#[test]
 fn a_condition_without_a_value_fails_the_compile_at_its_position() {
     let project = project();
     let out = lute(&project, &["compile", "profile.lute"]);

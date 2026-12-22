@@ -1616,7 +1616,7 @@ A screen document holds a story construct.
 
 ### E-SCREEN-DATA
 
-A screen condition cannot be decided from the data model: a value it reads is missing, or no arm matches.
+The data does not fit the screen: it gives a value the screen does not declare or one of another type, or it does not decide a condition.
 
 ### E-SCREEN-ID
 
@@ -1629,10 +1629,6 @@ Two components that can be shown together have the same `id`.
 ### E-SCREEN-ROOT
 
 A screen document does not always show exactly one root component.
-
-### E-SCREEN-SLOT
-
-A slot that holds one component is left with none or with several after the conditions are decided.
 
 ### E-SEASON-DECL
 

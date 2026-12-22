@@ -402,7 +402,6 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-SCREEN-ID", DiagnosticClass::SourceError),
         ("E-SCREEN-ID-DUP", DiagnosticClass::SourceError),
         ("E-SCREEN-ROOT", DiagnosticClass::SourceError),
-        ("E-SCREEN-SLOT", DiagnosticClass::SourceError),
         ("E-SEASON-DECL", DiagnosticClass::SourceError),
         ("E-SECTION-DUP", DiagnosticClass::SourceError),
         ("E-SECTION-SUFFIX", DiagnosticClass::SourceError),

@@ -13,7 +13,8 @@ use lute_check::screen::{
 };
 use lute_check::{apply_op, Decided, StateView};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use lute_manifest::types::Literal;
+use lute_manifest::suggest::did_you_mean;
+use lute_manifest::types::{type_accepts, type_str, Literal, Type};
 use lute_syntax::ast::CelSlot;
 use serde_json::{Map, Value};
 
@@ -32,6 +33,81 @@ pub fn initial_data(state: &StateView, given: &Map<String, Value>) -> Map<String
         }
     }
     data
+}
+
+/// What of `given` is not in the data model `state` declares: a value at a path
+/// it does not declare, or one of another type. The declared path would keep
+/// its default, and the screen would show it as if nothing were wrong.
+pub fn data_faults(state: &StateView, given: &Map<String, Value>) -> Vec<String> {
+    let mut faults = Vec::new();
+    group_faults(state, "data", given, &mut faults);
+    faults
+}
+
+fn group_faults(
+    state: &StateView,
+    at: &str,
+    group: &Map<String, Value>,
+    faults: &mut Vec<String>,
+) {
+    for (key, value) in group {
+        let path = format!("{at}.{key}");
+        if let Some(decl) = state.get(&path) {
+            // `null` is no value: `has()` is false for it.
+            if !value.is_null() && !is_of_type(&decl.ty, value) {
+                faults.push(format!(
+                    "the data gives `{path}` {}, and the screen declares it `{}`",
+                    kind_of(value),
+                    type_str(&decl.ty)
+                ));
+            }
+        } else if state.has_descendant(&path) {
+            match value {
+                Value::Object(inner) => group_faults(state, &path, inner, faults),
+                _ => faults.push(format!(
+                    "the data gives `{path}` {}, and the screen declares values inside it",
+                    kind_of(value)
+                )),
+            }
+        } else {
+            let declared: Vec<_> = state.with_prefix("data.").map(|(path, _)| path).collect();
+            let near = did_you_mean(&path, declared.iter().map(AsRef::as_ref));
+            faults.push(format!(
+                "the data gives `{path}`, which the screen does not declare{near}; the keys of the \
+                 data are the names after `data.`, one object per dot"
+            ));
+        }
+    }
+}
+
+/// Whether `value` is one of `ty`; a whole number is a `double` too.
+fn is_of_type(ty: &Type, value: &Value) -> bool {
+    match (ty, value) {
+        (Type::Double, Value::Number(_)) => true,
+        (Type::List(item), Value::Array(items)) => items.iter().all(|v| is_of_type(item, v)),
+        (Type::Record(fields), Value::Object(row)) => {
+            row.keys().all(|key| fields.iter().any(|f| f.name == *key))
+                && fields.iter().all(|f| match row.get(&f.name) {
+                    Some(value) => is_of_type(&f.ty, value),
+                    None => !f.required,
+                })
+        }
+        (Type::Map { value: item, .. }, Value::Object(entries)) => {
+            entries.values().all(|v| is_of_type(item, v))
+        }
+        _ => serde_json::from_value(value.clone()).is_ok_and(|l: Literal| type_accepts(ty, &l)),
+    }
+}
+
+fn kind_of(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "no value",
+        Value::Bool(_) => "a bool",
+        Value::Number(_) => "a number",
+        Value::String(_) => "a string",
+        Value::Array(_) => "a list",
+        Value::Object(_) => "an object",
+    }
 }
 
 fn set_if_absent(mut at: &mut Map<String, Value>, path: &str, default: &Literal) {
@@ -59,8 +135,8 @@ fn literal(value: &Literal) -> Value {
 ///
 /// # Errors
 /// Returns every diagnostic found while writing: a condition that `data` does
-/// not decide, a single-child slot or root left without exactly one component,
-/// or an id that cannot be kept.
+/// not decide, a root left without exactly one component, or an id that cannot
+/// be kept.
 pub fn messages(
     tree: &ScreenTree,
     catalog_id: &str,
@@ -181,8 +257,9 @@ impl<'t> Writer<'t, '_> {
         let mut position = 0;
         let mut out = Map::new();
         for (name, value) in &component.props {
-            let value = self.value(value, &id, &mut position);
-            out.insert(name.clone(), value);
+            if let Some(value) = self.value(value, &id, &mut position) {
+                out.insert(name.clone(), value);
+            }
         }
         if !component.checks.is_empty() {
             let checks = component
@@ -202,8 +279,16 @@ impl<'t> Writer<'t, '_> {
         self.components[at] = Value::Object(out);
     }
 
-    fn value(&mut self, value: &'t ScreenValue, owner: &str, position: &mut usize) -> Value {
-        match value {
+    /// `None` for an optional slot whose component is guarded out: the property
+    /// is left out, as when nothing is written there. `check` lets no required
+    /// slot be empty and no single-child slot hold two.
+    fn value(
+        &mut self,
+        value: &'t ScreenValue,
+        owner: &str,
+        position: &mut usize,
+    ) -> Option<Value> {
+        Some(match value {
             ScreenValue::Literal(value) => literal(value),
             ScreenValue::Bind(path) => object([("@path", pointer(path).into())]),
             ScreenValue::Format(parts) => object([
@@ -228,13 +313,10 @@ impl<'t> Writer<'t, '_> {
                     .collect(),
             ),
             ScreenValue::Child(node) => {
-                let errors = self.errors.len();
                 let mut ids = Vec::new();
                 self.slot(node, owner, position, &mut ids);
-                if ids.len() != 1 && errors == self.errors.len() {
-                    self.errors.push(slot_error(node, ids.len()));
-                }
-                ids.pop().unwrap_or_default()
+                debug_assert!(ids.len() <= 1, "`check` counts the children of a slot");
+                return ids.pop();
             }
             ScreenValue::Children(nodes) => {
                 let mut ids = Vec::new();
@@ -246,16 +328,10 @@ impl<'t> Writer<'t, '_> {
             ScreenValue::Each { rows, child } => {
                 let mut ids = Vec::new();
                 self.slot(child, owner, position, &mut ids);
-                if ids.len() > 1 {
-                    self.errors.push(slot_error(child, ids.len()));
-                }
-                match ids.pop() {
-                    Some(id) => object([("componentId", id), ("path", pointer(rows).into())]),
-                    // The template is conditioned away: no row has a child.
-                    None => Value::Array(Vec::new()),
-                }
+                debug_assert!(ids.len() <= 1, "`check` counts the child of an `each`");
+                object([("componentId", ids.pop()?), ("path", pointer(rows).into())])
             }
-        }
+        })
     }
 
     fn slot(
@@ -279,7 +355,9 @@ impl<'t> Writer<'t, '_> {
         Value::Object(
             fields
                 .iter()
-                .map(|(name, value)| (name.clone(), self.value(value, owner, position)))
+                .filter_map(|(name, value)| {
+                    Some((name.clone(), self.value(value, owner, position)?))
+                })
                 .collect(),
         )
     }
@@ -410,14 +488,6 @@ pub(crate) fn error(code: &str, span: Span, message: String) -> Diagnostic {
         covered: Vec::new(),
         related: Vec::new(),
     }
-}
-
-fn slot_error(node: &ScreenNode, found: usize) -> Diagnostic {
-    error(
-        "E-SCREEN-SLOT",
-        span_of(node),
-        format!("this slot holds exactly one component; the conditions leave {found}"),
-    )
 }
 
 /// Why the data does not decide a condition.
