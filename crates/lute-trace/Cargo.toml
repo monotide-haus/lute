@@ -7,14 +7,14 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-lute-core-span = { path = "../lute-core-span" }
-lute-ir = { path = "../lute-ir" }
-lute-syntax = { path = "../lute-syntax" }
-lute-cel = { path = "../lute-cel" }
-lute-manifest = { path = "../lute-manifest" }
-lute-check = { path = "../lute-check" }
-lute-compile = { path = "../lute-compile" }
-lute-runtime = { path = "../lute-runtime" }
+lute-core-span = { workspace = true }
+lute-ir = { workspace = true }
+lute-syntax = { workspace = true }
+lute-cel = { workspace = true }
+lute-manifest = { workspace = true }
+lute-check = { workspace = true }
+lute-compile = { workspace = true }
+lute-runtime = { workspace = true }
 cel-parser = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
