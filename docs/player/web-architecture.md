@@ -42,7 +42,7 @@ mount ─► WebPlayer layer ─┬─ PixiApp (scoped Application, layers, lett
 // app/
 interface PixiApp {
   readonly app: Application                      // initialized with preference "webgl"
-  readonly layers: Layers                        // bottom→top: background, camera(actors), cg, video, dialogue, choice, overlay, transition
+  readonly layers: Layers                        // bottom→top: stage(background, camera(actors), cg, video), effects, dialogue, choice, overlay, transition
   readonly design: { width: number; height: number }   // bindings.canvas
   readonly frames: Stream<number>                // dt seconds per tick
 }
@@ -115,7 +115,7 @@ interface Ui {                                    // renders ScreenModel; emits 
 
 // input/
 interface InputMap { readonly keyboard: Record<string, PlayerAction>; readonly pointer: …; readonly gamepad: … }
-const Input: Layer<Stream<PlayerAction>>          // keyboard/pointer/touch (tap, long press, swipe)/gamepad (polled on ticker)
+const Input: Layer<Stream<PlayerAction>>          // keyboard/pointer/touch (tap, long press, swipe)/gamepad (polled once a frame)
 
 // mount.ts
 LuteWeb.mount(element, options): Effect<WebPlayerHandle, MountError, Scope>   // WebPlayerHandle = LutePlayerHandle (send, restore, session, program)

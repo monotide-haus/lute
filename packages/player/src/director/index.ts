@@ -643,12 +643,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         });
       case "save":
       case "load":
-        return options.saves.list.pipe(
+        return Effect.all({ slots: options.saves.list, occupied: options.saves.occupied }).pipe(
           // A corrupt index must not block the screen; the slots read as empty.
           Effect.catchTag("SaveCorrupt", (error) =>
-            Effect.as(Effect.logWarning("save index unreadable", error), []),
+            Effect.as(Effect.logWarning("save index unreadable", error), {
+              slots: [],
+              occupied: [],
+            }),
           ),
-          Effect.map((slots): ScreenModel => ({ _tag: "SaveLoad", mode: overlay, slots, page: 0 })),
+          Effect.map((saves): ScreenModel => ({ _tag: "SaveLoad", mode: overlay, ...saves })),
         );
       case "settings":
         return Effect.succeed({
@@ -984,10 +987,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   actor.start();
   yield* options.presenter.applySettings(currentSettings);
   yield* options.audio.setVolumes(currentSettings.volumes);
-  const occupiedSlots = (yield* options.saves.list).map(({ slot }) => slot);
+  const occupiedSlots = yield* options.saves.occupied;
+  const resumableSlots = (yield* options.saves.list).map(({ slot }) => slot).filter(isResumable);
   actor.send({
     type: "boot.ready",
     occupiedSlots,
+    resumableSlots,
     confirmsLines: options.presenter.confirmsLines === true,
   });
   yield* updateView;

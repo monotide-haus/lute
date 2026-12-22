@@ -8,6 +8,9 @@ import type { SaveRuntime } from "../model.js";
 /** The save and profile format version (`saveVersion`, `profileVersion`): the release line. */
 const VERSION: "0.53" = "0.53";
 
+/** The highest numbered save slot, unless {@link SaveStoreOptions.maxSlots} says otherwise. */
+export const MAX_SLOTS = 24;
+
 /** A malformed or unreadable persisted save. */
 export class SaveCorrupt extends Schema.TaggedError<SaveCorrupt>()("SaveCorrupt", {
   message: Schema.String,
@@ -79,7 +82,13 @@ export interface SaveData {
   readonly thumbnail?: string;
 }
 export interface SaveStoreShape {
+  /** The saves of this project that can be read. */
   readonly list: Effect.Effect<ReadonlyArray<SaveMetadata>, SaveCorrupt>;
+  /**
+   * Every slot that holds save metadata: readable or not, of this project or
+   * another. The slot keys are shared, so saving to one replaces what is there.
+   */
+  readonly occupied: Effect.Effect<ReadonlyArray<SlotId>, SaveCorrupt>;
   readonly save: (slot: SlotId, save: SaveData) => Effect.Effect<void, SaveCorrupt>;
   readonly load: (slot: SlotId) => Effect.Effect<SaveData, SaveCorrupt | SaveIncompatible>;
   readonly delete: (slot: SlotId) => Effect.Effect<void, SaveCorrupt>;
@@ -137,7 +146,7 @@ export const layer = (
     SaveStore,
     Effect.gen(function* () {
       const store = yield* KeyValueStore.KeyValueStore;
-      const maxSlots = options.maxSlots ?? 24;
+      const maxSlots = options.maxSlots ?? MAX_SLOTS;
       const list: SaveStoreShape["list"] = Effect.gen(function* () {
         const values: SaveMetadata[] = [];
         for (const slot of slots(maxSlots)) {
@@ -166,8 +175,15 @@ export const layer = (
         }
         return values;
       });
+      const occupied: SaveStoreShape["occupied"] = Effect.filter(slots(maxSlots), (slot) =>
+        Effect.mapError(
+          store.has(metadataKey(slot)),
+          (error) => new SaveCorrupt({ slot: String(slot), message: error.message }),
+        ),
+      );
       return {
         list,
+        occupied,
         save: (slot: SlotId, save: SaveData) => {
           if (!validSlot(slot, maxSlots))
             return Effect.fail(

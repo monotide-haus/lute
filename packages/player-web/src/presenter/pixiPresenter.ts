@@ -29,7 +29,7 @@ import { Vfx } from "../scene/vfx.js";
 import { clearContainer, type TextureAssets } from "../scene/shared.js";
 import { appear, launch, vanish } from "../engine/presence.js";
 import { sceneMotion } from "../motion.js";
-import { Graphics } from "pixi.js";
+import { Color, Graphics } from "pixi.js";
 import type { Theme } from "../engine/types.js";
 
 export interface PresenterOptions {
@@ -154,7 +154,13 @@ export class PixiPresenter implements Presenter {
       options.scope,
       (message) => this.logMissing(message),
     );
-    this.vfx = new Vfx(this.pixi.layers.overlay, this.world, design);
+    this.vfx = new Vfx(
+      this.pixi.layers.stage,
+      this.pixi.layers.effects,
+      this.world,
+      design,
+      (message) => this.logMissing(message),
+    );
     const nameColors: Record<string, number> = {};
     for (const [character, binding] of Object.entries(this.bindings.characters ?? {})) {
       if (binding.nameColor !== null && binding.nameColor !== undefined) {
@@ -162,23 +168,30 @@ export class PixiPresenter implements Presenter {
         if (/^[0-9a-f]{6}$/i.test(text)) nameColors[character] = Number.parseInt(text, 16);
       }
     }
-    const textStyles = Object.fromEntries(
-      Object.entries(this.bindings.textStyles ?? {}).map(([name, style]) => [
-        name,
-        {
-          ...(style.fontWeight === null
-            ? {}
-            : { fontWeight: style.fontWeight as TextStyleBinding["fontWeight"] }),
-          ...(style.fontStyle === null
-            ? {}
-            : { fontStyle: style.fontStyle as TextStyleBinding["fontStyle"] }),
-          ...(style.color === null ? {} : { color: style.color }),
-          ...(style.alpha === null ? {} : { alpha: style.alpha }),
-          ...(style.scale === null ? {} : { scale: style.scale }),
-          ...(style.letterSpacing === null ? {} : { letterSpacing: style.letterSpacing }),
-        },
-      ]),
-    );
+    // Only what a style writes: an absent key must not undo an earlier style's.
+    const textStyles: Record<string, TextStyleBinding> = {};
+    for (const [name, style] of Object.entries(this.bindings.textStyles ?? {})) {
+      let color: number | undefined;
+      if (style.color != null) {
+        try {
+          color = new Color(style.color).toNumber();
+        } catch {
+          this.logMissing(`Invalid colour of text style ${name}: ${style.color}`);
+        }
+      }
+      textStyles[name] = {
+        ...(style.fontWeight == null
+          ? {}
+          : { fontWeight: style.fontWeight as TextStyleBinding["fontWeight"] }),
+        ...(style.fontStyle == null
+          ? {}
+          : { fontStyle: style.fontStyle as TextStyleBinding["fontStyle"] }),
+        ...(color === undefined ? {} : { color }),
+        ...(style.alpha == null ? {} : { alpha: style.alpha }),
+        ...(style.scale == null ? {} : { scale: style.scale }),
+        ...(style.letterSpacing == null ? {} : { letterSpacing: style.letterSpacing }),
+      };
+    }
     this.dialogue = new DialogueWindow(this.pixi.layers.dialogue, this.world, this.theme, {
       nameColors,
       textStyles,
@@ -368,6 +381,8 @@ export class PixiPresenter implements Presenter {
       Effect.flatMap(() => this.video.show(stage.video, false, true)),
     );
     return Effect.suspend(() => {
+      // A rebuilt stage starts clean; the colour effects would show over the curtain.
+      Effect.runSync(this.vfx.clear);
       const curtain = this.curtainOver();
       const motion = sceneMotion();
       const covered: Effect.Effect<void> = empty
@@ -413,8 +428,8 @@ export class PixiPresenter implements Presenter {
       curtain.label = "Curtain";
       curtain.rect(0, 0, width, height).fill(0x000000);
       curtain.eventMode = "none";
-      const root = this.pixi.layers.video.parent;
-      root?.addChildAt(curtain, root.getChildIndex(this.pixi.layers.video) + 1);
+      const root = this.pixi.layers.stage.parent;
+      root?.addChildAt(curtain, root.getChildIndex(this.pixi.layers.stage) + 1);
     }
     curtain.visible = true;
     return curtain;

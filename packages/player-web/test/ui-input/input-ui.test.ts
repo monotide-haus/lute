@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { Container } from "pixi.js";
 import type { PlayerAction } from "@lute-lang/player";
 import { FocusManager } from "../../src/ui/widgets/focus-manager.js";
-import { pageSlots, SLOTS_PER_PAGE } from "../../src/ui/screens/save-load.js";
 import { ScrollList, visibleRange } from "../../src/ui/widgets/scroll-list.js";
 import { GamepadEdgeDetector } from "../../src/input/gamepad.js";
 import {
@@ -72,16 +71,20 @@ it("recognizes an upward swipe", () => {
   expect(recognizer.end(100)).toBe("up");
 });
 const idle = { a: false, b: false, y: false, rb: false, lb: false, start: false };
+/** A detector that has read its baseline: no button down. */
+const detector = (): GamepadEdgeDetector => {
+  const value = new GamepadEdgeDetector();
+  value.poll(idle);
+  return value;
+};
 it("gamepad A press emits advance", () =>
-  expect(new GamepadEdgeDetector().poll({ ...idle, a: true })).toEqual([{ type: "advance" }]));
+  expect(detector().poll({ ...idle, a: true })).toEqual([{ type: "advance" }]));
 it("gamepad RB press emits skip hold", () =>
-  expect(new GamepadEdgeDetector().poll({ ...idle, rb: true })).toEqual([
-    { type: "skipHold", held: true },
-  ]));
+  expect(detector().poll({ ...idle, rb: true })).toEqual([{ type: "skipHold", held: true }]));
 it("gamepad RB release emits skip release", () => {
-  const detector = new GamepadEdgeDetector();
-  detector.poll({ ...idle, rb: true });
-  expect(detector.poll(idle)).toEqual([{ type: "skipHold", held: false }]);
+  const value = detector();
+  value.poll({ ...idle, rb: true });
+  expect(value.poll(idle)).toEqual([{ type: "skipHold", held: false }]);
 });
 describe("FocusManager navigation", () => {
   function manager(): { focus: FocusManager; calls: string[] } {
@@ -165,30 +168,4 @@ it("ScrollList handles ArrowDown", () => {
   );
   list.handleKey("ArrowDown");
   expect(list.scrollOffset).toBe(20);
-});
-it("slot paging has six cells", () => {
-  const slots = Array.from({ length: 8 }, (_, slot) => ({
-    slot,
-    label: String(slot),
-    savedAt: "",
-    thumbnail: undefined,
-  }));
-  expect(SLOTS_PER_PAGE).toBe(6);
-  expect(pageSlots(slots, 0)).toHaveLength(6);
-});
-it("slot paging preserves empty cells", () => {
-  const slots = Array.from({ length: 8 }, (_, slot) => ({
-    slot,
-    label: String(slot),
-    savedAt: "",
-    thumbnail: undefined,
-  }));
-  expect(pageSlots(slots, 1).map((slot) => slot?.slot)).toEqual([
-    6,
-    7,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-  ]);
 });

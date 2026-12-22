@@ -218,13 +218,13 @@ const runMount = (
     player = yield* LutePlayer.make(playerOptions).pipe(
       Effect.provide(Layer.succeedContext(cachedRequirements)),
     );
-    let unlocked = false;
+    // Not awaited: a gamepad press is no user gesture, so the browser may hold the
+    // unlock until a later key or pointer press, and input must not wait for that.
+    const unlock = audio.unlock.pipe(Effect.catch(() => Effect.void));
     const dispatch = (action: PlayerAction): Effect.Effect<void> =>
       Effect.gen(function* () {
-        if (!unlocked) {
-          unlocked = true;
-          yield* audio.unlock.pipe(Effect.catch(() => Effect.void));
-        }
+        if (!SubscriptionRef.getUnsafe(audio.unlocked))
+          yield* Effect.forkIn(unlock, scope, { startImmediately: true });
         yield* player.actions(action);
       });
     const keys = (event: KeyboardEvent): void => {
@@ -241,6 +241,7 @@ const runMount = (
           undefined,
           () => ui.hasScreen,
           (event) => ui.pointerAction(event.clientX, event.clientY),
+          (key) => ui.handleKey(key),
         ),
         dispatch,
       ),

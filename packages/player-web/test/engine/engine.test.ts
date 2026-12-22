@@ -149,6 +149,8 @@ describe("world", () => {
       cg: new Container(),
       camera: new Container(),
       actors: new Container(),
+      stage: new Container(),
+      effects: new Container(),
       video: new Container(),
       dialogue: new Container(),
       choice: new Container(),
@@ -191,6 +193,8 @@ describe("world", () => {
       cg: new Container(),
       camera: new Container(),
       actors: new Container(),
+      stage: new Container(),
+      effects: new Container(),
       video: new Container(),
       dialogue: new Container(),
       choice: new Container(),
@@ -239,6 +243,8 @@ describe("world", () => {
       cg: new Container(),
       camera: new Container(),
       actors: new Container(),
+      stage: new Container(),
+      effects: new Container(),
       video: new Container(),
       dialogue: new Container(),
       choice: new Container(),
@@ -309,6 +315,8 @@ describe("world", () => {
         cg: new Container(),
         camera: new Container(),
         actors: new Container(),
+        stage: new Container(),
+        effects: new Container(),
         video: new Container(),
         dialogue: new Container(),
         choice: new Container(),
@@ -374,6 +382,8 @@ describe("world", () => {
       cg: new Container(),
       camera: new Container(),
       actors: new Container(),
+      stage: new Container(),
+      effects: new Container(),
       video: new Container(),
       dialogue: new Container(),
       choice: new Container(),
@@ -569,6 +579,19 @@ describe("individual behaviour timing", () => {
     b.finish();
     expect(t.alpha).toBe(0);
     b.dispose();
+  });
+  it("disposing an interrupted shake or flash puts its target back", () => {
+    const stage = new Container();
+    const shaking = shake(stage, 20, 1);
+    shaking.update(0.1);
+    expect([stage.x, stage.y]).not.toEqual([0, 0]);
+    shaking.dispose();
+    expect([stage.x, stage.y]).toEqual([0, 0]);
+    const overlay = new Container();
+    const flashing = flash(overlay, 0xff0000, 1);
+    flashing.update(0.1);
+    flashing.dispose();
+    expect(overlay.alpha).toBe(0);
   });
   it("pulse loops and finish restores scale", () => {
     const t = new Container();

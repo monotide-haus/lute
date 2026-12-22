@@ -40,6 +40,8 @@ export class Ui implements UiShape {
   private theme: Theme;
   private readonly textureFor: ((file: string) => Texture | undefined) | undefined;
   private current: ScreenView | undefined;
+  /** The save/load screen last shown: its page outlives a confirm dialog over it. */
+  private saveLoad: SaveLoadScreen | undefined;
   private base: ScreenView | undefined;
   private overlay: Container | undefined;
   /** The modal panel inside `overlay` (a modal replaced by another swaps only this). */
@@ -84,6 +86,9 @@ export class Ui implements UiShape {
     return Effect.sync(() => {
       const modal = ["Menu", "Backlog", "SaveLoad", "Settings", "Confirm"].includes(screen._tag);
       const next = this.build(screen);
+      // A confirm dialog returns to the screen under it; any other screen closes it.
+      if (next instanceof SaveLoadScreen) this.saveLoad = next;
+      else if (screen._tag !== "Confirm") this.saveLoad = undefined;
       if (modal) {
         next.layout(this.design, false);
         const existing = this.overlay;
@@ -138,6 +143,7 @@ export class Ui implements UiShape {
 
   /** Close a modal back to its base screen, or remove the full screen for gameplay. */
   readonly hide: Effect.Effect<void> = Effect.sync(() => {
+    this.saveLoad = undefined;
     if (this.overlay) {
       this.leave(this.overlay, false);
       this.overlay = undefined;
@@ -339,7 +345,12 @@ export class Ui implements UiShape {
       case "Backlog":
         return new BacklogScreen(screen, this.theme, emit);
       case "SaveLoad":
-        return new SaveLoadScreen(screen, this.theme, emit);
+        return new SaveLoadScreen(
+          screen,
+          this.theme,
+          emit,
+          this.saveLoad?.mode === screen.mode ? this.saveLoad.page : 0,
+        );
       case "Settings":
         return new SettingsScreen(screen, this.theme, emit);
       case "Confirm":

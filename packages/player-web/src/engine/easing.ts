@@ -32,6 +32,8 @@ export const sineInOut: Easing = (progress) => {
   const value = clamp(progress);
   return value === 0 || value === 1 ? value : -(Math.cos(Math.PI * value) - 1) / 2;
 };
+/** Not monotonic: rises over the first quarter, holds, and falls back to 0 over the last. */
+export const swell: Easing = (progress) => clamp(Math.min(progress, 1 - progress) * 4);
 /** Back ease out. */
 export const backOut: Easing = (progress) => {
   const value = clamp(progress);

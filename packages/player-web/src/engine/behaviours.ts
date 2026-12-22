@@ -1,7 +1,7 @@
 import { Container, Graphics } from "pixi.js";
 import type { Behaviour } from "./types.js";
 import type { Easing } from "./easing.js";
-import { linear, quadOut } from "./easing.js";
+import { linear, quadOut, swell } from "./easing.js";
 
 /** Properties supported by a tween. */
 export interface TweenProps {
@@ -176,6 +176,8 @@ class ShakeBehaviour implements Behaviour {
   }
   dispose(): void {
     if (this.pooled) return;
+    // Cancelled mid-shake, the target goes back to where it stood.
+    if (!this.target.destroyed) this.target.position.set(this.baseX, this.baseY);
     this.pooled = true;
     shakePool.push(this);
   }
@@ -347,6 +349,8 @@ class FlashBehaviour implements Behaviour {
   }
   dispose(): void {
     if (this.pooled) return;
+    // Cancelled mid-flash, the overlay goes dark all the same.
+    this.target.alpha = 0;
     this.pooled = true;
     flashPool.push(this);
   }
@@ -363,6 +367,32 @@ export const flash = (overlay: Container, colour: number, duration: number): Beh
   overlay.tint = colour;
   overlay.alpha = 1;
   return value;
+};
+
+/** The most a `tint` covers: what is under it stays readable. */
+const VEIL_ALPHA = 0.5;
+
+/** Hold `colour` over what `overlay` covers: fade it in, keep it, fade it out. */
+export const veil = (overlay: Container, colour: number, duration: number): Behaviour => {
+  const seconds = Math.max(0, duration);
+  let elapsed = 0;
+  const hide = (): void => {
+    overlay.alpha = 0;
+  };
+  overlay.tint = colour;
+  hide();
+  return {
+    update: (dt) => {
+      elapsed = Math.min(seconds, elapsed + Math.max(0, dt));
+      overlay.alpha = VEIL_ALPHA * swell(seconds <= 0 ? 1 : elapsed / seconds);
+      return elapsed >= seconds ? "done" : "running";
+    },
+    finish: () => {
+      elapsed = seconds;
+      hide();
+    },
+    dispose: hide,
+  };
 };
 
 class PulseBehaviour implements Behaviour {

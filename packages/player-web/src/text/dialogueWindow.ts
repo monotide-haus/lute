@@ -5,7 +5,7 @@ import type { Behaviour, Theme, WorldShape } from "../engine/types.js";
 import { appear, launch, vanish } from "../engine/presence.js";
 import { swapMotion, uiMotion } from "../motion.js";
 import { buildRevealTimeline, type RevealTimeline } from "./segments.js";
-import { mapTextStyle, type TextStyleBindings } from "./richText.js";
+import { layoutStyledRuns, type TextStyleBindings } from "./richText.js";
 
 /** Design-space dimensions used to place the dialogue window. */
 export interface DialogueDesign {
@@ -21,6 +21,9 @@ export interface DialogueWindowOptions {
   readonly boxHeight?: number;
   readonly fontSize?: number;
 }
+
+/** Width of the line box, in design pixels: where a line wraps. */
+const TEXT_WIDTH = 1110;
 
 const textStyle = (font: string, fill: number, size: number, italic = false): TextStyle =>
   new TextStyle({
@@ -120,10 +123,10 @@ export class DialogueWindow {
         );
       }
       self.retireText(animate);
-      self.buildTextChildren(line, settings);
+      self.buildTextChildren(
+        line.read && settings.readColour ? self.theme.readText : self.theme.text,
+      );
       self.setOpacity(settings.windowOpacity);
-      if (line.read && settings.readColour) self.tintText(self.theme.readText);
-      else self.tintText(self.theme.text);
       const behaviour = self.typewriterBehaviour();
       if (self.revealed) behaviour.finish();
       yield* self.world.run(self.textArea, behaviour);
@@ -379,55 +382,21 @@ export class DialogueWindow {
     this.graphemeTexts.length = 0;
   };
 
-  private buildTextChildren = (line: LineView, settings: Settings): void => {
-    const fontSize = this.options.fontSize ?? 24;
-    const byStyle: Array<{ styles: ReadonlyArray<string>; text: string }> = [];
-    for (const segment of line.segments) {
-      if (segment._tag !== "Text") continue;
-      const previous = byStyle[byStyle.length - 1];
-      if (
-        previous !== undefined &&
-        previous.styles.length === segment.styles.length &&
-        previous.styles.every((s, i) => s === segment.styles[i])
-      ) {
-        previous.text += segment.text;
-      } else byStyle.push({ styles: segment.styles, text: segment.text });
-    }
-    for (const run of byStyle) {
-      const style = mapTextStyle(run.styles, this.options.textStyles ?? {}, {
-        fontFamily: this.theme.font,
-        fontSize,
-        color: this.theme.text,
-      });
-      const text = new Text({
-        text: "",
-        style: {
-          ...textStyle(
-            style.fontFamily ?? this.theme.font,
-            typeof style.color === "number" ? style.color : this.theme.text,
-            style.fontSize ?? fontSize,
-            style.fontStyle === "italic",
-          ),
-          wordWrap: true,
-          wordWrapWidth: 1110,
-          breakWords: true,
-        },
-      });
-      text.alpha = style.alpha ?? 1;
-      text.scale.set(style.scale ?? 1);
+  /** One empty Text per laid-out run, in place; the typewriter fills them in order. */
+  private buildTextChildren = (colour: number): void => {
+    const runs = layoutStyledRuns(
+      this.timeline.graphemes,
+      TEXT_WIDTH,
+      this.options.textStyles ?? {},
+      { fontFamily: this.theme.font, fontSize: this.options.fontSize ?? 24, color: colour },
+    );
+    for (const run of runs) {
+      const text = new Text({ text: "", style: run.style });
+      text.position.set(run.x, run.y);
+      text.scale.set(run.scale);
+      text.alpha = run.alpha;
       this.textArea.addChild(text);
-      const count = Array.from(
-        new Intl.Segmenter(settings.locale || undefined, { granularity: "grapheme" }).segment(
-          run.text,
-        ),
-      ).length;
-      for (let i = 0; i < count; i += 1) this.graphemeTexts.push(text);
-    }
-  };
-
-  private tintText = (colour: number): void => {
-    for (const text of this.textArea.children) {
-      if (text instanceof Text) text.style.fill = colour;
+      for (let i = 0; i < run.length; i += 1) this.graphemeTexts.push(text);
     }
   };
 

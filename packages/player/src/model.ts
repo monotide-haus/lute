@@ -120,12 +120,15 @@ export type SchedulerEvent =
 export type MachineEvent =
   | PlayerAction
   /**
-   * `occupiedSlots`: the slots that hold a save. `confirmsLines`: the
-   * presenter's {@link Presenter.confirmsLines} (spec 0.41.0 §7.5).
+   * `occupiedSlots`: the slots that hold a save, readable or not (saving
+   * there asks first). `resumableSlots`: the `quick` and `auto` saves that
+   * can be read (Continue). `confirmsLines`: the presenter's
+   * {@link Presenter.confirmsLines} (spec 0.41.0 §7.5).
    */
   | {
       readonly type: "boot.ready";
       readonly occupiedSlots: ReadonlyArray<SlotId>;
+      readonly resumableSlots: ReadonlyArray<SlotId>;
       readonly confirmsLines?: boolean;
     }
   | { readonly type: "batch.started" }
@@ -161,6 +164,8 @@ export interface PlayerMachineContext {
   readonly autoPending: boolean;
   readonly canContinue: boolean;
   readonly occupiedSlots: ReadonlyArray<SlotId>;
+  /** The `quick` and `auto` slots whose save can be read. */
+  readonly resumableSlots: ReadonlyArray<SlotId>;
   readonly pendingConfirm: ConfirmAction | undefined;
   readonly haltedMessage: string | undefined;
   /** The presenter confirms lines itself: an `advance` while typing is buffered. */

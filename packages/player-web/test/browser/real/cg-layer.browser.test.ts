@@ -91,11 +91,11 @@ describe("CG layer over the compiled cg-stage fixture", () => {
         // … and with the CG shown, removing the actors changes no pixel there.
         expect(differs(shown, withoutActors)).toBe(0);
       }
-      expect(layers.cg.parent!.getChildIndex(layers.cg)).toBeGreaterThan(
-        layers.cg.parent!.getChildIndex(layers.camera),
+      expect(layers.stage.getChildIndex(layers.cg)).toBeGreaterThan(
+        layers.stage.getChildIndex(layers.camera),
       );
-      expect(layers.cg.parent!.getChildIndex(layers.cg)).toBeLessThan(
-        layers.cg.parent!.getChildIndex(layers.dialogue),
+      expect(layers.stage.parent!.getChildIndex(layers.stage)).toBeLessThan(
+        layers.stage.parent!.getChildIndex(layers.dialogue),
       );
     },
     playthroughTimeout(),

@@ -175,7 +175,7 @@ interface CueScheduler {
 ```ts
 type MachineEvent =
   | PlayerAction                                          // from input/
-  | { type: "boot.ready"; hasContinue: boolean }
+  | { type: "boot.ready"; occupiedSlots: ReadonlyArray<SlotId>; resumableSlots: ReadonlyArray<SlotId> }
   | { type: "batch.started" } | { type: "batch.settled"; await: Await }
   | { type: "line.shown"; read: boolean; hasVoice: boolean }
   | { type: "voice.ended" } | { type: "auto.elapsed" }
@@ -274,7 +274,7 @@ the queue (`SaveRuntime.pendingRaises`); `restore` and `rollback` reinstate it.
 ### stores (`stores/`)
 
 `SaveStore` (slots: `quick`, `auto`, `1..24`; list with metadata and
-thumbnails; save/load/delete) and `ProfileStore` (read lines, settings,
+thumbnails; occupied slots, readable or not; save/load/delete) and `ProfileStore` (read lines, settings,
 lineage) over `effect/persistence/KeyValueStore`; formats per spec §6.7 with
 Effect Schemas and version checks (`SaveIncompatible`). Saved backlog entries
 keep `texts` / `localeSegments`. A profile of any `profileVersion` decodes:
