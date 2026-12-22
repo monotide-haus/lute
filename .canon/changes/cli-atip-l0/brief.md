@@ -103,4 +103,4 @@ Found by `rg` over `scripts`, `packages`, `editors`, `.github`, `conformance` an
 - Keeping the 0.43 envelope behind a flag, an alias or an environment variable.
 - Any change to `lute-bench`, `lute-lsp`, the VS Code extension and the npm launcher.
 
-Approved: journey 2026-12-22T19:57:58Z (approval) — "clean plan review: round 1 approve, no open blocker (review 01MAFN5KV3H92XQ1NR2ZXJEHQ8)" (delegated to orchestrator secretariat under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAFN5KV3H92XQ1NR2ZXJEHQ8) (code tree 304bb202461615867f7f006f9e8d752b094e62ba) (brief sha256:2dacd4261b606b44fdc185bb25b1efabe80129760dbba90e7a4e50e53479fb78)
+Approved: journey 2026-12-22T22:25:34Z (approval) — "clean plan review: round 2 approve, no open blocker (review 01MAFXPE6GG18MPDB05CDAJYEM)" (delegated to orchestrator secretariat under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAFXPE6GG18MPDB05CDAJYEM) (code tree 9f6b3457e1dc5f9b90a9300010cac5b8d2bb3876) (brief sha256:a25e423dd43c962983e1145a5ef3e802714561bf03e36d54727e89d2b794342a)

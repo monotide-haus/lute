@@ -1,0 +1,22 @@
+{
+  "activity": "approval",
+  "actor": {
+    "agent_id": "secretariat",
+    "role": "orchestrator"
+  },
+  "approver": "journey",
+  "at": "2026-12-22T22:25:34.608743Z",
+  "authority": "delegation:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c#orchestrator",
+  "brief_digest": "sha256:a25e423dd43c962983e1145a5ef3e802714561bf03e36d54727e89d2b794342a",
+  "change_id": "cli-atip-l0",
+  "code_tree": "9f6b3457e1dc5f9b90a9300010cac5b8d2bb3876",
+  "digest": "sha256:d988b3729b613c94a28fe76e99167dce88ff637da91dd80451ad731cea674dbd",
+  "kind": "change_state",
+  "meaning": "approval",
+  "reason": "clean plan review: round 2 approve, no open blocker (review 01MAFXPE6GG18MPDB05CDAJYEM)",
+  "review_id": "01MAFXPE6GG18MPDB05CDAJYEM",
+  "schema": 3,
+  "state": "approved",
+  "supersedes": "sha256:20ad2e1528827612041727cf37933315c9ac528cdbe5286756ad89ef270afe26",
+  "words": "clean plan review: round 2 approve, no open blocker (review 01MAFXPE6GG18MPDB05CDAJYEM)"
+}
