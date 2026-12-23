@@ -13,7 +13,6 @@ import {
   mountProject,
   playReading,
   playthroughTimeout,
-  press,
   resizeStage,
   shows,
   stagePixels,
@@ -306,5 +305,29 @@ describe("camera transitions over the compiled camera-stage fixture", () => {
       expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1.3);
     },
     playthroughTimeout(),
+  );
+
+  it(
+    "leaves the actors drawn after a flash, as a transition and as a move",
+    async () => {
+      player = await mountProject("camera-stage");
+      const reading = await playReading(player, (read) =>
+        read.lines.some((line) => shows(line, "The transition was a flash")),
+      );
+      await settle(player);
+      expectActorsDrawn(player);
+      expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1);
+      const mark = reading.lines.length;
+      await playReading(
+        player,
+        (read) => read.lines.slice(mark).some((line) => shows(line, "The move was a flash")),
+        [],
+        reading,
+      );
+      await settle(player);
+      expectActorsDrawn(player);
+      expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1.3);
+    },
+    playthroughTimeout(2),
   );
 });

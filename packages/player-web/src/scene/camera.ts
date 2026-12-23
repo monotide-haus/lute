@@ -131,7 +131,7 @@ export class Camera {
             this.rest();
             this.apply(cue.framing, cue.focus);
           }),
-        ).pipe(Effect.andThen(this.move(cue.move, cue.duration, instant)))
+        ).pipe(Effect.andThen(Effect.suspend(() => this.move(cue.move!, cue.duration, instant))))
       : cue.transition === undefined && cue.duration === undefined && !instant
         ? this.reframe(cue)
         : this.transition(cue, cue.transition, instant);
@@ -196,6 +196,7 @@ export class Camera {
     instant: boolean,
   ): Effect.Effect<void> => {
     if (instant) return Effect.void;
+    const generation = this.generation;
     return EffectCatalogue.build(
       move.effect,
       this.target,
@@ -207,6 +208,11 @@ export class Camera {
       Effect.flatMap((behaviours) =>
         Effect.forEach(behaviours, (behaviour) => this.world.run(this.target, behaviour), {
           discard: true,
+        }),
+      ),
+      Effect.andThen(
+        Effect.sync(() => {
+          if (generation === this.generation) this.rest();
         }),
       ),
     );
@@ -312,6 +318,8 @@ export class Camera {
 
   private readonly rest = (): void => {
     this.target.alpha = 1;
+    // A flash ends by hiding what it covered.
+    this.target.visible = true;
     this.target.mask = null;
   };
 

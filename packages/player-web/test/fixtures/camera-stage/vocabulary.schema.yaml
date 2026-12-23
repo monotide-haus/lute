@@ -1,8 +1,8 @@
 enums:
   emotion: [neutral]
   framing: [wide, close]
-  cameraMove: [shake]
-  transition: [fade]
+  cameraMove: [shake, flash]
+  transition: [fade, flash]
   anchor:
     members: [center]
     default: center
