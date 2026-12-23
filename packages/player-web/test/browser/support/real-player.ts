@@ -340,6 +340,17 @@ export const playUntil = async (
 const drawnLine = (player: RealPlayer): ReadonlyArray<string> =>
   drawnTexts(player.pixi.layers.dialogue).filter((piece) => piece !== "" && piece !== "▼");
 
+/**
+ * The choice menu while it takes answers. A menu fades out after its answer, still
+ * drawn; the view and the session can be at the next choice before that menu is built.
+ */
+const answeringMenu = (player: RealPlayer): Container | undefined =>
+  player.pixi.layers.choice.children.find((menu) => menu.visible && menu.eventMode === "static");
+
+/** The first option `menu` shows: a new object each time a menu is built. */
+const firstOption = (menu: Container | undefined): Container | undefined =>
+  menu?.children.flatMap((part) => part.children)[0];
+
 /** What {@link playReading} saw player-web draw, in order. */
 export interface Reading {
   /** Every dialogue line drawn, as its drawn texts (speaker plate first when shown). */
@@ -355,7 +366,8 @@ export const shows = (drawn: ReadonlyArray<string>, text: string): boolean =>
 /**
  * Play as {@link playUntil} describes (text speed instant), recording each dialogue
  * line and choice menu as drawn, and never advancing a line before it has
- * been read: Enter is pressed only on a `shown` line, after recording it,
+ * been read, nor reading a menu that no longer takes answers: Enter is
+ * pressed only on a `shown` line, after recording it,
  * and audio is unlocked first with Shift, a key no screen or story answers. `stop`
  * sees the reading so far; pass `reading` to continue one. A shown line
  * with no drawn text within 3s of the player's clock fails the reading (spec 0.47.0 §2.7), as
@@ -392,13 +404,22 @@ export const playReading = async (
         unlocked = true;
       } else if (view.story === "choice") {
         const current = await Effect.runPromise(SubscriptionRef.get(player.handle.session.current));
-        const drawn = drawnTexts(player.pixi.layers.choice);
+        const menu = answeringMenu(player);
+        const drawn = menu === undefined ? [] : drawnTexts(menu);
         if (current.await.type === "awaitChoice" && drawn.length > 0) {
           reading.choices.push(drawn);
           if (stop(reading, view)) return reading;
           const open = current.await.menu.options.filter((option) => option.verdict === "open");
           const option = open.find((candidate) => prefer.includes(candidate.id)) ?? open[0];
-          if (option !== undefined) await player.act({ type: "choose", option: option.id });
+          if (option !== undefined) {
+            const answered = firstOption(menu);
+            await player.act({ type: "choose", option: option.id });
+            // One answer per menu: wait until this one is answered before reading on.
+            await waitFor(
+              () => firstOption(answeringMenu(player)) !== answered,
+              "the answered menu to leave",
+            );
+          }
         }
       } else if (view.story === "shown") {
         // The machine can report a line shown a few frames before its text is
