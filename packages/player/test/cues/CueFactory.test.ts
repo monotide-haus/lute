@@ -761,7 +761,7 @@ describe("CueFactory", () => {
             attrs: runtimeAttrs(position),
           })),
           // A `stops:` member carries `stop: true` next to its `playback`.
-          { kind: "music", position: "002-0760", attrs: { playback: "fadeOut", stop: true } },
+          { kind: "music", position: "002-0400", attrs: { playback: "fadeOut", stop: true } },
         ]),
         new Set(),
         "en",
