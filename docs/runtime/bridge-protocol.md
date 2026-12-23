@@ -211,7 +211,7 @@ result slot stays unresolved. Every hint lists only the fields content reads.
   play; a step's own `bridges:` is consumed first for the calls of that step,
   and any of its answers left unconsumed fail the step (exit 1). A call with
   a `bridgeResult` effect and no answer halts the play AT the call when
-  content reads one of its result slots (exit 3, incomplete; the record
+  content reads one of its result slots (exit 1, incomplete; the record
   carries `"unanswered": [<fields content reads>]`) — nothing after
   it, a default `<match>` arm included, is walked. Answers land in `scene.*`
   result slots even though a `state:` seed of `scene.*` is refused.
@@ -220,6 +220,6 @@ result slot stays unresolved. Every hint lists only the fields content reads.
   field, `E-TRACE-MOCK-TYPE` for a missing read field or a misfit value, each at
   the offending key's line:column in the mock). An unanswered call leaves its
   result slots UNKNOWN — never the state-shape default — so a guard reading
-  one halts the trace incomplete (exit 3), hinting the whole missing answer
+  one halts the trace incomplete (exit 1), hinting the whole missing answer
 typed placeholders: `bridges: { check: [ { passed: <bool>, margin:
   <int|double> } ] }` (`lute play`'s halt spells it the same way).

@@ -1,3 +1,5 @@
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -134,12 +136,25 @@ fn no_single_slot_progress_is_bounded_and_scoped() {
     );
     write(&root, "world.schema.yaml", "state:\n  run.day: { type: int, default: 1, owner: engine }\n  run.slot: { type: { enum: [morning, night] }, default: morning, owner: engine }\nclock:\n  day: run.day\n  slot: run.slot\n  slots: [morning, night]\n");
     write(&root, "q.lute", "---\nkind: quest\nid: q\nuses: [world.schema.yaml]\n---\n<quest id=\"q\" start=\"true\">\n  <objective id=\"o\" done=\"false\"/>\n</quest>\n");
-    let (code, out) = run(&root, &["constraints", "--json"]);
-    assert_eq!(code, 0, "{out}");
-    assert!(out.contains("\"verdict\": \"holds\""), "{out}");
+    let out = Command::new(BIN)
+        .args(["constraints", "--json", "--project"])
+        .arg(&*root)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let v = support::data(&out);
     assert!(
-        out.contains("declared clock windows; no path search"),
-        "{out}"
+        v["constraints"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["verdict"] == "holds"),
+        "{v}"
+    );
+    assert!(
+        v.to_string()
+            .contains("declared clock windows; no path search"),
+        "{v}"
     );
 }
 
@@ -259,7 +274,7 @@ fn a_play_that_completes_a_quest_is_a_witness() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let tour = v["plays"]
         .as_array()
         .unwrap()
@@ -267,4 +282,40 @@ fn a_play_that_completes_a_quest_is_a_witness() {
         .find(|t| t["file"] == "plays/tour.play.yaml")
         .unwrap_or_else(|| panic!("{v}"));
     assert_eq!(tour["classification"], "witnessed", "{v}");
+}
+
+/// A `--script` that names no file is refused, not an empty selection: by
+/// `constraints`, also in a project without constraints, and by `context`.
+#[test]
+fn a_missing_witness_script_is_refused() {
+    let root = lute_scratch::ScratchDir::named("missing-script");
+    write(
+        &root,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
+    );
+    write(&root, "open.lute", &scene("open", ""));
+    let missing = root.join("nope.play.yaml");
+    let scene_file = root.join("open.lute");
+    let missing = missing.to_str().unwrap();
+    for args in [
+        vec!["constraints"],
+        vec![
+            "context",
+            scene_file.to_str().unwrap(),
+            "--node",
+            "scene:open",
+        ],
+    ] {
+        let out = Command::new(BIN)
+            .args(&args)
+            .args(["--script", missing, "--json", "--project"])
+            .arg(&*root)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "PATH_NOT_FOUND", "{args:?}: {error}");
+        assert_eq!(error["x-lute"]["path"], missing, "{args:?}: {error}");
+    }
 }

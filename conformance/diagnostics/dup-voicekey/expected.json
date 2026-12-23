@@ -1,5 +1,4 @@
 {
-  "command": "check",
   "files": [
     {
       "diagnostics": [],
@@ -28,7 +27,6 @@
       }
     }
   ],
-  "ok": false,
   "project_diagnostics": [
     {
       "code": "E-DUP-VOICEKEY",
@@ -47,6 +45,5 @@
         ]
       }
     }
-  ],
-  "schemaVersion": "0.48.0.check"
+  ]
 }

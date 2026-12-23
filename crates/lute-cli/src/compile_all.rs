@@ -24,13 +24,17 @@
 use lute_compile::index::{build_index, voice_key_collisions, IndexInput, E_DUP_VOICEKEY};
 use lute_compile::locale::LocaleBundle;
 use lute_compile::ExecutionIr;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use crate::cmd_compile::{emit_diagnostics, emit_files};
 use crate::envelope::{self, CliError};
-use crate::output::{diagnostics_json, insert_suppressed};
+use crate::manifests::{self, ManifestVerdict};
+use crate::output::Reported;
 use crate::{render_diagnostics, SeverityPolicy};
+use lute_core_span::Diagnostic;
 use lute_model::{relocate_imported_diags, ModelError, ModelOptions, ProjectModel};
 use serde_json::json;
 
@@ -82,8 +86,9 @@ struct Compiled {
 }
 
 /// Compile every document under `project` into `out_dir` and write the index.
-/// See the module doc. Exit `0`, `1` on any gate failure / vocabulary conflict /
-/// `--deny`-promoted warning, `2` on I/O.
+/// See the module doc. Exit `0`; `1` on any gate failure / vocabulary conflict /
+/// `--deny`-promoted warning, or when an output cannot be written; `2` when the
+/// project cannot be read.
 pub fn run(
     project: &Path,
     out_dir: &Path,
@@ -102,17 +107,32 @@ pub fn run(
             // D-S: `--all` forces ONE governing root, so every OTHER manifest
             // under the tree is inert. Warn only where that inertness would
             // have changed the resolved surface.
-            crate::manifests::mark_inert_under(&mut verdicts, project);
-            if crate::manifests::report_and_gate(&verdicts)
-                | crate::manifests::gate_chapters(&verdicts)
-            {
+            manifests::mark_inert_under(&mut verdicts, project);
+            if json {
+                let mut found = manifests::verdict_diagnostics(&verdicts);
+                let chapters = manifests::chapter_diagnostics(&verdicts);
+                if !chapters.is_empty() || verdicts.iter().any(ManifestVerdict::is_invalid) {
+                    found.extend(chapters);
+                    let groups = found
+                        .iter()
+                        .map(|(path, d)| (path.as_path(), std::slice::from_ref(d)));
+                    return emit_diagnostics(groups, true, policy);
+                }
+                // A warning of a manifest that loads is not part of the answer
+                // about the files written.
+                for (path, d) in &found {
+                    eprintln!("{}", manifests::spanless_line(path, d, Reported::native(d)));
+                }
+            } else if manifests::report_and_gate(&verdicts) | manifests::gate_chapters(&verdicts) {
                 return ExitCode::from(1);
             }
         }
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(envelope::CliError::io(
                 project,
+                kind,
                 format!("lute: cannot walk {} for manifests: {e}", project.display()),
             ));
         }
@@ -128,21 +148,10 @@ pub fn run(
         Ok(model) => model,
         Err(ModelError::Compile { path, diagnostics }) => {
             if json {
-                let payload = json!({ "diagnostics": diagnostics });
-                let value = envelope::report(envelope::version::COMPILE, 1, payload);
-                match serde_json::to_string_pretty(&value) {
-                    Ok(mut rendered) => {
-                        rendered.push('\n');
-                        print!("{rendered}");
-                    }
-                    Err(e) => {
-                        eprintln!("lute: failed to serialize diagnostics: {e}");
-                        return ExitCode::from(2);
-                    }
-                }
-            } else {
-                print!("{}", render_diagnostics(&path, &diagnostics, policy));
+                let group = (path.as_path(), diagnostics.as_slice());
+                return emit_diagnostics([group], true, policy);
             }
+            print!("{}", render_diagnostics(&path, &diagnostics, policy));
             return ExitCode::FAILURE;
         }
         Err(ModelError::Index(errors)) => {
@@ -160,10 +169,9 @@ pub fn run(
         }
         Err(error) => {
             let message = format!("lute: cannot build project {}: {error}", project.display());
-            let envelope_error =
-                crate::project::model_cli_error_with_message(project, &error, message.clone());
-            eprintln!("{message}");
-            return envelope::fail_quietly(envelope_error);
+            return envelope::fail(crate::project::model_cli_error_with_message(
+                project, &error, message,
+            ));
         }
     };
     if model.has_resolution_errors() {
@@ -195,33 +203,15 @@ pub fn run(
         })
         .collect();
     if !project_errors.is_empty() {
-        // A promoted project diagnostic (dsl 0.50.0 §6.3) is reported as the
-        // policy shows it — code, severity and marker, and in `--json` the
-        // COMPILE envelope; a native project error keeps its line.
-        let promoted = project_errors
-            .iter()
-            .any(|(path, d)| policy.promoted(d, path));
-        if json && promoted {
-            let mut diagnostics = Vec::new();
-            for (path, d) in &project_errors {
-                match diagnostics_json(std::slice::from_ref(d), path, policy) {
-                    Ok((values, _)) => diagnostics.extend(values),
-                    Err(e) => {
-                        eprintln!("lute: failed to serialize diagnostics: {e}");
-                        return ExitCode::from(2);
-                    }
-                }
-            }
-            let payload = json!({ "diagnostics": diagnostics });
-            let wrapped = envelope::report(envelope::version::COMPILE, 1, payload);
-            match serde_json::to_string_pretty(&wrapped) {
-                Ok(s) => println!("{s}"),
-                Err(e) => {
-                    eprintln!("lute: failed to serialize diagnostics: {e}");
-                    return ExitCode::from(2);
-                }
-            }
+        if json {
+            let groups = project_errors
+                .iter()
+                .map(|(path, d)| (path.as_path(), std::slice::from_ref(d)));
+            return emit_diagnostics(groups, true, policy);
         }
+        // A promoted project diagnostic (dsl 0.50.0 §6.3) is shown as the
+        // policy reports it — code, severity and marker; a native project
+        // error keeps its line.
         for (path, diagnostic) in &project_errors {
             if policy.promoted(diagnostic, path) {
                 eprint!(
@@ -237,51 +227,26 @@ pub fn run(
     }
 
     let mut compiled = Vec::new();
-    let mut failures = BTreeMap::new();
+    // Why each failed document failed, in path order.
+    let mut failures: BTreeMap<&Path, Cow<'_, [Diagnostic]>> = BTreeMap::new();
     let mut denied = 0usize;
-    let mut warnings = String::new();
+    // The locale merge's diagnostics of the documents that did compile.
+    let mut warnings: Vec<(&Path, Vec<Diagnostic>)> = Vec::new();
     for doc in model.documents() {
         if is_component_file(&doc.path) {
             continue;
         }
         let Some(rel) = rel_slash(&doc.path, project) else {
-            eprintln!(
+            return envelope::fail(CliError::internal(format!(
                 "lute compile: {} is not under --project {}",
                 doc.path.display(),
                 project.display()
-            );
-            return ExitCode::from(2);
+            )));
         };
         // A diagnostic the policy promotes (`--deny`, a project `error`
         // level) fails its document like an error (dsl 0.50.0 §6.3).
         if !doc.check.ok || policy.any_promoted(&doc.path, &doc.check.diagnostics) {
-            let rendered = if json {
-                let payload = match diagnostics_json(&doc.check.diagnostics, &doc.path, policy) {
-                    Ok((diagnostics, suppressed)) => {
-                        let mut payload = json!({ "diagnostics": diagnostics });
-                        insert_suppressed(&mut payload, &suppressed);
-                        payload
-                    }
-                    Err(e) => {
-                        eprintln!("lute: failed to serialize diagnostics: {e}");
-                        return ExitCode::from(2);
-                    }
-                };
-                let wrapped = envelope::report(envelope::version::COMPILE, 1, payload);
-                match serde_json::to_string_pretty(&wrapped) {
-                    Ok(mut s) => {
-                        s.push('\n');
-                        s
-                    }
-                    Err(e) => {
-                        eprintln!("lute: failed to serialize diagnostics: {e}");
-                        return ExitCode::from(2);
-                    }
-                }
-            } else {
-                render_diagnostics(&doc.path, &doc.check.diagnostics, policy)
-            };
-            failures.insert(doc.path.clone(), rendered);
+            failures.insert(&doc.path, Cow::Borrowed(&doc.check.diagnostics));
             continue;
         }
         let Some(mut artifact) = doc.artifact.clone() else {
@@ -296,17 +261,14 @@ pub fn run(
                 .iter()
                 .any(|d| d.severity == lute_core_span::Severity::Error)
             {
-                failures.insert(
-                    doc.path.clone(),
-                    render_diagnostics(&doc.path, &merged, policy),
-                );
+                failures.insert(&doc.path, Cow::Owned(merged));
                 continue;
             }
             denied += merged
                 .iter()
                 .filter(|d| policy.promoted(d, &doc.path))
                 .count();
-            warnings.push_str(&render_diagnostics(&doc.path, &merged, policy));
+            warnings.push((&doc.path, merged));
         }
         compiled.push(Compiled {
             artifact_rel: format!("{rel}.json"),
@@ -316,13 +278,28 @@ pub fn run(
         });
     }
 
+    if json && (!failures.is_empty() || denied > 0) {
+        let mut groups: Vec<(&Path, &[Diagnostic])> = failures
+            .iter()
+            .map(|(path, diagnostics)| (*path, &**diagnostics))
+            .chain(
+                warnings
+                    .iter()
+                    .map(|(path, diagnostics)| (*path, diagnostics.as_slice())),
+            )
+            .collect();
+        groups.sort_by_key(|(path, _)| *path);
+        return emit_diagnostics(groups, true, policy);
+    }
     // Warnings first: they belong to documents that DID compile, and a reader
     // should see them above whatever verdict follows.
-    eprint!("{warnings}");
+    for (path, diagnostics) in &warnings {
+        eprint!("{}", render_diagnostics(path, diagnostics, policy));
+    }
 
     if !failures.is_empty() {
-        for rendered in failures.values() {
-            print!("{rendered}");
+        for (path, diagnostics) in &failures {
+            print!("{}", render_diagnostics(path, diagnostics, policy));
         }
         eprintln!(
             "lute compile: {} of {} document(s) failed; no output written",
@@ -396,8 +373,9 @@ pub fn run(
     let index_json = match index.to_json() {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("lute: failed to serialize {INDEX_FILE}: {e}");
-            return ExitCode::from(2);
+            return envelope::fail(CliError::internal(format!(
+                "lute: failed to serialize {INDEX_FILE}: {e}"
+            )))
         }
     };
 
@@ -406,15 +384,17 @@ pub fn run(
         let mut s = match serde_json::to_string_pretty(&c.artifact) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("lute: failed to serialize execution IR for {}: {e}", c.rel);
-                return ExitCode::from(2);
+                return envelope::fail(CliError::internal(format!(
+                    "lute: failed to serialize execution IR for {}: {e}",
+                    c.rel
+                )))
             }
         };
         s.push('\n');
         if let Some(parent) = c.out_path.parent() {
             if let Err(e) = std::fs::create_dir_all(parent) {
                 let e = lute_manifest::io_reason(&e);
-                return envelope::fail(CliError::io(
+                return envelope::fail(CliError::output(
                     parent,
                     format!("lute: cannot create {}: {e}", parent.display()),
                 ));
@@ -422,7 +402,7 @@ pub fn run(
         }
         if let Err(e) = std::fs::write(&c.out_path, &s) {
             let e = lute_manifest::io_reason(&e);
-            return envelope::fail(CliError::io(
+            return envelope::fail(CliError::output(
                 &c.out_path,
                 format!("lute: cannot write {}: {e}", c.out_path.display()),
             ));
@@ -430,7 +410,7 @@ pub fn run(
     }
     if let Err(e) = std::fs::create_dir_all(out_dir) {
         let e = lute_manifest::io_reason(&e);
-        return envelope::fail(CliError::io(
+        return envelope::fail(CliError::output(
             out_dir,
             format!("lute: cannot create {}: {e}", out_dir.display()),
         ));
@@ -438,12 +418,19 @@ pub fn run(
     let index_path = out_dir.join(INDEX_FILE);
     if let Err(e) = std::fs::write(&index_path, index_json.as_bytes()) {
         let e = lute_manifest::io_reason(&e);
-        return envelope::fail(CliError::io(
+        return envelope::fail(CliError::output(
             &index_path,
             format!("lute: cannot write {}: {e}", index_path.display()),
         ));
     }
 
+    if json {
+        let documents = compiled
+            .iter()
+            .map(|c| json!({ "document": c.rel, "output": c.out_path.display().to_string() }))
+            .collect();
+        return emit_files(out_dir, documents, Some(&index_path));
+    }
     eprintln!(
         "lute compile: {} document(s) -> {}",
         compiled.len(),

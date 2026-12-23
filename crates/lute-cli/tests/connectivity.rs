@@ -5,8 +5,10 @@
 //! manifest), #184 (one reach claim; reasons; no self counterexample), #185
 //! (no `related` on a holding constraint). Each project is the issue's repro.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -51,13 +53,17 @@ fn project(
     dir
 }
 
-fn run(dir: &Path, args: &[&str]) -> (i32, String) {
-    let out = Command::new(BIN)
+fn spawn(dir: &Path, args: &[&str]) -> Output {
+    Command::new(BIN)
         .current_dir(dir)
         .env("LUTE_TELEMETRY", "0")
         .args(args)
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+fn run(dir: &Path, args: &[&str]) -> (i32, String) {
+    let out = spawn(dir, args);
     (
         out.status.code().unwrap(),
         format!(
@@ -69,17 +75,8 @@ fn run(dir: &Path, args: &[&str]) -> (i32, String) {
 }
 
 fn json(dir: &Path, args: &[&str]) -> (i32, serde_json::Value) {
-    let out = Command::new(BIN)
-        .current_dir(dir)
-        .env("LUTE_TELEMETRY", "0")
-        .args(args)
-        .output()
-        .unwrap();
-    (
-        out.status.code().unwrap(),
-        serde_json::from_slice(&out.stdout)
-            .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stdout))),
-    )
+    let out = spawn(dir, args);
+    (out.status.code().unwrap(), support::data(&out))
 }
 
 const ENTRY: (&str, &str) = (
@@ -349,7 +346,6 @@ fn constraints_on_an_invalid_manifest_fails_with_the_manifest_error() {
 
     let (code, report) = json(&dir, &["constraints", "--project", ".", "--json"]);
     assert_eq!(code, 1, "{report}");
-    assert_eq!(report["ok"], false, "{report}");
     assert_eq!(report["constraints"], serde_json::json!([]), "{report}");
     let diagnostics = report["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 1, "{report}");
@@ -385,8 +381,9 @@ fn constraint_verdicts_carry_subject_and_reason_and_agree_with_reach() {
         "first-reachable: reachable holds [proven]\nfirst-completes: completable unknown \
          [unknown]\n  reason: no play or test script was run (--all-scripts / --script)\n"
     );
-    let (_, report) = json(&lone, &["constraints", "--project", ".", "--json"]);
-    assert_eq!(report["schemaVersion"], "0.49.0.constraints");
+    let answer = support::answer(&spawn(&lone, &["constraints", "--project", ".", "--json"]));
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0");
+    let report = &answer["data"];
     assert_eq!(report["diagnostics"], serde_json::json!([]));
     let c = &report["constraints"];
     assert_eq!(c[0]["subject"], "quest:first");

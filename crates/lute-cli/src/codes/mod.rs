@@ -61,7 +61,7 @@ pub(crate) fn parse_deny_code(raw: &str) -> Result<String, String> {
     match lookup(raw) {
         Some(c) => Ok(c.code.to_string()),
         None => Err(format!(
-            "unknown diagnostic code `{raw}`{}; a typo'd `--deny` would silently protect \
+            "unknown diagnostic code{}; a typo'd `--deny` would silently protect \
              nothing, and every code is listed at {DIAGNOSTICS_REFERENCE}",
             code_suggestion(raw)
         )),
@@ -74,7 +74,7 @@ pub(crate) fn parse_explain_code(raw: &str) -> Result<&'static Code, String> {
     let code = raw.trim().to_ascii_uppercase();
     lookup(&code).ok_or_else(|| {
         format!(
-            "unknown diagnostic code `{raw}`{}; every code is listed at {DIAGNOSTICS_REFERENCE}",
+            "unknown diagnostic code{}; every code is listed at {DIAGNOSTICS_REFERENCE}",
             code_suggestion(&code)
         )
     })
@@ -83,10 +83,7 @@ pub(crate) fn parse_explain_code(raw: &str) -> Result<&'static Code, String> {
 /// `lute --explain <CODE>`: the code and its grade, its sentence, the spec
 /// sections behind it, and its section of the website reference.
 pub(crate) fn explain(code: &Code) -> ExitCode {
-    match crate::write_stdout(&explain_text(code)) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(_) => ExitCode::from(2),
-    }
+    crate::envelope::emit_text(&explain_text(code), crate::envelope::Outcome::Success)
 }
 
 /// The codes whose entry also lists every reserved name (the one table,

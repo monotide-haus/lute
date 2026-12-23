@@ -72,12 +72,12 @@ pub(crate) struct GateOpts {
     pub(crate) deny_warnings: bool,
 }
 
-/// `--json`: print the report as one JSON document (the 0.43 envelope).
+/// `--json`: answer with one line of JSON (dsl 0.54.0 §2).
 /// `global` for `scenario`'s sub-views, like [`ProjectOpt`].
 #[derive(clap::Args)]
 pub(crate) struct JsonOpt {
-    /// Print the result as one JSON document on stdout instead of
-    /// human-readable lines.
+    /// Answer with one line of JSON on stdout, `{ok, data | error, meta}`,
+    /// instead of human-readable lines.
     #[arg(long = "json", global = true)]
     pub(crate) json: bool,
 }
@@ -366,9 +366,8 @@ pub(crate) enum Command {
         before: PathBuf,
         /// The after project directory or `git:<rev>` side.
         after: PathBuf,
-        /// Emit the versioned semantic diff as JSON.
-        #[arg(long)]
-        json: bool,
+        #[command(flatten)]
+        json: JsonOpt,
     },
     /// Apply an atomic, checked source patch.
     Patch {
@@ -398,8 +397,9 @@ pub(crate) enum Command {
     /// invalid mocks (`E-TRACE-*`, rendered
     /// exactly like check diagnostics — run `check` first), then walks it
     /// once, deterministically, reporting every decision and why. Exit `0`
-    /// complete, `1` refused, `2` I/O, `3` incomplete (an `unknown` guard
-    /// halted the walk).
+    /// complete, `1` a refused document or an incomplete walk (an `unknown`
+    /// guard halted it), `2` a refused invocation (a bad argument, an
+    /// unreadable file).
     Trace {
         /// Path to the `.lute` file to trace.
         file: PathBuf,
@@ -588,10 +588,10 @@ pub(crate) enum Command {
     /// lifecycle. A `::end` ends the presentation it runs in; the play goes
     /// on with the next step — a step `end: true` ends the playthrough.
     /// Exit `0` a complete walk, `1` a
-    /// failed project compile or an ineligible `pick`, `2` an I/O/usage
-    /// failure (a malformed script, an unknown occasion), `3` an incomplete
-    /// walk (an unscripted choice/hub, or a `when`/effect this reference
-    /// runtime cannot decide).
+    /// failed project compile, an ineligible `pick` or an incomplete walk
+    /// (an unscripted choice/hub, or a `when`/effect this reference
+    /// runtime cannot decide), `2` a refused invocation (a malformed
+    /// script, an unknown occasion).
     Play {
         #[command(flatten)]
         project: ProjectOpt,
@@ -868,26 +868,28 @@ pub(crate) enum Command {
     /// (the grammar/semantics the checker enforces), and the IR schema
     /// version (stamped as `irVersion` in every compiled execution IR). Distinct
     /// from clap's built-in `--version`, which prints only the toolchain
-    /// version. Human-readable lines by default; `--json` prints a single
-    /// object `{"toolchain":…,"language":…,"ir":…}`.
+    /// version. Human-readable lines by default; with `--json` the answer's
+    /// `data` is `{"toolchain":…,"language":…,"ir":…}`.
     Version {
-        /// Emit the three versions as one JSON object instead of human lines.
-        #[arg(long)]
-        json: bool,
+        #[command(flatten)]
+        json: JsonOpt,
     },
-    /// Describe commands as JSON: arguments, options and machine-readable outputs.
+    /// Describe commands: arguments, options and machine-readable outputs.
     ///
     /// With no path, lists the top-level commands; with a path (`lute schema
     /// scenario reach`), describes that command: its positional arguments
     /// and options (name, whether required or repeatable, value name,
     /// possible values, default), its subcommands, and each machine-readable
     /// output (the flag selecting it, `report`/`artifact`/`stream`, and a
-    /// report's `schemaVersion`). Always JSON; reads no files. Exit `0`, or
-    /// `2` for an unknown command path.
+    /// report's `schemaVersion`). Reads no files. Exit `0`, or `2` for an
+    /// unknown command path.
     Schema {
         /// A command path, e.g. `scenario reach`; omitted to list the
         /// top-level commands.
+        #[arg(value_name = "COMMAND")]
         path: Vec<String>,
+        #[command(flatten)]
+        json: JsonOpt,
     },
 }
 
@@ -1068,6 +1070,8 @@ pub(crate) enum LocCommand {
         /// Write the export here instead of stdout.
         #[arg(short = 'o', long = "output", value_name = "PATH")]
         output: Option<PathBuf>,
+        #[command(flatten)]
+        json: JsonOpt,
     },
     /// Canonicalize translated `loc export` files into one locale bundle.
     ///
@@ -1087,8 +1091,8 @@ pub(crate) enum LocCommand {
     /// `E-L10N-MARKERS` (a translation's `{{…}}` marker does not parse),
     /// `2` on I/O.
     ///
-    /// `--json` prints the `0.48.0.loc-import` report on stdout and so needs
-    /// `-o, --output` (the bundle is the artifact).
+    /// `--json` answers with a report and so needs `-o, --output` (the bundle
+    /// is the artifact).
     Import {
         /// One translated export per locale.
         #[arg(required = true, value_name = "FILE")]
@@ -1125,6 +1129,9 @@ pub(crate) enum CatalogCommand {
     },
 }
 
+// The value parsers below say the rule a value breaks and leave the value
+// out: clap quotes it in text mode, and a JSON refusal repeats none.
+
 /// Parse a `--state <path>=<literal>` flag into `(path, literal)` — a plain
 /// clap `value_parser`, so a malformed flag (no `=`) is rejected by clap
 /// ITSELF as a usage error (exit `2`, matching the `2` = "I/O/usage" tier of
@@ -1132,7 +1139,7 @@ pub(crate) enum CatalogCommand {
 fn parse_state_flag(raw: &str) -> Result<(String, String), String> {
     raw.split_once('=')
         .map(|(path, literal)| (path.to_string(), literal.to_string()))
-        .ok_or_else(|| format!("`--state` must be `<path>=<literal>`, got `{raw}`"))
+        .ok_or_else(|| "it must be `<path>=<literal>`".to_string())
 }
 
 /// Parse a `--choice <branchOrHubId>=<choiceId>[,<choiceId>…]` flag into
@@ -1140,14 +1147,11 @@ fn parse_state_flag(raw: &str) -> Result<(String, String), String> {
 /// sequence (dsl 0.4.0 §4.3/§4.4). Same clap-level rejection as
 /// [`parse_state_flag`] for a malformed flag.
 fn parse_choice_flag(raw: &str) -> Result<(String, Vec<String>), String> {
-    let (id, rest) = raw.split_once('=').ok_or_else(|| {
-        format!("`--choice` must be `<branch>=<choice>[,<choice>...]`, got `{raw}`")
-    })?;
+    let rule = "it must be `<branch>=<choice>[,<choice>...]`";
+    let (id, rest) = raw.split_once('=').ok_or(rule)?;
     let choices: Vec<String> = rest.split(',').map(str::to_string).collect();
     if id.is_empty() || choices.iter().any(std::string::String::is_empty) {
-        return Err(format!(
-            "`--choice` must be `<branch>=<choice>[,<choice>...]`, got `{raw}`"
-        ));
+        return Err(rule.to_string());
     }
     Ok((id.to_string(), choices))
 }
@@ -1161,8 +1165,6 @@ fn parse_occasion_axes_flag(raw: &str) -> Result<(String, String), String> {
         Some((occasion, axes)) if !occasion.is_empty() && !axes.is_empty() => {
             Ok((occasion.to_string(), axes.to_string()))
         }
-        _ => Err(format!(
-            "`--occasion-axes` must be `<occasion>=<axes>`, got `{raw}`"
-        )),
+        _ => Err("it must be `<occasion>=<axes>`".to_string()),
     }
 }

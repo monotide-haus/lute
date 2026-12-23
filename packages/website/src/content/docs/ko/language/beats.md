@@ -957,8 +957,7 @@ kind 대상, `W-ENTRY-WRITE-REREAD`, 더 정교한 `W-BEAT-PRIORITY-TIE`, `cover
 
 ## 비트 도구의 JSON
 
-`lute beats --json`은 아티팩트 스트림이 아닌 보고서입니다. 최상위
-`command`, `schemaVersion: "0.43.0.beats"`, `ok`를 읽은 뒤 비트 판정과
-`evidence`(`proven`, `heuristic`, `bounded`)를 처리하세요. 사람이 읽는 형식으로 적격성을
-추론하지 마세요. 명령 id와 보고서 버전은
-`LUTE_TELEMETRY=0 target/debug/lute schema beats`로 확인할 수 있습니다.
+`lute beats --json`은 아티팩트 스트림이 아닌 보고서입니다. `ok`를 확인한 뒤 `data`에서 비트 판정과
+`evidence`(`proven`, `heuristic`, `bounded`)를 읽으세요. 사람이 읽는 형식으로 적격성을
+추론하지 마세요. envelope는 [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 정의하며, 명령과 출력은
+`lute schema beats --json`으로 확인할 수 있습니다.

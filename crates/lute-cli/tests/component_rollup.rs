@@ -15,6 +15,8 @@
 //! observable. §9 rule 4's suite reuses both builders: with a single caller,
 //! rule 4's intersection over call sites and a union are indistinguishable.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -111,8 +113,7 @@ pub fn run(args: &[&str]) -> std::process::Output {
 /// own standalone verdict, which §9 rule 4 owns separately.
 fn caller_diags(dir: &Path, code: &str) -> Vec<(String, String)> {
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stdout)));
+    let v = support::data(&out);
     let mut hits = Vec::new();
     for f in v["files"].as_array().unwrap() {
         let path = f["path"].as_str().unwrap_or_default().to_string();
@@ -374,8 +375,7 @@ fn unverified_message(args: &[&str]) -> Option<String> {
     argv.extend_from_slice(args);
     argv.push("--json");
     let out = run(&argv);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stdout)));
+    let v = support::data(&out);
     v["files"][0]["diagnostics"]
         .as_array()
         .into_iter()
@@ -565,8 +565,7 @@ fn project_report(
     Vec<(String, String, u64, String)>,
 ) {
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stdout)));
+    let v = support::data(&out);
     let tail = |p: &serde_json::Value| {
         let p = p.as_str().unwrap_or_default();
         p.rsplit_once(dir.file_name().unwrap().to_str().unwrap())
@@ -643,7 +642,7 @@ fn a_component_body_fault_is_headed_in_the_component() {
     // The component's own check reports it once, at the same line.
     let component = dir.join("components/bump.component.lute");
     let out = run(&["check", component.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let lines: Vec<_> = v["files"][0]["diagnostics"]
         .as_array()
         .unwrap()

@@ -10,7 +10,7 @@
 | <a id="file-schema-yaml"></a>`schema.yaml` | the `uses:`-imported state / relational schema (present only when the source needs one) |
 | <a id="file-artifact-json"></a>`artifact.json` | the **compiled artifact** — `lute compile source.lute -o artifact.json`, checked in verbatim; this is the engine's only input |
 | <a id="file-mock-yaml"></a>`mock.yaml` | the mock playthrough (the same `state:`/`facts:`/`choose:`/`events:`/`accepts:` surfaces `lute trace --mock` reads) |
-| <a id="file-expected-json"></a>`expected.json` | the exact `--json` machine transcript the runtime contract requires |
+| <a id="file-expected-json"></a>`expected.json` | the machine transcript the runtime contract requires: the `data` of the `lute run --json` answer, pretty-printed with sorted keys |
 | <a id="file-entry-txt"></a>`entry.txt` | lore fixtures only (dsl 0.19.0): the one entry id the run presents, passed as `--entry <id>` — a lore artifact has no sequence to play, so `lute run` refuses it without one. The Rust harness (`crates/lute-cli/tests/conformance.rs`) does the same: when a fixture directory holds `entry.txt`, it appends `--entry` and the file's trimmed contents to the `lute run` arguments |
 | <a id="file-beat-txt"></a>`beat.txt` | bundle-beat fixtures only (dsl 0.23.0 §4): the one beat id the run presents, passed as `--beat <id>`; the Rust harness appends it the same way |
 | <a id="file-loc-locale-json-locales-json"></a>`loc/<locale>.json`, `locales.json` | translated fixtures only: authored `lute loc export`-shaped translations, and the bundle `lute loc import` builds from them, merged by `lute compile --locale-bundle locales.json` |
@@ -20,8 +20,8 @@
 | code | meaning |
 | --- | --- |
 | <a id="exit-exit-0"></a>`0` | a complete walk |
-| <a id="exit-exit-2"></a>`2` | I/O or usage failure: unreadable/malformed artifact or mock, an artifact carrying a removed 0.36 field or a command without `position` (`E-IR-REMOVED-FIELD`), an `irVersion` outside the engine's major.minor line, or an unknown command `kind` |
-| <a id="exit-exit-3"></a>`3` | an incomplete walk — a `choice`/`hub` was reached with no mock decision (mirrors `lute trace`'s §4.5 incomplete convention) |
+| <a id="exit-exit-1"></a>`1` | an incomplete walk (`RUN_INCOMPLETE`): a `choice`/`hub` was reached with no mock decision; or an artifact that writes a path it does not own (`RUN_FAILED`, `E-RUN-OWNED-WRITE`) |
+| <a id="exit-exit-2"></a>`2` | a refused call: unreadable/malformed artifact or mock, an artifact carrying a removed 0.36 field or a command without `position` (`E-IR-REMOVED-FIELD`), an `irVersion` outside the engine's major.minor line, an unknown command `kind`, or invalid arguments |
 
 ## Conformance fixtures
 

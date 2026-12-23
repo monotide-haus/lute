@@ -2,9 +2,9 @@
 title: Linting
 description: "lute lint — advisory, per-project editorial lints (L-* codes) configured in lute.lint.yaml: the seven core rules, project-local custom rules, plugin lint exports, the metric tables rules read, the display-name advisory W-DISPLAY-NAME-DUP (dsl 0.26.0), and the exit-code contract."
 ---
-## Machine-readable output (0.43)
+## Machine-readable output
 
-`lute lint --json` uses the CLI envelope: `command`, `schemaVersion`, `ok`, and the diagnostic payload. Errors have `ok: false` and an `error` object; findings remain in the successful payload. The exit status is authoritative, including when warnings are promoted with `--deny` or `--deny-warnings`.
+`lute lint --json` answers with one line, `{ok, data | error, meta}`. The findings are `data.diagnostics`, and the faults of `lute.lint.yaml` itself are `data.configDiagnostics`. A run with an error-severity finding exits **1** with `error.code` `LINT_FAILED`, also when `--deny` or `--deny-warnings` promoted the finding; `data` is there too. See the [CLI reference](/tooling/cli/#machine-readable-output).
 
 `lute lint [PATH]` reviews project content for configurable editorial and
 composition concerns. It collects documents by their nearest `lute.project.yaml`,
@@ -21,8 +21,8 @@ Linting complements, rather than replaces, `lute check`:
 
 Run `lute lint` with no configuration to use the built-in rule defaults. The
 optional `--config PATH` selects a different config file; otherwise the command
-uses `<project root>/lute.lint.yaml`. `--json` uses the existing JSON diagnostic
-format.
+uses `<project root>/lute.lint.yaml`. `--json` reports the findings
+as JSON diagnostics.
 
 ## `lute.lint.yaml`
 

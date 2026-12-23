@@ -152,7 +152,7 @@ fn objective_unresolved<'a>(
 // ---------------------------------------------------------------------
 // (a) The §4.6 quest transcript under `derive: false`: start decides true
 //     -> active, the `<on questActive>` handler's assert lands, `learn`'s
-//     `done` (an unsupplied `derive:true` relation) goes unknown -> exit 3,
+//     `done` (an unsupplied `derive:true` relation) goes unknown -> incomplete,
 //     naming `believesLocation` + the mock hint.
 // ---------------------------------------------------------------------
 
@@ -408,7 +408,7 @@ fn start_less_quest_stays_inactive_without_accept_exit_zero_not_incomplete() {
 
     let (report, exit) = trace_document(&input, MockSet::default());
     // Awaiting accept is NOT an unknown/halt condition — the walk
-    // completes cleanly, exit 0, never exit 3.
+    // completes cleanly, never incomplete.
     assert_complete(&exit);
 
     let awaiting = quest_decision(&report.decisions, "awaiting accept")
@@ -479,7 +479,7 @@ fn terminal_failed_quest_purges_unresolved_objectives() {
     let mocks = quest_facts(&["inParty(shadowheart)", "atLocation(halsin, moonrise)"]);
 
     let (report, exit) = trace_document(&input, mocks);
-    assert_complete(&exit); // terminal (failed) -> NOT incomplete/exit 3
+    assert_complete(&exit); // terminal (failed) -> NOT incomplete
 
     let failed =
         quest_decision(&report.decisions, "failed").expect("quest must record a failed decision");
@@ -516,7 +516,7 @@ fn nonterminal_quest_dedupes_unresolved_objective_across_passes() {
     };
 
     let (report, exit) = trace_document(&input, mocks);
-    assert_incomplete(&exit); // still genuinely unresolved (not terminal) -> exit 3 preserved
+    assert_incomplete(&exit); // still genuinely unresolved (not terminal) -> incomplete
 
     assert!(quest_decision(&report.decisions, "failed").is_none());
     assert!(quest_decision(&report.decisions, "complete").is_none());
@@ -1271,7 +1271,7 @@ fn visited_scene_completes_an_objective_that_reads_it() {
 fn an_unvisited_scene_reads_false_never_unknown() {
     let input = input_for(visited_fixture(), "visited.lute", Path::new("."));
     // Closed-world: no `visited:` at all, and a `visited:` naming some other
-    // scene, both leave the objective pending — never unresolved, never exit 3.
+    // scene, both leave the objective pending — never unresolved, never incomplete.
     for visited in [vec![], vec!["haven.yard".to_string()]] {
         let mocks = MockSet {
             visited: visited.clone(),

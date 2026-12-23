@@ -784,8 +784,8 @@ title: Across the river
 
 ## 퀘스트 JSON 보고서
 
-`lute scenario --json`은 `command`, `schemaVersion: "0.43.0.scenario"`, `ok`를
-포함한 보고서 객체 하나를 반환하며, `scenario reach --json`의 버전은
-`0.43.0.scenario-reach`입니다. 컴파일 아티팩트와 `run --json`은 별도의 계약이므로 봉투로
-감싸지지 않습니다. 자동화에서는 앵커, 간선, 퀘스트 상태를 읽기 전에 봉투를 먼저 검사하세요.
+`lute scenario --json`과 `lute scenario reach --json`은 한 줄 `{ok, data | error, meta}`로 답합니다.
+보고서는 `data`이고 `meta.operation`은 `scenario` 또는 `scenario.reach`입니다. `lute run --json`과
+`lute compile --json`도 같은 envelope를 쓰며, `lute compile -o`가 쓰는 파일은 아티팩트 자체입니다.
+[CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요. 자동화에서는 앵커, 간선, 퀘스트 상태를 읽기 전에 `ok`를 확인하세요.
 재현 가능한 예제에는 `LUTE_TELEMETRY=0`을 사용하세요.

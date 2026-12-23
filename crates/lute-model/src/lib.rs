@@ -21,7 +21,7 @@ pub mod stats;
 
 pub use gate::{
     gate_for_doc, project_gate_result, project_gate_result_in, reconciled_project_results,
-    reconciled_project_results_in, ReconciledProject,
+    reconciled_project_results_in, GateError, ReconciledProject,
 };
 pub use project::{
     ByRoot, DocGroup, ModelDocument, ModelError, ModelOptions, ProjectModel, ReconciledOutputs,

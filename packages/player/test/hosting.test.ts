@@ -10,7 +10,7 @@ import type { AssetLoader, AudioPort, Presenter } from "../src/ports/index.js";
 import { flush } from "./director/support.js";
 
 const bindings = {
-  bindingsVersion: "0.53",
+  bindingsVersion: "0.54",
   canvas: { width: 1920, height: 1080 },
   flow: { newGame: { occasion: "visit" } },
 };

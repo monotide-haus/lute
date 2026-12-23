@@ -3,6 +3,8 @@
 //! the world-narrative map (entries by target / series, and which facts lore
 //! entries reveal versus scenes and quests) as text and as JSON.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -39,13 +41,7 @@ fn new_lore_scaffolds_a_document_that_checks_clean() {
     assert!(text.contains("<entry id=\"shipRecords\""), "{text}");
 
     let check = run(&["check", path.to_str().unwrap(), "--json"]);
-    let result: serde_json::Value = serde_json::from_slice(&check.stdout).unwrap_or_else(|e| {
-        panic!(
-            "{e}: {}{}",
-            stdout(&check),
-            String::from_utf8_lossy(&check.stderr)
-        )
-    });
+    let result = support::data(&check);
     assert_eq!(check.status.code(), Some(0), "{result:#}");
     assert_eq!(
         result["files"][0]["diagnostics"].as_array().map(Vec::len),
@@ -97,13 +93,7 @@ fn new_quest_and_lore_scaffolds_check_clean_together() {
     assert!(lore.contains("kind: lore\nid: shipLogs\n"), "{lore}");
 
     let check = run(&["check", "--project", d, "--json"]);
-    let result: serde_json::Value = serde_json::from_slice(&check.stdout).unwrap_or_else(|e| {
-        panic!(
-            "{e}: {}{}",
-            stdout(&check),
-            String::from_utf8_lossy(&check.stderr)
-        )
-    });
+    let result = support::data(&check);
     assert_eq!(check.status.code(), Some(0), "{result:#}");
     let text = result.to_string();
     assert!(
@@ -146,13 +136,7 @@ fn check_project_reports_bundle_id_and_resolved_series_collisions() {
         "---\nkind: lore\n---\n<entry id=\"logX\" series=\"log\" order=\"2\">\n@n: c\n</entry>\n",
     );
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
-        panic!(
-            "{e}: {}{}",
-            stdout(&out),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
+    let v = support::data(&out);
     let mut found: Vec<(String, String)> = Vec::new();
     fn walk(v: &serde_json::Value, found: &mut Vec<(String, String)>) {
         match v {
@@ -333,11 +317,11 @@ fn lore_report_json_carries_the_same_data() {
     let dir = fixture();
     let out = run(&["lore", "--project", dir.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "lore", "{answer:#}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer:#}");
+    let v = &answer["data"];
     let expected = serde_json::json!({
-        "command": "lore",
-        "schemaVersion": "0.43.0.lore",
-        "ok": true,
         "targets": [
             {"target": "item.rusty_key", "entries": [
                 {"id": "rustyKey", "document": "lore/ship.lute", "target": "item.rusty_key", "category": "item"}
@@ -375,7 +359,7 @@ fn lore_report_json_carries_the_same_data() {
             ]}
         ]
     });
-    assert_eq!(v, expected, "{v:#}");
+    assert_eq!(v, &expected, "{v:#}");
 }
 
 /// dsl 0.23.0 §4 (lamplight N8): a lore `<beat>` bundle's `::assert` (even
@@ -396,7 +380,7 @@ fn lore_report_lists_bundle_beats_by_target_and_as_fact_sources() {
     );
     let out = run(&["lore", "--project", dir.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let knows = v["relations"]
         .as_array()
         .unwrap()
@@ -526,8 +510,7 @@ fn lore_report_binds_rules_components_and_labels_beats() {
         ),
         "{s}"
     );
-    let v: serde_json::Value =
-        serde_json::from_str(&stdout(&run(&["lore", "--project", d, "--json"]))).unwrap();
+    let v = support::data(&run(&["lore", "--project", d, "--json"]));
     let rows = v["targets"][0]["entries"].as_array().unwrap();
     assert!(
         rows.iter()

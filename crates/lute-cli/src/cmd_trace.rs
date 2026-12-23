@@ -9,9 +9,12 @@ use lute_runtime::MockSet;
 use lute_trace::{merge, parse_mock_yaml, TraceExit, TraceReport};
 
 use crate::cmd_check::{component_name_of, component_root_diag};
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, Outcome};
 use crate::output::{diagnostics_json, insert_suppressed, print_diagnostics, write_stdout};
-use crate::project::{discover_project, project_assert_relations_in, project_quest_ids_in};
+use crate::project::{
+    discover_project, gate_cli_error, note_project_diags, project_assert_relations_in,
+    project_quest_ids_in,
+};
 use crate::SeverityPolicy;
 use lute_load::{build_input, BuiltInput};
 use lute_model::project_gate_result_in;
@@ -52,10 +55,10 @@ pub(crate) struct TraceOptions<'a> {
 /// `E-TRACE-*` diagnostics render in EXACTLY [`print_diagnostics`]'s
 /// check-diagnostic line format; a refusal whose diagnostics are NOT all
 /// `E-TRACE-*` came from the `check` gate itself, so a "run `lute check`
-/// first" hint is appended), `2` I/O (unreadable `.lute`/`--mock` file, or a
-/// malformed `--mock` YAML document — the same tier `run_check`/`run_compile`
-/// use for a read failure), `3` [`TraceExit::Incomplete`] (an `unknown`
-/// guard halted the walk, or an unresolved objective/quest atom).
+/// first" hint is appended) or [`TraceExit::Incomplete`] (an `unknown`
+/// guard halted the walk, or an unresolved objective/quest atom), `2` an
+/// unreadable `.lute`/`--mock` file or a malformed `--mock` YAML document —
+/// the same tier `run_check`/`run_compile` use for a read failure.
 pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
     let TraceOptions {
         file,
@@ -82,10 +85,11 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
     let discovered = discover_project(file, project);
     let resolved = project.or(discovered.as_deref());
     let policy = &gate_policy.for_project(resolved);
-    let Some(built) = build_input(file, providers, resolved, permission_profile) else {
-        return envelope::fail_quietly(CliError::unreadable_document(file));
+    let built = match build_input(file, providers, resolved, permission_profile) {
+        Ok(built) => built,
+        Err(e) => return envelope::fail(e.into()),
     };
-    built.report_project_diags();
+    note_project_diags(&built);
     let BuiltInput {
         input,
         resolve_error,
@@ -129,14 +133,15 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
                     ids.join(", ")
                 ));
             }
-            return envelope::fail(
-                CliError::usage(format!(
+            let file = file.display().to_string();
+            return envelope::fail(CliError::missing(
+                "--entry",
+                format!(
                     "lute trace: {} is a lore document — pass {}",
-                    file.display(),
+                    envelope::shown(&file, "<FILE>"),
                     ways.join(" or ")
-                ))
-                .with_argument("--entry"),
-            );
+                ),
+            ));
         }
     }
 
@@ -145,9 +150,11 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
             let text = match std::fs::read_to_string(path) {
                 Ok(t) => t,
                 Err(e) => {
+                    let kind = e.kind();
                     let e = lute_manifest::io_reason(&e);
                     return envelope::fail(CliError::io(
                         path,
+                        kind,
                         format!("lute: cannot read {}: {e}", path.display()),
                     ));
                 }
@@ -239,12 +246,6 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
         compile: false,
         wip: false,
     });
-    // dsl 0.26.0 §7 (T3-5): `--accepted-quest` / `accepts:` resolve against every
-    // quest of the project, not only this document's.
-    if !mocks.accepts.is_empty() {
-        mocks.project_quests = resolved
-            .and_then(|dir| project_quest_ids_in(&memo, dir, providers, permission_profile));
-    }
     // Project-aware gate (connectivity spec §5, mirrors `run_compile`): WITH
     // a project (`--project`, else the discovered nearest manifest — the two
     // mean the same, 0.48.0 §2.1) trace gates on the target's RECONCILED
@@ -257,13 +258,20 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
         Some(dir) => {
             match project_gate_result_in(&memo, file, dir, providers, permission_profile) {
                 Ok(gate) => gate,
-                Err(code) => return code,
+                Err(e) => return envelope::fail(gate_cli_error(e)),
             }
         }
         None => check(&input),
     };
     if policy.any_promoted(file, &gate.diagnostics) {
         gate.ok = false;
+    }
+    // dsl 0.26.0 §7 (T3-5): `--accepted-quest` / `accepts:` resolve against every
+    // quest of the project, not only this document's. Read after the gate, so a
+    // project that does not build is reported once, by the gate.
+    if !mocks.accepts.is_empty() {
+        mocks.project_quests = resolved
+            .and_then(|dir| project_quest_ids_in(&memo, dir, providers, permission_profile));
     }
 
     // A component is not a root document (see [`component_root_diag`]). Refused
@@ -275,26 +283,17 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
             let diag = component_root_diag(&component, at);
             if json {
                 let payload = serde_json::json!({ "diagnostics": [&diag] });
-                let wrapped = crate::envelope::report(crate::envelope::version::TRACE, 1, payload);
-                match serde_json::to_string_pretty(&wrapped) {
-                    Ok(s) => println!("{s}"),
-                    Err(e) => {
-                        return envelope::fail(CliError::io_without_path(format!(
-                            "lute: failed to serialize diagnostics: {e}"
-                        )));
-                    }
-                }
-            } else {
-                print_diagnostics(
-                    file,
-                    std::slice::from_ref(&diag),
-                    &SeverityPolicy::default(),
-                );
-                println!(
-                    "trace refused: {} is a component — trace a document that `::use`s it",
-                    file.display()
-                );
+                return envelope::emit_report(&outputs::TRACE, Outcome::Failed, &payload);
             }
+            print_diagnostics(
+                file,
+                std::slice::from_ref(&diag),
+                &SeverityPolicy::default(),
+            );
+            println!(
+                "trace refused: {} is a component — trace a document that `::use`s it",
+                file.display()
+            );
             return ExitCode::from(1);
         }
     }
@@ -333,29 +332,21 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
     report.respell_component_files(crate::output::cwd_relative);
 
     match exit {
-        TraceExit::Complete => print_trace_report(&report, json, expand, ExitCode::SUCCESS),
-        TraceExit::Incomplete => print_trace_report(&report, json, expand, ExitCode::from(3)),
+        TraceExit::Complete => print_trace_report(&report, json, expand, Outcome::Success),
+        TraceExit::Incomplete => print_trace_report(&report, json, expand, Outcome::Incomplete),
         TraceExit::Refused(diags) => {
             if json {
                 let (diagnostics, suppressed) = match diagnostics_json(&diags, file, policy) {
                     Ok(v) => v,
                     Err(e) => {
-                        return envelope::fail(CliError::io_without_path(format!(
+                        return envelope::fail(CliError::internal(format!(
                             "lute: failed to serialize diagnostics: {e}"
                         )));
                     }
                 };
                 let mut payload = serde_json::json!({ "diagnostics": diagnostics });
                 insert_suppressed(&mut payload, &suppressed);
-                let wrapped = crate::envelope::report(crate::envelope::version::TRACE, 1, payload);
-                match serde_json::to_string_pretty(&wrapped) {
-                    Ok(s) => println!("{s}"),
-                    Err(e) => {
-                        return envelope::fail(CliError::io_without_path(format!(
-                            "lute: failed to serialize diagnostics: {e}"
-                        )));
-                    }
-                }
+                envelope::emit_report(&outputs::TRACE, Outcome::Failed, &payload)
             } else {
                 // dsl 0.25.0 §1: a walk-time exclusive-relations refusal keeps
                 // its transcript — the `✗ exclusive` line sits at the write.
@@ -363,10 +354,8 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
                     && diags
                         .iter()
                         .all(|d| d.code == lute_check::fact_check::E_FACT_EXCLUSIVE);
-                if let Err(e) = write_stdout(&report.render_human()) {
-                    return envelope::fail_quietly(CliError::io_without_path(format!(
-                        "lute: cannot write stdout: {e}"
-                    )));
+                if write_stdout(&report.render_human()).is_err() {
+                    return Outcome::Failed.into();
                 }
                 // A `bridges:` answer's diagnostic is anchored in the mock's
                 // own text (dsl 0.24.0 §5), so it renders against the mock.
@@ -413,37 +402,26 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
                 } else {
                     println!("trace refused: {} — invalid mock input", file.display());
                 }
+                ExitCode::from(1)
             }
-            ExitCode::from(1)
         }
     }
 }
 
-/// Render one [`TraceReport`] to stdout — `--json` -> [`TraceReport::render_json`]
-/// (§4.5 machine form), otherwise [`TraceReport::render_human`] (the
-/// transcript already ends in `\n`; `--expand` →
-/// [`TraceReport::render_human_expanded`]) — through [`write_stdout`], so a
-/// closed pipe is an I/O exit `2` rather than a panic. `code` is the verdict
-/// to return when the write succeeds.
-fn print_trace_report(report: &TraceReport, json: bool, expand: bool, code: ExitCode) -> ExitCode {
-    let text = if json {
-        let payload: serde_json::Value =
-            serde_json::from_str(&report.render_json()).unwrap_or_else(|_| serde_json::json!({}));
-        let exit = if code == ExitCode::SUCCESS { 0 } else { 3 };
-        let wrapped = crate::envelope::report(crate::envelope::version::TRACE, exit, payload);
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(&wrapped).unwrap_or_default()
-        )
+/// Answer with one [`TraceReport`]: the report itself in JSON mode, else its
+/// transcript ([`TraceReport::render_human`], which already ends in `\n`;
+/// `--expand` → [`TraceReport::render_human_expanded`]).
+fn print_trace_report(
+    report: &TraceReport,
+    json: bool,
+    expand: bool,
+    outcome: Outcome,
+) -> ExitCode {
+    if json {
+        envelope::emit_report(&outputs::TRACE, outcome, report)
     } else if expand {
-        report.render_human_expanded()
+        envelope::emit_text(&report.render_human_expanded(), outcome)
     } else {
-        report.render_human()
-    };
-    if let Err(e) = write_stdout(&text) {
-        return envelope::fail_quietly(CliError::io_without_path(format!(
-            "lute: cannot write stdout: {e}"
-        )));
+        envelope::emit_text(&report.render_human(), outcome)
     }
-    code
 }

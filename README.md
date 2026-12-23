@@ -56,6 +56,29 @@ lute doctor                    # diagnose local toolchain + project setup
 lute version                   # the three independent version axes
 ```
 
+### JSON for agents and scripts
+
+Add `--json` to any command and it prints one line of JSON on stdout and nothing on stderr. The CLI
+conforms to **ATIP 2.0 CLI L0**, level L0 of the public
+[`atip/2`](https://github.com/journeyWorker/atip) contract, so a caller reads every command the same
+way:
+
+```sh
+lute check --project . --json | jq '.data.files'
+```
+
+- `ok` is `true` exactly when the exit status is `0`. The result is in `data`; `meta.operation` and
+  `meta.schemaVersion` name the command and the version of the shape.
+- Exit status `1` means the command ran and the answer is negative or incomplete: `error.code` says
+  which (`CHECK_FAILED`, `TRACE_INCOMPLETE`), and the report, if there is one, is still in `data`.
+- Exit status `2` means the call was refused and nothing changed on disk: correct what `error`
+  names.
+
+`lute schema --json` describes every command. The streams `lute compile --stream` and
+`lute play --events` are outside the claim: they keep line protocols of their own and are refused
+together with `--json`. The full contract is
+[`0.54.0.md`](docs/proposals/scenario-dsl/0.54.0.md).
+
 ## Documents by role
 
 Each document owns one role. Browse the full specification and overview mapping in [`docs/documents-by-role/documents-by-role.gen.md`](docs/documents-by-role/documents-by-role.gen.md) (source: [`documents-by-role.json`](docs/documents-by-role/documents-by-role.json)):
@@ -123,7 +146,7 @@ from the core language):
 ---
 kind: scene
 id: marina.s01ep05
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 profile: date-minigame
 extra:
   arc: main
@@ -250,8 +273,8 @@ Lute's status splits along three independent axes, held aligned at one visible n
 release (see [`docs/versioning.md`](docs/versioning.md) for the full policy and per-release
 history):
 
-- **Language: implemented at 0.53.2.** The normative surface is the versioned spec stack: the [`0.1.0`](docs/proposals/scenario-dsl/0.1.0.md) base plus every delta through [`0.53.2`](docs/proposals/scenario-dsl/0.53.2.md). Release `0.37.0` cleaned up the surface syntax with `##` sections with optional `{#id}` identity, renamed directives (`::actor`, `::cg`, `::sequence`, `::jump`, `::label`), domain-valued camera vocabulary (`framing`, `move`, `transition`), inline text modifiers, `{mono}` judged against the scene's POV, `<reward id=…>` ids, and lowerCamelCase authoring keys. Run `lute fix` to migrate lossless `0.36` forms; components and templates remain compile-time expansion with no separate engine id.
-- **IR: 0.53.2.** Every command carries `kind`, `family`, and `position` (formerly `addr`), with timing nested under `timing`; the envelope carries `capabilitySnapshot` and a `sections` table, alongside the compiler-derived, sorted `requiredSemantics`. Engines gate the exact major.minor line, compare `requiredSemantics` with the immutable `lute.engine.yaml` matrix, and refuse removed 0.36 fields (`E-IR-REMOVED-FIELD`). Artifacts are otherwise unchanged from 0.37.0.
+- **Language: implemented at 0.54.0.** The normative surface is the versioned spec stack: the [`0.1.0`](docs/proposals/scenario-dsl/0.1.0.md) base plus every delta through [`0.54.0`](docs/proposals/scenario-dsl/0.54.0.md). Release `0.37.0` cleaned up the surface syntax with `##` sections with optional `{#id}` identity, renamed directives (`::actor`, `::cg`, `::sequence`, `::jump`, `::label`), domain-valued camera vocabulary (`framing`, `move`, `transition`), inline text modifiers, `{mono}` judged against the scene's POV, `<reward id=…>` ids, and lowerCamelCase authoring keys. Run `lute fix` to migrate lossless `0.36` forms; components and templates remain compile-time expansion with no separate engine id.
+- **IR: 0.54.0.** Every command carries `kind`, `family`, and `position` (formerly `addr`), with timing nested under `timing`; the envelope carries `capabilitySnapshot` and a `sections` table, alongside the compiler-derived, sorted `requiredSemantics`. Engines gate the exact major.minor line, compare `requiredSemantics` with the immutable `lute.engine.yaml` matrix, and refuse removed 0.36 fields (`E-IR-REMOVED-FIELD`). Artifacts are otherwise unchanged from 0.37.0.
 - **Implementation: shipped.** The checker, compiler, provider/plugin resolver, reference runtime, LSP, and CLI are implemented, tested Rust crates under [`crates/`](crates), with editor clients under [`editors/`](editors) and npm distribution under [`packages/`](packages). Run `lute version` to print all three axes.
 
 The toolchain is MIT-licensed ([`LICENSE`](LICENSE)); releases are tracked in

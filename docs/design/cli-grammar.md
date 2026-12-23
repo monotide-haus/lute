@@ -27,7 +27,7 @@ A reader who has seen an option once can predict it everywhere.
 | A play / test script | `--script <FILE>` (repeatable) / `--all-scripts` | |
 | The primary output file or directory | `-o, --output <PATH>` | a file when the command writes one artifact, a directory when it writes many (as dotnet's `--output`) |
 | A secondary output file | `--<noun>-output <FILE>` | e.g. `--conditions-output` |
-| Machine-readable output | `--json` | the 0.43 envelope; always explicit — see §1.1 |
+| Machine-readable output | `--json` | one `atip/2` answer; always explicit — see §1.1 |
 | Another output or file format | `--format <FORMAT>` | never `json` (that is `--json`) |
 | Verify a rewrite without writing | `--check` | for commands that rewrite source into a canonical form: exit 1 when a change is needed |
 | Run without writing | `--dry-run` | for commands that apply a change: report what would change |
@@ -47,10 +47,17 @@ Use a standard name where one exists (`--all`, `--commit`, `--dry-run`, `--force
 ### 1.1 Output format is explicit
 
 Owner decision (2026-10-19): human-readable text is the default everywhere, and JSON is
-produced only when the command line says `--json`. Output never switches on whether stdout is
+produced only when the command line says `--json`. `lute schema` follows the same rule since
+0.54.0. Output never switches on whether stdout is
 a terminal, and no environment variable changes the default — the same command line gives the
 same output in a terminal, a pipe, CI and an agent harness. Text output stays line-oriented so
 `grep` / `head` / `wc` pipes work; a program that reads structure asks for `--json`.
+
+With `--json` before any `--`, a command prints one compact line on stdout,
+`{ok, data | error, meta}`, and nothing on stderr. Exit status `0` is a success, `1` a command
+that ran and answered negatively or incompletely, `2` a refused call; there is no other
+([0.54.0 §2](../proposals/scenario-dsl/0.54.0.md#2-the-answer)). An option that selects a
+stream (`compile --stream`, `play --events`) does not combine with `--json`.
 
 ### 1.2 Execution, confirmation and danger
 
@@ -82,7 +89,7 @@ same output in a terminal, a pipe, CI and an agent harness. Text output stays li
 - Default when `--project` is absent: the nearest ancestor directory containing
   `lute.project.yaml`, starting at the command's file operand's directory when the command has
   one (`check`, `compile`, `context`, `trace`), else at the current directory. When none is
-  found, commands that need a project fail with `E-CLI-USAGE` naming `--project`; commands that
+  found, commands that need a project refuse the call and name `--project`; commands that
   can run on a lone document keep running without one (their behaviour before 0.48).
 - `lute init [<DIR>]` is the exception that proves the rule: its operand is the directory to
   **create**, not an existing project.
@@ -130,13 +137,12 @@ shown.
   result (a test shows the effect; a command where none can be shown does not take the option).
   `--project` is on every command that works on a project. The diagnostic gate group (`--deny`,
   `--deny-warnings`) is on every command that reports diagnostics and exits on them. `--json` is
-  on every command that reports a result, except `schema` (always JSON) and `loc export` (an
-  artifact writer: JSON is its default file, `--format csv` selects the other).
+  on every command.
 - Two checked-in files are the single source for the mechanical rules:
   [`cli-vocabulary.tsv`](cli-vocabulary.tsv) lists every option (name, value name or `-`,
   concept) and [`cli-commands.tsv`](cli-commands.tsv) lists, per command, whether it takes
-  `--project`, `--providers`, `--permission-profile`, `--json` (or is exempt) and the gate group.
-- A test (`crates/lute-cli/tests/cli_grammar_048.rs`) walks `lute schema` and fails when: an option
+  `--project`, `--providers`, `--permission-profile`, `--json` and the gate group.
+- A test (`crates/lute-cli/tests/cli_grammar.rs`) walks `lute schema` and fails when: an option
   name is not kebab-case; one option name has two value names or two arities (takes a value, value
   optional) across commands; an option is missing from the vocabulary, or a vocabulary entry is
   unused; a placeholder is outside §5; a valued option's name is a denylisted verb (`choose`,
@@ -146,6 +152,7 @@ shown.
 
 ## 7. Removed spellings
 
-Pre-1.0 clean cutover (ADR D6): no aliases. A removed spelling is a usage error
-(`E-CLI-USAGE`) whose message names the replacement, kept for one minor release, then the
-plain unknown-option error.
+Pre-1.0 clean cutover (ADR D6): no aliases. A removed spelling is refused with a message and a
+hint that name the replacement, kept for one minor release, then refused as any unknown spelling
+is. With `--json` a removed command is `OPERATION_NOT_FOUND`, and a removed option is
+`INPUT_INVALID` with reason `UNKNOWN_ARGUMENT`.

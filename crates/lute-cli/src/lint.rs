@@ -22,7 +22,7 @@
 //! including `E-LINT-CONFIG`/`E-LINT-EXPR`), `2` I/O, malformed YAML, or
 //! usage.
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, Outcome};
 use crate::output::{count_reported, suppressed_tail, Reported};
 use crate::SeverityPolicy;
 use std::collections::BTreeMap;
@@ -54,11 +54,10 @@ pub(crate) fn parse_lint_deny_code(raw: &str) -> Result<String, String> {
     if is_lint_deniable(raw) {
         Ok(raw.to_string())
     } else {
-        Err(format!(
-            "unknown diagnostic code `{raw}` (expected `L-<CODE>` or \
+        Err("unknown diagnostic code (expected `L-<CODE>` or \
              `E-LINT-CONFIG`/`E-LINT-EXPR`/`E-LINT-RULE`/`W-DISPLAY-NAME-DUP`); a typo'd `--deny` \
              would silently protect nothing"
-        ))
+            .to_string())
     }
 }
 
@@ -96,9 +95,11 @@ fn read_root_config(
             return Ok(None);
         }
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 &path,
+                kind,
                 format!("lute: cannot read {}: {e}", path.display()),
             )));
         }
@@ -172,8 +173,9 @@ struct NameInputs {
 }
 
 /// Read `file` into a [`LintDocInput`] with its `path` set to the
-/// root-relative display form. Returns `Err(exit 2)` on an unreadable file:
-/// the file's own I/O error.
+/// root-relative display form. `Err` is the file's own read error, left to
+/// the caller to report: documents are built in parallel, and the run fails
+/// once.
 ///
 /// Under a manifest (`with_project` true) the document is assembled on the
 /// run's `cache`, the input layer whole-project `check` reads — a scene a
@@ -186,9 +188,8 @@ fn build_lint_input(
     root: &Path,
     with_project: bool,
     providers: Option<&Path>,
-) -> Result<(LintDocInput, Option<NameInputs>), ExitCode> {
-    let text =
-        read_document(file).map_err(|e| envelope::fail(CliError::io(file, e.to_string())))?;
+) -> Result<(LintDocInput, Option<NameInputs>), lute_load::ReadError> {
+    let text = read_document(file)?;
     let path = relative_display(file, root);
     if !with_project {
         let doc = lute_syntax::parse(&text).0;
@@ -274,9 +275,11 @@ fn lint_target(
     let meta = match std::fs::metadata(path) {
         Ok(m) => m,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 path,
+                kind,
                 format!("lute: cannot read {}: {e}", path.display()),
             )));
         }
@@ -301,9 +304,11 @@ fn lint_target(
         m
     } else {
         let files = find_lute_files(path).map_err(|e| {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             envelope::fail(CliError::io(
                 path,
+                kind,
                 format!("lute: cannot walk {}: {e}", path.display()),
             ))
         })?;
@@ -359,10 +364,16 @@ fn lint_target(
         // reads them ([`build_lint_input`]); index-aligned with `files`.
         let (inputs, names): (Vec<LintDocInput>, Vec<_>) = {
             use rayon::prelude::*;
-            files
+            let built: Vec<_> = files
                 .par_iter()
                 .map(|f| build_lint_input(cache, f, &root, project.is_some(), providers_dir))
-                .collect::<Result<Vec<_>, _>>()?
+                .collect();
+            // The first unreadable file in file order, whichever thread met
+            // one first.
+            built
+                .into_iter()
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| envelope::fail(e.into()))?
                 .into_iter()
                 .unzip()
         };
@@ -459,27 +470,32 @@ fn cwd_relative(dir: &Path) -> PathBuf {
 }
 
 /// `files` (found under the directory operand `dir`) spelled from `root`,
-/// the project `dir` is linted in. A `dir` outside `root` is `E-CLI-USAGE`
-/// (dsl 0.49.0 §7.4).
+/// the project `dir` is linted in. A `dir` outside `root` is refused (dsl
+/// 0.49.0 §7.4).
 fn respell_under(dir: &Path, root: &Path, files: Vec<PathBuf>) -> Result<Vec<PathBuf>, ExitCode> {
     let canonical = |p: &Path| {
         std::fs::canonicalize(p).map_err(|e| {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             envelope::fail(CliError::io(
                 p,
+                kind,
                 format!("lute: cannot read {}: {e}", p.display()),
             ))
         })
     };
     let (canonical_dir, canonical_root) = (canonical(dir)?, canonical(root)?);
     let Ok(inside) = canonical_dir.strip_prefix(&canonical_root) else {
+        let given = dir.display().to_string();
+        let project = root.display().to_string();
+        // No `x-lute.path`: it would repeat the refused value.
         return Err(envelope::fail(
             CliError::usage(format!(
                 "lute lint: {} is not inside the project {}",
-                dir.display(),
-                root.display()
+                envelope::shown(&given, "<PATH>"),
+                envelope::shown(&project, "<DIR>")
             ))
-            .with_argument(dir.display().to_string()),
+            .with_argument("PATH"),
         ));
     };
     let base = if inside.as_os_str().is_empty() {
@@ -685,21 +701,11 @@ pub fn run_lint(opts: &LintOptions<'_>) -> ExitCode {
                 .collect()
         };
         let mut payload = serde_json::json!({
-            "ok": ok,
             "diagnostics": reported(&outcome.diagnostics),
             "configDiagnostics": reported(&outcome.config_diagnostics),
         });
         crate::output::insert_suppressed(&mut payload, &suppressed);
-        let exit = if ok { 0 } else { 1 };
-        let report = envelope::report(crate::envelope::version::LINT, exit, payload);
-        match serde_json::to_string_pretty(&report) {
-            Ok(s) => println!("{s}"),
-            Err(e) => {
-                return envelope::fail(CliError::io_without_path(format!(
-                    "lute: failed to serialize result: {e}"
-                )));
-            }
-        }
+        return envelope::emit_report(&outputs::LINT, Outcome::passed(ok), &payload);
     } else {
         for f in all() {
             if let Some(reported) = policy.report(&f.diagnostic, &f.file) {
@@ -722,11 +728,7 @@ pub fn run_lint(opts: &LintOptions<'_>) -> ExitCode {
         }
     }
 
-    if ok {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    Outcome::passed(ok).into()
 }
 
 #[cfg(test)]

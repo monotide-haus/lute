@@ -9,6 +9,8 @@
 //! lists `intro` and `chapter2` as one layer of unordered entry points) and
 //! no record carries `raises`.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -130,12 +132,16 @@ fn codes(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-fn scenario(dir: &Path, args: &[&str]) -> String {
+fn scenario_output(dir: &Path, args: &[&str]) -> Output {
     let mut all = vec!["scenario", "--project", "."];
     all.extend_from_slice(args);
     let out = lute(dir, &all);
     assert!(out.status.success(), "{}", text(&out));
-    String::from_utf8_lossy(&out.stdout).into_owned()
+    out
+}
+
+fn scenario(dir: &Path, args: &[&str]) -> String {
+    String::from_utf8_lossy(&scenario_output(dir, args).stdout).into_owned()
 }
 
 fn json(s: &str) -> serde_json::Value {
@@ -166,7 +172,7 @@ fn play_records(dir: &Path, steps: &str) -> Vec<serde_json::Value> {
         ],
     );
     assert!(out.status.success(), "{}", text(&out));
-    let v = json(&String::from_utf8_lossy(&out.stdout));
+    let v = support::data(&out);
     let mut records = Vec::new();
     for step in v["steps"].as_array().into_iter().flatten() {
         records.extend(
@@ -230,13 +236,13 @@ fn a_declared_raise_orders_its_answerer_after_the_raiser() {
         t.contains("    scene(intro) -> scene(chapter2) [raises]\n"),
         "{t}"
     );
-    let j = json(&scenario(&dir, &["--json"]));
+    let j = support::data(&scenario_output(&dir, &["--json"]));
     let edges = j.to_string();
     assert!(
         edges.contains(r#"{"from":"scene(intro)","kinds":["raises"],"to":"scene(chapter2)"}"#),
         "{edges}"
     );
-    let reach = json(&scenario(
+    let reach = support::data(&scenario_output(
         &dir,
         &["reach", "--node", "scene:chapter2", "--json"],
     ));

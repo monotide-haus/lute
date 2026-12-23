@@ -1,0 +1,29 @@
+{
+  "activity": "verification",
+  "actor": {
+    "agent_id": "lute-owner-FIZZ",
+    "role": "implementer",
+    "session_id": "01a2a260-6f78-703e-9c0b-33c82ee7a8d9"
+  },
+  "at": "2026-12-23T11:15:13.735182725Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "code_tree": "4403b1321cf3d1deab64fa53729171fa97361729",
+  "digest": "sha256:0608be4a1877621a315db441f344b7a87e7071b29a920e138e9d8911d61ae979",
+  "evidence": {
+    "kind": "test-run",
+    "ref": "https://github.com/monotide-haus/lute/actions/runs/51311868992/job/158513038470"
+  },
+  "evidence_note": {
+    "summary": "cli_json_02_a_command_with_several_outputs_names_the_one_it_gave (crates/lute-cli/tests/envelope.rs): PASS in CI job 'rust / rust' at head 9c71de88b, log line 4481"
+  },
+  "evidence_sha": "9c71de88bfb025076d3240792bf336833e718728",
+  "kind": "evidence",
+  "project_id": "root",
+  "proof": "package",
+  "run_seq": 7,
+  "scenario_id": "cli.json.02",
+  "schema": 3,
+  "staging_id": "23336ca8",
+  "verification": "faithful",
+  "worktree_dirty": false
+}

@@ -18,9 +18,10 @@ use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
 use lute_load::{assemble_input, find_lute_files, read_document, BuiltInput, InputCache};
 use serde::Serialize;
 
-use crate::envelope::{self, CliError};
-use crate::output::{diagnostics_json, insert_suppressed};
-use crate::{render_diagnostics, write_stdout, SeverityPolicy};
+use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::output::diagnostics_json;
+use crate::project::note_project_diags;
+use crate::{render_diagnostics, SeverityPolicy};
 
 /// The name diagnostics of the condition are rendered under.
 const EXPR_LABEL: &str = "<expr>";
@@ -31,17 +32,19 @@ const SYNTHETIC_DOCUMENT: &str = "lute-expr.lute";
 
 /// The `--json` report: on success the index `celSlot` fields (`cel`, the
 /// `@def`-expanded text; `authored`, the input when expansion changed it;
-/// `expr`, the lowered node), on failure only `ok` and `diagnostics`.
+/// `expr`, the lowered node), on failure only `diagnostics`.
 #[derive(Serialize)]
 struct Report<'a> {
-    ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     cel: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     authored: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     expr: Option<&'a lute_ir::ExprNode>,
-    diagnostics: &'a [Diagnostic],
+    diagnostics: Vec<serde_json::Value>,
+    /// How many diagnostics of each code the project's levels silenced.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    suppressed: BTreeMap<String, usize>,
 }
 
 /// What one `lute expr` run was asked (see [`crate::Command::Expr`]).
@@ -74,20 +77,23 @@ pub(crate) fn run_expr(opts: &ExprOptions<'_>) -> ExitCode {
     // project level without `paths` applies to its diagnostics.
     let policy = &gate_policy.for_project(Some(project));
     if !project.join("lute.project.yaml").is_file() {
-        let message = format!("lute expr: no lute.project.yaml in {} — pass the project directory with --project <DIR>", project.display());
+        let here = project.display().to_string();
+        let message = |dir: &str| {
+            format!("lute expr: no lute.project.yaml in {dir} — pass the project directory with --project <DIR>")
+        };
         // A directory that does not exist cannot be read; an existing one
         // without a manifest is the wrong `--project`.
         let error = if project.is_dir() {
-            envelope::CliError::usage(message).with_argument("--project")
+            CliError::usage(message(envelope::shown(&here, "<DIR>"))).with_argument("--project")
         } else {
-            envelope::CliError::io(project, message)
+            CliError::not_a_directory(project, message(&here))
         };
         return envelope::fail(error);
     }
     let cache = InputCache::default();
     let documents = match project_documents(&cache, project, permission_profile) {
         Ok(documents) => documents,
-        Err(message) => return envelope::fail(envelope::CliError::io(project, message)),
+        Err(error) => return envelope::fail(error),
     };
     let index_defs = crate::bundle::index_defs(documents.iter().map(|(_, built)| &built.input));
     let text = synthetic_document(project, &documents);
@@ -106,7 +112,7 @@ pub(crate) fn run_expr(opts: &ExprOptions<'_>) -> ExitCode {
     let mut diagnostics = if json {
         project_diagnostics(&cache, project, &built)
     } else {
-        built.report_project_diags();
+        note_project_diags(&built);
         Vec::new()
     };
     diagnostics.extend(import_failures(&built));
@@ -157,65 +163,41 @@ fn finish(
     diagnostics: &[Diagnostic],
     policy: &SeverityPolicy,
 ) -> ExitCode {
-    let report = Report {
-        ok: lowered.is_some(),
-        cel: lowered.map(|(cel, _)| cel.as_str()),
-        authored: lowered.filter(|(cel, _)| cel != raw).map(|_| raw),
-        expr: lowered.map(|(_, expr)| expr),
-        diagnostics,
-    };
-    let stdout = if json {
-        let mut payload = match serde_json::to_value(&report) {
-            Ok(value) => value,
-            Err(e) => {
-                eprintln!("lute expr: failed to serialize the result: {e}");
-                return ExitCode::from(2);
-            }
+    let outcome = Outcome::passed(lowered.is_some());
+    if json {
+        let (diagnostics, suppressed) =
+            match diagnostics_json(diagnostics, Path::new(EXPR_LABEL), policy) {
+                Ok(v) => v,
+                Err(e) => {
+                    return envelope::fail(CliError::internal(format!(
+                        "lute expr: failed to serialize the result: {e}"
+                    )));
+                }
+            };
+        let report = Report {
+            cel: lowered.map(|(cel, _)| cel.as_str()),
+            authored: lowered.filter(|(cel, _)| cel != raw).map(|_| raw),
+            expr: lowered.map(|(_, expr)| expr),
+            diagnostics,
+            suppressed,
         };
-        let reported = diagnostics_json(diagnostics, Path::new(EXPR_LABEL), policy);
-        let (items, suppressed) = match reported {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("lute expr: failed to serialize the result: {e}");
-                return ExitCode::from(2);
-            }
-        };
-        if let serde_json::Value::Object(map) = &mut payload {
-            map.insert("diagnostics".into(), items.into());
-        }
-        insert_suppressed(&mut payload, &suppressed);
-        serde_json::to_string(&envelope::report(
-            envelope::version::EXPR,
-            if report.ok { 0 } else { 1 },
-            payload,
-        ))
-        .map(Some)
-    } else {
-        eprint!(
-            "{}",
-            render_diagnostics(Path::new(EXPR_LABEL), diagnostics, policy)
-        );
-        report.expr.map(serde_json::to_string).transpose()
-    };
-    let stdout = match stdout {
-        Ok(stdout) => stdout,
-        Err(e) => {
-            eprintln!("lute expr: failed to serialize the result: {e}");
-            return ExitCode::from(2);
-        }
-    };
-    if let Some(mut line) = stdout {
-        line.push('\n');
-        if write_stdout(&line).is_err() {
-            return envelope::fail_quietly(CliError::io_without_path(
-                "lute expr: cannot write stdout",
-            ));
-        }
+        return envelope::emit_report(&outputs::EXPR, outcome, &report);
     }
-    if report.ok {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
+    eprint!(
+        "{}",
+        render_diagnostics(Path::new(EXPR_LABEL), diagnostics, policy)
+    );
+    let Some((_, expr)) = lowered else {
+        return outcome.into();
+    };
+    match serde_json::to_string(expr) {
+        Ok(mut line) => {
+            line.push('\n');
+            envelope::emit_text(&line, outcome)
+        }
+        Err(e) => envelope::fail(CliError::internal(format!(
+            "lute expr: failed to serialize the result: {e}"
+        ))),
     }
 }
 
@@ -225,12 +207,16 @@ fn project_documents(
     cache: &InputCache,
     project: &Path,
     permission_profile: Option<&str>,
-) -> Result<Vec<(PathBuf, BuiltInput)>, String> {
+) -> Result<Vec<(PathBuf, BuiltInput)>, CliError> {
     let mut files = find_lute_files(project).map_err(|e| {
-        format!(
-            "lute expr: cannot walk {}: {}",
-            project.display(),
-            lute_manifest::io_reason(&e)
+        CliError::io(
+            project,
+            e.kind(),
+            format!(
+                "lute expr: cannot walk {}: {}",
+                project.display(),
+                lute_manifest::io_reason(&e)
+            ),
         )
     })?;
     files.retain(|path| !crate::compile_all::is_component_file(path));
@@ -238,7 +224,7 @@ fn project_documents(
     files
         .into_iter()
         .map(|path| {
-            let text = read_document(&path).map_err(|e| e.to_string())?;
+            let text = read_document(&path)?;
             let (built, _) =
                 assemble_input(cache, &path, text, None, Some(project), permission_profile);
             Ok((path, built))

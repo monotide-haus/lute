@@ -75,7 +75,7 @@ project root: docs/examples/flow-and-text
 `lute trace scenes/lock.lute --project . --mock <file>`, with a mock that answers `tryLock` three times
 (`bridges: { tryLock: [ { won: false }, { won: false }, { won: false } ] }`), explains each take of the loop as
 `<jump -> attempt (again 1/2)>` and the exhausted jump as `<jump -> attempt not taken (2/2 used)>`. Without a
-mock the trace stops at the first `::tryLock` (exit 3, the bridge result is unknown). `lute play` appends
+mock the trace stops at the first `::tryLock` (incomplete, exit 1: the bridge result is unknown). `lute play` appends
 `  → raises cutscene scene.chapter2` to the `::playScene` record's line and to the `CUTSCENE` grant line, but it
 does not raise the occasion itself: the play script raises `cutscene` as its next step, as a host does.
 

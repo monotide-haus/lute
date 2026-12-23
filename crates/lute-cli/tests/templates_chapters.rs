@@ -4,6 +4,8 @@
 //! the template body around the use's body (`::body`), and chains the
 //! listed scenes without any `on:`/`after:`/`priority:` of their own.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -417,7 +419,7 @@ fn coverage_names_guards_attributes_component_matches_and_relative_paths() {
         .current_dir(&dir)
         .output()
         .unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let v = support::data(&o);
     let untested = v["coverage"]["untested"].as_array().unwrap();
     let ember = untested.iter().find(|u| u["kind"] == "beat").unwrap();
     assert_eq!(ember["id"], "barks.ember", "{v:#}");

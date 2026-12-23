@@ -1,0 +1,30 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "CanonReview",
+    "role": "reviewer",
+    "session_id": "01a2a297-379d-7602-a8e8-eec8f13861c5"
+  },
+  "at": "2026-12-23T12:16:57.042495900Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "cli-atip-l0",
+  "code_tree": "4403b1321cf3d1deab64fa53729171fa97361729",
+  "digest": "sha256:e648896638af0636841aba3f6bc62c5fb37dd50369e7714735a20ba52f96d127",
+  "disposition": "open",
+  "file_ref": "crates/lute-cli/src/cmd_compile.rs",
+  "introduced_by": "639d6610b6ccd5f95dd5a7875dfd9a5542143254",
+  "kind": "finding",
+  "review_id": "01MAHD01M2YGBXG369SN9MJK6T",
+  "reviewed_sha": "9c71de88bfb025076d3240792bf336833e718728",
+  "reviewer": "CanonReview",
+  "round": 1,
+  "scenario_ids": [
+    "cli.json.04"
+  ],
+  "schema": 3,
+  "seq": 1,
+  "severity": "should_fix",
+  "stage": "code",
+  "summary": "A --json call whose output file is stdout puts two documents on stdout and exits 0: `compile <FILE> -o /dev/stdout --json` prints the multi-line IR, then the answer line; `loc export -o /dev/stdout --json` and `play --conditions-output /dev/stdout --json` do the same. The brief promises exactly one line. Refuse such an output in JSON mode, or answer without writing it there; no scenario or test covers it.",
+  "worktree_dirty": false
+}

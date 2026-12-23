@@ -1186,7 +1186,7 @@ any difference in transcript, final state, facts, quest states or exit.
 Walk (§4.4, `trace::trace_document`): the document is gated, its mocks validated, then
 compiled (`lute_compile::compile_mapped`) and the artifact executed by the `Machine` with a
 `TraceDriver`: writes apply as it goes (`::set`, directive effects, `::assert` / `::retract`);
-`<match>` arms top-to-bottom, an `unknown` arm halts the trace at that point (exit 3,
+`<match>` arms top-to-bottom, an `unknown` arm halts the trace at that point (incomplete, exit 1,
 unresolved atoms reported; trace never guesses past an unknown guard); `<branch>`/`<hub>`
 eligibility is re-evaluated at each presentation point against the then-effective state, so a
 choice enabled by an earlier in-flow write is never wrongly refused. Because trace runs what
@@ -1195,17 +1195,17 @@ inherited by construction (D14); the compile-time `SourceMap` maps each record b
 span and authored text.
 
 Output (§4.5): deterministic for identical inputs; human transcript or
-`--json` (`TraceReport::render_json`, normative top-level keys
-`command: "trace"`/`schemaVersion: "0.43.0.trace"`/`ok` plus
-`file`/`seeds`/`steps`/`decisions`/`unresolved`/`coverage`). `ok` is true
-exactly for exit 0; JSON refusals use the common `0.43.0.error` envelope.
-Exit codes: `0` complete, `1` refused (check errors or invalid mocks;
-`E-TRACE-*` render exactly as check diagnostics do), `2` I/O, `3` incomplete
-(an `unknown` guard halted the walk).
+`--json`, whose `data` is the serialized `TraceReport` (normative keys
+`file`/`seeds`/`steps`/`decisions`/`unresolved`/`coverage`) in the common
+answer of [0.54.0 §2](proposals/scenario-dsl/0.54.0.md#2-the-answer).
+Exit codes: `0` complete; `1` refused by the trace (`TRACE_FAILED`: check errors or
+invalid mocks; `E-TRACE-*` render exactly as check diagnostics do) or incomplete
+(`TRACE_INCOMPLETE`: an `unknown` guard halted the walk); `2` a refused call, such as an
+unreadable file.
 
 D20 (auto-selection honesty, confirmed and ratified in spec §4.4): at a `<branch>`/`<hub>`
 with no `--choose` entry, zero true-eligible choices, and at least one unknown-guarded
-choice, the walk halts incomplete (exit 3) rather than guessing past the unknown eligibility;
+choice, the walk halts incomplete (exit 1) rather than guessing past the unknown eligibility;
 `--choose` remains the documented escape hatch. Confirmed by the hub design decision (hub is
 an interactive conversation wheel, `0.1 §7.3.2`): trace cannot simulate the player's weave
 under unknown eligibility, so halting honestly is the correct preview behavior.

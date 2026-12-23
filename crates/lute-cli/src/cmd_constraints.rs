@@ -1,4 +1,4 @@
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, Outcome};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -32,6 +32,20 @@ impl ScriptSelection<'_> {
     /// Whether any script is selected at all.
     pub(crate) fn any(&self) -> bool {
         self.all || !self.scripts.is_empty()
+    }
+
+    /// Refuse a `--script` that names nothing: a missing script is an error,
+    /// not an empty selection.
+    pub(crate) fn require_scripts(&self) -> Result<(), CliError> {
+        for script in self.scripts {
+            if let Err(e) = std::fs::metadata(script) {
+                let kind = e.kind();
+                let e = lute_manifest::io_reason(&e);
+                let message = format!("lute: cannot read {}: {e}", script.display());
+                return Err(CliError::io(script, kind, message));
+            }
+        }
+        Ok(())
     }
 
     /// Whether `path` (a script found in the project) is selected.
@@ -141,11 +155,17 @@ pub(crate) fn run_constraints(
         providers,
         permission_profile: None,
     };
+    if let Err(error) = selection.require_scripts() {
+        return envelope::fail(error);
+    }
     let (memo, opts) = constraint_models(providers, selection.any());
     let models = match memo.roots_under(dir, &opts) {
         Ok(models) => models,
         Err(error) => {
-            return envelope::fail(CliError::io(dir, format!("lute constraints: {error}")));
+            let message = format!("lute constraints: {error}");
+            return envelope::fail(crate::project::model_cli_error_with_message(
+                dir, &error, message,
+            ));
         }
     };
     let mut all = Vec::<serde_json::Value>::new();
@@ -234,24 +254,12 @@ pub(crate) fn run_constraints(
             }
         }
     }
-    let exit = if failed { 1 } else { 0 };
+    let outcome = Outcome::passed(!failed);
     if json {
         let payload = serde_json::json!({"diagnostics": diagnostics, "constraints": all});
-        let report = envelope::report(crate::envelope::version::CONSTRAINTS, exit, payload);
-        match serde_json::to_string_pretty(&report) {
-            Ok(text) => println!("{text}"),
-            Err(error) => {
-                return envelope::fail(CliError::io_without_path(format!(
-                    "lute constraints: {error}"
-                )));
-            }
-        }
+        return envelope::emit_report(&outputs::CONSTRAINTS, outcome, &payload);
     }
-    if failed {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    }
+    outcome.into()
 }
 
 /// One `diagnostics` entry of the JSON report: a manifest diagnostic of

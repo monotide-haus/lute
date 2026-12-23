@@ -17,8 +17,8 @@ fn compile_marina_exits_zero_with_artifact_json() {
         String::from_utf8_lossy(&out.stderr)
     );
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["lute"], "0.53.2");
-    assert_eq!(v["irVersion"], "0.53.2");
+    assert_eq!(v["lute"], "0.54.0");
+    assert_eq!(v["irVersion"], "0.54.0");
     assert_eq!(
         v["requiredSemantics"],
         serde_json::json!(["lute.core/1", "lute.staging/1", "lute.timeline/1"])
@@ -91,10 +91,9 @@ fn compile_writes_out_file() {
 }
 
 #[test]
-fn compile_out_to_unwritable_path_exits_two() {
+fn compile_out_to_unwritable_path_exits_one() {
     // A `-o` target whose parent directory does not exist makes the file write
-    // fail; the CLI maps that I/O error to exit 2 (never panics) — the same
-    // contract `run_compile`'s stdout artifact write now follows on EPIPE.
+    // fail: the compile ran and its result is lost (dsl 0.54.0 §4.3).
     let scratch = lute_scratch::ScratchDir::named("unwritable");
     let bad = scratch.join("no-such-dir").join("out.json");
     let out = Command::new(BIN)
@@ -102,5 +101,5 @@ fn compile_out_to_unwritable_path_exits_two() {
         .arg(&bad)
         .output()
         .unwrap();
-    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.status.code(), Some(1));
 }

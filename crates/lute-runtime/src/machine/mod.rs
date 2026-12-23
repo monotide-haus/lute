@@ -1,5 +1,5 @@
 //! The one walker over a COMPILED execution IR (the executable counterpart of
-//! `docs/runtime/` + `schemas/lute-ir-0.53.schema.json`), parameterised by a
+//! `docs/runtime/` + `schemas/lute-ir-0.54.schema.json`), parameterised by a
 //! [`Driver`] (`docs/design/runtime-unification.md` §3.2). `lute run`
 //! (`RunDriver`), `lute play` (`PlayDriver`) and `lute trace` / `lute test`
 //! (`TraceDriver`) execute through it.
@@ -895,7 +895,7 @@ pub struct Machine<D: Driver> {
     quest_status: BTreeMap<String, String>,
     /// Save-wide quest instance numbers, carried with quest status.
     quest_instances: BTreeMap<String, u64>,
-    /// A `choice`/`hub` was reached with no decision (exit 3).
+    /// A `choice`/`hub` was reached with no decision (incomplete).
     incomplete: bool,
     /// An `end` record executed (dsl 0.8.0): the walk is OVER. Distinct from
     /// [`Machine::incomplete`] — an `end` walk is a COMPLETE walk (exit 0),

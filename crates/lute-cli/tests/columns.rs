@@ -2,6 +2,8 @@
 //! or an em dash before the error on its line is one column per character,
 //! never its UTF-8 byte length. A literal-domain error points at the literal.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -14,14 +16,8 @@ fn temp_file(tag: &str, text: &str) -> (lute_scratch::ScratchDir, PathBuf) {
     (dir, path)
 }
 
-fn check(path: &Path, json: bool) -> String {
-    let mut args = vec!["check"];
-    if json {
-        args.push("--json");
-    }
-    let path = path.to_str().unwrap();
-    args.push(path);
-    let o = Command::new(BIN).args(&args).output().unwrap();
+fn check(path: &Path) -> String {
+    let o = Command::new(BIN).arg("check").arg(path).output().unwrap();
     format!(
         "{}{}",
         String::from_utf8_lossy(&o.stdout),
@@ -60,12 +56,12 @@ fn char_column(text: &str, line: usize, needle: &str) -> u64 {
 }
 
 fn json_spans(path: &Path) -> Vec<(String, u64, u64)> {
-    let out = check(path, true);
-    let start = out
-        .find(['{', '['])
-        .unwrap_or_else(|| panic!("no JSON: {out}"));
-    let v: serde_json::Value =
-        serde_json::from_str(out[start..].trim()).unwrap_or_else(|e| panic!("{e}: {out}"));
+    let out = Command::new(BIN)
+        .args(["check", "--json"])
+        .arg(path)
+        .output()
+        .unwrap();
+    let v = support::data(&out);
     let mut found = Vec::new();
     spans(&v, &mut found);
     found
@@ -78,7 +74,7 @@ fn a_column_after_korean_text_counts_characters() {
     let (_dir, path) = temp_file("korean", text);
     let col = char_column(text, 7, "{{run.nope}}");
     assert_eq!(col, 21);
-    let human = check(&path, false);
+    let human = check(&path);
     assert!(
         human.contains(&format!("doc.lute:7:{col}: error [E-UNDECLARED]")),
         "the character column, not the byte column 33: {human}"
@@ -98,7 +94,7 @@ fn a_foreign_literal_in_a_condition_points_at_the_literal() {
                 @narrator{when=\"run.aff >= 1 && run.route == 'rne'\"}: 안녕.\n";
     let (_dir, path) = temp_file("literal", text);
     let col = char_column(text, 10, "'rne'");
-    let human = check(&path, false);
+    let human = check(&path);
     assert!(
         human.contains(&format!("doc.lute:10:{col}: error [E-WHEN-LITERAL-DOMAIN]")),
         "at the quoted literal, not the value start: {human}"

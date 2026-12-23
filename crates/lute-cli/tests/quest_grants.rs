@@ -9,6 +9,8 @@
 //! issue's repro or the spec's §7.5 shape; the comment on each test names
 //! what v0.52.0 did instead.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -78,9 +80,7 @@ fn text(o: &Output) -> String {
 }
 
 fn json(dir: &Path, args: &[&str]) -> serde_json::Value {
-    let out = lute(dir, args);
-    serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stdout)))
+    support::data(&lute(dir, args))
 }
 
 /// `lute check --project .`: exit code and output.

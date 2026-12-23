@@ -58,6 +58,22 @@ macro_rules! outln {
     }};
 }
 
+/// What the crate prints goes through [`envelope`]: text mode prints it, JSON
+/// mode, whose stdout is one answer and whose stderr is empty, keeps it for
+/// that answer. These four shadow the standard macros in every module below.
+macro_rules! eprint {
+    ($($arg:tt)*) => { $crate::envelope::note(format_args!($($arg)*)) };
+}
+macro_rules! eprintln {
+    ($($arg:tt)*) => { $crate::envelope::note(format_args!("{}\n", format_args!($($arg)*))) };
+}
+macro_rules! print {
+    ($($arg:tt)*) => { $crate::envelope::say(format_args!($($arg)*)) };
+}
+macro_rules! println {
+    ($($arg:tt)*) => { $crate::envelope::say(format_args!("{}\n", format_args!($($arg)*))) };
+}
+
 mod beats_cmd;
 pub mod bench;
 mod bindings;
@@ -155,64 +171,121 @@ pub fn run() -> ExitCode {
     let started = std::time::Instant::now();
     let stats = std::env::var_os("LUTE_STATS");
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    let code = dispatch(&args);
+    envelope::begin(envelope::json_mode_in(&args));
+    if envelope::json_mode() {
+        // The answer names the panic; stderr stays empty.
+        std::panic::set_hook(Box::new(|_| {}));
+    }
+    let ended = caught(|| dispatch(&args));
+    let (code, ran) = match ended {
+        Ended::Ran(code) => (code, true),
+        Ended::Described(code) => (code, false),
+    };
+    let code = envelope::finish(code);
+    // `std::`: a line the environment asks for, never part of the answer.
     match stats.as_ref().and_then(|value| value.to_str()) {
         Some("input-cache") => {
-            eprintln!("lute: stats: input-cache {}", lute_load::dropped_stats());
+            std::eprintln!("lute: stats: input-cache {}", lute_load::dropped_stats());
         }
         Some("project") => {
-            eprintln!("lute: stats: project {}", lute_model::project_work_stats());
+            std::eprintln!("lute: stats: project {}", lute_model::project_work_stats());
         }
         _ => {}
     }
-    telemetry::record(&args, code, started.elapsed());
+    // A refusal, and a command that only describes lute, has no effect: it
+    // leaves no record either (dsl 0.54.0 §5).
+    if ran && code != ExitCode::from(2) {
+        telemetry::record(code, started.elapsed());
+    }
     code
 }
 
-fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
-    let json = envelope::json_mode_in(args);
+/// How an invocation ended.
+enum Ended {
+    /// A command ran, or was refused.
+    Ran(ExitCode),
+    /// It only described lute: `--help`, `--version`, `schema`.
+    Described(ExitCode),
+}
+
+/// Run `command`; a panic is answered as the defect it is.
+fn caught(command: impl FnOnce() -> Ended + std::panic::UnwindSafe) -> Ended {
+    std::panic::catch_unwind(command)
+        .unwrap_or_else(|panic| Ended::Ran(envelope::defect(panic_message(panic.as_ref()))))
+}
+
+/// The text a panic carries.
+fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
+    let text = panic
+        .downcast_ref::<&str>()
+        .map(|text| (*text).to_string())
+        .or_else(|| panic.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    format!("lute: internal error: {text}")
+}
+
+fn dispatch(args: &[std::ffi::OsString]) -> Ended {
     if let Some(error) = removed::check(args) {
-        envelope::set_invocation(
-            envelope::command_id_in(args),
-            json || removed::names_format_json(args),
-        );
-        return envelope::fail(error);
+        envelope::set_command(envelope::command_id_in(args));
+        return Ended::Ran(envelope::fail(error));
     }
     let cli = match Cli::try_parse_from(
         std::iter::once(std::ffi::OsString::from("lute")).chain(args.iter().cloned()),
     ) {
         Ok(cli) => cli,
         Err(err) => {
-            envelope::set_invocation(envelope::command_id_in(args), json);
+            let command = envelope::command_id_in(args);
+            envelope::set_command(command.clone());
             if let Some(code) = explain_subcommand_typo() {
-                eprintln!("error: unrecognized subcommand 'explain'; did you mean `lute --explain {code}`?");
-                return envelope::fail_quietly(
-                    CliError::usage(format!(
-                        "unrecognized subcommand 'explain'; did you mean `lute --explain {code}`?"
-                    ))
-                    .with_argument("explain")
+                // A refusal in JSON mode repeats no value.
+                let code = if envelope::json_mode() {
+                    "<CODE>"
+                } else {
+                    code.as_str()
+                };
+                return Ended::Ran(envelope::fail(
+                    CliError::operation_not_found(
+                        "",
+                        format!(
+                            "error: unrecognized subcommand 'explain'; did you mean `lute --explain {code}`?"
+                        ),
+                    )
                     .with_hint(format!("lute --explain {code}")),
-                );
+                ));
             }
-            if !json || envelope::is_display(&err) {
-                // What `err.exit()` does, minus the exit: telemetry records
-                // usage errors and help displays too.
-                let _ = err.print();
-                return ExitCode::from(u8::try_from(err.exit_code()).unwrap_or(2));
+            if envelope::json_mode() {
+                return Ended::Ran(envelope::fail(envelope::refusal_from_clap(
+                    &err,
+                    args,
+                    command.as_deref(),
+                )));
             }
+            // What `err.exit()` does, minus the exit.
             let _ = err.print();
-            return envelope::fail_quietly(envelope::usage_from_clap(&err));
+            let code = ExitCode::from(u8::try_from(err.exit_code()).unwrap_or(2));
+            return if envelope::is_display(&err) {
+                Ended::Described(code)
+            } else {
+                Ended::Ran(code)
+            };
         }
     };
-    envelope::set_invocation(cli.command.as_ref().map(|c| c.id().to_string()), json);
+    envelope::set_command(cli.command.as_ref().map(|c| c.id().to_string()));
     if let Some(code) = cli.explain {
-        return codes::explain(code);
+        return Ended::Ran(codes::explain(code));
     }
-    let Some(command) = cli.command else {
+    match cli.command {
+        Some(command @ Command::Schema { .. }) => Ended::Described(run_command(command)),
+        Some(command) => Ended::Ran(run_command(command)),
         // `arg_required_else_help` already answers a bare `lute`.
-        let _ = <Cli as clap::CommandFactory>::command().print_help();
-        return ExitCode::from(2);
-    };
+        None => Ended::Ran(envelope::fail(CliError::operation_required(
+            "",
+            "lute: the command line names no command",
+        ))),
+    }
+}
+
+fn run_command(command: Command) -> ExitCode {
     match command {
         Command::Check {
             files,
@@ -310,14 +383,16 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             project: project.project.as_deref(),
             permission_profile: permission_profile.permission_profile.as_deref(),
             policy: &SeverityPolicy::new(&gate.deny, gate.deny_warnings),
-            json: json.json,
+            // The condition may be any word: `lute expr --json`, with none,
+            // must still be refused as JSON.
+            json: json.json || envelope::json_mode(),
         }),
         Command::Fmt { paths, check, json } => cmd_fmt::run(&paths, check, json.json),
         Command::Diff {
             before,
             after,
             json,
-        } => cmd_diff::run(&before, &after, json),
+        } => cmd_diff::run(&before, &after, json.json),
         Command::Patch {
             file,
             project,
@@ -586,10 +661,14 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             project,
             format,
             output,
+            json,
         }) => match project_for("loc export", &project) {
-            Ok(dir) => {
-                loc::run_export(&dir, format.as_deref().unwrap_or("json"), output.as_deref())
-            }
+            Ok(dir) => loc::run_export(
+                &dir,
+                format.as_deref().unwrap_or("json"),
+                output.as_deref(),
+                json.json,
+            ),
             Err(code) => code,
         },
         Command::Loc(LocCommand::Import {
@@ -612,22 +691,18 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             command,
         } => {
             if facts && command.is_some() {
-                return envelope::fail(
-                    CliError::usage(
-                        "lute scenario: --facts applies to the graph view only; \
+                return envelope::fail(CliError::conflict(
+                    "--facts",
+                    "lute scenario: --facts applies to the graph view only; \
                          `reach`/`envelope`/`knowledge` already show a node's facts",
-                    )
-                    .with_argument("--facts"),
-                );
+                ));
             }
             if json.json && format.is_some() {
-                return envelope::fail(
-                    CliError::usage(
-                        "lute scenario: --json prints the JSON report; --format selects a text \
+                return envelope::fail(CliError::conflict(
+                    "--format",
+                    "lute scenario: --json prints the JSON report; --format selects a text \
                          rendering (`text` or `dot`) — pass one of them",
-                    )
-                    .with_argument("--format"),
-                );
+                ));
             }
             let id = match &command {
                 None => "scenario",
@@ -673,13 +748,11 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
             json,
         } => {
             if json.json && format.is_some() {
-                return envelope::fail(
-                    CliError::usage(
-                        "lute calendar: --json prints the JSON grid; --format selects a text \
+                return envelope::fail(CliError::conflict(
+                    "--format",
+                    "lute calendar: --json prints the JSON grid; --format selects a text \
                          rendering (`text` or `csv`) — pass one of them",
-                    )
-                    .with_argument("--format"),
-                );
+                ));
             }
             match project_for("calendar", &project) {
                 Ok(dir) => play::calendar::run_calendar(
@@ -705,14 +778,14 @@ fn dispatch(args: &[std::ffi::OsString]) -> ExitCode {
                 Err(code) => code,
             }
         }
-        Command::Version { json } => run_version(json),
-        Command::Schema { path } => cmd_schema::run(&path),
+        Command::Version { json } => run_version(json.json),
+        Command::Schema { path, json } => cmd_schema::run(&path, json.json),
     }
 }
 
 /// The project a directory command works on (0.48.0 §2.1): `--project`, else
 /// the nearest `lute.project.yaml` at or above the current directory, else
-/// the `E-CLI-USAGE` exit naming `--project`.
+/// the refusal naming `--project`.
 fn project_for(command: &str, project: &cli::ProjectOpt) -> Result<std::path::PathBuf, ExitCode> {
     project::require_project(command, project.project.as_deref()).map_err(envelope::fail)
 }
@@ -753,4 +826,17 @@ fn explain_subcommand_typo() -> Option<String> {
             .iter()
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'-');
     looks_like_code.then(|| code.clone())
+}
+
+#[cfg(test)]
+mod caught_tests {
+    use super::*;
+
+    /// A panic ends the run as a failed one with an answer to give, not as
+    /// an abort (dsl 0.54.0 §2.3).
+    #[test]
+    fn a_panic_is_a_failed_run() {
+        let ended = caught(|| panic!("a defect"));
+        assert!(matches!(ended, Ended::Ran(code) if code == ExitCode::from(1)));
+    }
 }

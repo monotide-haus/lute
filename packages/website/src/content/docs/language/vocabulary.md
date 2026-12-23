@@ -189,15 +189,21 @@ costume, sequence and text-style slots when the project first stages one.
 
 ```
 $ lute init demo && lute doctor --project demo
+…
 lute doctor — demo
-  • toolchain version: 0.10.0
-  • language version: 0.10.0
-  • IR schema version: 0.10.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at demo/lute.project.yaml
   ✓ content documents: 1 `.lute` file(s) under demo
-  • provider snapshots: no providers/ directory (core-only project)
+  • play scripts: 0 `*.play.yaml`
+  • scenario tests: 1 `*.test.yaml`
+  • provider snapshots: no pinned provider snapshots
+  • active plugins: none (core-only)
+  • occasions (beats answering): none declared, no beats
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
+  …
 ```
 
 A root that declares nothing reports `vocabulary slots declared: none`.
@@ -246,6 +252,6 @@ longer checks clean through a `::use` while the same lines report at scene level
 ## JSON tooling note
 
 Vocabulary declarations are reflected in compiled artifacts and capability reports, not in a
-human-readable transcript. For machine consumers, use the report envelope (`command`,
-`schemaVersion`, `ok`) and treat `lute context --json` as the capability surface. The CLI
-command tree and output schema are available from `LUTE_TELEMETRY=0 target/debug/lute schema context`.
+human-readable transcript. For machine consumers, treat the `data` of `lute context --json` as the capability
+surface; the [CLI reference](/tooling/cli/#machine-readable-output) defines the
+envelope around it. `lute schema context --json` describes the command and its outputs.

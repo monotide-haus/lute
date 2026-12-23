@@ -4,10 +4,11 @@
 //!
 //! Two invariants, each over EVERY fixture the corpus contains:
 //!
-//! 1. **Byte-identity replay** — `lute run <artifact> --mock <mock> --json`
-//!    reproduces the checked-in `expected.json` byte for byte, and exits with
-//!    the code the README's table pins to that transcript's `exit`. This is
-//!    the contract a third-party engine is measured against.
+//! 1. **Byte-identity replay** — the `data` of `lute run <artifact> --mock
+//!    <mock> --json`, pretty-printed, reproduces the checked-in `expected.json`
+//!    byte for byte, and the run exits `0` for a `complete` transcript and `1`
+//!    for an `incomplete` one. This is the contract a third-party engine is
+//!    measured against.
 //! 2. **Live stamps** — the recorded `artifact.json` carries TODAY's
 //!    `irVersion` / `lute` / `capabilitySnapshot`, and the fixture's own
 //!    `source.lute` carries today's `luteVersion:`, not whichever ones were
@@ -33,6 +34,8 @@
 //! whole compiler output is already the job of `lute-compile`'s insta corpus.
 //! The stamps are the narrow, high-signal drift vector, so the stamps are what
 //! is pinned to live values.
+
+mod support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -90,12 +93,17 @@ fn json_at(path: &Path) -> serde_json::Value {
         .unwrap_or_else(|e| panic!("cannot parse {} as JSON: {e}", path.display()))
 }
 
+/// The `data` of a `--json` answer in the form the corpus records it.
+fn recorded_form(data: &serde_json::Value) -> String {
+    format!("{}\n", serde_json::to_string_pretty(data).unwrap())
+}
+
 /// The README's exit-code table, plus numeric codes for invalid-fixture
 /// transcripts that intentionally exercise runner rejection.
 fn expected_code(exit: &str) -> i32 {
     match exit {
         "complete" => 0,
-        "incomplete" => 3,
+        "incomplete" => 1,
         other => other
             .parse()
             .unwrap_or_else(|_| panic!("unknown `exit` value {other:?} in a fixture transcript")),
@@ -163,24 +171,25 @@ fn every_fixture_replays_byte_identically() {
         if code != Some(want_code) {
             failures.push(format!(
                 "{name}: exit {code:?}, want {want_code} (transcript `exit` is {:?})\n  \
-                 stderr: {}",
+                 stdout: {}",
                 transcript["exit"].as_str().unwrap_or("?"),
-                String::from_utf8_lossy(&out.stderr).trim(),
+                String::from_utf8_lossy(&out.stdout).trim(),
             ));
             continue;
         }
 
         if name.starts_with("invalid/") {
             let want = transcript["error"].as_str().unwrap_or("");
-            let got = String::from_utf8_lossy(&out.stderr);
+            let error = support::error(&out);
+            let got = error["message"].as_str().unwrap();
             if !got.contains(want) {
                 failures.push(format!(
-                    "{name}: stderr does not contain expected error {want:?}: {got}"
+                    "{name}: the error message does not contain expected error {want:?}: {got}"
                 ));
             }
             continue;
         }
-        let got = String::from_utf8_lossy(&out.stdout).into_owned();
+        let got = recorded_form(&support::data(&out));
         if got != expected {
             failures.push(format!(
                 "{name}: transcript is NOT byte-identical to {}\n{}",
@@ -531,20 +540,20 @@ fn invalid_engine_matrices_are_rejected() {
         assert_eq!(
             out.status.code(),
             Some(2),
-            "{name}: stderr: {}",
-            String::from_utf8_lossy(&out.stderr)
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stdout)
         );
+        let error = support::error(&out);
         assert!(
-            String::from_utf8_lossy(&out.stderr).contains(diagnostic),
-            "{name}: stderr: {}",
-            String::from_utf8_lossy(&out.stderr)
+            error["message"].as_str().unwrap().contains(diagnostic),
+            "{name}: {error}"
         );
     }
 }
 
 /// Checker-diagnostic fixtures (dsl 0.37.0 §8): `conformance/diagnostics/*/`
-/// pins the exact `--json` diagnostics an invalid source produces, byte for
-/// byte, with exit 1. The command follows the fixture's files, as in
+/// pins the exact `--json` diagnostics report (`data`) an invalid source
+/// produces, byte for byte, with exit 1. The command follows the fixture's files, as in
 /// `conformance/regenerate.sh`: a `lute.project.yaml` selects `check --project .`; a `loc/` translation set selects `compile
 /// --locale-bundle locales.json`;
 /// otherwise `check source.lute`. The command runs from the fixture
@@ -588,19 +597,14 @@ fn every_diagnostic_fixture_reproduces() {
             .unwrap_or_else(|e| panic!("diagnostics/{name}: cannot spawn {BIN}: {e}"));
         if out.status.code() != Some(1) {
             failures.push(format!(
-                "diagnostics/{name}: exit {:?}, want 1\n  stderr: {}",
+                "diagnostics/{name}: exit {:?}, want 1\n  stdout: {}",
                 out.status.code(),
-                String::from_utf8_lossy(&out.stderr).trim(),
+                String::from_utf8_lossy(&out.stdout).trim(),
             ));
             continue;
         }
         let prefix = format!("{}/", dir.canonicalize().unwrap().display());
-        let got = format!(
-            "{}\n",
-            String::from_utf8_lossy(&out.stdout)
-                .trim_end()
-                .replace(&prefix, "")
-        );
+        let got = recorded_form(&support::data(&out)).replace(&prefix, "");
         let want = read(&dir.join("expected.json"));
         if got != want {
             failures.push(format!(

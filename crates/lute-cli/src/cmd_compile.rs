@@ -1,22 +1,24 @@
 //! `lute compile`: a document, the whole project, or the NDJSON stream.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
 use lute_check::check;
-use lute_core_span::Severity;
+use lute_core_span::{Diagnostic, Severity};
+use serde_json::{json, Value};
 
 use crate::cmd_check::{component_name_of, component_root_diag};
 use crate::compile_all;
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, Outcome};
 use crate::loc;
 use crate::output::{
-    diagnostics_json, insert_suppressed, marker_str, pretty_json, render_diagnostics, severity_str,
-    suppressed_tail, write_stdout, SeverityPolicy,
+    diagnostics_json, insert_suppressed, marker_str, render_diagnostics, severity_str,
+    suppressed_tail, SeverityPolicy,
 };
 use crate::project::resolve_project;
-use lute_load::{build_input, read_document, BuiltInput};
+use lute_load::{build_input, BuiltInput};
 use lute_model::project_gate_result;
 use lute_model::{ModelError, ModelOptions, ProjectModel};
 
@@ -34,9 +36,52 @@ pub(crate) struct CompileOptions<'a> {
     pub(crate) stream: bool,
 }
 
-/// A usage error naming the conflicting option.
-fn conflict(message: String, argument: &str) -> ExitCode {
-    envelope::fail(CliError::usage(message).with_argument(argument))
+/// Answer a compile stopped by diagnostics, in JSON mode: one `diagnostics`
+/// list, each row as `policy` reports it in its file, and what the project
+/// turned `off` counted in `suppressed`. `with_path` names the file on each
+/// row, for diagnostics that are not all about the one compiled document.
+pub(crate) fn emit_diagnostics<'a>(
+    groups: impl IntoIterator<Item = (&'a Path, &'a [Diagnostic])>,
+    with_path: bool,
+    policy: &SeverityPolicy,
+) -> ExitCode {
+    let mut rows = Vec::new();
+    let mut suppressed = BTreeMap::new();
+    for (path, diagnostics) in groups {
+        let (mut values, off) = match diagnostics_json(diagnostics, path, policy) {
+            Ok(reported) => reported,
+            Err(error) => {
+                return envelope::fail(CliError::internal(format!(
+                    "lute: failed to serialize diagnostics: {error}"
+                )))
+            }
+        };
+        if with_path {
+            let shown = path.display().to_string();
+            for value in &mut values {
+                value["path"] = shown.as_str().into();
+            }
+        }
+        rows.append(&mut values);
+        for (code, n) in off {
+            *suppressed.entry(code).or_insert(0) += n;
+        }
+    }
+    let mut payload = json!({});
+    payload["diagnostics"] = rows.into();
+    insert_suppressed(&mut payload, &suppressed);
+    envelope::emit_report(&outputs::COMPILE_DIAGNOSTICS, Outcome::Failed, &payload)
+}
+
+/// Answer what `compile -o` wrote, in JSON mode: `output` as given, one
+/// `{document, output}` row per document and, for a whole project, the index.
+pub(crate) fn emit_files(output: &Path, documents: Vec<Value>, index: Option<&Path>) -> ExitCode {
+    let mut payload = json!({ "output": output.display().to_string() });
+    payload["documents"] = documents.into();
+    if let Some(index) = index {
+        payload["index"] = index.display().to_string().into();
+    }
+    envelope::emit_report(&outputs::COMPILE_FILES, Outcome::Success, &payload)
 }
 
 /// Route `lute compile` to the single-document ([`run_compile`]), whole-project
@@ -63,11 +108,10 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
     } = *opts;
     if stream {
         let Some(file) = file else {
-            return conflict(
-                "lute compile: --stream needs the scene prefix: lute compile --stream <FILE>"
-                    .to_string(),
-                "--stream",
-            );
+            return envelope::fail(CliError::missing(
+                "FILE",
+                "lute compile: --stream needs the scene prefix: lute compile --stream <FILE>",
+            ));
         };
         let conflicting = [
             (output.is_some(), "--output"),
@@ -79,12 +123,12 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
         .into_iter()
         .find_map(|(given, name)| given.then_some(name));
         if let Some(name) = conflicting {
-            return conflict(
+            return envelope::fail(CliError::conflict(
+                name,
                 format!(
                     "lute compile: --stream does not take {name} — it streams NDJSON snapshots on stdout"
                 ),
-                name,
-            );
+            ));
         }
         return crate::stream::run(file, providers, project, permission_profile);
     }
@@ -102,11 +146,10 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
         );
     }
     let Some(output) = output else {
-        return conflict(
-            "lute compile: compiling the whole project requires -o, --output <DIR>, an output DIRECTORY (there is no single execution IR to write to stdout); to compile one document name it: lute compile <FILE>"
-                .to_string(),
+        return envelope::fail(CliError::missing(
             "--output",
-        );
+            "lute compile: compiling the whole project requires -o, --output <DIR>, an output DIRECTORY (there is no single execution IR to write to stdout); to compile one document name it: lute compile <FILE>",
+        ));
     };
     let project = match crate::project::require_project("compile", project) {
         Ok(project) => project,
@@ -127,9 +170,10 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
     )
 }
 
-/// Run `compile` over one file. Exit `0` with the execution IR on stdout (or
-/// `-o <FILE>`), `1` when the check gate fails (diagnostics to stdout,
-/// human or `--json`), `2` on I/O or serialization failure.
+/// Run `compile` over one file. Exit `0` with the execution IR on stdout (the
+/// answer's `data` in JSON mode) or written to `-o <FILE>`, `1` when the check
+/// gate fails (diagnostics on stdout, human or `--json`) or the output cannot
+/// be written, `2` when an input cannot be read or is not valid.
 ///
 /// With `--locale-bundle <bundle.json>` the compiled execution IR additionally carries
 /// per-record locale texts ([`load_locale_bundle`] then
@@ -162,16 +206,11 @@ fn run_compile(
     // `identity:` apply, and the project verdict gates the compile).
     let resolved = resolve_project(file, project);
     let policy = &gate_policy.for_project(resolved.as_deref());
-    let Some(built) = build_input(file, providers, resolved.as_deref(), permission_profile) else {
-        if let Err(e) = read_document(file) {
-            return envelope::fail_quietly(CliError::io(file, e.to_string()));
-        }
-        return envelope::fail(CliError::input(
-            file,
-            format!("lute compile: cannot parse {}", file.display()),
-        ));
+    let built = match build_input(file, providers, resolved.as_deref(), permission_profile) {
+        Ok(built) => built,
+        Err(e) => return envelope::fail(e.into()),
     };
-    built.report_project_diags();
+    crate::project::note_project_diags(&built);
     let BuiltInput {
         input,
         resolve_error,
@@ -198,7 +237,7 @@ fn run_compile(
     let gate = match resolved.as_deref() {
         Some(dir) => match project_gate_result(file, dir, providers, permission_profile) {
             Ok(gate) => gate,
-            Err(code) => return code,
+            Err(e) => return envelope::fail(crate::project::gate_cli_error(e)),
         },
         None => check(&input),
     };
@@ -235,28 +274,12 @@ fn run_compile(
             if let Some(bundle) = &bundle {
                 let merged = lute_compile::locale::merge_locales(&mut artifact, bundle);
                 let refused = merged.iter().any(|d| d.severity == Severity::Error);
+                let denied = merged.iter().filter(|d| policy.promoted(d, file)).count();
                 // dsl 0.37.0 §6, 0.53.0 §8.1: a refused translation
-                // (`E-L10N-MODIFIERS`, `E-L10N-MARKERS`)
-                // fails the build outright — a failed gate, so `--json`
-                // prints the merge diagnostics as JSON on stdout, exactly as
-                // a failed check gate does below.
-                if refused && json {
-                    let payload = serde_json::json!({ "diagnostics": merged });
-                    let report = envelope::report(envelope::version::COMPILE, 1, payload);
-                    let mut s = match pretty_json(&report) {
-                        Ok(s) => s,
-                        Err(error) => {
-                            eprintln!("lute: failed to serialize diagnostics: {error}");
-                            return ExitCode::from(2);
-                        }
-                    };
-                    s.push('\n');
-                    if write_stdout(&s).is_err() {
-                        return envelope::fail_quietly(CliError::io_without_path(
-                            "lute compile: cannot write stdout",
-                        ));
-                    }
-                    return ExitCode::FAILURE;
+                // (`E-L10N-MODIFIERS`, `E-L10N-MARKERS`) fails the build
+                // outright — a failed gate, as a promoted warning is.
+                if json && (refused || denied > 0) {
+                    return emit_diagnostics([(file, merged.as_slice())], false, policy);
                 }
                 // STDERR, not stdout: without `-o` the execution IR itself is on
                 // stdout, and a warning line in the middle of it would make
@@ -266,94 +289,66 @@ fn run_compile(
                     eprintln!("locale merge failed; no execution IR emitted");
                     return ExitCode::FAILURE;
                 }
-                let denied = merged.iter().filter(|d| policy.promoted(d, file)).count();
                 if denied > 0 {
                     eprintln!("--deny promoted {denied} diagnostic(s); no execution IR emitted");
                     return ExitCode::FAILURE;
                 }
             }
-            let mut s = match pretty_json(&artifact) {
+            if json && out.is_none() {
+                return envelope::emit_report(&outputs::EXECUTION_IR, Outcome::Success, &artifact);
+            }
+            let mut s = match serde_json::to_string_pretty(&artifact) {
                 Ok(s) => s,
                 Err(error) => {
-                    eprintln!("lute: failed to serialize execution IR: {error}");
-                    return ExitCode::from(2);
+                    return envelope::fail(CliError::internal(format!(
+                        "lute: failed to serialize execution IR: {error}"
+                    )))
                 }
             };
             s.push('\n');
-            match out {
-                Some(path) => {
-                    if let Err(e) = std::fs::write(path, &s) {
-                        let e = lute_manifest::io_reason(&e);
-                        return envelope::fail(CliError::io(
-                            path,
-                            format!("lute: cannot write {}: {e}", path.display()),
-                        ));
-                    }
-                }
-                None => {
-                    if write_stdout(&s).is_err() {
-                        return envelope::fail_quietly(CliError::io_without_path(
-                            "lute compile: cannot write stdout",
-                        ));
-                    }
-                }
+            let Some(path) = out else {
+                return envelope::emit_text(&s, Outcome::Success);
+            };
+            if let Err(e) = std::fs::write(path, &s) {
+                let e = lute_manifest::io_reason(&e);
+                return envelope::fail(CliError::output(
+                    path,
+                    format!("lute: cannot write {}: {e}", path.display()),
+                ));
+            }
+            if json {
+                let document = json!({
+                    "document": file.display().to_string(),
+                    "output": path.display().to_string(),
+                });
+                return emit_files(path, vec![document], None);
             }
             ExitCode::SUCCESS
         }
+        Err(diags) if json => emit_diagnostics([(file, diags.as_slice())], false, policy),
         Err(diags) => {
-            let s = if json {
-                let payload = match diagnostics_json(&diags, file, policy) {
-                    Ok((diagnostics, suppressed)) => {
-                        let mut payload = serde_json::json!({ "diagnostics": diagnostics });
-                        insert_suppressed(&mut payload, &suppressed);
-                        payload
-                    }
-                    Err(error) => {
-                        eprintln!("lute: failed to serialize diagnostics: {error}");
-                        return ExitCode::from(2);
-                    }
+            let mut s = String::new();
+            let mut errors = 0usize;
+            for d in &diags {
+                let Some(reported) = policy.report(d, file) else {
+                    continue;
                 };
-                let wrapped = envelope::report(envelope::version::COMPILE, 1, payload);
-                let mut s = match pretty_json(&wrapped) {
-                    Ok(s) => s,
-                    Err(error) => {
-                        eprintln!("lute: failed to serialize diagnostics: {error}");
-                        return ExitCode::from(2);
-                    }
-                };
-                s.push('\n');
-                s
-            } else {
-                let mut s = String::new();
-                let mut errors = 0usize;
-                for d in &diags {
-                    let Some(reported) = policy.report(d, file) else {
-                        continue;
-                    };
-                    errors += usize::from(reported.severity == Severity::Error);
-                    let _ = writeln!(
-                        s,
-                        "{}:{}:{}: {} [{}]{} {}",
-                        file.display(),
-                        d.span.line,
-                        d.span.column,
-                        severity_str(reported.severity),
-                        d.code,
-                        marker_str(reported.marker),
-                        d.text()
-                    );
-                }
-                let suppressed =
-                    suppressed_tail(&policy.suppressed(diags.iter().map(|d| (file, d))));
-                let _ = writeln!(s, "{errors} error(s){suppressed}; no execution IR emitted");
-                s
-            };
-            if write_stdout(&s).is_err() {
-                return envelope::fail_quietly(CliError::io_without_path(
-                    "lute compile: cannot write stdout",
-                ));
+                errors += usize::from(reported.severity == Severity::Error);
+                let _ = writeln!(
+                    s,
+                    "{}:{}:{}: {} [{}]{} {}",
+                    file.display(),
+                    d.span.line,
+                    d.span.column,
+                    severity_str(reported.severity),
+                    d.code,
+                    marker_str(reported.marker),
+                    d.text()
+                );
             }
-            ExitCode::FAILURE
+            let suppressed = suppressed_tail(&policy.suppressed(diags.iter().map(|d| (file, d))));
+            let _ = writeln!(s, "{errors} error(s){suppressed}; no execution IR emitted");
+            envelope::emit_text(&s, Outcome::Failed)
         }
     }
 }
@@ -387,30 +382,39 @@ fn stamp_project_identity_renames(
     let model = match ProjectModel::build_single_root(root, &opts) {
         Ok(model) => model,
         Err(ModelError::Compile { path, diagnostics }) => {
+            if envelope::json_mode() {
+                let group = (path.as_path(), diagnostics.as_slice());
+                return Err(emit_diagnostics([group], true, policy));
+            }
             eprint!("{}", render_diagnostics(&path, &diagnostics, policy));
             return Err(ExitCode::FAILURE);
         }
         Err(error) => {
-            eprintln!(
+            let message = format!(
                 "lute: cannot resolve identity ledger for {}: {error}",
                 root.display()
             );
-            return Err(ExitCode::from(2));
+            return Err(envelope::fail(
+                crate::project::model_cli_error_with_message(root, &error, message),
+            ));
         }
     };
     if model.identity_renames().is_empty() {
-        let mut emitted = false;
-        for (path, diagnostic) in model.project_diagnostics() {
-            if diagnostic.code.starts_with("E-RENAME-") {
-                eprint!(
-                    "{}",
-                    render_diagnostics(path, std::slice::from_ref(diagnostic), policy)
-                );
-                emitted = true;
-            }
-        }
-        if !emitted {
+        let renames = || {
+            model
+                .project_diagnostics()
+                .iter()
+                .filter(|(_, d)| d.code.starts_with("E-RENAME-"))
+                .map(|(path, d)| (path.as_path(), std::slice::from_ref(d)))
+        };
+        if renames().next().is_none() {
             eprintln!("lute: project identity ledger did not resolve");
+        } else if envelope::json_mode() {
+            return Err(emit_diagnostics(renames(), true, policy));
+        } else {
+            for (path, diagnostics) in renames() {
+                eprint!("{}", render_diagnostics(path, diagnostics, policy));
+            }
         }
         return Err(ExitCode::FAILURE);
     }
@@ -418,21 +422,25 @@ fn stamp_project_identity_renames(
     Ok(())
 }
 
-/// Read + parse a `--locale-bundle <bundle.json>` file (dsl 0.8.0 §7). A missing or
-/// unreadable file is I/O (`2`, matching every other file the CLI opens); a
-/// file that IS readable but is not a bundle is `E-LOCALE-BUNDLE` (`1`) — the
-/// same code `lute loc import` reports for a malformed input, so the two ends
+/// Read + parse a `--locale-bundle <bundle.json>` file (dsl 0.8.0 §7). One that
+/// cannot be read, or that is not a bundle, refuses the compile (`2`) as every
+/// other input file does. The message of the latter names `E-LOCALE-BUNDLE`,
+/// the code `lute loc import` reports for a malformed input, so the two ends
 /// of the round trip name the same defect the same way.
 fn load_locale_bundle(path: &Path) -> Result<lute_compile::locale::LocaleBundle, ExitCode> {
     let text = std::fs::read_to_string(path).map_err(|e| {
+        let kind = e.kind();
         let e = lute_manifest::io_reason(&e);
         envelope::fail(CliError::io(
             path,
+            kind,
             format!("lute: cannot read {}: {e}", path.display()),
         ))
     })?;
     lute_compile::locale::LocaleBundle::parse(&text).map_err(|msg| {
-        eprintln!("{}: error [{}] {msg}", path.display(), loc::E_LOCALE_BUNDLE);
-        ExitCode::FAILURE
+        envelope::fail(CliError::input(
+            path,
+            format!("{}: error [{}] {msg}", path.display(), loc::E_LOCALE_BUNDLE),
+        ))
     })
 }

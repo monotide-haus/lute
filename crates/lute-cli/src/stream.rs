@@ -51,10 +51,11 @@ pub fn run(
     // file against — `--project`, else the nearest manifest.
     let discovered = discover_project(file, project);
     let project = project.or(discovered.as_deref());
-    let Some(built) = build_input(file, providers, project, permission_profile) else {
-        return ExitCode::from(2);
+    let built = match build_input(file, providers, project, permission_profile) {
+        Ok(built) => built,
+        Err(e) => return crate::envelope::fail(e.into()),
     };
-    built.report_project_diags();
+    crate::project::note_project_diags(&built);
     let crate::BuiltInput {
         input,
         resolve_error,

@@ -1,3 +1,5 @@
+mod support;
+
 use std::process::Command;
 
 use lute_model::{ModelOptions, ProjectModel};
@@ -42,15 +44,11 @@ fn dry_run_json_reports_diff_and_preserves_source() {
         ])
         .output()
         .unwrap();
-    assert_eq!(
-        output.status.code(),
-        Some(1),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["schemaVersion"], "0.43.0.patch");
-    assert_eq!(report["writes"][0], "scene.lute");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let answer = support::answer(&output);
+    assert_eq!(answer["meta"]["operation"], "patch", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["data"]["writes"][0], "scene.lute", "{answer}");
     assert_eq!(std::fs::read(root.join("scene.lute")).unwrap(), original);
 }
 
@@ -74,12 +72,12 @@ fn unknown_json_field_is_refused() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["code"], "E-PATCH-EDIT");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATCH_EDIT_INVALID", "{error}");
 }
 
 #[test]
-fn model_io_failure_is_untyped_json_error() {
+fn a_project_that_cannot_be_read_is_refused_as_a_path_not_a_patch() {
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute-cli-patch-missing");
     let patch_scratch = lute_scratch::ScratchDir::new();
@@ -96,9 +94,9 @@ fn model_io_failure_is_untyped_json_error() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["error"]["kind"], "io");
-    assert!(report.get("code").is_none());
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_NOT_FOUND", "{error}");
+    assert_eq!(error["x-lute"]["path"], root.to_str().unwrap(), "{error}");
     let _ = std::fs::remove_file(patch);
 }
 #[test]
@@ -134,18 +132,15 @@ fn accepted_json_has_shape_and_exit_review() {
         ])
         .output()
         .unwrap();
-    assert_eq!(
-        output.status.code(),
-        Some(1),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["schemaVersion"], "0.43.0.patch");
-    assert_eq!(report["command"], "patch");
-    // Accepted with semantic changes: exit 1, so the envelope's `ok` is false
-    // while `accepted` says the patch applied (dsl 0.43.0 §3.3).
-    assert_eq!(report["ok"], false);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let answer = support::answer(&output);
+    assert_eq!(answer["meta"]["operation"], "patch", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    // Accepted with semantic changes: exit 1, so the answer's `ok` is false
+    // while `accepted` says the patch applied.
+    assert_eq!(answer["ok"], false, "{answer}");
+    assert_eq!(answer["error"]["code"], "PATCH_FAILED", "{answer}");
+    let report = &answer["data"];
     assert_eq!(report["accepted"], true);
     assert!(report["before"]["sha256"].is_string());
     assert!(report["after"]["sha256"].is_string());
@@ -155,15 +150,38 @@ fn accepted_json_has_shape_and_exit_review() {
         .contains("Applied"));
 }
 
+/// cli.failure.05: a stale patch is refused and changes nothing.
 #[test]
-fn stale_json_refusal_has_code_and_exit_two() {
+fn cli_failure_05_a_stale_patch_is_refused_and_changes_nothing() {
     let root = project();
+    let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
+    let base = format!("sha256:{}", model.revisions().sha256);
+    let line = model
+        .graph()
+        .nodes
+        .keys()
+        .find(|key| key.kind == NodeKind::Line)
+        .unwrap()
+        .canonical();
     let patch = root.join("patch.json");
     std::fs::write(
         &patch,
-        br#"{"base":{"project":"sha256:stale"},"edits":[],"preserve":[]}"#,
+        serde_json::to_vec(&serde_json::json!({
+            "base": {"project": base},
+            "targets": [line.clone()],
+            "edits": [{"op":"replaceNode", "node":line, "text":"@hero: Goodbye"}],
+            "preserve": []
+        }))
+        .unwrap(),
     )
     .unwrap();
+    // The source moves on after the patch was made.
+    let scene = root.join("scene.lute");
+    let moved = std::fs::read_to_string(&scene)
+        .unwrap()
+        .replace("Hello", "Welcome");
+    std::fs::write(&scene, &moved).unwrap();
+    let current = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_lute"))
         .args([
             "patch",
@@ -175,12 +193,73 @@ fn stale_json_refusal_has_code_and_exit_two() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["schemaVersion"], "0.43.0.patch");
-    assert_eq!(report["ok"], false);
-    assert_eq!(report["accepted"], false);
-    assert_eq!(report["code"], "E-PATCH-STALE");
-    assert!(report["message"].is_string());
+    let answer = support::answer(&output);
+    assert!(answer.get("data").is_none(), "{answer}");
+    assert_eq!(answer["meta"]["operation"], "patch", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let error = &answer["error"];
+    assert_eq!(error["code"], "PATCH_STALE", "{answer}");
+    assert!(error["message"].is_string(), "{answer}");
+    assert_eq!(error["x-lute"]["expected"], base, "{answer}");
+    assert_eq!(
+        error["x-lute"]["actual"],
+        format!("sha256:{}", current.revisions().sha256),
+        "{answer}"
+    );
+    assert_eq!(std::fs::read_to_string(&scene).unwrap(), moved);
+}
+
+/// A path no edit can create, and a base path outside the project, are
+/// refused like any other bad edit: nothing is written.
+#[test]
+fn a_path_the_project_cannot_hold_is_refused() {
+    let root = project();
+    let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
+    let base = format!("sha256:{}", model.revisions().sha256);
+    let scene = std::fs::read_to_string(root.join("scene.lute")).unwrap();
+    // Outside the project: a file there that names `scene.lute` holds its move.
+    let request_dir = lute_scratch::ScratchDir::new();
+    let patch = request_dir.join("patch.json");
+    for (files, edit) in [
+        (
+            serde_json::json!({}),
+            serde_json::json!({"op": "createFile", "path": "scene.lute/under.lute", "text": scene}),
+        ),
+        (
+            serde_json::json!({}),
+            serde_json::json!({"op": "moveFile", "from": "scene.lute", "to": "scene.lute/a.lute"}),
+        ),
+        (
+            serde_json::json!({"../outside.lute": base}),
+            serde_json::json!({"op": "createFile", "path": "new.lute", "text": scene}),
+        ),
+    ] {
+        let request = serde_json::json!({
+            "base": {"project": base, "files": files},
+            "targets": [],
+            "edits": [edit],
+            "preserve": []
+        });
+        std::fs::write(&patch, serde_json::to_vec(&request).unwrap()).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_lute"))
+            .args([
+                "patch",
+                "--project",
+                root.to_str().unwrap(),
+                patch.to_str().unwrap(),
+                "--json",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{request}: {output:?}");
+        let answer = support::answer(&output);
+        assert_eq!(answer["error"]["code"], "PATCH_EDIT_INVALID", "{answer}");
+        assert_eq!(
+            std::fs::read_to_string(root.join("scene.lute")).unwrap(),
+            scene
+        );
+        assert!(!root.join("new.lute").exists());
+    }
 }
 
 /// #123 through the binary: two `replaceNode` edits in one file, the second
@@ -225,7 +304,7 @@ fn two_edits_in_one_file_leave_it_fmt_check_clean() {
         patch.to_str().unwrap(),
         "--json",
     ]);
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let report = support::data(&output);
     assert_eq!(report["accepted"], true, "{report:#}");
     let fmt = lute(&["fmt", "--check", scene.to_str().unwrap()]);
     assert_eq!(
@@ -246,9 +325,9 @@ fn two_edits_in_one_file_leave_it_fmt_check_clean() {
 /// clean file in a new `<branch>` through two inserts formats only the two
 /// inserted runs; the untouched middle line would need re-indenting, so the
 /// written file would not be `fmt --check` clean. The patch is refused with
-/// `E-PATCH-FORMAT` naming the file, exit 2, and nothing is written.
+/// `PATCH_FORMAT_INVALID` naming the file, exit 2, and nothing is written.
 #[test]
-fn a_patch_that_would_leave_a_clean_file_unclean_is_refused_with_e_patch_format() {
+fn a_patch_that_would_leave_a_clean_file_unclean_is_refused() {
     let root = lute_scratch::ScratchDir::new();
     let original = "---\nkind: scene\nid: fair\n---\n\n## Opening\n\n@narrator{code=\"0010\"}: One.\n@narrator{code=\"0020\"}: Two.\n@narrator{code=\"0030\"}: Three.\n";
     std::fs::write(root.join("scene.lute"), original).unwrap();
@@ -277,13 +356,117 @@ fn a_patch_that_would_leave_a_clean_file_unclean_is_refused_with_e_patch_format(
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["accepted"], false, "{report:#}");
-    assert_eq!(report["code"], "E-PATCH-FORMAT", "{report:#}");
-    assert_eq!(report["path"], "scene.lute");
-    assert!(report["message"].as_str().unwrap().contains("scene.lute"));
+    let answer = support::answer(&output);
+    assert!(answer.get("data").is_none(), "{answer}");
+    let error = &answer["error"];
+    assert_eq!(error["code"], "PATCH_FORMAT_INVALID", "{answer}");
+    assert_eq!(error["x-lute"]["path"], "scene.lute", "{answer}");
+    assert!(error["message"].as_str().unwrap().contains("scene.lute"));
     assert_eq!(
         std::fs::read_to_string(root.join("scene.lute")).unwrap(),
         original
     );
+}
+
+/// The base revision of the project at `root`, as a patch names it.
+fn base_of(root: &std::path::Path) -> String {
+    let model = ProjectModel::build_single_root(root, &ModelOptions::default()).unwrap();
+    format!("sha256:{}", model.revisions().sha256)
+}
+
+/// Run `lute patch --json` on `root` with `edits`, the temporary directory at
+/// `temporary` when one is given. The request is written outside the project.
+fn apply(
+    root: &std::path::Path,
+    edits: serde_json::Value,
+    temporary: Option<&std::path::Path>,
+) -> std::process::Output {
+    let request = lute_scratch::ScratchDir::new();
+    let patch = request.join("patch.json");
+    let body = serde_json::json!({ "base": {"project": base_of(root)}, "edits": edits });
+    std::fs::write(&patch, serde_json::to_vec(&body).unwrap()).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_lute"));
+    command
+        .arg("patch")
+        .arg("--project")
+        .arg(root)
+        .arg(&patch)
+        .arg("--json");
+    if let Some(temporary) = temporary {
+        command.env("TMPDIR", temporary);
+    }
+    command.output().unwrap()
+}
+
+/// A staging copy that fails part way is removed.
+#[cfg(unix)]
+#[test]
+fn a_patch_that_cannot_stage_the_project_leaves_no_copy() {
+    let root = project();
+    // A link is a file the staging copy refuses.
+    std::os::unix::fs::symlink("scene.lute", root.join("alias.txt")).unwrap();
+    let temporary = lute_scratch::ScratchDir::new();
+    let output = apply(&root, serde_json::json!([]), Some(&temporary));
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_INVALID", "{error}");
+    assert_eq!(std::fs::read_dir(&*temporary).unwrap().count(), 0);
+}
+
+/// A commit that fails on a later file leaves no temporary file beside the
+/// earlier ones.
+#[cfg(unix)]
+#[test]
+fn a_patch_that_cannot_write_a_target_leaves_no_temporary_file() {
+    let root = project();
+    // A name the file system holds, and whose temporary spelling it does not.
+    let long = format!("{}.lute", "z".repeat(240));
+    let scene =
+        |id: &str| format!("---\nkind: scene\nid: {id}\n---\n\n## Opening\n\n@narrator: Hi\n");
+    let edits = serde_json::json!([
+        {"op": "createFile", "path": "a.lute", "text": scene("first")},
+        {"op": "createFile", "path": long, "text": scene("second")},
+    ]);
+    let output = apply(&root, edits, None);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+    let names: Vec<_> = std::fs::read_dir(&*root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["scene.lute"]);
+}
+
+/// A staging directory that cannot be created is a write that failed.
+#[cfg(unix)]
+#[test]
+fn a_patch_without_a_temporary_directory_is_output_failed() {
+    let root = project();
+    let scene = root.join("scene.lute");
+    // A file, under which no directory can be made.
+    let output = apply(&root, serde_json::json!([]), Some(&scene));
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}
+
+/// The code of a project file the system refuses is that failure's own, not
+/// what the project directory answers to.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_project_file_is_path_denied() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = project();
+    let art = root.join("art.bin");
+    std::fs::write(&art, "art").unwrap();
+    std::fs::set_permissions(&art, std::fs::Permissions::from_mode(0o000)).unwrap();
+    // Root reads it anyway.
+    if std::fs::File::open(&art).is_ok() {
+        return;
+    }
+    let output = apply(&root, serde_json::json!([]), None);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_DENIED", "{error}");
 }

@@ -10,7 +10,7 @@ import type { Harness } from "./support.js";
 
 const canvas = { width: 1920, height: 1080 };
 const quayBindings: Bindings = {
-  bindingsVersion: "0.53",
+  bindingsVersion: "0.54",
   canvas,
   flow: { newGame: { occasion: "visit" } },
 };
@@ -106,7 +106,7 @@ describe("leaving an ended run (§2.5)", () => {
   it.effect("toTitle in the error flow keeps the confirm", () =>
     Effect.gen(function* () {
       const bundle = yield* compileBundle(gateFixture);
-      yield* withHarness(bundle, { bindings: { bindingsVersion: "0.53", canvas } }, (h) =>
+      yield* withHarness(bundle, { bindings: { bindingsVersion: "0.54", canvas } }, (h) =>
         Effect.gen(function* () {
           yield* h.action({ type: "newGame" });
           yield* h.director.send({ type: "raiseOccasion", occasion: "listen" });

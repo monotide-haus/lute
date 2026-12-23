@@ -1,6 +1,6 @@
 # Runtime event contract
 
-**Status: 0.53.2 runtime contract.**
+**Status: 0.54.0 runtime contract.**
 
 Runtime R2 executes a compiled bundle and returns effects as data. A **host**
 —a game, player or verification server—owns rendering, pacing, bridge calls
@@ -9,8 +9,8 @@ and grant settlement. The runtime never calls those services itself.
 The normative source is [Lute 0.40.0 §§3–12](../proposals/scenario-dsl/0.40.0.md#3-one-contract-definition-rust-types-generated-schemas),
 as amended by [Lute 0.41.0 §5](../proposals/scenario-dsl/0.41.0.md#5-runtime-and-the-event-contract-041).
 The Rust contract types in `crates/lute-runtime` are the single definition:
-the committed [events schema](../../schemas/lute-events-0.53.schema.json) and
-[snapshot schema](../../schemas/lute-snapshot-0.53.schema.json) are generated
+the committed [events schema](../../schemas/lute-events-0.54.schema.json) and
+[snapshot schema](../../schemas/lute-snapshot-0.54.schema.json) are generated
 from them with `schemars`. The generated schemas expose `Input`, `Seed`,
 `Output`, `Event`, `Await`, `Rejected`, snapshots, and the read-only query
 results. TypeScript hosts should also read the
@@ -148,7 +148,7 @@ so it is equivalent to `choose` with that option.
 A wire `Output` has `eventVersion`, ordered `events` and one `await`:
 
 ```json
-{"eventVersion": "0.53.2", "events": [], "await": {"type": "idle"}}
+{"eventVersion": "0.54.0", "events": [], "await": {"type": "idle"}}
 ```
 
 Consume events in execution order before acting on the await. For event shapes, see [Output event types](../event-contract/event-contract.gen.md#output-record) in [`event-contract.gen.md`](../event-contract/event-contract.gen.md) (source: [`event-contract.json`](../event-contract/event-contract.json)).
@@ -302,7 +302,7 @@ An ineligible `Premise` is tagged on `premise` and has one of these shapes:
 `spentBy { raw }`, `when { raw }`, `gate { occasion, raw, reads:
 GuardRead[] }`, or `terminal { occasion, raw }`. `ClockView` carries
 `{ day, slot?, weekday?, weekdayLabel?, last?, ended? }`. These are generated
-definitions in `lute-events-0.53.schema.json` and in
+definitions in `lute-events-0.54.schema.json` and in
 `packages/runtime/src/generated/Contract.ts`; hosts must decode them rather
 than treating query JSON as untyped data.
 `stage()` returns the persistent presentation stage:
@@ -413,8 +413,9 @@ timed choice (a mismatched request remains `E-RUNTIME-REQUEST`).
 A halt ends the state lineage. `incomplete` means the walk needed a value no
 input can supply—an unseeded path, unbound `occasion.target`, or unresolved
 `now()` / `validAt(…)` in R1. `error` means a failure inside the walk rather
-than a rejected input, such as `E-FACT-EXCLUSIVE`. These correspond to play's
-exit 3 and exit 1 respectively. Do not retry a halted state with more inputs;
+than a rejected input, such as `E-FACT-EXCLUSIVE`. Both end `lute play` with
+exit 1; with `--json`, `error.code` is `PLAY_INCOMPLETE` for the first and
+`PLAY_FAILED` for the second. Do not retry a halted state with more inputs;
 restore an earlier snapshot.
 
 ## State, snapshots and replay
@@ -439,7 +440,7 @@ belongs in `user.*` and travels in the snapshot; per-line read-skip history
 is a player profile and never enters runtime state.
 
 The Event axis versions input, output and snapshot JSON and is aligned with
-the other axes at `0.53.2`. Hosts gate on exact major.minor before 1.0.
+the other axes at `0.54.0`. Hosts gate on exact major.minor before 1.0.
 Outputs carry `eventVersion`; snapshots carry the equal `snapshotVersion`.
 The input log is `(seed or snapshot, inputs)`. Replaying it against the same
 bundle must reproduce every serialized output byte-for-byte, including

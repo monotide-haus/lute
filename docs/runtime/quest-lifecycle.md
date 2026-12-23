@@ -364,7 +364,7 @@ on (dsl 0.24.0 §2), and a required one's kind lands in `quest.<id>.failedBy`
 (`by` / `until`); both reset with a run-tier quest.
 The reference tooling shows it: `lute trace` records an objective decision
 `failed` whose guard is the deadline's text (an undecidable deadline is
-reported unresolved, exit 3), and `lute run` / `lute play` print
+reported unresolved, and the trace is incomplete: exit 1), and `lute run` / `lute play` print
 `<quest>.<objective> failed (by)` or `failed (until)` (`"failed": true,
 "failedBy": "by" | "until"` on the objective record in `--json`). To raise
 an occasion for a target in `lute trace` / `lute run`, write

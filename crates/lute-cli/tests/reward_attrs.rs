@@ -7,6 +7,8 @@
 //! kind effect reading `@<attr>` fails the plugin's load, and no entry or
 //! grant carries `attrs`, so each test below fails there.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -164,7 +166,7 @@ fn grants(dir: &Path) -> Vec<serde_json::Value> {
         ],
     );
     assert!(out.status.success(), "{}", text(&out));
-    let v = json(&String::from_utf8_lossy(&out.stdout));
+    let v = support::data(&out);
     let mut out = Vec::new();
     for step in v["steps"].as_array().into_iter().flatten() {
         for q in step["quests"].as_array().into_iter().flatten() {

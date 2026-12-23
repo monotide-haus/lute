@@ -9,7 +9,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 
 use lute_runtime::runtime::{
     AdvanceBy, Await, ClockPosition, Input, Output, PickInput, Rejected, SaveInput, Seed, State,
@@ -23,6 +22,7 @@ use serde_json::Value;
 
 use super::plan::Action;
 use super::script::PlayScript;
+use super::{ScriptError, Stop};
 
 /// One answer `lute play`'s driver gave while it played the script, in the
 /// order it gave them.
@@ -73,31 +73,37 @@ pub fn script_run(
     script_path: &Path,
     no_derive: bool,
 ) -> Result<ScriptRun, ScriptRunError> {
-    script_run_with(dir, script_path, no_derive, &super::Build::default())
+    script_run_with(dir, script_path, no_derive, &super::Build::default()).map_err(
+        |why| match why {
+            NoRun::Script(error) => ScriptRunError::Script(error.message),
+            NoRun::Project(stop) => ScriptRunError::Compile {
+                dir: dir.to_path_buf(),
+                message: match stop {
+                    Stop::Refused(error) => error.to_string(),
+                    Stop::Failed => String::new(),
+                },
+            },
+            NoRun::Runtime(rejected) => ScriptRunError::Runtime(rejected),
+        },
+    )
 }
 
-/// Why [`script_run`] has no run. Each text is the one `lute play
-/// --events` prints after `lute play: `.
+/// Why [`script_run`] has no run, in `lute play`'s words.
 #[derive(Debug)]
 pub enum ScriptRunError {
-    /// The script does not load: `lute play`'s usage message.
+    /// The script does not load or plan: `lute play`'s usage message.
     Script(String),
-    /// The project at `dir` does not compile; `message` is the compiler's
-    /// (empty when it already reported to stderr).
+    /// The project at `dir` does not compile or load; `message` says why
+    /// (empty when it is already reported).
     Compile { dir: PathBuf, message: String },
     /// The runtime refused the compiled bundle.
     Runtime(Rejected),
-    /// The compiled bundle does not load for `lute play`'s report path; the
-    /// loader printed its reasons and chose `exit`.
-    Load { dir: PathBuf, exit: ExitCode },
-    /// The script does not plan: `lute play`'s usage message.
-    Plan(String),
 }
 
 impl std::fmt::Display for ScriptRunError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ScriptRunError::Script(message) | ScriptRunError::Plan(message) => f.write_str(message),
+            ScriptRunError::Script(message) => f.write_str(message),
             ScriptRunError::Compile { dir, message } if message.is_empty() => {
                 write!(f, "{} does not compile", dir.display())
             }
@@ -105,14 +111,21 @@ impl std::fmt::Display for ScriptRunError {
             ScriptRunError::Runtime(rejected) => {
                 write!(f, "{}: {}", rejected.code, rejected.message)
             }
-            ScriptRunError::Load { dir, .. } => {
-                write!(f, "{} does not load", dir.display())
-            }
         }
     }
 }
 
 impl std::error::Error for ScriptRunError {}
+
+/// Why [`script_run_with`] has no run, as `lute play` would answer it.
+pub(crate) enum NoRun {
+    /// The script does not load or plan.
+    Script(ScriptError),
+    /// The project stops `lute play` before its walk.
+    Project(Stop),
+    /// The runtime refused the compiled bundle.
+    Runtime(Rejected),
+}
 
 /// [`script_run`] over a project built with `build` (providers, permission
 /// profile, `--deny` policy).
@@ -121,30 +134,24 @@ pub(crate) fn script_run_with(
     script_path: &Path,
     no_derive: bool,
     build: &super::Build,
-) -> Result<ScriptRun, ScriptRunError> {
-    let script =
-        super::load_script(script_path).map_err(|(_, message)| ScriptRunError::Script(message))?;
-    let compiled = super::project::compile_play_bundle(
+) -> Result<ScriptRun, NoRun> {
+    let script = super::load_script(script_path).map_err(NoRun::Script)?;
+    super::play_directory(dir).map_err(NoRun::Project)?;
+    let compiled = super::project::compile_bundle(
         &lute_model::ModelMemo::default(),
         dir,
         super::project::PLAY,
         &crate::EngineMatrix::reference(),
         build,
     )
-    .map_err(|(_, message)| ScriptRunError::Compile {
-        dir: dir.to_path_buf(),
-        message,
-    })?;
+    .map_err(NoRun::Project)?;
     // The runtime loads the bundle as a host would; `lute play`'s report
     // path loads the same bundle with its report data.
-    let runtime = Runtime::load(compiled.bundle.clone()).map_err(ScriptRunError::Runtime)?;
-    let (project, needles) = compiled.load().map_err(|exit| ScriptRunError::Load {
-        dir: dir.to_path_buf(),
-        exit,
-    })?;
+    let runtime = Runtime::load(compiled.bundle.clone()).map_err(NoRun::Runtime)?;
+    let (project, needles) = compiled.load().map_err(NoRun::Project)?;
     let (plan, world) =
         super::plan::plan_script(&project, &needles, &script, script_path, no_derive)
-            .map_err(|(_, message)| ScriptRunError::Plan(message))?;
+            .map_err(|message| NoRun::Script(message.into()))?;
     let mut driver = super::driver_for(&project, &script, None);
     let played = super::run::execute(
         &script,
@@ -313,10 +320,7 @@ pub fn drive_events(
     })
 }
 
-/// `lute play --events`: the JSON Lines stream of a driven script, its exit
-/// code — 0 when it completes, 3 when the runtime halts incomplete or awaits
-/// an answer the script lacks, 1 on a rejected input, an error halt or a
-/// divergence — and a message for stderr.
+/// One line of the stream.
 fn json_line<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_value(value)
         .expect("runtime JSON serializes")
@@ -324,7 +328,11 @@ fn json_line<T: serde::Serialize>(value: &T) -> String {
         + "\n"
 }
 
-/// `lute play --events`: the JSON Lines stream, exit code and stderr message.
+/// `lute play --events`: the JSON Lines stream of a driven script, how it
+/// ended — `0` when it completes, `3` when the runtime halts incomplete or
+/// awaits an answer the script lacks, `1` on a rejected input, an error halt
+/// or a divergence; the command exits `1` for both `1` and `3` — and a
+/// message for stderr.
 pub fn run_events(run: &ScriptRun) -> (String, u8, Option<String>) {
     let seed = &run.seed;
     let mut observed: Vec<(Option<Input>, String)> = Vec::new();

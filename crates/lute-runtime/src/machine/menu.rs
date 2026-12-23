@@ -519,7 +519,7 @@ impl<D: Driver> Machine<D> {
     /// a time — a script's sequence is never consumed up front — so running
     /// out of scripted decisions can be told apart from a genuine natural
     /// convergence. Exhaustion with eligible options still standing halts
-    /// incomplete (`self.incomplete = true`, exit 3) rather than silently
+    /// incomplete (`self.incomplete = true`) rather than silently
     /// converging. Every iteration consumes one decision or leaves the loop.
     /// dsl 0.52.0 §5.3: an option or `<return>` range that ends in a leave
     /// ends the visit at once ([`leave_hub`]).

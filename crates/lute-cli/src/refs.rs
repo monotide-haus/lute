@@ -18,6 +18,8 @@ use std::process::ExitCode;
 use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Reward};
 use serde::Serialize;
 
+use crate::envelope::{self, outputs, CliError, Outcome};
+
 /// One `--attr` / `--reward` query and what it found.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,10 +63,7 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
     if attrs.is_empty() && rewards.is_empty() {
         let message =
             "lute refs: name what to list with `--attr <directive>.<attr>` or `--reward <KIND>`";
-        eprintln!("{message}");
-        return crate::envelope::fail_quietly(
-            crate::envelope::CliError::usage(message).with_argument("--attr/--reward"),
-        );
+        return envelope::fail(CliError::missing("--attr", message));
     }
     let mut targets = Vec::new();
     for a in attrs {
@@ -75,12 +74,10 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
             }
             _ => {
                 let message = format!(
-                    "lute refs: `--attr {a}` is not `<directive>.<attr>` (e.g. `give.item`)"
+                    "lute refs: `--attr {}` is not `<directive>.<attr>` (e.g. `give.item`)",
+                    envelope::shown(a, "<DIRECTIVE.ATTR>")
                 );
-                eprintln!("{message}");
-                return crate::envelope::fail_quietly(
-                    crate::envelope::CliError::usage(message).with_argument("--attr"),
-                );
+                return envelope::fail(CliError::usage(message).with_argument("--attr"));
             }
         }
     }
@@ -91,10 +88,10 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
     let files = match crate::find_lute_files(dir) {
         Ok(f) => f,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute refs: cannot walk {}: {e}", dir.display());
-            eprintln!("{message}");
-            return crate::envelope::fail_quietly(crate::envelope::CliError::io(dir, message));
+            return envelope::fail(CliError::io(dir, kind, message));
         }
     };
     // Desugared as every pass reads it (dsl 0.27.0 §6/§8).
@@ -107,10 +104,10 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
         match doc {
             Ok(d) => docs.push((path, d)),
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute refs: cannot read {}: {e}", path.display());
-                eprintln!("{message}");
-                return crate::envelope::fail_quietly(crate::envelope::CliError::io(path, message));
+                return envelope::fail(CliError::io(path, kind, message));
             }
         }
     }
@@ -174,22 +171,11 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
             })
             .collect(),
     };
-    let text = if json {
-        let payload = serde_json::to_value(&report).expect("refs report serializes");
-        let wrapped = crate::envelope::report(crate::envelope::version::REFS, 0, payload);
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(&wrapped).expect("refs envelope serializes")
-        )
+    if json {
+        envelope::emit_report(&outputs::REFS, Outcome::Success, &report)
     } else {
-        render_text(&report)
-    };
-    if let Err(e) = crate::write_stdout(&text) {
-        return crate::envelope::fail_quietly(crate::envelope::CliError::io_without_path(format!(
-            "lute: cannot write stdout: {e}"
-        )));
+        envelope::emit_text(&render_text(&report), Outcome::Success)
     }
-    ExitCode::SUCCESS
 }
 
 fn reward_line(r: &Reward) -> u32 {

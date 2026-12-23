@@ -2,9 +2,15 @@
 title: AI harness guide
 description: Wiring Lute into an AI authoring pipeline — trusted permission-profile ceilings, filtered lute context, the lute check --json feedback loop, exit codes, diagnostics, and the proof-vs-review boundary.
 ---
-## Machine-readable CLI contract (0.43)
+## Machine-readable CLI contract
 
-Every JSON-capable command now emits one object with `command`, `schemaVersion`, `ok`, and its command-specific payload. Errors use `ok: false` plus an `error` object (`code`, `message`, and optional `path`, `argument`, or `hint`); they are not diagnostic arrays. Branch on the process exit code before parsing stdout, and keep stderr for project-resolution and usage failures. Use `lute schema <command>` (or `lute schema`; its output is always JSON) to discover the current command IDs and schema versions. Examples in this guide assume `LUTE_TELEMETRY=0` when output must be reproducible.
+With `--json` before any `--`, every command prints one line of JSON on stdout, `{ok, data | error, meta}`, and leaves stderr empty. `lute` conforms to `ATIP 2.0 CLI L0`, so a harness that already speaks the public [ATIP](https://github.com/journeyWorker/atip) contract needs no lute-specific parser. Branch on the exit status:
+
+- **0** — read the report in `data`.
+- **1** — the command ran and the answer is negative. `error.code` says which (`CHECK_FAILED`, `TRACE_INCOMPLETE`) and `data` holds the report when there is one.
+- **2** — the call was refused and nothing changed. `error.code`, `error.reason` and `error.field` say what to correct, and `error.expected`, `error.suggestions` and `error.hint` say how.
+
+Notes that text mode prints on stderr are in `meta.warnings`. `lute schema --json` lists the commands and `lute schema <command> --json` describes one, with its arguments and outputs. The [CLI reference](/tooling/cli/#machine-readable-output) defines every member and lists every code. Field paths in this guide, such as `files[]`, are inside `data`.
 
 Lute can be driven by a model or any other authoring tool, but the tool never becomes an authority. A harness reads exit codes and JSON, never prose, while the host independently selects the project and [capability-permission ceiling](/tooling/capability-permissions/). A working loop is: **trusted context in → generate → check under the same ceiling → promote → tag**. Lute itself makes no AI or remote service call.
 
@@ -52,7 +58,7 @@ A pipeline judges by exit code. To make a warning block the loop, promote it wit
 lute check scene.lute --json --deny W-LUTE-VERSION-STALE --deny-warnings
 ```
 
-`--deny <CODE>` (repeatable) treats exactly that code as an error for the verdict and exit code; `--deny-warnings` promotes every warning. A promoted diagnostic reports severity `error` and carries `"denied": true` in JSON, distinguishing it from a native error. An unknown code is a usage error (exit `2`). Errors are never demotable.
+`--deny <CODE>` (repeatable) treats exactly that code as an error for the verdict and exit code; `--deny-warnings` promotes every warning. A promoted diagnostic reports severity `error` and carries `"denied": true` in JSON, distinguishing it from a native error. An unknown code is refused (exit `2`). Errors are never demotable.
 
 For an append-only generated continuation, do not invent a model-specific JSON
 grammar and do not treat parser framing as compilation. Give
@@ -73,7 +79,7 @@ idempotency; permissions are not a runtime sandbox.
 
 ## Capability-resolution errors gate the exit code
 
-Some errors describe the **project**, not a span in a document: a plugin option that does not exist or fails its declared type, an `identity:` template naming an unknown token, a profile activating a plugin that is not installed, a malformed permission object, or a missing `--permission-profile`. Under `check`, they are part of the `0.48.0.check` report: a plugin or profile resolve error for a document is that document's entry in `files[]` with `ok: false` and the resolve diagnostics in its `diagnostics`, and an invalid manifest in whole-project mode gives `files: []` with the manifest diagnostics in `project_diagnostics`. Other commands print them on the `lute:` channel — stderr, `lute: <CODE>: <message>` — because they have no document position to attach to. Permission configuration errors never fall back to unrestricted behavior.
+Some errors describe the **project**, not a span in a document: a plugin option that does not exist or fails its declared type, an `identity:` template naming an unknown token, a profile activating a plugin that is not installed, a malformed permission object, or a missing `--permission-profile`. Under `check`, they are part of the report: a plugin or profile resolve error for a document is that document's entry in `files[]` with `ok: false` and the resolve diagnostics in its `diagnostics`, and an invalid manifest in whole-project mode gives `files: []` with the manifest diagnostics in `project_diagnostics`; any other resolve error of a whole-project run is a row of `project_diagnostics` at the `lute.project.yaml` it failed under. Other commands print them on the `lute:` channel — stderr, `lute: <CODE>: <message>` — because they have no document position to attach to. With `--json` that text is `error.message`, or a `meta.warnings` entry when the command goes on. Permission configuration errors never fall back to unrestricted behavior.
 
 Since 0.8.0 they set the exit code. Previously they printed and the build passed, so a typo'd plugin option shipped silently:
 
@@ -94,22 +100,24 @@ forced-single-root scan behind `compile --project`: a sibling document belonging
 to a nested subproject legitimately mis-resolves under a forced root, and that
 is not the target document's fault.
 
-**The harness consequence is the important part.** Read `lute check --json` through `files[].diagnostics` (`files[0]` for a single document) and, in whole-project mode, `project_diagnostics`; a resolve error is an entry with `ok: false`, not an empty body. For commands that still report such errors only on stderr, exit `1` with an **empty stdout** means a project-level error: a loop that parses stdout and treats "no diagnostics" as "clean" would report success on a broken project. Branch on the exit code first, parse JSON second, and surface stderr when the two disagree.
+**The harness consequence is the important part.** Read `lute check --json` through `data.files[].diagnostics` (`data.files[0]` for a single document) and, in whole-project mode, `data.project_diagnostics`; a resolve error is never an empty report: for a document operand it is a `files[]` entry with `ok: false`, and with `--project` it is an `error` row of `project_diagnostics` at `lute.project.yaml`, while the `files[]` entries may still read `ok: true`. For the other commands, exit `1` **without `data`** means a project-level error, and `error.message` carries its text: a loop that looks only for diagnostics and treats "none found" as "clean" would report success on a broken project. Branch on the exit status first, then read `error.code`, then `data`.
 
 Plugin resolution codes on this channel include `E-PLUGIN-OPTION-UNKNOWN`, `E-PLUGIN-OPTION-TYPE`, `E-PLUGIN-MISSING-ACTIVE`, `E-IDENTITY-TEMPLATE`, and the plugin load/assembly family (`E-PLUGIN-MANIFEST`, `E-PLUGIN-PARSE`, `E-PLUGIN-DUP-ID`, …). Permission loader/profile lookup errors use the same project-resolution channel and explicitly identify their permission context.
 
 ## Exit-code contract
 
-| Command | 0 | 1 | 2 | 3 |
-|---|---|---|---|---|
-| `check` (document or `--project`) | clean | error present | I/O | — |
-| `compile` (incl. whole-project) | success | failed gate | I/O / serialization | — |
-| `compile --stream` | successful EOF finalization | syntax / semantic / service rejection | usage / I/O / invalid UTF-8 | — |
-| `trace` | complete | refused | I/O | incomplete |
-| `test` | every test passed | a test failed | I/O | — |
-| `loc import` | bundle written | `E-LOCALE-BUNDLE` | I/O | — |
+| Command | 0 | 1 | 2 |
+|---|---|---|---|
+| `check` (document or `--project`) | clean | error present | refused call |
+| `compile` (incl. whole-project) | success | failed gate, or the output cannot be written | refused call |
+| `compile --stream` | successful EOF finalization | syntax / semantic / service rejection | usage / I/O / invalid UTF-8 |
+| `trace` | complete | refused trace, or incomplete walk | refused call |
+| `test` | every test passed | a test failed | refused call |
+| `loc import` | bundle written | `E-LOCALE-BUNDLE`, `E-L10N-MARKERS`, or the bundle cannot be written | refused call |
 
-For `trace`, distinguish the two failure modes: **1 = refused** (check errors or invalid mocks — fix the document, then retry) versus **3 = incomplete** (an `unknown` guard halted the walk — supply more mock seeds, then retry). They demand different retry strategies.
+A refused call is an invalid command line, a path that cannot be read, or an input file that is not valid for the command.
+
+For `trace`, `run` and `play`, `error.code` distinguishes two failures that both exit **1**. `TRACE_FAILED` means check errors or invalid mocks: fix the document or the mocks, then retry. `TRACE_INCOMPLETE` means an `unknown` guard halted the walk: supply more mock seeds, then retry. In text mode the last line says `trace incomplete`.
 
 `compile --project DIR -o OUT` (no document) is all-or-nothing: exit **1** means nothing was written, so a partially-updated output directory is never a state the harness has to reason about.
 
@@ -140,8 +148,8 @@ These are the diagnostics a model-driven loop actually trips, grouped by what to
 
 ```console
 $ lute context docs/examples/property-tracks.lute --project docs/examples --json
-{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
-  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … } }
+{"ok":true,"data":{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
+  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … }, … }, "meta":{ … }}
 ```
 
 Both keys are folded into `capabilitySnapshot`, so the prompt-cache key already moves when a vocabulary does. If the union is empty for a slot the document needs, the fix is a *declaration*, not a different attribute value — see [Content vocabulary](/language/vocabulary/) for the three routes. Two follow-on codes catch a model writing the declaration itself: `E-ENUM-MISSING-SEMANTICS` (`action` declared without `exits:`, or `anchor` without `default:` — the compiler branches on those members and no longer infers them from a name prefix) and `E-DOMAIN-DUP` (one slot declared by both a plugin and a project route in the same root; pick one route per slot).
@@ -196,7 +204,7 @@ failed: scene.lute (1 error(s), 0 warning(s))
 
 **`W-CODE-AFTER-END`** — content after `::end` in the same straight-line body (section body, `<choice>` body, `<when>` arm, objective body, `<on>` body) is unreachable. Reported once per body, at the first such node. A generator that emits a terminator and then keeps writing produces exactly this. Promote it with `--deny W-CODE-AFTER-END` if dead content should block the loop.
 
-**`E-IDENTITY-TEMPLATE`** — a `lute.project.yaml` `identity:` template using a token other than `{prefix}`, `{speaker}`, `{code}`. Project-level, so it arrives on the `lute:` channel (see above), not in JSON.
+**`E-IDENTITY-TEMPLATE`** — a `lute.project.yaml` `identity:` template using a token other than `{prefix}`, `{speaker}`, `{code}`. Project-level: `check --json` carries it in the report, other commands on the `lute:` channel (see above).
 
 **`W-L10N-MISSING` / `E-LOCALE-BUNDLE`** — the localization round trip. The warning is one per `(lineId, locale)` pair a `compile --locale-bundle` bundle fails to cover; the error is a malformed bundle at `loc import` (unparseable input, a `lineId` appearing twice within one locale, an empty locale tag). A harness that owns translation should run `--deny W-L10N-MISSING` so an incomplete bundle cannot reach an artifact.
 
@@ -211,7 +219,7 @@ failed: scene.lute (1 error(s), 0 warning(s))
 | `E-LOWER-RECORD-FIELD` | `lower: { fields }` naming a field the record kind lacks, a `fromAttr` the directive never declares, or a literal that cannot fill the field | `lute:` |
 | `E-FRONTMATTER-SCHEMA` | a plugin-owned frontmatter key whose value violates the declared schema | JSON, with a span |
 
-Only `E-FRONTMATTER-SCHEMA` has a document position and therefore a JSON diagnostic; the rest are project-level: `check --json` reports them as `ok: false` entries or in `project_diagnostics`, and other commands reach you on stderr with an empty JSON body. Every code on this page is a valid `--deny` argument — an unknown code is a usage error (exit `2`), so the flag cannot silently protect nothing.
+Only `E-FRONTMATTER-SCHEMA` has a document position and therefore a JSON diagnostic; the rest are project-level: `check --json` reports them as `ok: false` entries or in `project_diagnostics`, and other commands carry them in `error.message` with `--json`, or on stderr in text mode. Every diagnostic code on this page is a valid `--deny` argument — an unknown code is refused (exit `2`), so the flag cannot silently protect nothing.
 
 ## Fixits
 
@@ -241,8 +249,8 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
 `lute tag` must run before editing when lines lack IDs: generated IDs are
-positional and must not be invented or renumbered. Copy `projectRevision` and
-file revisions from context into the patch base. Review `diff.changes`, then
+positional and must not be invented or renumbered. Copy `data.projectRevision` and
+the file revisions from context into the patch base. Review `data.diff.changes`, then
 apply the same patch without `--dry-run`; replay with the project's own test,
 play, or trace scripts. `context --at <file>:<line>:<column>` accepts
 `--max-items <N>` and `--script <FILE>` (a script file, or a directory selecting every script under it; `--all-scripts` executes every play and test script of the project).
@@ -250,14 +258,14 @@ Lute is a deterministic CLI boundary, not a chat application or MCP server.
 
 ## The patch request (0.47)
 
-`lute patch <FILE> --project <DIR> [--dry-run] [--json]` reads `FILE`, one JSON object. `lute schema patch` describes it under `inputs` (`argument: "FILE"`, `kind: "request"`, `format: "json"`, then `fields`, `ops`, `preserve`, `nodeKinds`); that description is read from the same table as the request parser, so a harness can build requests from it. Unknown fields are refused (`E-PATCH-EDIT`).
+`lute patch <FILE> --project <DIR> [--dry-run] [--json]` reads `FILE`, one JSON object. `lute schema patch --json` describes it under `data.inputs` (`argument: "FILE"`, `kind: "request"`, `format: "json"`, then `fields`, `ops`, `preserve`, `nodeKinds`); that description is read from the same table as the request parser, so a harness can build requests from it. Unknown fields are refused (`PATCH_EDIT_INVALID`).
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `base` | yes | object | `project` (required): the project revision `sha256:…`, copied from `lute context --json` `projectRevision`. `files` (optional): a map from project-relative path to that file's revision `sha256:…` (context `files`). A mismatch refuses the patch (`E-PATCH-STALE`). |
+| `base` | yes | object | `project` (required): the project revision `sha256:…`, copied from `data.projectRevision` of `lute context --json`. `files` (optional): a map from project-relative path to that file's revision `sha256:…` (context `files`). A mismatch refuses the patch (`PATCH_STALE`). |
 | `targets` | no | node keys | The nodes the edits may touch. Every node or span an edit names must lie inside a target. |
 | `edits` | no | edits | Applied all together, or not at all. |
-| `preserve` | no | preserve items | Semantic claims the patch must keep (`E-PATCH-PRESERVE` when broken). |
+| `preserve` | no | preserve items | Semantic claims the patch must keep (`PATCH_PRESERVE_CONFLICT` when broken). |
 
 Every edit is an object with `op` and the op's fields, all required:
 
@@ -286,7 +294,7 @@ Paths are project-relative and may not leave the project. Each `preserve` item i
 | `reachability` | node keys | The nodes' reachability is unchanged. |
 | `constraints` | `true` | The project's constraint verdicts are unchanged. |
 
-A node key is `kind:key`. Take keys from `lute context <file> --node <kind:key> --json`: every entry of `affected[]` carries its canonical `key` (and `reasons[].sourceSpan`); the target itself is `target.kind`:`target.key` (`target.key` alone is the bare key). The kinds are `project`, `document`, `scene`, `beat`, `shot`, `line`, `choice`, `quest`, `objective`, `reward`, `entry`, `occasion`, `relation`, `state`, `def`, `component`, `expanded`, `fact`, `clock`, `engine`. A patch may target only nodes with an editable source span: `project`, `occasion`, `relation`, `state`, `expanded`, `fact` and `engine` are refused as targets (`E-PATCH-TARGET`; edit schema YAML with `replaceText` inside a targetable node instead). `nodeKinds[].targetable` in `lute schema patch` says the same.
+A node key is `kind:key`. Take keys from `lute context <file> --node <kind:key> --json`: every entry of `affected[]` carries its canonical `key` (and `reasons[].sourceSpan`); the target itself is `target.kind`:`target.key` (`target.key` alone is the bare key). The kinds are `project`, `document`, `scene`, `beat`, `shot`, `line`, `choice`, `quest`, `objective`, `reward`, `entry`, `occasion`, `relation`, `state`, `def`, `component`, `expanded`, `fact`, `clock`, `engine`. A patch may target only nodes with an editable source span: `project`, `occasion`, `relation`, `state`, `expanded`, `fact` and `engine` are refused as targets (`PATCH_TARGET_INVALID`; edit schema YAML with `replaceText` inside a targetable node instead). `nodeKinds[].targetable` in `lute schema patch --json` says the same.
 
 ```json
 {
@@ -302,4 +310,6 @@ A node key is `kind:key`. Take keys from `lute context <file> --node <kind:key> 
 }
 ```
 
-All edits of a file are resolved against the original text, so several edits in one file are independent of each other's growth. The patch formats the lines it touched and nothing else. Before it reports `accepted`, every `.lute` file it region-formatted must hold: a file that was `lute fmt --check` clean is still clean, and in any other file formatting the touched lines again changes nothing. Otherwise the patch is refused with `E-PATCH-FORMAT` naming the file, and nothing is written. Refusals (`E-PATCH-STALE`, `E-PATCH-TARGET`, `E-PATCH-EDIT`, `E-PATCH-FORMAT`, `E-PATCH-CHECK`, `E-PATCH-PRESERVE`) exit 2 with `accepted: false`; an accepted patch exits 1 when it changes semantics and 0 when it does not.
+All edits of a file are resolved against the original text, so several edits in one file are independent of each other's growth. The patch formats the lines it touched and nothing else. Before it reports `accepted`, every `.lute` file it region-formatted must hold: a file that was `lute fmt --check` clean is still clean, and in any other file formatting the touched lines again changes nothing. Otherwise the patch is refused with `PATCH_FORMAT_INVALID` naming the file, and nothing is written.
+
+A refused patch (`PATCH_STALE`, `PATCH_TARGET_INVALID`, `PATCH_EDIT_INVALID`, `PATCH_FORMAT_INVALID`, `PATCH_RESULT_INVALID`, `PATCH_PRESERVE_CONFLICT`) exits 2 with its details in `error.x-lute` and no `data`. An accepted patch has `data.accepted: true`; it exits 1 with `PATCH_FAILED` when it changes semantics and 0 when it does not. The [CLI reference](/tooling/cli/#lute-patch-0366) maps each code to the `E-PATCH-*` name in text mode.

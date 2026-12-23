@@ -6,6 +6,8 @@
 //! display-name collisions (§2.8, T3-13) and the member / clash hints (§8,
 //! T3-7/T3-8).
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -650,8 +652,7 @@ fn refs_lists_every_value_with_the_documents_using_it() {
         &dir,
         &["refs", "--project", ".", "--reward", "ITEM", "--json"],
     );
-    let v: serde_json::Value =
-        serde_json::from_slice(&json.stdout).unwrap_or_else(|_| panic!("{}", text(&json)));
+    let v = support::data(&json);
     let q = &v["queries"][0];
     assert_eq!(
         (q["kind"].as_str(), q["name"].as_str()),

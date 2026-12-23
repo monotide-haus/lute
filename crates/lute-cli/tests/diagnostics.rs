@@ -2,6 +2,8 @@
 //! where it points — each test pins one observable wording or count a writer
 //! acts on.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -291,7 +293,7 @@ fn columns_count_characters_after_multibyte_text() {
     );
 
     let out = run(&dir, &["check", "lore/end.lute", "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let span = &v["files"][0]["diagnostics"][0]["span"];
     assert_eq!(
         (span["line"].as_u64(), span["column"].as_u64()),
@@ -324,7 +326,7 @@ fn columns_count_characters_after_multibyte_text() {
             "--json",
         ],
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let cause = &v["roots"][0]["endings"][0]["causes"][0];
     assert_eq!(cause["column"], 99, "{v}");
     assert_eq!(

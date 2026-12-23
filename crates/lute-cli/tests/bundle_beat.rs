@@ -42,8 +42,8 @@ state:
 /// source order, each head record followed by its body segment.
 const ARTIFACT: &str = r#"{
   "kind": "lore",
-  "lute": "0.53.2",
-  "irVersion": "0.53.2",
+  "lute": "0.54.0",
+  "irVersion": "0.54.0",
   "requiredSemantics": ["lute.core/1", "lute.lore/1", "lute.occasions.selection/1", "lute.time.cadence/1"],
   "meta": { "id": "interviews" },
   "state": [
@@ -88,6 +88,18 @@ fn lute(args: &[&str]) -> (Option<i32>, String, String) {
     )
 }
 
+/// The report of a `--json` call that succeeds.
+fn report(args: &[&str]) -> serde_json::Value {
+    let out = support::run_cli(args);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    support::data(&out)
+}
+
 fn kinds(v: &serde_json::Value) -> Vec<String> {
     v["commands"]
         .as_array()
@@ -117,7 +129,7 @@ fn trace_bundle_beat_walks_the_chosen_arm() {
     assert!(!stdout.contains("A note about the porter."), "{stdout}");
 
     // The canonical id works too, and `--json` carries the beat head.
-    let (code, stdout, stderr) = lute(&[
+    let v = report(&[
         "trace",
         &file,
         "--beat",
@@ -126,13 +138,11 @@ fn trace_bundle_beat_walks_the_chosen_arm() {
         "porterTalk=leave",
         "--json",
     ]);
-    assert_eq!(code, Some(0), "stderr: {stderr}\nstdout: {stdout}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(
         v["steps"][0],
         serde_json::json!({ "kind": "beat", "id": "interviews.porter", "eligible": true })
     );
-    assert!(stdout.contains("Good."), "{stdout}");
+    assert!(v.to_string().contains("Good."), "{v}");
 }
 
 #[test]
@@ -164,7 +174,7 @@ fn run_bundle_beat_runs_its_segment_like_a_scene() {
     let dir = lute_scratch::ScratchDir::named("run");
     let art = write(&dir, "interviews.json", ARTIFACT);
     let mock = write(&dir, "ask.yaml", "choose:\n  porterTalk: [ask]\n");
-    let (code, stdout, stderr) = lute(&[
+    let v = report(&[
         "run",
         &art,
         "--beat",
@@ -173,8 +183,6 @@ fn run_bundle_beat_runs_its_segment_like_a_scene() {
         &mock,
         "--json",
     ]);
-    assert_eq!(code, Some(0), "stderr: {stderr}\nstdout: {stdout}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(
         v["commands"][0],
         serde_json::json!({
@@ -202,9 +210,7 @@ fn run_bundle_beat_runs_its_segment_like_a_scene() {
         "low.yaml",
         "state:\n  run.porterTrust: -1\nchoose:\n  porterTalk: [leave]\n",
     );
-    let (code, stdout, stderr) = lute(&["run", &art, "--beat", "porter", "--mock", &low, "--json"]);
-    assert_eq!(code, Some(0), "stderr: {stderr}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let v = report(&["run", &art, "--beat", "porter", "--mock", &low, "--json"]);
     assert_eq!(v["commands"][0]["eligible"], false);
     assert_eq!(kinds(&v), ["beat", "line", "choice", "line"]);
 }
@@ -213,9 +219,7 @@ fn run_bundle_beat_runs_its_segment_like_a_scene() {
 fn run_entry_segment_stops_at_the_next_bundle_beat() {
     let dir = lute_scratch::ScratchDir::named("run-entry");
     let art = write(&dir, "interviews.json", ARTIFACT);
-    let (code, stdout, stderr) = lute(&["run", &art, "--entry", "porterNote", "--json"]);
-    assert_eq!(code, Some(0), "stderr: {stderr}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let v = report(&["run", &art, "--entry", "porterNote", "--json"]);
     assert_eq!(kinds(&v), ["entry", "line"]);
     assert_eq!(v["state"]["entry.porterNote.read"], true);
 }
@@ -230,7 +234,7 @@ fn compiled_bundle_beat_runs_by_canonical_id() {
     assert_eq!(code, Some(0), "stderr: {stderr}\nstdout: {stdout}");
     let mock = write(&dir, "ask.yaml", "choose:\n  porterTalk: [ask]\n");
 
-    let (code, stdout, stderr) = lute(&[
+    let v = report(&[
         "run",
         art,
         "--beat",
@@ -239,8 +243,6 @@ fn compiled_bundle_beat_runs_by_canonical_id() {
         &mock,
         "--json",
     ]);
-    assert_eq!(code, Some(0), "stderr: {stderr}\nstdout: {stdout}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(v["commands"][0]["kind"], "beat");
     assert_eq!(v["commands"][0]["id"], "interviews.porter");
     assert_eq!(v["commands"][0]["eligible"], true);
@@ -248,9 +250,7 @@ fn compiled_bundle_beat_runs_by_canonical_id() {
     assert_eq!(v["state"]["run.porterTrust"], 1);
 
     // The entry before the beat stops at the beat's head record.
-    let (code, stdout, stderr) = lute(&["run", art, "--entry", "porterNote", "--json"]);
-    assert_eq!(code, Some(0), "stderr: {stderr}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let v = report(&["run", art, "--entry", "porterNote", "--json"]);
     assert_eq!(kinds(&v), ["entry", "line"]);
 }
 
@@ -313,11 +313,9 @@ fn play_presents_a_bundle_beat_and_spends_it() {
         Some(0),
         "whole-project check clean:\n{stdout}\n{stderr}"
     );
-    let (code, stdout, stderr) = lute(&["play", "--project", &root, "--script", &script, "--json"]);
-    assert_eq!(code, Some(0), "play:\n{stdout}\n{stderr}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let v = report(&["play", "--project", &root, "--script", &script, "--json"]);
     let steps = v["steps"].as_array().expect("steps");
-    let text = stdout.as_str();
+    let text = v.to_string();
     // Step 1: the bundle beat wins and its chosen arm runs.
     assert_eq!(steps[0]["winner"], "interviews.porter", "{text}");
     assert!(text.contains("I saw nothing."), "{text}");

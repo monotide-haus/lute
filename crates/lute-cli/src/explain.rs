@@ -21,14 +21,26 @@ use serde_json::{json, Value as Json};
 
 use lute_runtime::datalog::Fact;
 
-/// Explain every atom in `atoms` over `rules` (the project's IR rules
+/// Each of `atoms` as the ground fact it names; `Err` names one that is not a
+/// ground `rel(a, …)` (a usage error).
+pub(crate) fn parse_goals(atoms: &[String]) -> Result<Vec<Fact>, String> {
+    atoms
+        .iter()
+        .map(|a| {
+            parse_ground(a).ok_or_else(|| {
+                format!("`{a}` is not a ground atom such as `rel(a, b)` (variables and `_` are not allowed)")
+            })
+        })
+        .collect()
+}
+
+/// Explain every atom in `goals` over `rules` (the project's IR rules
 /// array, whose bodies may name the closed entity `kinds`) applied to
 /// `base_facts` with rule guards reading `state`.
 /// `seed_facts` labels a base fact `seed fact`; `origins` names, per base
 /// fact, what asserted it last (`entry `x`, step 4`).
 /// Returns the human text and the `--json` value (an array, one object per
-/// atom); `Err` names an atom that is not a ground `rel(a, …)` (a usage
-/// error).
+/// atom).
 pub(crate) fn render(
     rules: &Json,
     kinds: Kinds,
@@ -36,16 +48,8 @@ pub(crate) fn render(
     origins: &BTreeMap<Fact, String>,
     state: &BTreeMap<String, Value>,
     base_facts: &BTreeSet<Fact>,
-    atoms: &[String],
-) -> Result<(String, Json), String> {
-    let goals = atoms
-        .iter()
-        .map(|a| {
-            parse_ground(a).ok_or_else(|| {
-                format!("`{a}` is not a ground atom such as `rel(a, b)` (variables and `_` are not allowed)")
-            })
-        })
-        .collect::<Result<Vec<Fact>, String>>()?;
+    goals: &[Fact],
+) -> (String, Json) {
     let program = Program::from_ir(Some(rules)).with_kinds(kinds);
     let schema = StateSchema::default();
     let eff = EffectiveState::new(&schema, state.clone());
@@ -59,12 +63,12 @@ pub(crate) fn render(
     };
     let mut text = String::new();
     let mut json = Vec::new();
-    for goal in &goals {
+    for goal in goals {
         let ex = program.explain(&closure, goal, &eff);
         r.human(&mut text, goal, &ex);
         json.push(r.json(goal, &ex));
     }
-    Ok((text, Json::Array(json)))
+    (text, Json::Array(json))
 }
 
 struct Renderer<'a> {

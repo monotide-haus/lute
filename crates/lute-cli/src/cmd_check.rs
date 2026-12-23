@@ -9,8 +9,8 @@ use lute_check::{check, fold_env, CheckInput, Mode};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::snapshot::CapabilitySnapshot;
 
-use crate::envelope::{self, CliError};
-use crate::output::{check_report_json, pretty_json, print_human, SeverityPolicy};
+use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::output::{check_report_json, print_human, SeverityPolicy};
 use crate::project::{canonical_path, find_lute_files, resolve_project};
 use lute_load::{
     build_input_with, manifest_context, nearest_manifest_dir, normalize_span_from_text, BuiltInput,
@@ -287,8 +287,12 @@ fn caller_resolved_common(
     let mut per_caller: Vec<BTreeSet<(String, String)>> = Vec::new();
     let mut sample: BTreeMap<(String, String), Diagnostic> = BTreeMap::new();
     for caller in callers {
-        let Some(built) = build_input_with(cache, caller, providers, Some(root), None) else {
-            continue;
+        let built = match build_input_with(cache, caller, providers, Some(root), None) {
+            Ok(built) => built,
+            Err(e) => {
+                eprintln!("{e}");
+                continue;
+            }
         };
         let res = check(&built.input);
         let mut here: BTreeSet<(String, String)> = BTreeSet::new();
@@ -452,9 +456,11 @@ fn run_check_schema_yaml(file: &Path) -> Result<lute_check::CheckResult, ExitCod
     let text = match std::fs::read_to_string(file) {
         Ok(t) => t,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 file,
+                kind,
                 format!("lute: cannot read {}: {e}", file.display()),
             )));
         }
@@ -627,31 +633,35 @@ fn check_document(
     // for paths the project declares, and advice that would have broken it.
     let project = resolve_project(file, opts.project);
     let policy = opts.policy.for_project(project.as_deref());
-    let Some(built) = build_input_with(
+    let built = match build_input_with(
         cache,
         file,
         providers,
         project.as_deref(),
         permission_profile,
-    ) else {
-        return Err(envelope::fail_quietly(CliError::unreadable_document(file)));
+    ) {
+        Ok(built) => built,
+        Err(e) => return Err(envelope::fail(e.into())),
     };
     // The loader does not print these itself (`lute doctor` folds them into
-    // its checklist instead); every gating command emits them exactly as before.
-    built.report_project_diags();
-    let resolve_lines = built.project_diags.clone();
+    // its checklist instead); every gating command emits them. In JSON mode
+    // the report carries the lines of a document that did not resolve.
+    if !(opts.json && built.resolve_error) {
+        crate::project::note_project_diags(&built);
+    }
     let BuiltInput {
         input,
         resolve_error,
         manifest,
+        project_diags,
         ..
     } = built;
     // plugin 0.0.2 §2: an `E-` capability-resolution diagnostic (bad plugin
     // option, missing active plugin, bad identity template) is a build-failing
-    // error; it printed above, and it MUST gate here or it would pass silently.
+    // error, and it MUST gate here or it would pass silently.
     if resolve_error {
         return Ok((
-            Checked::ResolveFailed(resolve_failure(&resolve_lines)),
+            Checked::ResolveFailed(resolve_failure(&project_diags)),
             policy,
         ));
     }
@@ -797,28 +807,31 @@ pub(crate) fn run(files: &[PathBuf], opts: &CheckOptions<'_>) -> ExitCode {
         );
     }
     if opts.wip {
-        return envelope::fail(
-            CliError::usage(
-                "lute check: --wip belongs to the whole-project mode — drop the document operands \
-                 (lute check --wip [--project <DIR>])",
-            )
-            .with_argument("--wip"),
-        );
+        return envelope::fail(CliError::conflict(
+            "--wip",
+            "lute check: --wip belongs to the whole-project mode — drop the document operands \
+             (lute check --wip [--project <DIR>])",
+        ));
     }
     if let Some(dir) = files.iter().find(|f| f.is_dir()) {
-        let shown = dir.display();
+        let dir = dir.display().to_string();
+        let dir = envelope::shown(&dir, "<DIR>");
         return envelope::fail(
             CliError::usage(format!(
-                "lute check: {shown} is a directory — check the whole project with lute check --project {shown}"
+                "lute check: {dir} is a directory — check the whole project with lute check --project {dir}"
             ))
-            .with_argument(shown.to_string())
-            .with_hint(format!("lute check --project {shown}")),
+            .with_argument("FILE")
+            .with_hint(format!("lute check --project {dir}")),
         );
     }
     let matrix = match crate::EngineMatrix::load(opts.engine) {
         Ok(m) => m,
-        Err(crate::engine_matrix::EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute check: {message}")));
+        Err(crate::engine_matrix::EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute check: {message}")));
         }
         Err(crate::engine_matrix::EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute check: {message}")));
@@ -829,63 +842,52 @@ pub(crate) fn run(files: &[PathBuf], opts: &CheckOptions<'_>) -> ExitCode {
     let cache = InputCache::default();
     let mut results: Vec<(PathBuf, lute_check::CheckResult)> = Vec::new();
     let mut policies: Vec<SeverityPolicy> = Vec::new();
+    // The text report of each document, printed once every document was read:
+    // a refusal leaves stdout empty. `false`: it did not resolve, and stderr
+    // said so.
+    let mut shown: Vec<bool> = Vec::new();
     for file in files {
         let (checked, policy) = match check_document(&cache, file, opts, &matrix) {
             Ok(checked) => checked,
             Err(code) => return code,
         };
-        if let Checked::Done(result) = &checked {
-            if !opts.json {
-                print_human(file, result, &policy);
-            }
-        }
+        shown.push(matches!(checked, Checked::Done(_)));
         results.push((file.clone(), checked.into_result()));
         policies.push(policy);
+    }
+    if !opts.json {
+        for (((file, result), policy), _) in results
+            .iter()
+            .zip(&policies)
+            .zip(&shown)
+            .filter(|(_, shown)| **shown)
+        {
+            print_human(file, result, policy);
+        }
     }
     let ok = results
         .iter()
         .zip(&policies)
         .all(|((file, r), policy)| r.ok && !policy.any_promoted(file, &r.diagnostics));
     if opts.json {
-        return print_check_report(&results, None, ok, |i| &policies[i], opts.policy);
+        return emit_check_report(&results, None, ok, |i| &policies[i], opts.policy);
     }
-    if ok {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    Outcome::passed(ok).into()
 }
 
-/// Print the `0.48.0.check` report (both modes) and return its exit code;
+/// Answer the `check` report in JSON mode, negative unless `ok`;
 /// `policy_of(i)` reports the i-th file, `project_policy` the project rows.
-pub(crate) fn print_check_report<'p>(
+pub(crate) fn emit_check_report<'p>(
     files: &[(PathBuf, lute_check::CheckResult)],
     project_diags: Option<&[(PathBuf, Diagnostic)]>,
     ok: bool,
     policy_of: impl Fn(usize) -> &'p SeverityPolicy,
     project_policy: &SeverityPolicy,
 ) -> ExitCode {
-    let payload = match check_report_json(files, project_diags, ok, policy_of, project_policy) {
-        Ok(payload) => payload,
-        Err(error) => {
-            return envelope::fail(CliError::io_without_path(format!(
-                "lute: failed to serialize result: {error}"
-            )));
-        }
-    };
-    let exit = if ok { 0 } else { 1 };
-    let report = envelope::report(crate::envelope::version::CHECK, exit, payload);
-    match pretty_json(&report) {
-        Ok(s) => println!("{s}"),
-        Err(error) => {
-            return envelope::fail(CliError::io_without_path(format!(
-                "lute: failed to serialize result: {error}"
-            )));
-        }
-    }
-    if ok {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
+    match check_report_json(files, project_diags, policy_of, project_policy) {
+        Ok(payload) => envelope::emit_report(&outputs::CHECK, Outcome::passed(ok), &payload),
+        Err(error) => envelope::fail(CliError::internal(format!(
+            "lute: failed to serialize result: {error}"
+        ))),
     }
 }

@@ -137,15 +137,21 @@ re-declaration must re-declare a superset of the imported base's members
 
 ```
 $ lute init demo && lute doctor --project demo
+…
 lute doctor — demo
-  • toolchain version: 0.10.0
-  • language version: 0.10.0
-  • IR schema version: 0.10.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at demo/lute.project.yaml
   ✓ content documents: 1 `.lute` file(s) under demo
-  • provider snapshots: no providers/ directory (core-only project)
+  • play scripts: 0 `*.play.yaml`
+  • scenario tests: 1 `*.test.yaml`
+  • provider snapshots: no pinned provider snapshots
+  • active plugins: none (core-only)
+  • occasions (beats answering): none declared, no beats
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
+  …
 ```
 
 아무것도 선언하지 않는 루트는 `vocabulary slots declared: none`을 보고합니다.
@@ -178,6 +184,5 @@ failed: s.lute (2 error(s), 0 warning(s))
 ## JSON 도구 참고
 
 어휘 선언은 사람이 읽는 트랜스크립트가 아니라 컴파일 아티팩트와 capability 보고서에 반영됩니다.
-기계 소비자는 `command`, `schemaVersion`, `ok`를 포함한 보고서 봉투를 사용하고
-`lute context --json`을 capability 표면으로 취급하세요. CLI 명령 트리와 출력 스키마는
-`LUTE_TELEMETRY=0 target/debug/lute schema context`에서 확인할 수 있습니다.
+기계 소비자는 `lute context --json`의 `data`를 capability 표면으로 취급하세요. 이를 감싸는 envelope는
+[CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 정의합니다. 명령과 출력은 `lute schema context --json`에서 확인할 수 있습니다.

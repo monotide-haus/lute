@@ -1,6 +1,6 @@
 {
   "name": "@lute-lang/player-web",
-  "version": "0.53.2",
+  "version": "0.54.0",
   "description": "The Lute web visual-novel player: PixiJS 8 renderer, Web Audio, screens and input over @lute-lang/player.",
   "license": "MIT",
   "type": "module",

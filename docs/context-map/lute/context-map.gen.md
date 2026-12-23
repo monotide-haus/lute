@@ -35,7 +35,7 @@
 | <a id="relationship-kernel-to-engine-hosts"></a>kernel-to-engine-hosts | kernel | engine-hosts | published-language | json-schema | schemas/lute-ir-*.schema.json | An engine gates on the artifact's irVersion (exact major.minor before 1.0) and refuses before playback; conformance/ is the executable check. The engine keeps its own model. |
 | <a id="relationship-runtime-to-engine-hosts"></a>runtime-to-engine-hosts | runtime | engine-hosts | published-language | json-schema | schemas/lute-events-*.schema.json, schemas/lute-snapshot-*.schema.json | A host decodes the runtime's events and snapshots with the schemas and answers with inputs; its rendering, pacing and bridge calls stay its own. |
 | <a id="relationship-kernel-to-game-projects"></a>kernel-to-game-projects | kernel | game-projects | published-language | json-schema | schemas/lute.project.json, schemas/lute.schema.json | Projects write lute.project.yaml and schema YAML against the published schemas. A renamed spelling is refused with an error that names the new one (clean cutover). |
-| <a id="relationship-tooling-to-game-projects"></a>tooling-to-game-projects | tooling | game-projects | published-language | json-schema | schemas/lute-check-report-*.schema.json | Projects, editors and CI read `lute check --json` through the check-report schema. |
+| <a id="relationship-tooling-to-game-projects"></a>tooling-to-game-projects | tooling | game-projects | published-language | json-schema | schemas/lute-check-report-*.schema.json | Projects, editors and CI read the `data` of `lute check --json` through the check-report schema. |
 | <a id="relationship-kernel-to-plugin-packs"></a>kernel-to-plugin-packs | kernel | plugin-packs | open-host-service | json-schema | schemas/lute.plugin.json | A plugin declares typed exports in plugin.yaml; the manifest loader validates every export and refuses reserved names. A plugin never changes the grammar or the compiler. |
 
 ## Owned terms: kernel
@@ -88,7 +88,7 @@
 | term | Korean | meaning |
 | --- | --- | --- |
 | reference player | 참조 플레이어 | `lute play`: walks a scripted playthrough and stands in for the engine; `lute test` runs the same scripts as assertions. |
-| check report | 검사 보고서 | The JSON document `lute check --json` prints, in document or project mode. |
+| check report | 검사 보고서 | The report `lute check --json` answers with, in document or project mode: the `data` of the answer. |
 | language server | 언어 서버 | lute-lsp: the Lute language server, serving diagnostics and cursor queries over the checker and the project model. |
 | playground | 플레이그라운드 | The browser surface over the core compiled to WASM (lute-wasm). |
 

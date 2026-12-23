@@ -3,8 +3,10 @@
 `lute fmt <path>…` canonicalizes source without changing its meaning. It walks
 selected inputs in sorted path order and is deterministic, so repeated runs are
 idempotent. `--check` performs the same comparison without writing: it exits 0
-when canonical, 1 when a file would change, and 2 for I/O, UTF-8, or parse
-failures.
+when canonical, 1 when a file would change, and 2 for unreadable, non-UTF-8 or
+unparsable input. Every input is read and formatted before any file is
+written, so exit 2 leaves all files unchanged. A file that cannot be written
+is exit 1.
 
 Formatting applies to `.lute` documents and the project, schema, and configured
 plugin YAML files that Lute owns. It normalizes Lute trivia: indentation,

@@ -3,6 +3,8 @@
 //! export` and compile agree on every `lineId`, and `lute test` announces
 //! a project only when it discovered it.
 
+mod support;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -120,7 +122,7 @@ fn impact_follows_accept_edges() {
         &dir,
         &["impact", "--project", ".", "--node", "scene:a", "--json"],
     );
-    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let json = support::data(&out);
     let quests = &json["items"]["quests"];
     assert_eq!(quests.as_array().map(Vec::len), Some(1), "{json:#}");
     assert_eq!(quests[0]["key"], "quest:q");
@@ -213,7 +215,7 @@ fn impact_maps_legacy_scene_endpoints_to_their_declared_nodes() {
         ],
     );
     assert!(out.status.success(), "{}{}", stdout(&out), stderr(&out));
-    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let json = support::data(&out);
     let items: Vec<&serde_json::Value> = json["items"]
         .as_object()
         .unwrap()
@@ -373,25 +375,27 @@ fn lute_test_announces_only_a_discovered_project() {
         &examples(),
         &["test", "--project", "flow-and-text", "--json"],
     );
-    assert!(given.status.success(), "{}", stderr(&given));
-    assert!(!stderr(&given).contains(NOTE), "{}", stderr(&given));
     let discovered = lute(&project, &["test", "--json"]);
-    assert!(discovered.status.success(), "{}", stderr(&discovered));
-    assert_eq!(
-        stderr(&discovered).matches(NOTE).count(),
-        1,
-        "{}",
-        stderr(&discovered)
-    );
-    assert!(
-        stderr(&discovered)
-            .contains("(nearest lute.project.yaml); pass --project to choose another"),
-        "{}",
-        stderr(&discovered)
-    );
-    let summary = |out: &Output| -> serde_json::Value {
-        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()["summary"].clone()
+    let given = support::answer(&given);
+    let discovered = support::answer(&discovered);
+    assert_eq!(given["ok"], true, "{given}");
+    assert_eq!(discovered["ok"], true, "{discovered}");
+    let notes = |answer: &serde_json::Value| -> String {
+        answer["meta"]["warnings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|warning| warning["code"] == "COMMAND_NOTED")
+            .map(|warning| format!("{}\n", warning["message"].as_str().unwrap()))
+            .collect()
     };
-    assert_eq!(summary(&given), summary(&discovered));
-    assert_eq!(summary(&given)["failed"], 0);
+    assert!(!notes(&given).contains(NOTE), "{given}");
+    let noted = notes(&discovered);
+    assert_eq!(noted.matches(NOTE).count(), 1, "{discovered}");
+    assert!(
+        noted.contains("(nearest lute.project.yaml); pass --project to choose another"),
+        "{discovered}"
+    );
+    assert_eq!(given["data"]["summary"], discovered["data"]["summary"]);
+    assert_eq!(given["data"]["summary"]["failed"], 0);
 }

@@ -6,6 +6,8 @@
 //! `E-ASSET-SEGMENT` and exits 1. Catalog `catalog/` auto-discovers under
 //! `--project`, so the valid gameId resolves Fresh and the bad one Absent.
 
+mod support;
+
 use std::process::Command;
 
 fn lute_bin() -> &'static str {
@@ -24,15 +26,14 @@ fn mgart_valid_is_clean() {
         ])
         .output()
         .expect("run lute");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains("\"ok\": true"),
-        "valid authored MG id -> ok:true; got {stdout}\nstderr: {}",
-        String::from_utf8_lossy(&out.stderr)
+    let answer = support::answer(&out);
+    assert_eq!(
+        answer["ok"], true,
+        "valid authored MG id -> ok:true; got {answer}"
     );
     assert!(
-        !stdout.contains("E-ASSET-"),
-        "no asset diagnostics expected; got {stdout}"
+        !answer["data"].to_string().contains("E-ASSET-"),
+        "no asset diagnostics expected; got {answer}"
     );
     assert_eq!(out.status.code(), Some(0), "exit 0 on clean");
 }
@@ -77,11 +78,10 @@ fn mgart_bad_segment_flags() {
         ])
         .output()
         .expect("run lute");
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let report = support::data(&out).to_string();
     assert!(
-        stdout.contains("E-ASSET-SEGMENT"),
-        "absent gameId segment must raise E-ASSET-SEGMENT; got {stdout}\nstderr: {}",
-        String::from_utf8_lossy(&out.stderr)
+        report.contains("E-ASSET-SEGMENT"),
+        "absent gameId segment must raise E-ASSET-SEGMENT; got {report}"
     );
     assert_eq!(out.status.code(), Some(1), "exit 1 on asset segment error");
 }

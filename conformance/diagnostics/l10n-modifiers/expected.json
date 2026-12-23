@@ -1,5 +1,4 @@
 {
-  "command": "compile",
   "diagnostics": [
     {
       "code": "E-L10N-MODIFIERS",
@@ -17,7 +16,5 @@
         ]
       }
     }
-  ],
-  "ok": false,
-  "schemaVersion": "0.43.0.compile"
+  ]
 }

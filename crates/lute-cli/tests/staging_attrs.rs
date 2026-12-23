@@ -5,6 +5,8 @@
 //! omitted, and never the envelope, `timing` or provenance. Other records
 //! keep their shape.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -41,9 +43,9 @@ fn records() -> Vec<Value> {
     assert!(
         run.status.success(),
         "{}",
-        String::from_utf8_lossy(&run.stderr)
+        String::from_utf8_lossy(&run.stdout)
     );
-    let out: Value = serde_json::from_slice(&run.stdout).unwrap();
+    let out = support::data(&run);
     out["commands"].as_array().unwrap().clone()
 }
 

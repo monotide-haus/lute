@@ -5,6 +5,8 @@
 //! `date-minigame.lute` under NO `lute.project.yaml` still exits `1` (in place,
 //! `lute check` finds `arcia-project/`'s manifest since 0.21.1 T3-9).
 
+mod support;
+
 use std::process::Command;
 
 fn lute_bin() -> &'static str {
@@ -25,12 +27,8 @@ fn date_minigame_is_clean_with_plugin_project() {
         ])
         .output()
         .expect("run lute");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains("\"ok\": true"),
-        "expected ok:true, got: {stdout}\nstderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let answer = support::answer(&out);
+    assert_eq!(answer["ok"], true, "expected ok:true, got: {answer}");
     assert_eq!(out.status.code(), Some(0), "exit 0 on clean");
 }
 
@@ -122,11 +120,10 @@ fn date_minigame_clean_with_project_catalog_autodiscovered() {
         ])
         .output()
         .expect("run lute");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains("\"ok\": true"),
-        "catalog auto-discovered from project -> ok:true; got {stdout}\nstderr: {}",
-        String::from_utf8_lossy(&out.stderr)
+    let answer = support::answer(&out);
+    assert_eq!(
+        answer["ok"], true,
+        "catalog auto-discovered from project -> ok:true; got {answer}"
     );
     assert_eq!(out.status.code(), Some(0));
 }

@@ -1,5 +1,7 @@
 // crates/lute-cli/tests/examples_check.rs
 // Mirrors the harness in crates/lute-cli/tests/cli.rs (assert_cmd style).
+mod support;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -181,15 +183,9 @@ fn check_project(dir: &Path) -> &'static ProjectRun {
             .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output()
             .unwrap();
-        let json = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
-            panic!(
-                "{}: invalid JSON from whole-project `check`: {e}",
-                dir.display()
-            )
-        });
         ProjectRun {
             status: out.status.code(),
-            json,
+            json: support::data(&out),
         }
     })
 }
@@ -229,7 +225,6 @@ fn corpus_check_project_is_clean_end_to_end() {
         Some(0),
         "the whole shipped corpus must whole-project check clean: {v}"
     );
-    assert_eq!(v["ok"], true, "{v}");
 }
 
 #[test]
@@ -344,8 +339,7 @@ fn envelope_never_newly_errors_a_clean_standalone_scene() {
             project.to_str().unwrap(),
             "--json",
         ]);
-        let sv: serde_json::Value = serde_json::from_slice(&single.stdout)
-            .unwrap_or_else(|e| panic!("{rel}: invalid JSON from `check`: {e}"));
+        let sv = support::data(&single);
         let single_clean = sv["files"][0]["diagnostics"]
             .as_array()
             .expect("diagnostics array")

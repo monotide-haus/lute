@@ -58,8 +58,8 @@ fn build_input(src: &str) -> CheckInput {
 }
 
 /// Statically validate `src` against `lute.core` and return the serialized
-/// [`lute_check::CheckResult`] — the SAME JSON shape `lute check --json`
-/// prints (`ok`, `diagnostics[]` each with `severity`/`code`/`message`/`span`,
+/// [`lute_check::CheckResult`] — the shape of one entry of
+/// `data.files` in `lute check --json`, less its `path` (`ok`, `diagnostics[]`
 /// plus the best-effort `resolved` view). Never throws: a parse/semantic error
 /// is reported as diagnostics inside the result, not as an exception.
 #[wasm_bindgen]
@@ -141,7 +141,7 @@ pub fn trace_source(src: &str, mock_yaml: &str) -> String {
 }
 
 /// The three independent version axes (docs/versioning.md), matching
-/// `lute version --json`: `{"toolchain":"0.30.0","language":"0.30.0","ir":"0.30.0"}`.
+/// the `data` of `lute version --json`: `{"toolchain":"0.30.0","language":"0.30.0","ir":"0.30.0"}`.
 /// The toolchain axis is this crate's workspace `CARGO_PKG_VERSION`.
 #[wasm_bindgen]
 pub fn version() -> String {

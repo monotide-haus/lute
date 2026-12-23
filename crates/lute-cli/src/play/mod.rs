@@ -63,9 +63,9 @@
 //! that evaluates unknown and could change the outcome, an unscripted
 //! choice/hub, an undecidable required quest objective, `now()` /
 //! `validAt(...)`, and an unresolved plugin `bridgeResult` all halt the walk
-//! incomplete (exit 3), naming what could not be decided.
+//! incomplete (exit 1), naming what could not be decided.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
@@ -94,7 +94,7 @@ mod project;
 mod provenance;
 mod run;
 mod script;
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
 use driver::PlayDriverState;
 use human::{render_human, View, RULE};
 use json::render_json;
@@ -102,8 +102,8 @@ use outcome::{judge, play_outcome, played_choices, PlayedChoice};
 use plan::{bridge_queues, locate_step_error, plan_script, plan_steps, Step};
 #[cfg(test)]
 pub(crate) use project::{assemble_project_from_model, build_project_model, manifest_gate, PLAY};
-use project::{compile_play_project, compile_project};
-pub(crate) use project::{model_options, Build};
+use project::{compile_bundle, compile_project, require_directory};
+pub(crate) use project::{model_options, Build, Stop};
 use provenance::fact_origins;
 use run::execute;
 use script::{parse_script, parse_script_with, PlayScript, ScriptStep};
@@ -232,31 +232,63 @@ fn driver_for(
     PlayDriverState::for_project(project, script.choose.clone(), bridges).with_observer(observer)
 }
 
-/// Load a play. `Err((code, message))`: exit 2 with the usage error, or the
-/// compile gate's exit code (its diagnostics already printed, `message`
-/// empty).
+/// Why a play script does not load or plan: every usage error, one per line.
+#[derive(Debug)]
+pub(crate) struct ScriptError {
+    /// The failure's kind, when the file cannot be read.
+    unread: Option<std::io::ErrorKind>,
+    message: String,
+}
+
+impl From<String> for ScriptError {
+    fn from(message: String) -> Self {
+        ScriptError {
+            unread: None,
+            message,
+        }
+    }
+}
+
+/// Why a play did not load.
+enum LoadError {
+    /// The script does not load or plan.
+    Script(ScriptError),
+    /// The project has no compiled form.
+    Project(Stop),
+}
+
+/// Load a play.
 fn load(
     dir: &Path,
     script_path: &Path,
     no_derive: bool,
     matrix: &crate::EngineMatrix,
     build: &Build,
-) -> Result<Loaded, (ExitCode, String)> {
-    let script = load_script(script_path)?;
-    let (project, needles) = compile_play_project(
+) -> Result<Loaded, LoadError> {
+    let script = load_script(script_path).map_err(LoadError::Script)?;
+    play_directory(dir).map_err(LoadError::Project)?;
+    let (project, needles) = compile_project(
         &lute_model::ModelMemo::default(),
         dir,
         project::PLAY,
         matrix,
         build,
-    )?;
-    let (plan, world) = plan_script(&project, &needles, &script, script_path, no_derive)?;
+    )
+    .map_err(LoadError::Project)?;
+    let (plan, world) = plan_script(&project, &needles, &script, script_path, no_derive)
+        .map_err(|message| LoadError::Script(message.into()))?;
     Ok(Loaded {
         script,
         project,
         plan,
         world,
     })
+}
+
+/// `dir` as a project `lute play` can compile.
+fn play_directory(dir: &Path) -> Result<(), Stop> {
+    require_directory(dir)
+        .map_err(|message| Stop::Refused(CliError::not_a_directory(dir, play_human(&message))))
 }
 
 fn play_human(message: &str) -> String {
@@ -267,61 +299,43 @@ fn play_human(message: &str) -> String {
         .join("\n")
 }
 
-fn play_script_failure(script_path: &Path, message: String) -> ExitCode {
-    let human = play_human(&message);
-    let error = if message.starts_with("cannot read play script") {
-        CliError::io(script_path, human)
-    } else {
-        CliError::input(script_path, human)
+fn play_script_failure(script_path: &Path, error: ScriptError) -> ExitCode {
+    let human = play_human(&error.message);
+    let error = match error.unread {
+        Some(kind) => CliError::io(script_path, kind, human),
+        None => CliError::input(script_path, human),
     };
     envelope::fail(error)
 }
-fn play_compile_failure(
-    dir: &Path,
-    script_path: &Path,
-    code: ExitCode,
-    message: String,
-) -> ExitCode {
-    if code != ExitCode::from(2) {
-        for line in message.lines() {
-            eprintln!("lute play: {}", lute_core_span::plain_message(line));
-        }
-        return code;
-    }
-    if message == format!("{} is not a project directory", dir.display()) {
-        return envelope::fail(CliError::io(dir, play_human(&message)));
-    }
-    if !message.is_empty() {
-        return envelope::fail(CliError::input(script_path, play_human(&message)));
-    }
-    envelope::fail_quietly(CliError::io(
-        dir,
-        format!("lute play: cannot build project under {}", dir.display()),
-    ))
-}
 
-/// Read and parse a play script (exit 2 with the input/I/O error).
-fn load_script(script_path: &Path) -> Result<PlayScript, (ExitCode, String)> {
-    let usage = |e: String| (ExitCode::from(2), e);
+/// Read and parse a play script; `Err` is why it cannot be.
+fn load_script(script_path: &Path) -> Result<PlayScript, ScriptError> {
     let text = std::fs::read_to_string(script_path).map_err(|e| {
+        let kind = e.kind();
         let e = lute_manifest::io_reason(&e);
-        usage(format!(
-            "cannot read play script {}: {e}",
-            script_path.display()
-        ))
+        ScriptError {
+            unread: Some(kind),
+            message: format!("cannot read play script {}: {e}", script_path.display()),
+        }
     })?;
-    parse_script(&text, script_path).map_err(usage)
+    Ok(parse_script(&text, script_path)?)
 }
 
+/// Write the conditions dump of `driver`'s walk to `path`: a header now and a
+/// line per evaluation. `Ok` holds why a line of the walk could not be
+/// written, once one could not.
 fn install_condition_dump(
     project: &ExecProject,
     driver: &mut PlayDriverState,
     path: &Path,
-) -> Result<(), String> {
+) -> Result<Rc<OnceCell<std::io::Error>>, CliError> {
     let file = std::fs::File::create(path).map_err(|e| {
-        format!(
-            "cannot create conditions-output file {}: {e}",
-            path.display()
+        CliError::output(
+            path,
+            format!(
+                "lute play: cannot create conditions-output file {}: {e}",
+                path.display()
+            ),
         )
     })?;
     let file = Rc::new(RefCell::new(file));
@@ -356,8 +370,14 @@ fn install_condition_dump(
     }
     if let Ok(mut f) = file.try_borrow_mut() {
         serde_json::to_writer(&mut *f, &json!({"kind": "env", "env": env}))
-            .map_err(|e| format!("cannot write conditions-output header: {e}"))?;
-        writeln!(f).map_err(|e| format!("cannot write conditions-output header: {e}"))?;
+            .map_err(std::io::Error::from)
+            .and_then(|()| writeln!(f))
+            .map_err(|e| {
+                CliError::output(
+                    path,
+                    format!("lute play: cannot write conditions-output header: {e}"),
+                )
+            })?;
     }
     let defaults: std::collections::BTreeMap<String, lute_runtime::Value> = project
         .state_table
@@ -370,7 +390,13 @@ fn install_condition_dump(
         })
         .collect();
     let exprs = crate::runner::ExprIndex::new(project.artifacts.values());
+    let lost = Rc::new(OnceCell::new());
+    let failed = Rc::clone(&lost);
     let observer: SessionEvalObserver = Rc::new(move |raw, value, _atoms, snapshot| {
+        // A dump that lost a line is not written further.
+        if failed.get().is_some() {
+            return;
+        }
         let condition = exprs.get(raw);
         let expr = condition.map_or(Json::Null, |condition| condition.expr.clone());
         let no_relations = BTreeSet::new();
@@ -423,11 +449,13 @@ fn install_condition_dump(
         // straight into it issues a syscall per JSON token.
         if let (Ok(mut f), Ok(mut bytes)) = (file.try_borrow_mut(), serde_json::to_vec(&line)) {
             bytes.push(b'\n');
-            let _ = f.write_all(&bytes);
+            if let Err(e) = f.write_all(&bytes) {
+                let _ = failed.set(e);
+            }
         }
     });
     driver.set_observer(Some(observer));
-    Ok(())
+    Ok(lost)
 }
 
 /// `lute play --events` (spec 0.38.0 §10.2): the script through the public
@@ -435,19 +463,27 @@ fn install_condition_dump(
 fn run_play_events(dir: &Path, script_path: &Path, no_derive: bool, build: &Build) -> ExitCode {
     let run = match events::script_run_with(dir, script_path, no_derive, build) {
         Ok(run) => run,
-        Err(e) => {
-            eprintln!("lute play: {e}");
-            return ExitCode::from(2);
+        // Each stop answers as `lute play`'s does.
+        Err(events::NoRun::Script(error)) => return play_script_failure(script_path, error),
+        Err(events::NoRun::Project(stop)) => return stop.answer(),
+        Err(events::NoRun::Runtime(rejected)) => {
+            return envelope::fail(CliError::new(
+                ErrorCode::PlayFailed,
+                format!("lute play: {}: {}", rejected.code, rejected.message),
+            ));
         }
     };
     let (out, code, message) = events::run_events(&run);
-    if crate::write_stdout(&out).is_err() {
-        return ExitCode::from(2);
-    }
+    let outcome = match code {
+        0 => Outcome::Success,
+        3 => Outcome::Incomplete,
+        _ => Outcome::Failed,
+    };
+    let exit = envelope::emit_text(&out, outcome);
     if let Some(message) = message {
         eprintln!("lute play: {message}");
     }
-    ExitCode::from(code)
+    exit
 }
 
 /// `lute play`'s flags (0.48.0 §3.12), resolved by the dispatcher.
@@ -495,18 +531,22 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
     );
     if events {
         if json || ir || !explain.is_empty() || dump_conditions.is_some() {
-            eprintln!(
+            return envelope::fail(CliError::conflict(
+                "--events",
                 "lute play: --events prints the runtime stream; it cannot be combined with \
-                 --json, --ir, --derivation or --conditions-output"
-            );
-            return ExitCode::from(2);
+                 --json, --ir, --derivation or --conditions-output",
+            ));
         }
         return run_play_events(dir, script_path, no_derive, build);
     }
     let matrix = match crate::EngineMatrix::load(engine) {
         Ok(m) => m,
-        Err(crate::engine_matrix::EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute play: {message}")));
+        Err(crate::engine_matrix::EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute play: {message}")));
         }
         Err(crate::engine_matrix::EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute play: {message}")));
@@ -519,23 +559,32 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
         world,
     } = match load(dir, script_path, no_derive, &matrix, build) {
         Ok(l) => l,
-        Err((code, msg)) => {
-            if code == ExitCode::from(2)
-                && (msg.starts_with("cannot read play script")
-                    || msg.starts_with("invalid play script"))
-            {
-                return play_script_failure(script_path, msg);
-            }
-            return play_compile_failure(dir, script_path, code, msg);
+        Err(LoadError::Script(error)) => return play_script_failure(script_path, error),
+        Err(LoadError::Project(stop)) => return stop.answer(),
+    };
+    // Judged before the conditions dump is created: a refusal writes nothing.
+    let goals = match crate::explain::parse_goals(explain) {
+        Ok(goals) => goals,
+        Err(e) => {
+            let message = format!(
+                "lute play: --derivation: {}",
+                lute_core_span::plain_message(&e)
+            );
+            // The parser's message repeats the atom (§4.2).
+            let shown = envelope::shown(
+                &message,
+                "lute play: --derivation takes a ground atom such as `rel(a, b)` \
+                 (variables and `_` are not allowed)",
+            );
+            return envelope::fail(CliError::usage(shown).with_argument("--derivation"));
         }
     };
     let mut driver = driver_for(&project, &script, None);
-    if let Some(path) = dump_conditions {
-        if let Err(msg) = install_condition_dump(&project, &mut driver, path) {
-            return envelope::fail(CliError::io(path, format!("lute play: {msg}")));
-        }
-    }
-    let initial_facts = if explain.is_empty() {
+    // A dump that cannot be created or written fails the play, which still
+    // walks: its transcript is the report.
+    let dump =
+        dump_conditions.map(|path| (path, install_condition_dump(&project, &mut driver, path)));
+    let initial_facts = if goals.is_empty() {
         BTreeSet::new()
     } else {
         world.facts.clone()
@@ -545,51 +594,51 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
         &plan,
         Session::resume(&project, world, &mut driver),
     );
+    let mut failure = None;
+    let mut unwritten = false;
+    if let Some((path, installed)) = dump {
+        let error = match installed {
+            Ok(lost) => lost.get().map(|e| {
+                CliError::output(
+                    path,
+                    format!(
+                        "lute play: cannot write conditions-output file {}: {e}",
+                        path.display()
+                    ),
+                )
+            }),
+            Err(error) => Some(error),
+        };
+        if let Some(error) = error {
+            envelope::write_failed(&mut failure, error);
+            unwritten = true;
+        }
+    }
     // Expectations judge the presented content (`said`); `--ir` changes
     // only what is printed.
-    let explained = if explain.is_empty() {
-        None
-    } else {
+    let explained = (!goals.is_empty()).then(|| {
         let w = &play.world;
         let kinds = lute_runtime::datalog::closed_kinds(&project.kinds);
         let origins = fact_origins(&play, &initial_facts);
-        match crate::explain::render(
+        crate::explain::render(
             &project.rules,
             kinds,
             &project.seed_facts,
             &origins,
             &w.state,
             &w.facts,
-            explain,
-        ) {
-            Ok(e) => Some(e),
-            Err(e) => {
-                let message = format!(
-                    "lute play: --derivation: {}",
-                    lute_core_span::plain_message(&e)
-                );
-                return envelope::fail(CliError::usage(message).with_argument("--derivation"));
-            }
-        }
-    };
+            &goals,
+        )
+    });
     let outcome = play_outcome(&project, &play);
     let misses = judge(&script, &outcome);
-    let exit = match (&play.outcome, misses.is_empty()) {
-        (Err(h @ (PlayHalt::Error(_) | PlayHalt::Refused(_) | PlayHalt::Fatal(_))), _) => {
-            ExitCode::from(h.exit_code())
-        }
-        (_, false) => ExitCode::from(1),
-        (Ok(_), true) => ExitCode::SUCCESS,
-        (Err(h), true) => ExitCode::from(h.exit_code()),
+    let result = match &play.outcome {
+        _ if unwritten => Outcome::Failed,
+        Err(PlayHalt::Incomplete(_)) if misses.is_empty() => Outcome::Incomplete,
+        Err(_) => Outcome::Failed,
+        Ok(_) => Outcome::passed(misses.is_empty()),
     };
-    let exit_num = if exit == ExitCode::SUCCESS {
-        0
-    } else if !misses.is_empty() {
-        1
-    } else {
-        3
-    };
-    let text = if json {
+    if json {
         let mut v = render_json(&play);
         if let Json::Object(root) = &mut v {
             if script.has_expect() {
@@ -602,49 +651,38 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
                     }),
                 );
             }
-            if let Some((_, j)) = &explained {
-                root.insert("explain".into(), j.clone());
+            if let Some((_, j)) = explained {
+                root.insert("explain".into(), j);
             }
         }
-        let wrapped = crate::envelope::report(crate::envelope::version::PLAY, exit_num, v);
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(&wrapped).unwrap_or_default()
-        )
-    } else {
-        let mut text = render_human(
-            &project,
-            &play,
-            View {
-                ir,
-                quiet,
-                ended_game: false,
-            },
-        );
-        if let Some((h, _)) = &explained {
-            text.push_str(h);
-            if !h.ends_with('\n') {
-                text.push('\n');
-            }
-        }
-        if script.has_expect() {
-            if misses.is_empty() {
-                text.push_str(&format!("── expect: every expectation held {RULE}\n"));
-            } else {
-                text.push_str(&format!("── expect: {} missed {RULE}\n", misses.len()));
-                for m in &misses {
-                    text.push_str(&format!("  ✗ {m}\n"));
-                }
-            }
-        }
-        text
-    };
-    if let Err(e) = crate::write_stdout(&text) {
-        return envelope::fail_quietly(CliError::io_without_path(format!(
-            "lute play: cannot write stdout: {e}"
-        )));
+        return envelope::emit_report_failing(&outputs::PLAY, result, failure, &v);
     }
-    exit
+    let mut text = render_human(
+        &project,
+        &play,
+        View {
+            ir,
+            quiet,
+            ended_game: false,
+        },
+    );
+    if let Some((h, _)) = &explained {
+        text.push_str(h);
+        if !h.ends_with('\n') {
+            text.push('\n');
+        }
+    }
+    if script.has_expect() {
+        if misses.is_empty() {
+            text.push_str(&format!("── expect: every expectation held {RULE}\n"));
+        } else {
+            text.push_str(&format!("── expect: {} missed {RULE}\n", misses.len()));
+            for m in &misses {
+                text.push_str(&format!("  ✗ {m}\n"));
+            }
+        }
+    }
+    envelope::emit_text(&text, result)
 }
 
 #[derive(Clone, Debug)]
@@ -675,8 +713,8 @@ pub(crate) struct PlayTestRun {
 }
 
 /// A project compiled once for every play of one `lute test` run (T2-1):
-/// `Err` is why no play can run over it — the usage error, or that it does
-/// not compile (the compile gate's diagnostics are already printed).
+/// `Err` is why no play can run over it — that it is no directory, or that it
+/// does not compile (the compile gate's diagnostics are already printed).
 #[derive(Debug)]
 pub(crate) struct PlayProject(
     Result<
@@ -696,33 +734,22 @@ impl PlayProject {
     }
 
     /// [`PlayProject::compile`] over `memo`'s model of the project.
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "a bundle that compiled but does not load is reported with the same pinned `NOT_COMPILED` text"
-    )]
     pub(crate) fn compile_in(memo: &lute_model::ModelMemo, dir: &Path, build: &Build) -> Self {
         const NOT_COMPILED: &str = "the project does not compile (diagnostics above)";
-        PlayProject(
-            project::compile_play_bundle(
+        PlayProject(require_directory(dir).and_then(|()| {
+            compile_bundle(
                 memo,
                 dir,
                 project::TEST,
                 &crate::EngineMatrix::reference(),
                 build,
             )
-            .map_err(|(_, msg)| {
-                if msg.is_empty() {
-                    NOT_COMPILED.to_string()
-                } else {
-                    msg
-                }
+            .and_then(project::PlayBundle::load_with_coverage)
+            .map_err(|stop| {
+                stop.print();
+                NOT_COMPILED.to_string()
             })
-            .and_then(|bundle| {
-                bundle
-                    .load_with_coverage()
-                    .map_err(|_| NOT_COMPILED.to_string())
-            }),
-        )
+        }))
     }
     pub(crate) fn coverage_maps(&self) -> Option<&project::CoverageMaps> {
         self.0.as_ref().ok().map(|(_, _, maps)| maps)
@@ -750,10 +777,9 @@ fn run_play_for_test_inner(
     derive: bool,
 ) -> Result<PlayTestRun, String> {
     let script_path = script;
-    let script = load_script(script_path).map_err(|(_, msg)| msg)?;
+    let script = load_script(script_path).map_err(|e| e.message)?;
     let (p, needles, _) = project.0.as_ref().map_err(String::clone)?;
-    let (plan, world) =
-        plan_script(p, needles, &script, script_path, !derive).map_err(|(_, msg)| msg)?;
+    let (plan, world) = plan_script(p, needles, &script, script_path, !derive)?;
     let mut driver = driver_for(p, &script, None);
     let play = execute(&script, &plan, Session::resume(p, world, &mut driver));
     let outcome = play_outcome(p, &play);
@@ -969,8 +995,7 @@ pub(crate) fn presentations_for_diff(
     if script.steps.is_empty() {
         return Ok(Vec::new());
     }
-    let (plan, world) =
-        plan_script(project, needles, &script, script_path, false).map_err(|(_, msg)| msg)?;
+    let (plan, world) = plan_script(project, needles, &script, script_path, false)?;
     let mut driver = driver_for(project, &script, None);
     let play = execute(&script, &plan, Session::resume(project, world, &mut driver));
     let halt = play.outcome.as_ref().err().map(PlayHalt::exit_label);

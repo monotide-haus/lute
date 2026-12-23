@@ -1,7 +1,7 @@
 # Lute runtime conformance fixtures
 
 These fixtures are the **executable acceptance suite for the runtime contract**
-(`docs/runtime/*.md` + `schemas/lute-ir-0.53.schema.json`). A third-party engine
+(`docs/runtime/*.md` + `schemas/lute-ir-0.54.schema.json`). A third-party engine
 that consumes compiled Lute artifacts should **replay every fixture** and check
 that its own machine transcript matches the checked-in `expected.json`. They are
 small by design — each isolates one contract surface — so a mismatch points
@@ -43,16 +43,19 @@ for d in conformance/*/; do
   [ -f "$d/artifact.json" ] || continue
   entry=(); [ -f "$d/entry.txt" ] && entry=(--entry "$(cat "$d/entry.txt")")
   [ -f "$d/beat.txt" ] && entry=(--beat "$(cat "$d/beat.txt")")
-  got=$(cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" "${entry[@]}" --json)
+  got=$(cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" "${entry[@]}" --json | jq -S .data)
   diff <(printf '%s\n' "$got") "$d/expected.json" && echo "PASS  $d" || echo "FAIL  $d"
 done
 ```
 
 An engine passes a fixture when its transcript is **byte-identical** to
-`expected.json`. The `--json` object has stably-sorted keys, so the comparison is
-a plain `diff`.
+`expected.json`. That file holds the bare transcript: the `data` of the
+`lute run --json` answer, pretty-printed with sorted keys (`jq -S .data`), so
+the comparison is a plain `diff`. An engine does not produce the CLI's answer
+around it (`ok`, `error`, `meta`). A fixture whose walk is incomplete exits 1
+and still has its transcript in `data`.
 
-### The `--json` transcript shape
+### The transcript shape
 
 ```json
 {
@@ -130,8 +133,10 @@ the lifecycle and plugin sources.
 ### Diagnostic fixtures
 
 `diagnostics/<name>/` pins the checker diagnostics of a deliberately invalid
-source (dsl 0.37.0 §8): `expected.json` is the CLI's `--json` diagnostics
-output, run from the fixture directory, with the directory's absolute prefix
+source (dsl 0.37.0 §8): `expected.json` is the report of the check or the
+compile, that is the `data` of the CLI's `--json` answer, pretty-printed with
+sorted keys (`jq -S .data`). It is recorded from the fixture directory, with
+the directory's absolute prefix
 removed. A fixture with a `lute.project.yaml` runs `lute check --project .
 --json`; one with `loc/` translations runs `lute compile source.lute
 --locale-bundle locales.json --json`; any other runs `lute check source.lute --json`. Each exits
@@ -165,7 +170,7 @@ Every generated file is re-recorded by one script, which runs the CLI commands
 below over the whole corpus (replay, invalid, and diagnostic fixtures):
 
 ```sh
-cargo build -p lute-cli && conformance/regenerate.sh
+cargo build -p lute-cli && conformance/regenerate.sh   # needs jq
 ```
 
 For one replay fixture the commands are:
@@ -173,7 +178,7 @@ For one replay fixture the commands are:
 ```sh
 d=conformance/choice-basic
 cargo run -q -p lute-cli -- compile "$d/source.lute" -o "$d/artifact.json"
-cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" --json > "$d/expected.json"
+cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" --json | jq -S .data > "$d/expected.json"
 ```
 
 (a lore fixture adds `--entry "$(cat "$d/entry.txt")"` and a bundle-beat
@@ -194,7 +199,7 @@ Record (or re-record) the semantic-registry fixtures with:
 ```sh
 for d in conformance/{staging-all-directives,staging-video-blocking,timeline-stamps-barrier,quest-handler-snapshot,clock-advance-settle,cadence-share-spentBy,season-opening-reset,rearm-instance-preserved,occasion-priority-targets,occasion-also-for-kind,beat-after-index-order,occasion-raisedWhen-terminal,occasion-outside-run,knowledge-keyed-retract,knowledge-negation-aggregate-recursion,knowledge-validity-half-open,knowledge-validAt-now,lore-first-read-disclosure,lore-reread-state,lore-bundle-beat}; do
   cargo run -q -p lute-cli -- compile "$d/source.lute" -o "$d/artifact.json"
-  cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" --json > "$d/expected.json"
+  cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" --json | jq -S .data > "$d/expected.json"
 done
 ```
 

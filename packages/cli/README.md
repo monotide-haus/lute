@@ -7,9 +7,9 @@ On macOS and Linux with Node 26.1 or newer (or Bun) the launcher replaces its ow
 ## Install
 
 ```sh
-npm install --save-dev @lute-lang/lute@0.53.2
-# bun add -d @lute-lang/lute@0.53.2
-# or once, globally: npm install -g @lute-lang/lute@0.53.2
+npm install --save-dev @lute-lang/lute@0.54.0
+# bun add -d @lute-lang/lute@0.54.0
+# or once, globally: npm install -g @lute-lang/lute@0.54.0
 ```
 
 Then run it through your package manager (`npx lute …`, `bunx lute …`) or, installed globally, as `lute`. The package also installs `lute-lsp` for editors. `lute version` prints the toolchain, language, and IR versions this install implements; `lute doctor` checks the toolchain and the project around you.
@@ -36,7 +36,7 @@ The commands, grouped:
 - **Run and test:** `play`, `test`, `trace`, `run`, `calendar`, `beats`, `scenario`.
 - **Author and maintain:** `init`, `new`, `fmt`, `fix`, `tag`, `patch`, `diff`, `context`, `refs`, `lore`, `loc`, `catalog`, `version`.
 
-Most commands exit `0` on success, `1` on a diagnostic error, and `2` on a usage or I/O failure; `trace` and `play` exit `3` for a walk that could not decide something. The [CLI reference](https://lute-lang.vercel.app/tooling/cli/) states each command's codes.
+Most commands exit `0` on success, `1` on a diagnostic error, and `2` when it refuses the call (a bad argument, an unreadable input); a walk that could not decide something also exits `1`, and `--json` tells it apart by `error.code`. The [CLI reference](https://lute-lang.vercel.app/tooling/cli/) states each command's codes.
 
 ## Documentation
 
@@ -44,7 +44,7 @@ Most commands exit `0` on success, `1` on a diagnostic error, and `2` on a usage
 - [Playing a story (`lute play`)](https://lute-lang.vercel.app/tooling/play/)
 - [Diagnostics reference](https://lute-lang.vercel.app/reference/diagnostics/)
 - [Installation](https://lute-lang.vercel.app/getting-started/installation/) and [your first scene](https://lute-lang.vercel.app/getting-started/first-scene/)
-- [Changelog and migration notes for 0.53.2](https://github.com/journeyWorker/lute/blob/v0.53.2/CHANGELOG.md#0532)
-- [Versioning policy](https://github.com/journeyWorker/lute/blob/v0.53.2/docs/versioning.md)
+- [Changelog and migration notes for 0.54.0](https://github.com/journeyWorker/lute/blob/v0.54.0/CHANGELOG.md#0540)
+- [Versioning policy](https://github.com/journeyWorker/lute/blob/v0.54.0/docs/versioning.md)
 
 Source, issues, and releases: [github.com/journeyWorker/lute](https://github.com/journeyWorker/lute).

@@ -5,16 +5,20 @@
 #
 #   cargo build -p lute-cli && conformance/regenerate.sh
 #
+# Every recorded report is the `data` of a `--json` answer, pretty-printed with
+# sorted keys (`jq -S .data`).
+#
 # Replay fixtures: `lute compile source.lute -o artifact.json` (adding
 #   `--locale-bundle locales.json`, itself `lute loc import loc/*.json`, when the
 #   fixture has translations), then `lute run artifact.json --mock mock.yaml
-#   [--entry …] [--beat …] --json > expected.json`.
+#   [--entry …] [--beat …] --json | jq -S .data > expected.json`.
 # invalid/removed-*: the compiled artifact is mutated by invalid/derive.py and
-#   expected.json pins the refusal `lute run` prints and its exit code.
+#   expected.json pins the `error.message` `lute run` refuses with and its exit
+#   code.
 # invalid/stale-minor and invalid/owned-write are hand-built artifacts the
 #   compiler cannot produce; they are not regenerated.
-# diagnostics/*: expected.json is the `--json` diagnostics output with the
-#   fixture's absolute directory prefix removed.
+# diagnostics/*: expected.json is the diagnostics report with the fixture's
+#   absolute directory prefix removed.
 set -euo pipefail
 # Regeneration never writes the developer's telemetry (dsl 0.43.0 §6).
 export LUTE_TELEMETRY=0
@@ -42,20 +46,22 @@ while IFS= read -r src; do
     ./invalid/*)
       python3 invalid/derive.py "$(basename "$d")" "$d/artifact.json"
       status=0
-      err=$("$lute" "${run[@]}" --json 2>&1 >/dev/null) || status=$?
+      answer=$("$lute" "${run[@]}" --json) || status=$?
       [[ "$status" -ne 0 ]] || { echo "$d: lute run accepted the invalid artifact" >&2; exit 1; }
-      python3 - "$d/expected.json" "$status" "$err" <<'PY'
+      python3 - "$d/expected.json" "$status" "$answer" <<'PY'
 import json, sys
-path, status, err = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-error = err.strip().removeprefix("lute run: ").split(";")[0]
+path, status, answer = sys.argv[1], int(sys.argv[2]), json.loads(sys.argv[3])
+error = answer["error"]["message"].strip().removeprefix("lute run: ").split(";")[0]
 with open(path, "w", encoding="utf-8") as f:
     f.write(json.dumps({"error": error, "exit": status}, indent=2, ensure_ascii=False) + "\n")
 PY
       ;;
     *)
       status=0
-      "$lute" "${run[@]}" --json > "$d/expected.json" || status=$?
-      [[ "$status" -eq 0 || "$status" -eq 3 ]] || { echo "$d: lute run exited $status" >&2; exit 1; }
+      answer=$("$lute" "${run[@]}" --json) || status=$?
+      [[ "$status" -eq 0 || "$(jq -r .error.code <<<"$answer")" == RUN_INCOMPLETE ]] ||
+        { echo "$d: lute run exited $status: $answer" >&2; exit 1; }
+      jq -S .data <<<"$answer" > "$d/expected.json"
       ;;
   esac
   echo "recorded $d"
@@ -87,8 +93,9 @@ for d in diagnostics/*/; do
     cmd=(check source.lute --json)
   fi
   status=0
-  out=$(cd "$d" && "$lute" "${cmd[@]}" 2>/dev/null) || status=$?
+  answer=$(cd "$d" && "$lute" "${cmd[@]}") || status=$?
   [[ "$status" -eq 1 ]] || { echo "$d: expected exit 1, got $status" >&2; exit 1; }
+  out=$(jq -S .data <<<"$answer")
   printf '%s\n' "${out//$abs\//}" > "$d/expected.json"
   echo "recorded $d"
 done

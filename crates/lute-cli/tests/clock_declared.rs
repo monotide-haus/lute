@@ -2,6 +2,8 @@
 //! `until=` at the raise), through the built `lute` binary over a small
 //! temp project whose schema declares the clock.
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -574,10 +576,11 @@ fn a_manual_day_end_no_advance_passes_is_not_noted() {
     assert!(!t.contains("note: `dayEnd`"), "{t}");
 }
 
-/// dsl 0.24.0 §1: an `engine:` step moving `clock.index` backward is a
-/// usage error; forward is legal, and a `newRun` starts the clock over.
+/// dsl 0.24.0 §1: an `engine:` step moving `clock.index` backward stops the
+/// play there, which fails it (exit 1: it ran); forward is legal, and a
+/// `newRun` starts the clock over.
 #[test]
-fn an_engine_step_moving_the_clock_backward_is_a_usage_error() {
+fn an_engine_step_moving_the_clock_backward_fails_the_play() {
     let out = clock_play(
         "backward",
         CLOCK,
@@ -586,7 +589,7 @@ fn an_engine_step_moving_the_clock_backward_is_a_usage_error() {
          - engine: { state: { run.day: 3 } }\n  - engine: { state: { run.slot: afternoon, run.day: 2 } }\n",
     );
     let t = text(&out);
-    assert_eq!(out.status.code(), Some(2), "{t}");
+    assert_eq!(out.status.code(), Some(1), "{t}");
     assert!(
         t.contains("step 4: `engine:` moves the clock backward, from day 3 (Wed) morning to day 2 (Tue) afternoon (clock.index 6 → 4)"),
         "{t}"
@@ -900,7 +903,7 @@ fn an_advance_notes_the_positions_it_passed_without_its_slot_raise() {
         .output()
         .unwrap();
     assert!(out.status.success(), "{}", text(&out));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert!(v["steps"][0]["advance"].get("passed").is_none(), "{v}");
     assert_eq!(
         v["steps"][1]["advance"]["passed"],
@@ -946,7 +949,7 @@ fn calendar_marks_the_cells_the_clock_does_not_raise() {
         "--json",
     ]);
     assert!(out.status.success(), "{}", text(&out));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let cells = v["cells"].as_array().unwrap();
     assert_eq!(cells.len(), 6, "{v}");
     // Cells: 1 morning, 1 afternoon, 1 night, 2 morning, 2 afternoon, 2 night.
@@ -1006,7 +1009,7 @@ fn calendar_marks_the_cells_the_clock_does_not_raise() {
     // `dayEnd@clock.day` holds the slot where the clock raises it; a slot the
     // user names (an `advance: day` closes the day there) is judged as asked.
     let out = calendar(&["--occasion-axes", "dayEnd=clock.day", "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(
         v["columns"][0]["heldAt"],
         serde_json::json!({ "clock.slot": "night" }),
@@ -1017,7 +1020,7 @@ fn calendar_marks_the_cells_the_clock_does_not_raise() {
         "dayEnd=clock.day,clock.slot=afternoon",
         "--json",
     ]);
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(
         v["cells"][1]["results"][0]["presented"],
         serde_json::json!(["c.end"]),
@@ -1134,7 +1137,7 @@ fn calendar_occasion_varies_over_one_part_of_the_clock_axis() {
             .output()
             .unwrap();
         assert!(out.status.success(), "{}", text(&out));
-        let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let j = support::data(&out);
         j["columns"][0].clone()
     };
     let col = run("slotStart=run.day,run.slot=night");

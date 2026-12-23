@@ -20,7 +20,7 @@ use serde_json::{Map, Value};
 use lute_check::connectivity::{ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId, PrereqState};
 use lute_check::envelope;
 
-use crate::envelope::{self as cli_envelope, CliError};
+use crate::envelope::{self as cli_envelope, outputs, CliError, Outcome};
 use crate::{
     format_prereq, node_cycle_degraded, node_ref_to_id, primary_node_ambiguity_note,
     reach_evidence, reach_verdict_text, resolve_node_ref, topo_layers, unanchored_quests, NodeRef,
@@ -28,7 +28,7 @@ use crate::{
 };
 /// Render the scenario report in a non-text format. See
 /// [`crate::Command::Scenario`]. `json` (the `--json` report) and `dot` are
-/// the only renderings here; anything else is a usage error (exit `2`).
+/// the only renderings here; anything else is a refused `--format`.
 pub fn run(
     dir: &Path,
     providers: Option<&Path>,
@@ -177,7 +177,7 @@ fn run_json(
                 .collect();
             let mut top = Map::new();
             top.insert("roots".to_string(), Value::Array(roots));
-            print_json(&Value::Object(top), crate::envelope::version::SCENARIO, 0)
+            cli_envelope::emit_report(&outputs::SCENARIO, Outcome::Success, &top)
         }
         Some(ScenarioCommand::Reach {
             endings: Some(occasion),
@@ -187,18 +187,7 @@ fn run_json(
             &models,
             (!occasion.is_empty()).then_some(occasion.as_str()),
         ) {
-            Ok((v, exit)) => {
-                let printed = print_json(
-                    &v,
-                    crate::envelope::version::SCENARIO_REACH,
-                    if exit == ExitCode::SUCCESS { 0 } else { 3 },
-                );
-                if printed == ExitCode::SUCCESS {
-                    exit
-                } else {
-                    printed
-                }
-            }
+            Ok((v, outcome)) => cli_envelope::emit_report(&outputs::SCENARIO_REACH, outcome, &v),
             Err(code) => code,
         },
         Some(ScenarioCommand::Reach { node, .. }) => {
@@ -207,7 +196,9 @@ fn run_json(
         Some(ScenarioCommand::Envelope { node }) => envelope_json(dir, &by_root, &models, &node),
         Some(ScenarioCommand::Knowledge { node }) => {
             match crate::knowledge::json(&by_root, node.as_deref()) {
-                Ok(v) => print_json(&v, crate::envelope::version::SCENARIO_KNOWLEDGE, 0),
+                Ok(v) => {
+                    cli_envelope::emit_report(&outputs::SCENARIO_KNOWLEDGE, Outcome::Success, &v)
+                }
                 Err(e) => cli_envelope::fail(
                     CliError::usage(format!("lute scenario knowledge: {e}"))
                         .with_argument("--node"),
@@ -414,11 +405,7 @@ fn reach_json(dir: &Path, models: &crate::project::RootModels, node_id_raw: &str
     if let Some(note) = primary_node_ambiguity_note(scenario, &node_ref) {
         obj.insert("unavailable".to_string(), Value::String(note));
         obj.insert("evidence".to_string(), Value::String("unknown".to_string()));
-        return print_json(
-            &Value::Object(obj),
-            crate::envelope::version::SCENARIO_REACH,
-            0,
-        );
+        return cli_envelope::emit_report(&outputs::SCENARIO_REACH, Outcome::Success, &obj);
     }
 
     obj.insert(
@@ -478,11 +465,7 @@ fn reach_json(dir: &Path, models: &crate::project::RootModels, node_id_raw: &str
         obj.insert("referenced".to_string(), Value::Array(referenced));
     }
 
-    print_json(
-        &Value::Object(obj),
-        crate::envelope::version::SCENARIO_REACH,
-        0,
-    )
+    cli_envelope::emit_report(&outputs::SCENARIO_REACH, Outcome::Success, &obj)
 }
 
 /// `scenario envelope --node <node> --json`: the single-node envelope view —
@@ -519,11 +502,7 @@ fn envelope_json(
 
     if let Some(note) = primary_node_ambiguity_note(scenario, &node_ref) {
         obj.insert("unavailable".to_string(), Value::String(note));
-        return print_json(
-            &Value::Object(obj),
-            crate::envelope::version::SCENARIO_ENVELOPE,
-            0,
-        );
+        return cli_envelope::emit_report(&outputs::SCENARIO_ENVELOPE, Outcome::Success, &obj);
     }
 
     obj.insert(
@@ -556,8 +535,9 @@ fn envelope_json(
                 .flat_map(|d| d.doc.quests.iter())
                 .find(|q| &q.id == id)
             else {
-                eprintln!("lute: internal error: quest `{id}` resolved but no declaration found");
-                return ExitCode::from(2);
+                return cli_envelope::fail(CliError::internal(format!(
+                    "lute: internal error: quest `{id}` resolved but no declaration found"
+                )));
             };
             let qe = envelope::quest_envelope(
                 quest,
@@ -600,44 +580,7 @@ fn envelope_json(
         obj.insert("enrichmentNote".to_string(), Value::Bool(note));
     }
 
-    print_json(
-        &Value::Object(obj),
-        crate::envelope::version::SCENARIO_ENVELOPE,
-        0,
-    )
-}
-
-/// Serialize `value` to stdout as pretty JSON + a trailing newline. Exit `0`
-/// on success, `2` on a serialization/write failure (matching the CLI's
-/// I/O-error tier) — written through [`crate::write_stdout`], so a closed pipe
-/// is that I/O failure rather than a `println!` panic (T3-15).
-fn print_json(value: &Value, version: &str, exit: u8) -> ExitCode {
-    match serde_json::to_string_pretty(value) {
-        Ok(_) => {
-            let wrapped = crate::envelope::report(version, exit, value.clone());
-            match serde_json::to_string_pretty(&wrapped) {
-                Ok(s) => write_or_io_error(&format!("{s}\n")),
-                Err(e) => {
-                    eprintln!("lute scenario: failed to serialize JSON: {e}");
-                    ExitCode::from(2)
-                }
-            }
-        }
-        Err(e) => {
-            eprintln!("lute scenario: failed to serialize JSON: {e}");
-            ExitCode::from(2)
-        }
-    }
-}
-
-/// `0` once `text` is on stdout, `2` when the write fails (e.g. EPIPE).
-fn write_or_io_error(text: &str) -> ExitCode {
-    if crate::write_stdout(text).is_err() {
-        return cli_envelope::fail_quietly(CliError::io_without_path(
-            "lute scenario: cannot write stdout",
-        ));
-    }
-    ExitCode::SUCCESS
+    cli_envelope::emit_report(&outputs::SCENARIO_ENVELOPE, Outcome::Success, &obj)
 }
 
 // ===========================================================================
@@ -651,16 +594,14 @@ fn run_dot(
     facts: bool,
 ) -> ExitCode {
     // `dot` renders the graph structure only; a single-node reach/envelope
-    // report has no graph to draw, so it is a usage error (exit 2) rather
-    // than a misleading empty digraph.
+    // report has no graph to draw, so the two are refused together rather
+    // than answered with a misleading empty digraph.
     if command.is_some() {
-        return cli_envelope::fail(
-            CliError::usage(
-                "lute scenario: --format dot applies to the graph view only; \
-                 `reach`/`envelope`/`knowledge` have no graph to render (use --json or --format text)",
-            )
-            .with_argument("--format"),
-        );
+        return cli_envelope::fail(CliError::conflict(
+            "--format",
+            "lute scenario: --format dot applies to the graph view only; \
+             `reach`/`envelope`/`knowledge` have no graph to render (use --json or --format text)",
+        ));
     }
     let models = match crate::project::project_models_in(
         &lute_model::ModelMemo::default(),
@@ -673,7 +614,10 @@ fn run_dot(
     };
     let by_root = crate::project::root_groups(&models);
     if by_root.is_empty() {
-        return write_or_io_error("// lute scenario: no .lute files found\n");
+        return cli_envelope::emit_text(
+            "// lute scenario: no .lute files found\n",
+            Outcome::Success,
+        );
     }
     let mut out = String::new();
     for (root, group_full) in &by_root {
@@ -683,7 +627,7 @@ fn run_dot(
         let facts = facts.then(|| crate::FactGraph::of(group_full, &docs, &scenario.graph));
         out.push_str(&root_dot(root, scenario, facts.as_ref()));
     }
-    write_or_io_error(&out)
+    cli_envelope::emit_text(&out, Outcome::Success)
 }
 
 /// One `digraph` for one root: a node line per `graph.nodes` (shape by kind —

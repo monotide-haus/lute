@@ -8,6 +8,8 @@
 //! confirming the full §6 diagnostics table is wired (`E-CONN-UNKNOWN-NODE`
 //! exits non-zero) — connectivity T14's "Also confirm" step.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -1148,19 +1150,16 @@ fn both_edge_kinds_fixture() -> (lute_scratch::ScratchDir, String) {
 fn scenario_json_reports_each_edge_kind_distinguishably() {
     let (_dir, path) = both_edge_kinds_fixture();
     let out = run(&["scenario", "--project", &path, "--json"]);
-    let out_text = stdout(&out);
-    assert!(out.status.success(), "{out_text}");
+    assert!(out.status.success(), "{}", stdout(&out));
 
-    let v: serde_json::Value = serde_json::from_str(&out_text).unwrap_or_else(|e| {
-        panic!("scenario --format json must emit valid JSON ({e}): {out_text}")
-    });
+    let v = support::data(&out);
     let edges = v["roots"][0]["edges"].as_array().expect("edges array");
 
     let kinds_of = |to: &str| -> Vec<String> {
         edges
             .iter()
             .find(|e| e["from"] == "quest(gate)" && e["to"] == to)
-            .unwrap_or_else(|| panic!("missing edge to {to}: {out_text}"))["kinds"]
+            .unwrap_or_else(|| panic!("missing edge to {to}: {v}"))["kinds"]
             .as_array()
             .expect("kinds array")
             .iter()
@@ -1178,7 +1177,7 @@ fn scenario_json_reports_each_edge_kind_distinguishably() {
     let visited_edge = edges
         .iter()
         .find(|e| e["to"] == "quest(gate)")
-        .unwrap_or_else(|| panic!("missing visited edge: {out_text}"));
+        .unwrap_or_else(|| panic!("missing visited edge: {v}"));
     assert_eq!(visited_edge["kinds"], serde_json::json!(["visited"]));
 
     // Additive only: `from`/`to` are untouched.
@@ -1504,7 +1503,7 @@ fn scenario_envelope_reports_guaranteed_facts_on_arrival() {
     assert!(section.contains("- knows(vesna, manifest) ("), "{text}");
     assert!(section.contains("a.lute:13)"), "{text}");
 
-    let json = stdout(&run(&[
+    let json = run(&[
         "scenario",
         "--project",
         dir.to_str().unwrap(),
@@ -1512,8 +1511,8 @@ fn scenario_envelope_reports_guaranteed_facts_on_arrival() {
         "envelope",
         "--node",
         "b.s01ep01",
-    ]));
-    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    ]);
+    let v = support::data(&json);
     let facts = v["envelope"]["guaranteedFacts"].as_array().unwrap();
     assert_eq!(facts.len(), 1, "{v}");
     assert_eq!(facts[0]["fact"], "knows(vesna, manifest)", "{v}");
@@ -1562,8 +1561,8 @@ fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
     );
 
     let out = run(&["scenario", "--project", &path, "--json"]);
-    assert!(out.status.success(), "{}", stderr(&out));
-    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert!(out.status.success(), "{}", stdout(&out));
+    let v = support::data(&out);
     assert_eq!(
         v["roots"][0]["unanchored"],
         serde_json::json!(["quest(loose)"]),
@@ -1588,8 +1587,7 @@ fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
 #[test]
 fn scenario_json_omits_unanchored_when_every_quest_is_anchored() {
     let (_dir, path) = both_edge_kinds_fixture();
-    let v: serde_json::Value =
-        serde_json::from_str(&stdout(&run(&["scenario", "--project", &path, "--json"]))).unwrap();
+    let v = support::data(&run(&["scenario", "--project", &path, "--json"]));
     assert!(v["roots"][0].get("unanchored").is_none(), "{v}");
 }
 
@@ -1631,8 +1629,8 @@ fn scenario_reach_reports_a_bare_quest_as_unanchored() {
         "--node",
         "quest:loose",
     ]);
-    assert!(out.status.success(), "{}", stderr(&out));
-    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert!(out.status.success(), "{}", stdout(&out));
+    let v = support::data(&out);
     assert_eq!(v["reach"], "unanchored", "{v}");
     assert_eq!(v["evidence"], "proven", "{v}");
     assert_eq!(v["node"], "quest(loose)", "{v}");
@@ -1679,8 +1677,8 @@ fn scenario_draws_subquest_and_start_edges_without_after() {
         "--node",
         "quest:openBridge",
     ]);
-    assert!(out.status.success(), "{}", stderr(&out));
-    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert!(out.status.success(), "{}", stdout(&out));
+    let v = support::data(&out);
     assert_eq!(v["reach"], "reachable", "{v}");
     assert_eq!(v["evidence"], "proven", "{v}");
     assert_eq!(
@@ -1735,7 +1733,7 @@ fn scenario_draws_and_reaches_bundle_beats() {
         "--node",
         "talk.porter",
     ]);
-    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["kind"], "beat", "{v}");
     assert_eq!(v["reach"], "reachable", "{v}");
 
@@ -1867,8 +1865,8 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
         "--endings=finale",
         "--json",
     ]);
-    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
-    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let v = support::data(&out);
     assert_eq!(v["roots"][0]["summary"]["unreachable"], 3, "{v}");
     assert_eq!(
         v["roots"][0]["endings"][1]["when"]["verdict"], "never-holds",
@@ -1956,9 +1954,6 @@ fn endings_cite_a_shadow_found_after_reclassification() {
     assert!(text.contains("when: never wins (W-BEAT-SHADOWED"), "{text}");
     let json = run(&["scenario", "--json", "--project", d, "reach", "--endings"]);
     assert_eq!(json.status.code(), Some(1), "{}", stdout(&json));
-    assert!(
-        stdout(&json).contains("\"unreachable\": 1"),
-        "{}",
-        stdout(&json)
-    );
+    let v = support::data(&json);
+    assert_eq!(v["roots"][0]["summary"]["unreachable"], 1, "{v}");
 }

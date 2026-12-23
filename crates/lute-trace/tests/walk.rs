@@ -295,11 +295,11 @@ fn forcing_unknown_guard_is_forced() {
 }
 
 // ---------------------------------------------------------------------
-// 5. unknown_match_guard_halts_exit3 — trace never guesses.
+// 5. unknown_match_guard_halts_incomplete — trace never guesses.
 // ---------------------------------------------------------------------
 
 #[test]
-fn unknown_match_guard_halts_exit3() {
+fn unknown_match_guard_halts_incomplete() {
     let text = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  run.y: { type: string }\n---\n\
                 ## Shot 1.\n\
                 <match subject=\"run.y\">\n\
@@ -310,9 +310,8 @@ fn unknown_match_guard_halts_exit3() {
     let (report, exit) = trace_document(&input, MockSet::default());
     assert!(
         matches!(exit, TraceExit::Incomplete),
-        "expected Incomplete (exit 3), got {exit:?}"
+        "expected Incomplete, got {exit:?}"
     );
-    assert_eq!(exit.code(), 3);
     assert!(
         !report.unresolved.is_empty(),
         "unresolved[] must name the halted path"
@@ -353,7 +352,7 @@ fn is_arms_over_an_unset_subject_fall_through_to_the_unset_arm() {
 //    arm's guard decides `false` (none `unknown`), no `<otherwise>` ->
 //    "no arm" is annotated in the transcript, coverage is 0/total, and
 //    the walk CONTINUES (Complete/exit 0) — contrast with section 5's
-//    `unknown`-guard HALT (Incomplete/exit 3): same "nothing fired"
+//    `unknown`-guard HALT (Incomplete): same "nothing fired"
 //    shape, opposite exit because one is knowledge and the other isn't.
 // ---------------------------------------------------------------------
 
@@ -401,7 +400,6 @@ fn no_arm_match_reports_and_continues() {
 
     // (a) the no-arm match itself never forces an incomplete/refused exit.
     assert_complete(&exit);
-    assert_eq!(exit.code(), 0);
 
     // (b) the transcript/report carries the "no arm" decision, at the
     // match's own span, for this exact subject.
@@ -623,7 +621,6 @@ fn output_is_byte_deterministic() {
     let (report1, exit1) = trace_document(&input, mocks.clone());
     let (report2, exit2) = trace_document(&input, mocks);
     assert_eq!(exit1, exit2);
-    assert_eq!(exit1.code(), 0);
 
     let human1 = report1.render_human();
     let human2 = report2.render_human();

@@ -214,7 +214,7 @@ fn a_canonical_defaults_path_never_reaches_a_serialised_surface() {
             ])
             .output()
             .unwrap();
-        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let v = support::data(&out);
         v["capabilitySnapshot"].as_str().unwrap().to_string()
     };
     assert_eq!(

@@ -3,6 +3,8 @@
 //! `--entry` is a usage error (exit 2) — there is no sequence to play.
 //! Fixture: the `conformance/lore-entry` source and its frozen artifact.
 
+mod support;
+
 use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
@@ -90,9 +92,9 @@ fn trace_entry_on_an_unknown_id_or_a_scene_is_refused() {
 
 #[test]
 fn run_entry_presents_one_entry_and_the_engine_marks_it_read() {
-    let (code, stdout, stderr) = lute(&["run", ARTIFACT, "--entry", "scientistLog1", "--json"]);
-    assert_eq!(code, Some(0), "stderr: {stderr}");
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let out = support::run_cli(["run", ARTIFACT, "--entry", "scientistLog1", "--json"]);
+    let v = support::data(&out);
+    assert_eq!(out.status.code(), Some(0), "{v}");
     assert_eq!(v["kind"], "lore");
     assert_eq!(v["commands"][0]["kind"], "entry");
     assert_eq!(v["commands"][0]["firstRead"], true);
@@ -112,21 +114,22 @@ fn run_entry_presents_one_entry_and_the_engine_marks_it_read() {
     assert_eq!(v["state"]["run.logsRead"], 1);
 
     // The second log gates on the first: presented, but `eligible: false`.
-    let (code, stdout, _) = lute(&["run", ARTIFACT, "--entry", "scientistLog2", "--json"]);
-    assert_eq!(code, Some(0));
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let out = support::run_cli(["run", ARTIFACT, "--entry", "scientistLog2", "--json"]);
+    assert_eq!(out.status.code(), Some(0));
+    let v = support::data(&out);
     assert_eq!(v["commands"][0]["eligible"], false);
 }
 
 #[test]
 fn run_lore_without_entry_or_entry_on_a_scene_is_a_usage_error() {
-    let (code, stdout, stderr) = lute(&["run", ARTIFACT, "--json"]);
-    assert_eq!(code, Some(2), "stdout: {stdout}");
-    assert!(stderr.contains("is a lore execution IR"), "{stderr}");
-    // JSON mode: the failure is the error envelope (dsl 0.43.0 §4.2).
-    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-    assert_eq!(v["schemaVersion"], "0.43.0.error");
-    assert_eq!(v["command"], "run");
+    let out = support::run_cli(["run", ARTIFACT, "--json"]);
+    let answer = support::answer(&out);
+    assert_eq!(out.status.code(), Some(2), "{answer}");
+    let message = answer["error"]["message"].as_str().unwrap();
+    assert!(message.contains("is a lore execution IR"), "{message}");
+    // JSON mode: the failure is the error envelope, naming the command.
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["meta"]["operation"], "run", "{answer}");
 
     let (code, _, stderr) = lute(&["run", SCENE_ARTIFACT, "--entry", "scientistLog1"]);
     assert_eq!(code, Some(2));

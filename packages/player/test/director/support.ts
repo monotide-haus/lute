@@ -37,7 +37,7 @@ export const record = (value: unknown): Readonly<Record<string, unknown>> =>
   Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown))(value);
 export const seed = { derive: true };
 export const defaultBindings: Bindings = {
-  bindingsVersion: "0.53",
+  bindingsVersion: "0.54",
   canvas: { width: 1920, height: 1080 },
   flow: { newGame: { occasion: "visit" } },
 };

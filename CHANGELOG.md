@@ -8,11 +8,11 @@ Lute tracks three independent version axes; this file covers only the first:
 - **Toolchain** — this changelog. The version of the CLI, checker, compiler,
   LSP, and npm launcher that ship together, stamped from the Cargo workspace
   (`CARGO_PKG_VERSION`) and printed by `lute version`.
-- **Language** — currently `0.53.2`, the grammar and semantics the checker
+- **Language** — currently `0.54.0`, the grammar and semantics the checker
   enforces. Its history lives in the versioned spec stack under
   [`docs/proposals/scenario-dsl/`](docs/proposals/scenario-dsl), not here.
 - **IR** — the compiled JSON artifact schema, stamped as `irVersion` in every
-  artifact (currently `0.53.2`) and gated on by consuming engines.
+  artifact (currently `0.54.0`) and gated on by consuming engines.
 
 Every release holds all three axes **aligned** at one visible number, so a
 release presents one number and nobody has to reconcile three. Alignment is a
@@ -34,6 +34,271 @@ unchanged) under the same precedent `0.7.0` set for a minor move with no shape
 change.
 See [`docs/versioning.md`](docs/versioning.md) for the full policy and the axes
 table.
+
+## [0.54.0] - 2026-12-23
+
+**The CLI answers in ATIP 2.0, level L0** (spec
+[`0.54.0.md`](docs/proposals/scenario-dsl/0.54.0.md);
+[#293](https://github.com/journeyWorker/lute/issues/293)). Every
+`lute … --json` call prints one compact line `{ok, data | error, meta}` of the
+public [`atip/2`](https://github.com/journeyWorker/atip) contract, so an agent
+that already reads that contract needs no Lute adapter. The claim is
+`ATIP 2.0 CLI L0`. This is a **breaking release for every caller of the CLI's
+JSON, error codes or exit statuses**; no old shape, flag or alias is kept.
+[Migration notes](#migrating-a-053-caller) below are complete: a 0.53 caller
+needs nothing else.
+
+Which axes moved substantively:
+
+- **Toolchain: yes.** The JSON wrapper, the error codes, the exit statuses,
+  `lute schema` and telemetry of the CLI.
+- **Language, IR, Event, snapshot: stamp only.** No syntax, checker verdict,
+  field or meaning changes. As at every minor the contract schemas move to the
+  new line, `schemas/lute-{ir,events,snapshot,player-bindings}-0.54.schema.json`,
+  so engines and hosts gated on `0.53` widen to `0.54` with nothing new to read.
+- **Player: fixes** to Continue, rollback, the save screen, text styles, screen
+  effects and the gamepad. `bindingsVersion` and the save and profile format
+  become `"0.54"`. The seven npm packages align to `0.54.0`.
+
+### Breaking
+
+| Class (D6) | Change | Migration |
+|---|---|---|
+| CLI | A `--json` answer is one compact line `{ok, data \| error, meta}`. The former report is `data`; its top-level `command`, `schemaVersion` and `ok` are gone from it. | Read `.data`; see [the answer](#the-answer). |
+| CLI | `compile --json`, `run --json` and `version --json` are enveloped too. | Read `.data`. A file written with `-o` keeps its bytes. |
+| CLI | `E-CLI-USAGE`, `E-CLI-IO` and `E-CLI-INPUT` are gone, and a refused `patch` has no document of its own. Every failure is `error` with a registered code. | See [error codes](#error-codes). |
+| CLI | Exit status `3` is gone: an incomplete walk of `trace`, `run` or `play` (`--events` included) exits `1`, in text mode too. | See [exit statuses](#exit-statuses). |
+| CLI | An output that cannot be written exits `1` (`OUTPUT_FAILED`), in text mode too; it was `2`. `compile --stream` keeps `2`. | Treat `1` as "ran", `2` as "refused, nothing changed". |
+| CLI | A `play` that stops because an `engine:` step moves the clock backward exits `1` (`PLAY_FAILED`), in text mode too; it was `2`. | None, or treat it as any other failed play. |
+| CLI | `compile --locale-bundle` with a file that is not a locale bundle is refused with exit `2` (`DOCUMENT_INVALID`), in text mode too; it was `1`. | Treat `2` as "refused, nothing changed". |
+| CLI | In JSON mode stderr is empty. | Read `error.message` and `meta.warnings`. |
+| CLI | `lute schema` prints text; the JSON tree needs `--json`. | `lute schema --json`, tree under `.data`. |
+| CLI | `--help` or `--version` together with `--json` is refused (exit `2`). | Leave `--json` out, or use `lute schema --json` and `lute version --json`. |
+| CLI | `compile --json` of a whole project that fails answers one `diagnostics` list with a `path` on each row; it printed one document per failed file. | Group by `path`. |
+| CLI | `context --node` and `--at` in text mode print their line without `schemaVersion`. | None, or use `--json` and `meta.schemaVersion`. |
+| Tooling | Telemetry records only a command that ran. A refusal, `--help`, `--version` and `schema` record nothing. | None. A count of failed calls no longer includes refusals. |
+| Tooling | `schemas/lute-check-report-1.0.schema.json` replaces `schemas/lute-check-report-0.48.schema.json` and describes the `data` of `lute check --json`. | Point validators at the new file and pass them `.data`. |
+| Player API | `boot.ready` carries `occupiedSlots` and `resumableSlots` in place of `canContinue`. `SaveStore.occupied` is new and required. The `SaveLoad` screen model has `occupied` and no `page`, and `choose` takes no `page:`. | A host that drives `playerMachine` or brings its own `SaveStore` or screens: see [Player](#player). |
+| Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`), `events::ScriptRunError::{Load, Plan}` (`lute-cli`). `PatchRefusal::Commit` (`lute-model`) is split from `Io`: the result could not be written. `PatchRefusal::Io` carries the failure's `kind`; `ModelError::Io` is `{kind, message}`, and a document that cannot be read is `ModelError::Read`. | Match on the variant. |
+| Release | All axes `0.54.0`; schemas `-0.54`; `bindingsVersion` and saves `"0.54"`. | Widen gates from `0.53` to `0.54`; a `"0.53"` save is refused as every minor's is. |
+
+### Syntax
+
+- None.
+
+### Semantics
+
+- None.
+
+### IR
+
+- None (stamp only). The schema is `schemas/lute-ir-0.54.schema.json`.
+
+### Plugin
+
+- None.
+
+### Bindings
+
+- None. `bindingsVersion` is `"0.54"`.
+
+### CLI
+
+- Every `--json` answer carries `meta`: `contract: "atip/2"`,
+  `contractVersion: "2.0"`, `tool`, `toolVersion`, `operation` (the command
+  with dots, `scenario.reach`), `schemaVersion` (the version of that output's
+  shape, `1.0` for every output of this release) and, for a command with
+  several outputs, `output`. (#293)
+- A failure that resolved no command says so: `OPERATION_NOT_FOUND` with the
+  valid commands in `error.expected` and close matches in `error.suggestions`,
+  and no `meta.operation`, where 0.53 answered `command: null`. (#293)
+- An unknown or missing argument is refused with the names of every argument
+  of the command in `error.expected`.
+- A refused command line names the argument and the rule in `error.message` and
+  `error.hint`, never the value that was given: a rewritten command reads
+  `lute check --project <DIR>`. Text mode still shows the values.
+- `check --project` names a project that does not resolve, such as an unknown
+  `defaultProfile` or a missing plugin, in `data.project_diagnostics`.
+- `constraints --script` and `context --script` with a path that does not exist
+  are refused (exit `2`).
+- `--explain <CODE>` together with `--json` is refused (`INPUT_INVALID`,
+  `CONSTRAINT`).
+- `loc export` takes `--json`: `data` is the rows. With `-o` it writes the file
+  and answers `{output, units}`, the path and the number of rows. `--format csv
+  --json` needs `-o`.
+- `compile -o … --json` answers `{output, documents}`, and `index` for a whole
+  project; it printed nothing on success.
+- `lute schema` lists a `name` for each output, the value of `meta.output`.
+- `tag`, `fix`, `fmt` and `catalog refresh` read every file before they write
+  one: an unreadable file now leaves every file unchanged. They used to stop,
+  or go on, with some files rewritten.
+- `tag`, `fix`, `fmt` and `catalog refresh` go on past a file they cannot write
+  and answer `OUTPUT_FAILED` with their report, in which only a written file
+  counts as written. `fmt` stopped at the first.
+- `run` and `play` keep the finished transcript when `--conditions-output`
+  cannot be written.
+- `play --events` on a project that does not compile exits `1`, as `play` does.
+- A directory that cannot be created is `OUTPUT_FAILED`.
+- A failed `patch` leaves no temporary copy and no temporary file behind.
+- In text mode a closed stdout ends a command without a panic message.
+- `compile --stream` and `play --events` keep their line protocols. They are
+  outside the `ATIP 2.0 CLI L0` claim and are refused together with `--json`.
+
+### Runtime
+
+- None.
+
+### Player
+
+- The save and profile format is `"0.54"`.
+- Continue resumes the later of the `quick` and the `auto` save. It always
+  loaded `quick`, so with only an autosave it halted. (#324)
+- A rollback with no earlier input point changes nothing. It halted playback.
+  (#325)
+- One unreadable save no longer stops the boot: the slot list leaves it out.
+- Saving over a save that cannot be read asks first.
+- A host that drives `playerMachine` itself sends `boot.ready` with
+  `occupiedSlots`, the slots that hold a save, readable or not, and
+  `resumableSlots`, the `quick` and `auto` saves that Continue can load, in
+  place of `canContinue`.
+- The web player lays the styled runs of a line out one after another and wraps
+  them as one text, and a string colour of a text style works. (#326)
+- In the web player `flash` and `tint` colour the stage, and `blur` and `shake`
+  act on it; the dialogue window and the UI stay as they are. Each effect
+  passes, after 0.4 s without a duration. `blur` as a camera move or an actor
+  action ends without its filter. (#345)
+- The save screen of the web player shows the slots 1 to 24, six a page. An
+  empty card saves to its number, and Next and Previous turn the page. (#329,
+  #348)
+- The mounted web player reads the first standard gamepad. (#346)
+
+### Diagnostics
+
+- `E-CLI-USAGE`, `E-CLI-IO` and `E-CLI-INPUT` leave the catalog and
+  `lute --explain`. No checker diagnostic is added, removed or reworded, and
+  diagnostic ids inside `data` keep their spelling. The `E-PATCH-*` ids stay in
+  the text-mode messages of `patch`.
+
+### Identity
+
+- None. Line ids and voice keys do not move; `eventVersion` and
+  `snapshotVersion` read `0.54.0`. A bundle recompiled with the 0.54.0 stamps
+  gets a new project fingerprint (the snapshot hashes `irVersion`), as any
+  recompile does.
+
+### Tooling/Repo
+
+- CI runs the public checker `@monotide/atip-check` at level L0 against the
+  built binary with `conformance/atip/atip.fixture.json`, which is also the
+  registry of every error code. (#293)
+- The conformance corpus keeps bare reports and transcripts: `expected.json` is
+  the `data` of an answer, pretty-printed with sorted keys (`jq -S .data`).
+
+### Documentation
+
+- The README states the claim and how to read an answer. `0.54.0.md` replaces
+  §3 to §6 of `0.43.0.md` as the contract of the CLI's JSON.
+
+### Migrating a 0.53 caller
+
+#### The answer
+
+```sh
+# 0.53
+lute check scene.lute --json | jq '.files'
+# 0.54.0
+lute check scene.lute --json | jq '.data.files'
+```
+
+| 0.53 | 0.54.0 |
+|---|---|
+| `.<field>` of a report | `.data.<field>` |
+| `.command` (`"scenario reach"`) | `.meta.operation` (`"scenario.reach"`) |
+| `.schemaVersion` (`"0.48.0.check"`) | `.meta.schemaVersion` (`"1.0"`); `.meta.operation`, and `.meta.output` where present, name the output |
+| `.ok` | `.ok`, still `true` exactly on exit `0` |
+| the whole document of `compile --json`, `run --json`, `version --json` | `.data` |
+| `lute schema [COMMAND]` | `lute schema [COMMAND] --json`, then `.data` |
+| `lute loc export` parsed as JSON | unchanged without `--json`; with `--json` the rows are `.data` |
+| `patch`: `.accepted`, `.diff` | `.data.accepted`, `.data.diff`; `.diff.schemaVersion` is gone, read `.meta.schemaVersion` |
+| several pretty-printed lines | one line; pipe through `jq .` to read it |
+| text on stderr beside the JSON | `.error.message`, `.meta.warnings[].message` |
+
+Check `.meta.contract == "atip/2"` once, and refuse a major of
+`.meta.schemaVersion` you do not know. A failure can come with a report: on
+exit `1`, `.data` is there when the command has one, beside `.error`.
+
+#### Error codes
+
+| 0.53 `error.code` | 0.54.0 `error.code` | Exit |
+|---|---|---|
+| `E-CLI-USAGE`, unknown command | `OPERATION_NOT_FOUND` | `2` |
+| `E-CLI-USAGE`, no command, or a group without its subcommand | `OPERATION_REQUIRED` | `2` |
+| `E-CLI-USAGE`, anything else | `INPUT_INVALID`; `error.reason` is `SYNTAX`, `UNKNOWN_ARGUMENT`, `MISSING_ARGUMENT`, `INVALID_VALUE` or `CONSTRAINT` | `2` |
+| `E-CLI-IO`, a path that cannot be read | `PATH_NOT_FOUND`, `PATH_DENIED` or `PATH_INVALID` (a directory, or not UTF-8) | `2` |
+| `E-CLI-IO`, `init` or `new` over an existing file | `PATH_EXISTS` | `2` |
+| `E-CLI-IO`, an output that cannot be written | `OUTPUT_FAILED` | `1`, was `2` |
+| `E-CLI-INPUT` | `DOCUMENT_INVALID` | `2` |
+| none: a report with `ok: false` | `CHECK_FAILED`, `TEST_FAILED`, … (`<COMMAND>_FAILED`), beside `.data` | `1` |
+| none: an incomplete walk | `TRACE_INCOMPLETE`, `RUN_INCOMPLETE`, `PLAY_INCOMPLETE`, beside `.data` | `1`, was `3` |
+| none: a crash | `INTERNAL` | `1` |
+
+A refused `patch` carried its code and detail at the top level. They are now
+`error.code` and `error["x-lute"]`:
+
+| 0.53 `.code` | 0.54.0 `.error.code` | `.error["x-lute"]` |
+|---|---|---|
+| `E-PATCH-STALE` | `PATCH_STALE` | `expected`, `actual` |
+| `E-PATCH-TARGET` | `PATCH_TARGET_INVALID` | `target`, `reason` |
+| `E-PATCH-EDIT` | `PATCH_EDIT_INVALID` | `index`, `reason` |
+| `E-PATCH-CHECK` | `PATCH_RESULT_INVALID` | `diagnostics` |
+| `E-PATCH-PRESERVE` | `PATCH_PRESERVE_CONFLICT` | `changes` |
+| `E-PATCH-FORMAT` | `PATCH_FORMAT_INVALID` | `path` |
+| none (`.error.kind: "io"`) | `PATH_*`, or `OUTPUT_FAILED` (exit `1`) | `path` |
+
+An accepted patch that changes what the project means still exits `1`: it is
+`PATCH_FAILED` with `.data.accepted: true`.
+
+The other members of `error`:
+
+| 0.53 | 0.54.0 |
+|---|---|
+| `error.argument` (`"--deny-warning"`) | `error.field`, a JSON pointer in camelCase (`"/denyWarning"`; `"/file"` for an operand; `""` for the whole command line) |
+| `error.hint` (`"--deny-warnings"`) | `error.hint.text`; the bare name is `error.suggestions[0]` (`"denyWarnings"`) |
+| `error.path` | `error["x-lute"].path` |
+| — | `error.refused`: `true` when nothing ran and nothing changed |
+| — | `error.retryable`: always `false` |
+
+For a code you do not know, read its ending: `_FAILED` and `_INCOMPLETE` ran,
+any other ending is a refusal. `error.refused` says the same.
+
+#### Exit statuses
+
+| 0.53 | 0.54.0 | Meaning |
+|---|---|---|
+| `0` | `0` | success |
+| `1` | `1` | ran, and the answer is negative |
+| `3` | `1` | ran, and stopped at something it could not decide |
+| `2`, an output could not be written | `1` | ran, and could not write the result |
+| `2`, a `play` step moved the clock backward | `1` | ran, and stopped there |
+| `1`, `compile --locale-bundle` with a file that is no bundle | `2` | refused; nothing changed |
+| `2`, anything else | `2` | refused; nothing changed |
+
+A script that told `3` from `1` adds `--json` and tests `error.code`:
+
+```sh
+answer=$(lute trace scene.lute --mock mock.yaml --json)
+case "$(jq -r '.error.code // "ok"' <<<"$answer")" in
+  ok)               echo "complete" ;;
+  TRACE_INCOMPLETE) echo "incomplete" ;;
+  *)                echo "failed" ;;
+esac
+```
+
+#### Project files
+
+Run `lute fix` to raise `luteVersion` stamps to `0.54.0`, and set
+`bindingsVersion: "0.54"` in `player.bindings.yaml`. Nothing else in a project
+changes.
 
 ## [0.53.2] - 2026-12-08
 

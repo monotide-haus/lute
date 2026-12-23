@@ -4,7 +4,6 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
-use std::process::ExitCode;
 use std::sync::Arc;
 
 use lute_manifest::schema::OccasionSelect;
@@ -1069,16 +1068,16 @@ pub(crate) fn seed_errors(script: &PlayScript, errs: &[SeedError]) -> Vec<String
         .collect()
 }
 
-/// Plan `script`'s steps over `project` and seed its save. `Err` is exit 2
-/// with every usage error of the script, each located, in the order they
-/// were written ([`in_file_order`]).
+/// Plan `script`'s steps over `project` and seed its save. `Err` is every
+/// usage error of the script, each located, in the order they were written
+/// ([`in_file_order`]).
 pub(crate) fn plan_script(
     project: &ExecProject,
     needles: &lute_trace::exec::record::NeedleVocab,
     script: &PlayScript,
     script_path: &Path,
     no_derive: bool,
-) -> Result<(Vec<Step>, World), (ExitCode, String)> {
+) -> Result<(Vec<Step>, World), String> {
     let mut errs = Vec::new();
     check_decisions(project, script, &mut errs);
     let plan = match plan_steps(project, &script.steps) {
@@ -1117,7 +1116,7 @@ pub(crate) fn plan_script(
             }
             Ok((plan, world))
         }
-        _ => Err((ExitCode::from(2), in_file_order(errs))),
+        _ => Err(in_file_order(errs)),
     }
 }
 

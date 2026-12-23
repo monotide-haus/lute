@@ -3,6 +3,8 @@
 //! from `CheckResult::ok`, `--json` serializes the result, and `catalog refresh`
 //! → `check --providers` round-trips the on-disk provider snapshot format.
 
+mod support;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -34,8 +36,7 @@ fn check_clean_file_exits_zero_json() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true);
+    assert_eq!(support::answer(&out)["ok"], true);
 }
 
 #[test]
@@ -44,7 +45,7 @@ fn check_json_has_resolved_view_and_diagnostics_array() {
         .args(["check", "../../docs/examples/marina-s01ep02.lute", "--json"])
         .output()
         .unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert!(
         v["files"][0]["diagnostics"].is_array(),
         "diagnostics must serialize as an array"
@@ -71,8 +72,7 @@ fn check_file_with_errors_exits_one() {
         "a file with error diagnostics must exit non-zero"
     );
     assert_eq!(out.status.code(), Some(1));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    assert_eq!(support::answer(&out)["ok"], false);
 }
 
 #[test]
@@ -127,8 +127,7 @@ fn check_with_empty_providers_dir_is_permissive() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true);
+    assert_eq!(support::answer(&out)["ok"], true);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -190,6 +189,62 @@ fn catalog_refresh_missing_dir_is_created() {
     std::fs::remove_dir_all(&base).unwrap();
 }
 
+/// A directory that cannot be created is a write that failed: exit 1, not a
+/// path that is missing.
+#[test]
+fn catalog_refresh_that_cannot_create_its_directory_is_output_failed() {
+    let dir = lute_scratch::ScratchDir::named("refresh-uncreatable");
+    std::fs::write(dir.join("taken"), "a file, not a directory").unwrap();
+    let out = Command::new(BIN)
+        .args(["catalog", "refresh", "--providers", "taken/new", "--json"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let error = support::error(&out);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}
+
+/// `catalog refresh` goes on past a snapshot it cannot write, and the report
+/// names the ones it did write.
+#[test]
+fn catalog_refresh_reports_the_snapshots_written_around_a_failed_one() {
+    let dir = lute_scratch::ScratchDir::named("refresh-write-fails");
+    let stale = "manifestVersion: old-stamp\nproviderVersion: \"1\"\nstale: true\nentries:\n  character: [marina]\n";
+    let files = ["a.yaml", "b.yaml", "c.yaml"].map(|name| dir.join(name));
+    for file in &files {
+        std::fs::write(file, stale).unwrap();
+    }
+    let mut read_only = std::fs::metadata(&files[1]).unwrap().permissions();
+    read_only.set_readonly(true);
+    std::fs::set_permissions(&files[1], read_only).unwrap();
+    // Root writes it anyway, so nothing can be made to fail.
+    if std::fs::OpenOptions::new()
+        .write(true)
+        .open(&files[1])
+        .is_ok()
+    {
+        return;
+    }
+    let out = Command::new(BIN)
+        .args(["catalog", "refresh", "--providers", ".", "--json"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["error"]["code"], "OUTPUT_FAILED", "{answer}");
+    assert_eq!(
+        answer["data"]["refreshed"],
+        serde_json::json!(["./a.yaml", "./c.yaml"]),
+        "{answer}"
+    );
+    for (file, written) in files.iter().zip([true, false, true]) {
+        let now = std::fs::read_to_string(file).unwrap();
+        assert_eq!(now != stale, written, "{}: {now}", file.display());
+    }
+}
+
 // --- 0.1.0 golden coverage: the showcase `hub-demo.lute` exercises a `<hub>`,
 // `<when is="…">` literal arms, and `{{…}}` interpolation (dsl §7.3.2, §7.3.1,
 // §7.6). A `<hub>` PASSES `lute check` AND (Plan C, IR A2) COMPILES to a `hub`
@@ -214,8 +269,7 @@ fn hub_demo_example_checks_clean() {
         "hub-demo must check clean; stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "hub-demo → ok:true; got {v}");
+    let v = support::data(&out);
     assert_eq!(
         v["files"][0]["diagnostics"].as_array().map(Vec::len),
         Some(0),
@@ -308,10 +362,10 @@ fn hub_prompt_checks_clean_and_runs_with_its_prompt() {
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        String::from_utf8(out.stdout).unwrap()
+        out
     };
 
-    let v: serde_json::Value = serde_json::from_str(&run(true)).unwrap();
+    let v = support::data(&run(true));
     let hubs: Vec<(&str, &str)> = v["commands"]
         .as_array()
         .unwrap()
@@ -328,7 +382,7 @@ fn hub_prompt_checks_clean_and_runs_with_its_prompt() {
         "{v}"
     );
 
-    let human = run(false);
+    let human = String::from_utf8(run(false).stdout).unwrap();
     assert!(
         human.contains("hub    [look] \"Where do you look?\" -> shore"),
         "{human}"
@@ -364,8 +418,7 @@ fn when_is_demo_example_checks_clean() {
         "when-is-demo must check clean; stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "when-is-demo → ok:true; got {v}");
+    let v = support::data(&out);
     assert_eq!(
         v["files"][0]["diagnostics"].as_array().map(Vec::len),
         Some(0),
@@ -411,7 +464,7 @@ fn context_surface_has_plugin_and_core_directives() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
 
     let ver = v["capabilitySnapshot"]
         .as_str()
@@ -493,7 +546,7 @@ fn context_core_only_has_eight_core_directives() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let names: Vec<&str> = v["directives"]
         .as_array()
         .expect("directives array")
@@ -558,7 +611,7 @@ fn context_choice_slot_domain_includes_unset() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let schema = v["stateSchema"].as_array().expect("stateSchema array");
     let domain_of = |path: &str| -> Vec<String> {
         let entry = schema
@@ -636,7 +689,7 @@ fn context_json_surfaces_relational_vocabulary() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
 
     // Entities: the declared `npc` kind, closed with its two members.
     let entities = v["entities"].as_array().expect("entities array");
@@ -825,7 +878,7 @@ fn context_json_lists_referenced_reserved_quest_paths() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let reserved = v["reservedQuestPaths"]
         .as_array()
         .expect("reservedQuestPaths array");
@@ -872,7 +925,7 @@ fn context_json_lists_reserved_paths_of_declared_quests_only() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let reserved: Vec<&str> = v["reservedQuestPaths"]
         .as_array()
         .expect("reservedQuestPaths array")
@@ -952,7 +1005,7 @@ fn context_json_lists_delivery_flags() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let flags = v["deliveryFlags"].as_array().expect("deliveryFlags array");
     let names: Vec<&str> = flags.iter().filter_map(|f| f["flag"].as_str()).collect();
     assert_eq!(names, vec!["mono", "os", "vo"], "{v}");
@@ -1348,7 +1401,7 @@ fn doctor_reports_a_broken_project_manifest_once_as_a_check() {
         String::from_utf8_lossy(&out.stderr).is_empty(),
         "`--json` must be self-contained too: {out:?}"
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let entry = &v["checks"]["projectResolution"];
     assert_eq!(entry["ok"], false, "a broken project is a ✗: {v}");
     let detail = entry["detail"].as_str().unwrap_or_default();
@@ -1814,7 +1867,7 @@ fn coverage_names_each_bundle_beat_as_its_own_unit() {
         .args(["test", "--project", d, "--coverage", "--json"])
         .output()
         .unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let untested = v["coverage"]["untested"].as_array().unwrap();
     assert_eq!(untested.len(), 1, "{v:#}");
     assert_eq!(untested[0]["id"], "end.ren.ember", "{v:#}");
@@ -2021,7 +2074,7 @@ fn coverage_merges_match_arms_executed_only_by_a_play() {
         ])
         .output()
         .unwrap();
-    let payload: serde_json::Value = serde_json::from_slice(&json_out.stdout).unwrap();
+    let payload = support::data(&json_out);
     let arms = payload
         .pointer("/coverage/arms")
         .or_else(|| payload.pointer("/result/coverage/arms"))

@@ -1,18 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/monotide-haus/lute/schemas/lute-check-report-0.48.schema.json",
-  "title": "lute check report (0.48.0.check)",
-  "description": "The `lute check --json` report, both modes (docs/proposals/scenario-dsl/0.48.0.md §3.1): `files` has one entry per document checked, in the order checked; `project_diagnostics` is present exactly when the whole project ran (no document operand).",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute-check-report-1.0.schema.json",
+  "title": "lute check report 1.0",
+  "description": "The `data` of a `lute check --json` answer whose `meta.schemaVersion` is `1.0`, both modes (docs/proposals/scenario-dsl/0.48.0.md §3.1, 0.54.0.md): `files` has one entry per document checked, in the order checked; `project_diagnostics` is present exactly when the whole project ran (no document operand).",
   "type": "object",
-  "required": ["command", "schemaVersion", "ok", "files"],
+  "required": ["files"],
   "additionalProperties": false,
   "properties": {
-    "command": { "const": "check" },
-    "schemaVersion": { "const": "0.48.0.check" },
-    "ok": {
-      "type": "boolean",
-      "description": "true exactly when the process exits 0 (0.43.0 §3.2)."
-    },
     "files": {
       "type": "array",
       "items": { "$ref": "#/$defs/file" }

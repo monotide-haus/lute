@@ -462,9 +462,10 @@ history, not user state.
   it, for the step's `target`. A step target outside the occasion's target
   domain is a usage error with a did-you-mean, and so is `pick:` on a
   `select: sequence` occasion. A step's `expect: { presented: [ids] }` matches
-  `--json` emits the same transcript inside the 0.43 report envelope:
-  `command: "play"`, `schemaVersion: "0.43.0.play"`, and `ok`, followed by
-  the transcript fields; `presented` is the first presentation and `then`
+  the ids presented, in order.
+  `--json` answers with the same transcript as `data`
+  ([0.54.0 §2](../proposals/scenario-dsl/0.54.0.md#2-the-answer)): `presented`
+  is a step's first presentation and `then`
   lists the rest in order. A candidate or presentation that rides along
   carries `also: true`.
   On a `judge: before` occasion the quest transitions its raise made print

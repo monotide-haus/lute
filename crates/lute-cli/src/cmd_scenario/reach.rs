@@ -316,11 +316,8 @@ pub(crate) fn run_scenario_reach(
     by_root: &ByRoot,
     models: &RootModels,
     node_id_raw: &str,
-) -> ExitCode {
-    let (node_ref, root, scenario) = match resolve_node_ref(dir, models, node_id_raw) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
+) -> Result<(), ExitCode> {
+    let (node_ref, root, scenario) = resolve_node_ref(dir, models, node_id_raw)?;
     let node_id = node_ref_to_id(&node_ref);
     let docs = lute_model::project_docs(
         by_root
@@ -330,10 +327,10 @@ pub(crate) fn run_scenario_reach(
     outln!(out, "project root: {}", root.display());
     if let Some(note) = primary_node_ambiguity_note(scenario, &node_ref) {
         outln!(out, "reach {node_id}: unavailable -- {note}");
-        return ExitCode::SUCCESS;
+        return Ok(());
     }
     outln!(out, "reach {node_id}:");
     outln!(out, "  verdict: {}", reach_verdict_text(scenario, &node_id));
     print_prereq_structure(out, scenario, &docs, &node_id);
-    ExitCode::SUCCESS
+    Ok(())
 }

@@ -25,7 +25,7 @@
     {
       "id": "expected-json",
       "file": "`expected.json`",
-      "role": "the exact `--json` machine transcript the runtime contract requires"
+      "role": "the machine transcript the runtime contract requires: the `data` of the `lute run --json` answer, pretty-printed with sorted keys"
     },
     {
       "id": "entry-txt",
@@ -50,14 +50,14 @@
       "meaning": "a complete walk"
     },
     {
-      "id": "exit-2",
-      "code": "`2`",
-      "meaning": "I/O or usage failure: unreadable/malformed artifact or mock, an artifact carrying a removed 0.36 field or a command without `position` (`E-IR-REMOVED-FIELD`), an `irVersion` outside the engine's major.minor line, or an unknown command `kind`"
+      "id": "exit-1",
+      "code": "`1`",
+      "meaning": "an incomplete walk (`RUN_INCOMPLETE`): a `choice`/`hub` was reached with no mock decision; or an artifact that writes a path it does not own (`RUN_FAILED`, `E-RUN-OWNED-WRITE`)"
     },
     {
-      "id": "exit-3",
-      "code": "`3`",
-      "meaning": "an incomplete walk — a `choice`/`hub` was reached with no mock decision (mirrors `lute trace`'s §4.5 incomplete convention)"
+      "id": "exit-2",
+      "code": "`2`",
+      "meaning": "a refused call: unreadable/malformed artifact or mock, an artifact carrying a removed 0.36 field or a command without `position` (`E-IR-REMOVED-FIELD`), an `irVersion` outside the engine's major.minor line, an unknown command `kind`, or invalid arguments"
     }
   ],
   "fixtures": [

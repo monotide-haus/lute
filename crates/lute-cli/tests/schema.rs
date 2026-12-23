@@ -1,11 +1,13 @@
 //! dsl 0.43.0 §5 (#91): `lute schema` describes the command tree the parser
-//! uses — every command, argument and option `--help` shows — as an
-//! enveloped JSON report, narrowing one level per path word.
+//! uses — every command, argument and option `--help` shows — under `data`
+//! with `--json`, narrowing one level per path word.
+
+mod support;
 
 use std::collections::BTreeSet;
 use std::process::Command;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -18,16 +20,17 @@ fn lute(args: &[&str]) -> (i32, String, String) {
     )
 }
 
+/// The report of `lute schema <path> --json`.
 fn schema(path: &[&str]) -> Value {
     let mut args = vec!["schema"];
     args.extend_from_slice(path);
-    let (code, stdout, stderr) = lute(&args);
-    assert_eq!(code, 0, "lute {args:?}: {stderr}");
-    let value: Value = serde_json::from_str(&stdout).unwrap();
-    assert_eq!(value["command"], "schema");
-    assert_eq!(value["schemaVersion"], "0.48.0.schema");
-    assert_eq!(value["ok"], true);
-    value
+    args.push("--json");
+    let out = support::run_cli(&args);
+    assert_eq!(out.status.code(), Some(0), "lute {args:?}: {out:?}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "2.0", "{answer}");
+    answer["data"].clone()
 }
 
 /// The `--long` options a `--help` page lists (minus `--help`/`--version`).
@@ -155,8 +158,18 @@ fn every_command_describes_every_option_its_help_lists() {
     }
 }
 
+/// cli.schema.01: schema describes the commands inside the envelope.
 #[test]
-fn a_command_lists_its_arguments_options_and_outputs() {
+fn cli_schema_01_schema_lists_the_commands_and_describes_one() {
+    let root = schema(&[]);
+    assert!(
+        root["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["id"] == "check"),
+        "{root}"
+    );
     let check = schema(&["check"]);
     assert_eq!(check["arguments"][0]["name"], "FILE");
     assert_eq!(check["arguments"][0]["required"], false);
@@ -168,9 +181,10 @@ fn a_command_lists_its_arguments_options_and_outputs() {
     let deny = options.iter().find(|o| o["name"] == "--deny").unwrap();
     assert_eq!(deny["repeatable"], true);
     assert_eq!(deny["valueName"], "CODE");
+    assert_eq!(check["subcommands"], json!([]));
     assert_eq!(
         check["outputs"],
-        serde_json::json!([{"flag": "--json", "kind": "report", "schemaVersion": "0.48.0.check"}])
+        json!([{"name": "check", "flag": "--json", "kind": "report", "schemaVersion": "1.0"}])
     );
 
     let reach = schema(&["scenario", "reach"]);
@@ -182,10 +196,8 @@ fn a_command_lists_its_arguments_options_and_outputs() {
             .any(|o| o["name"] == "--format"),
         "global options propagate"
     );
-    assert_eq!(
-        reach["outputs"][0]["schemaVersion"],
-        "0.43.0.scenario-reach"
-    );
+    assert_eq!(reach["outputs"][0]["name"], "scenarioReach");
+    assert_eq!(reach["outputs"][0]["schemaVersion"], "1.0");
 
     let play = schema(&["play"]);
     let kinds: Vec<&str> = play["outputs"]
@@ -195,23 +207,22 @@ fn a_command_lists_its_arguments_options_and_outputs() {
         .map(|o| o["kind"].as_str().unwrap())
         .collect();
     assert_eq!(kinds, ["report", "stream"]);
-    for (path, version) in [
-        (&["tag"][..], "0.48.0.tag"),
-        (&["fix"][..], "0.53.0.fix"),
-        (&["fmt"][..], "0.48.0.fmt"),
-        (&["catalog", "refresh"][..], "0.48.0.catalog-refresh"),
-        (&["init"][..], "0.48.0.init"),
-        (&["new", "scene"][..], "0.48.0.new"),
-        (&["new", "quest"][..], "0.48.0.new"),
-        (&["new", "lore"][..], "0.48.0.new"),
-        (&["new", "schema"][..], "0.48.0.new"),
-        (&["loc", "import"][..], "0.48.0.loc-import"),
-        // dsl 0.49.0 §6.4: `subject`, `reason`, and `diagnostics`.
-        (&["constraints"][..], "0.49.0.constraints"),
+    for (path, name) in [
+        (&["tag"][..], "tag"),
+        (&["fix"][..], "fix"),
+        (&["fmt"][..], "fmt"),
+        (&["catalog", "refresh"][..], "catalogRefresh"),
+        (&["init"][..], "init"),
+        (&["new", "scene"][..], "new"),
+        (&["new", "quest"][..], "new"),
+        (&["new", "lore"][..], "new"),
+        (&["new", "schema"][..], "new"),
+        (&["loc", "import"][..], "locImport"),
+        (&["constraints"][..], "constraints"),
     ] {
         assert_eq!(
             schema(path)["outputs"],
-            serde_json::json!([{"flag": "--json", "kind": "report", "schemaVersion": version}]),
+            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": "1.0"}]),
             "{path:?}"
         );
     }
@@ -229,30 +240,31 @@ fn a_command_lists_its_arguments_options_and_outputs() {
 
 /// 0.48.0 §4: the outputs rows of the commands the grammar cutover moved —
 /// `scenario*` reports are selected by `--json`, `context`'s node report by
-/// `--json --node`, `loc export` is an artifact writer (no `--json`; its CSV
-/// form is `--format csv`) — and `new`'s kinds are subcommands.
+/// `--json --node`, `loc export` writes its artifact raw unless `--json`
+/// (its CSV form is `--format csv`) — and `new`'s kinds are subcommands.
 #[test]
 fn the_moved_outputs_and_subcommands_are_listed() {
-    for (path, version) in [
-        (&["scenario"][..], "0.43.0.scenario"),
-        (&["scenario", "reach"][..], "0.43.0.scenario-reach"),
-        (&["scenario", "envelope"][..], "0.43.0.scenario-envelope"),
-        (&["scenario", "knowledge"][..], "0.43.0.scenario-knowledge"),
+    for (path, name) in [
+        (&["scenario"][..], "scenario"),
+        (&["scenario", "reach"][..], "scenarioReach"),
+        (&["scenario", "envelope"][..], "scenarioEnvelope"),
+        (&["scenario", "knowledge"][..], "scenarioKnowledge"),
     ] {
         assert_eq!(
             schema(path)["outputs"],
-            serde_json::json!([{"flag": "--json", "kind": "report", "schemaVersion": version}]),
+            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": "1.0"}]),
             "{path:?}"
         );
     }
     let context = schema(&["context"]);
-    let outputs: Vec<(&str, &str)> = context["outputs"]
+    let outputs: Vec<(&str, &str, &str)> = context["outputs"]
         .as_array()
         .unwrap()
         .iter()
         .map(|o| {
             (
                 o["flag"].as_str().unwrap(),
+                o["name"].as_str().unwrap(),
                 o["schemaVersion"].as_str().unwrap(),
             )
         })
@@ -260,17 +272,19 @@ fn the_moved_outputs_and_subcommands_are_listed() {
     assert_eq!(
         outputs,
         [
-            ("--json", "0.43.0.surface"),
-            ("--json --node", "0.36.0.context"),
-            ("--json --at", "0.36.0.position"),
+            ("--json", "surface", "1.0"),
+            ("--json --node", "node", "1.0"),
+            ("--json --at", "position", "1.0"),
         ]
     );
     let export = schema(&["loc", "export"]);
     assert_eq!(
         export["outputs"],
-        serde_json::json!([
-            {"flag": null, "kind": "artifact", "schemaVersion": null},
-            {"flag": "--format csv", "kind": "artifact", "schemaVersion": null}
+        json!([
+            {"name": "units", "flag": "--json", "kind": "artifact", "schemaVersion": "1.0"},
+            {"name": "file", "flag": "--json --output", "kind": "report", "schemaVersion": "1.0"},
+            {"name": "rawUnits", "flag": null, "kind": "artifact", "schemaVersion": null},
+            {"name": "csv", "flag": "--format csv", "kind": "artifact", "schemaVersion": null}
         ])
     );
     assert!(
@@ -278,8 +292,8 @@ fn the_moved_outputs_and_subcommands_are_listed() {
             .as_array()
             .unwrap()
             .iter()
-            .all(|o| o["name"] != "--json"),
-        "loc export is an artifact writer"
+            .any(|o| o["name"] == "--json"),
+        "loc export takes --json"
     );
     let new = schema(&["new"]);
     let ids: Vec<&str> = new["subcommands"]
@@ -303,22 +317,47 @@ fn the_moved_outputs_and_subcommands_are_listed() {
     }
 }
 
+/// cli.schema.02: schema refuses a path that names no command.
 #[test]
-fn an_unknown_path_is_a_usage_error_envelope() {
-    for (path, argument) in [(&["nope"][..], "nope"), (&["scenario", "nope"][..], "nope")] {
+fn cli_schema_02_schema_refuses_a_path_that_names_no_command() {
+    for (path, listed) in [
+        (&["chek"][..], "check"),
+        (&["nope"][..], "check"),
+        (&["scenario", "nope"][..], "scenario.reach"),
+    ] {
         let mut args = vec!["schema"];
         args.extend_from_slice(path);
-        let (code, stdout, stderr) = lute(&args);
-        assert_eq!(code, 2);
+        args.push("--json");
+        let out = support::run_cli(&args);
+        assert_eq!(out.status.code(), Some(2), "{out:?}");
+        let answer = support::answer(&out);
+        assert!(answer.get("data").is_none(), "{answer}");
+        assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
+        assert_eq!(answer["meta"]["schemaVersion"], "2.0", "{answer}");
+        let error = &answer["error"];
+        assert_eq!(error["code"], "OPERATION_NOT_FOUND", "{answer}");
         assert!(
-            stderr.contains("lute schema: there is no command"),
-            "{stderr}"
+            error["expected"]
+                .as_array()
+                .unwrap()
+                .contains(&listed.into()),
+            "{answer}"
         );
-        let value: Value = serde_json::from_str(&stdout).unwrap();
-        assert_eq!(value["schemaVersion"], "0.43.0.error");
-        assert_eq!(value["command"], "schema");
-        assert_eq!(value["ok"], false);
-        assert_eq!(value["error"]["code"], "E-CLI-USAGE");
-        assert_eq!(value["error"]["argument"], argument);
+        // The message does not repeat the path that was given.
+        assert!(
+            error["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("lute schema: there is no command `<COMMAND>`"),
+            "{answer}"
+        );
     }
+    // In text mode the refusal is a line on stderr, naming the path.
+    let (code, stdout, stderr) = lute(&["schema", "nope"]);
+    assert_eq!(code, 2);
+    assert_eq!(stdout, "");
+    assert!(
+        stderr.contains("lute schema: there is no command `nope`"),
+        "{stderr}"
+    );
 }

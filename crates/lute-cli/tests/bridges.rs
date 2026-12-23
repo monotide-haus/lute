@@ -65,9 +65,13 @@ fn trace(mock: Option<&str>) -> Output {
 fn play_halts_at_an_unanswered_call_before_the_default_arm() {
     let o = play("unanswered", "steps:\n  - occasion: townVisit\n");
     let text = out(&o);
-    assert_eq!(o.status.code(), Some(3), "{text}");
+    assert_eq!(o.status.code(), Some(1), "{text}");
     assert!(
         text.contains("(bridge unanswered: passed, margin)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("reads a bridge result and has no answer"),
         "{text}"
     );
     assert!(text.contains("plugin call `check`"), "{text}");
@@ -227,7 +231,8 @@ fn a_missing_bridge_field_reads_the_same_in_play_and_trace() {
 fn trace_reads_an_unmocked_bridge_result_as_unknown() {
     let o = trace(None);
     let text = out(&o);
-    assert_eq!(o.status.code(), Some(3), "{text}");
+    assert_eq!(o.status.code(), Some(1), "{text}");
+    assert!(text.contains("trace incomplete:"), "{text}");
     assert!(
         !text.contains("-> arm 2"),
         "the shape default must not decide: {text}"
@@ -486,7 +491,12 @@ fn an_unread_bridge_result_field_may_be_left_out() {
     );
     let bare = write(&dir, "bare.play.yaml", "steps:\n  - occasion: townVisit\n");
     let o = run_play(&bare);
-    assert_eq!(o.status.code(), Some(3), "{}", out(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", out(&o));
+    assert!(
+        out(&o).contains("reads a bridge result and has no answer"),
+        "{}",
+        out(&o)
+    );
     assert!(
         out(&o).contains("(bridge unanswered: passed)"),
         "{}",
@@ -523,7 +533,8 @@ fn an_unread_bridge_result_field_may_be_left_out() {
         out(&o)
     );
     let o = trace(None);
-    assert_eq!(o.status.code(), Some(3), "{}", out(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", out(&o));
+    assert!(out(&o).contains("trace incomplete:"), "{}", out(&o));
     assert!(
         out(&o).contains("bridges: { check: [ { passed: <bool> } ] }"),
         "{}",

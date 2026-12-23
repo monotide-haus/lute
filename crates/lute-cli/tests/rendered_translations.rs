@@ -5,6 +5,8 @@
 //! their values, and a marker the source does not have stays as written.
 //! `lute run --json` (the conformance record) leaves them out.
 
+mod support;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -207,8 +209,9 @@ fn lute_run_leaves_the_rendered_translations_out() {
     let index = read(&out.join("project.index.json"));
     let artifact = out.join(index["documents"][0]["artifact"].as_str().unwrap());
     let ran = run(&["run", artifact.to_str().unwrap(), "--json"]);
-    ok(&ran);
-    let transcript = String::from_utf8_lossy(&ran.stdout);
+    let answer = support::answer(&ran);
+    assert_eq!(answer["ok"], true, "{answer}");
+    let transcript = answer["data"].to_string();
     assert!(transcript.contains("First 3, then 5."), "{transcript}");
     assert!(!transcript.contains("texts"), "{transcript}");
     assert!(!transcript.contains("localeSegments"), "{transcript}");

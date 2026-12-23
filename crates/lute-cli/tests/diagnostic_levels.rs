@@ -6,6 +6,8 @@
 //! level tests below fail there. The `compile --deny` tests fail there too:
 //! 0.49.1 compiled past a `--deny`-promoted check warning (#204).
 
+mod support;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -53,10 +55,6 @@ fn stdout(o: &Output) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }
 
-fn json(o: &Output) -> serde_json::Value {
-    serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", stdout(o)))
-}
-
 const ABSENT_LINE: &str = "warning [W-STAGE-ABSENT]";
 
 /// The #166 repro: `W-STAGE-ABSENT` off under `scenes/imported/**` is
@@ -99,7 +97,7 @@ fn json_reports_suppressed_counts_and_configured_markers() {
         "dl-json",
         "  W-STAGE-ABSENT: { level: off, paths: [\"scenes/imported/**\"] }\n",
     );
-    let report = json(&lute(&dir, &["check", "--json"]));
+    let report = support::data(&lute(&dir, &["check", "--json"]));
     let files = report["files"].as_array().unwrap();
     let b = files
         .iter()
@@ -114,7 +112,7 @@ fn json_reports_suppressed_counts_and_configured_markers() {
     assert!(a.get("suppressed").is_none(), "{a}");
 
     let dir = project("dl-json-info", "  W-STAGE-ABSENT: info\n");
-    let report = json(&lute(&dir, &["check", "--json"]));
+    let report = support::data(&lute(&dir, &["check", "--json"]));
     let diag = &report["files"][0]["diagnostics"][0];
     assert_eq!(diag["code"], "W-STAGE-ABSENT");
     assert_eq!(diag["severity"], "info");
@@ -153,11 +151,12 @@ fn an_error_level_fails_check_and_compile() {
         text.contains("failed: scenes/a.lute (1 error(s), 0 warning(s))"),
         "{text}"
     );
-    let report = json(&lute(&dir, &["check", "scenes/a.lute", "--json"]));
+    let out = lute(&dir, &["check", "scenes/a.lute", "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    let report = support::data(&out);
     let diag = &report["files"][0]["diagnostics"][0];
     assert_eq!(diag["severity"], "error");
     assert_eq!(diag["configured"], "lute.project.yaml");
-    assert_eq!(report["ok"], false);
 
     let out = lute(&dir, &["compile", "scenes/a.lute"]);
     let text = stdout(&out);
@@ -426,9 +425,9 @@ fn a_promoted_project_wide_diagnostic_fails_compile_with_its_report() {
     );
     let out = lute(&dir, &["compile", "-o", "out", "--json"]);
     assert_eq!(out.status.code(), Some(1));
-    let report = json(&out);
-    assert_eq!(report["command"], "compile");
-    let diag = &report["diagnostics"][0];
+    let answer = support::answer(&out);
+    assert_eq!(answer["meta"]["operation"], "compile");
+    let diag = &answer["data"]["diagnostics"][0];
     assert_eq!(diag["code"], "W-DISPLAY-NAME-DUP");
     assert_eq!(diag["severity"], "error");
     assert_eq!(diag["configured"], "lute.project.yaml");
@@ -446,7 +445,7 @@ fn lint_applies_the_project_level_to_the_checker_warning() {
         text.contains(", 1 suppressed by lute.project.yaml)"),
         "{text}"
     );
-    let report = json(&lute(&dir, &["lint", ".", "--json"]));
+    let report = support::data(&lute(&dir, &["lint", ".", "--json"]));
     assert_eq!(
         report["suppressed"],
         serde_json::json!({ "W-DISPLAY-NAME-DUP": 1 })
@@ -464,7 +463,7 @@ fn assert_lint_promotes_the_dup(dir: &Path, target: &str) {
         text.contains("scenes/b.lute:8:1: error [W-DISPLAY-NAME-DUP] [project] display name"),
         "{text}"
     );
-    let report = json(&lute(dir, &["lint", target, "--json"]));
+    let report = support::data(&lute(dir, &["lint", target, "--json"]));
     let diag = &report["diagnostics"]
         .as_array()
         .unwrap()

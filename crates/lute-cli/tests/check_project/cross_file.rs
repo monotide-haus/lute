@@ -55,8 +55,7 @@ fn check_project_json_reports_ok_false_and_project_diagnostic_for_cross_file_dup
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(1));
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out);
     let files = v["files"].as_array().expect("files array");
     assert_eq!(files.len(), 2, "{v}");
     // Neither per-file result carries its own E-QUEST-ID-DUP -- the
@@ -98,8 +97,8 @@ fn check_project_clean_project_with_distinct_quest_ids_exits_zero() {
         String::from_utf8_lossy(&out.stdout)
     );
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(0), "{v}");
     assert_eq!(v["files"].as_array().unwrap().len(), 2, "{v}");
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
@@ -186,7 +185,7 @@ fn check_project_import_linked_dup_is_not_double_reported() {
     // E-QUEST-ID-DUP across EVERY file's own result plus the project-wide
     // list.
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
+    let v = support::data(&out_json);
     let mut total = 0usize;
     for f in v["files"].as_array().unwrap() {
         total += f["diagnostics"]
@@ -253,8 +252,8 @@ fn check_project_flags_import_graph_dup_reaching_outside_walked_dir() {
     // import target is in the walked set); the dup must come from
     // scene.lute's own per-file result instead.
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], false, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(1), "{v}");
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
         "the project-wide pass cannot see either out-of-dir doc: {v}"
@@ -299,8 +298,8 @@ fn check_project_symlink_alias_does_not_fabricate_a_cross_file_dup() {
     );
 
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(0), "{v}");
     assert_eq!(
         v["files"].as_array().unwrap().len(),
         1,
@@ -409,8 +408,7 @@ fn check_project_quest_ref_to_a_defined_quest_state_emits_no_warning() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"]
         .as_array()
         .expect("project_diagnostics array");
@@ -452,8 +450,8 @@ fn check_project_flags_mistyped_quest_id_reference() {
     );
 
     let out_json = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out_json);
+    assert_eq!(out_json.status.code(), Some(0), "{v}");
     let project_diags = v["project_diagnostics"]
         .as_array()
         .expect("project_diagnostics array");
@@ -492,7 +490,7 @@ fn check_project_flags_reference_to_an_undefined_objective_under_a_defined_quest
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let project_diags = v["project_diagnostics"]
         .as_array()
         .expect("project_diagnostics array");
@@ -521,7 +519,7 @@ fn single_file_check_never_emits_quest_ref_unknown() {
     );
 
     let out_json = run(&["check", scene.to_str().unwrap(), "--json"]);
-    let v: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
+    let v = support::data(&out_json);
     let diags = v["files"][0]["diagnostics"]
         .as_array()
         .expect("diagnostics array");
@@ -569,8 +567,7 @@ fn check_project_clean_project_still_exits_zero_with_quest_refs_present() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], true, "{v}");
+    let v = support::data(&out);
     assert!(
         v["project_diagnostics"].as_array().unwrap().is_empty(),
         "{v}"

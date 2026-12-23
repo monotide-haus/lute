@@ -30,7 +30,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::output::pretty_json;
+use crate::envelope::{self, outputs, CliError, Outcome};
 use lute_check::{ProjectBeat, ProjectBeatKind};
 use lute_core_span::Diagnostic;
 use lute_ir::BeatOnce;
@@ -336,14 +336,13 @@ pub(crate) fn run_beats(
             .split_once('@')
             .filter(|(name, _)| known_occasions.contains(*name))
         {
+            // `name` is the project's; the target was looked up nowhere.
+            let target = envelope::shown(target, "<TARGET>");
             let message = format!(
-                "lute beats: `--occasion {o}`: give the target on its own — `--occasion {name} \
-                 --target {target}`"
+                "lute beats: `--occasion {name}@{target}`: give the target on its own — \
+                 `--occasion {name} --target {target}`"
             );
-            eprintln!("{message}");
-            return crate::envelope::fail_quietly(
-                crate::envelope::CliError::usage(message).with_argument("--occasion"),
-            );
+            return envelope::fail(CliError::usage(message).with_argument("--occasion"));
         }
         let known: Vec<&str> = known_occasions.iter().map(String::as_str).collect();
         let message = format!(
@@ -351,28 +350,16 @@ pub(crate) fn run_beats(
             lute_manifest::suggest::did_you_mean(o, known.iter().copied()),
             known.join(", ")
         );
-        eprintln!("{message}");
-        return crate::envelope::fail_quietly(
-            crate::envelope::CliError::usage(message).with_argument("--occasion"),
-        );
+        return envelope::fail(CliError::usage(message).with_argument("--occasion"));
     }
-    let out = if json_out {
-        let payload = json!({ "roots": roots_json });
-        let wrapped = crate::envelope::report(crate::envelope::version::BEATS, 0, payload);
-        let mut s = pretty_json(&wrapped).unwrap_or_default();
-        s.push('\n');
-        s
-    } else if by_root.is_empty() {
-        "lute: no .lute files found\n".to_string()
-    } else {
-        text
-    };
-    match crate::write_stdout(&out) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => crate::envelope::fail_quietly(crate::envelope::CliError::io_without_path(
-            format!("lute: cannot write stdout: {e}"),
-        )),
+    if json_out {
+        let data = json!({ "roots": roots_json });
+        return envelope::emit_report(&outputs::BEATS, Outcome::Success, &data);
     }
+    if by_root.is_empty() {
+        text = "lute: no .lute files found\n".to_string();
+    }
+    envelope::emit_text(&text, Outcome::Success)
 }
 
 /// Every ladder of one root, occasions by name: an untargeted occasion's

@@ -3,6 +3,8 @@
 //! read 3x -> JSON carries `covered` on the primary; human output appends a
 //! trailing `(+2 more: …)`; the summary count is by primaries (1 error).
 
+mod support;
+
 use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
@@ -21,8 +23,8 @@ fn json_carries_covered_on_the_primary() {
         .args(["check", file.to_str().unwrap(), "--json"])
         .output()
         .unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["ok"], false);
+    let v = support::data(&out);
+    assert_eq!(out.status.code(), Some(1));
     let diags = v["files"][0]["diagnostics"]
         .as_array()
         .expect("diagnostics array");

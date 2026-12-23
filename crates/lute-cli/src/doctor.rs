@@ -1,7 +1,8 @@
 //! `lute doctor` — local toolchain + project setup diagnosis.
 //!
 //! A REPORT, never a gate: `doctor` prints a checklist of the local Lute setup
-//! and always exits `0` — unless the target directory itself is unreadable
+//! and exits `0`, failed checks included — unless `--strict` is given and a
+//! check failed (exit `1`), or the target directory itself is unreadable
 //! (exit `2`). Each check is a `✓`/`✗` line; a `✗` carries a remedy hint. The
 //! `--json` variant emits the same checks as a stable-keyed object.
 
@@ -9,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use crate::envelope::{self, outputs, CliError, Outcome};
 use lute_load::{build_input_with, find_lute_files, project_root_for, InputCache};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::Domain;
@@ -145,8 +147,12 @@ fn scan_documents(cache: &InputCache, root: &Path, lute_files: &[PathBuf]) -> Pr
     let mut scan = ProjectScan::default();
     for file in lute_files {
         let project = project_root_for(file, root);
-        let Some(built) = build_input_with(cache, file, None, Some(&project), None) else {
-            continue;
+        let built = match build_input_with(cache, file, None, Some(&project), None) {
+            Ok(built) => built,
+            Err(e) => {
+                eprintln!("{e}");
+                continue;
+            }
         };
         for m in &built.project_diags {
             if !scan.problems.iter().any(|p| p == m) {
@@ -816,14 +822,12 @@ fn slot_entry(slot: &str, domain: &Domain) -> String {
     }
 }
 
-/// Assemble the full checklist for `dir`. Returns `None` when `dir` is
-/// unreadable (the only hard failure — caller exits `2`).
-fn collect_checks(dir: &Path) -> Option<Vec<Check>> {
+/// Assemble the full checklist for `dir`. `Err` when `dir` is unreadable (the
+/// only hard failure — caller exits `2`).
+fn collect_checks(dir: &Path) -> std::io::Result<Vec<Check>> {
     // Directory readability is the sole gating condition. `find_lute_files`
     // surfaces the same walk I/O errors whole-project `check` does.
-    let Ok(lute_files) = find_lute_files(dir) else {
-        return None;
-    };
+    let lute_files = find_lute_files(dir)?;
 
     let mut checks = Vec::new();
     // The run's one input cache: the manifest the provider check reads and
@@ -1015,7 +1019,7 @@ fn collect_checks(dir: &Path) -> Option<Vec<Check>> {
         ));
     }
 
-    // --- Project resolution (what `build_input` used to print raw) -------
+    // --- Project resolution ----------------------------------------------
     // A `lute.project.yaml` that fails to load, an unknown profile, a missing
     // active plugin, a bad plugin option, a malformed `identity:` template: all
     // describe the PROJECT, so every document under it reports the identical
@@ -1045,7 +1049,7 @@ fn collect_checks(dir: &Path) -> Option<Vec<Check>> {
     checks.push(running_language_servers_check());
     checks.push(telemetry_check());
 
-    Some(checks)
+    Ok(checks)
 }
 
 /// Where local telemetry goes, or what turned it off (dsl 0.43.0 §6.5).
@@ -1084,7 +1088,7 @@ fn print_human(dir: &Path, checks: &[Check]) {
 /// Render the checklist as a stable-keyed JSON object: `{ "dir": …, "checks":
 /// { <key>: { "label", "ok", "detail", "hint" } } }`. `serde_json::Map` sorts
 /// keys lexicographically, so the object is deterministic across runs.
-fn print_json(dir: &Path, checks: &[Check], exit: u8) -> ExitCode {
+fn print_json(dir: &Path, checks: &[Check], outcome: Outcome) -> ExitCode {
     let mut map = serde_json::Map::new();
     for c in checks {
         let mut obj = serde_json::Map::new();
@@ -1108,17 +1112,11 @@ fn print_json(dir: &Path, checks: &[Check], exit: u8) -> ExitCode {
         );
         map.insert(c.key.to_string(), serde_json::Value::Object(obj));
     }
-    let payload = serde_json::json!({
+    let data = serde_json::json!({
         "dir": dir.display().to_string(),
         "checks": serde_json::Value::Object(map),
     });
-    let wrapped = crate::envelope::report(crate::envelope::version::DOCTOR, exit, payload);
-    let text = serde_json::to_string_pretty(&wrapped).expect("doctor report serializes") + "\n";
-    if crate::write_stdout(&text).is_err() {
-        ExitCode::from(2)
-    } else {
-        ExitCode::from(exit)
-    }
+    envelope::emit_report(&outputs::DOCTOR, outcome, &data)
 }
 
 /// Diagnose the toolchain and project setup. See [`crate::Command::Doctor`].
@@ -1127,22 +1125,18 @@ fn print_json(dir: &Path, checks: &[Check], exit: u8) -> ExitCode {
 /// is exit `2` — or, with `strict` (dsl 0.26.0 §8), `1` when any check
 /// failed.
 pub fn run_doctor(dir: &Path, json: bool, strict: bool) -> ExitCode {
-    let Some(checks) = collect_checks(dir) else {
-        let err = crate::envelope::CliError::io(
-            dir,
-            format!("lute doctor: cannot read `{}`", dir.display()),
-        );
-        return crate::envelope::fail(err);
+    let checks = match collect_checks(dir) {
+        Ok(checks) => checks,
+        Err(e) => {
+            let message = format!("lute doctor: cannot read `{}`", dir.display());
+            return envelope::fail(CliError::io(dir, e.kind(), message));
+        }
     };
-    let exit = if strict && checks.iter().any(|c| c.ok == Some(false)) {
-        1
-    } else {
-        0
-    };
+    let outcome = Outcome::passed(!(strict && checks.iter().any(|c| c.ok == Some(false))));
     if json {
-        print_json(dir, &checks, exit)
+        print_json(dir, &checks, outcome)
     } else {
         print_human(dir, &checks);
-        ExitCode::from(exit)
+        outcome.into()
     }
 }

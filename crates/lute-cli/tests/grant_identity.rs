@@ -1,3 +1,5 @@
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -30,7 +32,7 @@ fn play(tag: &str, script: &str) -> Json {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    support::data(&out)
 }
 
 fn grants<'a>(v: &'a Json, quest: &str) -> Vec<&'a Json> {

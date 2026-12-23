@@ -1,7 +1,5 @@
 {
-  "command": "check",
   "files": [],
-  "ok": false,
   "project_diagnostics": [
     {
       "code": "E-REMOVED-PROJECT-KEY",
@@ -23,6 +21,5 @@
         "dsl 0.37.0 §2.2"
       ]
     }
-  ],
-  "schemaVersion": "0.48.0.check"
+  ]
 }

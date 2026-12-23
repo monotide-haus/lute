@@ -11,7 +11,7 @@
 | <a id="concept-beat"></a>beat | beat | 비트 | A scene, lore entry or bundled `<beat>` block that answers an engine occasion; the engine picks the winner among eligible beats. | language |
 | <a id="concept-cg"></a>cg | ::cg |  | A lute.core staging directive that shows a CG; its layouts come from the project's `cgLayout` members. | language |
 | <a id="concept-chapters"></a>chapters | chapters |  | The manifest key `chapters:`: a list of `{ on, scenes }` chains, one per occasion. | language |
-| <a id="concept-check-report"></a>check-report | check report | 검사 보고서 | The JSON document `lute check --json` prints, in document or project mode. | tooling |
+| <a id="concept-check-report"></a>check-report | check report | 검사 보고서 | The report `lute check --json` answers with, in document or project mode: the `data` of the answer. | tooling |
 | <a id="concept-choice"></a>choice | choice | 선택지 | An option of a player-driven `<branch>` menu or a `<hub>`; the shown text is its `text=` attribute. | language |
 | <a id="concept-content-vocabulary"></a>content-vocabulary | content vocabulary | 콘텐츠 어휘 | The closed slots the compiler declares (emotions, anchors, camera framings, transitions, ...) with no members; each project declares its own members. | language |
 | <a id="concept-cue"></a>cue | cue | 큐 | An immutable command built from a runtime record; the scheduler only knows how to execute and complete it. | player |
@@ -84,7 +84,7 @@
 
 | path | note |
 | --- | --- |
-| docs/design/cli-vocabulary.tsv | The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar_048.rs. |
+| docs/design/cli-vocabulary.tsv | The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar.rs. |
 | crates/lute-check/src/renames.rs | The renamed directive tables the checker and `lute fix` both read. |
 | crates/lute-check/src/logic_attrs.rs | The renamed attribute and domain tables. |
 | docs/proposals/scenario-dsl/0.28.0.md | The renames of the 0.28 cleanup (section 6). |

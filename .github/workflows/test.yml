@@ -84,6 +84,7 @@ on:
       - "bun.lock"
       - "schemas/**"
       - "conformance/session/**"
+      - "conformance/atip/**"
       - "tree-sitter-lute/queries/**"
       - "editors/nvim/queries/**"
       - "tree-sitter-lute/test/json_schema.test.js"
@@ -216,6 +217,18 @@ jobs:
       - name: JSON Schema drift gate (schemas/ vs lute-manifest deserializers)
         working-directory: tree-sitter-lute
         run: bun test test/json_schema.test.js
+
+      # The public claim `ATIP 2.0 CLI L0` (README.md, dsl 0.54.0): the
+      # published checker, from the public registry, against this binary.
+      # Its fixture carries the error registry, which a unit test of
+      # `lute-cli` keeps equal to the codes the CLI can emit.
+      - name: ATIP 2.0 CLI L0 gate (public checker vs this binary)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/atip-check" --ignore-scripts --no-audit --no-fund @monotide/atip-check@0.11.0
+          "$RUNNER_TEMP/atip-check/node_modules/.bin/atip" check \
+            --bin "$PWD/target/debug/lute" \
+            --fixture conformance/atip/atip.fixture.json \
+            --level L0 --deep
 
       - name: nvim query mirror gate (editors/nvim vs tree-sitter-lute queries)
         run: python3 scripts/check-nvim-query-sync.py

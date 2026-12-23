@@ -1,6 +1,6 @@
 //! `lute run` — the reference headless runner over a COMPILED execution IR
 //! (the executable counterpart of `docs/runtime/` +
-//! `schemas/lute-ir-0.53.schema.json`).
+//! `schemas/lute-ir-0.54.schema.json`).
 //!
 //! `lute run` is the *engine* side of the runtime contract. It loads a compiled
 //! execution IR (`lute compile` output), gates on `irVersion` by exact minor
@@ -24,16 +24,18 @@
 //! lore execution IR without exactly one of them (or either flag on another
 //! kind) is a usage error.
 //!
-//! Output: a human transcript by default; `--json` emits a stable machine
-//! transcript `{ kind, irVersion, exit, commands, state, facts, quests }`.
+//! Output: a human transcript by default; `--json` answers a stable machine
+//! transcript `{ kind, irVersion, exit, commands, state, facts, quests }` as
+//! its `data`.
 //!
-//! Exit codes: `0` a complete walk, `2` an I/O / usage failure (unreadable
+//! Exit codes: `0` a complete walk; `1` an incomplete walk (`choice`/`hub`
+//! reached with no mock decision — mirroring `lute trace`'s §4.5 incomplete
+//! convention), an execution IR whose writes it does not own, or a
+//! conditions dump that could not be written; `2` a refusal (unreadable
 //! execution IR/mock, malformed execution IR — including one that carries a
 //! removed 0.36 field or a command without `position`, `E-IR-REMOVED-FIELD` —
 //! an `irVersion` outside the pre-1.0 exact-minor or post-1.0 MAJOR line, or
-//! an unknown command `kind`),
-//! `3` an incomplete walk (`choice`/`hub` reached with no mock decision —
-//! mirroring `lute trace`'s §4.5 incomplete convention).
+//! an unknown command `kind`).
 //!
 //! ## Deliberately NOT implemented (out of the reference runner's scope)
 //! These are host/engine policy the runtime contract leaves unspecified; the
@@ -59,7 +61,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use crate::engine_matrix::EngineMatrixError;
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
 
 use lute_runtime::{
     render_fact, value_to_json, value_to_string, BridgeCall, BridgeQueues, BridgeReply, Driver,
@@ -104,9 +106,11 @@ pub fn run_artifact(
     let text = match std::fs::read_to_string(artifact) {
         Ok(t) => t,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(CliError::io(
                 artifact,
+                kind,
                 format!("lute run: cannot read {}: {e}", artifact.display()),
             ));
         }
@@ -122,8 +126,12 @@ pub fn run_artifact(
     };
     let matrix = match crate::EngineMatrix::load(engine) {
         Ok(m) => m,
-        Err(EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute run: {message}")));
+        Err(EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute run: {message}")));
         }
         Err(EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute run: {message}")));
@@ -159,8 +167,10 @@ pub fn run_artifact(
     }
 
     if let Some(reason) = owned_write_refusal(&art) {
-        eprintln!("lute run: {reason}");
-        return ExitCode::from(1);
+        return envelope::fail(CliError::new(
+            ErrorCode::RunFailed,
+            format!("lute run: {reason}"),
+        ));
     }
 
     if !art.get("commands").is_some_and(Json::is_array) {
@@ -173,10 +183,10 @@ pub fn run_artifact(
     let is_lore = art.get("kind").and_then(Json::as_str) == Some("lore");
     let presented = match (entry, beat) {
         (Some(_), Some(_)) => {
-            return envelope::fail(
-                CliError::usage("lute run: pass `--entry` or `--beat`, not both")
-                    .with_argument("--entry"),
-            );
+            return envelope::fail(CliError::conflict(
+                "--entry",
+                "lute run: pass `--entry` or `--beat`, not both",
+            ));
         }
         (Some(id), None) => Some(("entry", id)),
         (None, Some(id)) => Some(("beat", id)),
@@ -184,20 +194,23 @@ pub fn run_artifact(
     };
     match (is_lore, presented) {
         (true, None) => {
-            return envelope::fail(
-                CliError::usage(format!(
+            let file = artifact.display().to_string();
+            return envelope::fail(CliError::missing(
+                "--entry",
+                format!(
                     "lute run: {} is a lore execution IR — there is no sequence to play; pass \
                      `--entry <id>` to present one entry or `--beat <id>` to present one bundle beat",
-                    artifact.display()
-                ))
-                .with_argument("--entry"),
-            );
+                    envelope::shown(&file, "<FILE>")
+                ),
+            ));
         }
         (false, Some((flag, id))) => {
+            let file = artifact.display().to_string();
             return envelope::fail(
                 CliError::usage(format!(
-                    "lute run: `--{flag} {id}` needs a lore execution IR; {} is kind {:?}",
-                    artifact.display(),
+                    "lute run: `--{flag} {}` needs a lore execution IR; {} is kind {:?}",
+                    envelope::shown(id, "<ID>"),
+                    envelope::shown(&file, "<FILE>"),
                     art.get("kind").and_then(Json::as_str).unwrap_or("scene")
                 ))
                 .with_argument(format!("--{flag}")),
@@ -220,9 +233,11 @@ pub fn run_artifact(
                 }
             },
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 return envelope::fail(CliError::io(
                     path,
+                    kind,
                     format!("lute run: cannot read mock {}: {e}", path.display()),
                 ));
             }
@@ -231,19 +246,17 @@ pub fn run_artifact(
 
     mock_set.occasions.extend(occasions);
     let mut m = run_machine(&art, &mock_set, entry, beat);
-    if let Some(path) = conditions_output {
-        let file = match std::fs::File::create(path) {
-            Ok(file) => std::rc::Rc::new(std::cell::RefCell::new(file)),
-            Err(e) => {
-                return envelope::fail(CliError::io(
-                    path,
-                    format!(
-                        "lute run: cannot create conditions-output file {}: {e}",
-                        path.display()
-                    ),
-                ));
-            }
-        };
+    // The conditions dump is kept in memory and written once the walk has
+    // run: a walk the execution IR makes fail is a refusal, which writes
+    // nothing.
+    let dump = conditions_output.map(|path| {
+        (
+            path,
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::<u8>::new())),
+        )
+    });
+    if let Some((_, lines)) = &dump {
+        let file = std::rc::Rc::clone(lines);
         let mut env = art.get("celEnv").cloned().unwrap_or_else(|| json!({}));
         if let Json::Object(map) = &mut env {
             let vars = map.entry("variables").or_insert_with(|| json!([]));
@@ -261,10 +274,9 @@ pub fn run_artifact(
         let exprs = ExprIndex::new([&art]);
         {
             let header = ConditionDumpHeader { kind: "env", env };
-            if let Ok(mut f) = file.try_borrow_mut() {
-                let _ = serde_json::to_writer(&mut *f, &header);
-                use std::io::Write;
-                let _ = writeln!(f);
+            if let Ok(mut bytes) = file.try_borrow_mut() {
+                let _ = serde_json::to_writer(&mut *bytes, &header);
+                bytes.push(b'\n');
             }
         }
         m = m.with_eval_observer(move |raw, value, _atoms, snapshot| {
@@ -302,12 +314,10 @@ pub fn run_artifact(
                 result: typed_value(value),
                 visited: needs_visited.then(|| snapshot.visited.iter().cloned().collect()),
             };
-            // One write per line: the dump file is unbuffered, and serializing
-            // straight into it issues a syscall per JSON token.
-            if let (Ok(mut f), Ok(mut bytes)) = (file.try_borrow_mut(), serde_json::to_vec(&line)) {
-                use std::io::Write;
+            // Serialized straight into the dump's buffer: it is written once.
+            if let Ok(mut bytes) = file.try_borrow_mut() {
+                let _ = serde_json::to_writer(&mut *bytes, &line);
                 bytes.push(b'\n');
-                let _ = f.write_all(&bytes);
             }
         });
     }
@@ -316,23 +326,45 @@ pub fn run_artifact(
     if direct_lore {
         m.bind_occasion_target(None);
     }
-    match result {
-        Err(e) => envelope::fail(CliError::input(
+    if let Err(e) = result {
+        return envelope::fail(CliError::input(
             artifact,
             format!("lute run: {}", lute_core_span::plain_message(&e.message)),
-        )),
-        Ok(()) => {
-            if json_out {
-                println!(
-                    "{}",
-                    crate::output::pretty_json(&output_value(&m, &art)).unwrap_or_default()
-                );
-            } else {
-                print_human(&m, &art, artifact);
-            }
-            ExitCode::from(if m.incomplete() { 3 } else { 0 })
+        ));
+    }
+    let mut outcome = if m.incomplete() {
+        Outcome::Incomplete
+    } else {
+        Outcome::Success
+    };
+    // The walk is finished: a dump that cannot be written fails the run, and
+    // the transcript is still its report.
+    let mut failure = None;
+    if let Some((path, lines)) = dump {
+        if let Err(e) = std::fs::write(path, &*lines.borrow()) {
+            envelope::write_failed(
+                &mut failure,
+                CliError::output(
+                    path,
+                    format!(
+                        "lute run: cannot write conditions-output file {}: {e}",
+                        path.display()
+                    ),
+                ),
+            );
+            outcome = Outcome::Failed;
         }
     }
+    if json_out {
+        return envelope::emit_report_failing(
+            &outputs::RUN,
+            outcome,
+            failure,
+            &output_value(&m, &art),
+        );
+    }
+    print_human(&m, &art, artifact);
+    outcome.into()
 }
 pub(crate) fn typed_value(value: &lute_runtime::Value) -> Json {
     match value {
@@ -727,7 +759,7 @@ mod removed_field_tests {
     use super::*;
 
     fn one(command: Json) -> Json {
-        json!({"irVersion": "0.53.2", "commands": [command]})
+        json!({"irVersion": "0.54.0", "commands": [command]})
     }
 
     /// Every removed 0.36 spelling (dsl 0.37.0 §2.2, §3.3, §5.2, §5.3) is

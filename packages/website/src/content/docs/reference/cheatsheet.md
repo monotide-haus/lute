@@ -1578,7 +1578,7 @@ command by its `kind` and `position`.
 | `lute fix <path>…` | Mechanical migrations in place, over every path given: `::auto` → `::actor`, `::cut` → `::cg`, `::next` → `::jump`, `::mark{id}` → `::label{name}`, a line's `id="x"` → `::label{name="x"}` on the line before, music `action=` → `playback=`, cg / video `action=` → `display=`, choice `label=` → `text=`, `<match on=>` → `<match subject=>`, plus the older `:line` sigil, `as=` → `into=`, and `test="$ == …"` → `is=`. A directory covers every `.lute` and project/schema YAML file under it, recursively, in sorted order. What has no lossless rewrite (camera numbers, cg `full`, music `track`, sfx `name`, a missing `pov:`) stays an error for you to migrate by hand. Since 0.53 it applies every migration of every older release, not only the version raise ([What `lute fix` runs](/tooling/cli/#what-lute-fix-runs)); each changed file's line names its rules, and a directive attribute the profile declares as a stamp is kept (printed on stderr). Run `lute fix --check` first and review the diff. |
 | `lute tag [<path>]… [--renumber [--commit]] [--check]` | Back-fill a stable `code` on every line, of one file or every `.lute` file under a directory. `--renumber` is the dangerous mode: it previews (writes nothing) what a renumber would change, and `--renumber --commit` writes it. `--check` writes nothing and exits `1` when the selected mode would change a file. |
 | `lute compile <file> -o out.json` · `lute compile --project <DIR> -o <DIR>` (no document) · `lute compile --stream <file>` | Build artifacts. The whole-project form also writes `project.index.json`, including `beats`. Without `--project`, one file compiles against the nearest `lute.project.yaml` above it (0.27.0), as `check` does. `--locale-bundle <file>` merges a translation bundle. `--stream` appends body text from stdin to a checked template (NDJSON, no envelope). |
-| `lute trace <file> [--mock m.yaml] [--state P=V] [--fact "r(a)"] [--choice id=c[,c]] [--event e] [--accepted-quest q] [--occasion o[@target]] [--entry id \| --beat id] [--no-derive] [--expand]` | Preview the source against mocks, with the project's seed facts and rules applied; without `--project`, the project is the nearest `lute.project.yaml` above the file (0.27.0), as for `check`. Exit `3` means a guard was unknown. `--occasion talk@npc.mira` raises an occasion for a target (0.23.0). `--beat` presents one bundle beat by local or canonical id (`E-TRACE-BEAT` when it names none); `--entry` takes `<doc>.<entry>` too (0.26.0). A `@def` prints as written (`<match @weekday>`); `--expand` (0.24.0) prints its expansion. `--accepted-quest` also takes an `activate="accept"` child. Since 0.26.0 a taken `::jump` is followed to its label. |
+| `lute trace <file> [--mock m.yaml] [--state P=V] [--fact "r(a)"] [--choice id=c[,c]] [--event e] [--accepted-quest q] [--occasion o[@target]] [--entry id \| --beat id] [--no-derive] [--expand]` | Preview the source against mocks, with the project's seed facts and rules applied; without `--project`, the project is the nearest `lute.project.yaml` above the file (0.27.0), as for `check`. An unknown guard halts the walk (exit `1`, `TRACE_INCOMPLETE` with `--json`). `--occasion talk@npc.mira` raises an occasion for a target (0.23.0). `--beat` presents one bundle beat by local or canonical id (`E-TRACE-BEAT` when it names none); `--entry` takes `<doc>.<entry>` too (0.26.0). A `@def` prints as written (`<match @weekday>`); `--expand` (0.24.0) prints its expansion. `--accepted-quest` also takes an `activate="accept"` child. Since 0.26.0 a taken `::jump` is followed to its label. |
 | `lute run <artifact> [--mock m.yaml] [--occasion o[@target]] [--entry id \| --beat id] [--conditions-output <file>]` | Run a compiled artifact the way an engine would. A lore artifact needs exactly one of `--entry` and `--beat` (a bundle beat's canonical id, or its bare id when unambiguous). The mock's `bridges:` answers plugin calls (0.24.0). |
 | `lute play --project <DIR> --script p.play.yaml [--json] [--ir] [--quiet] [--derivation <ATOM>] [--no-derive] [--conditions-output <file>]` | Raise occasions through the whole project, advancing quests. A missed `expect:` exits `1`. Staging prints as authored; `--ir` prints the lowered records instead, injected ones marked. `--derivation` (repeatable) prints, after the play, the derivation tree of a ground atom, or the failing premises of every rule that could conclude it; since 0.24.0 each asserted leaf names its source (``asserted by scene `cafe.open`, step 1``). |
 | `lute test [<path>]… [--project <DIR>] [--coverage] [--no-derive]` | Run every `*.test.yaml`, and every `*.play.yaml` that carries an `expect:`, under the project directory, or only the test or play files (or directories) given. Without `--project`, the project is the nearest `lute.project.yaml` above the current directory; each script resolves against its nearest project at or below it. An incomplete walk fails, and so does a test whose `file:` is missing (`E-TEST-FILE`), without stopping the suite. `--coverage` lists the documents no test traced and no play presented, of `--project` or of the nearest `lute.project.yaml`; since 0.24.0 a document an `advance:` step's raise presented counts, and the header counts both: `coverage over N traced path(s) and M play(s) (…):`. Since 0.26.0 it loads each project once and runs the tests, then the plays, in parallel (`RAYON_NUM_THREADS` is respected), reporting in the usual order. Since 0.27.0 the unit is the beat: each bundle beat and entry is listed on its own (`lore/endings/ren.lute: ember`), a play's picks count in the branch/hub rows, the header reads `(plays count toward what they presented and the choices they picked, not match arms)`, and a last section lists the beats no play presented (`--json`: `untested`, `notPresentedByPlay`, each `{file, id, kind}`). |
@@ -1768,13 +1768,13 @@ expect:                                 # judged at the end; a miss exits 1
   is not active) prints `note: accept of quest c spent — its parent quest p is not active yet …`.
 - An `advance:` step moves the clock forward only. Its `engine:` writes land where the clock
   arrives, after any `dayEnd` / `dayStart` raised on the way and before the final settle and
-  raise; writing the clock's own day or slot path there, or an `engine:` step that moves
-  `clock.index` backward, is a usage error (exit 2). So is an `include:` cycle.
+  raise; writing the clock's own day or slot path there is a usage error (exit 2), and so is an
+  `include:` cycle. An `engine:` step that moves `clock.index` backward stops the play (exit 1).
 - `bridges:` (0.24.0): each answer gives exactly the result fields the call reads. The top-level
   list is consumed in call order across the play; a step's own `bridges:` is consumed first by
   that step's calls, and answers it leaves over fail the step. An unknown tag, a stray or missing
   field, or a misfit value is a usage error at load. An unanswered call halts the play at the call
-  (exit 3); `lute trace` and `lute test` read its result as unknown. In a mock or test, a missing
+  (exit 1); `lute trace` and `lute test` read its result as unknown. In a mock or test, a missing
   field is `E-TRACE-MOCK-TYPE`, anchored in that file. A `scene.*` seed no longer answers a call:
   `lute play` refuses one (exit 2).
 - A step `expect.options: { <branch or hub>: [ids] }` (0.24.0) asserts what that step offered. A
@@ -1948,7 +1948,7 @@ state:
 
 A quest's status is not an engine write either: an `engine:` step refuses `quest.*`. Seed a save's
 quest status with the script's top-level `quests:`. With a clock (0.24.0), move time with an
-`advance:` step; an `engine:` step that moves `clock.index` backward is a usage error.
+`advance:` step; an `engine:` step that moves `clock.index` backward stops the play.
 
 **A `::bg` scene change takes everyone off stage.** A character it auto-hid is recorded as exited,
 so a later line by them is `W-STAGE-ABSENT` until an `::actor` shows them again. `::clear` (0.24.0)
@@ -2035,7 +2035,7 @@ resolution is core-only.
 **`trace`, `test`, and `play` derive: mock the premises, not the conclusion.** They load the
 schema's `facts:` seeds and apply its Datalog rules over the mocked and asserted facts, as `lute run`
 does. A mocked derived atom still counts, as one more seed. An unmocked base fact is false. A rule
-guard over state the trace cannot decide leaves its conclusion unknown and halts the walk (exit 3);
+guard over state the trace cannot decide leaves its conclusion unknown and halts the walk (exit 1);
 in `lute test` that fails the test unless it declares `expect: { end: incomplete }`. `derive: false`
 (a mock, test, or play-script key) or `--no-derive` restores the 0.21 explicit world: no seeds, and
 an unmocked derived atom is unknown.
@@ -2162,7 +2162,7 @@ that occasion, whatever target it names. To make it target-bound, give the occas
 domain. A scene's or bundle beat's `target` there is still `E-BEAT-ATTR`.
 
 **An unanswered bridge halts; nothing is defaulted.** A plugin call whose result a later guard
-reads needs a `bridges:` answer. Without one, `lute play` halts at the call (exit 3) before any
+reads needs a `bridges:` answer. Without one, `lute play` halts at the call (exit 1) before any
 default arm, and `lute trace` / `lute test` read the result as unknown and stop incomplete, with a
 hint that is a valid answer: `bridges: { check: [ { passed: <bool>, margin: <int> } ] }`. It
 used to read the state-shape default. A 0.23.1 test or mock that seeded the result slot
@@ -2181,17 +2181,19 @@ single-file check cannot, and its message says so.
 
 ## Machine-readable CLI output
 
-Agents should consume the JSON report envelope rather than scrape human output. For every
-JSON-capable report, stdout is one object with `command`, `schemaVersion`, and `ok`; `ok` is
-true exactly when the process exits 0. For example, `LUTE_TELEMETRY=0 target/debug/lute schema check`
-returns `schemaVersion: "0.48.0.schema"` and describes the `--json` check report
-(`0.48.0.check`). `lute schema` itself is always JSON and lists arguments, options, outputs, and
-`inputs` (the `FILE` request of `lute schema patch`; empty for every other command).
+Agents should read JSON rather than scrape human output. With `--json`, every command prints one
+line, `{ok, data | error, meta}`, and leaves stderr empty.
 
-In JSON mode, usage, I/O, and malformed-input failures are also one object:
-`error.code` is `E-CLI-USAGE`, `E-CLI-IO`, or `E-CLI-INPUT`; `error.path`, `error.argument`,
-and `error.hint` are included when applicable. The stable payload fields are documented in the
-[CLI reference](/tooling/cli/#machine-readable-output-043).
+| Exit | `ok` | Read |
+| --- | --- | --- |
+| `0` | `true` | `data`, the report |
+| `1` | `false` | `error.code` (`CHECK_FAILED`, `TRACE_INCOMPLETE`), and the report in `data` |
+| `2` | `false` | `error.code` (`INPUT_INVALID`, `PATH_NOT_FOUND`), `error.field`, `error.hint`; nothing ran |
+
+`meta.operation` is the command (`scenario.reach`) and `meta.schemaVersion` the version of the shape
+of `data`. `lute schema check --json` describes one command: arguments, options, outputs, and `inputs`
+(the `FILE` request of `lute patch`; empty for every other command). Every code and member is in the
+[CLI reference](/tooling/cli/#machine-readable-output).
 
 Telemetry is local and opt-out: set `LUTE_TELEMETRY=0` (or `DO_NOT_TRACK=1`) for deterministic
 examples and CI. It never changes command output.

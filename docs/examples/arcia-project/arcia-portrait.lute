@@ -3,7 +3,7 @@ kind: scene
 character: marina
 season: 1
 episode: 6
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 profile: date-minigame
 plugins:
   arcia.minigame:

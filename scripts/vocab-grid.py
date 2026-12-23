@@ -25,9 +25,17 @@ would judge on noise; the allowance keeps real per-document growth failing.
 A reference slope that is not positive is no verdict: its command is
 remeasured at 100 and a doubled document count (800, then 1 600 scenes),
 interleaved, and the slope taken over the wider interval; still not
-positive at 1 600 scenes is a measurement error (exit 2). Every other item
-(item 2, item 3, E1, E2, L2, L5, M1, M2, S1, S3) is the plain ratio against
-its limit, and the counter items are exact.
+positive at 1 600 scenes is a measurement error (exit 2).
+
+**RSS slope items** (item 2, L2: a marginal RSS slope against the same at
+150 slots) pass when
+`measured <= max(bound x reference, reference + 0.01 MB/doc)`: `lint` keeps
+about 0.01 MB/doc, a 3 MB difference of two cells, and the allocator grows
+in steps near that size. One 8-byte word per slot kept in every document
+is 0.037 MB/doc, so a copy of the vocabulary still fails.
+
+Every other item (item 3, E1, E2, L5, M1, M2, S1, S3) is the plain ratio
+against its limit, and the counter items are exact.
 
 The commands and items are grouped in **tiers** (spec 0.53.0 section 3.7).
 `grid` measures and prints every selected tier's table; `gate` measures
@@ -135,8 +143,8 @@ CPU_RATIO, RSS_RATIO, PEAK_RATIO, COMMAND_RATIO = 1.5, 1.5, 2.0, 1.1
 # Spec 0.53.0 section 3.7.
 LINT_OFF_CPU, LINT_DEFAULT_CPU, LINT_PEAK = 1.0, 1.25, 1.25
 STREAM_CPU, STREAM_PEAK, STREAM_CHECK_PEAK = 1.5, 1.5, 1.25
-# CPU slope items: measured <= max(bound x reference, reference + SLOPE_SLACK_MS).
-SLOPE_SLACK_MS = 0.10
+# Slope items: measured <= max(bound x reference, reference + slack).
+SLOPE_SLACK_MS, SLOPE_SLACK_MB = 0.10, 0.01
 # A nonpositive reference slope is remeasured at doubled document counts up to this.
 SCENES_WIDEST = 1600
 RUNS_GATE, RUNS_GRID = 7, 2
@@ -261,9 +269,11 @@ class Item:
     value: Callable[[Results], float]
     base: Callable[[Results], float]
     limit: float
-    # A CPU slope item: the (command, slots) of its reference slope. It passes at
-    # value <= max(limit x base, base + SLOPE_SLACK_MS), and a nonpositive
-    # reference is remeasured over a wider interval first.
+    # A slope item passes at value <= max(limit x base, base + slack), the slack
+    # in the unit of the slope; any other item at value <= limit x base.
+    slack: tuple[float, str] | None = None
+    # A CPU slope item: the (command, slots) of its reference slope, which is
+    # remeasured over a wider interval when it is not positive.
     reference: tuple[str, int] | None = None
 
 
@@ -279,14 +289,16 @@ class Tier:
 def cpu_growth(name: str, label: str, limit: float) -> Item:
     return Item(
         name, "CPU", f"{label}: marginal CPU ms/doc at {SLOTS_HIGH} vs {SLOTS_LOW} slots",
-        lambda r: r.cpu(label, SLOTS_HIGH), lambda r: r.cpu(label, SLOTS_LOW), limit, (label, SLOTS_LOW),
+        lambda r: r.cpu(label, SLOTS_HIGH), lambda r: r.cpu(label, SLOTS_LOW), limit,
+        (SLOPE_SLACK_MS, "ms/doc"), (label, SLOTS_LOW),
     )
 
 
 def cpu_vs_check(name: str, label: str, limit: float) -> Item:
     return Item(
         name, "CPU", f"{label}: marginal CPU ms/doc at {SLOTS_HIGH} slots vs {CHECK}'s",
-        lambda r: r.cpu(label, SLOTS_HIGH), lambda r: r.cpu(CHECK, SLOTS_HIGH), limit, (CHECK, SLOTS_HIGH),
+        lambda r: r.cpu(label, SLOTS_HIGH), lambda r: r.cpu(CHECK, SLOTS_HIGH), limit,
+        (SLOPE_SLACK_MS, "ms/doc"), (CHECK, SLOTS_HIGH),
     )
 
 
@@ -294,6 +306,7 @@ def rss_growth(name: str, label: str) -> Item:
     return Item(
         name, "memory", f"{label}: marginal RSS MB/doc at {SLOTS_HIGH} vs {SLOTS_LOW} slots",
         lambda r: r.rss(label, SLOTS_HIGH), lambda r: r.rss(label, SLOTS_LOW), RSS_RATIO,
+        (SLOPE_SLACK_MB, "MB/doc"),
     )
 
 
@@ -806,24 +819,20 @@ def ratio(value: float, base: float) -> float | None:
 
 def check(item: Item, name: str, results: Results) -> bool:
     value, base, what = item.value(results), item.base(results), f"{item.kind}: {item.what}"
-    if item.reference is not None:
-        # CPU slope (settle_references made the reference positive).
-        if base <= 0:
-            error(f"{name}: {what}: reference slope {base:.3f} is not positive after settling")
-        bound = max(item.limit * base, base + SLOPE_SLACK_MS)
-        passed = value <= bound
-        print(
-            f"{'PASS' if passed else 'FAIL'} {name}: {what} = {value:.3f} / {base:.3f} = {value / base:.2f}x "
-            f"(limit max({item.limit}x, +{SLOPE_SLACK_MS:.2f} ms/doc) = {bound:.3f})"
-        )
-        return passed
     observed = ratio(value, base)
     if observed is None:
+        if item.reference is not None:
+            error(f"{name}: {what}: reference slope {base:.3f} is not positive after settling")
         print(f"FAIL {name}: {what}: base {base:.3f} is not positive; rerun with more --runs")
         return False
-    passed = observed <= item.limit
+    bound, shown = item.limit * base, f"{item.limit}x"
+    if item.slack is not None:
+        slack, unit = item.slack
+        bound = max(bound, base + slack)
+        shown = f"max({item.limit}x, +{slack:.2f} {unit}) = {bound:.3f}"
+    passed = value <= bound
     verdict = "PASS" if passed else "FAIL"
-    print(f"{verdict} {name}: {what} = {value:.3f} / {base:.3f} = {observed:.2f}x (limit {item.limit}x)")
+    print(f"{verdict} {name}: {what} = {value:.3f} / {base:.3f} = {observed:.2f}x (limit {shown})")
     return passed
 
 

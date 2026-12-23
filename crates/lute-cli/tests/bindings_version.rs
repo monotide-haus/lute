@@ -5,6 +5,8 @@
 //! `background`/`music` optional. Expectations derive the toolchain line from
 //! [`LUTE_LANG_VERSION`], so they hold on every release line.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -60,7 +62,7 @@ fn check(tag: &str, bindings: &str) -> Vec<Value> {
         .args(["check", "--project", &dir.to_string_lossy(), "--json"])
         .output()
         .unwrap();
-    let value: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let value = support::data(&out);
     value["project_diagnostics"].as_array().unwrap().clone()
 }
 

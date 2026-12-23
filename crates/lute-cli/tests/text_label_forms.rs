@@ -5,6 +5,8 @@
 //! `plural(…)` form is the number as a word. `lute play` and `lute trace`
 //! render the same text, and the IR carries the hints and the forms.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -113,7 +115,7 @@ fn play_renders_label_forms_and_number_words() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(lines(&v["steps"][0]), CUT, "{v}");
     assert_eq!(lines(&v["steps"][1]), ASH, "{v}");
 }

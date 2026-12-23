@@ -1,5 +1,5 @@
 {
-  "irVersion": "0.53.2",
+  "irVersion": "0.54.0",
   "capabilitySnapshot": "9a068c1d89a55fc091fca3acdf81a032a5670e89bae912bfff8f7764473973cd",
   "requiredSemantics": [
     "lute.core/1",

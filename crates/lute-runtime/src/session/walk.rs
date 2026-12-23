@@ -53,31 +53,22 @@ pub fn absorb(w: &mut World, outcome: &Walked) {
 /// Why the playthrough stopped short of its last step.
 #[derive(Debug)]
 pub enum PlayHalt {
-    /// exit 1 — a `pick` that is not eligible, or a scripted `choose:`
+    /// A `pick` that is not eligible, or a scripted `choose:`
     /// decision the runner refused (`E-TRACE-CHOICE`: guard false, or a
     /// spent `once` option) at its presentation point.
     Error(String),
-    /// exit 1 — dsl 0.41.0 §5.2: a raise the engine would not make (its
+    /// dsl 0.41.0 §5.2: a raise the engine would not make (its
     /// `raisedWhen` is false, or the game is over and the occasion is not
     /// `outsideRun`). `lute play` prints it as an error; the runtime rejects
     /// the input (`E-OCCASION-GATE`) with the state unchanged.
     Refused(String),
-    /// exit 2 — the runner refused a malformed artifact / unknown command.
+    /// The runner refused a malformed artifact / unknown command.
     Fatal(String),
-    /// exit 3 — something the reference runner cannot decide.
+    /// Something the reference runner cannot decide.
     Incomplete(String),
 }
 
 impl PlayHalt {
-    /// The process exit this halt maps to (1, 2 or 3).
-    pub fn exit_code(&self) -> u8 {
-        match self {
-            PlayHalt::Error(_) | PlayHalt::Refused(_) => 1,
-            PlayHalt::Fatal(_) => 2,
-            PlayHalt::Incomplete(_) => 3,
-        }
-    }
-
     /// The halt as every surface prints it: plain text, no spec citations
     /// ([`lute_core_span::plain_message`]).
     pub fn message(&self) -> std::borrow::Cow<'_, str> {

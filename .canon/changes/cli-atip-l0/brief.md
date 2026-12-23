@@ -29,7 +29,7 @@ Today an agent that drives `lute --json` must learn lute's own envelope: pretty-
 - JSON mode is any `--json` before the first `--`, even when argv parsing then fails (ATIP-0010 1.4). `schema` is no longer JSON mode by itself: without `--json` it prints text.
 - Every report keeps its fields, moved under `data` unchanged in name and content; `command` and the top-level `ok` of the 0.43 envelope are gone, and the command is `meta.operation`.
 - `meta.operation` is the command id with dots for spaces: `check`, `scenario.reach`, `loc.report`, `catalog.refresh`. It is omitted when no command resolved.
-- `meta.schemaVersion` is `<major>.<minor>` per output, starting at `1.0` for every output of 0.54.0. The `0.48.0.check`-style strings leave the wire; the release a shape was last changed in moves to the website reference.
+- `meta.schemaVersion` is `<major>.<minor>` per output, starting at `1.0` for every output of 0.54.0; a `schema` answer carries the contract minor `2.0` instead (ATIP-0001 1.5). The `0.48.0.check`-style strings leave the wire; the release a shape was last changed in moves to the website reference.
 - Output that was an artifact (`compile --json`, `run --json`, `version --json`) is also enveloped: the former document is `data`. The IR written by `compile -o` is a file and stays byte-identical, so engines read it as before.
 - Output is compact: no space, tab, CR or LF outside strings, one LF at the end. `pretty_json` leaves JSON mode.
 - Absent optional members are omitted. The 0.43 `null` values (`command: null`, `schemaVersion: null` in `lute schema` outputs) are gone outside `data`.
@@ -103,4 +103,4 @@ Found by `rg` over `scripts`, `packages`, `editors`, `.github`, `conformance` an
 - Keeping the 0.43 envelope behind a flag, an alias or an environment variable.
 - Any change to `lute-bench`, `lute-lsp`, the VS Code extension and the npm launcher.
 
-Approved: journey 2026-12-22T19:57:58Z (approval) — "clean plan review: round 1 approve, no open blocker (review 01MAFN5KV3H92XQ1NR2ZXJEHQ8)" (delegated to orchestrator secretariat under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAFN5KV3H92XQ1NR2ZXJEHQ8) (code tree 304bb202461615867f7f006f9e8d752b094e62ba) (brief sha256:2dacd4261b606b44fdc185bb25b1efabe80129760dbba90e7a4e50e53479fb78)
+Approved: journey 2026-12-22T22:25:34Z (approval) — "clean plan review: round 2 approve, no open blocker (review 01MAFXPE6GG18MPDB05CDAJYEM)" (delegated to orchestrator secretariat under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAFXPE6GG18MPDB05CDAJYEM) (code tree 9f6b3457e1dc5f9b90a9300010cac5b8d2bb3876) (brief sha256:a25e423dd43c962983e1145a5ef3e802714561bf03e36d54727e89d2b794342a)

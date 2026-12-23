@@ -801,8 +801,8 @@ options:
 
 describe("generated runtime contract schemas", () => {
   test("every conformance and contract-fixture line validates", () => {
-    const events = JSON.parse(readFileSync(`${ROOT}/schemas/lute-events-0.53.schema.json`, "utf8"));
-    const snapshots = JSON.parse(readFileSync(`${ROOT}/schemas/lute-snapshot-0.53.schema.json`, "utf8"));
+    const events = JSON.parse(readFileSync(`${ROOT}/schemas/lute-events-0.54.schema.json`, "utf8"));
+    const snapshots = JSON.parse(readFileSync(`${ROOT}/schemas/lute-snapshot-0.54.schema.json`, "utf8"));
     const validator = new SchemaValidator();
     validator.addSchema(events);
     validator.addSchema(snapshots);
@@ -850,7 +850,7 @@ describe("generated runtime contract schemas", () => {
 // index types; every index the corpus compiles must validate against them.
 describe("generated IR index schema", () => {
   test("every compiled project.index.json validates as `projectIndex`", () => {
-    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
+    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.54.schema.json`, "utf8"));
     const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const validate = ajv.compile({ $ref: `${ir.$id}#/$defs/projectIndex` });
@@ -882,7 +882,7 @@ describe("generated IR index schema", () => {
   });
 
   test("an index def row is closed to the documented shape", () => {
-    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
+    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.54.schema.json`, "utf8"));
     const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const def = ajv.compile({ $ref: `${ir.$id}#/$defs/indexDef` });
@@ -903,7 +903,7 @@ describe("generated IR index schema", () => {
 // checks the prefix is the occasion's declared one.
 describe("IR raise records", () => {
   test("a dynamic raise needs the reference as its target", () => {
-    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
+    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.54.schema.json`, "utf8"));
     const ajv = new SchemaValidator();
     ajv.addSchema(ir);
     const raise = ajv.compile({ $ref: `${ir.$id}#/$defs/raiseRecord` });
@@ -930,7 +930,7 @@ describe("IR raise records", () => {
 // option `$defs` are closed, so the schema must name `stamps`.
 describe("IR option stamps", () => {
   test("a compiled document with element and option stamps validates", () => {
-    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.53.schema.json`, "utf8"));
+    const ir = JSON.parse(readFileSync(`${ROOT}/schemas/lute-ir-0.54.schema.json`, "utf8"));
     const ajv = new SchemaValidator();
     const validate = ajv.compile(ir);
     const project = `${ROOT}/crates/lute-cli/tests/fixtures/plugin-stamps-050-logic`;
@@ -953,10 +953,10 @@ describe("IR option stamps", () => {
   });
 });
 
-// --- the `lute check --json` report (0.48.0 §3.1), both modes ---
+// --- the `data` of `lute check --json` (0.48.0 §3.1, 0.54.0), both modes ---
 
 describe("lute check report schema", () => {
-  const REPORT_SCHEMA_PATH = `${ROOT}/schemas/lute-check-report-0.48.schema.json`;
+  const REPORT_SCHEMA_PATH = `${ROOT}/schemas/lute-check-report-1.0.schema.json`;
 
   function reportValidator() {
     const ajv = new SchemaValidator();
@@ -968,7 +968,10 @@ describe("lute check report schema", () => {
 
   function checkJson(args, cwd = ROOT) {
     const out = Bun.spawnSync([luteBin(), "check", ...args, "--json"], { cwd });
-    return { code: out.exitCode, json: JSON.parse(out.stdout.toString()) };
+    const answer = JSON.parse(out.stdout.toString());
+    expect(answer.meta.schemaVersion).toBe("1.0");
+    expect(answer.ok).toBe(out.exitCode === 0);
+    return { code: out.exitCode, json: answer.data };
   }
 
   test("document mode (two files) validates", () => {
@@ -1004,7 +1007,6 @@ describe("lute check report schema", () => {
     writeFileSync(`${dir}/bad.lute`, "---\nkind: scene\nid: bad\n---\n@narrator: [broken\n");
     const bad = checkJson([`${dir}/bad.lute`, "docs/examples/haven/world.schema.yaml"]);
     expect(bad.code).toBe(1);
-    expect(bad.json.ok).toBe(false);
     expect(bad.json.files[0].ok).toBe(false);
     expect(bad.json.files[0].diagnostics.length).toBeGreaterThan(0);
     expect(bad.json.files[1].resolved).toBeNull();
@@ -1043,15 +1045,14 @@ describe("lute check report schema", () => {
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  test("the schema refuses the 0.47.2 single-document shape", () => {
+  test("the schema refuses the flattened 0.53 envelope", () => {
     const validate = reportValidator();
     expect(
       validate({
         command: "check",
-        schemaVersion: "0.43.0.check",
+        schemaVersion: "0.48.0.check",
         ok: true,
-        diagnostics: [],
-        resolved: null,
+        files: [],
       }),
     ).toBe(false);
   });

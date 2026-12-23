@@ -1,7 +1,7 @@
 # The one list of lute option names (grammar section 6, spec 0.48.0 section 6).
 # Columns, tab separated: option, value name (`-` for a flag), concept.
 # Adding an option to any command means adding a row here; an unused row fails
-# crates/lute-cli/tests/cli_grammar_048.rs.
+# crates/lute-cli/tests/cli_grammar.rs.
 option	value	concept
 --accepted-quest	QUEST	A quest the player accepted before the walk (trace)
 --all-scripts	-	Execute every play/test script of the project
@@ -29,7 +29,7 @@ option	value	concept
 --facts	-	Add the fact edges to a scenario graph
 --format	FORMAT	Another output or file format; never json (grammar section 1)
 --ir	-	Print the execution IR the play ran
---json	-	Machine-readable output: one JSON document (grammar section 1.1)
+--json	-	Machine-readable output: one line of JSON (grammar section 1.1)
 --locale-bundle	FILE	A locale bundle file
 --max-items	N	Bound each context collection
 --mock	FILE	Mock bridge answers

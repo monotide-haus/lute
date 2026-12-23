@@ -125,7 +125,8 @@ pub(crate) fn occasion_pins(
                 .map(|k| format!(" — did you mean `{k}`?"))
                 .unwrap_or_default();
             return Err(format!(
-                "`--occasion {raw}`: `{path}` is no `--axis` of this calendar (axes: {}){hint}",
+                "`--occasion {raw}`: `{}` is no `--axis` of this calendar (axes: {}){hint}",
+                crate::envelope::shown(path, "<AXIS>"),
                 if paths.is_empty() {
                     "none".to_string()
                 } else {
@@ -144,8 +145,9 @@ pub(crate) fn occasion_pins(
                 || {
                     let vals: Vec<&str> = axes[i].values.iter().map(|(t, _)| t.as_str()).collect();
                     format!(
-                        "`--occasion {raw}`: `{v}` is not a value of `--axis {path}` ({})",
-                        vals.join(", ")
+                        "`--occasion {raw}`: `{}` is not a value of `--axis {path}` ({})",
+                        crate::envelope::shown(v, "<VALUE>"),
+                        crate::envelope::shown(&vals.join(", "), "<VALUES>")
                     )
                 },
             )?),
@@ -167,7 +169,10 @@ pub(crate) fn occasion_pins(
                         .ok()
                         .filter(|d| positions.iter().any(|at| at.day == *d))
                         .ok_or_else(|| {
-                            format!("`--occasion {raw}`: `{v}` is not a day of `--axis clock`")
+                            format!(
+                                "`--occasion {raw}`: `{}` is not a day of `--axis clock`",
+                                crate::envelope::shown(v, "<DAY>")
+                            )
                         })?,
                 ),
             };
@@ -179,7 +184,8 @@ pub(crate) fn occasion_pins(
                 Some(None) => None,
                 Some(Some(v)) => Some(clock.slot_index(v).ok_or_else(|| {
                     format!(
-                        "`--occasion {raw}`: `{v}` is not a slot of the clock ({})",
+                        "`--occasion {raw}`: `{}` is not a slot of the clock ({})",
+                        crate::envelope::shown(v, "<SLOT>"),
                         clock.slots.join(", ")
                     )
                 })?),

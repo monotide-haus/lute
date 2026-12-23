@@ -1,3 +1,5 @@
+mod support;
+
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -85,16 +87,13 @@ fn fill(value: &mut Value, project: &str, files: &BTreeMap<String, String>) {
 }
 
 fn refusal_json(refusal: &PatchRefusal) -> Value {
-    if let PatchRefusal::Io { path, message } = refusal {
+    if let PatchRefusal::Io { path, message, .. } | PatchRefusal::Commit { path, message } = refusal
+    {
         return json!({
-            "schemaVersion": "0.36.0.patch",
-            "ok": false,
             "error": {"kind": "io", "path": path, "message": message},
         });
     }
     let mut value = json!({
-        "schemaVersion": "0.36.0.patch",
-        "ok": false,
         "code": refusal.code(),
         "message": refusal.message(),
     });
@@ -130,7 +129,7 @@ fn refusal_json(refusal: &PatchRefusal) -> Value {
         PatchRefusal::Format { path } => {
             value["path"] = json!(path);
         }
-        PatchRefusal::Io { .. } => unreachable!(),
+        PatchRefusal::Io { .. } | PatchRefusal::Commit { .. } => unreachable!(),
     }
     value
 }
@@ -139,9 +138,7 @@ fn apply(model: &ProjectModel, value: Value) -> (i32, Value) {
     let request: PatchRequest = serde_json::from_value(value).unwrap();
     match apply_patch_to(model, request, true, &ModelOptions::default()) {
         Ok(report) => {
-            let mut output = serde_json::to_value(report).unwrap();
-            output["schemaVersion"] = Value::String("0.36.0.patch".into());
-            output["ok"] = Value::Bool(true);
+            let output = serde_json::to_value(report).unwrap();
             let status = if output["diff"]["changes"]
                 .as_array()
                 .is_some_and(std::vec::Vec::is_empty)
@@ -258,7 +255,7 @@ fn run_task(task_name: &str) {
     let (status, report) = apply(model, patch);
     let expected = readj(&task.join("expect.json"));
     let intended = expected["intended"].as_array().unwrap();
-    let valid = status != 2 && report["ok"] == true;
+    let valid = status != 2;
     let intended_present = intended.iter().all(|change| item(changes(&report), change));
     let forbidden_changed = expected["forbidden"]
         .as_array()
@@ -436,12 +433,7 @@ fn write_matches_dry_run(task_name: &str) {
         .arg("--json")
         .output()
         .unwrap();
-    let written: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
-        panic!(
-            "{task_name}: {e}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )
-    });
+    let written = support::data(&output);
     assert_eq!(
         output.status.code(),
         Some(dry_status),

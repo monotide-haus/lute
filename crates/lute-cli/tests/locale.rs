@@ -526,6 +526,23 @@ fn a_bundle_entry_matching_nothing_in_the_document_is_ignored() {
 }
 
 #[test]
+fn a_file_that_is_no_bundle_refuses_the_compile() {
+    let dir = project("no-bundle");
+    let work = lute_scratch::ScratchDir::named("no-bundle-work");
+    let bundle = write(&work, "bundle.json", "this is not json");
+    let result = run(&[
+        "compile",
+        dir.join("a.lute").to_str().unwrap(),
+        "--locale-bundle",
+        bundle.to_str().unwrap(),
+    ]);
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(stderr.contains("E-LOCALE-BUNDLE"), "got: {stderr}");
+}
+
+#[test]
 fn without_locales_the_artifact_is_byte_identical() {
     let dir = project("bytes");
     let plain = run(&["compile", dir.join("a.lute").to_str().unwrap()]);

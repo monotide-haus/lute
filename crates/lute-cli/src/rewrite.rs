@@ -6,17 +6,18 @@
 //! [`crate::find_lute_files`]: byte-sorted, symlink aliases deduplicated; `fix`:
 //! `.lute` and YAML files), so the files rewritten are exactly the files the
 //! project checks, in a deterministic order. Each file is rewritten
-//! independently: a refused or unreadable file is reported and the walk
+//! independently: a refused or unwritable file is reported and the walk
 //! continues, so one draft with structural errors does not leave the rest of
 //! the tree untagged.
 //!
+//! Every file is read once before any is rewritten, so a path that cannot be
+//! read refuses the run with nothing written.
+//!
 //! Exit codes: `0` when every file succeeded (changed or not), `1` when some
 //! file was refused (`--renumber --commit` on a `codesLocked:` or structurally
-//! broken document) or `--check` found a change, `2` on an I/O failure (an
-//! unreadable path or an unwritable file) — the worst outcome across the
-//! files wins. With `--json` the human lines go to stderr and stdout carries
-//! the one report (`0.48.0.tag` / `0.53.0.fix`), or the error envelope on an
-//! I/O failure.
+//! broken document), `--check` found a change or a file could not be written,
+//! `2` on an unreadable path. With `--json` the answer is the one report over
+//! every file, beside the failure of the first that could not be written.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ use lute_check::{FixKept, FixRule, LineRenumber, RuleCounts};
 use lute_core_span::Diagnostic;
 use serde_json::{json, Value};
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError};
 
 /// How one file fared. Ordered by severity so a tree's exit code is the max.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -38,12 +39,10 @@ enum Outcome {
     Failed,
 }
 
-/// One human line: stdout, or stderr in JSON mode (stdout carries the one
-/// JSON document).
+/// One human line of the text-mode result; the JSON report carries the same
+/// facts.
 fn out(line: &str) {
-    if envelope::json_mode() {
-        eprintln!("{line}");
-    } else {
+    if !envelope::json_mode() {
         println!("{line}");
     }
 }
@@ -58,10 +57,24 @@ enum Scope<'a> {
 }
 
 impl Scope<'_> {
-    fn say(self, msg: &str) {
+    fn line(self, msg: &str) -> String {
         match self {
-            Scope::Single => out(&format!("lute: {msg}")),
-            Scope::Tree(file) => out(&format!("lute: {}: {msg}", file.display())),
+            Scope::Single => format!("lute: {msg}"),
+            Scope::Tree(file) => format!("lute: {}: {msg}", file.display()),
+        }
+    }
+
+    fn say(self, msg: &str) {
+        out(&self.line(msg));
+    }
+
+    /// A line the report does not carry: in JSON mode it is noted on the
+    /// answer.
+    fn warn(self, msg: &str) {
+        if envelope::json_mode() {
+            eprintln!("{}", self.line(msg));
+        } else {
+            println!("{}", self.line(msg));
         }
     }
 
@@ -73,12 +86,15 @@ impl Scope<'_> {
     }
 }
 
-/// `E-CLI-IO` for `path`, its message already printed to stderr.
-fn io_failure(path: &Path, verb: &str, e: &std::io::Error) -> CliError {
+/// `lute: cannot <verb> <path>: <reason>`.
+fn io_message(path: &Path, verb: &str, e: &std::io::Error) -> String {
     let e = lute_manifest::io_reason(e);
-    let message = format!("lute: cannot {verb} {}: {e}", path.display());
-    eprintln!("{message}");
-    CliError::io(path, message)
+    format!("lute: cannot {verb} {}: {e}", path.display())
+}
+
+/// The refusal of a `path` that cannot be read or walked.
+fn io_failure(path: &Path, verb: &str, e: &std::io::Error) -> CliError {
+    CliError::io(path, e.kind(), io_message(path, verb, e))
 }
 
 fn read(file: &Path) -> Result<String, CliError> {
@@ -86,7 +102,16 @@ fn read(file: &Path) -> Result<String, CliError> {
 }
 
 fn write(file: &Path, text: &str) -> Result<(), CliError> {
-    std::fs::write(file, text).map_err(|e| io_failure(file, "write", &e))
+    std::fs::write(file, text).map_err(|e| CliError::output(file, io_message(file, "write", &e)))
+}
+
+/// Read every one of `files` before any is rewritten: a refusal leaves the
+/// tree as it was.
+fn require_readable(files: &[PathBuf]) -> Result<(), CliError> {
+    for file in files {
+        read(file)?;
+    }
+    Ok(())
 }
 
 /// The files an operand list selects (`dir_files` expands a directory), and
@@ -133,7 +158,7 @@ pub struct TagOptions<'a> {
     pub json: bool,
 }
 
-/// One file's row of the `0.48.0.tag` report.
+/// One file's row of the `lute tag` report.
 struct TagFile {
     path: PathBuf,
     /// Written, or — when nothing is written — would be.
@@ -156,6 +181,15 @@ impl TagFile {
             refused: None,
             renumbered: renumber.then(Vec::new),
         }
+    }
+
+    /// Refuse the file with `message`: on stderr in text mode, in its row for
+    /// the report.
+    fn refuse(&mut self, message: String) {
+        if !envelope::json_mode() {
+            eprintln!("lute: {message}");
+        }
+        self.refused = Some(message);
     }
 
     fn to_json(&self) -> Value {
@@ -195,8 +229,11 @@ impl TagFile {
 pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
     let (files, single) = match selected(opts.paths, crate::find_lute_files, true) {
         Ok(found) => found,
-        Err(err) => return envelope::fail_quietly(err),
+        Err(err) => return envelope::fail(err),
     };
+    if let Err(err) = require_readable(&files) {
+        return envelope::fail(err);
+    }
     let write_files = !opts.check && (!opts.renumber || opts.commit);
     let preview = opts.renumber && !opts.commit;
     let mut worst = Outcome::Unchanged;
@@ -221,7 +258,12 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
                     std::slice::from_ref(&*conflict),
                     &crate::SeverityPolicy::default(),
                 );
-                out(shown.trim_end());
+                // The report names the refused file, not where the fault is.
+                if envelope::json_mode() {
+                    eprintln!("{}", shown.trim_end());
+                } else {
+                    out(shown.trim_end());
+                }
                 let mut record = TagFile::new(file, opts.renumber);
                 record.refused = Some(conflict.message);
                 records.push(record);
@@ -239,16 +281,11 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
                 records.push(record);
             }
             Err(err) => {
-                failure.get_or_insert(err);
+                envelope::write_failed(&mut failure, err);
+                // Its row says nothing was changed.
+                records.push(TagFile::new(file, opts.renumber));
                 worst = Outcome::Failed;
             }
-        }
-    }
-    // JSON mode: the error envelope replaces the report. Text mode prints the
-    // summary first, as 0.47.2 did, then fails.
-    if opts.json {
-        if let Some(err) = failure {
-            return envelope::fail_quietly(err);
         }
     }
     let total = files.len();
@@ -273,22 +310,16 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
             "lute: {verb} {units} line(s) in {changed} of {total} file(s)"
         ));
     }
-    if let Some(err) = failure {
-        return envelope::fail_quietly(err);
-    }
     let would_change = opts.check && records.iter().any(|r| r.changed);
-    let exit = if worst == Outcome::Unchanged || worst == Outcome::Changed {
-        u8::from(would_change)
-    } else {
-        1
-    };
+    let outcome = envelope::Outcome::passed(worst < Outcome::Refused && !would_change);
     if !opts.json {
-        return ExitCode::from(exit);
+        return outcome.into();
     }
-    envelope::emit_report(
-        envelope::version::TAG,
-        exit,
-        json!({
+    envelope::emit_report_failing(
+        &outputs::TAG,
+        outcome,
+        failure,
+        &json!({
             "mode": if opts.renumber { "renumber" } else { "tag" },
             "applied": records.iter().any(|r| r.written),
             "files": records.iter().map(TagFile::to_json).collect::<Vec<_>>(),
@@ -376,9 +407,16 @@ fn snapshot_text_tags(
     file: &Path,
     project: Option<&Path>,
 ) -> BTreeSet<String> {
-    lute_load::build_input_with(cache, file, None, project, None)
-        .map(|built| text_tags_of(built.input.snapshot()))
-        .unwrap_or_default()
+    match lute_load::build_input_with(cache, file, None, project, None) {
+        Ok(built) => text_tags_of(built.input.snapshot()),
+        Err(e) => {
+            // JSON mode answers with the read failure tagging raises.
+            if !envelope::json_mode() {
+                eprintln!("{e}");
+            }
+            BTreeSet::new()
+        }
+    }
 }
 
 fn text_tags_of(snapshot: &lute_manifest::snapshot::CapabilitySnapshot) -> BTreeSet<String> {
@@ -401,7 +439,9 @@ fn project_users(cache: &lute_load::InputCache, project: &Path) -> Vec<User> {
         .filter(|p| crate::cmd_check::component_name_of(p).is_none())
         .filter_map(|path| {
             let root = lute_load::project_root_for(&path, project);
-            let built = lute_load::build_input_with(cache, &path, None, Some(&root), None)?;
+            let built = lute_load::build_input_with(cache, &path, None, Some(&root), None)
+                .inspect_err(|e| eprintln!("{e}"))
+                .ok()?;
             let (doc, _) = lute_syntax::parse(&built.input.text);
             let table = &built.input.components.table;
             let components = lute_check::check::component_use_sites(&doc, &built.input.components)
@@ -495,8 +535,7 @@ fn tag_file(
                         file.display()
                     )
                 };
-                eprintln!("lute: {message}");
-                record.refused = Some(message);
+                record.refuse(message);
                 Outcome::Refused
             }
             lute_check::RetagOutcome::Locked => {
@@ -506,8 +545,7 @@ fn tag_file(
                      `false` to renumber a draft.",
                     file.display()
                 );
-                eprintln!("lute: {message}");
-                record.refused = Some(message);
+                record.refuse(message);
                 Outcome::Refused
             }
             lute_check::RetagOutcome::Broken => {
@@ -516,8 +554,7 @@ fn tag_file(
                      nothing was rewritten",
                     file.display()
                 );
-                eprintln!("lute: {message}");
-                record.refused = Some(message);
+                record.refuse(message);
                 Outcome::Refused
             }
             lute_check::RetagOutcome::Renumbered {
@@ -551,7 +588,7 @@ fn tag_file(
                 };
                 record.renumbered = Some(changes);
                 if skipped > 0 {
-                    scope.say(&format!(
+                    scope.warn(&format!(
                         "{skipped} line(s) skipped (non-string `code` value)"
                     ));
                 }
@@ -585,12 +622,16 @@ fn tag_file(
 /// slots are visited through the shared syntax walker; YAML project surfaces
 /// use the same byte-preserving CEL rewriter. Each changed file's line names
 /// its [`FixRule`]s; a site the document's capability snapshot keeps from the
-/// 0.37 attribute rename is printed on stderr (spec 0.53.0 §4.2, §4.3).
+/// 0.37 attribute rename is printed on stderr, or is a `kept` row of the
+/// report with `--json` (spec 0.53.0 §4.2, §4.3).
 pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
     let (files, single) = match selected(paths, fix_targets, false) {
         Ok(found) => found,
-        Err(err) => return envelope::fail_quietly(err),
+        Err(err) => return envelope::fail(err),
     };
+    if let Err(err) = require_readable(&files) {
+        return envelope::fail(err);
+    }
     let mut inputs = FixInputs::default();
     let volume = inputs.volume_eligibility(&files);
     let mut worst = Outcome::Unchanged;
@@ -603,7 +644,7 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
         } else {
             Scope::Tree(file)
         };
-        match fix_file(file, scope, &inputs, volume, !check) {
+        match fix_file(file, scope, &inputs, volume, !check, &mut failure) {
             Ok(fixed) => {
                 if fixed.outcome == Outcome::Changed {
                     changed += 1;
@@ -613,14 +654,9 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
                 rows.push((file.clone(), fixed));
             }
             Err(err) => {
-                failure.get_or_insert(err);
+                envelope::write_failed(&mut failure, err);
                 worst = Outcome::Failed;
             }
-        }
-    }
-    if json {
-        if let Some(err) = failure {
-            return envelope::fail_quietly(err);
         }
     }
     if !single {
@@ -630,17 +666,15 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
             files.len()
         ));
     }
-    if let Some(err) = failure {
-        return envelope::fail_quietly(err);
-    }
-    let exit = u8::from(check && changed > 0);
+    let outcome = envelope::Outcome::passed(worst != Outcome::Failed && !(check && changed > 0));
     if !json {
-        return ExitCode::from(exit);
+        return outcome.into();
     }
-    envelope::emit_report(
-        envelope::version::FIX,
-        exit,
-        json!({
+    envelope::emit_report_failing(
+        &outputs::FIX,
+        outcome,
+        failure,
+        &json!({
             "applied": !check && changed > 0,
             "files": rows
                 .iter()
@@ -687,7 +721,9 @@ pub(crate) fn fix_long_about() -> String {
          (`lute fix: <path>:<line>:<column>: kept …`).\n\n\
          Byte-exact and comment-preserving; writes back only when something changed. A \
          directory migrates `.lute` and project/schema YAML files recursively, sorted; several \
-         paths migrate in the order given. Exit `0` on success, `2` on an I/O failure.",
+         paths migrate in the order given. Exit `0` on success, `1` when `--check` \
+         finds a fix or a file cannot be written, `2` when a path cannot be read \
+         (nothing is written then).",
     );
     text
 }
@@ -840,6 +876,7 @@ fn fix_file(
     inputs: &FixInputs,
     volume: bool,
     write_files: bool,
+    failure: &mut Option<CliError>,
 ) -> Result<FileFix, CliError> {
     let text = read(file)?;
     let yaml = file
@@ -852,8 +889,11 @@ fn fix_file(
     } else {
         inputs.fix_lute(file, &text)
     };
-    for kept in &legacy.kept {
-        eprintln!("lute fix: {}:{}", file.display(), kept.message());
+    // The report's `kept` rows carry these.
+    if !envelope::json_mode() {
+        for kept in &legacy.kept {
+            eprintln!("lute fix: {}:{}", file.display(), kept.message());
+        }
     }
     let (mut out, mut rules) = (legacy.text, legacy.rules);
     let cel = if yaml {
@@ -902,7 +942,15 @@ fn fix_file(
         .collect::<Vec<_>>()
         .join(", ");
     if write_files {
-        write(file, &out)?;
+        if let Err(error) = write(file, &out) {
+            envelope::write_failed(failure, error);
+            // Nothing of it was applied; what it keeps still stands.
+            return Ok(FileFix {
+                outcome: Outcome::Failed,
+                rules: RuleCounts::default(),
+                kept: legacy.kept,
+            });
+        }
         scope.say(&format!("applied {changed} fix(es): {named}"));
     } else {
         scope.say(&format!("would apply {changed} fix(es): {named}"));

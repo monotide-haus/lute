@@ -2,9 +2,9 @@
 title: Streaming continuation compiler
 description: Append ordinary Lute section-body text to a checked scene template, receive flushed full-artifact snapshots with lute compile --stream, and preserve runtime cursor and state correctly.
 ---
-## Machine-readable stream contract (0.43)
+## Machine-readable stream contract
 
-`compile --stream` is the exception to ordinary command envelopes: it emits newline-delimited JSON records. Each record has a `kind` (`start`, `update`, `finish`, or `error`) and `schemaVersion`; an error record contains structured `error` data and no artifact. Do not parse the stream as one JSON document, and treat a nonzero exit status as failure.
+`compile --stream` does not use the envelope of `--json`, and the two options are refused together. It emits newline-delimited JSON records. Each record has a `kind` (`start`, `update`, `finish`, or `error`) and `schemaVersion`; an error record contains structured `error` data and no artifact. Do not parse the stream as one JSON document, and treat a nonzero exit status as failure.
 
 The checked continuation compiler appends ordinary Lute **section-body source** to
 a host-owned scene template and returns a checked, ordinary IR artifact after

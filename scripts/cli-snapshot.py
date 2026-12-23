@@ -64,20 +64,20 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "docs" / "examples"
 CONFORMANCE = ROOT / "conformance"
 
-# These are intentionally narrow.  In particular, replacing every 0.48/0.49/0.50/0.51/0.52/0.53
+# These are intentionally narrow.  In particular, replacing every 0.48/0.49/0.50/0.51/0.52/0.53/0.54
 # would hide a content change in prose, state values, paths, or diagnostic
 # messages.  Schema IDs are version stamps even though they are not JSON keys.
 STAMP_FIELD_RE = re.compile(
-    r'(?P<prefix>"?(?:lute|luteVersion|irVersion|eventVersion|snapshotVersion)"?\s*[:=]\s*"?)'
-    r"0\.(?:48|49|50|51|52|53)(?:\.\d+)?"
+    r'(?P<prefix>"?(?:lute|toolVersion|luteVersion|irVersion|eventVersion|snapshotVersion)"?\s*[:=]\s*"?)'
+    r"0\.(?:48|49|50|51|52|53|54)(?:\.\d+)?"
 )
 SCHEMA_ID_RE = re.compile(
-    r"(?P<prefix>\blute[-_][A-Za-z0-9_-]*?-)0\.(?:48|49|50|51|52|53)"
+    r"(?P<prefix>\blute[-_][A-Za-z0-9_-]*?-)0\.(?:48|49|50|51|52|53|54)"
     r"(?=\.schema(?:\.json)?(?:[\"']|[^A-Za-z0-9_.]|$))"
 )
 # The engine gate names the toolchain's own IR version in its refusal.
-ENGINE_ACCEPTS_RE = re.compile(r"(?P<prefix>accepts `)0\.(?:48|49|50|51|52|53)\.\d+(?=`)")
-VERSION_RE = re.compile(r"(?<![A-Za-z0-9])0\.(?:48|49|50|51|52|53)(?:\.\d+)?(?![A-Za-z0-9])")
+ENGINE_ACCEPTS_RE = re.compile(r"(?P<prefix>accepts `)0\.(?:48|49|50|51|52|53|54)\.\d+(?=`)")
+VERSION_RE = re.compile(r"(?<![A-Za-z0-9])0\.(?:48|49|50|51|52|53|54)(?:\.\d+)?(?![A-Za-z0-9])")
 # Opt-in (`--capability-hash`): a capability hash after its key, in every form
 # the CLI prints — JSON `"capabilitySnapshot": "<hash>"` (spaced or compact),
 # text `capabilitySnapshot: <hash>` and `(capabilitySnapshot <hash>)` — and the
@@ -632,25 +632,25 @@ def normalize_for_compare(data: bytes, label: str, capability_hash: bool = False
     return text.encode("utf-8")
 
 
-# (label, 0.52 rendering, 0.53 rendering) for every stamp form the
+# (label, 0.53 rendering, 0.54 rendering) for every stamp form the
 # normalizer owns; both renderings must normalize to the same text.
 SELF_TEST_STAMPS = (
-    ("compile", '{"irVersion": "0.52.0", "lute": "0.52.0"}', '{"irVersion": "0.53.0", "lute": "0.53.0"}'),
-    ("check", 'luteVersion: "0.52.0"', 'luteVersion: "0.53.0"'),
-    ("play", '{"eventVersion":"0.52.0","snapshotVersion":"0.52.0"}', '{"eventVersion":"0.53.0","snapshotVersion":"0.53.0"}'),
+    ("compile", '{"irVersion": "0.53.0", "lute": "0.53.0"}', '{"irVersion": "0.54.0", "lute": "0.54.0"}'),
+    ("check", 'luteVersion: "0.53.0"', 'luteVersion: "0.54.0"'),
+    ("play", '{"eventVersion":"0.53.0","snapshotVersion":"0.53.0"}', '{"eventVersion":"0.54.0","snapshotVersion":"0.54.0"}'),
     (
         "schema",
-        '"$id": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.52.schema.json"',
         '"$id": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.53.schema.json"',
+        '"$id": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.54.schema.json"',
     ),
-    ("run", "the engine accepts `0.52.0` artifacts", "the engine accepts `0.53.0` artifacts"),
-    ("version", "lute toolchain 0.52.0\nlanguage      0.52.0\n", "lute toolchain 0.53.0\nlanguage      0.53.0\n"),
+    ("run", "the engine accepts `0.53.0` artifacts", "the engine accepts `0.54.0` artifacts"),
+    ("version", "lute toolchain 0.53.0\nlanguage      0.53.0\n", "lute toolchain 0.54.0\nlanguage      0.54.0\n"),
 )
 # (label, text) the normalizer must leave byte-identical.
 SELF_TEST_UNTOUCHED = (
     ("version", "lute toolchain 0.4\n"),
     ("version", "lute toolchain 10.44.0\n"),
-    ("version", "lute toolchain 0.54.0\n"),
+    ("version", "lute toolchain 0.55.0\n"),
     ("compile", '{"irVersion": "0.4", "lute": "10.44.0"}'),
     ("check", "a value of 0.44 in prose stays"),
 )

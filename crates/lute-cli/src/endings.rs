@@ -39,7 +39,7 @@ use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Rewa
 use serde_json::{json, Value as Json};
 
 use crate::{
-    envelope::{self, CliError},
+    envelope::{self, CliError, Outcome},
     project::RootModels,
     ByRoot, DocGroup,
 };
@@ -1281,11 +1281,8 @@ pub(crate) fn run_text(
     by_root: &ByRoot,
     models: &RootModels,
     occasion: Option<&str>,
-) -> ExitCode {
-    let roots = match rows(by_root, models, occasion) {
-        Ok(r) => r,
-        Err(code) => return code,
-    };
+) -> Result<Outcome, ExitCode> {
+    let roots = rows(by_root, models, occasion)?;
     for r in &roots {
         let what = match (occasion, &r.terminal) {
             (Some(o), _) => format!("the beats answering `{o}`"),
@@ -1368,32 +1365,29 @@ pub(crate) fn run_text(
          presents the ending is the proof — `lute test --coverage` lists the beats no play \
          presents."
     );
-    unreachable_exit(&roots)
+    Ok(reach_outcome(&roots))
 }
 
-/// OT-F-13: exit 1 when a static verdict refutes an ending, so CI can fail
-/// on it; `unknown` is no failure.
-fn unreachable_exit(roots: &[RootRows]) -> ExitCode {
-    if roots
-        .iter()
-        .flat_map(|r| &r.rows)
-        .any(|row| row.bucket == Bucket::Unreachable)
-    {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    }
+/// OT-F-13: a static verdict that refutes an ending fails the command, so CI
+/// can fail on it; `unknown` is no failure.
+fn reach_outcome(roots: &[RootRows]) -> Outcome {
+    Outcome::passed(
+        !roots
+            .iter()
+            .flat_map(|r| &r.rows)
+            .any(|row| row.bucket == Bucket::Unreachable),
+    )
 }
 
 /// `lute scenario --json reach --endings[=<occasion>]`, with
-/// its exit code ([`unreachable_exit`]).
+/// its outcome ([`reach_outcome`]).
 pub(crate) fn json(
     by_root: &ByRoot,
     models: &RootModels,
     occasion: Option<&str>,
-) -> Result<(Json, ExitCode), ExitCode> {
+) -> Result<(Json, Outcome), ExitCode> {
     let roots = rows(by_root, models, occasion)?;
-    let exit = unreachable_exit(&roots);
+    let outcome = reach_outcome(&roots);
     let roots: Vec<Json> = roots
         .iter()
         .map(|r| {
@@ -1444,5 +1438,5 @@ pub(crate) fn json(
             })
         })
         .collect();
-    Ok((json!({ "roots": roots }), exit))
+    Ok((json!({ "roots": roots }), outcome))
 }

@@ -3,6 +3,8 @@
 //! them, play scripts, scenario tests — and warns when the `lute-lsp` an
 //! editor would launch from `PATH` is not this toolchain's version.
 
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -400,5 +402,23 @@ fn doctor_accepts_the_npm_launcher_reporting_this_version_beside_lute() {
             && l.contains("another build than")
             && !l.contains("compared by reported version"),
         "{text}"
+    );
+}
+
+/// `telemetry.detail` says what turned local telemetry off (dsl 0.43.0 §6.5).
+#[test]
+fn doctor_json_says_what_turned_telemetry_off() {
+    let proj = occasions_project("telemetry-off");
+    let out = Command::new(BIN)
+        .args(["doctor", "--json", "--project"])
+        .arg(&*proj)
+        .env("LUTE_TELEMETRY", "0")
+        .env_remove("DO_NOT_TRACK")
+        .output()
+        .unwrap();
+    let data = support::data(&out);
+    assert_eq!(
+        data["checks"]["telemetry"]["detail"], "off (LUTE_TELEMETRY)",
+        "{data}"
     );
 }

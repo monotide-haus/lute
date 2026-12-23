@@ -5,8 +5,8 @@
 //! drift without a row.
 //!
 //! The surface comes from the built binary, or — when `LUTE_GRAMMAR_SCHEMA_DIR`
-//! names a directory — from the `lute schema <command>` JSON documents dumped
-//! there (one `*.json` per command, as `lute schema` prints them). The
+//! names a directory — from the `lute schema <command> --json` answers dumped
+//! there (one `*.json` per command, as printed). The
 //! `base_surface_is_rejected` test is how the rules are shown to fail on the
 //! 0.47.2 surface: point the variable at a 0.47.2 dump and the test run fails
 //! (the failing rules are printed with counts).
@@ -25,13 +25,15 @@
 //!
 //! Rule 8 is the report contract the commands file implies: a command whose
 //! row says `--json` has an output selected by `--json` in the outputs table
-//! (a report carries its `schemaVersion`); an exempt command has none.
+//! (each such output carries its `schemaVersion`); an exempt command has none.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::Value;
+
+mod support;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -123,10 +125,11 @@ fn lute_schema(path: &[&str]) -> Value {
     let out = Command::new(BIN)
         .arg("schema")
         .args(path)
+        .arg("--json")
         .output()
         .expect("run lute schema");
     assert!(out.status.success(), "lute schema {path:?} failed");
-    serde_json::from_slice(&out.stdout).expect("lute schema prints JSON")
+    support::data(&out)
 }
 
 fn walk_binary(path: &[String], out: &mut Vec<Cmd>) {
@@ -169,7 +172,9 @@ fn surface_from_dir(dir: &Path) -> Vec<Cmd> {
         .iter()
         .map(|file| {
             let text = std::fs::read_to_string(file).expect("read schema dump");
-            Cmd::from_json(&serde_json::from_str(&text).expect("schema dump is JSON"))
+            let doc: Value = serde_json::from_str(&text).expect("schema dump is JSON");
+            // A dump older than the envelope is the command's tree itself.
+            Cmd::from_json(doc.get("data").unwrap_or(&doc))
         })
         .collect()
 }
@@ -486,13 +491,16 @@ fn violations(
             ));
         }
         for (flag, kind, version) in &cmd.outputs {
-            if kind == "report" && version.is_none() {
+            // An enveloped output is versioned; a raw one or a stream is not.
+            let enveloped =
+                kind == "report" || flag.as_deref().is_some_and(|f| f.starts_with("--json"));
+            if enveloped && version.is_none() {
                 out.push((
                     8,
-                    format!("{}: report output {flag:?} has no schemaVersion", cmd.id),
+                    format!("{}: {kind} output {flag:?} has no schemaVersion", cmd.id),
                 ));
             }
-            if kind != "report" && version.is_some() {
+            if !enveloped && version.is_some() {
                 out.push((
                     8,
                     format!("{}: {kind} output {flag:?} has a schemaVersion", cmd.id),
@@ -800,11 +808,12 @@ fn rule_8_catches_a_json_command_without_a_report_entry() {
     assert!(found.contains_key(&8), "{found:?}");
 }
 
-/// Every `--json` command's outputs table has a report entry carrying a
-/// `0.NN.M.<name>` version (the artifact writers `run` and `version` print
-/// documents of their own).
+/// Every `--json` command's outputs table has an entry carrying a
+/// `<major>.<minor>` version: a report, except for `run` and `version`, which
+/// answer with documents of their own.
 #[test]
 fn every_json_command_has_a_versioned_report_or_artifact_entry() {
+    let number = |part: &str| part.parse::<u32>().is_ok();
     for cmd in surface_from_binary() {
         if !cmd.has("--json") {
             continue;
@@ -815,19 +824,18 @@ fn every_json_command_has_a_versioned_report_or_artifact_entry() {
             .filter(|(flag, _, _)| flag.as_deref().is_some_and(|f| f.starts_with("--json")))
             .collect();
         assert!(!selected.is_empty(), "{}", cmd.id);
-        if !matches!(cmd.id.as_str(), "run" | "version") {
-            assert!(
-                selected.iter().any(|(_, kind, version)| kind == "report"
-                    && version.as_deref().is_some_and(|v| {
-                        let mut parts = v.splitn(4, '.');
-                        parts.next() == Some("0")
-                            && parts.next().is_some_and(|m| m.parse::<u32>().is_ok())
-                            && parts.next().is_some_and(|p| p.parse::<u32>().is_ok())
-                            && parts.next().is_some_and(|n| !n.is_empty())
-                    })),
-                "{}: no versioned report entry",
-                cmd.id
-            );
-        }
+        let wanted = match cmd.id.as_str() {
+            "run" | "version" => "artifact",
+            _ => "report",
+        };
+        assert!(
+            selected.iter().any(|(_, kind, version)| kind == wanted
+                && version
+                    .as_deref()
+                    .and_then(|v| v.split_once('.'))
+                    .is_some_and(|(major, minor)| number(major) && number(minor))),
+            "{}: no versioned {wanted} entry",
+            cmd.id
+        );
     }
 }

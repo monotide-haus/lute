@@ -59,7 +59,7 @@
         "en": "check report",
         "ko": "검사 보고서"
       },
-      "definition": "The JSON document `lute check --json` prints, in document or project mode.",
+      "definition": "The report `lute check --json` answers with, in document or project mode: the `data` of the answer.",
       "ownerContext": "tooling"
     },
     {
@@ -623,7 +623,7 @@
   "sources": [
     {
       "path": "docs/design/cli-vocabulary.tsv",
-      "note": "The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar_048.rs."
+      "note": "The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar.rs."
     },
     {
       "path": "crates/lute-check/src/renames.rs",

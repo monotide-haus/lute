@@ -1,8 +1,9 @@
-//! Local, opt-out usage telemetry (dsl 0.43.0 §6).
+//! Local, opt-out usage telemetry (dsl 0.43.0 §6, 0.54.0 §5).
 //!
-//! Every invocation appends one JSON line to `telemetry.jsonl` in Lute's
+//! Every command that ran (exit `0` or `1`) appends one JSON line to `telemetry.jsonl` in Lute's
 //! state directory: the command id, whether the run was in JSON mode, the
-//! exit code, the wall time and the toolchain version — nothing else. The
+//! exit code, the wall time and the toolchain version — nothing else. A
+//! refusal, `--help`, `--version` and `schema` leave no trace. The
 //! file never leaves the machine (there is no network code here), recording
 //! never changes the command's output or exit code, and every failure is
 //! silent. `LUTE_TELEMETRY=0` (or `false`/`off`/`no`) or `DO_NOT_TRACK`
@@ -105,18 +106,15 @@ fn record_line(
     line
 }
 
-/// Record the invocation `args` that ended with `code` after `elapsed`,
+/// Record the invocation that ran and ended with `code` after `elapsed`,
 /// when telemetry is enabled. Never fails and never prints.
-pub(crate) fn record(args: &[OsString], code: ExitCode, elapsed: Duration) {
+pub(crate) fn record(code: ExitCode, elapsed: Duration) {
     let Status::Enabled(file) = status() else {
         return;
     };
-    let command = envelope::command()
-        .map(str::to_string)
-        .or_else(|| envelope::command_id_in(args));
     let line = record_line(
-        command.as_deref(),
-        envelope::json_mode_in(args),
+        envelope::command(),
+        envelope::json_mode(),
         exit_number(code),
         elapsed,
         SystemTime::now(),

@@ -2,7 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::ExitCode;
 
 use crate::cmd_scenario::reach::unanchored_quests;
 use crate::project::{ByRoot, DocGroup};
@@ -268,10 +267,10 @@ pub(crate) fn run_scenario_graph(
     by_root: &ByRoot,
     models: &crate::project::RootModels,
     facts: bool,
-) -> ExitCode {
+) {
     if by_root.is_empty() {
         outln!(out, "lute: no .lute files found");
-        return ExitCode::SUCCESS;
+        return;
     }
     for (root, group_full) in by_root {
         let docs: Vec<lute_check::ProjectDoc<'_>> = group_full
@@ -298,7 +297,6 @@ pub(crate) fn run_scenario_graph(
             &lute_check::connectivity::omitted_refs(&docs, graph, quest_ids),
         );
     }
-    ExitCode::SUCCESS
 }
 
 /// dsl 0.26.0 §8 (T3-11, `lute scenario --facts`): the root's fact-producer

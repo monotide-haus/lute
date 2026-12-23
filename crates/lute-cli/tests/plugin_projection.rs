@@ -3,7 +3,8 @@
 //! This is the contract a game plugin uses to transform authored content into
 //! its existing engine data shape.
 
-use serde_json::Value;
+mod support;
+
 use std::process::Command;
 
 fn lute_bin() -> &'static str {
@@ -27,10 +28,10 @@ fn typed_projection_preserves_core_records_and_host_fields() {
         output.status.code(),
         Some(0),
         "compile failed:\n{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&output.stdout)
     );
 
-    let artifact: Value = serde_json::from_slice(&output.stdout).expect("artifact JSON");
+    let artifact = support::data(&output);
     let commands = artifact["commands"].as_array().expect("commands array");
 
     assert_eq!(commands[0]["kind"], "bg");
@@ -66,14 +67,10 @@ fn pinned_provider_rejects_unknown_asset_ids() {
         .expect("run lute check");
 
     assert_eq!(output.status.code(), Some(1));
-    let result: Value = serde_json::from_slice(&output.stdout).expect("check JSON");
-    assert_eq!(result["ok"], false);
+    let answer = support::answer(&output);
+    assert_eq!(answer["ok"], false);
     assert!(
-        output
-            .stdout
-            .windows(b"not a known".len())
-            .any(|window| window == b"not a known"),
-        "expected an unknown provider diagnostic: {}",
-        String::from_utf8_lossy(&output.stdout)
+        answer["data"].to_string().contains("not a known"),
+        "expected an unknown provider diagnostic: {answer}"
     );
 }

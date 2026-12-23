@@ -1,3 +1,5 @@
+mod support;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -26,13 +28,11 @@ fn diff_json_prints_revisions_and_semantic_changes() {
     std::fs::write(before.join("scene.lute"), scene("Hello")).unwrap();
     std::fs::write(after.join("scene.lute"), scene("Goodbye")).unwrap();
     let output = run(&before, &after);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["schemaVersion"], "0.36.0.diff");
+    assert!(output.status.success(), "{output:?}");
+    let answer = support::answer(&output);
+    assert_eq!(answer["meta"]["operation"], "diff", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    let report = &answer["data"];
     assert!(report["before"]["sha256"].as_str().is_some());
     assert!(report["after"]["sha256"].as_str().is_some());
     assert_eq!(report["changes"].as_array().unwrap().len(), 1);
@@ -46,12 +46,8 @@ fn diff_json_is_empty_for_formatter_trivia() {
     std::fs::write(before.join("scene.lute"), scene("Hello")).unwrap();
     std::fs::write(after.join("scene.lute"), scene("Hello  \n")).unwrap();
     let output = run(&before, &after);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report = support::data(&output);
     assert!(report["changes"].as_array().unwrap().is_empty());
 }
 
@@ -94,12 +90,8 @@ fn git_head_vs_working_copy_smoke() {
         .current_dir(&repo)
         .output()
         .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report = support::data(&output);
     assert_eq!(report["changes"].as_array().unwrap().len(), 1);
     assert_eq!(report["changes"][0]["kind"], "lineText");
 }
@@ -152,12 +144,8 @@ fn git_head_vs_a_subproject_compares_the_subtree() {
         .current_dir(&repo)
         .output()
         .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report = support::data(&output);
     let before: Vec<&String> = report["before"]["files"]
         .as_object()
         .unwrap()
@@ -182,12 +170,9 @@ fn a_symlink_inside_the_compared_subtree_is_still_refused() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(text.contains("symlink"), "{text}");
+    let error = support::error(&output);
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("symlink"), "{error}");
 }
 
 /// The compared directory's name is a literal path, not pathspec magic or a
@@ -210,12 +195,8 @@ fn a_subproject_name_with_pathspec_characters_is_literal() {
             .current_dir(&repo)
             .output()
             .unwrap();
-        assert!(
-            output.status.success(),
-            "{name}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(output.status.success(), "{name}: {output:?}");
+        let report = support::data(&output);
         let before: Vec<&String> = report["before"]["files"]
             .as_object()
             .unwrap()
@@ -226,7 +207,7 @@ fn a_subproject_name_with_pathspec_characters_is_literal() {
     }
 }
 
-/// A subproject that does not exist at the revision is an `E-CLI-IO` that
+/// A subproject that does not exist at the revision is a path refusal that
 /// names the directory and the revision, not git's raw pathspec error.
 #[cfg(unix)]
 #[test]
@@ -240,12 +221,30 @@ fn a_subproject_missing_at_the_revision_is_named() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["error"]["code"], "E-CLI-IO");
-    let message = report["error"]["message"].as_str().unwrap();
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_NOT_FOUND", "{error}");
+    let message = error["message"].as_str().unwrap();
     assert!(
         message.contains("`chapter2`") && message.contains("`HEAD`"),
         "{message}"
     );
     assert!(!message.contains("pathspec"), "{message}");
+}
+
+/// The temporary copy of a revision that cannot be created is a write that
+/// failed, not a fault of the side's path.
+#[cfg(unix)]
+#[test]
+fn a_revision_that_cannot_be_copied_out_is_output_failed() {
+    let repo = story_repo("git-no-temporary");
+    let output = Command::new(env!("CARGO_BIN_EXE_lute"))
+        .args(["diff", "git:HEAD", "story", "--json"])
+        .current_dir(&repo)
+        // A file, under which no directory can be made.
+        .env("TMPDIR", repo.join("README.md"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
 }

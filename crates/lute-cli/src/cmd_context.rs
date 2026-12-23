@@ -12,9 +12,10 @@ use lute_manifest::types::{Literal, Type};
 
 use crate::cmd_constraints::ScriptSelection;
 use crate::context;
-use crate::envelope::{self, CliError};
-use crate::output::{pretty_json, write_stdout};
-use crate::project::{discover_project, resolve_project};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome, Output};
+use crate::project::{
+    discover_project, model_cli_error_with_message, note_project_diags, resolve_project,
+};
 use lute_load::{build_input, BuiltInput};
 use lute_model::{ModelOptions, ProjectModel};
 use lute_semantic::{GraphEdge, NodeKey, NodeKind, SemanticGraph};
@@ -43,8 +44,8 @@ pub(crate) struct ContextOptions<'a> {
 /// provider + import resolution) and `fold_env` (the folded schema) — so the
 /// surface never diverges from what the checker validates against. It is a
 /// capability QUERY, not validation: it emits the surface regardless of any
-/// document diagnostics (`fold_env` is pure/total). Exit `0` on success, `2` on
-/// an I/O failure (unreadable file), matching `run_check`.
+/// document diagnostics (`fold_env` is pure/total). Exit `0` on success, `1` on
+/// a capability-resolution error, `2` when the file cannot be read.
 pub(crate) fn run_context(opts: &ContextOptions<'_>) -> ExitCode {
     let ContextOptions {
         file,
@@ -57,6 +58,9 @@ pub(crate) fn run_context(opts: &ContextOptions<'_>) -> ExitCode {
         max_items,
         ref scripts,
     } = *opts;
+    if let Err(error) = scripts.require_scripts() {
+        return envelope::fail(error);
+    }
     if node.is_some() || at.is_some() {
         return run_task_context(
             file,
@@ -82,10 +86,11 @@ fn run_authoring_context(
 ) -> ExitCode {
     // FS-F2: the same project `lute check` resolves the file against.
     let project = resolve_project(file, project);
-    let Some(built) = build_input(file, providers, project.as_deref(), permission_profile) else {
-        return envelope::fail_quietly(CliError::unreadable_document(file));
+    let built = match build_input(file, providers, project.as_deref(), permission_profile) {
+        Ok(built) => built,
+        Err(e) => return envelope::fail(e.into()),
     };
-    built.report_project_diags();
+    note_project_diags(&built);
     let BuiltInput {
         input,
         resolve_error,
@@ -129,27 +134,10 @@ fn run_authoring_context(
         project.as_deref(),
     );
     if json {
-        let report = envelope::report(crate::envelope::version::SURFACE, 0, surface);
-        match pretty_json(&report) {
-            Ok(s) => {
-                if write_stdout(&format!("{s}\n")).is_err() {
-                    return envelope::fail_quietly(CliError::io_without_path(
-                        "lute context: cannot write stdout",
-                    ));
-                }
-            }
-            Err(e) => {
-                return envelope::fail(CliError::io_without_path(format!(
-                    "lute: failed to serialize context: {e}"
-                )));
-            }
-        }
-    } else if write_stdout(&context_outline(&surface)).is_err() {
-        return envelope::fail_quietly(CliError::io_without_path(
-            "lute context: cannot write stdout",
-        ));
+        envelope::emit_report(&outputs::SURFACE, Outcome::Success, &surface)
+    } else {
+        envelope::emit_text(&context_outline(&surface), Outcome::Success)
     }
-    ExitCode::SUCCESS
 }
 #[expect(
     clippy::too_many_arguments,
@@ -193,8 +181,9 @@ fn run_task_context(
     let model = match memo.single_root(&root, &opts) {
         Ok(model) => model,
         Err(error) => {
-            return envelope::fail(CliError::io(
+            return envelope::fail(model_cli_error_with_message(
                 &root,
+                &error,
                 format!("lute: cannot build context model: {error}"),
             ));
         }
@@ -202,9 +191,14 @@ fn run_task_context(
     let key = match lute_resolve::parse_node_key(raw_target) {
         Ok(key) => key,
         Err(error) => {
+            // The parse error quotes the node's kind, which was given.
+            let detail = format!("{error:?}");
             return envelope::fail(
-                CliError::usage(format!("lute: context target refused: {error:?}"))
-                    .with_argument(raw_target),
+                CliError::usage(format!(
+                    "lute: context target refused: {}",
+                    envelope::shown(&detail, "`--node` is not `<kind>:<key>` with a known kind")
+                ))
+                .with_argument("--node"),
             );
         }
     };
@@ -221,7 +215,7 @@ fn run_task_context(
                 "lute: context target refused: E-CONTEXT-TARGET ambiguous `{raw_target}` candidates: {}",
                 candidates.into_iter().collect::<Vec<_>>().join(", ")
             ))
-            .with_argument(raw_target),
+            .with_argument("--node"),
         );
     }
     let Some(node) = graph.nodes.get(&key) else {
@@ -229,7 +223,7 @@ fn run_task_context(
             CliError::usage(format!(
                 "lute: context target refused: E-CONTEXT-TARGET unknown target `{raw_target}`"
             ))
-            .with_argument(raw_target),
+            .with_argument("--node"),
         );
     };
     let limit = max_items;
@@ -332,7 +326,6 @@ fn run_task_context(
         })
         .collect::<serde_json::Map<_, _>>();
     let output = serde_json::json!({
-        "schemaVersion": "0.36.0.context",
         "projectRevision": revision,
         "files": files,
         "target": target_value,
@@ -349,7 +342,7 @@ fn run_task_context(
         "vocabulary": vocabulary,
         "notIncluded": not_included,
     });
-    emit_context(output, json)
+    emit_context(&outputs::CONTEXT_NODE, &output, json)
 }
 
 fn run_position_context(
@@ -373,6 +366,7 @@ fn run_position_context(
         Err(error) => {
             return envelope::fail(CliError::io(
                 &path,
+                error.kind(),
                 format!("lute: cannot read {}: {error}", path.display()),
             ));
         }
@@ -385,8 +379,9 @@ fn run_position_context(
     } else {
         resolve_project(&path, None)
     };
-    let Some(built) = build_input(&path, providers, root.as_deref(), permission_profile) else {
-        return envelope::fail_quietly(CliError::unreadable_document(&path));
+    let built = match build_input(&path, providers, root.as_deref(), permission_profile) {
+        Ok(built) => built,
+        Err(e) => return envelope::fail(e.into()),
     };
     let (doc, _) = lute_syntax::parse(&source);
     let Some(offset) = line_column_offset(&source, line, column) else {
@@ -405,46 +400,28 @@ fn run_position_context(
     ) {
         Ok(resolution) => resolution,
         Err(error) => {
-            eprintln!("lute: position query refused: {error:?}");
-            return ExitCode::from(1);
+            return envelope::fail(CliError::new(
+                ErrorCode::ContextFailed,
+                format!("lute: position query refused: {error:?}"),
+            ));
         }
     };
     let value = serde_json::json!({
-        "schemaVersion": "0.36.0.position",
         "expectedType": resolution.expected_type.as_ref().map(|ty| attr_type_str(ty).0),
         "visibleSymbols": resolution.visible_symbols.iter().map(symbol_json).collect::<Vec<_>>(),
         "cursor": resolution.cursor.map(|cursor| serde_json::json!({"kind":cursor.kind,"span":cursor.span})),
     });
-    emit_context(value, json)
+    emit_context(&outputs::CONTEXT_POSITION, &value, json)
 }
 
-fn emit_context(value: serde_json::Value, json: bool) -> ExitCode {
-    let text = if json {
-        let version = value
-            .get("schemaVersion")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or(crate::envelope::version::CONTEXT)
-            .to_string();
-        let report = envelope::report(&version, 0, value);
-        match pretty_json(&report) {
-            Ok(s) => format!("{s}\n"),
-            Err(error) => {
-                return envelope::fail(CliError::io_without_path(format!(
-                    "lute: failed to serialize context: {error}"
-                )));
-            }
-        }
+/// Answer with a `--node` / `--at` report: the value itself in JSON mode, one
+/// JSON line of it in text mode.
+fn emit_context(output: &'static Output, value: &serde_json::Value, json: bool) -> ExitCode {
+    if json {
+        envelope::emit_report(output, Outcome::Success, value)
     } else {
-        format!("{value}\n")
-    };
-    write_stdout(&text).map_or_else(
-        |_| {
-            envelope::fail_quietly(CliError::io_without_path(
-                "lute context: cannot write stdout",
-            ))
-        },
-        |_| ExitCode::SUCCESS,
-    )
+        envelope::emit_text(&format!("{value}\n"), Outcome::Success)
+    }
 }
 
 fn symbol_json(symbol: &lute_resolve::Symbol) -> serde_json::Value {

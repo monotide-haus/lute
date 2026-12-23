@@ -132,7 +132,7 @@ pub(crate) fn finish(f: Finish<'_, '_>) -> (TraceReport, TraceExit) {
     // A quest-level unknown (an objective, a `start`, a handler) records an
     // unresolved entry without halting — it is a lifecycle fact the report
     // tables, not a gate the walk stops on — so `Incomplete` is driven by
-    // EITHER a halt or a recorded unresolved entry (§4.5 exit 3). `Ended`
+    // EITHER a halt or a recorded unresolved entry (§4.5). `Ended`
     // (dsl 0.8.0 `::end`) is a COMPLETE walk, downgraded only by the same
     // unresolved entries.
     let unresolved_empty = driver.unresolved.is_empty();

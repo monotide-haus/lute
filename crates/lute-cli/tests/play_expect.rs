@@ -4,10 +4,10 @@
 //! `offered`, `entry:`/`entries:`, `quests:`, `entriesRead:`), driven
 //! through the built `lute` binary over the `play-hub` fixture.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-
-use serde_json::Value as Json;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -169,7 +169,7 @@ fn lute_test_runs_every_play_that_carries_an_expect() {
     let mut json_args = args.to_vec();
     json_args.push("--json");
     let out = lute(&json_args);
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let fail = v["tests"]
         .as_array()
         .unwrap()
@@ -226,7 +226,7 @@ fn coverage_counts_the_documents_a_play_presented() {
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     assert_eq!(v["coverage"]["plays"], 1, "{v:#}");
     // T3-20: each untested unit is `{file, id, kind}`.
     let untested: Vec<&str> = v["coverage"]["untested"]
@@ -359,7 +359,7 @@ fn coverage_counts_play_picks_and_lists_beats_no_play_presented() {
     assert!(!unplayed.contains("scenes/ask.lute"), "{t}");
 
     let out = lute(&["test", d, "--project", d, "--coverage", "--json"]);
-    let v: Json = serde_json::from_slice(&out.stdout).unwrap();
+    let v = support::data(&out);
     let unplayed = v["coverage"]["notPresentedByPlay"].as_array().unwrap();
     assert_eq!(unplayed.len(), 1, "{v:#}");
     assert_eq!(unplayed[0]["id"], "ending", "{v:#}");

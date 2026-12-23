@@ -245,7 +245,7 @@
           "id": "check-report",
           "termKo": "검사 보고서",
           "termEn": "check report",
-          "meaning": "The JSON document `lute check --json` prints, in document or project mode."
+          "meaning": "The report `lute check --json` answers with, in document or project mode: the `data` of the answer."
         },
         {
           "id": "language-server",
@@ -387,7 +387,7 @@
       "pattern": "published-language",
       "contractKind": "json-schema",
       "contractRef": "schemas/lute-check-report-*.schema.json",
-      "translationRule": "Projects, editors and CI read `lute check --json` through the check-report schema."
+      "translationRule": "Projects, editors and CI read the `data` of `lute check --json` through the check-report schema."
     },
     {
       "id": "kernel-to-plugin-packs",

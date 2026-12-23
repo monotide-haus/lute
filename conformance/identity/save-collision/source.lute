@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: save-collision
-luteVersion: "0.53.2"
+luteVersion: "0.54.0"
 ---
 
 <quest id="newQuest" tier="run" title="Migrated quest" start="true">

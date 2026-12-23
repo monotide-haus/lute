@@ -127,7 +127,7 @@ fn stderr_line(line: StderrLine) {
         None => Some(line),
     });
     if let Some(StderrLine::Text(text) | StderrLine::Note(_, text)) = line {
-        std::eprintln!("{text}");
+        print_line(&text);
     }
 }
 
@@ -143,14 +143,20 @@ fn captured<R>(f: impl FnOnce() -> R) -> (R, Vec<StderrLine>) {
 fn replay(lines: Vec<StderrLine>, noted: &mut BTreeSet<PathBuf>) {
     for line in lines {
         match line {
-            StderrLine::Text(text) => std::eprintln!("{text}"),
+            StderrLine::Text(text) => print_line(&text),
             StderrLine::Note(root, text) => {
                 if noted.insert(root) {
-                    std::eprintln!("{text}");
+                    print_line(&text);
                 }
             }
         }
     }
+}
+
+/// Print one line as the crate's `eprintln!` does, which the macro above
+/// shadows here.
+fn print_line(text: &str) {
+    crate::envelope::note(format_args!("{text}\n"));
 }
 mod coverage;
 mod discovery;
