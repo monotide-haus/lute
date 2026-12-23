@@ -123,15 +123,12 @@ on:
 # Applies to the jobs defined in this file. The reusable `rust` job does not
 # inherit it, so what that job needs is set in the repo instead: telemetry is
 # off for every cargo-spawned process by `.cargo/config.toml` `[env]`, and the
-# dev profile's line-tables-only debuginfo is `[profile.dev]` in `Cargo.toml`.
+# dev profile has no debug info by `[profile.dev]` in `Cargo.toml`.
 env:
   # CI never writes Lute telemetry (dsl 0.43.0 §6).
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # No debug info: less to compile, link and cache. A panic still names its
-  # file and line, a backtrace its functions.
-  CARGO_PROFILE_DEV_DEBUG: "none"
 
 # One in-flight run per ref; a new push cancels the previous run of a pull
 # request. On main the running one finishes: it is the full run of its tree.
