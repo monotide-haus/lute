@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::core::load_core_snapshot;
 use crate::resolve::{ActivePlugin, InstalledPlugins};
 use crate::schema::StateShape;
-use crate::snapshot::{capability_version, CapabilitySnapshot, ResolvedPlugin};
+use crate::snapshot::{CapabilitySnapshot, ResolvedPlugin, capability_version};
 use crate::stamps::{DeclaredStampAttr, StampAttrDecl, StampSurface, SurfaceError};
 use crate::types::Type;
 

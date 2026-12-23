@@ -9,11 +9,11 @@ use std::path::Path;
 use crate::schema::{
     AssetKindDecl, AssetKindsFile, AttrDecl, BridgeCapability, BridgeFile, CastFile, CastMember,
     DefDecl, DefsFile, DirectiveDecl, DirectivesFile, EnumsFile, EventDecl, EventsFile,
-    FrontmatterFile, HostTokenType, HostTokensFile, LintsFile, OccasionBody, OccasionDecl,
-    OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile, RewardKindDecl,
-    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate, ID_SHAPES,
+    FrontmatterFile, HostTokenType, HostTokensFile, ID_SHAPES, LintsFile, OccasionBody,
+    OccasionDecl, OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile,
+    RewardKindDecl, RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate,
 };
-use crate::types::{type_str, Type};
+use crate::types::{Type, type_str};
 
 #[derive(Clone, Debug)]
 pub struct LoadedPlugin {
@@ -2148,18 +2148,29 @@ fn plain_data_error(path: Option<&str>, detail: &str) -> String {
 /// What a top-level key of an export file holds, for a wrong-shape error.
 fn top_level_shape(key: &str) -> Option<&'static str> {
     Some(match key {
-        "occasions" => "`occasions:` maps each occasion name to its declaration: `occasions: { talk: { select: first } }`",
-        "rewardKinds" => "`rewardKinds:` maps each kind to its declaration: `rewardKinds: { GOLD: {} }`",
-        "cast" => "`cast:` maps each speaker id to its declaration: `cast: { mira: { name: Mira } }`",
-        "hostTokens" => "`hostTokens:` maps each token name to its declaration: `hostTokens: { playerName: { type: string } }`",
+        "occasions" => {
+            "`occasions:` maps each occasion name to its declaration: `occasions: { talk: { select: first } }`"
+        }
+        "rewardKinds" => {
+            "`rewardKinds:` maps each kind to its declaration: `rewardKinds: { GOLD: {} }`"
+        }
+        "cast" => {
+            "`cast:` maps each speaker id to its declaration: `cast: { mira: { name: Mira } }`"
+        }
+        "hostTokens" => {
+            "`hostTokens:` maps each token name to its declaration: `hostTokens: { playerName: { type: string } }`"
+        }
         "enums" => "`enums:` maps each enum name to its members: `enums: { mood: [calm, tense] }`",
         "events" => "`events:` is a list: `events: [ { name: combatEnd } ]`",
-        "directives" => "`directives:` is a list: `directives: [ { name: give, attrs: [ { name: item, type: string } ] } ]`",
-        "stampAttrs" => "`stampAttrs:` is a list: `stampAttrs: [ { name: bonusId, type: string } ]`",
-        "assetKinds" => "`assetKinds:` is a list of asset-kind declarations",
-        "providers" | "bridge" | "defs" | "frontmatter" | "lints" | "stateShapes" | "stateTemplates" => {
-            "this key holds a list of declarations"
+        "directives" => {
+            "`directives:` is a list: `directives: [ { name: give, attrs: [ { name: item, type: string } ] } ]`"
         }
+        "stampAttrs" => {
+            "`stampAttrs:` is a list: `stampAttrs: [ { name: bonusId, type: string } ]`"
+        }
+        "assetKinds" => "`assetKinds:` is a list of asset-kind declarations",
+        "providers" | "bridge" | "defs" | "frontmatter" | "lints" | "stateShapes"
+        | "stateTemplates" => "this key holds a list of declarations",
         _ => return None,
     })
 }
@@ -2402,13 +2413,13 @@ fn stamp_surface_names(
             return Err(format!(
                 "stamp attribute `{name}` has an empty `on:` — list the surfaces it applies to, \
                  or omit `on:` for every directive and content line"
-            ))
+            ));
         }
         Value::String(one) => {
             return Err(format!(
                 "stamp attribute `{name}` has `on: {one}`, which is not a list — write \
                  `on: [{one}]`"
-            ))
+            ));
         }
         _ => return Err(not_surface_names(name)),
     };

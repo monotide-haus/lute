@@ -40,8 +40,7 @@ rules:
   - "loyal(P) :- inParty(P), cel(\"run.approval[P] >= 3\")"
 "#;
 
-const CAMP: &str =
-    "---\nkind: scene\nid: camp.fire\nuses: ../world.schema.yaml\non: visit\n---\n\n## Camp\n\n\
+const CAMP: &str = "---\nkind: scene\nid: camp.fire\nuses: ../world.schema.yaml\non: visit\n---\n\n## Camp\n\n\
                     ::set{run.approval.isolde += 3}\n\
                     @narrator{when=\"holds('loyal', ['isolde'])\"}: Isolde keeps watch.\n";
 

@@ -9,8 +9,8 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::{
-    check, compute_must, fold_env, stable_seeds, CheckInput, FactEnv, FoldedEnv, MaySet, MetaKind,
-    Mode, ProjectDoc, RootVocab, SchemaImports,
+    CheckInput, FactEnv, FoldedEnv, MaySet, MetaKind, Mode, ProjectDoc, RootVocab, SchemaImports,
+    check, compute_must, fold_env, stable_seeds,
 };
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::schema::{CastMember, OccasionDecl, OccasionSelect};
@@ -741,11 +741,13 @@ fn changed_on_takes_assume_away_where_its_occasion_is_presented() {
     );
     // Without `changedOn`, 0.24: `assume` covers the battle scene as well.
     let plain = field.replace(", changedOn: [battleEnd]", "");
-    assert!(with_code(
-        &check(&input(&plain, battle_snapshot())).diagnostics,
-        ABSENT
-    )
-    .is_empty());
+    assert!(
+        with_code(
+            &check(&input(&plain, battle_snapshot())).diagnostics,
+            ABSENT
+        )
+        .is_empty()
+    );
     // A quest handler on the occasion's world event runs on the raise.
     let quest = format!(
         "---\nkind: quest\nid: q\ntitle: q\n{}---\n\

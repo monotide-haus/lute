@@ -4,12 +4,12 @@
 
 use std::sync::Arc;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
-use super::{addr, required_target, Machine, Site};
+use super::{Machine, Site, addr, required_target};
+use crate::Value;
 use crate::driver::{Driver, SiteKind};
 use crate::eval::Read;
-use crate::Value;
 
 impl<D: Driver> Machine<D> {
     /// Present ONE lore entry (dsl 0.19.0 §6, `docs/runtime/lore-entries.md`

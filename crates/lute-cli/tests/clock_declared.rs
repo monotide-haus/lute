@@ -23,8 +23,7 @@ fn text(o: &Output) -> String {
     )
 }
 
-const CLOCK: &str =
-    "clock:\n  day: run.day\n  slot: run.slot\n  slots: [morning, afternoon, night]\n  \
+const CLOCK: &str = "clock:\n  day: run.day\n  slot: run.slot\n  slots: [morning, afternoon, night]\n  \
                      week: { length: 7, first: 0, labels: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] }\n";
 
 /// A project: `world.schema.yaml` with `state` and a clock, plus every
@@ -79,8 +78,7 @@ fn play(dir: &Path, script: &str) -> Output {
         .unwrap()
 }
 
-const SCENE: &str =
-    "---\nkind: scene\nid: hall.morning\nuses: ../world.schema.yaml\non: visit\nonce: day\n\
+const SCENE: &str = "---\nkind: scene\nid: hall.morning\nuses: ../world.schema.yaml\non: visit\nonce: day\n\
                      when: 'clock.index >= 0'\n---\n\n## Hall\n\n\
                      @narrator: Today is {{clock.weekdayLabel}}.\n";
 
@@ -220,8 +218,7 @@ const RAISING_CLOCK: &str = "clock:\n  day: run.day\n  slot: run.slot\n  slots: 
                              raise: slotStart\n  \
                              week: { length: 7, first: 0, labels: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] }\n";
 
-const SLOT_SCENE: &str =
-    "---\nkind: scene\nid: day.slot\nuses: ../world.schema.yaml\non: slotStart\nonce: slot\n\
+const SLOT_SCENE: &str = "---\nkind: scene\nid: day.slot\nuses: ../world.schema.yaml\non: slotStart\nonce: slot\n\
                           when: 'run.slot != \"night\"'\n---\n\n## Slot\n\n\
                           @narrator: It is {{run.slot}} on {{clock.weekdayLabel}}.\n";
 
@@ -431,8 +428,7 @@ const MAP_CLOCK: &str = "  run.leg: { type: int, default: 1, owner: engine }\n\
                          week: { length: 7, first: 0, labels: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] }\n  \
                          raise: { slot: slotStart, dayEnd: dayEnd }\n";
 
-const CLOSE_SCENE: &str =
-    "---\nkind: scene\nid: day.close\nuses: ../world.schema.yaml\non: dayEnd\nonce: false\n---\n\n\
+const CLOSE_SCENE: &str = "---\nkind: scene\nid: day.close\nuses: ../world.schema.yaml\non: dayEnd\nonce: false\n---\n\n\
                            ## Close\n\n@narrator: Leg {{run.leg}} ends.\n";
 
 fn map_play(tag: &str, script: &str) -> Output {
@@ -1089,7 +1085,10 @@ fn a_day_granular_clock_needs_no_slot() {
     );
     let check = check_project(&dir);
     assert!(check.status.success(), "{}", text(&check));
-    let out = play(&dir, "steps:\n  - advance: day\n  - advance: 2\n    expect: { state: { run.day: 4, clock.index: 3 } }\n");
+    let out = play(
+        &dir,
+        "steps:\n  - advance: day\n  - advance: 2\n    expect: { state: { run.day: 4, clock.index: 3 } }\n",
+    );
     let t = text(&out);
     assert!(out.status.success(), "{t}");
     assert!(t.contains("── step 1 · advance day: day 1 → day 2"), "{t}");
@@ -1188,7 +1187,9 @@ fn beats_lists_a_once_day_bundle_beat() {
 #[test]
 fn a_bad_clock_is_reported_on_the_schema_and_once_per_project() {
     let scene = |id: &str| {
-        format!("---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\non: slotStart\n---\n\n## S\n\n@narrator: Hi.\n")
+        format!(
+            "---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\non: slotStart\n---\n\n## S\n\n@narrator: Hi.\n"
+        )
     };
     let (a, b) = (scene("a"), scene("b"));
     let dir = project_with(
@@ -1232,7 +1233,11 @@ fn a_bad_clock_is_reported_on_the_schema_and_once_per_project() {
         "lute.project.yaml",
         "pluginsDir: plugins/\ndefaultProfile: m\nprofiles:\n  m:\n    plugins: { m.occ: true }\n",
     );
-    write(&dir, "plugins/m.occ/plugin.yaml", "id: m.occ\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\nexports:\n  occasions: occasions/\n");
+    write(
+        &dir,
+        "plugins/m.occ/plugin.yaml",
+        "id: m.occ\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\nexports:\n  occasions: occasions/\n",
+    );
     write(
         &dir,
         "plugins/m.occ/occasions/occ.yaml",
@@ -1282,7 +1287,9 @@ fn a_schema_checked_alone_reports_what_its_importers_would() {
          relations:\n  likes: { args: [person], tier: run }\nfacts:\n  - \"likes(zed)\"\n",
     );
     let scene = |id: &str| {
-        format!("---\nkind: scene\nid: {id}\nuses: ../w.schema.yaml\n---\n\n## S\n\n@narrator: {{{{run.weekday}}}}.\n")
+        format!(
+            "---\nkind: scene\nid: {id}\nuses: ../w.schema.yaml\n---\n\n## S\n\n@narrator: {{{{run.weekday}}}}.\n"
+        )
     };
     write(&dir, "scenes/a.lute", &scene("a"));
     write(&dir, "scenes/b.lute", &scene("b"));

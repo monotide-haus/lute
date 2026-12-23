@@ -14,10 +14,10 @@ use std::collections::BTreeMap;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::relations::EntityKindDecl;
 use lute_manifest::schema::OccasionDecl;
-use lute_manifest::snapshot::{CapabilitySnapshot, BUILTIN_LIFECYCLE_EVENTS};
+use lute_manifest::snapshot::{BUILTIN_LIFECYCLE_EVENTS, CapabilitySnapshot};
 use lute_syntax::ast::{Arm, Node, On, Quest};
 
-use crate::beats::{occasion_target_ok, E_BEAT_ATTR};
+use crate::beats::{E_BEAT_ATTR, occasion_target_ok};
 use crate::lore::is_entry_target;
 
 /// `<on>` without an `event` attribute (dsl 0.2.0 §4.1).

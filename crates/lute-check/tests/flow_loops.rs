@@ -4,9 +4,9 @@
 //! note item 4) report on 0.50.0 nothing; both are checked on the 0.50.0
 //! build (`$SNAP/lute-0.50.0`).
 
-use lute_check::defassign::{check_definite_assignment, Scope};
+use lute_check::defassign::{Scope, check_definite_assignment};
 use lute_check::{
-    check, envelope, fold_env, loop_walk_stats, reset_loop_walk_stats, CheckInput, Mode, WalkKind,
+    CheckInput, Mode, WalkKind, check, envelope, fold_env, loop_walk_stats, reset_loop_walk_stats,
 };
 use lute_core_span::Diagnostic;
 

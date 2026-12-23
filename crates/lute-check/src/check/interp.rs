@@ -2,8 +2,8 @@
 //! warning.
 
 use super::{
-    bare_param_ref, check_cel_slot, parse_slot, scan_refs, CelArena, CelKind, CelSlot, Ctx,
-    Diagnostic, Interp, InterpKind, Layer, Severity, Span, Type,
+    CelArena, CelKind, CelSlot, Ctx, Diagnostic, Interp, InterpKind, Layer, Severity, Span, Type,
+    bare_param_ref, check_cel_slot, parse_slot, scan_refs,
 };
 
 /// Validate the `{{…}}` interpolation referents on a content line (dsl §7.6).

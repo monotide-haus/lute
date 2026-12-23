@@ -16,7 +16,7 @@ use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::schema::OccasionDecl;
 use lute_syntax::ast::{AttrValue, BundleBeat};
 
-use crate::beats::{parse_beat_priority, E_BEAT_ATTR};
+use crate::beats::{E_BEAT_ATTR, parse_beat_priority};
 use crate::lore::is_beat_target;
 use lute_ir::BeatOnce;
 use lute_manifest::ident::is_name;

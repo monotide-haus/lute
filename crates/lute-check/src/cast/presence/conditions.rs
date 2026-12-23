@@ -1,6 +1,6 @@
 use super::{
-    call, conjuncts, definition, expand_cel, fact_atoms, op, read_paths, unit_facts, BTreeSet,
-    BeatOnce, BodyLiteral, CelSlot, Expr, Guard, Node, Pol, Presence, Side, Val, EXPAND_DEPTH,
+    BTreeSet, BeatOnce, BodyLiteral, CelSlot, EXPAND_DEPTH, Expr, Guard, Node, Pol, Presence, Side,
+    Val, call, conjuncts, definition, expand_cel, fact_atoms, op, read_paths, unit_facts,
 };
 
 impl Presence<'_> {

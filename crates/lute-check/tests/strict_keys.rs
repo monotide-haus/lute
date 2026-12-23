@@ -1,7 +1,7 @@
 //! dsl 0.28.0 §1: every place that accepts a key refuses one it does not
 //! define, at the key, and no author can declare or write a name the engine
 //! owns. One mistake is one located report.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
 

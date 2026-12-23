@@ -27,7 +27,7 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
-use cel_parser::ast::{operators as op, CallExpr, Expr, IdedExpr};
+use cel_parser::ast::{CallExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 
 /// A ground value the evaluator produces or consumes. Distinct from
@@ -296,7 +296,7 @@ fn literal_value(v: &Val) -> Result<Value, EvalError> {
         Val::Bytes(_) => {
             return Err(EvalError::new(
                 "bytes literals are not supported in lint fragment",
-            ))
+            ));
         }
     })
 }
@@ -373,7 +373,7 @@ fn eval_call<'e>(c: &CallExpr, env: &'e Env<'_>) -> Result<Ref<'e>, EvalError> {
                         return Err(EvalError::new(format!(
                             "`in` right side is {} (need list or map)",
                             h.type_name()
-                        )))
+                        )));
                     }
                 },
             };
@@ -453,7 +453,7 @@ fn member_call(
             return Err(EvalError::new(format!(
                 "unsupported member call `.{name}` with {} args",
                 args.len()
-            )))
+            )));
         }
     };
     let s = resolve(&target.expr, env)?;

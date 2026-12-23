@@ -1,4 +1,4 @@
-use super::{fold_parent_dirs, ArmRow, CoverageAccum, CoverageUnit, Path, PathBuf, TraceReport};
+use super::{ArmRow, CoverageAccum, CoverageUnit, Path, PathBuf, TraceReport, fold_parent_dirs};
 
 /// Fold one report's decisions + coverage counts into the run accumulator:
 /// its document, the bundle beats / entries it presented (T3-20), its

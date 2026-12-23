@@ -5,15 +5,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_manifest::schema::{OccasionDecl, OccasionTarget};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::commands::texts_json;
 use super::format::value_to_json;
-use super::{addr, fold_op, Machine, Site};
+use super::{Machine, Site, addr, fold_op};
+use crate::Value;
 use crate::driver::{BridgeCall, BridgeReply, Driver, SiteKind};
 use crate::eval::Read;
 use crate::store::{json_arg_to_string, json_to_value, render_fact};
-use crate::Value;
 
 /// dsl 0.25.0 §7: what content reads of the plugin calls' bridge results,
 /// over a set of compiled artifacts ([`BridgeReads::of`]). A result field

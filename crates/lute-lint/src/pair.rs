@@ -24,10 +24,10 @@
 use cel_parser::ast::IdedExpr;
 use lute_core_span::{Diagnostic, Layer, RelatedDiagnostic, Severity, Span};
 
-use crate::eval::{eval, render_message, Env, Value};
-use crate::model::{diagnostic_code, PairScope, PairSpec};
+use crate::eval::{Env, Value, eval, render_message};
+use crate::model::{PairScope, PairSpec, diagnostic_code};
 use crate::nodes::NodeRow;
-use crate::rules::{expr_error, parse_predicate, Finding, ResolvedRule, Tally};
+use crate::rules::{Finding, ResolvedRule, Tally, expr_error, parse_predicate};
 
 /// What a `pair` finding reports, appended to the rule's rendered message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

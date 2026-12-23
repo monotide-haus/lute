@@ -6,14 +6,14 @@ use lute_ir::{BeatOnce, ProjectIndex};
 use lute_manifest::bindings::Bindings;
 use lute_manifest::clock::ClockAt;
 use lute_manifest::semantics::prereq::Atom;
+use lute_runtime::GuardRead;
 use lute_runtime::runtime::{
     Await, Evaluation, Event, Gate, Input, Output, Rejected, Seed, Snapshot, StreamLine,
 };
 use lute_runtime::session::{Candidate, ClockView, Premise, Verdict, WorldView};
-use lute_runtime::GuardRead;
 use schemars::generate::SchemaSettings;
 use schemars::schema_for;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 fn schema<T: schemars::JsonSchema>() -> Value {
     serde_json::to_value(schema_for!(T)).expect("schema serializes")
 }

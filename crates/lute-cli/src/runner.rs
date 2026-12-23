@@ -61,15 +61,15 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use crate::engine_matrix::EngineMatrixError;
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 
 use lute_runtime::{
-    render_fact, value_to_json, value_to_string, BridgeCall, BridgeQueues, BridgeReply, Driver,
-    Forced, Machine, Menu, OnUnknown, Pick, ScriptedChoices, Seed, UnknownSite, Verdict,
-    LINE_DELIVERY_KEYS, MENU_MARK_KEYS, PLUGIN_DELIVERY_KEYS,
+    BridgeCall, BridgeQueues, BridgeReply, Driver, Forced, LINE_DELIVERY_KEYS, MENU_MARK_KEYS,
+    Machine, Menu, OnUnknown, PLUGIN_DELIVERY_KEYS, Pick, ScriptedChoices, Seed, UnknownSite,
+    Verdict, render_fact, value_to_json, value_to_string,
 };
 use serde::Serialize;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 /// The IR major.minor line this reference runner implements, derived from
 /// [`lute_compile::LUTE_IR_VERSION`] so it follows the compiler's IR
@@ -734,11 +734,13 @@ mod dump_tests {
         };
         let mut machine = run_machine(&art, &mock, None, Some("catch.land"));
         machine.run().unwrap();
-        assert!(machine
-            .driver()
-            .transcript
-            .iter()
-            .any(|record| record["text"] == "You land a cod."));
+        assert!(
+            machine
+                .driver()
+                .transcript
+                .iter()
+                .any(|record| record["text"] == "You land a cod.")
+        );
         let mut unraised = run_machine(
             &art,
             &lute_runtime::MockSet::<(), ()>::default(),
@@ -746,11 +748,13 @@ mod dump_tests {
             Some("catch.land"),
         );
         unraised.run().unwrap();
-        assert!(unraised
-            .driver()
-            .transcript
-            .iter()
-            .any(|record| record["text"] == "You land a kind:fish."));
+        assert!(
+            unraised
+                .driver()
+                .transcript
+                .iter()
+                .any(|record| record["text"] == "You land a kind:fish.")
+        );
     }
 }
 
@@ -1347,7 +1351,7 @@ fn direct_occasion_member<B, C>(
             return target_kind
                 .get("kind")
                 .and_then(Json::as_str)
-                .map(|k| format!("kind:{k}"))
+                .map(|k| format!("kind:{k}"));
         }
     };
     members.contains(&candidate).then(|| candidate.to_string())

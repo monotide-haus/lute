@@ -4,10 +4,10 @@
 //! with `follows`.
 
 use lute_check::connectivity::{
-    assemble_graph, check_reachability, host_heuristic_nodes, quest_id_set, scene_key_set, Anchor,
-    EdgeKind, FollowsDecl, HostGate, NodeId, PrereqState, Reachability,
+    Anchor, EdgeKind, FollowsDecl, HostGate, NodeId, PrereqState, Reachability, assemble_graph,
+    check_reachability, host_heuristic_nodes, quest_id_set, scene_key_set,
 };
-use lute_check::{ProjectDocs, EMPTY_SNAPSHOT};
+use lute_check::{EMPTY_SNAPSHOT, ProjectDocs};
 use lute_manifest::semantics::prereq::PrereqFormula;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -29,7 +29,9 @@ fn quests(quests: &str) -> String {
 }
 
 fn quest(id: &str, attrs: &str, body: &str) -> String {
-    format!("<quest id=\"{id}\"{attrs}>\n<objective id=\"o\" done=\"run.d\">\n{body}</objective>\n</quest>\n")
+    format!(
+        "<quest id=\"{id}\"{attrs}>\n<objective id=\"o\" done=\"run.d\">\n{body}</objective>\n</quest>\n"
+    )
 }
 
 /// The graph, its verdicts and its heuristic nodes.

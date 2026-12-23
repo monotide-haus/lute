@@ -836,9 +836,11 @@ mod tests {
     #[test]
     fn registry_has_all_eighteen_ids() {
         assert_eq!(REGISTRY.len(), 18);
-        assert!(REGISTRY
-            .iter()
-            .all(|entry| is_registered(entry.id.as_str())));
+        assert!(
+            REGISTRY
+                .iter()
+                .all(|entry| is_registered(entry.id.as_str()))
+        );
     }
 
     fn with_jump(max: Option<u8>, leaves: Option<u32>) -> Collected {

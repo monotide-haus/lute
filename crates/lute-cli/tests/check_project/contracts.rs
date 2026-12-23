@@ -3,7 +3,7 @@
 //! `lute check`'s own `E-QUEST-ID-DUP` (0.2.0 F4) only sees a collision within
 //! one document or across ITS OWN `uses:`/`extends:` import graph.
 
-use crate::support::{self, run_cli, TempProject, BIN};
+use crate::support::{self, BIN, TempProject, run_cli};
 
 use std::path::PathBuf;
 

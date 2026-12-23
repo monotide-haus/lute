@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use lute_model::{diff_models, project_revision, ModelOptions, ProjectModel};
+use lute_model::{ModelOptions, ProjectModel, diff_models, project_revision};
 use lute_semantic::NodeKind;
 
 fn scene(text: &str) -> String {
@@ -195,10 +195,11 @@ fn path_move_with_same_identity_is_moved() {
     std::fs::create_dir_all(after.join("nested")).unwrap();
     std::fs::write(after.join("nested/scene.lute"), scene("Hello")).unwrap();
     let diff = diff_models(&model(&before), &model(&after)).unwrap();
-    assert!(diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved)));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved))
+    );
     assert!(!diff.changes.iter().any(|change| matches!(
         change.kind,
         lute_model::ChangeKind::Added | lute_model::ChangeKind::Removed
@@ -277,18 +278,20 @@ fn authored_line_id_change_is_removed_and_added() {
     )
     .unwrap();
     let diff = diff_models(&model(&before), &model(&after)).unwrap();
-    assert!(diff
-        .changes
-        .iter()
-        .any(|c| matches!(c.kind, lute_model::ChangeKind::Removed)
-            && c.node.canonical() == "line:hall.hero_0010"
-            && c.unmapped_identity));
-    assert!(diff
-        .changes
-        .iter()
-        .any(|c| matches!(c.kind, lute_model::ChangeKind::Added)
-            && c.node.canonical() == "line:hall.hero_0020"
-            && c.unmapped_identity));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|c| matches!(c.kind, lute_model::ChangeKind::Removed)
+                && c.node.canonical() == "line:hall.hero_0010"
+                && c.unmapped_identity)
+    );
+    assert!(
+        diff.changes
+            .iter()
+            .any(|c| matches!(c.kind, lute_model::ChangeKind::Added)
+                && c.node.canonical() == "line:hall.hero_0020"
+                && c.unmapped_identity)
+    );
 }
 
 fn assert_one(diff: &lute_model::SemanticDiff, kind: &str, node: &str) {
@@ -420,10 +423,11 @@ fn inserting_choice_before_existing_choice_does_not_change_existing_node() {
         "{:?}",
         diff.changes
     );
-    assert!(diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Added)));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Added))
+    );
 }
 
 #[test]
@@ -466,14 +470,16 @@ fn document_id_change_is_removed_and_added() {
     )
     .unwrap();
     let diff = diff_models(&model(&before), &model(&after)).unwrap();
-    assert!(diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Removed)));
-    assert!(diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Added)));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Removed))
+    );
+    assert!(
+        diff.changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Added))
+    );
 }
 
 #[test]
@@ -532,8 +538,9 @@ fn moved_schema_file_with_same_identity_is_moved() {
     std::fs::write(before.join("scene.lute"), scene_before).unwrap();
     std::fs::write(after.join("scene.lute"), scene_after).unwrap();
     let diff = diff_models(&model(&before), &model(&after)).unwrap();
-    assert!(diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved)));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved))
+    );
 }

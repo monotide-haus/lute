@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::project::{load_project, project_providers, resolve_document_snapshot};
 
 fn write(path: &Path, body: &str) {

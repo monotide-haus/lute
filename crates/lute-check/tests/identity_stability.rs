@@ -1,4 +1,4 @@
-use lute_check::{check, resolve_components, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, resolve_components};
 use lute_manifest::provider::ProviderSet;
 use lute_test_vocab::vocab_snapshot;
 

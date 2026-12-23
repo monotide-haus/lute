@@ -1,7 +1,7 @@
 use super::{
-    display_path, yaml_atom_hint, yaml_atom_hints, CoverageAccum, CoverageUnit, ExpectMiss,
-    ExpectResult, Path, TestResult, UnresolvedEntry, IMPLICIT_ELIGIBLE, IMPLICIT_EXIT,
-    NEVER_WRITTEN, QUEST_STATES, TEST_EXPECT_KEYS,
+    CoverageAccum, CoverageUnit, ExpectMiss, ExpectResult, IMPLICIT_ELIGIBLE, IMPLICIT_EXIT,
+    NEVER_WRITTEN, Path, QUEST_STATES, TEST_EXPECT_KEYS, TestResult, UnresolvedEntry, display_path,
+    yaml_atom_hint, yaml_atom_hints,
 };
 
 /// Human report: one block per test with per-expectation pass/fail lines on a
@@ -76,12 +76,15 @@ pub(crate) fn render_human(
                 [m] => outln!(out, "      {m}"),
                 ms => {
                     outln!(
-                    out,
-                    "      end of play: {} expectations missed on the world the halt left ({}) \
+                        out,
+                        "      end of play: {} expectations missed on the world the halt left ({}) \
                      — fix the halt first",
-                    ms.len(),
-                    ms.iter().map(|m| m.key.as_str()).collect::<Vec<_>>().join(", ")
-                );
+                        ms.len(),
+                        ms.iter()
+                            .map(|m| m.key.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    );
                 }
             }
         }
@@ -529,7 +532,7 @@ pub(crate) fn render_json(
     cov: Option<(&CoverageAccum, &Path)>,
     units: &[CoverageUnit],
 ) -> serde_json::Value {
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     let tests: Vec<Value> = results
         .iter()

@@ -7,10 +7,10 @@
 use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, Command, CommandFactory};
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::cli::Cli;
-use crate::envelope::{self, emit_report, emit_text, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, emit_report, emit_text, outputs};
 
 pub(crate) fn run(path: &[String], json: bool) -> ExitCode {
     let mut root = Cli::command();

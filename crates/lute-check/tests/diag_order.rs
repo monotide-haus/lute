@@ -13,7 +13,7 @@
 
 use lute_check::meta::{Namespace, StateDecl, StateSchema};
 use lute_check::schema_import::SchemaImports;
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::{Diagnostic, Layer, Severity};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::types::Type;
@@ -22,8 +22,7 @@ use std::collections::BTreeSet;
 // A scene that inline-refines an extends-base ("overridable") imported state
 // path with a DIFFERENT type -> the inline state-merge emits
 // `E-EXTENDS-STATE-TYPE` at the frontmatter span.
-const SCENE: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  run.gold: { type: string }\n---\n## Shot 1.\n@x: hi\n";
+const SCENE: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  run.gold: { type: string }\n---\n## Shot 1.\n@x: hi\n";
 
 #[test]
 fn import_extends_type_diag_precedes_inline_state_merge_at_same_span() {

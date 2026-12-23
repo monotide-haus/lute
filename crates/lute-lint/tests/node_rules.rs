@@ -10,9 +10,9 @@ use std::path::PathBuf;
 use lute_core_span::Span;
 use lute_lint::eval::{Record, Value};
 use lute_lint::model::diagnostic_code;
-use lute_lint::nodes::{walk_nodes, NodeRow};
+use lute_lint::nodes::{NodeRow, walk_nodes};
 use lute_lint::{
-    lint, LintConfig, LintDocInput, LintOutcome, LintRuleBody, LintRuleDecl, LintScope,
+    LintConfig, LintDocInput, LintOutcome, LintRuleBody, LintRuleDecl, LintScope, lint,
 };
 use lute_manifest::provider::ProviderSet;
 
@@ -153,9 +153,10 @@ const SCENE: &str = "---\nid: s\nkind: scene\n---\n";
 fn the_documented_recipes_are_all_node_rules() {
     let all = recipes();
     assert_eq!(all.len(), 9);
-    assert!(all
-        .values()
-        .all(|r| r.target == lute_lint::LintTarget::Node));
+    assert!(
+        all.values()
+            .all(|r| r.target == lute_lint::LintTarget::Node)
+    );
 }
 
 #[test]
@@ -484,8 +485,16 @@ fn row_line(row: &NodeRow<'_>) -> String {
         text(&m["tag"]),
         text(&m["speaker"]),
         text(&m["index"]),
-        if m["first"] == Value::Bool(true) { "f" } else { "" },
-        if m["last"] == Value::Bool(true) { "l" } else { "" },
+        if m["first"] == Value::Bool(true) {
+            "f"
+        } else {
+            ""
+        },
+        if m["last"] == Value::Bool(true) {
+            "l"
+        } else {
+            ""
+        },
         text(&m["depth"]),
         summary("parent"),
         summary("prev"),
@@ -518,26 +527,65 @@ const FIELDS_SCENE: &str = "---\nid: s\nkind: scene\n---\n## Intro {#intro}\n\
 fn every_row_field_of_a_scene() {
     let s1 = "sec=1:Intro:intro";
     let want = [
-        format!("directive:bg sp= i=0f d=0 parent=section: prev=: next=line: pre=[] {s1} attrs={{id=room}}"),
-        format!("line: sp=mira i=1 d=0 parent=section: prev=directive:bg next=directive:set pre=[bg] {s1} attrs={{emotion=fond,vo=true}}"),
-        format!("directive:set sp= i=2 d=0 parent=section: prev=line: next=branch:branch pre=[bg] {s1} attrs={{}}"),
-        format!("branch:branch sp= i=3 d=0 parent=section: prev=directive:set next=hub:hub pre=[bg,set] {s1} attrs={{id=b}}"),
-        format!("choice:choice sp= i=0f d=1 parent=branch:branch prev=: next=choice:choice pre=[bg,branch,set] {s1} attrs={{id=c1,text=One}}"),
-        format!("directive:sfx sp= i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,set] {s1} attrs={{id=a}}"),
-        format!("choice:choice sp= i=1l d=1 parent=branch:branch prev=choice:choice next=: pre=[bg,branch,choice,set] {s1} attrs={{id=c2,text=Two}}"),
-        format!("line: sp=narrator i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,set] {s1} attrs={{}}"),
-        format!("hub:hub sp= i=4 d=0 parent=section: prev=branch:branch next=match:match pre=[bg,branch,set] {s1} attrs={{id=h}}"),
-        format!("choice:choice sp= i=0f d=1 parent=hub:hub prev=: next=return:return pre=[bg,branch,hub,set] {s1} attrs={{id=h1,text=Ask}}"),
-        format!("directive:label sp= i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,hub,set] {s1} attrs={{name=l}}"),
-        format!("return:return sp= i=1l d=1 parent=hub:hub prev=choice:choice next=: pre=[bg,branch,choice,hub,set] {s1} attrs={{}}"),
-        format!("directive:jump sp= i=0fl d=2 parent=return:return prev=: next=: pre=[bg,branch,choice,hub,return,set] {s1} attrs={{to=l}}"),
-        format!("match:match sp= i=5 d=0 parent=section: prev=hub:hub next=timeline:timeline pre=[bg,branch,hub,set] {s1} attrs={{subject=run.x}}"),
-        format!("when:when sp= i=0f d=1 parent=match:match prev=: next=otherwise:otherwise pre=[bg,branch,hub,match,set] {s1} attrs={{is=1}}"),
-        format!("directive:assert sp= i=0fl d=2 parent=when:when prev=: next=: pre=[bg,branch,hub,match,set,when] {s1} attrs={{}}"),
-        format!("otherwise:otherwise sp= i=1l d=1 parent=match:match prev=when:when next=: pre=[bg,branch,hub,match,set,when] {s1} attrs={{}}"),
-        format!("directive:retract sp= i=0fl d=2 parent=otherwise:otherwise prev=: next=: pre=[bg,branch,hub,match,otherwise,set,when] {s1} attrs={{}}"),
-        format!("timeline:timeline sp= i=6l d=0 parent=section: prev=match:match next=: pre=[bg,branch,hub,match,set] {s1} attrs={{duration=1}}"),
-        "directive:end sp= i=0fl d=0 parent=section: prev=: next=: pre=[] sec=2:Two: attrs={}".to_string(),
+        format!(
+            "directive:bg sp= i=0f d=0 parent=section: prev=: next=line: pre=[] {s1} attrs={{id=room}}"
+        ),
+        format!(
+            "line: sp=mira i=1 d=0 parent=section: prev=directive:bg next=directive:set pre=[bg] {s1} attrs={{emotion=fond,vo=true}}"
+        ),
+        format!(
+            "directive:set sp= i=2 d=0 parent=section: prev=line: next=branch:branch pre=[bg] {s1} attrs={{}}"
+        ),
+        format!(
+            "branch:branch sp= i=3 d=0 parent=section: prev=directive:set next=hub:hub pre=[bg,set] {s1} attrs={{id=b}}"
+        ),
+        format!(
+            "choice:choice sp= i=0f d=1 parent=branch:branch prev=: next=choice:choice pre=[bg,branch,set] {s1} attrs={{id=c1,text=One}}"
+        ),
+        format!(
+            "directive:sfx sp= i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,set] {s1} attrs={{id=a}}"
+        ),
+        format!(
+            "choice:choice sp= i=1l d=1 parent=branch:branch prev=choice:choice next=: pre=[bg,branch,choice,set] {s1} attrs={{id=c2,text=Two}}"
+        ),
+        format!(
+            "line: sp=narrator i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,set] {s1} attrs={{}}"
+        ),
+        format!(
+            "hub:hub sp= i=4 d=0 parent=section: prev=branch:branch next=match:match pre=[bg,branch,set] {s1} attrs={{id=h}}"
+        ),
+        format!(
+            "choice:choice sp= i=0f d=1 parent=hub:hub prev=: next=return:return pre=[bg,branch,hub,set] {s1} attrs={{id=h1,text=Ask}}"
+        ),
+        format!(
+            "directive:label sp= i=0fl d=2 parent=choice:choice prev=: next=: pre=[bg,branch,choice,hub,set] {s1} attrs={{name=l}}"
+        ),
+        format!(
+            "return:return sp= i=1l d=1 parent=hub:hub prev=choice:choice next=: pre=[bg,branch,choice,hub,set] {s1} attrs={{}}"
+        ),
+        format!(
+            "directive:jump sp= i=0fl d=2 parent=return:return prev=: next=: pre=[bg,branch,choice,hub,return,set] {s1} attrs={{to=l}}"
+        ),
+        format!(
+            "match:match sp= i=5 d=0 parent=section: prev=hub:hub next=timeline:timeline pre=[bg,branch,hub,set] {s1} attrs={{subject=run.x}}"
+        ),
+        format!(
+            "when:when sp= i=0f d=1 parent=match:match prev=: next=otherwise:otherwise pre=[bg,branch,hub,match,set] {s1} attrs={{is=1}}"
+        ),
+        format!(
+            "directive:assert sp= i=0fl d=2 parent=when:when prev=: next=: pre=[bg,branch,hub,match,set,when] {s1} attrs={{}}"
+        ),
+        format!(
+            "otherwise:otherwise sp= i=1l d=1 parent=match:match prev=when:when next=: pre=[bg,branch,hub,match,set,when] {s1} attrs={{}}"
+        ),
+        format!(
+            "directive:retract sp= i=0fl d=2 parent=otherwise:otherwise prev=: next=: pre=[bg,branch,hub,match,otherwise,set,when] {s1} attrs={{}}"
+        ),
+        format!(
+            "timeline:timeline sp= i=6l d=0 parent=section: prev=match:match next=: pre=[bg,branch,hub,match,set] {s1} attrs={{duration=1}}"
+        ),
+        "directive:end sp= i=0fl d=0 parent=section: prev=: next=: pre=[] sec=2:Two: attrs={}"
+            .to_string(),
     ];
     assert_eq!(rows(FIELDS_SCENE), want);
 }
@@ -565,15 +613,33 @@ fn every_row_field_of_quest_and_lore_documents() {
     assert_eq!(
         rows(quest),
         [
-            format!("quest:quest sp= i=0f d=0 parent=document: prev=: next=quest:quest pre=[] {out} attrs={{id=q1,title=One}}"),
-            format!("reward:reward sp= i=0f d=1 parent=quest:quest prev=: next=objective:objective pre=[quest] {out} attrs={{amount=+005,kind=XP}}"),
-            format!("objective:objective sp= i=1 d=1 parent=quest:quest prev=reward:reward next=on:on pre=[quest,reward] {out} attrs={{done=true,id=o}}"),
-            format!("line: sp=a i=0f d=2 parent=objective:objective prev=: next=reward:reward pre=[objective,quest,reward] {out} attrs={{}}"),
-            format!("reward:reward sp= i=1l d=2 parent=objective:objective prev=line: next=: pre=[objective,quest,reward] {out} attrs={{kind=COINS}}"),
-            format!("on:on sp= i=2l d=1 parent=quest:quest prev=objective:objective next=: pre=[objective,quest,reward] {out} attrs={{event=questComplete}}"),
-            format!("directive:accept sp= i=0fl d=2 parent=on:on prev=: next=: pre=[objective,on,quest,reward] {out} attrs={{quest=q2}}"),
-            format!("quest:quest sp= i=1l d=0 parent=document: prev=quest:quest next=: pre=[] {out} attrs={{id=q2}}"),
-            format!("objective:objective sp= i=0fl d=1 parent=quest:quest prev=: next=: pre=[quest] {out} attrs={{done=true,id=p}}"),
+            format!(
+                "quest:quest sp= i=0f d=0 parent=document: prev=: next=quest:quest pre=[] {out} attrs={{id=q1,title=One}}"
+            ),
+            format!(
+                "reward:reward sp= i=0f d=1 parent=quest:quest prev=: next=objective:objective pre=[quest] {out} attrs={{amount=+005,kind=XP}}"
+            ),
+            format!(
+                "objective:objective sp= i=1 d=1 parent=quest:quest prev=reward:reward next=on:on pre=[quest,reward] {out} attrs={{done=true,id=o}}"
+            ),
+            format!(
+                "line: sp=a i=0f d=2 parent=objective:objective prev=: next=reward:reward pre=[objective,quest,reward] {out} attrs={{}}"
+            ),
+            format!(
+                "reward:reward sp= i=1l d=2 parent=objective:objective prev=line: next=: pre=[objective,quest,reward] {out} attrs={{kind=COINS}}"
+            ),
+            format!(
+                "on:on sp= i=2l d=1 parent=quest:quest prev=objective:objective next=: pre=[objective,quest,reward] {out} attrs={{event=questComplete}}"
+            ),
+            format!(
+                "directive:accept sp= i=0fl d=2 parent=on:on prev=: next=: pre=[objective,on,quest,reward] {out} attrs={{quest=q2}}"
+            ),
+            format!(
+                "quest:quest sp= i=1l d=0 parent=document: prev=quest:quest next=: pre=[] {out} attrs={{id=q2}}"
+            ),
+            format!(
+                "objective:objective sp= i=0fl d=1 parent=quest:quest prev=: next=: pre=[quest] {out} attrs={{done=true,id=p}}"
+            ),
         ]
     );
     let lore = "---\nid: l\nkind: lore\n---\n<entry id=\"e1\">\n@a: One.\n</entry>\n\
@@ -581,10 +647,18 @@ fn every_row_field_of_quest_and_lore_documents() {
     assert_eq!(
         rows(lore),
         [
-            format!("entry:entry sp= i=0f d=0 parent=document: prev=: next=entry:entry pre=[] {out} attrs={{id=e1}}"),
-            format!("line: sp=a i=0fl d=1 parent=entry:entry prev=: next=: pre=[entry] {out} attrs={{}}"),
-            format!("entry:entry sp= i=1l d=0 parent=document: prev=entry:entry next=: pre=[] {out} attrs={{id=e2}}"),
-            format!("line: sp=a i=0fl d=1 parent=entry:entry prev=: next=: pre=[entry] {out} attrs={{}}"),
+            format!(
+                "entry:entry sp= i=0f d=0 parent=document: prev=: next=entry:entry pre=[] {out} attrs={{id=e1}}"
+            ),
+            format!(
+                "line: sp=a i=0fl d=1 parent=entry:entry prev=: next=: pre=[entry] {out} attrs={{}}"
+            ),
+            format!(
+                "entry:entry sp= i=1l d=0 parent=document: prev=entry:entry next=: pre=[] {out} attrs={{id=e2}}"
+            ),
+            format!(
+                "line: sp=a i=0fl d=1 parent=entry:entry prev=: next=: pre=[entry] {out} attrs={{}}"
+            ),
         ]
     );
 }

@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use lute_check::{
     ComponentKey, ImportCache, ImportCounts, ImportKey, ImportNode, Memo, ProjectBase, VocabKey,
@@ -12,8 +12,8 @@ use lute_check::{
 pub use lute_manifest::deps::{Dependency, DependencySink};
 use lute_manifest::deps::{ListFilter, Recorded};
 use lute_manifest::project::{
-    load_project_in, project_providers_in, resolve_document_snapshot_in, resolve_permissions,
-    ProjectConfig, ProjectLoadError, ResolveDiag, E_PROVIDER_ID_SHAPE,
+    E_PROVIDER_ID_SHAPE, ProjectConfig, ProjectLoadError, ResolveDiag, load_project_in,
+    project_providers_in, resolve_document_snapshot_in, resolve_permissions,
 };
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -550,7 +550,7 @@ fn plugin_origins(
     plugins_dir: &Path,
     sink: &DependencySink,
 ) -> lute_check::rel_schema::PluginOrigins {
-    use lute_check::rel_schema::{effect_origin_key, map_entry_offset, DeclOrigin};
+    use lute_check::rel_schema::{DeclOrigin, effect_origin_key, map_entry_offset};
     use lute_core_span::{Span, TextIndex};
 
     let mut out = lute_check::rel_schema::PluginOrigins::default();

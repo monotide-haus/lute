@@ -252,7 +252,7 @@ impl BodyKind<'_> {
                     "`{jump}` loops back to `{head}`, which sits in a body this jump is not in; \
                      a loop's head stays in the jump's own body or one enclosing it — put \
                      `::label{{name=\"{head}\"}}` outside that body, before the loop"
-                )
+                );
             }
             Self::Quest(id) => (format!("`<quest id=\"{id}\">`"), "one quest", ""),
             Self::Entry(id) => (format!("`<entry id=\"{id}\">`"), "one entry", ""),
@@ -1006,7 +1006,7 @@ fn not_a_mark(doc: &Document, to: &str) -> Option<String> {
                 Node::Match(m) => {
                     return m.arms.iter().find_map(|arm| match arm {
                         Arm::When { body, .. } | Arm::Otherwise { body, .. } => find(body, to),
-                    })
+                    });
                 }
                 Node::On(o) => return find(&o.body, to),
                 Node::Objective(o) => return find(&o.body, to),

@@ -3,7 +3,7 @@
 
 use crate::support;
 
-use support::{run_cli, TempProject};
+use support::{TempProject, run_cli};
 
 /// `outcome` is keyed on `(pr, phase)`: one verdict each. The schema seeds a
 /// failed review and a failed merge; `s.review` asserts two verdicts for the

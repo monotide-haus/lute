@@ -1,6 +1,7 @@
 use super::{
-    clock_at, entry_flag, quest_state_id, refresh_clock, resolve_fact, resolve_state, seed_quest,
-    unknown_id, value_to_json, BTreeSet, ExecProject, Fact, KindShape, Value, World, QUEST_STATES,
+    BTreeSet, ExecProject, Fact, KindShape, QUEST_STATES, Value, World, clock_at, entry_flag,
+    quest_state_id, refresh_clock, resolve_fact, resolve_state, seed_quest, unknown_id,
+    value_to_json,
 };
 
 /// The most cells one invocation evaluates — a typo'd range (`1..70000`)
@@ -377,7 +378,7 @@ pub(crate) fn resolve_axis(
                     "`{}` is not a quest status ({})",
                     crate::envelope::shown(v, "<VALUE>"),
                     QUEST_STATES.join(", ")
-                )))
+                )));
             }
             Apply::State => resolve_state(p, path, v).map_err(|e| at(refused_value(path, &e)))?,
             Apply::Family { family, members }

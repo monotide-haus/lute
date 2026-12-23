@@ -557,7 +557,7 @@ impl TextGrammar {
 /// grammar reads it. It needs no source text, so `lute loc import` runs it
 /// too.
 pub fn marker_syntax_fault(text: &str, grammar: TextGrammar) -> Option<String> {
-    use lute_syntax::line_text::{brace_opened, interp_sites, InterpSite};
+    use lute_syntax::line_text::{InterpSite, brace_opened, interp_sites};
     interp_sites(text).find_map(|site| match site {
         InterpSite::Unterminated { .. } => (grammar == TextGrammar::Line).then(|| {
             format!(
@@ -851,8 +851,11 @@ mod tests {
         assert!(fault("a {{x}}", "a \\{{x}}").is_some_and(|why| why.contains("extra `{{x}}`")));
         // An even backslash run leaves a marker (IR encoding, lute 0.47.1).
         assert_eq!(fault("\\\\{{run.a}}", "x \\\\{{run.a}}"), None);
-        assert!(fault("{{run.a:ordinal}}", "{{run.a}}")
-            .is_some_and(|why| { why.contains("missing `{{run.a}}`; extra `{{run.a:ordinal}}`") }));
+        assert!(
+            fault("{{run.a:ordinal}}", "{{run.a}}").is_some_and(|why| {
+                why.contains("missing `{{run.a}}`; extra `{{run.a:ordinal}}`")
+            })
+        );
         for grammar in [Line, Label] {
             assert_eq!(marker_syntax_fault("\\{{{run.a}}", grammar), None);
             assert!(
@@ -881,7 +884,9 @@ mod tests {
             marker_fault("{{run.a}} 다음 {{", "Next {{run.a}} {{", TextGrammar::Label),
             None
         );
-        assert!(marker_fault("{{", "{{run.a}} {{", TextGrammar::Label)
-            .is_some_and(|why| why.contains("missing `{{run.a}}`")));
+        assert!(
+            marker_fault("{{", "{{run.a}} {{", TextGrammar::Label)
+                .is_some_and(|why| why.contains("missing `{{run.a}}`"))
+        );
     }
 }

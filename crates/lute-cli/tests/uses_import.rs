@@ -11,8 +11,7 @@ const SCHEMA: &str = "---\nstate:\n  run.choseHelp: { type: bool, default: false
 // Scene reads the imported run path; `run.choseHelp` is defaulted so it's clean.
 // Arm bodies sit on their OWN lines: an inline `<when …>@x: a` silently DROPPED
 // that content line and is `E-TAG-INLINE-BODY` (dsl §2.3).
-const SCENE: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nuses: schema.lute\n---\n\
+const SCENE: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nuses: schema.lute\n---\n\
 ## Shot 1.\n<match subject=\"run.choseHelp\">\n<when test=\"$ == true\">\n@x: a\n</when>\n\
 <otherwise>\n@x: b\n</otherwise>\n</match>\n";
 

@@ -1,4 +1,4 @@
-use lute_load::{assemble_input, InputCache};
+use lute_load::{InputCache, assemble_input};
 use lute_model::{ModelOptions, ProjectModel};
 use lute_semantic::{IdentityMetadata, NodeKind};
 use std::path::PathBuf;

@@ -37,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lute_cel::CelArena;
 use lute_check::meta::{canonical_episode_id, canonical_scene_key};
-use lute_check::{check, fold_env, CheckInput, CheckResult, DefTable, FoldedEnv, StageState};
+use lute_check::{CheckInput, CheckResult, DefTable, FoldedEnv, StageState, check, fold_env};
 use lute_core_span::{Diagnostic, Severity};
 use lute_ir::{
     AtomEntry, BodyEntry, CelPair, EntityKindEntry, EnumEntry, ForKind, GateEntry, PrereqEdge,
@@ -46,7 +46,7 @@ use lute_ir::{
 use lute_manifest::project::IdentityTemplates;
 use lute_manifest::relations::KindShape;
 use lute_manifest::snapshot::CapabilitySnapshot;
-use lute_manifest::types::{type_accepts, Literal, Type};
+use lute_manifest::types::{Literal, Type, type_accepts};
 use lute_syntax::ast::{Arm, Document, Node};
 /// Attach the expanded project identity ledger to one artifact and refresh its
 /// derived semantic capability list. Every artifact-producing path uses this
@@ -827,7 +827,7 @@ fn source_side_tables(
     doc_id: Option<&str>,
     commands: &[Command],
 ) {
-    use source_map::{trimmed, ObjectiveSource, QuestSource, RewardSource};
+    use source_map::{ObjectiveSource, QuestSource, RewardSource, trimmed};
     let text = |slot: Option<&lute_syntax::ast::CelSlot>| trimmed(slot.map(|s| s.raw.as_str()));
     for quest in &doc.quests {
         let objectives = quest
@@ -1886,7 +1886,9 @@ mod tests {
     }
 
     fn raw_scene_no_after() -> lute_check::CheckInput {
-        test_input("---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n")
+        test_input(
+            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n",
+        )
     }
 
     /// A quest-pack doc with two `<quest>` declarations, only the first
@@ -2073,8 +2075,8 @@ mod tests {
     /// a key no active plugin owns can never reach the artifact regardless of
     /// which gate ran.
     #[test]
-    fn plugin_frontmatter_excludes_a_key_no_active_plugin_declares_even_if_the_check_gate_is_bypassed(
-    ) {
+    fn plugin_frontmatter_excludes_a_key_no_active_plugin_declares_even_if_the_check_gate_is_bypassed()
+     {
         let input = test_input(
             "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncast:\n  ana:\n    costume: school\n---\n## Shot 1.\n@narrator: hi\n",
         );

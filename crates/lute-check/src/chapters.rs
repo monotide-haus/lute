@@ -24,14 +24,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use lute_manifest::project::{chain_label, Chain, ChapterAnchor, MetaDefaults, E_CHAPTERS};
+use lute_manifest::project::{Chain, ChapterAnchor, E_CHAPTERS, MetaDefaults, chain_label};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
 use lute_manifest::semantics::chapters::PROVENANCE;
 use lute_syntax::ast::Document;
 
+use crate::DocKind;
 use crate::check::FoldedEnv;
 use crate::project_doc::ProjectDoc;
-use crate::DocKind;
 
 /// The line that separates a scene's authored frontmatter from the keys
 /// [`apply_chapters`] derived. A YAML comment, so the frontmatter still
@@ -65,11 +65,7 @@ pub fn derived(meta: &lute_syntax::ast::Meta, key: &str) -> bool {
 /// [`PROVENANCE`] when `key` is [`derived`], else nothing — for a message
 /// about the key's value.
 pub fn provenance(meta: &lute_syntax::ast::Meta, key: &str) -> &'static str {
-    if derived(meta, key) {
-        PROVENANCE
-    } else {
-        ""
-    }
+    if derived(meta, key) { PROVENANCE } else { "" }
 }
 
 /// Why a scene the manifest lists derives no keys.
@@ -643,11 +639,7 @@ fn paths_that_may_stay(when: &str, folded: &FoldedEnv) -> Option<Vec<String>> {
     if invalid {
         return Some(other);
     }
-    if other.is_empty() {
-        None
-    } else {
-        Some(other)
-    }
+    if other.is_empty() { None } else { Some(other) }
 }
 
 /// One chain's project-wide checks:

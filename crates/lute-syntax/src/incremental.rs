@@ -500,10 +500,12 @@ mod tests {
         let incomplete = finished
             .incomplete
             .expect("open block must remain incomplete");
-        assert!(incomplete
-            .diagnostics
-            .iter()
-            .any(|d| d.code == E_UNCLOSED_TAG));
+        assert!(
+            incomplete
+                .diagnostics
+                .iter()
+                .any(|d| d.code == E_UNCLOSED_TAG)
+        );
 
         let mut comment = IncrementalContinuationParser::new();
         comment.push("/* unfinished");
@@ -511,10 +513,12 @@ mod tests {
         let incomplete = finished
             .incomplete
             .expect("open comment must remain incomplete");
-        assert!(incomplete
-            .diagnostics
-            .iter()
-            .any(|d| d.code == E_COMMENT_UNTERMINATED));
+        assert!(
+            incomplete
+                .diagnostics
+                .iter()
+                .any(|d| d.code == E_COMMENT_UNTERMINATED)
+        );
     }
 
     #[test]

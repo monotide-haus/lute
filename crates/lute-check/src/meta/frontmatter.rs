@@ -1,11 +1,11 @@
 use super::diagnostic_helpers::unrepresentable_yaml;
 use super::{
-    datalog, default_key_legal_on, get_i64, get_params, get_ref_list, get_str, get_sub_map,
-    ident_from_name, kind_keys, lit_str, meta_key_span, meta_path_span, sanitize_dup_block_keys,
-    scan_block_dup_names, type_accepts, type_str, unknown_key_hint, yaml_key, yaml_parse_error,
-    yaml_shape, BTreeMap, BTreeSet, CapabilitySnapshot, Diagnostic, FrontmatterPath,
-    FrontmatterRef, FrontmatterStep, Layer, Literal, Meta, MetaKind, Severity, Span, Type,
-    TypedMeta, COMPONENT_ONLY_KEYS, E_PATH_IDENT, REQUIRED_KEYS, UNIVERSAL_KEYS,
+    BTreeMap, BTreeSet, COMPONENT_ONLY_KEYS, CapabilitySnapshot, Diagnostic, E_PATH_IDENT,
+    FrontmatterPath, FrontmatterRef, FrontmatterStep, Layer, Literal, Meta, MetaKind,
+    REQUIRED_KEYS, Severity, Span, Type, TypedMeta, UNIVERSAL_KEYS, datalog, default_key_legal_on,
+    get_i64, get_params, get_ref_list, get_str, get_sub_map, ident_from_name, kind_keys, lit_str,
+    meta_key_span, meta_path_span, sanitize_dup_block_keys, scan_block_dup_names, type_accepts,
+    type_str, unknown_key_hint, yaml_key, yaml_parse_error, yaml_shape,
 };
 
 /// dsl 0.15.0 §3: lift one authored `extra:` YAML value into the JSON-ready
@@ -255,8 +255,11 @@ pub fn parse_meta_kind_with_defaults(
     // 0.41.0 §3.2: an invalid state row is kept by name only (`faulty` +
     // `invalid` below), never installed with a guessed type.
     for (site, _) in &numbers {
-        if let [lute_manifest::types::YamlKey::Key(section), lute_manifest::types::YamlKey::Key(path), ..] =
-            site.path.as_slice()
+        if let [
+            lute_manifest::types::YamlKey::Key(section),
+            lute_manifest::types::YamlKey::Key(path),
+            ..,
+        ] = site.path.as_slice()
         {
             if section == "state" {
                 if let Some(rows) = value.get_mut("state").and_then(|s| s.as_mapping_mut()) {
@@ -842,8 +845,11 @@ pub fn parse_meta_kind_with_defaults(
     // 0.41.0 §3.2: a state row typed `number` is kept by name, invalid, and
     // nothing downstream is judged against it.
     for (site, line) in &numbers {
-        let [lute_manifest::types::YamlKey::Key(section), lute_manifest::types::YamlKey::Key(path), ..] =
-            site.path.as_slice()
+        let [
+            lute_manifest::types::YamlKey::Key(section),
+            lute_manifest::types::YamlKey::Key(path),
+            ..,
+        ] = site.path.as_slice()
         else {
             continue;
         };

@@ -112,9 +112,11 @@ fn authored_legacy_beside_id_warns_per_key() {
         n, 3,
         "one W-META-LEGACY per authored legacy key (§4): {diags:?}"
     );
-    assert!(diags
-        .iter()
-        .all(|d| d.code != "W-META-LEGACY" || d.severity == Severity::Warning));
+    assert!(
+        diags
+            .iter()
+            .all(|d| d.code != "W-META-LEGACY" || d.severity == Severity::Warning)
+    );
 }
 
 #[test]
@@ -519,13 +521,13 @@ fn enum_and_list_frontmatter_violations_report_the_declared_type() {
         .map(|d| d.message.as_str())
         .collect();
     assert_eq!(
-            msgs,
-            vec![
-                "frontmatter key `questTier` expects enum(a|b) (declared by an active plugin), got \"zzz\"",
-                "frontmatter key `tags` expects list<string> (declared by an active plugin), got [\"rhythm\", 4]",
-            ],
-            "{diags:?}"
-        );
+        msgs,
+        vec![
+            "frontmatter key `questTier` expects enum(a|b) (declared by an active plugin), got \"zzz\"",
+            "frontmatter key `tags` expects list<string> (declared by an active plugin), got [\"rhythm\", 4]",
+        ],
+        "{diags:?}"
+    );
 }
 
 #[test]
@@ -564,7 +566,7 @@ fn core_keys_are_not_routed_through_the_plugin_schema_check() {
 #[test]
 fn duplicate_relation_child_keeps_raw_yaml_snapshot_unreadable() {
     let (typed, _diags) = parse_meta_str(
-            "kind: component\nrelations:\n  links:\n    subject: crew\n    object: topic\n  links:\n    subject: crew\n    object: topic\n",
-        );
+        "kind: component\nrelations:\n  links:\n    subject: crew\n    object: topic\n  links:\n    subject: crew\n    object: topic\n",
+    );
     assert!(typed.yaml().is_none());
 }

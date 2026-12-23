@@ -4,7 +4,7 @@
 //! temp dir, resolved via `resolve_components` (the SAME resolver the
 //! CLI/LSP call), and validated through the assembled `check()` — mirrors
 //! `tests/components_use.rs`'s harness.
-use lute_check::{check, parse_meta, resolve_components, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, parse_meta, resolve_components};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{AttrDecl, DirectiveDecl, DirectiveState, Lowering, SlotDecl};
 use lute_manifest::snapshot::CapabilitySnapshot;

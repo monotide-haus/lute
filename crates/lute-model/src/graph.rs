@@ -2,7 +2,7 @@
 use crate::{ModelDocument, ProjectModel};
 use lute_core_span::{Evidence, Span};
 use lute_manifest::fact::FactTerm;
-use lute_semantic::{fact_node, IdentityMetadata, NodeKey, NodeKind, SemanticGraph};
+use lute_semantic::{IdentityMetadata, NodeKey, NodeKind, SemanticGraph, fact_node};
 use lute_syntax::ast::{Arm, Node};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1062,7 +1062,7 @@ fn add_scenario_alternatives(g: &mut SemanticGraph, model: &ProjectModel) {
 /// `<document id>.<beat id>`; a quest and a lore entry by id. A repeated key
 /// keeps its first document, as connectivity anchors it.
 fn scenario_node_keys(model: &ProjectModel) -> BTreeMap<lute_check::connectivity::NodeId, NodeKey> {
-    use lute_check::connectivity::{bundle_id, scene_key, NodeId};
+    use lute_check::connectivity::{NodeId, bundle_id, scene_key};
     let mut keys = BTreeMap::new();
     for d in model.documents() {
         let doc_id = document_id(model, d);

@@ -1,6 +1,6 @@
 use super::{
-    bare_span, interior_base, top_key_line, top_key_span, BeatOnce, DefTable, Diagnostic, Layer,
-    Meta, OccasionSelect, ProjectBeat, Severity, Span,
+    BeatOnce, DefTable, Diagnostic, Layer, Meta, OccasionSelect, ProjectBeat, Severity, Span,
+    bare_span, interior_base, top_key_line, top_key_span,
 };
 
 /// The span of a top-level frontmatter key's inline VALUE — its text on the

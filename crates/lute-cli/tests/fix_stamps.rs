@@ -11,7 +11,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use serde_json::json;
-use support::{TempProject, BIN};
+use support::{BIN, TempProject};
 
 fn lute_in(cwd: &Path, args: &[&str]) -> Output {
     Command::new(BIN)

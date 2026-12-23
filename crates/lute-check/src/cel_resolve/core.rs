@@ -1,6 +1,6 @@
 use super::{
     facts::check_fact_queries,
-    profile::{check_cel_profile, check_modulo_operands, check_quest_state_isset, ProfileScope},
+    profile::{ProfileScope, check_cel_profile, check_modulo_operands, check_quest_state_isset},
     state::{
         check_state_path, compatible, diag, expected_desc, map_span, raw_uses_reserved_marker,
         resolve_arg_type, ty_desc,
@@ -30,9 +30,9 @@ use lute_cel::CelArena;
 use lute_core_span::{Diagnostic, Span};
 use lute_syntax::ast::{CelKind, CelSlot};
 
+use crate::Ctx;
 use crate::cel_paths::collect_path_uses_in;
 use crate::ctx::ExpectedType;
-use crate::Ctx;
 use lute_manifest::types::Type;
 
 /// A CEL construct outside the closed Lute-CEL profile (dsl §8.4): any function

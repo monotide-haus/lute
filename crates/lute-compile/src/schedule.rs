@@ -4,7 +4,7 @@
 //! orders deterministically by `(at, track index, clip index)`. Invoked by
 //! `stage.rs` DURING the CFG walk; never a separate pass.
 
-use lute_check::{resolve_timeline, Ctx};
+use lute_check::{Ctx, resolve_timeline};
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::{ClipNode, Timeline};
 

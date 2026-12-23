@@ -6,17 +6,17 @@ use std::process::ExitCode;
 
 use lute_check::check;
 use lute_runtime::MockSet;
-use lute_trace::{merge, parse_mock_yaml, TraceExit, TraceReport};
+use lute_trace::{TraceExit, TraceReport, merge, parse_mock_yaml};
 
+use crate::SeverityPolicy;
 use crate::cmd_check::{component_name_of, component_root_diag};
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::output::{diagnostics_json, insert_suppressed, print_diagnostics, write_stdout};
 use crate::project::{
     discover_project, gate_cli_error, note_project_diags, project_assert_relations_in,
     project_quest_ids_in,
 };
-use crate::SeverityPolicy;
-use lute_load::{build_input, BuiltInput};
+use lute_load::{BuiltInput, build_input};
 use lute_model::project_gate_result_in;
 
 /// What one `lute trace` run was asked (see [`crate::Command::Trace`]).

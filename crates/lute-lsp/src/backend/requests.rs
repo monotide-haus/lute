@@ -1,10 +1,11 @@
 use super::positions::position_to_byte;
-use super::{span_to_range, Backend, DocumentSnapshot};
+use super::{Backend, DocumentSnapshot, span_to_range};
 use crate::code_action;
 use crate::features::{completion, folding, hover, nav, semtok, symbols};
 use lute_check::CheckInput;
 use lute_core_span::TextIndex;
 use lute_syntax::ast::Document;
+use tower_lsp_server::LanguageServer;
 use tower_lsp_server::jsonrpc::Result;
 use tower_lsp_server::ls_types::{
     CodeActionOrCommand, CodeActionParams, CodeActionProviderCapability, CodeActionResponse,
@@ -21,7 +22,6 @@ use tower_lsp_server::ls_types::{
     TextDocumentSyncKind, TextDocumentSyncOptions, TextDocumentSyncSaveOptions,
     TextEdit as LspTextEdit, Uri, WorkDoneProgressOptions,
 };
-use tower_lsp_server::LanguageServer;
 
 impl Backend {
     /// Where the symbol at `off` is declared when that is another file (an

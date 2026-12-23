@@ -61,28 +61,32 @@ fn git_head_vs_working_copy_smoke() {
         .output()
         .unwrap();
     assert!(init.status.success());
-    assert!(Command::new("git")
-        .args(["add", "."])
-        .current_dir(&repo)
-        .output()
-        .unwrap()
-        .status
-        .success());
-    assert!(Command::new("git")
-        .args([
-            "-c",
-            "user.email=test@example.invalid",
-            "-c",
-            "user.name=test",
-            "commit",
-            "-qm",
-            "base"
-        ])
-        .current_dir(&repo)
-        .output()
-        .unwrap()
-        .status
-        .success());
+    assert!(
+        Command::new("git")
+            .args(["add", "."])
+            .current_dir(&repo)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .args([
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "user.name=test",
+                "commit",
+                "-qm",
+                "base"
+            ])
+            .current_dir(&repo)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
     let working = lute_scratch::ScratchDir::named("git-working");
     std::fs::write(working.join("scene.lute"), scene("Goodbye")).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_lute"))

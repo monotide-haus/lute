@@ -30,7 +30,7 @@ use std::path::Path;
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::fact::{FactArg, FactPattern, FactTerm};
 use lute_manifest::schema::{
-    AcceptEffect, FactEffect, FactEffectArg, RewardEffects, RewardKindDecl, REWARD_TARGET_ATTR,
+    AcceptEffect, FactEffect, FactEffectArg, REWARD_TARGET_ATTR, RewardEffects, RewardKindDecl,
 };
 use lute_manifest::snapshot::Domain;
 use lute_manifest::types::Literal;

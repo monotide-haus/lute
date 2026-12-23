@@ -3,8 +3,8 @@
 
 use lute_check::ctx::Env;
 use lute_check::{
-    classify_node, lower_node_with_snapshot, Ctx, InjectKind, InjectedCommand, StageFlow,
-    StageState,
+    Ctx, InjectKind, InjectedCommand, StageFlow, StageState, classify_node,
+    lower_node_with_snapshot,
 };
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -16,15 +16,15 @@ use lute_syntax::ast::{
 
 use crate::cfg::{Emitter, Label};
 use crate::ir::{
-    placeholder_from_interp, ActorCmd, BarrierCmd, BeatCmd, CelPairExt, ChoiceCmd, ChoiceOption,
-    Command, EntryCmd, ForKindExt, HubCmd, HubOption, JumpCmd, MatchArm, MatchCmd, ObjectiveEntry,
-    OnCmd, QuestCmd, RewardEntry, Source, Stamp, TargetKindExt,
+    ActorCmd, BarrierCmd, BeatCmd, CelPairExt, ChoiceCmd, ChoiceOption, Command, EntryCmd,
+    ForKindExt, HubCmd, HubOption, JumpCmd, MatchArm, MatchCmd, ObjectiveEntry, OnCmd, QuestCmd,
+    RewardEntry, Source, Stamp, TargetKindExt, placeholder_from_interp,
 };
 use crate::lower::{
     attr_bool, attr_string, element_stamps, fact_text, lower_assert, lower_directive, lower_line,
     lower_retract, lower_set,
 };
-use crate::normalize::{component_scope, is_body_split, COMPONENT_BEGIN, COMPONENT_END};
+use crate::normalize::{COMPONENT_BEGIN, COMPONENT_END, component_scope, is_body_split};
 use crate::schedule::schedule_timeline;
 use crate::source_map::{ArmSource, ComponentBoundary, ComponentUse, SourceInfo, SourceMarker};
 use lute_ir::{CelPair, ForKind, TargetKind};

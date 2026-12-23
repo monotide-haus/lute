@@ -1,10 +1,10 @@
+use super::{CelKind, CelSlot, Ctx, Diagnostic, Expr, Severity, Span, Val};
 use super::{
     core::{E_CEL_PROFILE, E_CEL_TYPE, E_DATALOG_GUARD_FACT, GUARD_FIREWALL_CALLS},
     facts::is_profile_ident_root,
     rules::W_QUEST_STATE_HAS,
     state::diag,
 };
-use super::{CelKind, CelSlot, Ctx, Diagnostic, Expr, Severity, Span, Val};
 pub(crate) fn check_quest_state_isset(expr: &Expr, span: Span, diags: &mut Vec<Diagnostic>) {
     lute_cel::walk(expr, &mut |node| {
         let lute_cel::Node::Expr(expr) = node else {

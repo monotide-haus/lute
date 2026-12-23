@@ -698,9 +698,11 @@ mod tests {
         let messages: Vec<&str> = diags.iter().map(|d| d.message.as_str()).collect();
         assert_eq!(
             messages,
-            ["a `::retract` at the top level of `<quest id=\"q\">` never runs — a quest runs only \
+            [
+                "a `::retract` at the top level of `<quest id=\"q\">` never runs — a quest runs only \
               its `<on>` handlers and `<objective>` bodies: move it into the `<on event=…>` or \
-              `<objective>` whose moment it belongs to (dsl 0.2.0 §6.7)"]
+              `<objective>` whose moment it belongs to (dsl 0.2.0 §6.7)"
+            ]
         );
     }
 }

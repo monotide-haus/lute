@@ -16,9 +16,9 @@
 //!   unavailable on a successfully parsed AST, so the caller assigns spans from the
 //!   enclosing slot; this walk yields only the reconstructed path strings + roles.
 
-use cel_parser::ast::{operators as op, CallExpr, EntryExpr, Expr};
+use cel_parser::ast::{CallExpr, EntryExpr, Expr, operators as op};
 use lute_manifest::semantics::cel_paths::{
-    reserved_entry_id, reserved_path, EnginePath, EnginePathType, RESERVED_PATHS,
+    EnginePath, EnginePathType, RESERVED_PATHS, reserved_entry_id, reserved_path,
 };
 
 /// State-tier roots that introduce a declared state-path read (dsl §9.1).

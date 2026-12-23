@@ -6,7 +6,7 @@ use std::ffi::OsString;
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, Command, CommandFactory};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::{CliError, Reason};
 use crate::cli::Cli;
@@ -125,11 +125,7 @@ pub(crate) fn operations_under(parent: &str) -> Vec<String> {
 /// `value` in text mode, its placeholder `slot` in JSON mode: what a
 /// refusal says about a value it was given (ATIP-0006 1.1).
 pub(crate) fn shown<'a>(value: &'a str, slot: &'a str) -> &'a str {
-    if super::json_mode() {
-        slot
-    } else {
-        value
-    }
+    if super::json_mode() { slot } else { value }
 }
 
 /// The option name `word` starts with, without a value typed into the same
@@ -515,10 +511,12 @@ mod tests {
         );
         assert_eq!(error["suggestions"][0], "loc.export");
         let top = refused(&["chek"]);
-        assert!(top["expected"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("check")));
+        assert!(
+            top["expected"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("check"))
+        );
         assert_eq!(top["suggestions"][0], "check");
         assert_eq!(top["field"], Value::Null);
     }

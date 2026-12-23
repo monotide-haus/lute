@@ -1,10 +1,10 @@
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_manifest::types::Type;
 
 use crate::cel_expand::DefTable;
 use crate::match_check::DomainValue;
-use crate::solution::{disjoint, path_solution_set, SolutionSet};
+use crate::solution::{SolutionSet, disjoint, path_solution_set};
 
 use super::{comparison_set, comparison_set_polar};
 

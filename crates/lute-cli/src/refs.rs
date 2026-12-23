@@ -18,7 +18,7 @@ use std::process::ExitCode;
 use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Reward};
 use serde::Serialize;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 
 /// One `--attr` / `--reward` query and what it found.
 #[derive(Serialize)]

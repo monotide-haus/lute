@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use lute_manifest::assemble::{assemble_snapshot, AssembleError};
-use lute_manifest::loader::{load_plugins_dir, LoadError};
+use lute_manifest::assemble::{AssembleError, assemble_snapshot};
+use lute_manifest::loader::{LoadError, load_plugins_dir};
 use lute_manifest::resolve::ActivePlugin;
 use lute_manifest::schema::{
     DirectiveEffects, OccasionDecl, OccasionTarget, RaiseDecl, RaiseTargetDecl, RaisedBy,
@@ -331,8 +331,7 @@ fn raised_by_takes_one_value() {
 /// Review051b F4: a `lower:` directive has no carrier for raises.
 #[test]
 fn raises_on_a_lowered_directive_are_refused_and_dropped() {
-    let directives =
-        "directives:\n  - name: playVideo\n    attrs:\n      - { name: src, required: \
+    let directives = "directives:\n  - name: playVideo\n    attrs:\n      - { name: src, required: \
          true, type: string }\n    effects: { raises: [{ occasion: idle }] }\n    lower: { record: \
          video, fields: { assetId: { fromAttr: src } } }\n  - name: hop\n    effects: { raises: [{ \
          occasion: idle }] }\n    lower: { kind: builtin, name: jump }\n";
@@ -490,12 +489,14 @@ fn a_reward_kind_raise_is_judged_by_its_target_contract() {
             vec![("E-PLUGIN-RAISES", message.to_string())],
             "{kind}"
         );
-        assert!(snap.reward_kinds["SHOW"]
-            .effects
-            .as_ref()
-            .unwrap()
-            .raises
-            .is_empty());
+        assert!(
+            snap.reward_kinds["SHOW"]
+                .effects
+                .as_ref()
+                .unwrap()
+                .raises
+                .is_empty()
+        );
         assert_eq!(
             snap.reward_kinds["KEEP"]
                 .effects

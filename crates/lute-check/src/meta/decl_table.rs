@@ -12,7 +12,7 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::cmp::Reverse;
-use std::collections::{btree_map, BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BinaryHeap, btree_map};
 use std::fmt;
 use std::iter::Peekable;
 use std::ops::Bound;

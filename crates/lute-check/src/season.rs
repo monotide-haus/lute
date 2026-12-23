@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::ident::is_name;
-use lute_manifest::season::{season_of_path, season_ref, SeasonDecl};
+use lute_manifest::season::{SeasonDecl, season_of_path, season_ref};
 
 use crate::meta::{Namespace, StateDecl};
 
@@ -133,7 +133,7 @@ fn season_live(name: &str, v: &yaml_serde::Value) -> Result<String, String> {
         _ => {
             return Err(format!(
                 "season `{name}` must map to its condition, e.g. {SEASON_EXAMPLE}"
-            ))
+            ));
         }
     };
     if live.trim().is_empty() {

@@ -282,10 +282,12 @@ fn plugin_lint_export_fires_end_to_end() {
         hit.is_some(),
         "expected namespaced plugin rule; got {diags:?}"
     );
-    assert!(hit.unwrap()["message"]
-        .as_str()
-        .unwrap()
-        .contains("only 1 shots"));
+    assert!(
+        hit.unwrap()["message"]
+            .as_str()
+            .unwrap()
+            .contains("only 1 shots")
+    );
 }
 
 /// A scene that gets `on:` only from the manifest's `chapters:` lints as the

@@ -5,8 +5,8 @@
 //! requires `lute.knowledge.temporal/1`.
 
 use lute_check::{CheckInput, Mode};
-use lute_compile::{compile, ExecutionIr};
-use serde_json::{json, Value as Json};
+use lute_compile::{ExecutionIr, compile};
+use serde_json::{Value as Json, json};
 
 fn artifact(body: &str) -> ExecutionIr {
     let input = CheckInput::new(

@@ -5,19 +5,19 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::format::value_to_json;
 use super::{
-    addr, required_target, HubRanges, Machine, RangeEnd, Site, Step, NOTE_NO_DECISION,
-    NOTE_NO_ELIGIBLE, NOTE_SKIPPED,
+    HubRanges, Machine, NOTE_NO_DECISION, NOTE_NO_ELIGIBLE, NOTE_SKIPPED, RangeEnd, Site, Step,
+    addr, required_target,
 };
 use crate::driver::{
-    guard_premise, Driver, Forced, GuardRead, Menu, MenuKind, MenuOption, MenuText, Pick, SiteKind,
-    Verdict,
+    Driver, Forced, GuardRead, Menu, MenuKind, MenuOption, MenuText, Pick, SiteKind, Verdict,
+    guard_premise,
 };
 use crate::eval::Read;
-use crate::expr::{guard_atoms, Expr, Func, GuardAtom, Slot};
+use crate::expr::{Expr, Func, GuardAtom, Slot, guard_atoms};
 use crate::{UnresolvedAtom, Value};
 
 /// The IR keys of an option label: its text, placeholders and translations.
@@ -28,7 +28,7 @@ const PROMPT_TEXT: [&str; 3] = ["prompt", "promptPlaceholders", "promptTexts"];
 /// One premise of a failed rule attempt, named for a refusal when it is
 /// what the attempt misses (HW27-10).
 fn missing(p: &crate::datalog::Premise) -> Option<String> {
-    use crate::datalog::{render_fact, Premise};
+    use crate::datalog::{Premise, render_fact};
     match p {
         Premise::Missing { atom, .. } => Some(format!("`{atom}` does not hold")),
         Premise::Present(proof) => {

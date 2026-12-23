@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use serde_json::json;
 
-use crate::envelope::{emit_report, outputs, Outcome};
+use crate::envelope::{Outcome, emit_report, outputs};
 
 /// Print the three independent version axes (docs/versioning.md): the
 /// TOOLCHAIN version (this CLI + the workspace crates, `CARGO_PKG_VERSION`),

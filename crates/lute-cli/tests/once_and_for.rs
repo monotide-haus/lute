@@ -116,7 +116,9 @@ fn a_kind_target_on_an_untargeted_occasion_points_at_for_and_is_one_report() {
         "target-kind-entry",
         &[(
             "lore/g.lute",
-            &lore("<entry id=\"e\" on=\"evening\" target=\"kind:hero\">\n  @narrator: Hi.\n</entry>\n"),
+            &lore(
+                "<entry id=\"e\" on=\"evening\" target=\"kind:hero\">\n  @narrator: Hi.\n</entry>\n",
+            ),
         )],
     );
     assert!(

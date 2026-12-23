@@ -2,7 +2,7 @@
 //! quest's completion — one required objective's `done` held — for
 //! `W-CAST-ABSENT`.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::schema::CastMember;
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -91,7 +91,9 @@ fn a_complete_handler_assumes_its_completing_objective_done() {
         <objective id=\"extra\" title=\"Extra\" done=\"run.night >= 1\" optional/>\n";
     let src = quest(
         " fail=\"@dead || (@out && !@withToby)\"",
-        &format!("{objectives}<on event=\"questComplete\">\n{TOBIAS}\n@nell: You tell me a lot of things.\n</on>"),
+        &format!(
+            "{objectives}<on event=\"questComplete\">\n{TOBIAS}\n@nell: You tell me a lot of things.\n</on>"
+        ),
     );
     assert!(absent_said(&src).is_empty());
     // `complete="any"`: whichever objective completes it held.

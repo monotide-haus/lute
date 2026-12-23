@@ -41,7 +41,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 
 use lute_core_span::Severity;
 use lute_manifest::fact::{FactPattern, FactTerm};

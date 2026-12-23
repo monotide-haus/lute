@@ -4,7 +4,7 @@
 //! authored provenance (and, through [`slot_dependencies`], an expanded slot's
 //! provenance) without substituting for checker analyses.
 
-use cel_parser::ast::{operators as op, EntryExpr, Expr};
+use cel_parser::ast::{EntryExpr, Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::Span;
 use lute_manifest::fact::{FactArg, FactPattern, FactTerm};

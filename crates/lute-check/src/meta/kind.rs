@@ -1,4 +1,4 @@
-use super::{yaml_key, Diagnostic, Layer, Meta, Severity, TypedMeta};
+use super::{Diagnostic, Layer, Meta, Severity, TypedMeta, yaml_key};
 /// Frontmatter keys valid in EVERY root document kind (dsl 0.2.0 §6.1): the
 /// kind-agnostic core keys. `kind:` itself is handled separately (valid only
 /// for a root kind — Scene/Quest — never Schema/Component, dsl 0.2.0 §3.1), so

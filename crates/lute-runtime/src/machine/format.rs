@@ -9,7 +9,7 @@
 //! first `}}` after it. Every other byte is literal. The rendered text holds
 //! the decoded characters, never the encoding backslashes.
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::{Machine, Site as UnknownAt};
 use crate::driver::{Driver, MenuText, SiteKind};

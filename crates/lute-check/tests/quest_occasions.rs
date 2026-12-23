@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 
 use lute_check::connectivity::{quest_id_set, resolve_nodes, scene_key_set};
-use lute_check::{check, check_project_accepts, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, check_project_accepts};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
 use lute_manifest::snapshot::CapabilitySnapshot;

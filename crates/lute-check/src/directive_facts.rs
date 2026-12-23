@@ -19,8 +19,8 @@ use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::types::Literal;
 use lute_syntax::ast::{Attr, Directive, Node};
 
-use crate::rel_schema::RelVocab;
 use crate::Ctx;
+use crate::rel_schema::RelVocab;
 
 /// The snapshot's directives that declare a fact effect, by tag — what
 /// [`RelVocab::effect_directives`] carries.

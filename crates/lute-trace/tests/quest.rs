@@ -14,7 +14,7 @@ use std::path::Path;
 
 use lute_check::{CheckInput, Mode};
 use lute_trace::mock::MockSet;
-use lute_trace::{trace_document, Decision, Step, TraceExit, UnresolvedEntry};
+use lute_trace::{Decision, Step, TraceExit, UnresolvedEntry, trace_document};
 
 /// Assemble a [`CheckInput`] for `text` exactly as `lute check`/`lute
 /// compile`/`lute trace` do (no `--project`; `base` resolves any `uses:`/
@@ -1540,9 +1540,11 @@ fn a_by_never_fails_a_done_objective() {
          <objective id=\"main\" title=\"Main\" done=\"run.got\"/>\n",
     );
     let (report, _) = trace_document(&input, MockSet::default());
-    assert!(objective_outcomes(&report.decisions, "slow")
-        .iter()
-        .all(|o| *o != "failed"));
+    assert!(
+        objective_outcomes(&report.decisions, "slow")
+            .iter()
+            .all(|o| *o != "failed")
+    );
     let mocks = MockSet {
         events: vec!["bell".to_string()],
         ..Default::default()

@@ -554,7 +554,7 @@ pub fn needle_problem(needle: &str, vocab: &NeedleVocab) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{find, judge, nearest, needle_problem, said_line, NeedleVocab};
+    use super::{NeedleVocab, find, judge, nearest, needle_problem, said_line};
     use serde_json::json;
     use std::collections::{BTreeMap, BTreeSet};
 

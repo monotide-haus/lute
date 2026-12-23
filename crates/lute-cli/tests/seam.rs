@@ -986,7 +986,9 @@ fn villagers(tag: &str, talk: &str, schema_extra: &str) -> lute_scratch::Scratch
     write(
         &dir,
         "plugins/p/occasions/o.yaml",
-        &format!("occasions:\n  talk: {{ select: first, target: {{ prefix: npc, entity: villager }}, {talk} }}\n"),
+        &format!(
+            "occasions:\n  talk: {{ select: first, target: {{ prefix: npc, entity: villager }}, {talk} }}\n"
+        ),
     );
     write(
         &dir,
@@ -1068,7 +1070,9 @@ fn a_def_gate_over_a_negated_fact_is_quoted_as_written_and_names_the_fact() {
         false,
     ));
     assert!(
-        t.contains("only when `@standing` (its `raisedWhen`), which is false here since `fell(ines)` holds"),
+        t.contains(
+            "only when `@standing` (its `raisedWhen`), which is false here since `fell(ines)` holds"
+        ),
         "{t}"
     );
     let out = Command::new(BIN)

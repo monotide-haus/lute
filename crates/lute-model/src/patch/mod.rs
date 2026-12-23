@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use serde_json::Value;
 
 mod apply;
@@ -21,8 +21,8 @@ pub mod request;
 mod stage;
 
 use apply::{
-    attr_edit, format_guard_holds, format_touched, span_valid, written_regions, AttrRefusal,
-    TextEdit,
+    AttrRefusal, TextEdit, attr_edit, format_guard_holds, format_touched, span_valid,
+    written_regions,
 };
 use decode::{parse_node_key, safe_relative};
 use stage::{all_files, changed_files, make_stage, rel};
@@ -32,7 +32,7 @@ fn digest_equal(expected: &str, actual: &str) -> bool {
         == actual.strip_prefix("sha256:").unwrap_or(actual)
 }
 
-use crate::{diff_models, ChangeKind, ModelOptions, ProjectModel, ProjectRevision, SemanticChange};
+use crate::{ChangeKind, ModelOptions, ProjectModel, ProjectRevision, SemanticChange, diff_models};
 use lute_semantic::{NodeKey, NodeKind};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1553,13 +1553,15 @@ mod tests {
                 .map(|scenario| scenario.reach.keys().collect::<Vec<_>>())
                 .collect::<Vec<_>>()
         );
-        assert!(!preserve_violations(
-            &[Preserve::Reachability(vec![node])],
-            &diff,
-            &before,
-            &after
-        )
-        .is_empty());
+        assert!(
+            !preserve_violations(
+                &[Preserve::Reachability(vec![node])],
+                &diff,
+                &before,
+                &after
+            )
+            .is_empty()
+        );
     }
     #[test]
     fn preserve_constraints_reports_a_verdict_that_gets_worse() {

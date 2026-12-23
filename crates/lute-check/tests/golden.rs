@@ -9,7 +9,7 @@
 //! `lute.core` document that checks clean — the snapshot is the executable
 //! record of "what `check()` emits for a correct document of this shape".
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 
 /// Canonical `CheckInput` for a fixture: the shared test vocabulary snapshot
 /// (`lute_test_vocab`), an empty (fully permissive) provider set, and

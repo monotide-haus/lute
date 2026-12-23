@@ -3,7 +3,7 @@
 //! participation in addressing.
 
 use lute_check::{CheckInput, Mode};
-use lute_compile::{compile, Command};
+use lute_compile::{Command, compile};
 
 fn input(text: &str) -> CheckInput {
     CheckInput::new(

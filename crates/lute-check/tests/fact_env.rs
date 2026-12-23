@@ -12,8 +12,8 @@ use lute_check::connectivity::{
 };
 use lute_check::fact_env::{MustFact, Provenance};
 use lute_check::{
-    check, check_fact_guards, compute_must, fold_env, stable_seeds, CheckInput, FactEnv, FoldedEnv,
-    GroundFact, MaySet, Mode, MustMap, ProjectDocs, RootVocab, SchemaImports,
+    CheckInput, FactEnv, FoldedEnv, GroundFact, MaySet, Mode, MustMap, ProjectDocs, RootVocab,
+    SchemaImports, check, check_fact_guards, compute_must, fold_env, stable_seeds,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_syntax::ast::{Document, Node};
@@ -48,7 +48,9 @@ const VOCAB: &str = "entities:\n  crew: { members: [vesna, toma, ilsabet] }\n  \
     rules:\n  - \"can_halt(C) :- awake(C), knows(C, shed_sequence)\"\n";
 
 fn scene(episode: u32, body: &str) -> String {
-    format!("---\nkind: scene\ncharacter: haven\nseason: 1\nepisode: {episode}\n{VOCAB}---\n## Shot 1.\n{body}\n")
+    format!(
+        "---\nkind: scene\ncharacter: haven\nseason: 1\nepisode: {episode}\n{VOCAB}---\n## Shot 1.\n{body}\n"
+    )
 }
 
 /// A scene whose `after:` is `after` (single-quoted YAML).
@@ -251,11 +253,16 @@ fn lore_entry_asserts_are_producers() {
     let r = root(&[
         (
             "notes.lute",
-            &lore("<entry id=\"ledger\">\n  @vesna: The heading was a lie.\n  ::assert{knows(toma, heading)}\n</entry>"),
+            &lore(
+                "<entry id=\"ledger\">\n  @vesna: The heading was a lie.\n  ::assert{knows(toma, heading)}\n</entry>",
+            ),
         ),
         (
             "a.lute",
-            &scene(1, "@vesna{when=\"holds('knows', ['toma', 'heading'])\"}: So you read the log."),
+            &scene(
+                1,
+                "@vesna{when=\"holds('knows', ['toma', 'heading'])\"}: So you read the log.",
+            ),
         ),
     ]);
     assert_vocab_clean(&r);
@@ -358,7 +365,9 @@ fn assert_in_a_provably_unreachable_scene_is_not_a_producer() {
     let r = root(&[
         (
             "q.lute",
-            &quest("<quest id=\"never\" start=\"false\">\n<objective id=\"o\" done=\"true\"/>\n</quest>"),
+            &quest(
+                "<quest id=\"never\" start=\"false\">\n<objective id=\"o\" done=\"true\"/>\n</quest>",
+            ),
         ),
         (
             "b.lute",
@@ -368,7 +377,10 @@ fn assert_in_a_provably_unreachable_scene_is_not_a_producer() {
                  ::assert{{found(toma)}}\n@vesna: found.\n"
             ),
         ),
-        ("c.lute", &scene(3, "@vesna{when=\"holds('found', ['toma'])\"}: hi.")),
+        (
+            "c.lute",
+            &scene(3, "@vesna{when=\"holds('found', ['toma'])\"}: hi."),
+        ),
     ]);
     assert_eq!(codes(&r.guards("c.lute")), ["E-ARM-DEAD"]);
 }
@@ -545,19 +557,25 @@ fn objective_done_over_impossible_fact_is_unsatisfiable_once() {
 fn scalar_dead_objective_is_left_to_the_per_file_pass() {
     let r = root(&[(
         "q.lute",
-        &quest("<quest id=\"q\" start=\"true\">\n<objective id=\"o\" done=\"false && holds('found', ['toma'])\"/>\n</quest>"),
+        &quest(
+            "<quest id=\"q\" start=\"true\">\n<objective id=\"o\" done=\"false && holds('found', ['toma'])\"/>\n</quest>",
+        ),
     )]);
     assert!(r.guards("q.lute").is_empty(), "{:?}", r.guards("q.lute"));
-    assert!(r.per_file[0]
-        .iter()
-        .any(|d| d.code == "E-OBJECTIVE-UNSATISFIABLE"));
+    assert!(
+        r.per_file[0]
+            .iter()
+            .any(|d| d.code == "E-OBJECTIVE-UNSATISFIABLE")
+    );
 }
 
 #[test]
 fn quest_start_over_impossible_fact_is_unreachable() {
     let r = root(&[(
         "q.lute",
-        &quest("<quest id=\"q\" start=\"holds('found', ['toma'])\">\n<objective id=\"o\" done=\"true\"/>\n</quest>"),
+        &quest(
+            "<quest id=\"q\" start=\"holds('found', ['toma'])\">\n<objective id=\"o\" done=\"true\"/>\n</quest>",
+        ),
     )]);
     let ds = r.guards("q.lute");
     let d = only(&ds, "E-QUEST-UNREACHABLE");
@@ -579,7 +597,9 @@ fn quest_fail_over_impossible_fact_is_silent() {
     // defect (dsl 0.10.0 D-N).
     let r = root(&[(
         "q.lute",
-        &quest("<quest id=\"q\" start=\"true\" fail=\"holds('found', ['toma'])\">\n<objective id=\"o\" done=\"true\"/>\n</quest>"),
+        &quest(
+            "<quest id=\"q\" start=\"true\" fail=\"holds('found', ['toma'])\">\n<objective id=\"o\" done=\"true\"/>\n</quest>",
+        ),
     )]);
     assert!(r.guards("q.lute").is_empty(), "{:?}", r.guards("q.lute"));
 }

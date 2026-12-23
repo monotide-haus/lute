@@ -1,6 +1,6 @@
 use super::{
-    json_text, key, plugin_call, report, ComponentBoundary, ComponentSite, CoverageCount, Decision,
-    GrantCredit, GrantReward, Head, Json, SourceInfo, SourceMarker, Step, TraceDriver,
+    ComponentBoundary, ComponentSite, CoverageCount, Decision, GrantCredit, GrantReward, Head,
+    Json, SourceInfo, SourceMarker, Step, TraceDriver, json_text, key, plugin_call, report,
 };
 impl<'a> TraceDriver<'a> {
     // -- shots ------------------------------------------------------------
@@ -592,7 +592,7 @@ fn grant_ref(grant: &Json) -> report::GrantRef {
 
 #[cfg(test)]
 mod tests {
-    use super::{grant_ref, grant_step, Step};
+    use super::{Step, grant_ref, grant_step};
     use serde_json::json;
 
     #[test]

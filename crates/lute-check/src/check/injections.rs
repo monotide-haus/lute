@@ -2,7 +2,7 @@
 //! `::use` bodies in document position.
 
 use super::{
-    attr_str, lower_node_with_snapshot, Arm, Directive, InjectedCommand, Node, StageState,
+    Arm, Directive, InjectedCommand, Node, StageState, attr_str, lower_node_with_snapshot,
 };
 use crate::inject::{Sections, StageFlow};
 

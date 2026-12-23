@@ -78,9 +78,11 @@ fn discovery_starts_at_each_file_operands_directory_and_notes_once_per_project()
     );
     let notes = discovery_notes(&out);
     assert_eq!(notes.len(), 2, "one note per distinct project: {notes:?}");
-    assert!(notes
-        .iter()
-        .all(|n| n.contains("nearest lute.project.yaml")));
+    assert!(
+        notes
+            .iter()
+            .all(|n| n.contains("nearest lute.project.yaml"))
+    );
     // Three per-document verdicts, in operand order.
     let text = stdout(&out);
     assert_eq!(text.matches("ok:").count(), 3, "{text}");
@@ -365,10 +367,12 @@ fn an_invalid_manifest_prints_the_report_with_the_manifest_diagnostics() {
     assert_eq!(v["files"], serde_json::json!([]));
     let rows = v["project_diagnostics"].as_array().unwrap();
     assert!(!rows.is_empty());
-    assert!(rows[0]["path"]
-        .as_str()
-        .unwrap()
-        .ends_with("lute.project.yaml"));
+    assert!(
+        rows[0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("lute.project.yaml")
+    );
     // Text mode is unchanged: the manifest line on stdout, exit 1.
     let text = lute_in(&dir, &["check", "--project", "."]);
     assert_eq!(text.status.code(), Some(1));

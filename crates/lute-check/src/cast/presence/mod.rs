@@ -3,16 +3,16 @@ mod guards;
 mod lines;
 mod walk;
 
-use guards::{affected, definition, fact_atoms, read_paths, stable_text, DNF_CAP, EXPAND_DEPTH};
-pub(crate) use guards::{write_effects, Atom, Effect, Pol};
+pub(crate) use guards::{Atom, Effect, Pol, write_effects};
+use guards::{DNF_CAP, EXPAND_DEPTH, affected, definition, fact_atoms, read_paths, stable_text};
 
 use super::{
-    cast_diag, classify_is_literal, decide, doc_bodies, expand_cel, is_alternatives,
-    is_anonymous_var, literal_attr, op, pattern_args, present_faults, stated, subject_text,
-    unit_facts, visit, Arm, BTreeMap, BTreeSet, BeatOnce, BodyLiteral, CallExpr, CelSlot, ClipNode,
-    DecideCtx, Decided, DefTable, Diagnostic, Directive, Document, DomainInfo, Expr, FactEnv,
-    FactPattern, FactProducers, FactScope, FactTerm, FoldedEnv, IdedExpr, IsLiteral, KindShape,
-    Layer, Line, Match, Node, Path, RelVocab, RuleTerm, Severity, Span, Val, W_CAST_ABSENT,
+    Arm, BTreeMap, BTreeSet, BeatOnce, BodyLiteral, CallExpr, CelSlot, ClipNode, DecideCtx,
+    Decided, DefTable, Diagnostic, Directive, Document, DomainInfo, Expr, FactEnv, FactPattern,
+    FactProducers, FactScope, FactTerm, FoldedEnv, IdedExpr, IsLiteral, KindShape, Layer, Line,
+    Match, Node, Path, RelVocab, RuleTerm, Severity, Span, Val, W_CAST_ABSENT, cast_diag,
+    classify_is_literal, decide, doc_bodies, expand_cel, is_alternatives, is_anonymous_var,
+    literal_attr, op, pattern_args, present_faults, stated, subject_text, unit_facts, visit,
 };
 
 /// `W-CAST-ABSENT` for every content line of `doc` (scene shots, quest

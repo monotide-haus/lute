@@ -36,7 +36,7 @@ use lute_check::logic_attrs::{
     ADVANCE_UNITS, QUEST_ACCEPT_VALUES, QUEST_ACTIVATE_VALUES, QUEST_COMPLETE_VALUES, QUEST_TIERS,
     REWARD_OUTCOMES,
 };
-use lute_check::{parse_meta, SchemaImports};
+use lute_check::{SchemaImports, parse_meta};
 use lute_core_span::Span;
 use lute_manifest::core::{JUMP_DIRECTIVE, LABEL_DIRECTIVE, LABEL_NAME_ATTR, UNSTAMPED_DIRECTIVES};
 use lute_manifest::provider::ProviderSet;
@@ -45,12 +45,12 @@ use lute_manifest::schema::AssetKindDecl;
 use lute_manifest::season::SEASON_PREFIX;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::Type;
-use lute_syntax::ast::{Arm, AttrValue, Document, Line, Node, ACCEPT_DIRECTIVE};
+use lute_syntax::ast::{ACCEPT_DIRECTIVE, Arm, AttrValue, Document, Line, Node};
 use tower_lsp_server::ls_types::{CompletionItem, CompletionItemKind};
 
 use lute_resolve::cursor::{
-    asset_kind_for, asset_segment_index, attr_at, attr_enum_values, byte_span, span_contains,
-    subject_domain, type_label, Cursor, QuestConstruct,
+    Cursor, QuestConstruct, asset_kind_for, asset_segment_index, attr_at, attr_enum_values,
+    byte_span, span_contains, subject_domain, type_label,
 };
 
 /// Completion candidates at byte offset `off` of `src` (the text `doc` was
@@ -79,7 +79,7 @@ pub fn complete_at(
         match (value, &cursor) {
             (_, Some(Cursor::Cel { .. } | Cursor::OnEventValue(_))) => {}
             (Some(key), _) => {
-                return construct_value_items(doc, snapshot, imports, &meta, tag, key)
+                return construct_value_items(doc, snapshot, imports, &meta, tag, key);
             }
             // A key being typed (`<quest ti|`).
             (
@@ -1966,8 +1966,7 @@ mod tests {
     #[test]
     fn completion_offers_imported_state_path() {
         // `run.gold` is only imported via `uses:`, not declared inline.
-        let text =
-            "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n## Shot 1.\n::set{run.gold = }\n";
+        let text = "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n## Shot 1.\n::set{run.gold = }\n";
         let doc = parsed(text);
         let off = text.rfind("= }").unwrap() + 2;
         let items = complete_at(
@@ -1988,8 +1987,7 @@ mod tests {
     #[test]
     fn completion_offers_imported_def_name() {
         // `@helped` is only imported via `uses:`, not declared inline.
-        let text =
-            "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n## Shot 1.\n::set{scene.y = @}\n";
+        let text = "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n## Shot 1.\n::set{scene.y = @}\n";
         let doc = parsed(text);
         let off = text.find("= @").unwrap() + 3;
         let items = complete_at(
@@ -2204,8 +2202,8 @@ mod tests {
     /// offered, like `after`/`quest=` were) is a drift bug.
     #[test]
     fn construct_attr_keys_match_the_checker_tables() {
-        use lute_check::logic_attrs::{ENTRY_ATTRS, OBJECTIVE_ATTRS, ON_ATTRS, QUEST_ATTRS};
         use lute_check::BUNDLE_BEAT_ATTRS;
+        use lute_check::logic_attrs::{ENTRY_ATTRS, OBJECTIVE_ATTRS, ON_ATTRS, QUEST_ATTRS};
         use lute_manifest::core::HUB_ATTRS;
         for (construct, table) in [
             (QuestConstruct::Quest, QUEST_ATTRS),
@@ -2231,8 +2229,7 @@ mod tests {
     /// no hub attr keys.
     #[test]
     fn hub_attr_area_completion_offers_prompt() {
-        let text =
-            "## Shot 1.\n<hub id=\"h\" >\n<choice id=\"a\" text=\"A\" once>\n@f: a.\n</choice>\n\
+        let text = "## Shot 1.\n<hub id=\"h\" >\n<choice id=\"a\" text=\"A\" once>\n@f: a.\n</choice>\n\
                     \n<choice id=\"leave\" text=\"Leave\" exit>\n@f: bye.\n</choice>\n</hub>\n";
         let off = text.find("\" >").unwrap() + 2;
         let ls: Vec<String> = labels(&complete(text, off))
@@ -2314,7 +2311,9 @@ mod tests {
         let once = items.iter().find(|i| i.label == "once").unwrap();
         assert_eq!(
             once.detail.as_deref(),
-            Some("\"run\" | \"user\" | \"false\" | \"day\" | \"week\" | \"slot\" | \"season:<name>\"")
+            Some(
+                "\"run\" | \"user\" | \"false\" | \"day\" | \"week\" | \"slot\" | \"season:<name>\""
+            )
         );
     }
 

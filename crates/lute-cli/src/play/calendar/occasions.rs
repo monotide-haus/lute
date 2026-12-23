@@ -1,5 +1,5 @@
 use super::axes::split_top;
-use super::{clock_axis_at, Apply, Axis, BTreeSet};
+use super::{Apply, Axis, BTreeSet, clock_axis_at};
 
 /// One `--occasion`: its name and, after `@`, the axes it varies over
 /// (`path`) or is held at (`path=value`); every axis it does not name is
@@ -26,7 +26,7 @@ pub(crate) fn parse_occasion(raw: &str) -> Result<OccasionSpec<'_>, String> {
             _ => {
                 return Err(format!(
                     "`--occasion {raw}`: `{item}` has more than one `=`"
-                ))
+                ));
             }
         };
         if path.is_empty() || value == Some("") {

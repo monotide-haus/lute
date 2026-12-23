@@ -5,16 +5,16 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use lute_check::{check, fold_env, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, fold_env};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::snapshot::CapabilitySnapshot;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
-use crate::output::{check_report_json, print_human, SeverityPolicy};
+use crate::envelope::{self, CliError, Outcome, outputs};
+use crate::output::{SeverityPolicy, check_report_json, print_human};
 use crate::project::{canonical_path, find_lute_files, resolve_project};
 use lute_load::{
-    build_input_with, manifest_context, nearest_manifest_dir, normalize_span_from_text, BuiltInput,
-    InputCache,
+    BuiltInput, InputCache, build_input_with, manifest_context, nearest_manifest_dir,
+    normalize_span_from_text,
 };
 
 /// Every document under `root` whose `::use` names component `name`

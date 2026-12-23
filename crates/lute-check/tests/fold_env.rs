@@ -2,7 +2,7 @@
 //! state schema (inline + implicit `scene.choices.*`) and the merged def
 //! tables (types, params, CEL bodies) surface through one public call.
 
-use lute_check::{fold_env, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, fold_env};
 use lute_core_span::Severity;
 use lute_manifest::types::Type;
 

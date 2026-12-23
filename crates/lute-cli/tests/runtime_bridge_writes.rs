@@ -10,10 +10,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use lute_runtime::Runtime;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Await, Event, Input, Output, Rejected, Seed, Snapshot, State};
-use lute_runtime::Runtime;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -380,7 +380,11 @@ fn a_project_resolved_default_is_judged_where_a_call_omits_it() {
                 ),
                 ("plugins/arena/directives/d.yaml", weight, &level),
                 // Activation resolves the option the attr's members come from.
-                ("lute.project.yaml", "arena: true", "arena: { levels: [easy, hard] }"),
+                (
+                    "lute.project.yaml",
+                    "arena: true",
+                    "arena: { levels: [easy, hard] }",
+                ),
             ],
         )
     };

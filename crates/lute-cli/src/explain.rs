@@ -13,11 +13,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_runtime::datalog::{
-    parse_ground, render_fact, Attempt, Closure, Explanation, Kinds, Premise, Program, Proof,
+    Attempt, Closure, Explanation, Kinds, Premise, Program, Proof, parse_ground, render_fact,
 };
 use lute_runtime::schema::StateSchema;
 use lute_runtime::{EffectiveState, Value};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use lute_runtime::datalog::Fact;
 

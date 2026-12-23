@@ -2,8 +2,8 @@
 //! dsl 0.18.0 §2) and conservatively-analyzed `test` guards.
 
 use super::{
-    classify_is_literal, is_alternatives, CelArena, Domain, DomainInfo, DomainValue, Expr,
-    Interval, IsLiteral, IsLiteralError, IsPattern, Span, Val,
+    CelArena, Domain, DomainInfo, DomainValue, Expr, Interval, IsLiteral, IsLiteralError,
+    IsPattern, Span, Val, classify_is_literal, is_alternatives,
 };
 
 /// What a single `<when>` arm provably matches.

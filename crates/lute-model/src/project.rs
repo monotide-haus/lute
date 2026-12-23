@@ -9,18 +9,18 @@ fn annotate_diagnostic(diagnostic: &mut Diagnostic) {
     }
 }
 
-use lute_check::{fold_env, CheckInput, CheckResult, FoldedEnv, Mode};
-use lute_compile::index::{build_index, IndexInput};
-use lute_compile::{compile_mapped_parsed, ExecutionIr, SourceMap};
+use lute_check::{CheckInput, CheckResult, FoldedEnv, Mode, fold_env};
+use lute_compile::index::{IndexInput, build_index};
+use lute_compile::{ExecutionIr, SourceMap, compile_mapped_parsed};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_ir::ProjectIndex;
-use lute_manifest::project::{ProjectLoadError, E_MANIFEST};
+use lute_manifest::project::{E_MANIFEST, ProjectLoadError};
 use rayon::prelude::*;
 
-use crate::revision::{project_revision, ProjectRevision};
+use crate::revision::{ProjectRevision, project_revision};
 use lute_load::{
-    assemble_input_with_mode, find_lute_files, project_root_for, read_document, InputCache,
-    ReadError,
+    InputCache, ReadError, assemble_input_with_mode, find_lute_files, project_root_for,
+    read_document,
 };
 
 pub type DocGroup = Vec<(PathBuf, lute_syntax::ast::Document, FoldedEnv)>;

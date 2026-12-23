@@ -8,7 +8,7 @@
 //! calls the moved `expand_cel` per slot. The artifact carries no defs
 //! table — output CEL is `@`/`$`-free.
 
-use lute_check::cel_expand::{expand_cel, DefTable};
+use lute_check::cel_expand::{DefTable, expand_cel};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::{Arm, Attr, AttrValue, CelSlot, ClipNode, Document, Node};
 
@@ -616,9 +616,11 @@ mod tests {
     fn expand_document_rewrites_slots_with_match_subject_scope() {
         let src = "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\nstate:\n  scene.affect.marina: { type: number, default: 0 }\ndefs:\n  fond: { type: bool, cel: \"scene.affect.marina >= 1\" }\n---\n\n## Shot 1.\n\n<match subject=\"scene.choices.number\">\n  <when test=\"@fond\">\n    @fixer{mono}: a\n  </when>\n  <when test=\"$ == 'blunt'\">\n    @fixer{mono}: b\n  </when>\n  <otherwise>\n    @fixer{mono}: c\n  </otherwise>\n</match>\n";
         let (mut doc, diags) = lute_syntax::parse(src);
-        assert!(diags
-            .iter()
-            .all(|d| d.severity != lute_core_span::Severity::Error));
+        assert!(
+            diags
+                .iter()
+                .all(|d| d.severity != lute_core_span::Severity::Error)
+        );
         let t = tables(&[("fond", "scene.affect.marina >= 1")], &[]);
         let defs = DefTable {
             bodies: &t.0,

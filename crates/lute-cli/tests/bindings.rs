@@ -62,10 +62,12 @@ fn problem_fixture_json_covers_key_file_missing_and_unused() {
         .iter()
         .find(|d| d["code"] == "E-BINDING-KEY")
         .unwrap();
-    assert!(key["path"]
-        .as_str()
-        .unwrap()
-        .ends_with("crates/lute-cli/tests/fixtures/bindings-problems/player.bindings.yaml"));
+    assert!(
+        key["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("crates/lute-cli/tests/fixtures/bindings-problems/player.bindings.yaml")
+    );
     assert!(key["span"]["line"].as_u64().unwrap() > 0);
 }
 

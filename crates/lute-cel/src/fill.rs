@@ -33,7 +33,7 @@
 //! to `parse_slot`, so it produces no spurious "invalid CEL" diagnostic — the
 //! structural checker owns that error.
 
-use crate::{parse_slot, CelArena, CelParseError};
+use crate::{CelArena, CelParseError, parse_slot};
 use lute_core_span::StableId;
 use lute_syntax::ast::Document;
 

@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use lute_check::{
-    check_definite_assignment, check_project_quest_ids, check_project_quest_refs, defassign,
-    envelope, ProjectDoc,
+    ProjectDoc, check_definite_assignment, check_project_quest_ids, check_project_quest_refs,
+    defassign, envelope,
 };
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::project::load_project;
@@ -1163,11 +1163,7 @@ fn is_component_body_diag(d: &Diagnostic, path: &Path) -> bool {
 }
 
 fn plural(n: usize) -> &'static str {
-    if n == 1 {
-        ""
-    } else {
-        "s"
-    }
+    if n == 1 { "" } else { "s" }
 }
 
 /// Collect acceptance declarations from mocks and scenario test metadata.

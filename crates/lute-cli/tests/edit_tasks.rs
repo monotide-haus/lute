@@ -1,6 +1,6 @@
 use crate::support;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
@@ -9,7 +9,7 @@ use std::{
 };
 
 use lute_model::{
-    apply_patch_to, project_revision, ModelOptions, PatchRefusal, PatchRequest, ProjectModel,
+    ModelOptions, PatchRefusal, PatchRequest, ProjectModel, apply_patch_to, project_revision,
 };
 
 fn workspace() -> PathBuf {

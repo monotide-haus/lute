@@ -13,7 +13,7 @@
 //! frontmatter); the imported-`uses:` and plugin-`enums` routes feed the SAME
 //! merged `domains` map the reducer reads, so one route pins the behavior.
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Severity;
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;

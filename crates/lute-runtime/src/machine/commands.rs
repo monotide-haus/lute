@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::format::{substitute_by_marker, substitute_markers, value_to_json};
-use super::{addr, fold_op, Machine, Site, LINE_DELIVERY_KEYS};
+use super::{LINE_DELIVERY_KEYS, Machine, Site, addr, fold_op};
 use crate::driver::{Driver, MenuText, SiteKind};
 use crate::eval::Read;
 use crate::store::{json_arg_to_string, render_fact};

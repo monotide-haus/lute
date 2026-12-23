@@ -4,8 +4,8 @@ use std::io::{self, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use lute_compile::streaming::{ContinuationCompilation, ContinuationCompiler};
 use lute_compile::ExecutionIr;
+use lute_compile::streaming::{ContinuationCompilation, ContinuationCompiler};
 use lute_core_span::Diagnostic;
 use lute_load::build_input;
 use serde::Serialize;

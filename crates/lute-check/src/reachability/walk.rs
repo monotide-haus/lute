@@ -4,13 +4,13 @@ use lute_core_span::{Diagnostic, Severity, Span};
 use lute_syntax::ast::{Arm, AttrValue, CelSlot, Match, Node};
 
 use crate::cel_expand::DefTable;
-use crate::decide::{analyze_literal_comparisons, decide_slot, DecideCtx, Decided, DollarBinding};
+use crate::decide::{DecideCtx, Decided, DollarBinding, analyze_literal_comparisons, decide_slot};
 use crate::match_check::{
-    is_pattern_literals, literal_is_foreign, quest_state_is_literal, subject_path, CoverItem,
-    Domain, DomainInfo, DomainValue, Interval, NumCoverage,
+    CoverItem, Domain, DomainInfo, DomainValue, Interval, NumCoverage, is_pattern_literals,
+    literal_is_foreign, quest_state_is_literal, subject_path,
 };
 
-use lute_syntax::is_pattern::{classify_is_literal, IsLiteral};
+use lute_syntax::is_pattern::{IsLiteral, classify_is_literal};
 
 use super::context::{Assumption, Reach};
 use super::diagnostics::{

@@ -103,7 +103,9 @@ fn generate_vocab_rejects_bad_parameters() {
         .output()
         .unwrap();
     assert_eq!(usage.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&usage.stderr).contains("unknown generate-vocab argument `-X`"));
+    assert!(
+        String::from_utf8_lossy(&usage.stderr).contains("unknown generate-vocab argument `-X`")
+    );
     let no_kinds = bench()
         .args([
             "generate-vocab",
@@ -175,8 +177,10 @@ fn unknown_tier_and_unmeasured_phase_are_usage_errors() {
         .output()
         .unwrap();
     assert_eq!(phase.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&phase.stderr)
-        .contains("phase `playback` is not measured on tier `vocab`"));
+    assert!(
+        String::from_utf8_lossy(&phase.stderr)
+            .contains("phase `playback` is not measured on tier `vocab`")
+    );
 }
 
 fn fixture(path: &PathBuf, value: f64) {

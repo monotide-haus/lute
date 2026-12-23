@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use lute_check::{parse_meta, resolve_components, resolve_imports, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, parse_meta, resolve_components, resolve_imports};
 use lute_compile::compile;
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;

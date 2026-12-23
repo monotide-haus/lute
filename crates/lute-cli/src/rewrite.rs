@@ -26,9 +26,9 @@ use std::sync::Arc;
 
 use lute_check::{FixKept, FixRule, LineRenumber, RuleCounts};
 use lute_core_span::Diagnostic;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::envelope::{self, outputs, CliError};
+use crate::envelope::{self, CliError, outputs};
 
 /// How one file fared. Ordered by severity so a tree's exit code is the max.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1577,7 +1577,11 @@ fn yaml_scalar_span(line: &str, start: usize) -> Option<(usize, usize)> {
     let raw = line.get(start..end)?.trim_end();
     match raw.as_bytes() {
         [q @ (b'"' | b'\''), .., last] if last == q => Some((start + 1, start + raw.len() - 1)),
-        [] | [b'"' | b'\'' | b'{' | b'[' | b'|' | b'>' | b'&' | b'*' | b'!', ..] => None,
+        []
+        | [
+            b'"' | b'\'' | b'{' | b'[' | b'|' | b'>' | b'&' | b'*' | b'!',
+            ..,
+        ] => None,
         _ => Some((start, start + raw.len())),
     }
 }
@@ -2451,9 +2455,10 @@ mod tests {
     fn rewrites_yaml_scalars_without_comments() {
         let source = "defs:\n  ready: \"holds(rel(a, b))\" # keep this comment\n";
         let out = rewrite_yaml_cel(source);
-        assert!(out
-            .text
-            .contains(r#"ready: "holds('rel', ['a', 'b'])" # keep this comment"#));
+        assert!(
+            out.text
+                .contains(r#"ready: "holds('rel', ['a', 'b'])" # keep this comment"#)
+        );
         assert_eq!(rewrite_yaml_cel(&out.text).text, out.text);
     }
     #[test]
@@ -2477,15 +2482,19 @@ mod tests {
         let yaml = r#"occasions:
   talk: { raisedWhen: "holds(fell(occasion.target))" }
 "#;
-        assert!(rewrite_yaml_cel(yaml)
-            .text
-            .contains(r#"raisedWhen: "holds('fell', [occasion.target])""#));
+        assert!(
+            rewrite_yaml_cel(yaml)
+                .text
+                .contains(r#"raisedWhen: "holds('fell', [occasion.target])""#)
+        );
         let lute = r#"<beat id="x" only="holds(fell(occasion.target))">
 </beat>
 "#;
-        assert!(rewrite_lute_cel(lute)
-            .text
-            .contains(r#"only="holds('fell', [occasion.target])""#));
+        assert!(
+            rewrite_lute_cel(lute)
+                .text
+                .contains(r#"only="holds('fell', [occasion.target])""#)
+        );
     }
 
     #[test]

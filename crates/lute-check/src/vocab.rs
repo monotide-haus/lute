@@ -20,7 +20,7 @@
 
 use std::any::{Any, TypeId};
 use std::borrow::Cow;
-use std::collections::{btree_map, BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, btree_map};
 use std::fmt;
 use std::iter::Peekable;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -282,7 +282,10 @@ pub(crate) struct BaseFold {
 impl BaseFold {
     /// Every base state path typed by domain `name`, each member of a
     /// family typed by it included.
-    pub(crate) fn paths_typed_by<'a>(&'a self, name: &str) -> impl Iterator<Item = Cow<'a, str>> + use<'a> {
+    pub(crate) fn paths_typed_by<'a>(
+        &'a self,
+        name: &str,
+    ) -> impl Iterator<Item = Cow<'a, str>> + use<'a> {
         let decls = &self.view.base().decls;
         let explicit = self
             .paths_by_domain

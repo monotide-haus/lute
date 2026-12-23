@@ -1,4 +1,4 @@
-use super::{report, Decision, Json, Span};
+use super::{Decision, Json, Span, report};
 pub(crate) fn bare_decision(
     construct: &str,
     id: &str,

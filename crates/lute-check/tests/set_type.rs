@@ -2,7 +2,7 @@
 //! typed against the declared type of the path it writes. Driven through the
 //! assembled `check()` over inline `state:` frontmatter, mirroring
 //! `tests/reachability.rs`'s `run()`/`codes()` harness.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {

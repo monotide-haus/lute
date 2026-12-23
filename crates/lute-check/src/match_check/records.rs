@@ -2,8 +2,8 @@
 //! choice/objective checks, and the implicit decls folded into the schema.
 
 use super::{
-    diag, Attr, AttrValue, BTreeSet, Branch, Diagnostic, Hub, Literal, Namespace, Node, Quest,
-    Severity, Span, StateDecl, Type, E_PATH_IDENT,
+    Attr, AttrValue, BTreeSet, Branch, Diagnostic, E_PATH_IDENT, Hub, Literal, Namespace, Node,
+    Quest, Severity, Span, StateDecl, Type, diag,
 };
 
 /// `E-BRANCH-ALL-GUARDED`: a `<branch>` whose every `<choice>` carries a `when`

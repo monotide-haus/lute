@@ -234,7 +234,7 @@ fn diag(message: String, span: Span) -> Diagnostic {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lute_manifest::semantics::prereq::{atoms, Atom};
+    use lute_manifest::semantics::prereq::{Atom, atoms};
 
     fn test_span() -> Span {
         Span {

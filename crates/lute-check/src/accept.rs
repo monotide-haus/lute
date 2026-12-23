@@ -24,8 +24,8 @@ use std::path::{Path, PathBuf};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::{Arm, AttrValue, Directive, Node};
 
-use crate::content_line::E_UNKNOWN_ATTR;
 use crate::ProjectDoc;
+use crate::content_line::E_UNKNOWN_ATTR;
 /// `::accept` names no quest, a malformed quest id, a bad `at`, or (at
 /// whole-project `check`) a quest that is not an accept-driven quest of the
 /// project (dsl 0.21.0 §7a.3, 0.24.0 §2); also `accept="external"` on a

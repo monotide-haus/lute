@@ -51,8 +51,8 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::{
-    check, compute_must, fold_env, loop_walk_stats, reset_loop_walk_stats, stable_seeds,
-    CheckInput, CheckResult, LoopWalkStats, MaySet, Mode, ProjectDocs, RootVocab, WalkKind,
+    CheckInput, CheckResult, LoopWalkStats, MaySet, Mode, ProjectDocs, RootVocab, WalkKind, check,
+    compute_must, fold_env, loop_walk_stats, reset_loop_walk_stats, stable_seeds,
 };
 use serde::Serialize;
 

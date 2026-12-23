@@ -24,15 +24,15 @@ mod arc_world {
         Ok(Arc::new(crate::session::World::deserialize(d)?))
     }
 }
+use crate::Machine;
 use crate::driver::{
     BridgeCall, BridgeReply, Driver, Forced, Menu, MenuKind, OnUnknown, Pick, UnknownSite, Verdict,
 };
 use crate::index::Bundle;
 use crate::session::{
-    clock_at, resolve_fact, resolve_state, ExecProject, Pick as SessionPick, PlayHalt,
-    ResolveError, SaveSeed, Session, StepBody, WalkDriver, Walked, World, WorldSeed, Write, Writes,
+    ExecProject, Pick as SessionPick, PlayHalt, ResolveError, SaveSeed, Session, StepBody,
+    WalkDriver, Walked, World, WorldSeed, Write, Writes, clock_at, resolve_fact, resolve_state,
 };
-use crate::Machine;
 
 /// The event contract version outputs and snapshots are stamped with.
 pub const EVENT_VERSION: &str = "0.54.1";
@@ -781,7 +781,7 @@ impl Runtime {
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
                         ),
-                    ))
+                    ));
                 }
                 (
                     Input::BridgeResult {
@@ -825,7 +825,7 @@ impl Runtime {
                     return Err((
                         unchanged.clone(),
                         reject("E-RUNTIME-BUSY", "an input is already suspended"),
-                    ))
+                    ));
                 }
             },
             None => {
@@ -1240,7 +1240,7 @@ fn def_args<'d>(
                     "parameter `{}` of def `{name}` has type `{}`, which a host cannot pass",
                     param.name,
                     serde_json::to_string(other).unwrap_or_default()
-                ))
+                ));
             }
         };
         bound.insert(param.name.as_str(), value);
@@ -1384,7 +1384,7 @@ fn resolve_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWrit
             _ => {
                 return Err(HostWriteError::ValueOrAdd {
                     path: w.path.clone(),
-                })
+                });
             }
         };
         out.state.push((w.path.clone(), write));

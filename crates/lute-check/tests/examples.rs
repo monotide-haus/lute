@@ -11,7 +11,7 @@
     reason = "a test reads the example fixtures; no cache is involved"
 )]
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Severity;
 use lute_manifest::provider::ProviderSet;
 
@@ -277,7 +277,10 @@ fn new_split_codes_are_structural_and_suppress_the_resolved_view() {
     // parser consumes whole lines, so the body sharing the opener's line is
     // DROPPED — a resolved view built from it would be missing content.
     for (code, text) in [
-        ("E-CONTENT-OUTSIDE-SECTION", "@narrator: hi before any shot\n"),
+        (
+            "E-CONTENT-OUTSIDE-SECTION",
+            "@narrator: hi before any shot\n",
+        ),
         (
             "E-CONTENT-LINE-BRACKET",
             "## Shot 1.\n@mira[emotion=\"x\"]: hi\n",

@@ -12,8 +12,8 @@
 //! function, so there is one attribute grammar.
 
 use super::{
-    is_ident_byte, Parser, E_ATTR_QUOTE, E_COMMENT_UNTERMINATED, E_STRING_ESCAPE, E_UNCLASSIFIED,
-    E_UNCLOSED_BRACE, E_UNCLOSED_QUOTE,
+    E_ATTR_QUOTE, E_COMMENT_UNTERMINATED, E_STRING_ESCAPE, E_UNCLASSIFIED, E_UNCLOSED_BRACE,
+    E_UNCLOSED_QUOTE, Parser, is_ident_byte,
 };
 use crate::ast::{Attr, AttrValue, CelKind, CelSlot};
 use lute_core_span::{Layer, Span};

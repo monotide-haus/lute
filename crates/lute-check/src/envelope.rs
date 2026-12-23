@@ -36,7 +36,7 @@ use lute_syntax::ast::{
 };
 
 use crate::connectivity::{ConnGraph, NodeId, PrereqState};
-use crate::defassign::{check_definite_assignment, Assigned};
+use crate::defassign::{Assigned, check_definite_assignment};
 use crate::meta::Namespace;
 use lute_manifest::semantics::prereq::PrereqFormula;
 
@@ -818,7 +818,7 @@ pub fn check_envelope(
 mod tests {
     use super::*;
     use crate::connectivity::NodeInfo;
-    use lute_cel::{fill_document, CelArena};
+    use lute_cel::{CelArena, fill_document};
     use lute_syntax::parse;
 
     fn shot_nodes(src: &str) -> Vec<Node> {

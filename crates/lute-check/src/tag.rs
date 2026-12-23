@@ -627,8 +627,7 @@ fn retag_directive_scope(
 mod tests {
     use super::*;
 
-    const NO_ATTRS: &str =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi there\n";
+    const NO_ATTRS: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi there\n";
     const WITH_ATTRS: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@fixer{mono}: hmm\n";
     const ALREADY: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@fixer{code=\"0010\"}: kept\n";
 
@@ -672,8 +671,7 @@ mod tests {
     #[test]
     fn merge_into_existing_attr_block_is_first() {
         // §7.1 merge path: `code` lands as the FIRST attr, right after `{`.
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@marina{emotion=\"x\"}: hi\n";
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@marina{emotion=\"x\"}: hi\n";
         let out = tag_document(src, &std::collections::BTreeSet::new());
         assert_eq!(out.added, 1);
         assert!(
@@ -805,16 +803,14 @@ mod tests {
     #[test]
     fn retag_lock_fails_closed_on_malformed_value() {
         // `codesLocked: "no"` is not `false` — a typo must never unlock.
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: \"no\"\n---\n\
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: \"no\"\n---\n\
                    ## Shot 1.\n@fixer{code=\"0050\"}: kept\n";
         assert_eq!(retag_document(src, &BTreeSet::new()), RetagOutcome::Locked);
     }
 
     #[test]
     fn retag_codes_locked_false_unlocks() {
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: false\n---\n\
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: false\n---\n\
                    ## Shot 1.\n@fixer{code=\"0050\"}: a\n";
         let (text, n, _) = renumbered(retag_document(src, &std::collections::BTreeSet::new()));
         assert_eq!(n, 1);

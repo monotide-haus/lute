@@ -19,8 +19,8 @@ use lute_manifest::types::Type;
 use lute_syntax::ast::{Attr, AttrValue, Line};
 
 use crate::directives::{
-    check_attr_value, check_domain_member, scoped_elsewhere_message, universal_timing_decl,
-    ValueName,
+    ValueName, check_attr_value, check_domain_member, scoped_elsewhere_message,
+    universal_timing_decl,
 };
 
 /// The declared type of a content-line attribute whose value is typed by

@@ -1,7 +1,7 @@
 use super::{
-    line_delivery, Arm, AttrValue, BTreeMap, BTreeSet, BridgeAnswer, CoverageCount, Decision,
-    Diagnostic, Document, FoldedEnv, HashMap, Json, MockSet, Node, SourceMap, Span, Step,
-    UnresolvedEntry,
+    Arm, AttrValue, BTreeMap, BTreeSet, BridgeAnswer, CoverageCount, Decision, Diagnostic,
+    Document, FoldedEnv, HashMap, Json, MockSet, Node, SourceMap, Span, Step, UnresolvedEntry,
+    line_delivery,
 };
 // ---------------------------------------------------------------------
 // The AST texts the source map does not carry.

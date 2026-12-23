@@ -1,8 +1,8 @@
 use super::{
-    after_premise, beat_diag, decide_slot, is_name, once_guard, project_beats, provably_exclusive,
-    reads_only_user, shadowed_on_every_target, tie_warnings, BTreeMap, BeatCells, BeatOnce,
-    DecideCtx, Decided, DefTable, Diagnostic, FactEnv, FoldedEnv, Layer, OccasionSelect, Path,
-    PathBuf, ProjectBeat, ProjectBeatKind, Severity, Span, UserTier, E_BEAT_ATTR, W_BEAT_SHADOWED,
+    BTreeMap, BeatCells, BeatOnce, DecideCtx, Decided, DefTable, Diagnostic, E_BEAT_ATTR, FactEnv,
+    FoldedEnv, Layer, OccasionSelect, Path, PathBuf, ProjectBeat, ProjectBeatKind, Severity, Span,
+    UserTier, W_BEAT_SHADOWED, after_premise, beat_diag, decide_slot, is_name, once_guard,
+    project_beats, provably_exclusive, reads_only_user, shadowed_on_every_target, tie_warnings,
 };
 use lute_manifest::semantics::beats::{reorder, selection_order};
 

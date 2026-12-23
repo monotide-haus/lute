@@ -40,7 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use lute_check::seed_keys::{key_conflict_message, SeedKeys};
+use lute_check::seed_keys::{SeedKeys, key_conflict_message};
 use lute_ir::{
     BeatKind, IndexBeat, IndexDef, IndexDocument, IndexEntry, IndexOccasion, ProjectIndex,
     RuleEntry, SeedFactEntry, StateDomain,

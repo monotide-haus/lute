@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use lute_check::{check, CheckInput, ComponentDef, ComponentSet, Mode};
+use lute_check::{CheckInput, ComponentDef, ComponentSet, Mode, check};
 use lute_manifest::permissions::{PermissionSet, Permissions};
 use lute_manifest::schema::{
     AttrDecl, BridgeRef, DirectiveDecl, DirectiveEffects, DirectiveState, Lowering, SlotDecl,
@@ -124,24 +124,34 @@ facts:
         .iter()
         .map(|diag| diag.message.as_str())
         .collect();
-    assert!(messages
-        .iter()
-        .any(|message| message.contains("state default")));
+    assert!(
+        messages
+            .iter()
+            .any(|message| message.contains("state default"))
+    );
     assert!(messages.iter().any(|message| message.contains("`::set`")));
-    assert!(messages
-        .iter()
-        .any(|message| message.contains("choice `into`")));
-    assert!(messages
-        .iter()
-        .any(|message| message.contains("hub selection")));
+    assert!(
+        messages
+            .iter()
+            .any(|message| message.contains("choice `into`"))
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|message| message.contains("hub selection"))
+    );
     assert!(messages.iter().any(|message| message.contains("hub visit")));
     assert!(messages.iter().any(|message| message.contains("seed fact")));
-    assert!(messages
-        .iter()
-        .any(|message| message.contains("`::assert`")));
-    assert!(diagnostics
-        .iter()
-        .all(|diag| diag.span.byte_end >= diag.span.byte_start));
+    assert!(
+        messages
+            .iter()
+            .any(|message| message.contains("`::assert`"))
+    );
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diag| diag.span.byte_end >= diag.span.byte_start)
+    );
 }
 
 #[test]
@@ -235,18 +245,24 @@ episode: 1
     );
 
     let diagnostics = permission_diagnostics(&input);
-    assert!(diagnostics
-        .iter()
-        .any(|diag| { diag.code == "E-PERMISSION-DIRECTIVE" && diag.message.contains("::bg") }));
-    assert!(diagnostics
-        .iter()
-        .any(|diag| { diag.code == "E-PERMISSION-STATE" && diag.message.contains("effect") }));
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diag| { diag.code == "E-PERMISSION-DIRECTIVE" && diag.message.contains("::bg") })
+    );
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diag| { diag.code == "E-PERMISSION-STATE" && diag.message.contains("effect") })
+    );
     assert!(diagnostics.iter().any(|diag| {
         diag.code == "E-PERMISSION-STATE" && diag.message.contains("state default")
     }));
-    assert!(diagnostics
-        .iter()
-        .any(|diag| diag.code == "E-PERMISSION-BRIDGE"));
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diag| diag.code == "E-PERMISSION-BRIDGE")
+    );
 }
 
 #[test]

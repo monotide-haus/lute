@@ -3,7 +3,7 @@
 //! it narrows the write's own reads, a provably-false guard is `E-ARM-DEAD`,
 //! and a guarded write is NOT a definite assignment (a later read of a
 //! maybe-unset path stays `E-MAYBE-UNSET`).
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  \

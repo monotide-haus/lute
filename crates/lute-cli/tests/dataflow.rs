@@ -102,7 +102,10 @@ fn project_179(tag: &str, scene: &str) -> lute_scratch::ScratchDir {
                 "plugins/acme.stage/state/s.yaml",
                 "stateShapes:\n  - name: askResult\n    fields:\n      - { name: reply, type: string }\n      - { name: tone, type: { enum: [warm, cold, unclear] } }\n",
             ),
-            ("schema/world.schema.yaml", "cast:\n  mira: { name: Mira }\n"),
+            (
+                "schema/world.schema.yaml",
+                "cast:\n  mira: { name: Mira }\n",
+            ),
             ("scenes/intro.lute", scene),
         ],
     );
@@ -535,11 +538,34 @@ fn bridge_wait_and_placement_matrix() {
         (format!("::ask{{wait=@on}}\n{read}"), true),
         (format!("::ask{{wait=@off}}\n{read}"), false),
         ("::ask{}\n@mira: {{run.res.b}}".to_string(), true),
-        ("::askSlot{key=\"k1\"}\n@mira: {{run.slot.k1}}".to_string(), true),
-        (format!("<match subject=\"run.e\">\n<when is=\"x\">\n::ask{{}}\n</when>\n<when is=\"y\">\n::ask{{}}\n</when>\n</match>\n{read}"), true),
-        (format!("<match subject=\"run.e\">\n<when is=\"x\">\n::ask{{}}\n</when>\n<otherwise>\n@mira: no\n</otherwise>\n</match>\n{read}"), false),
-        (format!("<hub id=\"hb\">\n<choice id=\"c1\" text=\"A\">\n::ask{{}}\n{read}\n</choice>\n<choice id=\"c2\" text=\"B\" exit>\n@mira: bye\n</choice>\n</hub>"), true),
-        (format!("<hub id=\"hb\">\n<choice id=\"c1\" text=\"A\">\n::ask{{}}\n</choice>\n<choice id=\"c2\" text=\"B\" exit>\n@mira: bye\n</choice>\n</hub>\n{read}"), false),
+        (
+            "::askSlot{key=\"k1\"}\n@mira: {{run.slot.k1}}".to_string(),
+            true,
+        ),
+        (
+            format!(
+                "<match subject=\"run.e\">\n<when is=\"x\">\n::ask{{}}\n</when>\n<when is=\"y\">\n::ask{{}}\n</when>\n</match>\n{read}"
+            ),
+            true,
+        ),
+        (
+            format!(
+                "<match subject=\"run.e\">\n<when is=\"x\">\n::ask{{}}\n</when>\n<otherwise>\n@mira: no\n</otherwise>\n</match>\n{read}"
+            ),
+            false,
+        ),
+        (
+            format!(
+                "<hub id=\"hb\">\n<choice id=\"c1\" text=\"A\">\n::ask{{}}\n{read}\n</choice>\n<choice id=\"c2\" text=\"B\" exit>\n@mira: bye\n</choice>\n</hub>"
+            ),
+            true,
+        ),
+        (
+            format!(
+                "<hub id=\"hb\">\n<choice id=\"c1\" text=\"A\">\n::ask{{}}\n</choice>\n<choice id=\"c2\" text=\"B\" exit>\n@mira: bye\n</choice>\n</hub>\n{read}"
+            ),
+            false,
+        ),
     ];
     for (i, (body, clean)) in cases.iter().enumerate() {
         let dir = bridge_project(&format!("dataflow-049-matrix-{i}"), body, None);

@@ -45,7 +45,7 @@ pub use world::*;
 
 use std::collections::BTreeMap;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use crate::{Driver, Machine, Slot, UnresolvedAtom, Value};
 

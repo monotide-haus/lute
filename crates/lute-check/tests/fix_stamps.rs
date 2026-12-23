@@ -5,7 +5,7 @@
 //! it. Without a resolved snapshot `lute fix` renames nothing and reports
 //! every such site as kept.
 
-use lute_check::{check, fix_document, CheckInput, FixRule, KeptReason, Mode, SchemaImports};
+use lute_check::{CheckInput, FixRule, KeptReason, Mode, SchemaImports, check, fix_document};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{AttrDecl, RewardKindDecl};
 use lute_manifest::snapshot::CapabilitySnapshot;

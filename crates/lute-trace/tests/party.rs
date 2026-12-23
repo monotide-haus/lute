@@ -9,12 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lute_check::{CheckInput, Mode};
 use lute_runtime::{
-    datalog::{ir_kinds, Explanation, Fact, Premise, Program, Proof},
+    datalog::{Explanation, Fact, Premise, Program, Proof, ir_kinds},
     eval::EffectiveState,
     value::Value,
 };
 use lute_trace::mock::MockSet;
-use lute_trace::{trace_document, TraceExit};
+use lute_trace::{TraceExit, trace_document};
 
 const PARTY: &str = r#"---
 kind: scene

@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use crate::ProjectDoc;
 use lute_core_span::{Diagnostic, Layer, RelatedDiagnostic, Severity, Span};
-use lute_manifest::types::{type_str, Literal, Owner, Type};
+use lute_manifest::types::{Literal, Owner, Type, type_str};
 use lute_syntax::ast::Meta;
 
 use crate::check::FoldedEnv;

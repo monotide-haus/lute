@@ -1,6 +1,6 @@
 use super::Backend;
 use lute_check::Mode;
-use lute_load::{assemble_input_with_mode, BuiltInput, InputCache};
+use lute_load::{BuiltInput, InputCache, assemble_input_with_mode};
 use std::path::{Path, PathBuf};
 use tower_lsp_server::ls_types::Uri;
 

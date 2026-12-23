@@ -99,10 +99,10 @@ use lute_syntax::ast::{
     Objective, On, Set, Timeline,
 };
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::cel_paths::{
-    collect_path_uses_in, is_reserved_quest_activated_at, is_reserved_quest_state, is_state_path,
-    PathRole,
+    PathRole, collect_path_uses_in, is_reserved_quest_activated_at, is_reserved_quest_state,
+    is_state_path,
 };
 use lute_manifest::semantics::cel_paths::{
     is_reserved_entry_read, is_reserved_quest_objective_done, is_reserved_quest_path,
@@ -702,7 +702,7 @@ impl Walk<'_, '_> {
     /// region adds to the may-set `stale`, which takes a second. Top: all
     /// sets empty.
     fn head(&mut self, id: &str, entry: Flow, region: crate::loop_walk::Region<'_>) -> Flow {
-        use crate::loop_walk::{head_fixpoint, WalkKind};
+        use crate::loop_walk::{WalkKind, head_fixpoint};
         let bound = entry.available.len() + entry.writes.len() + 2;
         head_fixpoint(
             WalkKind::Assign,

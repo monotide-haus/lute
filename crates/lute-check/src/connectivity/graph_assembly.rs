@@ -1,16 +1,16 @@
 use super::graph_nodes::{
-    atom_edge_kind, scene_after, Anchor, ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId,
-    NodeInfo, PrereqState, SceneAfter,
+    Anchor, ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId, NodeInfo, PrereqState, SceneAfter,
+    atom_edge_kind, scene_after,
 };
 use super::{
     graph_sources::{accept_sources, detect_conn_cycles, start_sources, top_conjuncts, topo_sort},
     identity::{bundle_beat_after, bundle_beat_key_set},
 };
-use crate::raises::RaiseAnchors;
 use crate::ProjectDoc;
+use crate::raises::RaiseAnchors;
 
 use crate::meta::meta_key_span;
-use crate::prereq::{parse_prereq, E_CONN_PROFILE};
+use crate::prereq::{E_CONN_PROFILE, parse_prereq};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::semantics::prereq::atoms;
 use lute_syntax::ast::{Node, Quest};

@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use lute_core_span::{Severity, Span};
 use lute_lint::model::diagnostic_code;
 use lute_lint::{
-    lint, parse_config, LintConfig, LintDocInput, LintLevel, LintOutcome, LintRuleBody,
-    LintRuleDecl, LintScope, LintTarget, PairScope, PairSpec,
+    LintConfig, LintDocInput, LintLevel, LintOutcome, LintRuleBody, LintRuleDecl, LintScope,
+    LintTarget, PairScope, PairSpec, lint, parse_config,
 };
 use lute_manifest::provider::ProviderSet;
 
@@ -167,14 +167,15 @@ fn every_fault_in_a_body() {
          ::group{{mode=\"begin\"}}\n::group{{mode=\"end\"}}\n::group{{mode=\"begin\"}}\n@mira: hi\n"
     );
     let out = run(&src, &[recipe("group-balanced")]);
-    assert!(out
-        .diagnostics
-        .iter()
-        .filter(|(_, d)| d.code == GROUP)
-        .all(|(path, d)| d.severity == Severity::Error
-            && d.related
-                .iter()
-                .all(|r| r.file == path.display().to_string())));
+    assert!(
+        out.diagnostics
+            .iter()
+            .filter(|(_, d)| d.code == GROUP)
+            .all(|(path, d)| d.severity == Severity::Error
+                && d.related
+                    .iter()
+                    .all(|r| r.file == path.display().to_string()))
+    );
     assert_eq!(
         findings(&src, &[recipe("group-balanced")]),
         found(&[
@@ -590,10 +591,11 @@ fn a_mismatched_body_built_in_rust_is_a_config_error() {
              instead",
         ]
     );
-    assert!(out
-        .diagnostics
-        .iter()
-        .all(|(_, d)| !d.code.starts_with("L-AS-")));
+    assert!(
+        out.diagnostics
+            .iter()
+            .all(|(_, d)| !d.code.starts_with("L-AS-"))
+    );
 }
 
 /// Every shape fault of a `custom:` rule is `E-LINT-CONFIG`, and the rule is

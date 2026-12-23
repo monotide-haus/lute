@@ -1,15 +1,15 @@
 use super::graph_assembly::QuestDecls;
 use super::graph_nodes::{
-    atom_edge_kind, cycle_diag, ConnGraph, EdgeKind, FollowsDecl, NodeId, NodeInfo,
+    ConnGraph, EdgeKind, FollowsDecl, NodeId, NodeInfo, atom_edge_kind, cycle_diag,
 };
 use super::{bundle_id, scene_key};
 use crate::ProjectDoc;
 
-use crate::meta::{resolve_doc_kind, DocKind};
-use cel_parser::ast::{operators as op, Expr};
+use crate::meta::{DocKind, resolve_doc_kind};
+use cel_parser::ast::{Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::Diagnostic;
-use lute_manifest::semantics::prereq::{atoms, Atom};
+use lute_manifest::semantics::prereq::{Atom, atoms};
 use lute_syntax::ast::Node;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

@@ -4,7 +4,7 @@
 //! each now warns naming what Lute writes; `{{…}}` interpolation, attribute
 //! braces and a URL's `//` stay quiet. Also T3-7: `::greet{}` for a
 //! component names `::use`, and T3-60: `::goto` names `::jump`.
-use lute_check::{check, CheckInput, ComponentSet, Mode, SchemaImports};
+use lute_check::{CheckInput, ComponentSet, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
 use lute_test_vocab::vocab_snapshot;

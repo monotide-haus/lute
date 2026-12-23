@@ -9,8 +9,8 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::{
-    check, check_fact_guards, compute_must, fold_env, stable_seeds, CheckInput, FactEnv, FoldedEnv,
-    MaySet, Mode, ProjectDocs, RootVocab, SchemaImports,
+    CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDocs, RootVocab, SchemaImports, check,
+    check_fact_guards, compute_must, fold_env, stable_seeds,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};

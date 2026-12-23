@@ -1,6 +1,6 @@
 //! dsl 0.26.0 §5: a beat or entry targeting a whole kind (`target="kind:X"`)
 //! and the member it was raised for, `occasion.target`.
-use lute_check::{check, CheckInput, Mode, ProjectDoc, SchemaImports};
+use lute_check::{CheckInput, Mode, ProjectDoc, SchemaImports, check};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
 
 fn input(text: &str) -> CheckInput {
@@ -143,7 +143,9 @@ fn project_codes(kinds: &str, body: &str) -> Vec<(String, String)> {
 }
 
 fn kind_beat(id: &str, kind: &str) -> String {
-    format!("<beat id=\"{id}\" on=\"caught\" target=\"kind:{kind}\" once=\"false\">\n  @narrator: {id}.\n</beat>\n")
+    format!(
+        "<beat id=\"{id}\" on=\"caught\" target=\"kind:{kind}\" once=\"false\">\n  @narrator: {id}.\n</beat>\n"
+    )
 }
 
 /// dsl 0.27.0 (T3-10): member > sub-kind > kind. The parent kind's beat

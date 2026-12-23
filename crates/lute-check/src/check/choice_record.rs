@@ -2,8 +2,8 @@
 //! `E-PERSIST-REMOVED` / `E-AS-REMOVED` migration fixits.
 
 use super::{
-    resolve_type, type_accepts, Attr, AttrValue, Choice, Ctx, Diagnostic, Fixit, Layer, Literal,
-    Node, Severity, Span, TextEdit, Type,
+    Attr, AttrValue, Choice, Ctx, Diagnostic, Fixit, Layer, Literal, Node, Severity, Span,
+    TextEdit, Type, resolve_type, type_accepts,
 };
 
 /// Diagnostic codes for the `<choice … into="run.<path>">` run-record sugar

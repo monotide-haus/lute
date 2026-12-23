@@ -100,7 +100,7 @@ pub(crate) fn subquest_rearm_diag(child: &str, parent: &str, span: Span) -> Diag
 /// `rearm=` on a quest an `<objective quest=…>` of this document names
 /// (cross-document parents are [`check_project_quest_tree`]'s).
 pub fn check_doc_quest_rearm(doc: &Document, folded: &crate::check::FoldedEnv) -> Vec<Diagnostic> {
-    use crate::decide::{decide_slot, DecideCtx, Decided};
+    use crate::decide::{DecideCtx, Decided, decide_slot};
     let mut out = Vec::new();
     let defs = crate::cel_expand::DefTable {
         bodies: &folded.def_bodies,
@@ -194,7 +194,7 @@ pub fn check_quest_tier_implicit(
     doc: &Document,
     folded: &crate::check::FoldedEnv,
 ) -> Vec<Diagnostic> {
-    use crate::beats::{read_tiers, ReadTier, UserTier};
+    use crate::beats::{ReadTier, UserTier, read_tiers};
     let quests: BTreeMap<&str, bool> = doc
         .quests
         .iter()

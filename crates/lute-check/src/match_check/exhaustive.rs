@@ -2,10 +2,10 @@
 //! unset coverage, the age gate, overlapping and duplicate arms.
 
 use super::{
-    arm_coverage, bad_range_message, classify_is_literal, diag, domain_members_display,
-    foreign_literal_message, infer_domain, is_alternatives, is_pattern_literals,
-    literal_is_foreign, quest_state_is_literal, subject_path, Arm, BTreeSet, Ctx, Diagnostic,
-    Domain, DomainInfo, DomainValue, Interval, IsLiteral, IsPattern, Match, NumCoverage, Severity,
+    Arm, BTreeSet, Ctx, Diagnostic, Domain, DomainInfo, DomainValue, Interval, IsLiteral,
+    IsPattern, Match, NumCoverage, Severity, arm_coverage, bad_range_message, classify_is_literal,
+    diag, domain_members_display, foreign_literal_message, infer_domain, is_alternatives,
+    is_pattern_literals, literal_is_foreign, quest_state_is_literal, subject_path,
 };
 use lute_manifest::types::Type;
 use std::collections::BTreeMap;

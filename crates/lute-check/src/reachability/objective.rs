@@ -1,10 +1,10 @@
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_syntax::ast::{Node, Objective, Quest};
 
 use crate::cel_expand::DefTable;
-use crate::decide::{analyze_literal_comparisons, decide_slot, DecideCtx, Decided};
-use crate::solution::{disjoint, SolutionSet};
+use crate::decide::{DecideCtx, Decided, analyze_literal_comparisons, decide_slot};
+use crate::solution::{SolutionSet, disjoint};
 
 use super::diagnostics::{diag, push_literal_cmp_diags};
 use super::{

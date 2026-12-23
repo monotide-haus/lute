@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use lute_check::beats::ReportedErrors;
 use lute_check::{
-    check_project_beats, fold_env, CheckInput, FoldedEnv, Mode, ProjectDoc, SchemaImports,
+    CheckInput, FoldedEnv, Mode, ProjectDoc, SchemaImports, check_project_beats, fold_env,
 };
 use lute_core_span::Diagnostic;
 use lute_syntax::ast::Document;

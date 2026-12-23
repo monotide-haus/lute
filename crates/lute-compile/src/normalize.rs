@@ -13,20 +13,20 @@
 
 use std::collections::BTreeMap;
 
+use lute_check::ComponentSet;
 use lute_check::component_effects::{
     bind_component_body, cel_string_literal, display_args, fold_component_matches, use_args_for,
 };
 use lute_check::occasion_bind::OccasionScopes;
-use lute_check::ComponentSet;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::schema::CastMember;
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::types::Type;
 use lute_syntax::ast::{
-    classify_interp, interp_from_inner, Arm, Attr, AttrValue, CelKind, CelSlot, Choice, ClipNode,
-    Directive, Document, InlineNode, Interp, InterpKind, Line, Match, Node, Set,
+    Arm, Attr, AttrValue, CelKind, CelSlot, Choice, ClipNode, Directive, Document, InlineNode,
+    Interp, InterpKind, Line, Match, Node, Set, classify_interp, interp_from_inner,
 };
-use lute_syntax::line_text::{interp_markers, InterpSite};
+use lute_syntax::line_text::{InterpSite, interp_markers};
 
 pub const COMPONENT_BEGIN: &str = "__component-begin";
 pub const COMPONENT_END: &str = "__component-end";
@@ -1758,9 +1758,10 @@ mod tests {
             "{ch:?}"
         );
         // No `::use` survives normalization (D8).
-        assert!(body
-            .iter()
-            .all(|n| !matches!(n, Node::Directive(d) if d.tag == "use")));
+        assert!(
+            body.iter()
+                .all(|n| !matches!(n, Node::Directive(d) if d.tag == "use"))
+        );
     }
 
     #[test]

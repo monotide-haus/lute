@@ -12,8 +12,8 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::{
-    check, check_fact_guards, check_project_beats, compute_must, fold_env, CheckInput, FactEnv,
-    FoldedEnv, MaySet, Mode, ProjectDoc, RootVocab, SchemaImports,
+    CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDoc, RootVocab, SchemaImports, check,
+    check_fact_guards, check_project_beats, compute_must, fold_env,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_ir::BeatOnce;
@@ -249,9 +249,11 @@ fn beat_keys_on_a_quest_or_lore_document_are_unknown_keys() {
     let ds = diags(quest);
     let unknown = with_code(&ds, "E-META-UNKNOWN-KEY");
     assert_eq!(unknown.len(), 2, "{ds:?}");
-    assert!(unknown[0]
-        .message
-        .contains("only a scene's frontmatter declares a beat"));
+    assert!(
+        unknown[0]
+            .message
+            .contains("only a scene's frontmatter declares a beat")
+    );
     assert!(
         with_code(&ds, "E-BEAT-ATTR").is_empty(),
         "never a beat off a scene: {ds:?}"

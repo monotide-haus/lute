@@ -4,7 +4,7 @@
 //! nodes as opaque leaves.  These cases contain a scalar type error below that
 //! leaf; the tests record that the checker does not report `E-CEL-TYPE` or
 //! `E-SET-TYPE` for the nested expression today.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  \

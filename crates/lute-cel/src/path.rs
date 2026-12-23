@@ -9,7 +9,7 @@
 //! schemas, the IR and the runtime key on — a segment may carry `-` but
 //! never `.`, so `split('.')` recovers it.
 
-use cel_parser::ast::{operators, Expr};
+use cel_parser::ast::{Expr, operators};
 use cel_parser::reference::Val;
 
 use lute_manifest::text::{bracket_spelling, render_path};

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use lute_check::connectivity::{quest_id_set, resolve_nodes, scene_key_set};
 use lute_check::{
-    check, check_project_beats, fold_env, CheckInput, CheckResult, Mode, ProjectDocs, SchemaImports,
+    CheckInput, CheckResult, Mode, ProjectDocs, SchemaImports, check, check_project_beats, fold_env,
 };
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
@@ -46,8 +46,7 @@ fn doc(body: &str) -> String {
     format!("{HDR}{body}")
 }
 
-const PORTER: &str =
-    "<beat id=\"porter\" on=\"talk\" target=\"npc.porter\" when=\"run.trust >= 0\">\n\
+const PORTER: &str = "<beat id=\"porter\" on=\"talk\" target=\"npc.porter\" when=\"run.trust >= 0\">\n\
      @porter: You again.\n\
      <branch id=\"talk\">\n\
      <choice id=\"ask\" text=\"Ask\">\n@porter: Nothing.\n::set{run.trust += 1}\n</choice>\n\
@@ -107,7 +106,9 @@ fn beat_shape_faults_are_beat_attr() {
 /// `E-BEAT-ID-DUP` each, at the later declaration.
 #[test]
 fn a_beat_id_shared_in_one_document_is_beat_id_dup() {
-    let dup = doc("<beat id=\"a\" on=\"talk\">\n@n: 1\n</beat>\n<beat id=\"a\" on=\"talk\">\n@n: 2\n</beat>\n");
+    let dup = doc(
+        "<beat id=\"a\" on=\"talk\">\n@n: 1\n</beat>\n<beat id=\"a\" on=\"talk\">\n@n: 2\n</beat>\n",
+    );
     let ds = with_code(&dup, "E-BEAT-ID-DUP");
     assert_eq!(ds.len(), 1, "{ds:#?}");
     assert!(
@@ -151,9 +152,11 @@ fn beat_body_is_a_scene_body_and_beats_live_only_in_lore() {
         doc("<beat id=\"a\" on=\"talk\">\n<on event=\"questStarted\">\n@n: x\n</on>\n</beat>\n");
     assert_eq!(with_code(&on, "E-GRAMMAR-NOT-ADMITTED").len(), 1);
     let scene = "---\nkind: scene\nid: s\n---\n<beat id=\"a\" on=\"talk\">\n@n: x\n</beat>\n## Shot 1.\n@n: y\n";
-    assert!(with_code(scene, "E-GRAMMAR-NOT-ADMITTED")
-        .iter()
-        .any(|d| d.message.contains("<beat id=\"a\">")));
+    assert!(
+        with_code(scene, "E-GRAMMAR-NOT-ADMITTED")
+            .iter()
+            .any(|d| d.message.contains("<beat id=\"a\">"))
+    );
 }
 
 #[test]
@@ -165,7 +168,9 @@ fn beat_when_follows_the_scene_beat_rules() {
     assert_eq!(ds.len(), 1, "{:#?}", run(&dead).diagnostics);
     assert!(ds[0].message.contains("interviews.a"), "{}", ds[0].message);
     // A numeric disjunction whose gap holds the conjunction's only value.
-    let gap = doc("<beat id=\"a\" on=\"talk\" when=\"run.trust == 3 && (run.trust > 3 || run.trust < 3)\">\n@n: hi\n</beat>\n");
+    let gap = doc(
+        "<beat id=\"a\" on=\"talk\" when=\"run.trust == 3 && (run.trust > 3 || run.trust < 3)\">\n@n: hi\n</beat>\n",
+    );
     assert_eq!(
         with_code(&gap, "E-BEAT-UNREACHABLE").len(),
         1,

@@ -7,9 +7,9 @@ use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::PathSegment;
 use lute_syntax::ast::{Arm, Attr, AttrValue, ClipNode, Directive, Document, Node, Reward};
 
-use crate::component_import::{ComponentDef, ComponentSet};
-use crate::meta::{meta_key_span, TypedMeta};
 use crate::CheckInput;
+use crate::component_import::{ComponentDef, ComponentSet};
+use crate::meta::{TypedMeta, meta_key_span};
 
 pub const E_PERMISSION_DIRECTIVE: &str = "E-PERMISSION-DIRECTIVE";
 pub const E_PERMISSION_STATE: &str = "E-PERMISSION-STATE";

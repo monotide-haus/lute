@@ -1,6 +1,6 @@
 use super::{
-    exec, is_true, lowered, BTreeMap, ExecProject, GuardRead, Machine, MockSet, Premise,
-    SessionVerdict, SessionWorld, TraceDriver, Value,
+    BTreeMap, ExecProject, GuardRead, Machine, MockSet, Premise, SessionVerdict, SessionWorld,
+    TraceDriver, Value, exec, is_true, lowered,
 };
 use lute_ir::{BeatKind, BeatOnce, IndexBeat};
 /// The traced document as a one-document [`ExecProject`] — what the

@@ -1,7 +1,7 @@
 use super::{
-    exec, logic_diag, mock, render_atom, ArmSource, BTreeMap, BTreeSet, Decision, Diagnostic,
-    GuardRead, Json, Menu, SourceInfo, Span, Step, TraceContext, TraceDriver, UnresolvedAtom,
-    UnresolvedEntry, Verdict,
+    ArmSource, BTreeMap, BTreeSet, Decision, Diagnostic, GuardRead, Json, Menu, SourceInfo, Span,
+    Step, TraceContext, TraceDriver, UnresolvedAtom, UnresolvedEntry, Verdict, exec, logic_diag,
+    mock, render_atom,
 };
 impl<'a> TraceDriver<'a> {
     pub(crate) fn new(cx: TraceContext<'a>) -> Self {

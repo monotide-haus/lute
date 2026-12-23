@@ -7,7 +7,7 @@
 //! that treated `!=` as legal. Every fixture below reflects the tightened
 //! reading.
 
-use lute_check::{check, CheckInput, Mode, Namespace, SchemaImports, StateDecl};
+use lute_check::{CheckInput, Mode, Namespace, SchemaImports, StateDecl, check};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::types::Type;
 

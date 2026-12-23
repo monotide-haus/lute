@@ -20,14 +20,14 @@
 //! comparison as the root of the dead guard it causes, so the guard is
 //! reported once, here.
 
-use cel_parser::ast::{operators as op, CallExpr, Expr};
+use cel_parser::ast::{CallExpr, Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::clock::ClockDecl;
 use lute_manifest::types::Type;
 
 use crate::cel_paths::select_path;
-use crate::set_type::{decide, Decision, DefTypes};
+use crate::set_type::{Decision, DefTypes, decide};
 
 /// What an operand is typed against.
 pub(crate) struct Typing<'a> {

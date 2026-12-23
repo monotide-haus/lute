@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lute_runtime::session::{kind_label, parse_ground_fact, Played, Presented, StepBody};
+use lute_runtime::session::{Played, Presented, StepBody, kind_label, parse_ground_fact};
 use serde_json::Value as Json;
 
 use lute_runtime::datalog::Fact;

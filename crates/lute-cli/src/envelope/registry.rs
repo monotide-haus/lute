@@ -140,11 +140,7 @@ impl ErrorCode {
 
     /// The exit status of a failure with this code.
     pub(crate) fn exit(self) -> u8 {
-        if self.refused() {
-            2
-        } else {
-            1
-        }
+        if self.refused() { 2 } else { 1 }
     }
 
     /// The code of a command that ran and answered negatively; `None` for a
@@ -195,7 +191,7 @@ pub(crate) const NOTE: &str = "COMMAND_NOTED";
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     /// The sixteen conditions of the contract, refusals first.
     const REFUSALS: [&str; 13] = [

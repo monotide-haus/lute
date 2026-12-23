@@ -39,7 +39,13 @@ fn scene(id: &str, extra: &str) -> String {
 #[test]
 fn reachable_reports_holds_and_unknown_without_false_violation() {
     let root = lute_scratch::ScratchDir::named("reachable");
-    write(&root, "lute.project.yaml", &manifest("  - id: r\n    kind: reachable\n    node: scene:open\n  - id: u\n    kind: reachable\n    node: scene:missing\n"));
+    write(
+        &root,
+        "lute.project.yaml",
+        &manifest(
+            "  - id: r\n    kind: reachable\n    node: scene:open\n  - id: u\n    kind: reachable\n    node: scene:missing\n",
+        ),
+    );
     write(&root, "open.lute", &scene("open", ""));
     let (code, out) = run(&root, &["constraints"]);
     assert_eq!(code, 0, "{out}");
@@ -57,7 +63,11 @@ fn completable_violation_and_run_witness_are_distinct() {
         "lute.project.yaml",
         &manifest("  - id: c\n    kind: completable\n    quest: q\n"),
     );
-    write(&root, "q.lute", "---\nkind: quest\nid: q\nstate:\n  run.done: { type: bool, default: false }\n---\n<quest id=\"q\" start=\"false\">\n  <objective id=\"o\" done=\"run.done\"/>\n</quest>\n");
+    write(
+        &root,
+        "q.lute",
+        "---\nkind: quest\nid: q\nstate:\n  run.done: { type: bool, default: false }\n---\n<quest id=\"q\" start=\"false\">\n  <objective id=\"o\" done=\"run.done\"/>\n</quest>\n",
+    );
     let (code, out) = run(&root, &["constraints"]);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("c: completable violated [proven]"), "{out}");
@@ -101,24 +111,42 @@ fn completable_violation_and_run_witness_are_distinct() {
 #[test]
 fn speaks_only_when_uses_full_guard_context_and_voice_over_lines() {
     let root = lute_scratch::ScratchDir::named("speaks");
-    write(&root, "lute.project.yaml", &manifest("  - id: h\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"holds('ok', ['brann'])\"\n"));
+    write(
+        &root,
+        "lute.project.yaml",
+        &manifest(
+            "  - id: h\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"holds('ok', ['brann'])\"\n",
+        ),
+    );
     write(
         &root,
         "world.schema.yaml",
         "entities:\n  npc: { members: [brann] }\nrelations:\n  ok: { args: [npc], tier: run }\n",
     );
-    write(&root, "scene.lute", "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\n---\n<beat id=\"b\" when=\"holds('ok', ['brann'])\">\n  <branch id=\"x\"><choice id=\"y\" when=\"holds('ok', ['brann'])\">\n    @brann{vo}: guarded\n  </choice></branch>\n</beat>\n");
+    write(
+        &root,
+        "scene.lute",
+        "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\n---\n<beat id=\"b\" when=\"holds('ok', ['brann'])\">\n  <branch id=\"x\"><choice id=\"y\" when=\"holds('ok', ['brann'])\">\n    @brann{vo}: guarded\n  </choice></branch>\n</beat>\n",
+    );
     let (code, out) = run(&root, &["constraints"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("h: speaksOnlyWhen holds [proven]"), "{out}");
 
-    write(&root, "scene.lute", "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\n---\n<beat id=\"b\" when=\"!holds('ok', ['brann'])\">\n  @brann{os}: contradicted\n</beat>\n");
+    write(
+        &root,
+        "scene.lute",
+        "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\n---\n<beat id=\"b\" when=\"!holds('ok', ['brann'])\">\n  @brann{os}: contradicted\n</beat>\n",
+    );
     let (code, out) = run(&root, &["constraints"]);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("h: speaksOnlyWhen violated [proven]"), "{out}");
     assert!(out.contains("scene.lute"), "{out}");
 
-    write(&root, "scene.lute", "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\nstate:\n  run.flag: { type: bool, default: false }\n---\n## Main\n@brann{vo}: undecided\n");
+    write(
+        &root,
+        "scene.lute",
+        "---\nkind: scene\nid: test\nuses: [world.schema.yaml]\nstate:\n  run.flag: { type: bool, default: false }\n---\n## Main\n@brann{vo}: undecided\n",
+    );
     let (code, out) = run(&root, &["constraints"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("h: speaksOnlyWhen unknown [unknown]"), "{out}");
@@ -134,8 +162,16 @@ fn no_single_slot_progress_is_bounded_and_scoped() {
         "lute.project.yaml",
         &manifest("  - id: n\n    kind: noSingleSlotProgress\n    quest: '*'\n"),
     );
-    write(&root, "world.schema.yaml", "state:\n  run.day: { type: int, default: 1, owner: engine }\n  run.slot: { type: { enum: [morning, night] }, default: morning, owner: engine }\nclock:\n  day: run.day\n  slot: run.slot\n  slots: [morning, night]\n");
-    write(&root, "q.lute", "---\nkind: quest\nid: q\nuses: [world.schema.yaml]\n---\n<quest id=\"q\" start=\"true\">\n  <objective id=\"o\" done=\"false\"/>\n</quest>\n");
+    write(
+        &root,
+        "world.schema.yaml",
+        "state:\n  run.day: { type: int, default: 1, owner: engine }\n  run.slot: { type: { enum: [morning, night] }, default: morning, owner: engine }\nclock:\n  day: run.day\n  slot: run.slot\n  slots: [morning, night]\n",
+    );
+    write(
+        &root,
+        "q.lute",
+        "---\nkind: quest\nid: q\nuses: [world.schema.yaml]\n---\n<quest id=\"q\" start=\"true\">\n  <objective id=\"o\" done=\"false\"/>\n</quest>\n",
+    );
     let out = Command::new(BIN)
         .args(["constraints", "--json", "--project"])
         .arg(&*root)
@@ -176,8 +212,18 @@ fn declaration_errors_are_field_anchored_and_unknown_is_not_a_warning() {
     assert!(out.contains("E-CONSTRAINT-DECL"), "{out}");
     assert!(!out.contains("W-CONSTRAINT-UNKNOWN"), "{out}");
 
-    write(&root, "lute.project.yaml", &manifest("  - id: bad\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"holds('felled', ['brann'])\"\n"));
-    write(&root, "world.schema.yaml", "relations:\n  felled: { args: [foe], kind: fact }\nentities:\n  foe: { members: [regent] }\n  npc: { members: [brann] }\n");
+    write(
+        &root,
+        "lute.project.yaml",
+        &manifest(
+            "  - id: bad\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"holds('felled', ['brann'])\"\n",
+        ),
+    );
+    write(
+        &root,
+        "world.schema.yaml",
+        "relations:\n  felled: { args: [foe], kind: fact }\nentities:\n  foe: { members: [regent] }\n  npc: { members: [brann] }\n",
+    );
     write(
         &root,
         "scene.lute",
@@ -187,12 +233,27 @@ fn declaration_errors_are_field_anchored_and_unknown_is_not_a_warning() {
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("E-CONSTRAINT-DECL"), "{out}");
     for (constraints, needle) in [
-        ("  - id: m\n    kind: reachable\n    extra: x\n    node: scene:test\n", "unknown key"),
+        (
+            "  - id: m\n    kind: reachable\n    extra: x\n    node: scene:test\n",
+            "unknown key",
+        ),
         ("  - id: m\n    kind: nope\n", "unknown constraint kind"),
-        ("  - id: m\n    kind: reachable\n", "missing a required field"),
-        ("  - id: m\n    kind: reachable\n    node: malformed\n", "bad constraint node reference"),
-        ("  - id: m\n    kind: reachable\n    node: scene:test\n  - id: m\n    kind: reachable\n    node: scene:test\n", "duplicate constraint id"),
-        ("  - id: m\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"[\"\n", "not valid CEL"),
+        (
+            "  - id: m\n    kind: reachable\n",
+            "missing a required field",
+        ),
+        (
+            "  - id: m\n    kind: reachable\n    node: malformed\n",
+            "bad constraint node reference",
+        ),
+        (
+            "  - id: m\n    kind: reachable\n    node: scene:test\n  - id: m\n    kind: reachable\n    node: scene:test\n",
+            "duplicate constraint id",
+        ),
+        (
+            "  - id: m\n    kind: speaksOnlyWhen\n    speaker: brann\n    when: \"[\"\n",
+            "not valid CEL",
+        ),
     ] {
         write(&root, "lute.project.yaml", &manifest(constraints));
         let (code, out) = run(&root, &["check"]);

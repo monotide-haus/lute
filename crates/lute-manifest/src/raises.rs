@@ -13,8 +13,8 @@
 use std::collections::BTreeMap;
 
 use crate::schema::{
-    Lowering, OccasionDecl, OccasionTarget, RaiseDecl, RaiseTargetDecl, RewardTarget,
-    REWARD_TARGET_ATTR,
+    Lowering, OccasionDecl, OccasionTarget, REWARD_TARGET_ATTR, RaiseDecl, RaiseTargetDecl,
+    RewardTarget,
 };
 use crate::snapshot::CapabilitySnapshot;
 use crate::types::Type;

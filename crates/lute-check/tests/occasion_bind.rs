@@ -1,7 +1,7 @@
 //! dsl 0.27.0 §3 (T2-1, T2-2, T2-10): members bound by occasions —
 //! `occasion.target` as a ground fact argument / family index, `for=` beats,
 //! rule variables compared with a domain-typed path, typed payloads.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
 use lute_manifest::types::Type;
 

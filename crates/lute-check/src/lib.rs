@@ -162,118 +162,119 @@ pub fn desugar_document(
 }
 
 pub use accept::{
-    check_accept_directive, check_project_accepts, check_project_never_accepted, E_ACCEPT_TARGET,
-    W_QUEST_NEVER_ACCEPTED,
+    E_ACCEPT_TARGET, W_QUEST_NEVER_ACCEPTED, check_accept_directive, check_project_accepts,
+    check_project_never_accepted,
 };
-pub use admission::{check_admission, node_kind, NodeKind};
+pub use admission::{NodeKind, check_admission, node_kind};
 pub use beats::{
+    BEAT_KEYS, BeatMeta, BeatTargetError, E_BEAT_ATTR, E_BEAT_UNREACHABLE, E_OCCASION_UNKNOWN,
+    ProjectBeat, ProjectBeatKind, W_BEAT_ONCE_RUN_USER, W_BEAT_PRIORITY_TIE, W_BEAT_SHADOWED,
     advances_from_attr, check_project_beats, occasion_target_ok, parse_beat_priority,
-    project_beats, BeatMeta, BeatTargetError, ProjectBeat, ProjectBeatKind, BEAT_KEYS, E_BEAT_ATTR,
-    E_BEAT_UNREACHABLE, E_OCCASION_UNKNOWN, W_BEAT_ONCE_RUN_USER, W_BEAT_PRIORITY_TIE,
-    W_BEAT_SHADOWED,
+    project_beats,
 };
 pub use bundles::{
-    bundle_beat_also, bundle_beat_key, bundle_beat_once, bundle_beat_priority, check_bundle_beats,
-    BUNDLE_BEAT_ATTRS,
+    BUNDLE_BEAT_ATTRS, bundle_beat_also, bundle_beat_key, bundle_beat_once, bundle_beat_priority,
+    check_bundle_beats,
 };
-pub use cast::{check_speakers, declared_cast, E_CAST_UNKNOWN};
-pub use cel_expand::{expand_cel, DefTable, ExpandError};
-pub use cel_message::{translate_cel_parse, Translation};
-pub use cel_paths::{is_entry_ever_read, E_PATH_IDENT};
+pub use cast::{E_CAST_UNKNOWN, check_speakers, declared_cast};
+pub use cel_expand::{DefTable, ExpandError, expand_cel};
+pub use cel_message::{Translation, translate_cel_parse};
+pub use cel_paths::{E_PATH_IDENT, is_entry_ever_read};
 pub use cel_resolve::{
-    check_cel_slot, check_rule_guards, visited_call_target, visited_targets, E_CEL_PROFILE,
-    E_DATALOG_GUARD_FACT, E_MATCH_RELATION_SUBJECT, E_VALIDAT_DERIVED, VISITED_FN,
+    E_CEL_PROFILE, E_DATALOG_GUARD_FACT, E_MATCH_RELATION_SUBJECT, E_VALIDAT_DERIVED, VISITED_FN,
+    check_cel_slot, check_rule_guards, visited_call_target, visited_targets,
 };
 pub use check::{
-    check, check_host_condition, check_parsed, diagnostic_order, fold_env, fold_env_full_merge,
-    order_diagnostics, params_from_yaml, CheckInput, CheckResult, DomainUse, FoldedEnv,
-    HostCondition, Resolved, E_MONO_NO_POV, E_MONO_POV, E_SECTION_DUP, INHERITED_LUTE_VERSION,
-    W_LUTE_VERSION_STALE,
+    CheckInput, CheckResult, DomainUse, E_MONO_NO_POV, E_MONO_POV, E_SECTION_DUP, FoldedEnv,
+    HostCondition, INHERITED_LUTE_VERSION, Resolved, W_LUTE_VERSION_STALE, check,
+    check_host_condition, check_parsed, diagnostic_order, fold_env, fold_env_full_merge,
+    order_diagnostics, params_from_yaml,
 };
 pub use component_effects::{display_args, splice_component_effects};
-pub use component_import::{resolve_components, ComponentDef, ComponentSet};
+pub use component_import::{ComponentDef, ComponentSet, resolve_components};
 pub use ctx::{Ctx, Mode};
 pub use datalog_check::{
-    check_rules, check_stratification, E_DATALOG_UNSAFE, E_DATALOG_UNSTRATIFIED,
-    E_DERIVE_UNDECLARED, W_DERIVE_NO_RULES,
+    E_DATALOG_UNSAFE, E_DATALOG_UNSTRATIFIED, E_DERIVE_UNDECLARED, W_DERIVE_NO_RULES, check_rules,
+    check_stratification,
 };
-pub use decide::{apply_op, decide, decide_slot, DecideCtx, Decided, DollarBinding};
+pub use decide::{DecideCtx, Decided, DollarBinding, apply_op, decide, decide_slot};
 pub use def_decl::E_DEF_DECL;
 pub use def_inline::{
-    attr_def_dynamic_diag, choice_attr_owned_elsewhere, decided_literal, fold_attr_ref,
-    inline_interp_ref, interp_def_diag, InterpRefError, E_ATTR_DEF_DYNAMIC, E_INTERP_DEF,
+    E_ATTR_DEF_DYNAMIC, E_INTERP_DEF, InterpRefError, attr_def_dynamic_diag,
+    choice_attr_owned_elsewhere, decided_literal, fold_attr_ref, inline_interp_ref,
+    interp_def_diag,
 };
 pub use defassign::{check_definite_assignment, check_quest_guard_defassign};
 pub use directives::E_AT_CONTEXT;
-pub use fact_check::{check_fact_guards, E_ENTRY_UNREACHABLE, W_FACT_GUARANTEED};
+pub use fact_check::{E_ENTRY_UNREACHABLE, W_FACT_GUARANTEED, check_fact_guards};
 pub use fact_env::{FactEnv, FactScope, GroundFact, MaySet, MustMap, QueryPattern, RootVocab};
-pub use fact_must::{compute_must, stable_seeds, unproduced_relations, FactMust};
-pub use fact_write::{check_assert, check_retract, E_DERIVED_WRITE, E_FACT_TIER_WRITE};
-pub use fix::{fix_document, FixKept, FixResult, FixRule, KeptReason, RuleCounts};
+pub use fact_must::{FactMust, compute_must, stable_seeds, unproduced_relations};
+pub use fact_write::{E_DERIVED_WRITE, E_FACT_TIER_WRITE, check_assert, check_retract};
+pub use fix::{FixKept, FixResult, FixRule, KeptReason, RuleCounts, fix_document};
 pub use inject::{
-    classify_node, is_declared_exit, lower_node, lower_node_with_snapshot, record_stage_labels,
-    resolve_record_fields, take_stage_labels, Departure, InjectKind, InjectedCommand, Provenance,
-    ResolvedRecordField, ResolvedRecordFields, SpriteState, StageFlow, StageKind, StageLabel,
-    StageState,
+    Departure, InjectKind, InjectedCommand, Provenance, ResolvedRecordField, ResolvedRecordFields,
+    SpriteState, StageFlow, StageKind, StageLabel, StageState, classify_node, is_declared_exit,
+    lower_node, lower_node_with_snapshot, record_stage_labels, resolve_record_fields,
+    take_stage_labels,
 };
-pub use loop_walk::{loop_walk_stats, reset_loop_walk_stats, LoopWalkStats, WalkKind};
+pub use loop_walk::{LoopWalkStats, WalkKind, loop_walk_stats, reset_loop_walk_stats};
 pub use lore::{
-    check_entries, document_series, entry_read_decl, entry_read_path, is_beat_target,
-    is_entry_target, kind_target, parse_entry_order, resolve_entry_series, EntryRecord,
-    EntrySeries, E_ENTRY_ATTR, E_ENTRY_ID_DUP, E_ENTRY_SERIES_ORDER, W_ENTRY_REF_UNKNOWN,
+    E_ENTRY_ATTR, E_ENTRY_ID_DUP, E_ENTRY_SERIES_ORDER, EntryRecord, EntrySeries,
+    W_ENTRY_REF_UNKNOWN, check_entries, document_series, entry_read_decl, entry_read_path,
+    is_beat_target, is_entry_target, kind_target, parse_entry_order, resolve_entry_series,
 };
 pub use match_check::{
-    check_branch, check_hub, check_line_codes, check_match, check_quest, check_quest_rewards,
-    is_exhaustive, is_pattern_literals, BranchRecord, DomainInfo, HubRecord, QuestRecord,
-    SubjectScope, E_REWARD_ATTR, E_REWARD_DUP, E_REWARD_KIND, E_WHEN_RANGE,
+    BranchRecord, DomainInfo, E_REWARD_ATTR, E_REWARD_DUP, E_REWARD_KIND, E_WHEN_RANGE, HubRecord,
+    QuestRecord, SubjectScope, check_branch, check_hub, check_line_codes, check_match, check_quest,
+    check_quest_rewards, is_exhaustive, is_pattern_literals,
 };
 pub use meta::{
-    ident_from_name, parse_meta, parse_meta_kind, resolve_doc_kind, DocKind, MetaKind, Namespace,
-    StateDecl, StateSchema, TypedMeta, E_KIND_MISSING, E_STATE_COLLECTION, E_UNKNOWN_KIND,
+    DocKind, E_KIND_MISSING, E_STATE_COLLECTION, E_UNKNOWN_KIND, MetaKind, Namespace, StateDecl,
+    StateSchema, TypedMeta, ident_from_name, parse_meta, parse_meta_kind, resolve_doc_kind,
 };
-pub use project_doc::{ProjectDoc, ProjectDocs, EMPTY_SNAPSHOT};
+pub use project_doc::{EMPTY_SNAPSHOT, ProjectDoc, ProjectDocs};
 
 pub use clock_positions::{
+    E_ADVANCE_CASCADE, ObjectiveSlotResult, W_OBJECTIVE_STRANDED, W_SLOT_CONTENTION,
     check_project_advance_cascades, check_project_objective_clock_windows,
-    project_objective_slot_results, ObjectiveSlotResult, E_ADVANCE_CASCADE, W_OBJECTIVE_STRANDED,
-    W_SLOT_CONTENTION,
+    project_objective_slot_results,
 };
-pub use on::{check_on_event, E_ON_NO_EVENT, E_UNKNOWN_EVENT};
+pub use on::{E_ON_NO_EVENT, E_UNKNOWN_EVENT, check_on_event};
 pub use permissions::{
-    check_permissions, E_PERMISSION_BRIDGE, E_PERMISSION_DIRECTIVE, E_PERMISSION_FACT,
-    E_PERMISSION_QUEST, E_PERMISSION_REWARD, E_PERMISSION_STATE,
+    E_PERMISSION_BRIDGE, E_PERMISSION_DIRECTIVE, E_PERMISSION_FACT, E_PERMISSION_QUEST,
+    E_PERMISSION_REWARD, E_PERMISSION_STATE, check_permissions,
 };
-pub use prereq::{parse_prereq, E_CONN_PROFILE};
+pub use prereq::{E_CONN_PROFILE, parse_prereq};
 pub use project_check::{
+    ComponentScope, E_QUEST_MULTI_PARENT, E_QUEST_REF_UNKNOWN, E_QUEST_TIER_MIX,
+    E_QUEST_TREE_CYCLE, W_BRANCH_ID_SHARED, W_COMPONENT_UNVERIFIED, W_DOMAIN_UNREAD,
+    W_PROJECT_CHECK_SKIPPED, W_QUEST_HANDLER_DEAD, W_QUEST_REF_UNKNOWN, W_QUEST_TIER_IMPLICIT,
     check_project_branch_ids, check_project_domain_reads, check_project_entry_ids,
     check_project_entry_refs, check_project_quest_handlers, check_project_quest_ids,
     check_project_quest_refs, check_project_quest_tree, check_project_subquest_unsatisfiable,
     colliding_entry_occurrences, colliding_occurrences, component_unverified_diag,
-    domain_reading_set, project_check_skipped, ComponentScope, E_QUEST_MULTI_PARENT,
-    E_QUEST_REF_UNKNOWN, E_QUEST_TIER_MIX, E_QUEST_TREE_CYCLE, W_BRANCH_ID_SHARED,
-    W_COMPONENT_UNVERIFIED, W_DOMAIN_UNREAD, W_PROJECT_CHECK_SKIPPED, W_QUEST_HANDLER_DEAD,
-    W_QUEST_REF_UNKNOWN, W_QUEST_TIER_IMPLICIT,
+    domain_reading_set, project_check_skipped,
 };
-pub use rel_schema::{build_rel_vocab, check_atom, validate_rel_decls, RelVocab};
+pub use rel_schema::{RelVocab, build_rel_vocab, check_atom, validate_rel_decls};
 pub use rule_index::evaluable_rules;
 pub use schema_import::{
-    resolve_imports, ComponentKey, ImportCache, ImportCounts, ImportKey, ImportNode, Memo,
-    RelImports, SchemaImports, VocabKey,
+    ComponentKey, ImportCache, ImportCounts, ImportKey, ImportNode, Memo, RelImports,
+    SchemaImports, VocabKey, resolve_imports,
 };
-pub use set_op::{check_set, WriteOwner, E_ENGINE_OWNED_WRITE};
+pub use set_op::{E_ENGINE_OWNED_WRITE, WriteOwner, check_set};
 pub use tag::{
-    codes_locked, retag_document, tag_document, text_directive_calls, LineRenumber, RetagOutcome,
-    TagOutcome,
+    LineRenumber, RetagOutcome, TagOutcome, codes_locked, retag_document, tag_document,
+    text_directive_calls,
 };
-pub use temporal::{check_temporal, E_TEMPORAL_ARG};
-pub use time::{fmt_seconds, ms_to_seconds, parse_time_ms, TimeParse, TIME_MAX_FRACTIONAL_DIGITS};
+pub use temporal::{E_TEMPORAL_ARG, check_temporal};
+pub use time::{TIME_MAX_FRACTIONAL_DIGITS, TimeParse, fmt_seconds, ms_to_seconds, parse_time_ms};
 pub use timeline::{
-    resolve_timeline, time_resolution_diag, ResolvedRow, ResolvedTimeline, E_CLIP_TIMING,
-    E_TIMELINE_DURATION, E_TIME_RESOLUTION,
+    E_CLIP_TIMING, E_TIME_RESOLUTION, E_TIMELINE_DURATION, ResolvedRow, ResolvedTimeline,
+    resolve_timeline, time_resolution_diag,
 };
 pub use usage::{
-    check_project_usage, document_read_view, number_row_values, schema_sources, yaml_read_view,
-    UsageDoc, W_DEF_UNUSED, W_RELATION_UNREAD,
+    UsageDoc, W_DEF_UNUSED, W_RELATION_UNREAD, check_project_usage, document_read_view,
+    number_row_values, schema_sources, yaml_read_view,
 };
 pub use vocab::{InputSources, ProjectBase, ProjectVocab, StateSummary, StateUnion, StateView};
-pub use when_test_literal::{check_when_test_literals, test_as_is_pattern, W_WHEN_TEST_LITERAL};
+pub use when_test_literal::{W_WHEN_TEST_LITERAL, check_when_test_literals, test_as_is_pattern};

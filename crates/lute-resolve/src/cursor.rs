@@ -799,7 +799,7 @@ pub fn attr_at(doc: &Document, off: usize) -> Option<&Attr> {
                 }
                 Node::On(o) => return in_attrs(&o.attrs, off).or_else(|| scan(&o.body, off)),
                 Node::Objective(ob) => {
-                    return in_attrs(&ob.attrs, off).or_else(|| scan(&ob.body, off))
+                    return in_attrs(&ob.attrs, off).or_else(|| scan(&ob.body, off));
                 }
                 // No `Attr`s on a fact leaf (ground args, not key=value).
                 Node::Assert(_) | Node::Retract(_) => return None,

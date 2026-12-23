@@ -46,7 +46,9 @@ rules:\n  - \"seenAfter(S) :- seen(S)\"\n  \
 - \"truthful(W) :- vouched(W)\"\n  - \"liar(W) :- lied(W)\"\n";
 
 fn scene(id: &str, on: &str, body: &str) -> String {
-    format!("---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\non: {on}\nonce: false\n---\n\n## {id}\n\n{body}")
+    format!(
+        "---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\non: {on}\nonce: false\n---\n\n## {id}\n\n{body}"
+    )
 }
 
 /// `setup` makes every base fact possible; `landing` asserts `lied(maren)`
@@ -353,7 +355,11 @@ fn play_halts_at_a_transient_overlap() {
     write(
         &dir,
         "scenes/turn.lute",
-        &scene("turn", "visit", "::assert{calm(ada)}\n@narrator: For a moment.\n::retract{panicked(ada)}\n@narrator: After.\n"),
+        &scene(
+            "turn",
+            "visit",
+            "::assert{calm(ada)}\n@narrator: For a moment.\n::retract{panicked(ada)}\n@narrator: After.\n",
+        ),
     );
     let script = write(
         &dir,

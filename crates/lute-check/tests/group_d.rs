@@ -1,5 +1,5 @@
 //! Group D — defassign×exhaustiveness regression tests (plan 2026-07-02, Phase 1).
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n";

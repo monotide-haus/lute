@@ -3,8 +3,8 @@
 //! 0.24.0 §1, 0.27.0 T3-22), and each step parsed and validated — located
 //! at the file line it was written on (round-5 T3-13).
 
-use lute_model::scripts::{parse_choose, ScriptedPick};
-use lute_runtime::session::{Pick, SaveSeed, QUEST_STATES};
+use lute_model::scripts::{ScriptedPick, parse_choose};
+use lute_runtime::session::{Pick, QUEST_STATES, SaveSeed};
 use lute_runtime::{BridgeAnswer, WritesInput};
 use lute_trace::mock::MockSet;
 use std::collections::BTreeMap;
@@ -449,7 +449,7 @@ fn tiered_lists(v: &yaml_serde::Value, key: &str) -> Result<(Vec<String>, Vec<St
                 return Err(format!(
                     "`{key}:` takes only `run:` and `user:` (got `{}`)",
                     k.as_str().unwrap_or("?")
-                ))
+                ));
             }
         }
     }
@@ -669,13 +669,13 @@ fn parse_play_bridges(
                     return Err(format!(
                         "`bridges.{tag}` answer {n} `fields` must map field names to scalar \
                          literals (bool/number/string)"
-                    ))
+                    ));
                 }
                 None => {
                     return Err(format!(
                         "`bridges.{tag}` answer {n} has `writes` but no `fields` — a long-form \
                          answer is `{{ fields: {{ … }}, writes: {{ … }} }}`"
-                    ))
+                    ));
                 }
             };
             let writes = match m.get("writes") {
@@ -1134,7 +1134,7 @@ fn parse_writes(
                 return Err(format!(
                     "step {n}: unknown `{key}:` key `{}` (legal: {legal})",
                     other.unwrap_or("?")
-                ))
+                ));
             }
         }
     }
@@ -1175,8 +1175,7 @@ fn parse_step_keys(
     at: StepSource,
     errs: &mut Vec<String>,
 ) -> Result<Option<(ScriptStep, Option<yaml_serde::Value>)>, String> {
-    let shape =
-        "one of `occasion` (with `target`, `payload`, `pick`, `choose`), `newRun`, `engine`, \
+    let shape = "one of `occasion` (with `target`, `payload`, `pick`, `choose`), `newRun`, `engine`, \
                  `event`, `advance` (with `pick`, `choose`, `engine`), `end` — plus \
                  `label`/`repeat`/`expect`";
     let yaml_serde::Value::Mapping(m) = item else {
@@ -1286,7 +1285,7 @@ fn parse_step_keys(
                     _ => {
                         return Err(format!(
                             "step {n}: `newRun` must be `true` or `{{ state: …, facts: … }}`"
-                        ))
+                        ));
                     }
                 });
             }
@@ -1307,9 +1306,9 @@ fn parse_step_keys(
                             Some(k) if k >= 1 => AdvanceBy::By(Advance::Slots(k)),
                             _ => {
                                 return Err(format!(
-                                "step {n}: `advance: {k}` — a slot count is a whole number ≥ 1 \
+                                    "step {n}: `advance: {k}` — a slot count is a whole number ≥ 1 \
                                  (the clock never moves backward)"
-                            ))
+                                ));
                             }
                         }
                     }
@@ -1374,7 +1373,7 @@ fn parse_step_keys(
                 "step {n}: a step raises an `occasion`, starts a `newRun`, applies `engine` \
                  writes, fires an `event`, advances the clock (`advance`, which may carry \
                  `engine` writes) or ends the playthrough (`end`) — not both `{a}` and `{b}`"
-            ))
+            ));
         }
         [one] => *one,
     };
@@ -1485,7 +1484,7 @@ fn parse_step_keys(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_script, ScriptedPick, StepAction};
+    use super::{ScriptedPick, StepAction, parse_script};
     use std::path::Path;
 
     #[test]

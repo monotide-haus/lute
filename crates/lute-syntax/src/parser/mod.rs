@@ -14,18 +14,18 @@
 //!    via a per-block loop that matches the JSX self-naming close by tag name.
 
 use crate::ast::{
-    interp_from_inner, Assert, BundleBeat, CelKind, CelSlot, Directive, Document, Entry,
-    InlineAttr, InlineModifier, InlineNode, Interp, Line, Meta, Node, Quest, Retract, Section, Set,
+    Assert, BundleBeat, CelKind, CelSlot, Directive, Document, Entry, InlineAttr, InlineModifier,
+    InlineNode, Interp, Line, Meta, Node, Quest, Retract, Section, Set, interp_from_inner,
 };
 use crate::lex::{
-    line_text_start_blanked, peel_frontmatter, strip_comments, strip_comments_checked,
-    text_start_for_line, unclosed_frontmatter_end, CommentError,
+    CommentError, line_text_start_blanked, peel_frontmatter, strip_comments,
+    strip_comments_checked, text_start_for_line, unclosed_frontmatter_end,
 };
 use lute_core_span::{Diagnostic, Fixit, Layer, Severity, Span, TextEdit, TextIndex};
-use lute_manifest::fact::{parse_fact, DatalogError, FactPattern};
+use lute_manifest::fact::{DatalogError, FactPattern, parse_fact};
 
 mod attrs;
-pub use attrs::{authored_attrs, AuthoredAttr};
+pub use attrs::{AuthoredAttr, authored_attrs};
 mod blocks;
 mod foreign;
 mod framing;

@@ -59,7 +59,7 @@ fn project(tag: &str, value: &str) -> lute_scratch::ScratchDir {
         &dir,
         "plugins/p/directives/d.yaml",
         &format!(
-"directives:\n  - name: fright\n    attrs:\n      - {{ name: amount, type: int }}\n      \
+            "directives:\n  - name: fright\n    attrs:\n      - {{ name: amount, type: int }}\n      \
              - {{ name: mood, type: string }}\n    effects:\n      writes:\n        \
              - {{ scope: run, path: [sanity], value: {value} }}\n"
         ),

@@ -6,17 +6,17 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use lute_check::{fold_env, CheckInput, Namespace, RelVocab};
+use lute_check::{CheckInput, Namespace, RelVocab, fold_env};
 use lute_manifest::relations::KindShape;
 use lute_manifest::types::{Literal, Type};
 
 use crate::cmd_constraints::ScriptSelection;
 use crate::context;
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use crate::project::{
     discover_project, model_cli_error_with_message, note_project_diags, resolve_project,
 };
-use lute_load::{build_input, BuiltInput};
+use lute_load::{BuiltInput, build_input};
 use lute_model::{ModelOptions, ProjectModel};
 use lute_semantic::{GraphEdge, NodeKey, NodeKind, SemanticGraph};
 

@@ -22,17 +22,17 @@
 
 use std::collections::BTreeMap;
 
-use cel_parser::ast::{operators as op, CallExpr, EntryExpr, Expr, IdedExpr};
+use cel_parser::ast::{CallExpr, EntryExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_manifest::types::Type;
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::fact_env::{CountInterval, FactScope, GroundFact, HoldsVerdict, QueryPattern};
-use crate::match_check::{infer_domain, Domain, DomainInfo, DomainValue};
+use crate::match_check::{Domain, DomainInfo, DomainValue, infer_domain};
 use crate::rel_schema::RelVocab;
 use crate::solution::{
-    covers, domain_value, finite_set, holds_member, meet_spans, number_set, number_spans, Kind,
-    PathDomain, SolutionSet, Truth, REALS,
+    Kind, PathDomain, REALS, SolutionSet, Truth, covers, domain_value, finite_set, holds_member,
+    meet_spans, number_set, number_spans,
 };
 
 /// A §5.1-decided constant — provably the expression's value in EVERY
@@ -475,10 +475,10 @@ pub(crate) fn literal_truth(
         Expr::Call(c) if c.target.is_none() => match (c.func_name.as_str(), c.args.as_slice()) {
             (op::LOGICAL_NOT, [a]) => return literal_truth(&a.expr, !positive, ctx),
             (n @ (op::LOGICAL_AND | op::LOGICAL_OR), [_, _]) => {
-                return nested_truth(expr, connective(n, positive), positive, ctx)
+                return nested_truth(expr, connective(n, positive), positive, ctx);
             }
             (n, [a, b]) if flip_comparison(n).is_some() => {
-                return comparison_truth(n, &a.expr, &b.expr, positive, ctx)
+                return comparison_truth(n, &a.expr, &b.expr, positive, ctx);
             }
             (op::IN, [a, b]) => return in_truth(&a.expr, &b.expr, positive, ctx),
             (n, [a]) if n.eq_ignore_ascii_case("isSet") => {

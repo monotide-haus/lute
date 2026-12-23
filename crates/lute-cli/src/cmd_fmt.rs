@@ -1,6 +1,6 @@
 //! `lute fmt`: deterministic, lossless canonical formatting for source inputs.
 
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_load::{manifest_context, normalize_span_from_text};
 use std::path::{Path, PathBuf};

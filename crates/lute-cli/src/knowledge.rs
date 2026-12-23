@@ -30,11 +30,11 @@ use lute_check::{GroundFact, MaySet, ProjectBeatKind, RelVocab};
 use lute_syntax::ast::{Arm, CelSlot, Choice, Document, Node, Objective, Reward};
 use lute_syntax::datalog::{BodyLiteral, Rule, RuleAtom, RuleTerm};
 use rayon::prelude::*;
-use serde_json::{json, Map, Value as Json};
+use serde_json::{Map, Value as Json, json};
 
 use crate::{
-    envelope::{self, CliError},
     ByRoot, DocGroup,
+    envelope::{self, CliError},
 };
 
 /// One fact-guarded element: what it is, where, its conditions and the

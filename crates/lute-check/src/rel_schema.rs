@@ -23,11 +23,11 @@ use lute_manifest::relations::{
 use lute_manifest::snapshot::Domain;
 use lute_syntax::ast::Meta;
 
-use crate::meta::{meta_key_span, FactDecl, RuleDecl, TypedMeta};
+use crate::meta::{FactDecl, RuleDecl, TypedMeta, meta_key_span};
 use crate::schema_import::{
-    kind_shape_mismatch, missing_members, relation_sig_diff, SchemaImports,
+    SchemaImports, kind_shape_mismatch, missing_members, relation_sig_diff,
 };
-use crate::seed_keys::{key_conflict_message, keyed_seed, SeedKeys};
+use crate::seed_keys::{SeedKeys, key_conflict_message, keyed_seed};
 
 /// The document's merged, validated relational vocabulary (spec §3/§4):
 /// schema imports (`SchemaImports.rel`) unioned with this document's own

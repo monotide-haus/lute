@@ -15,7 +15,7 @@ use lute_runtime::runtime::{
     StateWrite, StreamLine, WritesInput,
 };
 use lute_runtime::session::{
-    render_fact, value_to_json, ExecProject, Session, World, Write, Writes,
+    ExecProject, Session, World, Write, Writes, render_fact, value_to_json,
 };
 use lute_runtime::{BridgeAnswer, Runtime};
 use serde_json::Value;

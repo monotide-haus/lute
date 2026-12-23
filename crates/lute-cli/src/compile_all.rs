@@ -21,9 +21,9 @@
 //! directory is worse than no output, because a build system would happily ship
 //! it.
 
-use lute_compile::index::{build_index, voice_key_collisions, IndexInput, E_DUP_VOICEKEY};
-use lute_compile::locale::LocaleBundle;
 use lute_compile::ExecutionIr;
+use lute_compile::index::{E_DUP_VOICEKEY, IndexInput, build_index, voice_key_collisions};
+use lute_compile::locale::LocaleBundle;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -33,9 +33,9 @@ use crate::cmd_compile::{emit_diagnostics, emit_files};
 use crate::envelope::{self, CliError};
 use crate::manifests::{self, ManifestVerdict};
 use crate::output::Reported;
-use crate::{render_diagnostics, SeverityPolicy};
+use crate::{SeverityPolicy, render_diagnostics};
 use lute_core_span::Diagnostic;
-use lute_model::{relocate_imported_diags, ModelError, ModelOptions, ProjectModel};
+use lute_model::{ModelError, ModelOptions, ProjectModel, relocate_imported_diags};
 use serde_json::json;
 
 /// The project index's fixed file name inside the output directory.
@@ -375,7 +375,7 @@ pub fn run(
         Err(e) => {
             return envelope::fail(CliError::internal(format!(
                 "lute: failed to serialize {INDEX_FILE}: {e}"
-            )))
+            )));
         }
     };
 
@@ -387,7 +387,7 @@ pub fn run(
                 return envelope::fail(CliError::internal(format!(
                     "lute: failed to serialize execution IR for {}: {e}",
                     c.rel
-                )))
+                )));
             }
         };
         s.push('\n');

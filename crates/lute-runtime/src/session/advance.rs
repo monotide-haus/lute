@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 
 use serde_json::Value as Json;
 
-use super::lifecycle::{advance_quests, settle_before, QuestAdvance};
+use super::lifecycle::{QuestAdvance, advance_quests, settle_before};
 use super::present::Presented;
 use super::project::ExecProject;
 use super::resolve::{Write, Writes};
-use super::step::{apply_writes, run_occasion, Pick, StepBody};
+use super::step::{Pick, StepBody, apply_writes, run_occasion};
 use super::walk::PlayHalt;
-use super::world::{clock_at, refresh_clock, World};
+use super::world::{World, clock_at, refresh_clock};
 use crate::Value;
 
 /// One transcript an `advance:` played at a midnight.

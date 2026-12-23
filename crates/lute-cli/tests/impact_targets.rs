@@ -361,7 +361,9 @@ fn relation_target_follows_frontmatter_gates_and_rules() {
         write(
             &dir,
             file,
-            &format!("---\nkind: scene\nid: {id}\non: talk\nwhen: \"{when}\"\n---\n\n## Shot\n\n@narrator: Hi.\n"),
+            &format!(
+                "---\nkind: scene\nid: {id}\non: talk\nwhen: \"{when}\"\n---\n\n## Shot\n\n@narrator: Hi.\n"
+            ),
         );
     }
     let relation = report(&dir, "relation:met");

@@ -3,10 +3,10 @@
 //! enum arguments, and the `speaker`-param line binding.
 
 use super::{
-    at_context, bare_param_ref, compatible, into_literal, is_renderable, scan_refs, type_accepts,
-    use_target, Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, ClipNode, ComponentSet, Ctx,
-    Diagnostic, Directive, Document, Domain, DomainInfo, ExpectedType, InterpKind, Layer, Node,
-    ProviderSet, Severity, Span, Type,
+    Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, ClipNode, ComponentSet, Ctx, Diagnostic,
+    Directive, Document, Domain, DomainInfo, ExpectedType, InterpKind, Layer, Node, ProviderSet,
+    Severity, Span, Type, at_context, bare_param_ref, compatible, into_literal, is_renderable,
+    scan_refs, type_accepts, use_target,
 };
 
 /// Component-invocation / body diagnostic codes (dsl §13).

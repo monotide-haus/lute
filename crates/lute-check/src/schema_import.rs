@@ -32,13 +32,13 @@ use lute_manifest::deps::{Dependency, DependencySink, Recorded};
 
 use lute_core_span::{Diagnostic, Layer, RelatedDiagnostic, Severity, Span};
 use lute_manifest::relations::{
-    kinds_to_domains, EntityKindDecl, KindShape, ParsedKinds, ParsedRelations, RelationDecl,
+    EntityKindDecl, KindShape, ParsedKinds, ParsedRelations, RelationDecl, kinds_to_domains,
 };
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_syntax::ast::Meta;
 
 use crate::meta::{
-    parse_meta_kind, FactDecl, MetaKind, RuleDecl, StateDecl, StateSchema, TypedMeta,
+    FactDecl, MetaKind, RuleDecl, StateDecl, StateSchema, TypedMeta, parse_meta_kind,
 };
 
 /// An import-reachable schema's `terminal:` ([`crate::gates::TerminalDecl`]

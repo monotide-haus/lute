@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_compile::compile;
 use lute_core_span::Severity;
 use lute_manifest::assemble::assemble_snapshot;

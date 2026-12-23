@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use lute_check::{
-    check_project_beats, fold_env, CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports,
+    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports, check_project_beats, fold_env,
 };
 use lute_core_span::Diagnostic;
 fn input(text: &str) -> CheckInput {
@@ -43,7 +43,9 @@ fn scene(tier: &str, id: &str, fm: &str, body: &str) -> String {
 }
 
 fn entry(id: &str, when: &str) -> String {
-    format!("<entry id=\"{id}\" on=\"talk\" priority=\"10\" when=\"{when}\">\n@narrator: {id}.\n</entry>\n")
+    format!(
+        "<entry id=\"{id}\" on=\"talk\" priority=\"10\" when=\"{when}\">\n@narrator: {id}.\n</entry>\n"
+    )
 }
 
 fn ties(texts: &[&str]) -> Vec<Diagnostic> {

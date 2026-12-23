@@ -172,9 +172,11 @@ mod tests {
              `_`, then letters, digits or `_`; write `lampLit`"
         );
         // No identifier spelling to offer: the rule alone.
-        assert!(!ident_fault("def `f` param", "9-lives", "")
-            .unwrap()
-            .contains("write"));
+        assert!(
+            !ident_fault("def `f` param", "9-lives", "")
+                .unwrap()
+                .contains("write")
+        );
         assert_eq!(ident_fault("def", "lampLit", "@"), None);
     }
 }

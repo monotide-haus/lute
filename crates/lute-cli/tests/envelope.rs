@@ -8,8 +8,8 @@ use crate::support;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use serde_json::{json, Value};
-use support::{answer, data, run_cli, TempProject, BIN};
+use serde_json::{Value, json};
+use support::{BIN, TempProject, answer, data, run_cli};
 
 const PROJECT: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n";
 const SCENE: &str =
@@ -633,10 +633,12 @@ fn cli_failure_03_an_unknown_or_missing_command_lists_the_commands() {
 
     let value = answer(&lute(&["--json"]));
     assert_eq!(value["error"]["code"], "OPERATION_REQUIRED", "{value}");
-    assert!(value["error"]["expected"]
-        .as_array()
-        .unwrap()
-        .contains(&"check".into()));
+    assert!(
+        value["error"]["expected"]
+            .as_array()
+            .unwrap()
+            .contains(&"check".into())
+    );
 
     let value = answer(&lute(&["loc", "--json"]));
     assert_eq!(value["error"]["code"], "OPERATION_REQUIRED", "{value}");

@@ -34,19 +34,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use cel_parser::ast::{operators as op, EntryExpr, Expr, IdedExpr};
+use cel_parser::ast::{EntryExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::types::Literal;
 use lute_syntax::ast::{CelSlot, Document, Node, Quest};
 
+use crate::ProjectDoc;
 use crate::cast::{Atom, FactWrite, Pol};
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
-use crate::decide::{decide, decide_slot, DecideCtx, Decided};
+use crate::decide::{DecideCtx, Decided, decide, decide_slot};
 use crate::match_check::DomainInfo;
 use crate::meta::Namespace;
-use crate::ProjectDoc;
 
 /// `W-BEAT-SPENT-AT-START`: a beat's `spentBy` already holds at the start
 /// of play, so the beat is spent before it can ever be presented.

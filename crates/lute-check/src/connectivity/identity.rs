@@ -1,4 +1,4 @@
-use super::graph_nodes::{scene_frontmatter_str, ConnGraph, NodeId, PrereqState};
+use super::graph_nodes::{ConnGraph, NodeId, PrereqState, scene_frontmatter_str};
 // Project-wide graph assembly across every parsed `.lute` document in a
 // directory (dsl 0.2.3 connectivity layer, T3+): first the canonical scene
 // identity key set ([`scene_key_set`]), then the checks built on it.
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::Document;
 
-use crate::meta::{canonical_episode_key, meta_key_span, resolve_doc_kind, DocKind};
+use crate::meta::{DocKind, canonical_episode_key, meta_key_span, resolve_doc_kind};
 
 /// dsl §2.3/§4.1, dsl 0.15.0 §2/§6 (D-B), dsl 0.19.0 §2.1: two documents
 /// resolve to the SAME document id — a scene's canonical scene id (authored

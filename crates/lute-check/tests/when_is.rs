@@ -3,7 +3,7 @@
 //! `state:` frontmatter (mirrors `ref_type.rs`/`interp.rs`'s harness). `is` is
 //! the NORMATIVE exhaustiveness path: the literal arms must cover the subject's
 //! domain with no `<otherwise>`, else `E-NONEXHAUSTIVE`.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {

@@ -4,7 +4,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-ACCEPT-TARGET",
         summary: r#"An `::accept` directive names no quest, gives `quest` a value that is not a quoted quest id, gives `at` a value other than `"nextRun"`, or targets a quest declared `accept="external"` that already activates with its parent (making the acceptance a no-op). Whole-project `check` also judges each quest an `::accept` or a reward kind's `effects.accepts` names: it must be declared in the project (did-you-mean) and accept-driven — not a quest with `start`, nor a subquest child that activates with its parent; a reward's is reported at its `target=` (or `kind=`) and names the reward."#,
-        spec: &["dsl 0.21.0 §7a.3", "dsl 0.24.0 §2", "dsl 0.25.0 §5", "dsl 0.50.0 §5.2"],
+        spec: &[
+            "dsl 0.21.0 §7a.3",
+            "dsl 0.24.0 §2",
+            "dsl 0.25.0 §5",
+            "dsl 0.50.0 §5.2",
+        ],
     },
     Code {
         code: "E-ADVANCE-CASCADE",
@@ -519,7 +524,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-ENTITY-KIND-SHAPE",
         summary: "An entity kind declaration is malformed — it declares neither or both of `members:`/`open:`, has an unknown key, lists a member more than once, or a `labels:`/`add:` entry names a member the kind doesn't have or targets an `open:`/unknown kind; a YAML list must be rewritten as `{ members: [...] }`.",
-        spec: &["dsl 0.3.0 §3.1", "dsl 0.26.0 §2.3", "dsl 0.27.0 §2", "dsl 0.46.0 §2.2"],
+        spec: &[
+            "dsl 0.3.0 §3.1",
+            "dsl 0.26.0 §2.3",
+            "dsl 0.27.0 §2",
+            "dsl 0.46.0 §2.2",
+        ],
     },
     Code {
         code: "E-ENTRY-ATTR",
@@ -629,7 +639,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-GRAMMAR-NOT-ADMITTED",
         summary: "A document uses a construct its document kind's grammar forbids in that context — such as a `<quest>` in a scene, anything but `<on>`/`<objective>` at a quest's top level (a quest runs only its handlers and objective bodies), `<hub>`/`<timeline>` anywhere in a quest, or staging/choices in a lore `<entry>`.",
-        spec: &["dsl 0.2.0 §3.3", "dsl 0.2.0 §6.7", "dsl 0.19.0 §4", "dsl 0.52.0 §4"],
+        spec: &[
+            "dsl 0.2.0 §3.3",
+            "dsl 0.2.0 §6.7",
+            "dsl 0.19.0 §4",
+            "dsl 0.52.0 §4",
+        ],
     },
     Code {
         code: "E-HUB-NO-EXIT",
@@ -844,7 +859,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-META-VALUE",
         summary: "A frontmatter value has the wrong shape — a malformed `extra:` mapping or key, a `series:` that is not a name, a malformed `cast:`/`enums:`/`terminal:` entry (in `terminal:`'s long form, a key other than `when`/`persists` or a `persists` that is not `true`/`false`), `persists: true` on a `terminal:` that reads only run state (its ending cannot outlive the run), or a bad `effects:` flag.",
-        spec: &["dsl 0.15.0 §3", "dsl 0.19.0 §2.1", "dsl 0.23.0 §7", "dsl 0.29.0 §5"],
+        spec: &[
+            "dsl 0.15.0 §3",
+            "dsl 0.19.0 §2.1",
+            "dsl 0.23.0 §7",
+            "dsl 0.29.0 §5",
+        ],
     },
     Code {
         code: "E-MISSING-ATTR",
@@ -1024,7 +1044,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-PLUGIN-INVALID-DIRECTIVE",
         summary: "A plugin directive declaration uses a `semantics:` flag outside the closed vocabulary, declares the same attribute name more than once, or declares an attribute `default:` that is not a value of the attribute's `type` (an integer defaulting a `double` is one); or a directive attribute or `stampAttrs` entry is typed `list`, `map` or `record`, which no authored attribute value can satisfy (structured values are not supported yet: give each field its own attribute, use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements); or a `stampAttrs` entry is typed `text`; or a directive whose `lower:` builds a staging record or runs a builtin hook declares `effects.raises`, which no such lowering carries to the host (only a `plugin` record does) — the raises are dropped.",
-        spec: &["dsl 0.49.0 §3.2", "dsl 0.51.0 §4.2", "dsl 0.51.0 §5.1", "dsl 0.51.0 §7"],
+        spec: &[
+            "dsl 0.49.0 §3.2",
+            "dsl 0.51.0 §4.2",
+            "dsl 0.51.0 §5.1",
+            "dsl 0.51.0 §7",
+        ],
     },
     Code {
         code: "E-PLUGIN-IO",
@@ -1064,7 +1089,20 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-PLUGIN-PARSE",
         summary: "A plugin export file is not valid YAML or holds a value of the wrong shape (named with its line and the shape the key takes), or a directive's `effects.writes`/`effects.asserts`/`effects.retracts` entry names an attr the directive never declares (or an assert uses `_`), or a `stampAttrs` entry's `on:` is empty, not a list of surface names, or lists a surface twice, or the entry is `required: true` without `on:`, or a reward kind's `attrs:` entry reuses a name `<reward>` already has (`id`, `kind`, `target`, `amount`, `when`, `outcome`), repeats a name, declares a `default:` not of its type or a `list`, `map` or `record` type, or a reward kind's `effects:` declares no effect (none of `asserts:`, `retracts:`, `accepts:` or `raises:`), a fact effect reads an `@attr` that is neither `@target` nor an attribute the kind declares, or asserts `_`, an `accepts` entry is neither `@target` nor a quest id, a raise targets an `@attr` that is neither `@target` nor an attribute the kind declares, or a kind with `target: { forbidden: true }` reads `@target` (a raise for `@target` included), or an `effects.raises` list is empty, an entry is not a mapping of `occasion` and optional `target`, its `target` is neither `@<attr>` nor a dotted target, or (on a directive) its `@<attr>` names no attribute of the directive, or an occasion's `raisedBy` is not `declared`, or a `hostTokens` name is not an identifier (letters, digits and `_`, not starting with a digit) or its `type` is not `string`, `int` or `{ enum: [...] }`, or a `type: text` sits anywhere but a directive attribute (a plugin option, an occasion payload, a reward-kind attribute, a bridge result, a state shape, a nested `{ list: text }`), or a directive's `text` attribute is on a directive with `lower:` or `bridge:` (no localized text would reach the host), declares a `default:` (which has no translation), or sits beside a declared attribute named `code` (the identity attribute of a directive with `text` attributes), or a `lints/` rule's keys do not fit its target (`when` on `target: pair`, a `pair` rule without `open` or `close`, or `open`, `close`, `inside` or `scope` on any other target).",
-        spec: &["dsl 0.27.0 §2", "dsl 0.27.0 §4", "dsl 0.28.0 §7", "dsl 0.50.0 §3.2", "dsl 0.50.0 §4.1", "dsl 0.50.0 §5.1", "dsl 0.51.0 §4.1", "dsl 0.51.0 §4.2", "dsl 0.51.0 §5.1", "dsl 0.51.0 §6.1", "dsl 0.52.0 §7.1", "dsl 0.52.0 §7.3"],
+        spec: &[
+            "dsl 0.27.0 §2",
+            "dsl 0.27.0 §4",
+            "dsl 0.28.0 §7",
+            "dsl 0.50.0 §3.2",
+            "dsl 0.50.0 §4.1",
+            "dsl 0.50.0 §5.1",
+            "dsl 0.51.0 §4.1",
+            "dsl 0.51.0 §4.2",
+            "dsl 0.51.0 §5.1",
+            "dsl 0.51.0 §6.1",
+            "dsl 0.52.0 §7.1",
+            "dsl 0.52.0 §7.3",
+        ],
     },
     Code {
         code: "E-PLUGIN-RAISES",
@@ -1304,7 +1342,12 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-REWARD-ATTR",
         summary: r#"A `<reward>` element is malformed: an empty/missing `kind`, an `amount=` that is not a signed integer or a valid `N..M` range, an `outcome=` used on an objective-level reward or with a value other than `"failed"`, a `target=` that is not a quoted id (an `@ref` or a bare `target`, which the IR cannot carry), or an attribute its reward kind declares written as an `@ref` (a reward's attributes are static data the engine grants against: write a quoted value)."#,
-        spec: &["dsl 0.16.0 §2", "dsl 0.16.0 §6", "dsl 0.49.0 §3.3", "dsl 0.52.0 §7.2"],
+        spec: &[
+            "dsl 0.16.0 §2",
+            "dsl 0.16.0 §6",
+            "dsl 0.49.0 §3.3",
+            "dsl 0.52.0 §7.2",
+        ],
     },
     Code {
         code: "E-REWARD-DUP",
@@ -1659,7 +1702,13 @@ pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-UNKNOWN-ATTR",
         summary: "A content line, directive or logic element carries an attribute key that the content-line grammar, the directive's own declaration or the element's fixed attribute table does not recognize, or a timing key (`wait`/`duration`/`delay`) or plugin stamp on a directive with no stamp carrier (`::jump`, `::label`, `::clear`), which would drop it. A plugin stamp scoped with `on:` to other surfaces is named with the surfaces it applies to; on `<branch>`, `<hub>` and `<choice>` the message also lists the stamps scoped to that element, and on a `<reward>` the attributes its reward kind declares (which it admits). `code=` on a directive without a `text` attribute names why: `code` is the localization identity of a directive with one.",
-        spec: &["dsl 0.1.0 §7.1", "dsl 0.49.0 §4.1", "dsl 0.50.0 §3.4", "dsl 0.51.0 §5.2", "dsl 0.52.0 §7.2"],
+        spec: &[
+            "dsl 0.1.0 §7.1",
+            "dsl 0.49.0 §4.1",
+            "dsl 0.50.0 §3.4",
+            "dsl 0.51.0 §5.2",
+            "dsl 0.52.0 §7.2",
+        ],
     },
     Code {
         code: "E-UNKNOWN-DIRECTIVE",

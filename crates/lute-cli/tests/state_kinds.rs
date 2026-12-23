@@ -292,9 +292,18 @@ fn a_cast_present_on_an_undeclared_path_is_an_error() {
     let dir = raw_project(
         "present-undeclared",
         &[
-            ("lute.project.yaml", "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  uses: [w.schema.yaml]\n"),
-            ("w.schema.yaml", "cast:\n  isolde: { name: Isolde, present: \"run.withIsolde\" }\n"),
-            ("u.lute", "---\nkind: scene\nid: u\n---\n\n## U\n\n@isolde: Hello.\n"),
+            (
+                "lute.project.yaml",
+                "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  uses: [w.schema.yaml]\n",
+            ),
+            (
+                "w.schema.yaml",
+                "cast:\n  isolde: { name: Isolde, present: \"run.withIsolde\" }\n",
+            ),
+            (
+                "u.lute",
+                "---\nkind: scene\nid: u\n---\n\n## U\n\n@isolde: Hello.\n",
+            ),
         ],
     );
     let (_, t) = run(&dir, &["check", "--project", "."]);

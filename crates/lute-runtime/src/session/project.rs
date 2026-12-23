@@ -6,14 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::index::{occasions as index_occasions, Bundle};
+use crate::index::{Bundle, occasions as index_occasions};
 use lute_ir::{BeatKind, BeatOnce, CelPair, IndexBeat, ProjectIndex};
 use lute_manifest::relations::{EntityKindDecl, KindShape};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use crate::datalog::Fact;
-use crate::store::{assert_fact, Store, StoreSchema};
+use crate::store::{Store, StoreSchema, assert_fact};
 use crate::{BridgeReads, Slot};
 
 /// Everything the playthrough reads from the compiled project.

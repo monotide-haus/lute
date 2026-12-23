@@ -1,4 +1,4 @@
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
 
@@ -110,10 +110,14 @@ fn known_content_attrs_are_clean() {
 #[test]
 fn emotion_member_clean_nonmember_errors() {
     // uses the HDR + codes() harness already in content_line.rs tests
-    assert!(!codes(&format!("{HDR}@x{{emotion=\"neutral\"}}: hi\n"))
-        .iter()
-        .any(|c| c == "E-BAD-ENUM"));
-    assert!(codes(&format!("{HDR}@x{{emotion=\"zzz\"}}: hi\n")).contains(&"E-BAD-ENUM".to_string()));
+    assert!(
+        !codes(&format!("{HDR}@x{{emotion=\"neutral\"}}: hi\n"))
+            .iter()
+            .any(|c| c == "E-BAD-ENUM")
+    );
+    assert!(
+        codes(&format!("{HDR}@x{{emotion=\"zzz\"}}: hi\n")).contains(&"E-BAD-ENUM".to_string())
+    );
 }
 
 /// dsl 0.9.0 D-C: a domain slot with no declared domain is an ERROR. Before

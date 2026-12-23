@@ -30,12 +30,12 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use lute_check::{ProjectBeat, ProjectBeatKind};
 use lute_core_span::Diagnostic;
 use lute_ir::BeatOnce;
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 /// The codes that are verdicts about one beat, with the short word the
 /// ladder prints.

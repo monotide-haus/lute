@@ -3,15 +3,15 @@
 
 use super::use_site::ref_produced_type;
 use super::{
-    brace_opened_diag, cel_parse_diagnostics, check_cel_slot, check_directive,
-    check_directive_when, check_guard, check_interp_format, check_interp_referent,
-    check_param_match, check_speaker_args, check_use, check_use_typed_args, collect_use_directives,
-    directive_when_refused, fill_document, fold_directive_slots, for_each_cel_slot,
-    interp_grammar_diag, is_bare_ref, param_domain, scan_refs, text_looks_like_ref, use_diag, Arm,
-    Attr, AttrValue, CapabilitySnapshot, CelArena, CelSlot, ClipNode, ComponentSet, Ctx, DecideCtx,
-    DefTable, Diagnostic, Directive, Document, Domain, DomainInfo, Env, ExpectedType, Interp,
-    InterpKind, Mode, Node, PathBuf, ProviderSet, Span, Type, E_COMPONENT_ARG, E_COMPONENT_BODY,
-    E_COMPONENT_CYCLE, E_COMPONENT_STATE,
+    Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, CelSlot, ClipNode, ComponentSet, Ctx,
+    DecideCtx, DefTable, Diagnostic, Directive, Document, Domain, DomainInfo, E_COMPONENT_ARG,
+    E_COMPONENT_BODY, E_COMPONENT_CYCLE, E_COMPONENT_STATE, Env, ExpectedType, Interp, InterpKind,
+    Mode, Node, PathBuf, ProviderSet, Span, Type, brace_opened_diag, cel_parse_diagnostics,
+    check_cel_slot, check_directive, check_directive_when, check_guard, check_interp_format,
+    check_interp_referent, check_param_match, check_speaker_args, check_use, check_use_typed_args,
+    collect_use_directives, directive_when_refused, fill_document, fold_directive_slots,
+    for_each_cel_slot, interp_grammar_diag, is_bare_ref, param_domain, scan_refs,
+    text_looks_like_ref, use_diag,
 };
 use crate::cel_resolve::{is_id_type, ty_desc};
 use crate::directives::AttrSite;

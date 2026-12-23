@@ -24,7 +24,7 @@ use yaml_serde::Value;
 use crate::cel_resolve::{compatible, ty_desc};
 use crate::ctx::ExpectedType;
 use crate::meta::yaml_shape;
-use crate::set_type::{decide_raw, Decision, DefTypes};
+use crate::set_type::{Decision, DefTypes, decide_raw};
 
 pub const E_DEF_DECL: &str = "E-DEF-DECL";
 
@@ -77,7 +77,7 @@ pub(crate) fn lift_def(name: &str, v: &Value, schema: bool) -> Result<Value, Str
                  mapping, `{name}: {{ type: bool, cel: \"…\" }}` — but this is {} \
                  (dsl 0.21.0 §7b)",
                 yaml_shape(other)
-            ))
+            ));
         }
     };
     if let Some(key) = map.keys().find(|k| {
@@ -115,14 +115,14 @@ pub(crate) fn lift_def(name: &str, v: &Value, schema: bool) -> Result<Value, Str
                 "invalid def `{name}`: the def has no `cel:` key, the CEL body it expands \
                  to — write `{name}: {{ type: <bool|number|enum>, cel: \"…\" }}`, or the \
                  shorthand `{name}: \"<CEL>\"` (dsl 0.21.0 §7b)"
-            ))
+            ));
         }
         Some(other) => {
             return Err(format!(
                 "invalid def `{name}`: `cel:` must be a string of CEL, but this is {}; quote \
                  it, as `{{ type: bool, cel: \"…\" }}` (dsl 0.21.0 §7b)",
                 yaml_shape(other)
-            ))
+            ));
         }
     }
     match v.get("type") {

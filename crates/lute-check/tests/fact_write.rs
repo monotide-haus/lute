@@ -1,7 +1,7 @@
 //! `::assert`/`::retract` write policy + pattern validation (dsl 0.3.0 §5,
 //! Task 10). Mirrors `tests/rel_schema.rs`'s harness helpers.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {

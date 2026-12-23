@@ -21,17 +21,17 @@ use cel_parser::ast::IdedExpr;
 use lute_core_span::{Diagnostic, Layer, RelatedDiagnostic, Severity, Span};
 use lute_syntax::ast::Document;
 
-use crate::config::{deep_merge, LintConfig, RuleOverride};
-use crate::eval::{eval, render_message, Env, Value};
+use crate::config::{LintConfig, RuleOverride, deep_merge};
+use crate::eval::{Env, Value, eval, render_message};
 use crate::metrics::{
     AttrOwner, AttrRow, AxisStats, DocTables, GroupRow, LineRow, ProjectRow, SceneRow, SectionRow,
     SpeakerRow, TopStats,
 };
 use crate::model::{
-    diagnostic_code, level_severity, LintLevel, LintRuleBody, LintRuleDecl, LintTarget, PairSpec,
-    E_LINT_CONFIG, E_LINT_EXPR,
+    E_LINT_CONFIG, E_LINT_EXPR, LintLevel, LintRuleBody, LintRuleDecl, LintTarget, PairSpec,
+    diagnostic_code, level_severity,
 };
-use crate::nodes::{walk_nodes_with, NodeRow, NodeVisitor, NodeWalkStats};
+use crate::nodes::{NodeRow, NodeVisitor, NodeWalkStats, walk_nodes_with};
 use crate::pair::{Frame, PairRule};
 
 /// Embedded core data-rule YAML (spec §7). Kept as one const per rule so a

@@ -31,24 +31,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::{Arm, CelSlot, Document, Node, Objective, Quest};
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
 use crate::decide::{
-    analyze_literal_comparisons, and_chain_holds, decide, exclusive_pairs, DecideCtx, Decided,
-    DollarBinding,
+    DecideCtx, Decided, DollarBinding, analyze_literal_comparisons, and_chain_holds, decide,
+    exclusive_pairs,
 };
 use crate::fact_env::{
     CountInterval, FactEnv, FactScope, GroundFact, HoldsVerdict, MustFact, Provenance, QueryPattern,
 };
-use crate::match_check::{infer_domain, subject_path, CoverItem, DomainInfo, DomainValue};
+use crate::match_check::{CoverItem, DomainInfo, DomainValue, infer_domain, subject_path};
 pub use crate::reachability::E_ENTRY_UNREACHABLE;
 use crate::reachability::{
-    arm_has_foreign_literal, E_ARM_DEAD, E_OBJECTIVE_UNSATISFIABLE, E_QUEST_UNREACHABLE,
-    REQUIRED_QUEST_NOTE, W_OBJECTIVE_HIDDEN,
+    E_ARM_DEAD, E_OBJECTIVE_UNSATISFIABLE, E_QUEST_UNREACHABLE, REQUIRED_QUEST_NOTE,
+    W_OBJECTIVE_HIDDEN, arm_has_foreign_literal,
 };
 use crate::rel_schema::RelVocab;
 

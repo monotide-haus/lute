@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use crate::cmd_scenario::{
-    node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref, RootScenario,
+    RootScenario, node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref,
 };
 use crate::project::{ByRoot, RootModels};
 
@@ -210,7 +210,7 @@ fn anchor_routes(a: &lute_check::connectivity::Anchor) -> String {
         None if sources.is_empty() => {
             return "nothing accepts it (no ::accept or reward names it, and it is not \
                     accept=\"external\")"
-                .to_string()
+                .to_string();
         }
         None => return sources,
         Some(HostGate::Always) => "the host (accept=\"external\")".to_string(),

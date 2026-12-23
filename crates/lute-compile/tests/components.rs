@@ -3,7 +3,7 @@
 //! argument selects), and `{{@p}}` over a `speaker` param renders the cast
 //! member's name.
 
-use lute_check::{parse_meta, resolve_components, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, parse_meta, resolve_components};
 use lute_compile::compile;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::CastMember;
@@ -49,8 +49,7 @@ fn compile_body(body: &str) -> serde_json::Value {
     serde_json::to_value(&artifact).unwrap()
 }
 
-const REACTION: &str =
-    "---\ncomponent: reaction\neffects: true\nparams:\n  who: speaker\n  delta: int\n---\n\
+const REACTION: &str = "---\ncomponent: reaction\neffects: true\nparams:\n  who: speaker\n  delta: int\n---\n\
 ## Scene 1.\n@narrator: {{@who}} approves.\n<match subject=\"@who\">\n\
 <when is=\"isolde\">\n::set{run.approval.isolde += @delta}\n</when>\n\
 <when is=\"corvin\">\n::set{run.approval.corvin += @delta}\n</when>\n\

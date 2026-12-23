@@ -1,5 +1,5 @@
-use super::occasions::shown_yaml;
 use super::SchemaError;
+use super::occasions::shown_yaml;
 use crate::types::{Literal, PathSegment, Type};
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -535,7 +535,7 @@ impl TryFrom<yaml_serde::Value> for WriteValue {
                             _ => {
                                 return bad(
                                     "`by:` must be a number or `{ fromAttr: <attr> }`".into()
-                                )
+                                );
                             }
                         };
                         Ok(WriteValue::Op { op, by })
@@ -666,8 +666,9 @@ impl TryFrom<RawLowering> for Lowering {
                 };
                 if !BUILTIN_LOWERING_HOOKS.contains(&name.as_str()) {
                     let max = (name.chars().count() / 3).clamp(1, 3);
-                    let hint = crate::suggest::nearest(&name, BUILTIN_LOWERING_HOOKS.iter().copied(), max)
-                        .map_or_default(|s| format!(" (did you mean `{s}`?)"));
+                    let hint =
+                        crate::suggest::nearest(&name, BUILTIN_LOWERING_HOOKS.iter().copied(), max)
+                            .map_or_default(|s| format!(" (did you mean `{s}`?)"));
                     return Err(SchemaError::Lowering(format!(
                         "`{name}` is not a builtin lowering hook{hint}; the core registers {}; {OMIT_LOWER}",
                         BUILTIN_LOWERING_HOOKS.join(", ")

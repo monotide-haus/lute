@@ -173,10 +173,12 @@ mod tests {
         };
         assert!(r.contains(1.0) && r.contains(3.0) && r.contains(2.5));
         assert!(!r.contains(0.999) && !r.contains(3.001));
-        assert!(NumRange {
-            lo: None,
-            hi: Some(0.0)
-        }
-        .contains(-1e9));
+        assert!(
+            NumRange {
+                lo: None,
+                hi: Some(0.0)
+            }
+            .contains(-1e9)
+        );
     }
 }

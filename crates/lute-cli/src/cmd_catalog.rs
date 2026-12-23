@@ -6,7 +6,7 @@ use lute_manifest::provider::ProviderSnapshot;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 
 /// Re-stamp every provider snapshot in `dir` to the current `capabilitySnapshot`
 /// and clear `stale`, rewriting each file in place (plugin §10). A missing dir is

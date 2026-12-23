@@ -1,8 +1,8 @@
 //! Reverse dependency impact queries over [`lute_semantic::SemanticGraph`].
 use crate::ProjectModel;
 use lute_core_span::{Evidence, Span};
-use lute_manifest::fact::{parse_fact, DatalogError};
-use lute_semantic::{fact_overlap, NodeKey, NodeKind, SemanticGraph};
+use lute_manifest::fact::{DatalogError, parse_fact};
+use lute_semantic::{NodeKey, NodeKind, SemanticGraph, fact_overlap};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -301,7 +301,10 @@ fn validate_occasion(model: &ProjectModel, name: &str) -> Result<(), ImpactTarge
 
 /// The graph's fact nodes of `relation`. Nodes are ordered by kind then key,
 /// so they are the run of `relation(` keys.
-fn facts_of<'g>(graph: &'g SemanticGraph, relation: &str) -> impl Iterator<Item = &'g NodeKey> + use<'g> {
+fn facts_of<'g>(
+    graph: &'g SemanticGraph,
+    relation: &str,
+) -> impl Iterator<Item = &'g NodeKey> + use<'g> {
     let prefix = format!("{relation}(");
     graph
         .nodes
@@ -733,16 +736,20 @@ mod tests {
         graph.outgoing.insert(b.clone(), vec![2]);
         let target = ImpactTarget::parse("state:a").unwrap();
         let report = query_graph(&graph, "test".into(), &target);
-        assert!(report
-            .items
-            .values()
-            .flatten()
-            .any(|item| item.key == "state:b"));
-        assert!(!report
-            .items
-            .values()
-            .flatten()
-            .any(|item| item.key == "state:a"));
+        assert!(
+            report
+                .items
+                .values()
+                .flatten()
+                .any(|item| item.key == "state:b")
+        );
+        assert!(
+            !report
+                .items
+                .values()
+                .flatten()
+                .any(|item| item.key == "state:a")
+        );
     }
 
     /// A project whose `porter` scene (a kind beat on `visit`) makes the

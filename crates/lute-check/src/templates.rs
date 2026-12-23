@@ -121,12 +121,12 @@ pub fn check_param_names(meta: &Meta, params: &[DefParam], template: bool) -> Ve
                 _ => "part",
             };
             (
-                    "component, when, at, instance",
-                    format!(
-                        "it is a `<beat>` header key: `<beat use=… {name}=…>` sets the beat's own `{name}`"
-                    ),
-                    instead,
-                )
+                "component, when, at, instance",
+                format!(
+                    "it is a `<beat>` header key: `<beat use=… {name}=…>` sets the beat's own `{name}`"
+                ),
+                instead,
+            )
         };
         out.push(diag(
             format!(

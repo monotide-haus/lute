@@ -67,9 +67,11 @@ fn envelope_guaranteed_read_drops_the_reconciled_maybe_unset_and_exits_zero() {
             !diags.iter().any(|d| d["code"] == "E-MAYBE-UNSET"),
             "the reconciled read must not keep its per-file E-MAYBE-UNSET: {v}"
         );
-        assert!(diags
-            .iter()
-            .all(|d| d["code"] != "E-STATE-MAYBE-UNAVAILABLE"));
+        assert!(
+            diags
+                .iter()
+                .all(|d| d["code"] != "E-STATE-MAYBE-UNAVAILABLE")
+        );
     }
 }
 

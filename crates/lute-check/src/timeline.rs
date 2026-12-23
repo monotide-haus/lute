@@ -72,7 +72,7 @@ use lute_syntax::ast::{AttrValue, Clip, ClipNode, Timeline, TrackKey};
 
 use crate::ctx::Ctx;
 use crate::time::{
-    fmt_seconds, ms_to_seconds, parse_time_ms, TimeParse, TIME_MAX_FRACTIONAL_DIGITS,
+    TIME_MAX_FRACTIONAL_DIGITS, TimeParse, fmt_seconds, ms_to_seconds, parse_time_ms,
 };
 
 /// `E-CLIP-TIMING`: a single `<track>` clip carrying BOTH `at` (an absolute

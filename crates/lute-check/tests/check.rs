@@ -2,7 +2,7 @@
 //! directives checked against the cast (§4, round-3 T1-10) and a quest
 //! handler whose `when` implies the quest's completion (round-3 T3-11).
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::snapshot::CapabilitySnapshot;
 
@@ -103,11 +103,13 @@ fn staged_cast_members_and_shape_only_projects_are_clean() {
     assert!(with_code(&run(&src, core(), cast_imports("ok")), "E-CAST-UNKNOWN").is_empty());
     // Without a declared cast staging stays shape-only, like speakers.
     let loose = scene("::actor{character=\"anyone\" action=\"fadeInUp\"}\n@narrator: Hi.\n");
-    assert!(with_code(
-        &run(&loose, core(), SchemaImports::default()),
-        "E-CAST-UNKNOWN"
-    )
-    .is_empty());
+    assert!(
+        with_code(
+            &run(&loose, core(), SchemaImports::default()),
+            "E-CAST-UNKNOWN"
+        )
+        .is_empty()
+    );
 }
 
 // --- T3-11 a handler that can only fire on a completed quest -----------------

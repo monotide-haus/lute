@@ -4,7 +4,7 @@
 //! `reward.when`, and `E-MAYBE-UNSET` for a maybe-unset read reached
 //! through a reward guard.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_core_span::Severity;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::RewardKindDecl;
@@ -286,7 +286,9 @@ fn entity_target_says_what_to_write_for_a_prefix_or_a_missing_kind() {
     );
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert!(
-        missing[0].1.contains("which neither this document nor a schema it `uses:` declares — did you mean `bagItem`?"),
+        missing[0].1.contains(
+            "which neither this document nor a schema it `uses:` declares — did you mean `bagItem`?"
+        ),
         "{missing:?}"
     );
     assert!(!missing[0].1.contains("import the schema"), "{missing:?}");

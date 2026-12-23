@@ -1,10 +1,10 @@
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use lute_check::Mode;
 use lute_core_span::Diagnostic;
-use lute_model::{constraints::ConstraintResult, ModelMemo, ModelOptions, ProjectModel};
+use lute_model::{ModelMemo, ModelOptions, ProjectModel, constraints::ConstraintResult};
 use lute_semantic::{NodeKey, NodeKind};
 
 /// The play/test scripts `--script` / `--all-scripts` select (0.48.0 §3.4):
@@ -436,10 +436,15 @@ mod one_model_tests {
         let mut roots = Vec::new();
         for (name, manifest) in [
             ("i183", format!("{profiles}{constraints}")),
-            ("i184", format!("defaultProfile: game\n{profiles}{constraints}")),
+            (
+                "i184",
+                format!("defaultProfile: game\n{profiles}{constraints}"),
+            ),
             (
                 "decl",
-                format!("defaultProfile: game\n{profiles}constraints:\n  - id: bad\n    kind: reachable\n  - id: worse\n    kind: nope\n    node: quest:first\n"),
+                format!(
+                    "defaultProfile: game\n{profiles}constraints:\n  - id: bad\n    kind: reachable\n  - id: worse\n    kind: nope\n    node: quest:first\n"
+                ),
             ),
         ] {
             let root = scratch.join(name);
@@ -452,7 +457,9 @@ mod one_model_tests {
         write(
             &root,
             "lute.project.yaml",
-            &format!("pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: {{}}\n  withAnnounce:\n    plugins: {{ demo.plugin: true }}\ndefaults:\n  uses: [schema/world.schema.yaml]\n{constraints}"),
+            &format!(
+                "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: {{}}\n  withAnnounce:\n    plugins: {{ demo.plugin: true }}\ndefaults:\n  uses: [schema/world.schema.yaml]\n{constraints}"
+            ),
         );
         write(&root, "schema/world.schema.yaml", SCHEMA);
         write(&root, "quests/q.lute", &quests);

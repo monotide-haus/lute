@@ -2,8 +2,8 @@
 //! vocabulary, target contract, and double credit.
 
 use super::{
-    diag, Arm, AttrValue, BTreeMap, CapabilitySnapshot, Diagnostic, EntityKindDecl, IdStatus,
-    KindShape, Node, ProviderSet, Quest, Reward, RewardTarget, Severity, Span,
+    Arm, AttrValue, BTreeMap, CapabilitySnapshot, Diagnostic, EntityKindDecl, IdStatus, KindShape,
+    Node, ProviderSet, Quest, Reward, RewardTarget, Severity, Span, diag,
 };
 use crate::logic_attrs::REWARD_OUTCOMES;
 use lute_manifest::schema::RewardKindDecl;

@@ -19,26 +19,25 @@ pub mod store;
 pub mod value;
 
 pub use driver::{
-    guard_premise, BridgeCall, BridgeQueues, BridgeReply, Driver, Forced, GuardRead, Menu,
-    MenuKind, MenuOption, MenuText, OnUnknown, Pick, ScriptedChoices, SiteKind, UnknownSite,
-    Verdict,
+    BridgeCall, BridgeQueues, BridgeReply, Driver, Forced, GuardRead, Menu, MenuKind, MenuOption,
+    MenuText, OnUnknown, Pick, ScriptedChoices, SiteKind, UnknownSite, Verdict, guard_premise,
 };
 pub use eval::{EffectiveState, EvalEnv, FactStore, Pat, Read};
 pub use expr::Slot;
 pub use input::{
-    bridge_answer_shape, bridge_result_writes, raise_judges, split_occasion, str_of,
-    type_placeholder, BridgeAnswer, MockSet,
+    BridgeAnswer, MockSet, bridge_answer_shape, bridge_result_writes, raise_judges, split_occasion,
+    str_of, type_placeholder,
 };
 pub use machine::{
-    render_fact, value_to_json, value_to_string, BridgeReads, Carry, EvalObserver, EvalSnapshot,
-    Machine, Seed, WalkError, LINE_DELIVERY_KEYS, MENU_MARK_KEYS, NOTE_NO_DECISION,
-    NOTE_NO_ELIGIBLE, NOTE_SKIPPED, PLUGIN_DELIVERY_KEYS,
+    BridgeReads, Carry, EvalObserver, EvalSnapshot, LINE_DELIVERY_KEYS, MENU_MARK_KEYS, Machine,
+    NOTE_NO_DECISION, NOTE_NO_ELIGIBLE, NOTE_SKIPPED, PLUGIN_DELIVERY_KEYS, Seed, WalkError,
+    render_fact, value_to_json, value_to_string,
 };
 pub use runtime::{
-    resolve_bridge_writes, AdvanceBy, Await, ClockPosition, Continuation, Evaluation, Event,
-    HostWriteError, Input, MenuAwait, MenuOptionAwait, Output, Phase, PickInput, Rejected, Runtime,
-    SaveInput, Seed as RuntimeSeed, Snapshot, SnapshotJsonInput, State, StateWrite, StreamLine,
-    WritesInput,
+    AdvanceBy, Await, ClockPosition, Continuation, Evaluation, Event, HostWriteError, Input,
+    MenuAwait, MenuOptionAwait, Output, Phase, PickInput, Rejected, Runtime, SaveInput,
+    Seed as RuntimeSeed, Snapshot, SnapshotJsonInput, State, StateWrite, StreamLine, WritesInput,
+    resolve_bridge_writes,
 };
 pub use stage::{Stage, StageActor, StageBackground, StageCg, StageMusic, StageVideo};
-pub use value::{value_text, UnresolvedAtom, Value};
+pub use value::{UnresolvedAtom, Value, value_text};

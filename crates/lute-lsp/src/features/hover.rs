@@ -21,7 +21,7 @@
 //! with no capability match yields `None`. `Hover.range` is `None`: highlighting the hovered
 //! span is optional and would require the document text this pure fn does not hold.
 
-use lute_check::{parse_meta, SchemaImports};
+use lute_check::{SchemaImports, parse_meta};
 use lute_core_span::Span;
 use lute_manifest::asset;
 use lute_manifest::core::{JUMP_DIRECTIVE, LABEL_DIRECTIVE, LABEL_NAME_ATTR, UNSTAMPED_DIRECTIVES};
@@ -31,9 +31,9 @@ use lute_syntax::ast::{AttrValue, Document, InlineModifier, InlineNode, InterpKi
 use tower_lsp_server::ls_types::{Hover, HoverContents, MarkupContent, MarkupKind};
 
 use lute_resolve::cursor::{
-    asset_kind_for, asset_segment_index, attr_at, attr_enum_values, choice_id, def_info,
-    interp_path, interp_ref_name, is_state_path, literal_label, path_at, ref_at, subject_domain,
-    subject_is_number, type_label, Cursor, QuestConstruct,
+    Cursor, QuestConstruct, asset_kind_for, asset_segment_index, attr_at, attr_enum_values,
+    choice_id, def_info, interp_path, interp_ref_name, is_state_path, literal_label, path_at,
+    ref_at, subject_domain, subject_is_number, type_label,
 };
 
 /// Hover documentation for the construct at byte offset `off`, or `None` when the
@@ -1026,8 +1026,7 @@ mod tests {
 
     // ---- dsl 0.2.0 §4/§6.3/§6.4: quest / on / objective hover ----
 
-    const QUEST_DOC: &str =
-        "---\nkind: quest\nstate:\n  run.d: { type: bool, default: false }\n---\n\
+    const QUEST_DOC: &str = "---\nkind: quest\nstate:\n  run.d: { type: bool, default: false }\n---\n\
         <quest id=\"q\">\n\
         <objective id=\"o\" done=\"run.d\">\n</objective>\n\
         <on event=\"questComplete\">\n</on>\n\

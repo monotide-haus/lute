@@ -1,6 +1,6 @@
 use super::{
-    doc_bodies, visit, BTreeMap, BTreeSet, BeatOnce, FactPattern, FactTerm, FoldedEnv, Node, Path,
-    Span,
+    BTreeMap, BTreeSet, BeatOnce, FactPattern, FactTerm, FoldedEnv, Node, Path, Span, doc_bodies,
+    visit,
 };
 
 pub fn occasions_before(

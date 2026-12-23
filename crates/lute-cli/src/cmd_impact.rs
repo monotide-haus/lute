@@ -1,6 +1,6 @@
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::project::model_cli_error_with_message;
-use lute_model::{impact, ModelOptions, ProjectModel};
+use lute_model::{ModelOptions, ProjectModel, impact};
 use std::path::Path;
 use std::process::ExitCode;
 

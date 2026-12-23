@@ -7,7 +7,7 @@ use crate::support;
 use std::collections::BTreeSet;
 use std::process::Command;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -89,10 +89,12 @@ fn the_top_level_list_is_the_help_command_list() {
         .find(|c| c["id"] == "scenario")
         .unwrap();
     assert_eq!(scenario["hasSubcommands"], true);
-    assert!(scenario["summary"]
-        .as_str()
-        .unwrap()
-        .starts_with("Report project connectivity"));
+    assert!(
+        scenario["summary"]
+            .as_str()
+            .unwrap()
+            .starts_with("Report project connectivity")
+    );
 }
 
 #[test]

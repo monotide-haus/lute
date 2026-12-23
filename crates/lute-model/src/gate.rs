@@ -10,7 +10,7 @@ use lute_core_span::{Diagnostic, Severity, Span};
 use crate::reconcile::relocate_imported_diags;
 use crate::scenario::node_cycle_degraded;
 use crate::{ModelError, ModelOptions, ProjectModel};
-use lute_load::{normalize_span_from_text, ReadError};
+use lute_load::{ReadError, normalize_span_from_text};
 
 /// Why a project gives no gate verdict for a document. `Display` is the line
 /// the CLI prints.
@@ -322,10 +322,10 @@ pub fn gate_for_doc(
                 .diagnostics
                 .push(lute_check::connectivity::cycle_diag(
                     format!(
-                    "prerequisite cycle: this document hosts `{id}`, which is on or downstream \
+                        "prerequisite cycle: this document hosts `{id}`, which is on or downstream \
                      of an `after`-precedence cycle (E-CONN-CYCLE); no evaluation order can \
                      satisfy every `after` (dsl §2.4/§4.1 §A)"
-                ),
+                    ),
                     span,
                 ));
         }

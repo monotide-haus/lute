@@ -12,8 +12,8 @@
 use std::collections::BTreeSet;
 
 use cel_parser::ast::{EntryExpr, Expr};
-use lute_cel::path::static_path_string as expr_path;
 use lute_cel::CelArena;
+use lute_cel::path::static_path_string as expr_path;
 use lute_syntax::ast::Document;
 
 use lute_runtime::eval::is_reserved_quest_path;

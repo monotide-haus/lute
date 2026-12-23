@@ -1,7 +1,7 @@
 use super::{
-    call, cast_diag, conjoin, conjuncts, op, present_faults, read_paths, refuted, stated, BTreeSet,
-    DecideCtx, Expr, FactScope, Layer, Line, Pol, Presence, PresentConjuncts, Severity, Side, Span,
-    EXPAND_DEPTH, W_CAST_ABSENT,
+    BTreeSet, DecideCtx, EXPAND_DEPTH, Expr, FactScope, Layer, Line, Pol, Presence,
+    PresentConjuncts, Severity, Side, Span, W_CAST_ABSENT, call, cast_diag, conjoin, conjuncts, op,
+    present_faults, read_paths, refuted, stated,
 };
 
 impl Presence<'_> {

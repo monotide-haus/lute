@@ -4,8 +4,8 @@
 //! is one report.
 
 use lute_check::{
-    check, parse_meta, parse_meta_kind, resolve_components, CheckInput, MetaKind, Mode,
-    SchemaImports,
+    CheckInput, MetaKind, Mode, SchemaImports, check, parse_meta, parse_meta_kind,
+    resolve_components,
 };
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
@@ -93,9 +93,11 @@ fn a_component_param_named_when_or_component_is_refused_and_title_is_not() {
         .map(|d| d.message.as_str())
         .collect();
     assert_eq!(refused.len(), 2, "{diags:#?}");
-    assert!(refused
-        .iter()
-        .any(|m| m.contains("param `when`") && m.contains("guard")));
+    assert!(
+        refused
+            .iter()
+            .any(|m| m.contains("param `when`") && m.contains("guard"))
+    );
     assert!(refused.iter().any(|m| m.contains("param `component`")));
     // `title` names nothing of a plain `::use`.
     assert!(!refused.iter().any(|m| m.contains("param `title`")));
@@ -157,8 +159,7 @@ fn a_use_when_that_replaces_the_template_when_warns() {
 
 #[test]
 fn a_bracketed_param_index_in_a_header_reads_the_member_and_the_dot_form_hints() {
-    let bracket =
-        "---\ncomponent: chat\nparams:\n  who: string\n  need: { type: int, default: 0 }\n\
+    let bracket = "---\ncomponent: chat\nparams:\n  who: string\n  need: { type: int, default: 0 }\n\
 beat:\n  on: talk\n  when: \"user.bond[@who] >= @need\"\n---\n\n## Chat\n\n@narrator: Oh.\n";
     let lore = format!("{LORE_HEAD}<beat use=\"chat\" id=\"maraOne\" who=\"mara\"/>\n");
     let (input, _) = run(bracket, &lore);
@@ -319,9 +320,11 @@ fn an_entry_use_is_one_error_naming_beat() {
         .collect();
     assert_eq!(errors.len(), 1, "{errors:#?}");
     assert_eq!(errors[0].code, "E-TEMPLATE");
-    assert!(errors[0]
-        .message
-        .contains("beat templates apply to `<beat>` only"));
+    assert!(
+        errors[0]
+            .message
+            .contains("beat templates apply to `<beat>` only")
+    );
 }
 
 /// `src` checked on its own, with `components` (files in `dir`) imported.

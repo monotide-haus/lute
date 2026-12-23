@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use lute_check::rel_schema::state_key_span_count;
-use lute_check::{fold_env, resolve_imports, CheckInput, FoldedEnv, Mode, ProjectDoc};
+use lute_check::{CheckInput, FoldedEnv, Mode, ProjectDoc, fold_env, resolve_imports};
 use lute_core_span::{Diagnostic, Span};
 use lute_syntax::ast::Document;
 

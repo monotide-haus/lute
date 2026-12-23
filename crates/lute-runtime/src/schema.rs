@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use lute_manifest::relations::RelationDecl;
 use lute_manifest::Literal;
+use lute_manifest::relations::RelationDecl;
 
 /// One declared state path, as evaluation reads it.
 #[derive(Clone, Debug, Default)]

@@ -20,8 +20,8 @@ pub mod scripts;
 pub mod stats;
 
 pub use gate::{
-    gate_for_doc, project_gate_result, project_gate_result_in, reconciled_project_results,
-    reconciled_project_results_in, GateError, ReconciledProject,
+    GateError, ReconciledProject, gate_for_doc, project_gate_result, project_gate_result_in,
+    reconciled_project_results, reconciled_project_results_in,
 };
 pub use project::{
     ByRoot, DocGroup, ManifestError, ModelDocument, ModelError, ModelOptions, ProjectModel,
@@ -32,17 +32,17 @@ pub use reconcile::{
     rollup_component_body_diags,
 };
 pub use scenario::{
-    assemble_root_scenario, node_cycle_degraded, project_docs, reach_claim, ReachClaim,
-    ReachVerdict, ResolvedRaise, RootScenario,
+    ReachClaim, ReachVerdict, ResolvedRaise, RootScenario, assemble_root_scenario,
+    node_cycle_degraded, project_docs, reach_claim,
 };
 
-pub use diff::{diff_models, ChangeKind, DiffError, SemanticChange, SemanticDiff};
+pub use diff::{ChangeKind, DiffError, SemanticChange, SemanticDiff, diff_models};
 pub use impact::{ImpactItem, ImpactReport, ImpactTarget, ImpactTargetError};
 pub use memo::{Built, ModelMemo};
 pub use patch::{
-    apply_patch, apply_patch_to, PatchBase, PatchEdit, PatchRefusal, PatchReport, PatchRequest,
-    Preserve,
+    PatchBase, PatchEdit, PatchRefusal, PatchReport, PatchRequest, Preserve, apply_patch,
+    apply_patch_to,
 };
-pub use rename::{resolve_ledger, ResolvedRenames};
-pub use revision::{project_revision, FileRevision, ProjectRevision, RevisionError};
-pub use stats::{project_work_stats, ProjectWorkStats};
+pub use rename::{ResolvedRenames, resolve_ledger};
+pub use revision::{FileRevision, ProjectRevision, RevisionError, project_revision};
+pub use stats::{ProjectWorkStats, project_work_stats};

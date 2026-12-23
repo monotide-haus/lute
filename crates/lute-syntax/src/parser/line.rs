@@ -1,9 +1,9 @@
 use super::attrs::ListEnd;
 use super::{
-    attrs, interp_from_inner, is_ident_byte, leading_ws, CelKind, Fixit, InlineAttr,
-    InlineModifier, InlineNode, Interp, Layer, Line, Node, Parser, TextEdit,
-    E_CONTENT_LINE_BRACKET, E_INTERP_BRACE, E_INTERP_UNTERMINATED, E_LEGACY_CONTENT_SIGIL,
-    E_NESTING_DEPTH, E_TEXT_ESCAPE, E_TEXT_MODIFIER, E_UNCLASSIFIED, MAX_NESTING_DEPTH,
+    CelKind, E_CONTENT_LINE_BRACKET, E_INTERP_BRACE, E_INTERP_UNTERMINATED, E_LEGACY_CONTENT_SIGIL,
+    E_NESTING_DEPTH, E_TEXT_ESCAPE, E_TEXT_MODIFIER, E_UNCLASSIFIED, Fixit, InlineAttr,
+    InlineModifier, InlineNode, Interp, Layer, Line, MAX_NESTING_DEPTH, Node, Parser, TextEdit,
+    attrs, interp_from_inner, is_ident_byte, leading_ws,
 };
 
 impl Parser<'_> {

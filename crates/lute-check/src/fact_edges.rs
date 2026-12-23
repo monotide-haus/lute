@@ -21,15 +21,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_syntax::datalog::{BodyLiteral, RuleTerm};
 
+use crate::ProjectDoc;
 use crate::cast::FactProducers;
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
 use crate::connectivity::{ConnGraph, NodeId};
 use crate::rel_schema::RelVocab;
-use crate::ProjectDoc;
 
 /// How many rules deep a derived gate is followed to the facts it needs.
 const RULE_DEPTH: u8 = 4;

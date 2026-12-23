@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 
 use lute_check::connectivity::{
-    assemble_graph, quest_id_set, resolve_nodes, scene_key_set, when_visited_unanchored, EdgeKind,
-    NodeId, PrereqState,
+    EdgeKind, NodeId, PrereqState, assemble_graph, quest_id_set, resolve_nodes, scene_key_set,
+    when_visited_unanchored,
 };
 use lute_check::{
-    check, check_project_beats, fold_env, CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports,
+    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports, check, check_project_beats, fold_env,
 };
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;

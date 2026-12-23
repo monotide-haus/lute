@@ -145,9 +145,11 @@ fn accepted_json_has_shape_and_exit_review() {
     assert!(report["before"]["sha256"].is_string());
     assert!(report["after"]["sha256"].is_string());
     assert!(report["diff"]["changes"].is_array());
-    assert!(std::fs::read_to_string(root.join("scene.lute"))
-        .unwrap()
-        .contains("Applied"));
+    assert!(
+        std::fs::read_to_string(root.join("scene.lute"))
+            .unwrap()
+            .contains("Applied")
+    );
 }
 
 /// cli.failure.05: a stale patch is refused and changes nothing.

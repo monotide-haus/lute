@@ -44,14 +44,14 @@ use lute_manifest::semantics::beats::OCCASION_TARGET;
 use lute_manifest::types::Literal;
 use lute_syntax::ast::{Arm, Attr, AttrValue, ClipNode, Directive, Node, Quest, Reward};
 
-use crate::beats::{project_beats, ProjectBeat, ProjectBeatKind};
+use crate::ProjectDoc;
+use crate::beats::{ProjectBeat, ProjectBeatKind, project_beats};
 use crate::cel_expand::DefTable;
 use crate::check::FoldedEnv;
 use crate::clock_positions::RaiseRule;
 use crate::component_effects::{bind_component_body, fold_component_matches, use_args_for};
-use crate::connectivity::{bundle_id, scene_key, NodeId};
-use crate::meta::{resolve_doc_kind, DocKind};
-use crate::ProjectDoc;
+use crate::connectivity::{NodeId, bundle_id, scene_key};
+use crate::meta::{DocKind, resolve_doc_kind};
 
 /// A resolved raise target is outside the occasion's domain, or no scene or
 /// beat answers it (0.51.0 §4.3, whole-project `check`).

@@ -1084,7 +1084,9 @@ fn lint_providers_feed_the_asset_exists_rule() {
         "---\nkind: scene\nid: a\n---\n\n## S\n\n::bg{location=\"a\" assetId=\"ghost\"}\n@narrator: hi\n",
     );
     let known = |ids: &str| {
-        format!("manifestVersion: test\nproviderVersion: \"1\"\nstale: false\nentries:\n  bg-catalog: [{ids}]\n")
+        format!(
+            "manifestVersion: test\nproviderVersion: \"1\"\nstale: false\nentries:\n  bg-catalog: [{ids}]\n"
+        )
     };
     write(&dir, "absent/bg.yaml", &known("known"));
     write(&dir, "present/bg.yaml", &known("ghost"));

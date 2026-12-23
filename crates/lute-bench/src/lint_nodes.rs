@@ -43,8 +43,8 @@ use std::time::{Duration, Instant};
 
 use lute_lint::nodes::NodeWalkStats;
 use lute_lint::{
-    lint, LintConfig, LintDocInput, LintLevel, LintRuleBody, LintRuleDecl, LintScope, LintTarget,
-    PairScope, PairSpec,
+    LintConfig, LintDocInput, LintLevel, LintRuleBody, LintRuleDecl, LintScope, LintTarget,
+    PairScope, PairSpec, lint,
 };
 use serde::Serialize;
 

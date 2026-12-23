@@ -361,9 +361,11 @@ fn every_export_row_carries_the_source_hash_of_its_plain_text_in_json_and_csv() 
     assert_eq!(hello["sourceHash"], hash("Hello there {friend}."));
     assert_eq!(by_id(PICK_PROMPT)["sourceHash"], hash("Where now?"));
     assert_eq!(by_id("marina.s01ep01.pick.go")["sourceHash"], hash("Go on"));
-    assert!(rows.iter().all(|r| r["sourceHash"]
-        .as_str()
-        .is_some_and(|h| h.starts_with("sha256:"))));
+    assert!(rows.iter().all(|r| {
+        r["sourceHash"]
+            .as_str()
+            .is_some_and(|h| h.starts_with("sha256:"))
+    }));
 
     let csv = run(&[
         "loc",

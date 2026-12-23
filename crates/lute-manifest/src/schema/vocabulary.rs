@@ -1,5 +1,5 @@
-use super::directives::{AttrDecl, FactEffect, RaiseDecl, RaiseTargetDecl};
 use super::SchemaError;
+use super::directives::{AttrDecl, FactEffect, RaiseDecl, RaiseTargetDecl};
 use crate::types::{Field, PathSegment, Type};
 use serde::{Deserialize, Serialize};
 /// Deserialize `DefDecl.params` in SOURCE order (dsl §8.1). Accepts either the
@@ -47,7 +47,7 @@ where
             return Err(D::Error::custom(
                 "`params:` maps each parameter to its type (`params: { n: number }`) or lists \
                  `{ name, type }` entries",
-            ))
+            ));
         }
     })
 }

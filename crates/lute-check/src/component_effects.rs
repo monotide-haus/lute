@@ -30,7 +30,7 @@ use lute_manifest::schema::CastMember;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::Type;
 use lute_syntax::ast::{Arm, Attr, AttrValue, CelSlot, ClipNode, Directive, Document, Line, Node};
-use lute_syntax::is_pattern::{classify_is_literal, IsLiteral};
+use lute_syntax::is_pattern::{IsLiteral, classify_is_literal};
 
 /// Why a component argument cannot be used as a ground fact term.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,7 +60,7 @@ impl std::error::Error for FactArgError {}
 
 use crate::cel_expand::DefTable;
 use crate::component_import::{ComponentDef, ComponentSet};
-use crate::decide::{decide_slot, DecideCtx, Decided, DollarBinding};
+use crate::decide::{DecideCtx, Decided, DollarBinding, decide_slot};
 use crate::match_check::is_pattern_literals;
 
 /// The type a `speaker` param has at a host (dsl 0.24.0 §4): the host's cast

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use crate::yaml_text::{yaml_span, YamlStep};
+use crate::yaml_text::{YamlStep, yaml_span};
 use yaml_serde::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

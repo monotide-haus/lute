@@ -16,7 +16,7 @@ use lute_manifest::relations::KindShape;
 use lute_syntax::datalog::{BodyLiteral, RuleAtom, RuleTerm};
 
 use crate::{ModelDocument, ProjectModel};
-use lute_semantic::{fact_node, format_fact, NodeKey, NodeKind, SemanticGraph};
+use lute_semantic::{NodeKey, NodeKind, SemanticGraph, fact_node, format_fact};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Value {

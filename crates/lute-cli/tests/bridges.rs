@@ -215,8 +215,7 @@ fn play_refuses_a_bad_field_or_a_misfit_value_at_load() {
 /// `lute trace` (one wording, the trace one).
 #[test]
 fn a_missing_bridge_field_reads_the_same_in_play_and_trace() {
-    let want =
-        "lacks `margin`, which content reads — an answer gives every bridge result `::check` \
+    let want = "lacks `margin`, which content reads — an answer gives every bridge result `::check` \
                 content reads: `{ passed: <bool>, margin: <number> }`";
     let played = out(&play(
         "lacks-same",

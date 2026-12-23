@@ -2,7 +2,7 @@
 //! (`E-ON-NO-EVENT`/`E-UNKNOWN-EVENT`) + the `when` guard's shared CEL-profile
 //! gate.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {

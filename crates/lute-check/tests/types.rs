@@ -2,7 +2,7 @@
 //! slot runs the same literal checks, a def body's reads are checked where
 //! it is expanded, and a def that reads one member of a family by index
 //! takes the family's type.
-use lute_check::{check, resolve_imports, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, resolve_imports};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
 
@@ -271,12 +271,14 @@ fn a_gate_literal_for_the_target_is_checked_against_its_members() {
         assert_eq!(errs[0].0, "E-WHEN-LITERAL-DOMAIN", "{errs:?}");
         assert!(errs[0].1.contains(want), "{gate}: {errs:?}");
     }
-    assert!(errors(&diagnostics(
-        &text,
-        world(""),
-        "occasion.target != 'village'"
-    ))
-    .is_empty());
+    assert!(
+        errors(&diagnostics(
+            &text,
+            world(""),
+            "occasion.target != 'village'"
+        ))
+        .is_empty()
+    );
 }
 
 /// T1-5: `terminal:` is judged between steps: reading `occasion.*` there is
@@ -286,7 +288,9 @@ fn terminal_cannot_read_the_occasion() {
     let terminal = "terminal: \"occasion.target == 'village'\"\n";
     for text in [
         lore("<beat id=\"a\" on=\"chime\" once=\"false\">\n  @narrator: x\n</beat>\n"),
-        lore("<beat id=\"a\" on=\"explore\" target=\"kind:place\" once=\"false\">\n  @narrator: x\n</beat>\n"),
+        lore(
+            "<beat id=\"a\" on=\"explore\" target=\"kind:place\" once=\"false\">\n  @narrator: x\n</beat>\n",
+        ),
     ] {
         let ds = diagnostics(&text, world(terminal), "");
         let errs = errors(&ds);

@@ -873,8 +873,8 @@ fn an_occasion_target_raise_is_bound_in_the_record() {
 /// another target to a bare member. The compiled bundle loads.
 #[test]
 fn load_refuses_a_malformed_dynamic_raise() {
-    use lute_runtime::index::Bundle;
     use lute_runtime::Runtime;
+    use lute_runtime::index::Bundle;
 
     let dir = project(
         "raises-dynamic-load",

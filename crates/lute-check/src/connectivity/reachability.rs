@@ -3,10 +3,10 @@ use super::{ConnGraph, EdgeKind, HostGate, NodeId, NodeInfo, PrereqState};
 use crate::ProjectDoc;
 
 use crate::check::CheckResult;
-use crate::meta::{resolve_doc_kind, DocKind};
+use crate::meta::{DocKind, resolve_doc_kind};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::fact::FactPattern;
-use lute_manifest::semantics::prereq::{atoms, PrereqFormula};
+use lute_manifest::semantics::prereq::{PrereqFormula, atoms};
 use lute_syntax::ast::{Arm, Assert, Node, Quest};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

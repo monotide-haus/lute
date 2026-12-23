@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use lute_manifest::schema::OccasionSelect;
 use lute_runtime::seam::{Closed, ClosedRaise};
 use lute_runtime::session::{
-    kind_label, value_to_json, Candidate, ClockRaise, ExecProject, Pick, Played, Presented,
-    StepBody, Verdict,
+    Candidate, ClockRaise, ExecProject, Pick, Played, Presented, StepBody, Verdict, kind_label,
+    value_to_json,
 };
 pub(crate) use lute_runtime::str_of;
 use lute_trace::exec::record::{line_head, render_attrs, said_line};

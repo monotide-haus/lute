@@ -1,7 +1,7 @@
 //! dsl 0.28.0 §1 (round-6 T1-10): a reserved name is refused where it is
 //! declared (`E-RESERVED-NAME`), naming a replacement — not accepted there and
 //! misread where it is used.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
 

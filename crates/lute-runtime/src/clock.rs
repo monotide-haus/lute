@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use lute_manifest::clock::{ClockAt, ClockDecl, ClockValue, CLOCK_ENDED};
+use lute_manifest::clock::{CLOCK_ENDED, ClockAt, ClockDecl, ClockValue};
 
 use crate::Value;
 

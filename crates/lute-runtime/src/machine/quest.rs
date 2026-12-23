@@ -6,14 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::format::value_to_json;
-use super::{addr, fold_op, required_target, Code, Machine, Site, WalkError};
+use super::{Code, Machine, Site, WalkError, addr, fold_op, required_target};
+use crate::Value;
 use crate::driver::{Driver, SiteKind};
 use crate::eval::Read;
 use crate::expr::{Expr, Slot};
-use crate::Value;
 
 /// A parsed quest declaration head (quest-lifecycle.md).
 struct QuestDecl {

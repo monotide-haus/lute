@@ -2,7 +2,7 @@
 //! (plugin §6.9, checker half of precedence step-1). A segment-bearing `CH`
 //! compose kind decomposes + per-segment validates; a segment-less `BG` query
 //! kind checks provider-existence only; a `PLACEHOLDER_*` id warns.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::{ProviderSet, ProviderSnapshot};
 use lute_manifest::schema::{
     AssetKindDecl, AssetResolve, AssetSegment, AttrDecl, DirectiveDecl, Lowering,
@@ -106,7 +106,9 @@ fn providers() -> ProviderSet {
 }
 
 fn scene(directive: &str) -> String {
-    format!("---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 5\n---\n## Shot 1.\n{directive}\n")
+    format!(
+        "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 5\n---\n## Shot 1.\n{directive}\n"
+    )
 }
 
 fn check_codes(text: &str, snap: CapabilitySnapshot, providers: ProviderSet) -> Vec<String> {

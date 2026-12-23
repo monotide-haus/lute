@@ -293,7 +293,9 @@ fn an_unknown_attribute_lists_the_kind_attributes() {
     let dir = project(
         "rattrs-unknown",
         None,
-        &quest("<reward kind=\"BADGE\" rarety=\"gold\"/>\n  <reward kind=\"SEALED\" seal=\"x\" bogus=\"1\"/>"),
+        &quest(
+            "<reward kind=\"BADGE\" rarety=\"gold\"/>\n  <reward kind=\"SEALED\" seal=\"x\" bogus=\"1\"/>",
+        ),
     );
     assert_eq!(
         check(&dir),

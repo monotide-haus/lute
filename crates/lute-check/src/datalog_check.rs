@@ -32,7 +32,7 @@ use lute_manifest::snapshot::Domain;
 use lute_syntax::datalog::{BodyLiteral, Rule, RuleAtom, RuleTerm};
 
 use crate::rel_schema::{
-    check_atom, RelVocab, E_FACT_DOMAIN, E_RELATION_ARITY, E_RELATION_UNKNOWN,
+    E_FACT_DOMAIN, E_RELATION_ARITY, E_RELATION_UNKNOWN, RelVocab, check_atom,
 };
 
 pub const E_DERIVE_UNDECLARED: &str = "E-DERIVE-UNDECLARED"; // §7.1

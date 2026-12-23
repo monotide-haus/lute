@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use lute_core_span::{Severity, Span};
-use lute_lint::{lint, LintConfig, LintDocInput, LintScope};
+use lute_lint::{LintConfig, LintDocInput, LintScope, lint};
 use lute_manifest::provider::{IdStatus, ProviderSet, ProviderSnapshot};
 use lute_syntax::parse;
 

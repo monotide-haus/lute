@@ -70,11 +70,31 @@ fn town(tag: &str) -> lute_scratch::ScratchDir {
          \x20 - \"trusted(P) :- met(P), not rumor(P)\"\n",
     );
     let beats = [
-        ("dawn", "town.dawn", "title: Dawn\non: dayStart\nonce: false\nwhen: \"run.slot == 'morning'\"\n"),
-        ("day2", "town.day2", "on: dayStart\nwhen: 'run.day == 2'\npriority: 10\n"),
-        ("memo", "town.memo", "on: dayStart\nonce: false\nwhen: 'run.day >= 1'\n"),
-        ("idle", "town.idle", "on: dayStart\nonce: false\npriority: -5\n"),
-        ("never", "town.never", "on: dayStart\nonce: false\npriority: -9\n"),
+        (
+            "dawn",
+            "town.dawn",
+            "title: Dawn\non: dayStart\nonce: false\nwhen: \"run.slot == 'morning'\"\n",
+        ),
+        (
+            "day2",
+            "town.day2",
+            "on: dayStart\nwhen: 'run.day == 2'\npriority: 10\n",
+        ),
+        (
+            "memo",
+            "town.memo",
+            "on: dayStart\nonce: false\nwhen: 'run.day >= 1'\n",
+        ),
+        (
+            "idle",
+            "town.idle",
+            "on: dayStart\nonce: false\npriority: -5\n",
+        ),
+        (
+            "never",
+            "town.never",
+            "on: dayStart\nonce: false\npriority: -9\n",
+        ),
         (
             "inn-again",
             "inn.again",
@@ -201,9 +221,11 @@ fn calendar_evaluates_every_cell_with_winner_shadowed_and_holes() {
     assert_eq!(never.len(), 1, "{never:?}");
     assert_eq!(never[0]["id"], "inn.again");
     assert_eq!(never[0]["evidence"], "bounded");
-    assert!(never[0]["scope"]
-        .as_str()
-        .is_some_and(|s| s.contains("where:")));
+    assert!(
+        never[0]["scope"]
+            .as_str()
+            .is_some_and(|s| s.contains("where:"))
+    );
     assert_eq!(
         never[0]["reasons"][0],
         "after: visited(\"inn.ada\") is not satisfied"
@@ -236,11 +258,13 @@ fn calendar_starts_every_cell_from_the_script_save() {
         v["neverEligible"]
     );
     // Only the listed occasion is evaluated.
-    assert!(v["columns"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|c| c["occasion"] == "placeVisit"));
+    assert!(
+        v["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["occasion"] == "placeVisit")
+    );
 }
 
 #[test]
@@ -1260,7 +1284,9 @@ fn beats_show_the_authored_when_and_expand_on_request() {
     write(
         &dir,
         "world.schema.yaml",
-        &format!("{world}defs:\n  daysAtLeast: {{ type: bool, cel: \"run.day >= n\", params: {{ n: int }} }}\n"),
+        &format!(
+            "{world}defs:\n  daysAtLeast: {{ type: bool, cel: \"run.day >= n\", params: {{ n: int }} }}\n"
+        ),
     );
     write(
         &dir,

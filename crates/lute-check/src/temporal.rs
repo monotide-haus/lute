@@ -29,13 +29,13 @@
 //! malformed CEL parse never reaches here (gated by the caller's `slot.ast`
 //! check).
 
-use cel_parser::ast::{operators, Expr};
+use cel_parser::ast::{Expr, operators};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::types::Type;
 use lute_syntax::ast::CelSlot;
 
-use crate::cel_resolve::is_profile_fact_query;
 use crate::Ctx;
+use crate::cel_resolve::is_profile_fact_query;
 
 /// dsl 0.3.0 §6 + D8/D11: a narrative-time value used anywhere other than an
 /// admitted ordering comparison against another narrative-time value, or

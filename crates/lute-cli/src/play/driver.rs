@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
 use lute_runtime::session::{
-    decision_options, state_entry_type, ExecProject, PlayHalt, SessionEvalObserver, WalkDriver,
-    Walked, World,
+    ExecProject, PlayHalt, SessionEvalObserver, WalkDriver, Walked, World, decision_options,
+    state_entry_type,
 };
 use lute_runtime::{
     BridgeAnswer, BridgeCall, BridgeQueues, Driver, Forced, GuardRead, Machine, Menu, MenuKind,
@@ -13,7 +13,7 @@ use serde_json::Value as Json;
 
 use super::events::ScriptAnswer;
 use super::plan::PlannedBridgeAnswer;
-use super::producers::{decisions_of, Decision, Premises, Producers};
+use super::producers::{Decision, Premises, Producers, decisions_of};
 use lute_model::scripts::ScriptedPick;
 /// The CLI-owned state used to drive and resume play walks.
 ///
@@ -303,7 +303,14 @@ pub(crate) fn outcome_halt(outcome: &Walked, what: &str, doc_json: &Json) -> Opt
                 ),
                 (_, None) => String::new(),
             };
-            return Some(PlayHalt::Incomplete(format!("{what} reached {kind} `{id}` with no scripted `choose:` decision{used_up} (options: {})", if options.is_empty() { "none".to_string() } else { options.join(", ") })));
+            return Some(PlayHalt::Incomplete(format!(
+                "{what} reached {kind} `{id}` with no scripted `choose:` decision{used_up} (options: {})",
+                if options.is_empty() {
+                    "none".to_string()
+                } else {
+                    options.join(", ")
+                }
+            )));
         }
         if let Some(rec) = outcome.transcript.iter().rev().find(|c| {
             c.get("kind").and_then(Json::as_str) == Some("plugin") && c.get("unanswered").is_some()
@@ -326,7 +333,9 @@ pub(crate) fn outcome_halt(outcome: &Walked, what: &str, doc_json: &Json) -> Opt
                     .into_iter()
                     .zip(types.iter().map(Option::as_ref)),
             );
-            return Some(PlayHalt::Incomplete(format!("{what}: plugin call `{tag}` reads a bridge result and has no answer — give one with `bridges: {{ {tag}: [ {shape} ] }}` (top level or on the step)")));
+            return Some(PlayHalt::Incomplete(format!(
+                "{what}: plugin call `{tag}` reads a bridge result and has no answer — give one with `bridges: {{ {tag}: [ {shape} ] }}` (top level or on the step)"
+            )));
         }
         if let Some(rec) = outcome.transcript.iter().find(|c| {
             c.get("kind").and_then(Json::as_str) == Some("objective")

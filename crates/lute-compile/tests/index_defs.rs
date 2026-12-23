@@ -4,7 +4,7 @@
 //! but is not a condition a host may evaluate — nor a def that references
 //! one.
 
-use lute_check::{parse_meta, resolve_components, resolve_imports, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, parse_meta, resolve_components, resolve_imports};
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;

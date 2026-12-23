@@ -6,7 +6,7 @@
 //! `E-UNCLASSIFIED` (the following arm is perfectly well-formed), and worst of
 //! all `E-NONEXHAUSTIVE`, a false claim about the author's `<match>` whose arms
 //! merely failed to parse.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {
@@ -29,8 +29,7 @@ fn codes(text: &str) -> Vec<String> {
         .collect()
 }
 
-const HDR: &str =
-    "---\nkind: scene\ncharacter: fixer\npov: fixer\nseason: 1\nepisode: 1\nstate:\n  \
+const HDR: &str = "---\nkind: scene\ncharacter: fixer\npov: fixer\nseason: 1\nepisode: 1\nstate:\n  \
     run.mood: { type: { enum: [calm, tense] }, default: calm }\n---\n## Shot 1.\n";
 
 /// The measured case: the author's real mistake is "the body shares the

@@ -4,10 +4,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lute_runtime::session::{world_view, Candidate, ExecProject, Played, StepBody, Verdict};
+use lute_runtime::session::{Candidate, ExecProject, Played, StepBody, Verdict, world_view};
 use serde_json::Value as Json;
 
-use super::human::{said, str_of, DocCmds};
+use super::human::{DocCmds, said, str_of};
 use super::run::Playthrough;
 use super::script::PlayScript;
 use crate::play_expect::{ExpectMiss, PlayOutcome, StepOutcome};

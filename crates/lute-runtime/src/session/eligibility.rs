@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use lute_ir::{BeatKind, BeatOnce, IndexBeat};
 use lute_manifest::schema::OccasionSelect;
-use lute_manifest::semantics::prereq::{atoms, Atom, PrereqFormula};
+use lute_manifest::semantics::prereq::{Atom, PrereqFormula, atoms};
 use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;

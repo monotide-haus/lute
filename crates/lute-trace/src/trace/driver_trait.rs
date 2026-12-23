@@ -1,7 +1,7 @@
 use super::{
-    choice_diag, guard_premise, mock, plugin_call, report, BridgeCall, BridgeReply, CoverageCount,
-    Driver, Forced, Head, Json, Menu, MenuKind, MenuSeen, OnUnknown, Pick, SiteKind, TraceDriver,
-    UnknownSite, UnresolvedEntry, Verdict,
+    BridgeCall, BridgeReply, CoverageCount, Driver, Forced, Head, Json, Menu, MenuKind, MenuSeen,
+    OnUnknown, Pick, SiteKind, TraceDriver, UnknownSite, UnresolvedEntry, Verdict, choice_diag,
+    guard_premise, mock, plugin_call, report,
 };
 impl Driver for TraceDriver<'_> {
     fn is_preview(&self) -> bool {

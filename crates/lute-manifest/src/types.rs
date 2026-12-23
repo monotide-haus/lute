@@ -471,8 +471,7 @@ impl schemars::JsonSchema for Type {
 /// The sentence a `type: number` that reaches a `Type` decoder carries — the
 /// fallback for a surface no [`number_type_sites`] scan covers. Every
 /// declaration surface Lute reads scans first and reports [`E_TYPE_NUMBER`].
-pub const NUMBER_TYPE_REMOVED: &str =
-    "`type: number` is no longer a numeric type — choose `type: int` for whole numbers or `type: double` for fractional values";
+pub const NUMBER_TYPE_REMOVED: &str = "`type: number` is no longer a numeric type — choose `type: int` for whole numbers or `type: double` for fractional values";
 
 /// 0.41.0 §3.2: a declaration typed `number`, the type 0.31 removed.
 pub const E_TYPE_NUMBER: &str = "E-TYPE-NUMBER";

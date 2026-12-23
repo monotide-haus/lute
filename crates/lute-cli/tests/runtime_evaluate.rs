@@ -10,7 +10,7 @@ use std::process::Command;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Evaluation, Input, Seed, State};
 use lute_runtime::{Runtime, Value};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 fn project() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../lute-runtime-wasm/tests/fixtures/evaluate")

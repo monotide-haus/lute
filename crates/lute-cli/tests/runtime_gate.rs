@@ -10,10 +10,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use lute_runtime::Runtime;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Await, Gate, Input, Rejected, Seed, State};
-use lute_runtime::Runtime;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 

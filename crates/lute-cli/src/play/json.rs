@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use lute_runtime::session::{
-    kind_label, value_to_json, Candidate, Presented, QuestAdvance, StepBody, Verdict,
-};
 use lute_runtime::Value;
-use serde_json::{json, Value as Json};
+use lute_runtime::session::{
+    Candidate, Presented, QuestAdvance, StepBody, Verdict, kind_label, value_to_json,
+};
+use serde_json::{Value as Json, json};
 
 use super::human::pick_label;
 use super::run::Playthrough;

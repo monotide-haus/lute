@@ -218,7 +218,7 @@ pub fn read_include(includer: &Path, rel: &str) -> Result<IncludedSteps, Include
             return Err(IncludeError::Yaml {
                 file,
                 reason: e.to_string(),
-            })
+            });
         }
     };
     let (steps, under_steps) = match value {

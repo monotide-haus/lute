@@ -21,8 +21,8 @@
 use dashmap::DashMap;
 use lute_core_span::Diagnostic;
 use std::path::PathBuf;
-use tower_lsp_server::ls_types::{Diagnostic as LspDiagnostic, Uri};
 use tower_lsp_server::Client;
+use tower_lsp_server::ls_types::{Diagnostic as LspDiagnostic, Uri};
 
 mod analysis;
 mod declaration;
@@ -34,11 +34,11 @@ mod retention;
 mod version;
 mod yaml_spans;
 
-pub use analysis::{analyze_document, DocumentAnalysis};
-pub use document::{find_project_root, DocumentSnapshot};
+pub use analysis::{DocumentAnalysis, analyze_document};
+pub use document::{DocumentSnapshot, find_project_root};
 pub(crate) use positions::{byte_to_position, span_to_range};
 pub use retention::{ProjectInputs, Request, SUPERSEDED_RETAINED};
-use version::{binary_id, BinaryId};
+use version::{BinaryId, binary_id};
 
 /// The Lute language server: an LSP client handle plus the concurrent map of open
 /// documents keyed by their [`Uri`].

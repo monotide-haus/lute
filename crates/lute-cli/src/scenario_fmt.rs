@@ -20,11 +20,11 @@ use serde_json::{Map, Value};
 use lute_check::connectivity::{ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId, PrereqState};
 use lute_check::envelope;
 
-use crate::envelope::{self as cli_envelope, outputs, CliError, Outcome};
+use crate::envelope::{self as cli_envelope, CliError, Outcome, outputs};
 use crate::{
-    format_prereq, node_cycle_degraded, node_ref_to_id, primary_node_ambiguity_note,
-    reach_evidence, reach_verdict_text, resolve_node_ref, topo_layers, unanchored_quests, NodeRef,
-    RootScenario, ScenarioCommand,
+    NodeRef, RootScenario, ScenarioCommand, format_prereq, node_cycle_degraded, node_ref_to_id,
+    primary_node_ambiguity_note, reach_evidence, reach_verdict_text, resolve_node_ref, topo_layers,
+    unanchored_quests,
 };
 /// Render the scenario report in a non-text format. See
 /// [`crate::Command::Scenario`]. `json` (the `--json` report) and `dot` are

@@ -25,11 +25,10 @@ use std::time::{Duration, Instant};
 
 use lute_check::Mode;
 use lute_load::cache::RetainedCounts;
-use lute_load::{assemble_input_with_mode, InputCache, InputCacheStats};
-use lute_lsp::backend::{analyze_document, find_project_root, ProjectInputs, SUPERSEDED_RETAINED};
+use lute_load::{InputCache, InputCacheStats, assemble_input_with_mode};
+use lute_lsp::backend::{ProjectInputs, SUPERSEDED_RETAINED, analyze_document, find_project_root};
 
-const USAGE: &str =
-    "usage: lute-bench lsp-requests <project> --doc <file> [--requests <n>] [--fresh] [--churn <k>]";
+const USAGE: &str = "usage: lute-bench lsp-requests <project> --doc <file> [--requests <n>] [--fresh] [--churn <k>]";
 
 /// How the requests use the cache.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,11 +65,11 @@ pub(crate) fn main(args: &[String]) -> i32 {
                     return usage(&format!(
                         "--churn must be an integer > {}",
                         SUPERSEDED_RETAINED + 1
-                    ))
+                    ));
                 }
             },
             other if other.starts_with("--") => {
-                return usage(&format!("unknown argument `{other}`"))
+                return usage(&format!("unknown argument `{other}`"));
             }
             other if project.is_none() => project = Some(PathBuf::from(other)),
             other => return usage(&format!("unexpected argument `{other}`")),

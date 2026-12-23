@@ -2,11 +2,11 @@
 //! timeline/at/duration stamps, the trailing barrier, a stage-changing clip
 //! threading the reducer, and post-barrier state carry.
 
-use lute_check::ctx::Env;
 use lute_check::StageState;
-use lute_compile::cfg::{Emitter, Rec};
-use lute_compile::stage::{walk_seq, WalkCx};
+use lute_check::ctx::Env;
 use lute_compile::Command;
+use lute_compile::cfg::{Emitter, Rec};
+use lute_compile::stage::{WalkCx, walk_seq};
 use lute_core_span::Severity;
 
 fn walk(body: &str) -> (Vec<Rec>, StageState) {

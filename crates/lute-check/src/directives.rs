@@ -29,7 +29,7 @@ use lute_manifest::provider::{IdStatus, ProviderSet};
 use lute_manifest::schema::AttrDecl;
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::stamps::{StampAttrDecl, StampSurface};
-use lute_manifest::types::{type_accepts, Literal, Type};
+use lute_manifest::types::{Literal, Type, type_accepts};
 use lute_syntax::ast::{Attr, AttrValue, Directive};
 
 use crate::ctx::Ctx;
@@ -1462,9 +1462,11 @@ mod tests {
             &empty_domains(),
             &ctx(),
         );
-        assert!(errs
-            .iter()
-            .any(|e| e.code == "E-UNKNOWN-DIRECTIVE" && e.layer == lute_core_span::Layer::Staging));
+        assert!(
+            errs.iter()
+                .any(|e| e.code == "E-UNKNOWN-DIRECTIVE"
+                    && e.layer == lute_core_span::Layer::Staging)
+        );
     }
 
     #[test]

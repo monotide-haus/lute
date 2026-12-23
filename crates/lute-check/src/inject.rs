@@ -1859,12 +1859,16 @@ mod tests {
         let doms = anchor_domain("center");
         let st = StageState::default();
         let (st2, injected) = lower_node(st, &show_marina_no_anchor(), &[], &doms);
-        assert!(injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-anchor-on-show"));
-        assert!(injected
-            .iter()
-            .any(|c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "center")));
+        assert!(
+            injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-anchor-on-show")
+        );
+        assert!(
+            injected.iter().any(
+                |c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "center")
+            )
+        );
         assert!(st2.on_stage.contains_key("marina"));
     }
 
@@ -1875,9 +1879,11 @@ mod tests {
         st.dirty.insert("marina".into());
         st.on_stage.insert("marina".into(), SpriteState::default());
         let (st2, injected) = lower_node(st, &line_marina(), &[], &anchor_domain("center"));
-        assert!(injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-pose-reset"));
+        assert!(
+            injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-pose-reset")
+        );
         assert!(!st2.dirty.contains("marina"), "dirty flag should clear");
     }
 
@@ -1891,9 +1897,11 @@ mod tests {
             &[],
             &anchor_domain("center"),
         );
-        assert!(!injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-pose-reset"));
+        assert!(
+            !injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-pose-reset")
+        );
         assert!(st2.dirty.contains("marina"), "a stateful line marks dirty");
         assert_eq!(st2.on_stage["marina"].emotion.as_deref(), Some("delighted"));
     }
@@ -1952,10 +1960,12 @@ mod tests {
             span: span(),
         });
         let (st2, injected) = lower_node(st, &bg, &[], &anchor_domain("center"));
-        assert!(injected
-            .iter()
-            .any(|c| c.provenance.by == "stage-bookkeeping"
-                && matches!(c.kind, InjectKind::Hide { .. })));
+        assert!(
+            injected
+                .iter()
+                .any(|c| c.provenance.by == "stage-bookkeeping"
+                    && matches!(c.kind, InjectKind::Hide { .. }))
+        );
         assert!(st2.on_stage.is_empty(), "scene change clears the stage");
         assert!(st2.dirty.is_empty());
         assert_eq!(st2.bg.as_deref(), Some("cafe"));
@@ -1997,9 +2007,11 @@ mod tests {
         let st = StageState::default();
         let show = auto(vec![attr("character", "marina"), attr("anchor", "left")]);
         let (st2, injected) = lower_node(st, &show, &[], &anchor_domain("center"));
-        assert!(!injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-anchor-on-show"));
+        assert!(
+            !injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-anchor-on-show")
+        );
         assert!(st2.diags.is_empty());
         assert_eq!(st2.on_stage["marina"].anchor.as_deref(), Some("left"));
     }
@@ -2115,9 +2127,11 @@ mod tests {
         let doms = anchor_domain("middle");
         let (st, injected) =
             lower_node(StageState::default(), &show_marina_no_anchor(), &[], &doms);
-        assert!(injected
-            .iter()
-            .any(|c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "middle")));
+        assert!(
+            injected.iter().any(
+                |c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "middle")
+            )
+        );
         assert_eq!(st.on_stage["marina"].anchor.as_deref(), Some("middle"));
     }
 
@@ -2153,9 +2167,11 @@ mod tests {
         );
         let (st, injected) =
             lower_node(StageState::default(), &show_marina_no_anchor(), &[], &doms);
-        assert!(!injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-anchor-on-show"));
+        assert!(
+            !injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-anchor-on-show")
+        );
         assert!(st.diags.is_empty(), "got {:?}", st.diags);
         assert_eq!(st.on_stage["marina"].anchor, None);
     }
@@ -2183,9 +2199,11 @@ mod tests {
             &[],
             &action_only_domain(),
         );
-        assert!(!injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-anchor-on-show"));
+        assert!(
+            !injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-anchor-on-show")
+        );
         let unknown: Vec<_> = st
             .diags
             .iter()
@@ -2208,9 +2226,11 @@ mod tests {
             &[],
             &anchor_domain("center"),
         );
-        assert!(injected
-            .iter()
-            .any(|c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "center")));
+        assert!(
+            injected.iter().any(
+                |c| matches!(&c.kind, InjectKind::Anchor { anchor, .. } if anchor == "center")
+            )
+        );
         assert!(st.diags.is_empty(), "got {:?}", st.diags);
         assert_eq!(st.on_stage["marina"].anchor.as_deref(), Some("center"));
     }
@@ -2222,9 +2242,11 @@ mod tests {
     fn explicit_anchor_without_a_declared_domain_is_the_attributes_error() {
         let show = auto(vec![attr("character", "marina"), attr("anchor", "center")]);
         let (st, injected) = lower_node(StageState::default(), &show, &[], &action_only_domain());
-        assert!(!injected
-            .iter()
-            .any(|c| c.provenance.by == "auto-anchor-on-show"));
+        assert!(
+            !injected
+                .iter()
+                .any(|c| c.provenance.by == "auto-anchor-on-show")
+        );
         assert!(
             st.diags.is_empty(),
             "the attribute check owns this one: {:?}",
@@ -2270,7 +2292,7 @@ mod tests {
     /// the entry it alternated until the bound and took the top.
     #[test]
     fn an_alternating_back_edge_stabilizes_once_the_head_descends() {
-        use crate::loop_walk::{head_fixpoint, loop_walk_stats, reset_loop_walk_stats, WalkKind};
+        use crate::loop_walk::{WalkKind, head_fixpoint, loop_walk_stats, reset_loop_walk_stats};
         reset_loop_walk_stats();
         let entry = staged("mira");
         let characters: BTreeSet<String> = ["mira".to_string(), "theo".to_string()].into();
@@ -2305,7 +2327,7 @@ mod tests {
     /// is maybe on stage, `exited` as reached, no `bg`/`music`.
     #[test]
     fn a_stage_head_still_moving_at_the_bound_keeps_definite_presence() {
-        use crate::loop_walk::{head_fixpoint, loop_walk_stats, reset_loop_walk_stats, WalkKind};
+        use crate::loop_walk::{WalkKind, head_fixpoint, loop_walk_stats, reset_loop_walk_stats};
         reset_loop_walk_stats();
         let mut entry = staged("mira");
         entry.on_stage.insert("theo".into(), SpriteState::default());
@@ -2644,9 +2666,11 @@ mod tests {
 
         let both = StageState::join(&entry, vec![stayed.clone(), stayed]);
         assert!(both.on_stage.contains_key("vesna") && both.exited.is_empty());
-        assert!(StageState::join(&entry, Vec::new())
-            .on_stage
-            .contains_key("vesna"));
+        assert!(
+            StageState::join(&entry, Vec::new())
+                .on_stage
+                .contains_key("vesna")
+        );
     }
 
     /// seven F7 (dsl 0.23.1): on stage in only one arm, then a `::bg` — the
@@ -2765,9 +2789,11 @@ mod tests {
             &snapshot,
         );
         assert!(staged.on_stage.contains_key("marina"));
-        assert!(injected
-            .iter()
-            .any(|command| command.provenance.by == "auto-anchor-on-show"));
+        assert!(
+            injected
+                .iter()
+                .any(|command| command.provenance.by == "auto-anchor-on-show")
+        );
         let exit = Node::Directive(Directive {
             tag: "pose".into(),
             attrs: vec![attr("who", "marina"), attr("gone", "true")],

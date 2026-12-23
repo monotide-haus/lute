@@ -1,8 +1,8 @@
 use super::{
-    beat_diag, is_beat_target, is_entry_target, is_name, kind_target, malformed_target,
-    occasion_malformed, top_value_span, BTreeMap, BeatMeta, CelSlot, Diagnostic, Document,
+    BTreeMap, BeatMeta, CelSlot, Diagnostic, Document, E_BEAT_ATTR, E_OCCASION_UNKNOWN,
     EntityKindDecl, FoldedEnv, KindShape, Layer, Node, OccasionDecl, OccasionSelect,
-    OccasionTarget, Quest, Severity, Span, E_BEAT_ATTR, E_OCCASION_UNKNOWN,
+    OccasionTarget, Quest, Severity, Span, beat_diag, is_beat_target, is_entry_target, is_name,
+    kind_target, malformed_target, occasion_malformed, top_value_span,
 };
 use lute_manifest::semantics::beats::OCCASION_TARGET;
 

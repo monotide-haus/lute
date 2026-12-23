@@ -14,10 +14,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use lute_runtime::Runtime;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Event, Input, Seed};
-use lute_runtime::Runtime;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -175,9 +175,10 @@ fn a_directive_text_round_trips_through_export_tag_import_and_merge() {
     );
     let rows = directive_rows(&dir);
     assert_eq!(rows.len(), 2, "{rows:#?}");
-    assert!(rows
-        .iter()
-        .all(|r| r["lineId"].is_null() && r["code"].is_null()));
+    assert!(
+        rows.iter()
+            .all(|r| r["lineId"].is_null() && r["code"].is_null())
+    );
 
     ok(&lute(&dir, &["tag", "scenes/intro.lute"]));
     let rows = directive_rows(&dir);

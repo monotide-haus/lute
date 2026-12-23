@@ -11,9 +11,9 @@ use std::fmt;
 use std::sync::{Arc, LazyLock};
 
 use crate::schema::{
-    DirectivesFile, EnumsFile, HostTokenDecl, HostTokensFile, PluginManifest, CORE_PLUGIN,
+    CORE_PLUGIN, DirectivesFile, EnumsFile, HostTokenDecl, HostTokensFile, PluginManifest,
 };
-use crate::snapshot::{capability_version, CapabilitySnapshot, Domain, ResolvedPlugin};
+use crate::snapshot::{CapabilitySnapshot, Domain, ResolvedPlugin, capability_version};
 
 const MANIFEST: &str = include_str!("../assets/lute.core/plugin.yaml");
 const STAGING: &str = include_str!("../assets/lute.core/directives/staging.yaml");

@@ -1454,9 +1454,10 @@ mod tests {
         let mut d = dir("d", &[]);
         d.attrs.push(d.attrs[0].clone());
         let errs = validate_directive(&d);
-        assert!(errs
-            .iter()
-            .any(|e| matches!(e, ManifestError::DuplicateAttr { .. })));
+        assert!(
+            errs.iter()
+                .any(|e| matches!(e, ManifestError::DuplicateAttr { .. }))
+        );
     }
 
     /// dsl 0.41.0 §5.5: a declared attr `default` is a value of its type —

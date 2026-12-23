@@ -1,5 +1,5 @@
-use super::document::canonical_path_of;
 use super::Backend;
+use super::document::canonical_path_of;
 use crate::convert::{to_lsp_diagnostic, to_lsp_range};
 use lute_core_span::{Diagnostic, Severity, Span, TextIndex};
 use lute_manifest::diagnostic_levels::DiagnosticLevel;

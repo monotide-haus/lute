@@ -5,7 +5,7 @@
 //! must produce a renderable type (number/bool/enum → else `E-REF-TYPE`), and the
 //! reserved `userName` token is always ok. Fed through the assembled `check()`
 //! over inline `state:`/`defs:` frontmatter (mirrors `ref_type.rs`'s harness).
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n";

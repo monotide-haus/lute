@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use lute_manifest::relations::{EntityKindDecl, KindShape};
 use serde_json::Value as Json;
 
-use super::project::{state_entry_type, ExecProject};
+use super::project::{ExecProject, state_entry_type};
 use super::world::parse_ground_fact;
+use crate::Value;
 use crate::datalog::Fact;
 use crate::driver::BridgeQueues;
-use crate::Value;
 
 /// A `state:` write resolved against the declared type.
 #[derive(Clone, Debug, PartialEq)]

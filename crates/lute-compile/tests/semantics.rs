@@ -1,5 +1,5 @@
 use lute_check::{CheckInput, Mode};
-use lute_compile::{compile, ExecutionIr};
+use lute_compile::{ExecutionIr, compile};
 
 fn artifact(meta: &str, body: &str) -> ExecutionIr {
     let input = CheckInput::new(
@@ -74,7 +74,13 @@ fn quest_lifecycle_source() {
 
 #[test]
 fn timeline_source() {
-    requires(artifact("state:\n  scene.n: {type: int, default: 0}\n", "<timeline duration=\"1\">\n<track subject=\"state\">\n::set{scene.n = 1}\n</track>\n</timeline>"), &["lute.timeline/1"]);
+    requires(
+        artifact(
+            "state:\n  scene.n: {type: int, default: 0}\n",
+            "<timeline duration=\"1\">\n<track subject=\"state\">\n::set{scene.n = 1}\n</track>\n</timeline>",
+        ),
+        &["lute.timeline/1"],
+    );
 }
 
 #[test]
@@ -91,12 +97,24 @@ fn facts_source() {
 #[test]
 fn rules_source() {
     // Datalog rules depend on their relation vocabulary's facts semantics.
-    requires(artifact("entities:\n  person: {members: [a]}\nrelations:\n  seen: {args: [person]}\n  known: {args: [person], derive: true}\nrules:\n  - 'known(X) :- seen(X)'\n", "@narrator: rules"), &["lute.knowledge.facts/1", "lute.knowledge.rules/1"]);
+    requires(
+        artifact(
+            "entities:\n  person: {members: [a]}\nrelations:\n  seen: {args: [person]}\n  known: {args: [person], derive: true}\nrules:\n  - 'known(X) :- seen(X)'\n",
+            "@narrator: rules",
+        ),
+        &["lute.knowledge.facts/1", "lute.knowledge.rules/1"],
+    );
 }
 
 #[test]
 fn plain_enum_staging_has_no_facts() {
-    requires(artifact("enums:\n  mode: [quiet, loud]\nstate:\n  scene.mode: {type: {enum: [quiet, loud]}, default: quiet}\n", "::camera{focus=\"hero\"}"), &["lute.staging/1"]);
+    requires(
+        artifact(
+            "enums:\n  mode: [quiet, loud]\nstate:\n  scene.mode: {type: {enum: [quiet, loud]}, default: quiet}\n",
+            "::camera{focus=\"hero\"}",
+        ),
+        &["lute.staging/1"],
+    );
 }
 
 #[test]

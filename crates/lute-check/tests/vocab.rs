@@ -2,7 +2,7 @@
 //! (`E-CAST-UNKNOWN`, §7), and reward kinds that credit state
 //! (`W-REWARD-DOUBLE-CREDIT`, §8).
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::schema::{CastMember, RewardKindDecl};
 use lute_manifest::snapshot::CapabilitySnapshot;

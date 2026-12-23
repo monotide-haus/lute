@@ -10,7 +10,7 @@
 //!   (default `false`) — both readable in a later `<match>`/`<when>`.
 //!
 //! Replaces the transitional `E-HUB-UNSUPPORTED` gate (Plan A Task 8).
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {
@@ -34,8 +34,7 @@ fn codes(text: &str) -> Vec<String> {
 }
 
 const FM: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n";
-const FM_FLAG: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  scene.flag: { type: bool, default: false }\n---\n";
+const FM_FLAG: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  scene.flag: { type: bool, default: false }\n---\n";
 
 // (a) A hub with only sticky (`once`) / guarded (`when`) choices — no unguarded
 // exit and not every choice `once` — cannot provably terminate: E-HUB-NO-EXIT.

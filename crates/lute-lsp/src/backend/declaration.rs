@@ -2,9 +2,9 @@ use super::diagnostics::resolve_diag_to_lsp;
 use super::yaml_spans::{find_def_cel_value_span, find_key_span};
 use super::{Backend, DocumentSnapshot};
 use crate::convert::to_lsp_diagnostic;
-use lute_check::{check_cel_slot, parse_meta_kind, translate_cel_parse, MetaKind, Mode};
+use lute_check::{MetaKind, Mode, check_cel_slot, parse_meta_kind, translate_cel_parse};
 use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
-use lute_load::{assemble_input_with_mode, InputCache};
+use lute_load::{InputCache, assemble_input_with_mode};
 use std::path::Path;
 use tower_lsp_server::ls_types::{Diagnostic as LspDiagnostic, Uri};
 

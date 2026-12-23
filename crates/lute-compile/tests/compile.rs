@@ -2,7 +2,7 @@
 //! stamping, CEL expansion in situ, and byte determinism.
 
 use lute_check::{CheckInput, Mode};
-use lute_compile::{compile, ArtifactMeta, Command, Role};
+use lute_compile::{ArtifactMeta, Command, Role, compile};
 
 fn input(text: &str) -> CheckInput {
     input_with(
@@ -152,8 +152,7 @@ episode: 40
 #[test]
 fn error_doc_emits_no_artifact() {
     // Undeclared state write => Error diagnostic => gate refuses (D6).
-    let bad =
-        "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\n---\n\n## Shot 1.\n\n::set{scene.nope = 1}\n";
+    let bad = "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\n---\n\n## Shot 1.\n\n::set{scene.nope = 1}\n";
     let err = compile(&input(bad)).unwrap_err();
     assert!(err.iter().any(|d| d.code == "E-UNDECLARED"), "{err:#?}");
 }
@@ -848,14 +847,17 @@ fn quest_doc_compiles_to_quest_artifact() {
         .expect("quest record");
     assert_eq!(q["id"], "rescueHalsin");
     assert_eq!(q["objectives"].as_array().unwrap().len(), 2);
-    assert!(cmds
-        .iter()
-        .any(|c| c["kind"] == "on" && c["event"] == "questComplete"));
+    assert!(
+        cmds.iter()
+            .any(|c| c["kind"] == "on" && c["event"] == "questComplete")
+    );
     // an <on> body content line lowered as a line record with a {questId} lineId:
-    assert!(cmds.iter().any(|c| c["kind"] == "line"
-        && c["lineId"]
-            .as_str()
-            .is_some_and(|s| s.starts_with("rescueHalsin."))));
+    assert!(cmds.iter().any(|c| {
+        c["kind"] == "line"
+            && c["lineId"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("rescueHalsin."))
+    }));
 }
 
 /// dsl 0.52.0 §4 (#208): content directly inside `<quest>` (a sibling of
@@ -1466,16 +1468,20 @@ state:
     let assert_rec = &cmds[assert_i];
     assert_eq!(assert_rec["relation"], "inParty");
     assert_eq!(assert_rec["args"], serde_json::json!(["ana"]));
-    assert!(assert_rec["position"]
-        .as_str()
-        .is_some_and(|s| !s.is_empty()));
+    assert!(
+        assert_rec["position"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+    );
 
     let retract_rec = &cmds[retract_i];
     assert_eq!(retract_rec["relation"], "atLoc");
     assert_eq!(retract_rec["args"], serde_json::json!(["ana", "_"]));
-    assert!(retract_rec["position"]
-        .as_str()
-        .is_some_and(|s| !s.is_empty()));
+    assert!(
+        retract_rec["position"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+    );
 }
 
 // -- dsl 0.12.0 / 0.37.0: forward jump (`::label`/`::jump`) -------------------

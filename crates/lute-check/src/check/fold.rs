@@ -3,10 +3,11 @@
 //! plugin directive result slots it folds into the schema.
 
 use super::{
-    check_branch, check_hub, check_param_literal_defaults, check_quest, check_quest_rewards,
-    merge_domains, use_speaker_lines, use_target, Arm, AttrValue, CapabilitySnapshot, CelArena,
-    CheckInput, ClipNode, ComponentSet, DefTable, Diagnostic, Directive, Document, Domain, Env,
-    FoldedEnv, Layer, Node, SchemaImports, Severity, SlotDecl, Span, StateShape, TextIndex, Type,
+    Arm, AttrValue, CapabilitySnapshot, CelArena, CheckInput, ClipNode, ComponentSet, DefTable,
+    Diagnostic, Directive, Document, Domain, Env, FoldedEnv, Layer, Node, SchemaImports, Severity,
+    SlotDecl, Span, StateShape, TextIndex, Type, check_branch, check_hub,
+    check_param_literal_defaults, check_quest, check_quest_rewards, merge_domains,
+    use_speaker_lines, use_target,
 };
 
 /// Extract ordered `(param name, Type)` pairs from an inline/imported def's raw

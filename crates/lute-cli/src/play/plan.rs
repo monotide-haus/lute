@@ -7,16 +7,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lute_manifest::schema::OccasionSelect;
-use lute_runtime::session::{
-    atom_problem, entry_flag, is_candidate, project_decisions, resolve_bridges, resolve_fact,
-    resolve_state, seed_world, ExecProject, Pick, SeedError, World, WorldSeed, Write, Writes,
-};
 use lute_runtime::BridgeAnswer;
+use lute_runtime::session::{
+    ExecProject, Pick, SeedError, World, WorldSeed, Write, Writes, atom_problem, entry_flag,
+    is_candidate, project_decisions, resolve_bridges, resolve_fact, resolve_state, seed_world,
+};
 use serde_json::Value as Json;
 
 use super::script::{
-    in_file_order, scalar_text, AdvanceBy, PlayScript, RawWrite, RawWrites, ScriptBridgeAnswer,
-    ScriptStep, Segment, StepAction,
+    AdvanceBy, PlayScript, RawWrite, RawWrites, ScriptBridgeAnswer, ScriptStep, Segment,
+    StepAction, in_file_order, scalar_text,
 };
 use lute_model::scripts::ScriptedPick;
 
@@ -232,11 +232,7 @@ fn resolve_writes(
             ));
         }
     }
-    if errs.is_empty() {
-        Ok(out)
-    } else {
-        Err(errs)
-    }
+    if errs.is_empty() { Ok(out) } else { Err(errs) }
 }
 
 /// The script spelling of a state path the playthrough records itself, or
@@ -471,11 +467,7 @@ pub(crate) fn plan_steps(p: &ExecProject, steps: &[ScriptStep]) -> Result<Vec<St
             plan.push(s);
         }
     }
-    if errs.is_empty() {
-        Ok(plan)
-    } else {
-        Err(errs)
-    }
+    if errs.is_empty() { Ok(plan) } else { Err(errs) }
 }
 
 /// [`plan_steps`] for one `event:` step: a declared world event, not a
@@ -535,7 +527,7 @@ fn resolve_advance(
             return Err(format!(
                 "step {n}: `advance: {{ to: … slot: {s} }}` — the clock is day-granular (it \
                  declares no `slots:`)"
-            ))
+            ));
         }
         Some(s) => Some(clock.slot_index(s).ok_or_else(|| {
             format!(

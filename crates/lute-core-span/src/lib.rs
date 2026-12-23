@@ -731,9 +731,15 @@ mod tests {
                 "`into=\"x\"` is not declared (dsl 0.6.0 §2.2); an undeclared `into` cannot create a field",
                 "`into=\"x\"` is not declared; an undeclared `into` cannot create a field",
             ),
-            ("relation `r` field `k` is malformed (dsl 0.3.0 §4, D4)", "relation `r` field `k` is malformed"),
+            (
+                "relation `r` field `k` is malformed (dsl 0.3.0 §4, D4)",
+                "relation `r` field `k` is malformed",
+            ),
             ("rename the relation (dsl 0.24 T3-8)", "rename the relation"),
-            ("before using `action` (dsl 0.9.0 D-C)", "before using `action`"),
+            (
+                "before using `action` (dsl 0.9.0 D-C)",
+                "before using `action`",
+            ),
             (
                 "write `holds(owned(occasion.target))` (a fact) (dsl §7.6)",
                 "write `holds(owned(occasion.target))` (a fact)",
@@ -754,8 +760,14 @@ mod tests {
                 "segment admits only `enum` or `number` (plugin §7)",
                 "segment admits only `enum` or `number`",
             ),
-            ("a draft from 2026-08-31 (2026-08-31)", "a draft from 2026-08-31 (2026-08-31)"),
-            ("the `(` is never closed (since 0.24.0)", "the `(` is never closed (since 0.24.0)"),
+            (
+                "a draft from 2026-08-31 (2026-08-31)",
+                "a draft from 2026-08-31 (2026-08-31)",
+            ),
+            (
+                "the `(` is never closed (since 0.24.0)",
+                "the `(` is never closed (since 0.24.0)",
+            ),
         ];
         for (message, plain) in cases {
             assert_eq!(plain_message(message), plain, "{message}");

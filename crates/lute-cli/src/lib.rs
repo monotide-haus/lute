@@ -128,7 +128,7 @@ mod testcmd;
 use cli::{CatalogCommand, Cli, Command, LocCommand, NewCommand};
 use cmd_catalog::run_refresh;
 use cmd_compile::dispatch_compile;
-use cmd_constraints::{run_constraints, ScriptSelection};
+use cmd_constraints::{ScriptSelection, run_constraints};
 use cmd_context::run_context;
 use cmd_impact::run_impact;
 use cmd_scenario::run_scenario;
@@ -139,21 +139,21 @@ use envelope::CliError;
 // The shared surface the other modules reach as `crate::…`.
 pub(crate) use cli::ScenarioCommand;
 pub(crate) use cmd_context::attr_type_str;
-pub(crate) use cmd_scenario::graph::{fact_edge_label, topo_layers, when_visited_hint, FactGraph};
+pub(crate) use cmd_scenario::graph::{FactGraph, fact_edge_label, topo_layers, when_visited_hint};
 pub(crate) use cmd_scenario::reach::{
     format_prereq, reach_evidence, reach_verdict_text, unanchored_quests,
 };
 pub(crate) use cmd_scenario::{
-    node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref, NodeRef,
+    NodeRef, node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref,
 };
 pub(crate) use lute_load::BuiltInput;
 pub(crate) use lute_model::ReconciledProject;
-pub(crate) use lute_model::{node_cycle_degraded, RootScenario};
+pub(crate) use lute_model::{RootScenario, node_cycle_degraded};
 pub(crate) use output::{
-    cwd_relative, render_diagnostics, severity_str, write_stdout, SeverityPolicy,
+    SeverityPolicy, cwd_relative, render_diagnostics, severity_str, write_stdout,
 };
 pub(crate) use project::{
-    collect_project_docs, find_lute_files, parse_project_docs, ByRoot, DocGroup,
+    ByRoot, DocGroup, collect_project_docs, find_lute_files, parse_project_docs,
 };
 
 /// The `lute` command line: parse `std::env::args`, run the command, and

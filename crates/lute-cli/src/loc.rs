@@ -124,14 +124,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use lute_check::meta::canonical_episode_key;
-use lute_compile::locale::{LocaleBundle, E_L10N_MARKERS};
+use lute_compile::locale::{E_L10N_MARKERS, LocaleBundle};
 use lute_core_span::Severity;
-use lute_load::{build_input_with, find_lute_files, project_root_for, InputCache};
+use lute_load::{InputCache, build_input_with, find_lute_files, project_root_for};
 use lute_manifest::project::IdentityTemplates;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::{Arm, Attr, AttrValue, Choice, ClipNode, Directive, Document, Node};
 
-use crate::envelope::{outputs, Outcome};
+use crate::envelope::{Outcome, outputs};
 
 /// One translatable unit extracted from a document, carrying the byte offset
 /// used to sort the export deterministically.
@@ -1532,7 +1532,7 @@ fn parse_json_rows(text: &str) -> Result<Vec<ImportRow>, String> {
                 return Err(format!(
                     "entry {row} has unknown `kind` `{other}` (expected `line`, `choice`, \
                      `prompt` or `directive`)"
-                ))
+                ));
             }
             None => return Err(format!("entry {row} has no `kind`")),
         };
@@ -1781,7 +1781,7 @@ mod tests {
     /// `}}` is literal text), and `compile` still judges a line by its own.
     #[test]
     fn csv_reader_defaults_to_the_label_grammar_without_a_kind_column() {
-        use lute_compile::locale::{marker_syntax_fault, TextGrammar};
+        use lute_compile::locale::{TextGrammar, marker_syntax_fault};
         let rows = parse_csv_rows("lineId,text\r\nx.n_0010,open {{ here\r\n").expect("parses");
         assert_eq!(rows[0].grammar, TextGrammar::Label);
         assert_eq!(marker_syntax_fault(&rows[0].text, rows[0].grammar), None);

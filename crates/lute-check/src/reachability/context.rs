@@ -7,9 +7,9 @@ use lute_syntax::ast::{CelSlot, Node};
 
 use crate::cel_expand::DefTable;
 use crate::check::FoldedEnv;
-use crate::decide::{decide_slot, DecideCtx, Decided};
+use crate::decide::{DecideCtx, Decided, decide_slot};
 use crate::match_check::{CoverItem, DomainValue};
-use crate::solution::{disjoint, SolutionSet};
+use crate::solution::{SolutionSet, disjoint};
 
 /// What [`check_reachability_in`] needs beyond the decide context (dsl
 /// 0.24.0): the def result types a `<match subject="@def">` subject takes its

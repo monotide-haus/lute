@@ -10,8 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
-use lute_load::{build_input_with, find_lute_files, project_root_for, InputCache};
+use crate::envelope::{self, CliError, Outcome, outputs};
+use lute_load::{InputCache, build_input_with, find_lute_files, project_root_for};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::Domain;
 use lute_manifest::validate::{SLOT_REQUIRES_DEFAULT, SLOT_REQUIRES_EXITS};
@@ -1055,7 +1055,7 @@ fn collect_checks(dir: &Path) -> std::io::Result<Vec<Check>> {
 /// Where local telemetry goes, or what turned it off (dsl 0.43.0 §6.5).
 /// Informational: it never fails.
 fn telemetry_check() -> Check {
-    use crate::telemetry::{status, Status, OPT_OUT};
+    use crate::telemetry::{OPT_OUT, Status, status};
     let detail = match status() {
         Status::Enabled(file) => format!(
             "on, local only: {} (set {OPT_OUT} to turn it off)",

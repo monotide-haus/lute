@@ -11,10 +11,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use lute_runtime::Runtime;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Await, Input, Output as Stepped, Seed, State};
-use lute_runtime::Runtime;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -248,7 +248,10 @@ fn a_prompt_read_is_judged_project_wide() {
     ] {
         let dir = project(
             "menu-text-212-prompt",
-            &[("finale.lute", FINALE), ("s.lute", &scene("s", prompt_owner))],
+            &[
+                ("finale.lute", FINALE),
+                ("s.lute", &scene("s", prompt_owner)),
+            ],
         );
         let hits = quest_refs(&dir);
         assert_eq!(hits.len(), 1, "{prompt_owner}\n{hits:#?}");

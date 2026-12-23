@@ -9,10 +9,10 @@ use serde_json::Value as Json;
 
 use super::plugin::BridgeReads;
 use super::{Carry, Code, Machine, Seed};
+use crate::Value;
 use crate::driver::Driver;
 use crate::session::parse_ground_fact;
 use crate::store::{Store, StoreSchema, World};
-use crate::Value;
 
 /// Where a Machine's [`Store`] reads its declarations from.
 enum StoreSource<'a> {

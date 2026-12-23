@@ -2,7 +2,7 @@
 //! escape before a multi-byte character, a line `variant` that is not an
 //! integer, and nesting past the limit.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{AttrDecl, DirectiveDecl, Lowering};

@@ -15,15 +15,15 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::constraints::{parse_constraints, ConstraintDecl};
+use crate::constraints::{ConstraintDecl, parse_constraints};
 use crate::core::load_core_snapshot;
 use crate::deps::{DependencySink, ListFilter};
 use crate::diagnostic_levels::DiagnosticLevels;
 use crate::loader::load_plugins_dir_in;
 use crate::permissions::{PermissionSet, Permissions};
 use crate::resolve::{
-    resolve_activation, validate_activation_options, ActivationMap, Profile, ProfileGraph,
-    ResolveError,
+    ActivationMap, Profile, ProfileGraph, ResolveError, resolve_activation,
+    validate_activation_options,
 };
 use crate::snapshot::CapabilitySnapshot;
 use crate::types::Literal;
@@ -1151,7 +1151,7 @@ fn canonicalise_entry(
                 manifest_dir,
                 s,
                 sink,
-            )?))
+            )?));
         }
         yaml_serde::Value::String(s) => vec![s.as_str()],
         yaml_serde::Value::Sequence(items) => {
@@ -1407,8 +1407,8 @@ fn chapter_origins(
         .canonicalize(path)
         .unwrap_or_else(|_| path.to_path_buf());
     use crate::yaml_text::{
-        yaml_span,
         YamlStep::{Item, Key, Value},
+        yaml_span,
     };
     items
         .iter()
@@ -1538,7 +1538,7 @@ pub fn load_project_in(
             return Err(ProjectLoadError::Io {
                 path: path.clone(),
                 source: e,
-            })
+            });
         }
     };
     let fail = |offset: usize, message: &str| {
@@ -1572,7 +1572,7 @@ pub fn load_project_in(
                 0,
                 "lute.project.yaml must be a mapping of keys, starting with \
                  `defaultProfile:` and `profiles:`",
-            ))
+            ));
         }
     };
     let locate = |at: &[&str]| crate::yaml_text::key_span(&text, at);

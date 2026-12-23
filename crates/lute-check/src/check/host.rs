@@ -3,9 +3,9 @@
 //! here so the host lowers it at build time (the runtime stays parser-free).
 
 use super::{
-    check_beat_when, collapse_same_root, dedup_rehomed, dedup_undeclared, fold_env,
-    normalize_spans, order_diagnostics, parse, parse_slot, translate_cel_parse, CelArena, CelKind,
-    CelSlot, CheckInput, Ctx, DefTable, Diagnostic, Layer, Severity, Span, TextIndex,
+    CelArena, CelKind, CelSlot, CheckInput, Ctx, DefTable, Diagnostic, Layer, Severity, Span,
+    TextIndex, check_beat_when, collapse_same_root, dedup_rehomed, dedup_undeclared, fold_env,
+    normalize_spans, order_diagnostics, parse, parse_slot, translate_cel_parse,
 };
 
 /// A checked host condition.

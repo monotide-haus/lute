@@ -175,8 +175,7 @@ const CAST: &str = "  joey: { name: Youngster Joey, emotions: [happy] }\n  ada: 
 
 // ── §3.1 (T1-2): a component's bridge call declares its slot in the host ──
 
-const FIGHT: &str =
-    "---\ncomponent: fight\neffects: true\nparams:\n  key: string\n---\n\n## Fight\n\n\
+const FIGHT: &str = "---\ncomponent: fight\neffects: true\nparams:\n  key: string\n---\n\n## Fight\n\n\
     @narrator: Let us battle!\n::battle{foe=\"joey\" resultKey=\"k\"}\n";
 
 #[test]
@@ -249,7 +248,10 @@ fn a_string_argument_keeps_its_placeholders_and_as_at_who_shows_the_cast_name() 
         CAST,
         SCHEMA,
         &[
-            ("say", "---\ncomponent: say\nparams:\n  msg: string\n---\n\n## Say\n\n@narrator: {{@msg}}\n"),
+            (
+                "say",
+                "---\ncomponent: say\nparams:\n  msg: string\n---\n\n## Say\n\n@narrator: {{@msg}}\n",
+            ),
             (
                 "hello",
                 "---\ncomponent: hello\nparams:\n  who: speaker\n---\n\n## Hello\n\n\
@@ -349,8 +351,7 @@ fn a_default_naming_no_def_in_the_host_is_component_arg() {
 
 // ── §3.2: `@@who:` ───────────────────────────────────────────────────────
 
-const TALK: &str =
-    "---\ncomponent: talk\nparams:\n  who: speaker\n  line: string\n---\n\n## Talk\n\n\
+const TALK: &str = "---\ncomponent: talk\nparams:\n  who: speaker\n  line: string\n---\n\n## Talk\n\n\
     @@who: {{@line}}\n@@who{emotion=\"happy\"}: Grr.\n@@who: Bye.\n";
 
 #[test]

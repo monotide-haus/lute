@@ -8,10 +8,10 @@
 //! `E-PLUGIN-INVALID-DIRECTIVE`, and that a `lower: { kind: builtin, … }`
 //! plugin is unaffected.
 
-use lute_manifest::assemble::{assemble_snapshot, AssembleError};
+use lute_manifest::assemble::{AssembleError, assemble_snapshot};
 use lute_manifest::loader::LoadedPlugin;
 use lute_manifest::resolve::{
-    validate_activation_options, ActivePlugin, InstalledPlugin, InstalledPlugins,
+    ActivePlugin, InstalledPlugin, InstalledPlugins, validate_activation_options,
 };
 use lute_manifest::schema::{AttrDecl, DirectiveDecl, Lowering, OptionDecl, PluginManifest};
 use lute_manifest::types::{Literal, Type};

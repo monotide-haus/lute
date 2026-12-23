@@ -19,13 +19,13 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
-use crate::decide::{decide, literal_truth, DecideCtx, Decided};
+use crate::decide::{DecideCtx, Decided, decide, literal_truth};
 use crate::project_doc::ProjectDoc;
 use crate::rel_schema::RelVocab;
-use crate::solution::{contains, number_spans, Truth};
-use cel_parser::ast::{operators as op, Expr, IdedExpr};
+use crate::solution::{Truth, contains, number_spans};
+use cel_parser::ast::{Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_ir::BeatOnce;
@@ -136,19 +136,19 @@ fn build(expr: &Expr, ctx: &DecideCtx<'_>, clock: &ClockDecl, reads: &Reads<'_>)
         if c.target.is_none() {
             match (c.func_name.as_str(), c.args.as_slice()) {
                 (op::LOGICAL_NOT, [a]) => {
-                    return Formula::Not(Box::new(build(&a.expr, ctx, clock, reads)))
+                    return Formula::Not(Box::new(build(&a.expr, ctx, clock, reads)));
                 }
                 (op::LOGICAL_AND, [a, b]) => {
                     return Formula::And(vec![
                         build(&a.expr, ctx, clock, reads),
                         build(&b.expr, ctx, clock, reads),
-                    ])
+                    ]);
                 }
                 (op::LOGICAL_OR, [a, b]) => {
                     return Formula::Or(vec![
                         build(&a.expr, ctx, clock, reads),
                         build(&b.expr, ctx, clock, reads),
-                    ])
+                    ]);
                 }
                 ("holds", [_, _]) if crate::cel_resolve::is_profile_fact_query(c) => {
                     if let Some(f) = reads
@@ -1047,7 +1047,9 @@ impl<'c> RaiseModel<'c> {
             fix: if start_day {
                 "answer the occasion the run starts with instead".to_string()
             } else {
-                format!("answer an occasion raised where it holds, or let its `when` hold where the clock raises `{occasion}`")
+                format!(
+                    "answer an occasion raised where it holds, or let its `when` hold where the clock raises `{occasion}`"
+                )
             },
             at_start: false,
         })

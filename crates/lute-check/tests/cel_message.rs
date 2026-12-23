@@ -4,7 +4,7 @@
 //! `Translation`/`translate_cel_parse` are `pub(crate)` to `lute-check`, so
 //! every assertion here goes through the public `check()` entry point, the
 //! same surface the CLI/LSP consume.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
 
@@ -276,8 +276,7 @@ fn component_body_cel_parse_is_translated_and_reanchored() {
          </match>\n",
     )
     .unwrap();
-    let scene =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [reaction.lute]\n---\n\
+    let scene = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [reaction.lute]\n---\n\
          ## Shot 1.\n::use{component=\"reaction\" tier=\"fond\"}\n";
     let (doc, _) = lute_syntax::parse(scene);
     let (meta0, _) = lute_check::parse_meta(

@@ -1,5 +1,5 @@
 use super::{
-    meta_key_span, Diagnostic, Layer, Meta, MetaKind, Severity, Span, COMPONENT_ONLY_KEYS,
+    COMPONENT_ONLY_KEYS, Diagnostic, Layer, Meta, MetaKind, Severity, Span, meta_key_span,
 };
 
 pub(crate) fn err_at(code: &str, message: String, span: Span) -> Diagnostic {

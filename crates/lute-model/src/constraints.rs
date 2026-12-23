@@ -238,7 +238,7 @@ fn reachable(
             return Outcome::unknown(format!(
                 "connectivity decides no `{kind}` node; it decides scenes, quests, beats and \
                  entries"
-            ))
+            ));
         }
     };
     let Some((path, span)) = docs

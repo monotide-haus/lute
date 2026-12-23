@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value as Json;
 
+use lute_runtime::GuardRead;
 use lute_runtime::session::parse_ground_fact;
 use lute_runtime::store::json_arg_to_string;
-use lute_runtime::GuardRead;
 
 /// One asserting command of the compiled project.
 #[derive(Clone, Debug)]

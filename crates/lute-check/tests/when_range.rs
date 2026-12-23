@@ -4,7 +4,7 @@
 //! `W-OVERLAP-ARMS` / `E-ARM-DEAD` / `W-OTHERWISE-DEAD`. Driven through the
 //! assembled `check()` over inline `state:` frontmatter, mirroring
 //! `tests/reachability.rs`'s `run()`/`codes()` harness.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
 
@@ -296,9 +296,11 @@ fn bad_ranges_are_e_when_range_at_the_literal() {
         let hits: Vec<_> = out.iter().filter(|d| d.code == "E-WHEN-RANGE").collect();
         assert_eq!(hits.len(), 1, "`{lit}`: {out:?}");
         assert_eq!(&text[hits[0].span.byte_start..hits[0].span.byte_end], lit);
-        assert!(hits[0]
-            .message
-            .starts_with(&format!("{kind} range literal `{lit}`")));
+        assert!(
+            hits[0]
+                .message
+                .starts_with(&format!("{kind} range literal `{lit}`"))
+        );
         assert!(
             !out.iter().any(|d| d.code == "E-WHEN-LITERAL-DOMAIN"),
             "a bad range is not also a domain error: {out:?}"

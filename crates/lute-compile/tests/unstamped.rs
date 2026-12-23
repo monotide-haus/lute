@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_compile::compile;
 use lute_manifest::core::UNSTAMPED_DIRECTIVES;
 use lute_manifest::schema::AttrDecl;
@@ -91,7 +91,9 @@ fn stamped_sample(tag: &str) -> Option<String> {
 fn unstamped_sample(tag: &str) -> Option<String> {
     let s = r#"bonusId="b""#;
     let body = match tag {
-        "jump" => format!("@narrator: a\n::jump{{to=\"end\" {s}}}\n@narrator: b\n::label{{name=\"end\"}}\n@narrator: c\n"),
+        "jump" => format!(
+            "@narrator: a\n::jump{{to=\"end\" {s}}}\n@narrator: b\n::label{{name=\"end\"}}\n@narrator: c\n"
+        ),
         "label" => format!("@narrator: a\n::label{{name=\"end\" {s}}}\n@narrator: b\n"),
         "clear" => format!(
             "::actor{{character=\"elena\" anchor=\"center\" action=\"fadeInUp\"}}\n@elena: a\n::clear{{{s}}}\n@narrator: b\n"

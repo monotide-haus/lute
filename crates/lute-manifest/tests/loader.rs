@@ -1,4 +1,4 @@
-use lute_manifest::loader::{load_plugin_dir, LoadError};
+use lute_manifest::loader::{LoadError, load_plugin_dir};
 use std::fs;
 
 /// Build a minimal on-disk plugin package under a temp dir; return its path.
@@ -56,9 +56,10 @@ fn rejects_missing_export_dir() {
     )
     .unwrap();
     let errs = load_plugin_dir(&tmp).unwrap_err();
-    assert!(errs
-        .iter()
-        .any(|e| matches!(e, LoadError::MissingExportDir { .. })));
+    assert!(
+        errs.iter()
+            .any(|e| matches!(e, LoadError::MissingExportDir { .. }))
+    );
 }
 
 #[test]
@@ -1584,7 +1585,10 @@ fn plugin_manifest_rejects_unknown_keys_and_a_non_capability_kind() {
         ),
     ] {
         let tmp = manifest_pkg(tag, manifest);
-        let root = tmp.parent().unwrap().join(format!("lute_pkgs_man_{tag}_{}", std::process::id()));
+        let root = tmp
+            .parent()
+            .unwrap()
+            .join(format!("lute_pkgs_man_{tag}_{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         fs::rename(&tmp, root.join("t.plug")).unwrap();

@@ -1,6 +1,6 @@
 use super::{
-    check_atom, CelArena, CelKind, CelSlot, Ctx, Diagnostic, Expr, FactArg, FactTerm, RelVocab,
-    Type, Val,
+    CelArena, CelKind, CelSlot, Ctx, Diagnostic, Expr, FactArg, FactTerm, RelVocab, Type, Val,
+    check_atom,
 };
 use super::{
     core::{E_CEL_TYPE, E_MATCH_RELATION_SUBJECT, E_VALIDAT_DERIVED},

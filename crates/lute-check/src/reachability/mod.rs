@@ -60,16 +60,16 @@ use lute_syntax::ast::{CelSlot, Document, Node};
 
 use crate::cel_expand::DefTable;
 use crate::check::FoldedEnv;
-use crate::decide::{analyze_literal_comparisons, DecideCtx};
-use crate::match_check::{param_domain, DomainInfo};
+use crate::decide::{DecideCtx, analyze_literal_comparisons};
+use crate::match_check::{DomainInfo, param_domain};
 
 mod diagnostics;
 
 pub use diagnostics::E_ENTRY_UNREACHABLE;
 pub(crate) use diagnostics::{
-    diag, push_literal_cmp_diags, E_ARM_DEAD, E_OBJECTIVE_CONTRADICTION, E_OBJECTIVE_UNSATISFIABLE,
-    E_QUEST_UNREACHABLE, W_DEADLINE_BEFORE_DONE, W_DEADLINE_NEVER, W_OBJECTIVE_HIDDEN,
-    W_OTHERWISE_DEAD,
+    E_ARM_DEAD, E_OBJECTIVE_CONTRADICTION, E_OBJECTIVE_UNSATISFIABLE, E_QUEST_UNREACHABLE,
+    W_DEADLINE_BEFORE_DONE, W_DEADLINE_NEVER, W_OBJECTIVE_HIDDEN, W_OTHERWISE_DEAD, diag,
+    push_literal_cmp_diags,
 };
 
 mod context;
@@ -84,13 +84,13 @@ use objective::{comparison_set, comparison_set_polar};
 use walk::walk_reach;
 pub(crate) use walk::{arm_has_foreign_literal, check_choices_reach};
 
-pub(crate) use picks::{member_arm_verdicts, Pick};
+pub(crate) use picks::{Pick, member_arm_verdicts};
 
-pub(crate) use context::{dead_members, for_every_member, Assumption, ReachEnv};
-use context::{never_holds, Reach};
+pub(crate) use context::{Assumption, ReachEnv, dead_members, for_every_member};
+use context::{Reach, never_holds};
 
 pub(crate) use dnf::{
-    implies, non_exclusive_witness, provably_exclusive, when_conjuncts, when_dnf, Disjunct, Dnf,
+    Disjunct, Dnf, implies, non_exclusive_witness, provably_exclusive, when_conjuncts, when_dnf,
 };
 
 /// §5.2/§5.3 whole-document pass. Walks `doc.shots` + `doc.quests` +

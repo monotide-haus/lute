@@ -5,7 +5,7 @@ use lute_compile::ir::Command;
 use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
 use lute_manifest::bindings::{Bindings, Idle};
 use lute_manifest::relations::EntityKindDecl;
-use lute_manifest::yaml_text::{yaml_span, YamlStep};
+use lute_manifest::yaml_text::{YamlStep, yaml_span};
 use lute_model::ProjectModel;
 
 pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
@@ -29,7 +29,7 @@ pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
                         utf16_range: (0, 0),
                     },
                 ),
-            )]
+            )];
         }
     };
     if let Some(message) = effect_shape_error(&text) {

@@ -234,7 +234,9 @@ pub const GROUPS: &[Group] = &[
         ],
         is: "a CEL literal: in a condition and in `is=` it is read as the value, never as a name",
         says: |name, _| {
-            format!("a CEL literal: a condition and `is=\"{name}\"` read `{name}` as the value, never as a name")
+            format!(
+                "a CEL literal: a condition and `is=\"{name}\"` read `{name}` as the value, never as a name"
+            )
         },
     },
     Group {

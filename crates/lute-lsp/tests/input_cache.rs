@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use lute_check::Mode;
 use lute_load::cache::RetainedCounts;
-use lute_load::{assemble_input_with_mode, InputCache};
-use lute_lsp::backend::{analyze_document, ProjectInputs, SUPERSEDED_RETAINED};
+use lute_load::{InputCache, assemble_input_with_mode};
+use lute_lsp::backend::{ProjectInputs, SUPERSEDED_RETAINED, analyze_document};
 use lute_scratch::ScratchDir;
 
 fn write(path: &Path, text: &str) {

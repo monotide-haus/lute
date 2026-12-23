@@ -326,7 +326,7 @@ impl TryFrom<yaml_serde::Value> for OccasionTarget {
                         return Err(SchemaError::OccasionTarget(format!(
                             "`target.members: {}` is not a list — write `members: [<member>, …]`",
                             shown(other)
-                        )))
+                        )));
                     }
                 };
                 Ok(OccasionTarget::Domain {
@@ -450,7 +450,9 @@ fn payload_type(field: &str, v: &yaml_serde::Value) -> Result<Type, String> {
             } else {
                 "<kind>"
             };
-            format!("payload field `{field}` is typed `{name}` without its argument — write `{field}: {{ {name}: {arg} }}`")
+            format!(
+                "payload field `{field}` is typed `{name}` without its argument — write `{field}: {{ {name}: {arg} }}`"
+            )
         } else if name == "text" {
             // 0.51.0 §5.1: a payload value is the host's, never translated.
             format!(

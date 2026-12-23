@@ -1,4 +1,4 @@
-use super::{map_prefix, yaml_key, BTreeMap, DefParam, Namespace, Type};
+use super::{BTreeMap, DefParam, Namespace, Type, map_prefix, yaml_key};
 /// dsl 0.28.0 §1 (T1-12): why `path` cannot be declared in `state:` — it is
 /// a name the engine owns — or `None` when the namespace is the author's.
 /// A non-tier root with no engine meaning (`foo.bar`) is `None` here too;

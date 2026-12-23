@@ -36,12 +36,12 @@ use lute_load::resolve_snapshot;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::PathSegment;
 use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Reward};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use crate::{
+    ByRoot, DocGroup,
     envelope::{self, CliError, Outcome},
     project::RootModels,
-    ByRoot, DocGroup,
 };
 
 /// The verdict words of one row, and the summary bucket they fall in.

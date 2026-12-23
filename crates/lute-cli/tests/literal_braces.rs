@@ -239,9 +239,11 @@ fn issue_221_a_plain_opener_spliced_before_a_marker_is_refused() {
     );
     assert_eq!(
         check(&dir),
-        ["./s.lute:13:1: error [E-INTERP-BRACE] a `::use` argument ending in a plain `{{` merges \
+        [
+            "./s.lute:13:1: error [E-INTERP-BRACE] a `::use` argument ending in a plain `{{` merges \
           with the `{{run.a}}` spliced after it, and the marker is lost: pass a literal `{{` in an \
-          argument as `\\\\{{` (lute 0.47.1)"]
+          argument as `\\\\{{` (lute 0.47.1)"
+        ]
     );
     let dir = project(
         "brace-221-spelling",

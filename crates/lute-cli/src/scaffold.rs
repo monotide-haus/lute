@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, emit_report, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, emit_report, outputs};
 use lute_check::ident_from_name;
 use lute_load::{build_input, manifest_context};
 use lute_manifest::project::MetaDefaults;

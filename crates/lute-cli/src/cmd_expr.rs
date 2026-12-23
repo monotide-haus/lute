@@ -15,13 +15,13 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
-use lute_load::{assemble_input, find_lute_files, read_document, BuiltInput, InputCache};
+use lute_load::{BuiltInput, InputCache, assemble_input, find_lute_files, read_document};
 use serde::Serialize;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::output::diagnostics_json;
 use crate::project::note_project_diags;
-use crate::{render_diagnostics, SeverityPolicy};
+use crate::{SeverityPolicy, render_diagnostics};
 
 /// The name diagnostics of the condition are rendered under.
 const EXPR_LABEL: &str = "<expr>";
@@ -79,7 +79,9 @@ pub(crate) fn run_expr(opts: &ExprOptions<'_>) -> ExitCode {
     if !project.join("lute.project.yaml").is_file() {
         let here = project.display().to_string();
         let message = |dir: &str| {
-            format!("lute expr: no lute.project.yaml in {dir} — pass the project directory with --project <DIR>")
+            format!(
+                "lute expr: no lute.project.yaml in {dir} — pass the project directory with --project <DIR>"
+            )
         };
         // A directory that does not exist cannot be read; an existing one
         // without a manifest is the wrong `--project`.
@@ -284,7 +286,7 @@ fn lexical(path: &Path) -> PathBuf {
 /// `--json`): a manifest that does not load, then each capability
 /// resolution diagnostic. They have no place in the expression.
 fn project_diagnostics(cache: &InputCache, project: &Path, built: &BuiltInput) -> Vec<Diagnostic> {
-    use lute_manifest::project::{ProjectLoadError, E_MANIFEST};
+    use lute_manifest::project::{E_MANIFEST, ProjectLoadError};
     let mut out = Vec::new();
     if let Err(error) = cache.project(project).as_ref() {
         let message = match error {

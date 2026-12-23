@@ -1,6 +1,6 @@
 use super::{
-    err_at, meta_key_span, scalar_span, yaml_key, Diagnostic, FactDecl, Meta, RuleDecl, Span,
-    TypedMeta,
+    Diagnostic, FactDecl, Meta, RuleDecl, Span, TypedMeta, err_at, meta_key_span, scalar_span,
+    yaml_key,
 };
 
 /// Lift and validate the `facts:` and `rules:` datalog blocks.

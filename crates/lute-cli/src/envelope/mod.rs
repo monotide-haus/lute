@@ -13,14 +13,14 @@ use std::process::ExitCode;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use serde::Serialize;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 mod argv;
 pub(crate) mod outputs;
 mod registry;
 
 pub(crate) use argv::{command_id_in, is_display, json_mode_in, refusal_from_clap, shown};
-pub(crate) use outputs::{outputs, Output};
+pub(crate) use outputs::{Output, outputs};
 pub(crate) use registry::{ErrorCode, Reason};
 
 /// The contract this CLI answers in, and its minor.

@@ -2,11 +2,11 @@
 //! label binding, the §7.2 nesting rule, empty arms, end-of-shot converges,
 //! and component-sentinel consumption.
 
-use lute_check::ctx::Env;
 use lute_check::StageState;
-use lute_compile::cfg::{Emitter, Label, Rec};
-use lute_compile::stage::{walk_seq, WalkCx};
+use lute_check::ctx::Env;
 use lute_compile::Command;
+use lute_compile::cfg::{Emitter, Label, Rec};
+use lute_compile::stage::{WalkCx, walk_seq};
 use lute_core_span::Severity;
 
 fn flatten(body: &str) -> (Vec<Rec>, Vec<Label>) {
@@ -152,7 +152,9 @@ fn nested_block_lays_inner_convergence_before_outer_jump() {
     let kinds: Vec<_> = recs.iter().map(|r| kind(&r.cmd)).collect();
     assert_eq!(
         kinds,
-        vec!["choice", "match", "line", "jump", "line", "jump", "jump", "line", "jump", "line"]
+        vec![
+            "choice", "match", "line", "jump", "line", "jump", "jump", "line", "jump", "line"
+        ]
     );
     // §7.2: the INNER convergence label binds on the OUTER arm-a trailing jump
     // (recs[6]), so control reaches the outer converge through it.

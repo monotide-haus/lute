@@ -76,18 +76,18 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::driver::{Driver, OnUnknown, SiteKind, UnknownSite};
 use super::expr::Slot;
-pub use super::store::render_fact;
 use super::store::Store;
+pub use super::store::render_fact;
 use crate::datalog::Fact;
 use crate::eval::Read;
 use crate::{MockSet, UnresolvedAtom, Value};
 pub use format::{value_to_json, value_to_string};
-pub(crate) use plugin::dynamic_raise_fault;
 pub use plugin::BridgeReads;
+pub(crate) use plugin::dynamic_raise_fault;
 
 /// The bounded step outcome of the dispatcher.
 pub(crate) enum Step {
@@ -442,7 +442,7 @@ impl Code {
                         return Err(format!(
                             "malformed `{kind}` record at {position}: `{field}` is missing or \
                              not a position"
-                        ))
+                        ));
                     }
                 };
                 let to = self.resolve(target);

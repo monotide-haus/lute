@@ -6,7 +6,7 @@
 //! then `E-UNKNOWN-ATTR`. Value typing rides the ordinary attr-type path, so a
 //! mistyped stamp attr is a plain `E-ATTR-TYPE`.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{AttrDecl, DirectiveDecl, Lowering};
 use lute_manifest::snapshot::CapabilitySnapshot;

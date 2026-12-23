@@ -190,11 +190,13 @@ fn omitting_permission_profile_preserves_existing_behavior_and_surface() {
     assert_eq!(context.status.code(), Some(0));
     let context = support::data(&context);
     assert_eq!(context["permissions"]["layers"], serde_json::json!([]));
-    assert!(context["directives"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|value| value["name"] == "end"));
+    assert!(
+        context["directives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|value| value["name"] == "end")
+    );
 }
 
 #[test]
@@ -227,10 +229,12 @@ fn compile_stream_freezes_ceiling_for_appended_body() {
         .collect();
     assert_eq!(events.first().unwrap()["kind"], "start");
     assert_eq!(events.last().unwrap()["kind"], "error");
-    assert!(events.last().unwrap()["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|diagnostic| diagnostic["code"] == "E-PERMISSION-DIRECTIVE"));
+    assert!(
+        events.last().unwrap()["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|diagnostic| diagnostic["code"] == "E-PERMISSION-DIRECTIVE")
+    );
     assert!(!events.iter().any(|event| event["kind"] == "finish"));
 }
