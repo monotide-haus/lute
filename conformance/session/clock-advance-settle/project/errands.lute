@@ -1,0 +1,17 @@
+---
+kind: quest
+id: errands
+luteVersion: "0.54.0"
+title: Errands
+---
+<quest id="lamps" title="Light the lamps" start="true">
+  <objective id="dusk" title="Be out at dusk" done="run.slot == 'dusk'"/>
+</quest>
+
+<quest id="letter" title="Post the letter" start="true">
+  <objective id="post" title="Post it on the first day" done="run.posted" by="run.day >= 2"/>
+</quest>
+
+<quest id="report" title="File the report" start="true">
+  <objective id="file" title="File it by the second day" done="run.posted" by="run.day >= 3"/>
+</quest>

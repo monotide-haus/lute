@@ -1,5 +1,4 @@
-# Seed the objective's `done` predicate true: the quest activates (start=true),
-# its one required objective completes, the quest transitions to `complete`, and
-# the `questComplete` handler body runs.
+# Completes the quest at once. Every `questComplete` guard is judged before any
+# handler body runs, so the first handler's writes decide none of them.
 state:
   run.atGoal: true

@@ -2,17 +2,23 @@
 kind: quest
 luteVersion: "0.54.0"
 uses: ./schema.yaml
-title: Quest Complete
+title: Handler snapshot
 ---
 
-<quest id="reachGoal" title="Reach the Goal" start="true">
-  <reward kind="XP" amount="100"/>
-  <objective id="arrive" title="Arrive at the goal" done="run.atGoal == true">
-    <reward kind="GOLD" amount="5"/>
-  </objective>
+<quest id="reachGoal" title="Reach the goal" start="true">
+  <objective id="arrive" title="Arrive at the goal" done="run.atGoal == true"/>
 
   <on event="questComplete">
-    ::set{run.done += 1}
-    @narrator: The goal is reached.
+    ::set{run.stage = 2}
+    ::assert{told(mira)}
+    @narrator: The first handler has written.
+  </on>
+
+  <on event="questComplete" when="run.stage == 1 && !holds('told', ['mira'])">
+    @narrator: The second handler was chosen before those writes and now reads stage {{run.stage}}.
+  </on>
+
+  <on event="questComplete" when="run.stage == 2 || holds('told', ['mira'])">
+    @narrator: The third handler must not play.
   </on>
 </quest>

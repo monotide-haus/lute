@@ -333,12 +333,12 @@
     {
       "id": "quest-handler-snapshot",
       "fixture": "quest-handler-snapshot",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.quest.lifecycle/1`, `lute.quest.rewards/1`"
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.quest.lifecycle/1`"
     },
     {
-      "id": "clock-advance-settle",
-      "fixture": "clock-advance-settle",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`, `lute.time.clock/1`"
+      "id": "session-clock-advance-settle",
+      "fixture": "session/clock-advance-settle",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.clock/1`"
     },
     {
       "id": "session-cadence-share-spentby",
@@ -346,9 +346,9 @@
       "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
     },
     {
-      "id": "season-opening-reset",
-      "fixture": "season-opening-reset",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.quest.lifecycle/1`, `lute.time.seasons/1`"
+      "id": "session-season-opening-reset",
+      "fixture": "session/season-opening-reset",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.seasons/1`"
     },
     {
       "id": "session-rearm-instance-preserved",

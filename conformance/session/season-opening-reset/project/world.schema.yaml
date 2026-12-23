@@ -1,0 +1,9 @@
+state:
+  run.festival: { type: bool, default: false, owner: engine }
+  season.harvest.bushels: { type: int, default: 0 }
+entities:
+  crew: { members: [mira] }
+relations:
+  wished: { args: [crew], tier: "season:harvest" }
+seasons:
+  harvest: { live: "run.festival" }

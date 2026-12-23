@@ -1,0 +1,9 @@
+---
+kind: quest
+id: missions
+luteVersion: "0.54.0"
+title: Harvest missions
+---
+<quest id="missions" title="Harvest missions" tier="season:harvest" accept="external">
+  <objective id="bring" title="Bring in a bushel" done="season.harvest.bushels >= 1"/>
+</quest>

@@ -51,6 +51,13 @@ the inputs through the public runtime API.
 - `rearm-instance-preserved` — a `rearm` edge returns a complete quest to `unset` and its
   `start` activates it in the same settle; the next grant carries instance 2; a condition
   that stays true does not rearm again.
+- `season-opening-reset` — a season that opens again returns its season-tier quest to
+  `unset`, resets `season.<name>.*` (the old value stays under `prev.season.*`) and its
+  `tier: season:<name>` fact, and clears a `once: season:<name>` spend; closing resets
+  nothing.
+- `clock-advance-settle` — an advance settles quests at every position it passes and at
+  the one it reaches: an objective true only at a crossed slot completes, and a `by=`
+  deadline fails; a beat's `advances=` moves the clock and settles the same way.
 - `lore-reread-state` — a second read of an entry shows its current `<match>` arm and
   applies no `::assert` / `::set`; a new run clears `entry.<id>.read`, keeps `everRead`,
   and the next read applies them again.

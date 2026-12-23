@@ -1,5 +1,0 @@
-# Seeds `run.atGoal`, which is both the season `ashfall`'s `live` condition and
-# the objective's `done`. The quest has no `start` and nothing accepts it, so it
-# stays `unset`.
-state:
-  run.atGoal: true

@@ -197,7 +197,7 @@ must not need the Lute compiler to run the suite.
 Record (or re-record) the semantic-registry replay fixtures with:
 
 ```sh
-for d in conformance/{staging-all-directives,staging-video-blocking,timeline-stamps-barrier,quest-handler-snapshot,clock-advance-settle,season-opening-reset,knowledge-keyed-retract,knowledge-negation-aggregate-recursion,lore-first-read-disclosure,lore-bundle-beat}; do
+for d in conformance/{staging-all-directives,staging-video-blocking,timeline-stamps-barrier,quest-handler-snapshot,knowledge-keyed-retract,knowledge-negation-aggregate-recursion,lore-first-read-disclosure,lore-bundle-beat}; do
   entry=(); [ -f "$d/entry.txt" ] && entry=(--entry "$(cat "$d/entry.txt")")
   [ -f "$d/beat.txt" ] && entry=(--beat "$(cat "$d/beat.txt")")
   cargo run -q -p lute-cli -- compile "$d/source.lute" -o "$d/artifact.json"

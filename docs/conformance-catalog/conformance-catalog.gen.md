@@ -90,10 +90,10 @@
 | --- | --- |
 | <a id="sem-fixture-staging-all-directives-staging-video-blocking"></a>staging-all-directives-staging-video-blocking | `lute.core/1`, `lute.staging/1` |
 | <a id="sem-fixture-timeline-stamps-barrier"></a>timeline-stamps-barrier | `lute.core/1`, `lute.staging/1`, `lute.timeline/1` |
-| <a id="sem-fixture-quest-handler-snapshot"></a>quest-handler-snapshot | `lute.core/1`, `lute.quest.lifecycle/1`, `lute.quest.rewards/1` |
-| <a id="sem-fixture-clock-advance-settle"></a>clock-advance-settle | `lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`, `lute.time.clock/1` |
+| <a id="sem-fixture-quest-handler-snapshot"></a>quest-handler-snapshot | `lute.core/1`, `lute.knowledge.facts/1`, `lute.quest.lifecycle/1` |
+| <a id="sem-fixture-session-clock-advance-settle"></a>session/clock-advance-settle | `lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.clock/1` |
 | <a id="sem-fixture-session-cadence-share-spentby"></a>session/cadence-share-spentBy | `lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1` |
-| <a id="sem-fixture-season-opening-reset"></a>season-opening-reset | `lute.core/1`, `lute.quest.lifecycle/1`, `lute.time.seasons/1` |
+| <a id="sem-fixture-session-season-opening-reset"></a>session/season-opening-reset | `lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.seasons/1` |
 | <a id="sem-fixture-session-rearm-instance-preserved"></a>session/rearm-instance-preserved | `lute.core/1`, `lute.quest.lifecycle/1`, `lute.quest.rewards/1`, `lute.time.seasons/1` |
 | <a id="sem-fixture-session-beat-after-index-order"></a>session/beat-after-index-order | `lute.core/1`, `lute.occasions.selection/1`, `lute.time.cadence/1` |
 | <a id="sem-fixture-session-occasion-priority-targets"></a>session/occasion-priority-targets | `lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1` |
