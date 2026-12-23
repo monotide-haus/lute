@@ -34,7 +34,6 @@ tower-lsp-server = "0.23.0"
 windows-sys = "0.61"
 
 # Internal crates.
-lute-bench = { path = "crates/lute-bench" }
 lute-cel = { path = "crates/lute-cel" }
 lute-check = { path = "crates/lute-check" }
 lute-cli = { path = "crates/lute-cli" }
@@ -48,13 +47,11 @@ lute-manifest = { path = "crates/lute-manifest" }
 lute-model = { path = "crates/lute-model" }
 lute-resolve = { path = "crates/lute-resolve" }
 lute-runtime = { path = "crates/lute-runtime" }
-lute-runtime-wasm = { path = "crates/lute-runtime-wasm" }
 lute-scratch = { path = "crates/lute-scratch" }
 lute-semantic = { path = "crates/lute-semantic" }
 lute-syntax = { path = "crates/lute-syntax" }
 lute-test-vocab = { path = "crates/lute-test-vocab" }
 lute-trace = { path = "crates/lute-trace" }
-lute-wasm = { path = "crates/lute-wasm" }
 
 # Rust coding rules §1 (docs/design/rust-coding-rules.md). 0.49.1 enables each
 # lint in the slice that brings it to zero; the note's full block is in place

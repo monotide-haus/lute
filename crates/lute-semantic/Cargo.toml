@@ -9,7 +9,6 @@ publish.workspace = true
 [dependencies]
 lute-core-span = { workspace = true }
 lute-manifest = { workspace = true }
-lute-syntax = { workspace = true }
 serde = { workspace = true }
 
 [lints]

@@ -1150,7 +1150,6 @@ version = "0.54.1"
 dependencies = [
  "lute-core-span",
  "lute-manifest",
- "lute-syntax",
  "serde",
 ]
 
