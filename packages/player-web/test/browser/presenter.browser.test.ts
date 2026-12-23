@@ -787,3 +787,72 @@ describe("PixiPresenter screen effects", () => {
       expectAtRest(pixi.layers);
     }));
 });
+
+describe("PixiPresenter camera moves and actions that hide what they play on", () => {
+  const move = (effect: string, duration = 1): StageCue => ({
+    _tag: "Camera",
+    focus: undefined,
+    framing: "close",
+    move: { effect, params: {} },
+    transition: undefined,
+    duration,
+  });
+  /** Wait on the player's clock until past the end that a move begun before this would have had. */
+  const pastTheMove = (presenter: PixiPresenter): Promise<void> =>
+    Effect.runPromise(presenter.stage(vfx("shake", {}, 1.2), "normal"));
+  const expectShown = (target: Container): void => {
+    expect(target.visible).toBe(true);
+    expect(target.alpha).toBe(1);
+  };
+
+  it.each([
+    ["flash", "skipped"],
+    ["fade", "skipped"],
+    ["flash", "interrupted by the end of its batch"],
+    ["fade", "interrupted by the end of its batch"],
+  ])("leaves the actors shown after a %s move that is %s", (effect, how) =>
+    withPresenter(async (presenter, pixi) => {
+      const { camera } = pixi.layers;
+      const fiber = Effect.runFork(presenter.stage(move(effect), "normal"));
+      await until(() => camera.alpha < 1, "the move to start");
+      // As the scheduler does: it interrupts the running cue, and completes it when skipping.
+      await Effect.runPromise(Fiber.interrupt(fiber));
+      if (how === "skipped") {
+        await Effect.runPromise(presenter.stage(move(effect), "skip"));
+        expectShown(camera);
+      }
+      await pastTheMove(presenter);
+      expectShown(camera);
+    }),
+  );
+
+  it("leaves the actors shown when a later camera cue comes during a flash move", async () =>
+    withPresenter(async (presenter, pixi) => {
+      const { camera } = pixi.layers;
+      const flashing = Effect.runPromise(presenter.stage(move("flash"), "normal"));
+      await until(() => camera.alpha < 1, "the flash to start");
+      // Over long before the flash would be, so its own rest cannot hide what the flash leaves.
+      await Effect.runPromise(presenter.stage(move("shake", 0.1), "normal"));
+      await flashing;
+      await pastTheMove(presenter);
+      expectShown(camera);
+    }));
+
+  it("shows an actor again after its flash action", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await Effect.runPromise(presenter.stage(actorCue(), "skip"));
+      const actor = pixi.layers.actors.children[0]!;
+      await Effect.runPromise(
+        presenter.stage(
+          {
+            _tag: "ActorShow",
+            actor: { character: "guide", anchor: "left" },
+            action: { effect: "flash", params: {} },
+            duration: 0.2,
+          },
+          "normal",
+        ),
+      );
+      expectShown(actor);
+    }));
+});

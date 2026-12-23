@@ -88,18 +88,17 @@ export class Camera {
    * Restore the camera for a restored stage (load, rollback): cancel running
    * camera behaviours, rest at alpha 1 with no mask, then the default framing.
    */
-  readonly restore: Effect.Effect<void> = Effect.suspend(() => {
-    this.generation += 1;
-    return Effect.andThen(
-      Effect.andThen(this.world.cancel(this.transitions), this.world.cancel(this.target)),
+  readonly restore: Effect.Effect<void> = Effect.suspend(() =>
+    Effect.andThen(
+      this.supersede,
       Effect.sync(() => {
         this.rest();
         this.target.scale.set(1);
         this.target.position.set(this.design.width / 2, this.design.height / 2);
         this.target.pivot.set(this.design.width / 2, this.design.height / 2);
       }),
-    );
-  });
+    ),
+  );
 
   readonly apply = (framingName: string | undefined, focusName: string | undefined): void => {
     const framing = framingName === undefined ? undefined : this.bindings.framing?.[framingName];
@@ -112,8 +111,8 @@ export class Camera {
   };
 
   /**
-   * Stage a camera cue. A `move` keeps precedence: it supersedes a running
-   * transition, the framing is applied, then the move plays. A transition
+   * Stage a camera cue. It supersedes a running move or transition. A `move`
+   * keeps precedence: the framing is applied, then the move plays. A transition
    * with a hiding effect hides the layer over the first half of its
    * duration, applies the framing and shows the layer over the second half;
    * any other effect plays after the framing is applied. Either way the cue
@@ -184,10 +183,10 @@ export class Camera {
       );
     });
 
-  /** Stop a transition still running from an earlier cue. */
+  /** Stop a move or transition still running from an earlier cue. */
   private readonly supersede: Effect.Effect<void> = Effect.suspend(() => {
     this.generation += 1;
-    return this.world.cancel(this.transitions);
+    return Effect.andThen(this.world.cancel(this.transitions), this.world.cancel(this.target));
   });
 
   private readonly move = (
@@ -197,6 +196,7 @@ export class Camera {
   ): Effect.Effect<void> => {
     if (instant) return Effect.void;
     const generation = this.generation;
+    const current = (): boolean => generation === this.generation;
     return EffectCatalogue.build(
       move.effect,
       this.target,
@@ -206,14 +206,20 @@ export class Camera {
     ).pipe(
       Effect.catch(() => Effect.succeed([])),
       Effect.flatMap((behaviours) =>
-        Effect.forEach(behaviours, (behaviour) => this.world.run(this.target, behaviour), {
-          discard: true,
-        }),
-      ),
-      Effect.andThen(
-        Effect.sync(() => {
-          if (generation === this.generation) this.rest();
-        }),
+        Effect.forEach(
+          behaviours,
+          (behaviour) =>
+            current()
+              ? // At rest when the move ends, also when the batch's end interrupted the cue before that.
+                this.world.run(
+                  this.target,
+                  ending(behaviour, () => {
+                    if (current()) this.rest();
+                  }),
+                )
+              : Effect.sync(() => behaviour.dispose()),
+          { discard: true },
+        ),
       ),
     );
   };
@@ -318,8 +324,6 @@ export class Camera {
 
   private readonly rest = (): void => {
     this.target.alpha = 1;
-    // A flash ends by hiding what it covered.
-    this.target.visible = true;
     this.target.mask = null;
   };
 

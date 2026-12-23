@@ -133,9 +133,11 @@ mountPlayer(element, options): Promise<{ act, view, unmount }>              // t
 ## Camera transitions
 
 Spec 0.47.1 §4. The `camera` layer (the actors) rests at alpha 1 with no
-mask. A `::camera` cue with a `move` supersedes a running transition, rests
-the layer, applies the framing, then plays the move (a move takes precedence
-over a transition). A cue with a `transition`:
+mask. A `::camera` cue supersedes a running move or transition of an earlier
+one. With a `move` it then rests the layer, applies the framing and plays the
+move (a move takes precedence over a transition); when the move ends the layer
+rests again, also when the cue was interrupted before that. A cue with a
+`transition`:
 
 - **Hiding effect** (`fade`, `dissolve`, `fadeOut`, `wipeLeft`/`Right`/`Up`/`Down`,
   `slideLeft`, `slideRight`, `slideOut`): the effect hides the layer over the
