@@ -449,7 +449,7 @@ jobs:
   gates:
     name: JS harnesses + doc gates (offline)
     needs: [build, build-wasm]
-    if: github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -640,7 +640,7 @@ jobs:
   runtime-ts:
     name: TypeScript runtime (Bun + browser)
     needs: [build, build-wasm]
-    if: github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -681,7 +681,7 @@ jobs:
   player:
     name: Player (core + web, Bun)
     needs: [build, build-wasm]
-    if: github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -736,7 +736,7 @@ jobs:
   player-browser:
     name: Web player in Chromium (${{ matrix.suite }})
     needs: [build, build-wasm]
-    if: github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -781,7 +781,7 @@ jobs:
   player-demo:
     name: Player demo end to end (Chromium)
     needs: [build, build-wasm]
-    if: github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -233,7 +233,7 @@ enforced per quote per run:
      `unverified=`. A wildcard span longer than `MAX_FREE_INTERPOLATION` must
      ITSELF resolve to a corpus literal, which is what pins the inner half of a
      composed message such as `E-LOWER-RECORD-FIELD`.
-  5. MUTATION SELF-TEST (`--self-test`). For every quote, every pinned literal run of >= 3
+  5. MUTATION SELF-TEST. For every quote, every pinned literal run of >= 3
      characters is overwritten in the DOC text with a canary and the match is
      re-attempted. If any mutant still matches, the pattern is not actually
      pinning that run and the check fails with `matcher too permissive`. This
@@ -515,8 +515,6 @@ MAX_FREE_INTERPOLATION = 64
 # An elision marker inside an interpolated span means the quote is abridged.
 ELISION_RE = re.compile(r"…|\.\.\.")
 
-# Whether `pin_message` also mutates each quote it pins (`--self-test`).
-PROVE_PINS = False
 # Overwrites a pinned literal run in the mutation self-test. Cannot occur in
 # source text, so a surviving match can only come from a permissive pattern.
 CANARY = "\x01"
@@ -1284,7 +1282,7 @@ def pin_message(
         _, why = pin_message(corpus, code, g, depth + 1)
         if why is not None:
             return None, f"unpinned {len(g)}-character span {g[:60]!r}: {why}"
-    if depth == 0 and PROVE_PINS:
+    if depth == 0:
         loose = mutation_survivors(mp.regex, m, msg)
         if loose:
             return None, (
@@ -1527,11 +1525,9 @@ def main() -> int:
     ap.add_argument(
         "--self-test",
         action="store_true",
-        help="also prove the matcher: self_test() and the mutation of every pinned quote",
+        help="also prove the matcher on synthetic literals (self_test())",
     )
     args = ap.parse_args()
-    global PROVE_PINS
-    PROVE_PINS = args.self_test
 
     lute = args.lute
     try:
