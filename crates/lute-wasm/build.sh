@@ -7,7 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 target=${CARGO_TARGET_DIR:-target}
 out=packages/website/public/playground/pkg
-cargo build --locked --release -p lute-wasm --target wasm32-unknown-unknown
+# Stripping drops the section that names the features wasm-bindgen reads.
+CARGO_PROFILE_RELEASE_STRIP=none \
+  cargo build --locked --release -p lute-wasm --target wasm32-unknown-unknown
 rm -rf "$out"
 wasm-bindgen "$target/wasm32-unknown-unknown/release/lute_wasm.wasm" --target web --out-dir "$out"
 bun crates/lute-wasm/smoke.mjs

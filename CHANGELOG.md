@@ -258,6 +258,12 @@ Which axes moved substantively:
 - Pull requests check the crates they reach, build `lute` once and run the long
   suites side by side; benchmarks and native builds start when a pull request is
   ready.
+- Rust 1.100.1, pinned in `rust-toolchain.toml` alone. A build runs four jobs
+  and `cargo nextest` four tests at once, and the dev profile has no debug info,
+  so a build and test run peaks lower in memory and leaves a target directory a
+  quarter of the size. `CARGO_BUILD_JOBS`, `--test-threads` and
+  `CARGO_PROFILE_DEV_DEBUG=full` change that.
+- The released `lute` and `lute-lsp` are about half the size and as fast.
 
 ## [0.54.0] - 2026-12-23
 
