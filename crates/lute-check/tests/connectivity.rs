@@ -2015,6 +2015,11 @@ fn read_never_set_on_any_route_errors() {
         "message must carry the qualifier verbatim, got: {}",
         d.message
     );
+    // No route writes it, so a new run is not why; each fix named keeps it.
+    for fix in ["`has(run.z)`", "`default:`", "completed('<quest>')"] {
+        assert!(d.message.contains(fix), "{fix}: {}", d.message);
+    }
+    assert!(!d.message.contains("new run"), "{}", d.message);
 }
 
 /// dsl 0.27.0 (round-5 T3-21): the project envelope's error names the fix.

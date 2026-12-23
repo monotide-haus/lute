@@ -1320,8 +1320,8 @@ struct ProjectWrites {
     /// Per beat, aligned with `beats`: its `::set` and `into=` paths.
     by_beat: Vec<BTreeSet<String>>,
     /// Paths written by anything else: a scene that is no beat, a quest, an
-    /// entry or bundle beat with no `on`, a component body, or a directive's
-    /// declared `effects.writes`.
+    /// entry or bundle beat with no `on`, or a directive's declared
+    /// `effects.writes`.
     elsewhere: BTreeSet<String>,
 }
 
@@ -1335,6 +1335,13 @@ fn project_writes(
     let mut elsewhere = BTreeSet::new();
     for (item, folded) in docs.iter().zip(foldeds) {
         let doc = item.doc;
+        // A component's body writes nothing where it is declared: each
+        // `::use`'s writes are already spliced into its host.
+        if crate::meta::infer_meta_kind_from_shape(&doc.meta, true)
+            == Some(crate::meta::MetaKind::Component)
+        {
+            continue;
+        }
         let beat_at = |kind: Kind, unit: usize| {
             beats.iter().position(|pb| {
                 pb.path == item.path && pb.kind == kind && (kind == Kind::Scene || pb.unit == unit)
@@ -1417,22 +1424,27 @@ fn into_paths(choices: &[lute_syntax::ast::Choice]) -> impl Iterator<Item = Stri
         .map(|(path, _)| path.to_string())
 }
 
-/// Whether something the window rule does not model can make `done` true: a
-/// relational query, a visit of a node that is no beat, or a state path that
-/// content does not own, that no beat writes, or that is also written outside
-/// every beat.
+/// Whether `o` can be done without any beat the window rule reads: its `done`
+/// already holds on the schema defaults, or reads no state path and visits no
+/// scene (the engine judges it whatever plays), or something unmodelled can
+/// make it true — a relational query, a visit of a node that is no beat, or a
+/// state path that content does not own, that no beat writes, or that is also
+/// written outside every beat.
 fn completes_outside_beats(
-    done: &str,
+    o: &Objective,
     folded: &FoldedEnv,
     beats: &[crate::beats::ProjectBeat<'_>],
     writes: &ProjectWrites,
 ) -> bool {
+    if crate::spent_by::holds_on_defaults(folded, &o.done.raw, o.span) {
+        return true;
+    }
     let defs = DefTable {
         bodies: &folded.def_bodies,
         params: &folded.env.def_params,
     };
     let mut arena = lute_cel::CelArena::default();
-    let Some(ided) = parse(done, &defs, &mut arena) else {
+    let Some(ided) = parse(&o.done.raw, &defs, &mut arena) else {
         return true;
     };
     fn unmodelled(e: &Expr, beats: &[crate::beats::ProjectBeat<'_>]) -> bool {
@@ -1451,15 +1463,19 @@ fn completes_outside_beats(
             _ => false,
         }
     }
-    unmodelled(&ided.expr, beats)
-        || crate::cel_paths::collect_path_uses(&ided.expr)
-            .iter()
-            .any(|u| {
-                crate::set_op::classify_write(&u.path, &folded.env.state)
-                    != crate::set_op::WriteOwner::Content
-                    || writes.elsewhere.contains(&u.path)
-                    || !writes.by_beat.iter().any(|w| w.contains(&u.path))
-            })
+    if unmodelled(&ided.expr, beats) {
+        return true;
+    }
+    let paths = crate::cel_paths::collect_path_uses(&ided.expr);
+    if paths.is_empty() {
+        return visited_ids(&o.done.raw, &defs).is_empty();
+    }
+    paths.iter().any(|u| {
+        crate::set_op::classify_write(&u.path, &folded.env.state)
+            != crate::set_op::WriteOwner::Content
+            || writes.elsewhere.contains(&u.path)
+            || !writes.by_beat.iter().any(|w| w.contains(&u.path))
+    })
 }
 
 fn bounded_window<'a>(
@@ -1675,9 +1691,7 @@ pub fn check_project_objective_clock_windows(
                 // `rearm=`) retries the objective, and one something other
                 // than these beats can complete is not stranded by them.
                 let rearms = reset || q.rearm.as_ref().is_some_and(|r| !r.raw.trim().is_empty());
-                if !has_deadline
-                    && !rearms
-                    && !completes_outside_beats(&o.done.raw, folded, &beats, &writes)
+                if !has_deadline && !rearms && !completes_outside_beats(o, folded, &beats, &writes)
                 {
                     let mut diagnostic = crate::reachability::diag(
                         W_OBJECTIVE_STRANDED,

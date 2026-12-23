@@ -651,16 +651,20 @@ fn maybe_unavailable_error(
              `owner: engine`, so no scene sets it and the engine may not have written it \
              before this read; give it a `default:` in the schema (dsl §4.3)"
         ),
+        // No route sets it, so no `after: visited()` can help a `run.*` path,
+        // which a new run clears behind it (0.50.0 §5.4).
         (false, Some(guard)) if !survives(path, None) => format!(
             "state path `{path}` may be unavailable under your declared routes — no \
-             declared `after` route sets it before this read, and a new run clears it \
-             while `visited()` stays true; guard the read with `{guard}`, or give it a \
-             `default:` in the schema (dsl §4.3)"
+             declared `after` route sets it before this read; guard the read with \
+             `{guard}`, give it a `default:` in the schema, or order this scene \
+             `after: completed('<quest>')` of a `tier=\"run\"` quest that sets it \
+             (dsl §4.3)"
         ),
         (false, None) if !survives(path, None) => format!(
             "state path `{path}` may be unavailable under your declared routes — no \
-             declared `after` route sets it before this read, and a new run clears it \
-             while `visited()` stays true; give it a `default:` in the schema (dsl §4.3)"
+             declared `after` route sets it before this read; give it a `default:` in \
+             the schema, or order this scene `after: completed('<quest>')` of a \
+             `tier=\"run\"` quest that sets it (dsl §4.3)"
         ),
         (false, Some(guard)) => format!(
             "state path `{path}` may be unavailable under your declared routes — no \

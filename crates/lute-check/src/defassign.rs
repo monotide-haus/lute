@@ -263,6 +263,16 @@ pub fn check_definite_assignment(
         writes: Assigned::new(),
         stale: Assigned::new(),
     };
+    let bridges = cx.snapshot.is_some_and(|snapshot| {
+        snapshot.directives.values().any(|decl| {
+            decl.effects.iter().flat_map(|e| &e.writes).any(|w| {
+                matches!(
+                    w.value,
+                    lute_manifest::schema::WriteValue::FromBridgeResult { .. }
+                )
+            })
+        })
+    });
     let mut walk = Walk {
         cx,
         diags: Vec::new(),
@@ -270,6 +280,8 @@ pub fn check_definite_assignment(
         pending: BTreeMap::new(),
         probing: None,
         entry: entry.clone(),
+        bridges,
+        silent: false,
     };
     let mut flow = Some(entry);
     walk.nodes(nodes, &mut flow);
@@ -311,6 +323,13 @@ struct Walk<'s, 'a> {
     /// body (run by the engine on its own, not reached through the body's
     /// flow) starts from at a point no route of the body reaches.
     entry: Flow,
+    /// Whether any directive writes a bridge result: without one nothing
+    /// enters `stale`, and a hub needs no first pass over its arms.
+    bridges: bool,
+    /// Inside [`Walk::silently`], where only the flows count: a hub returns
+    /// the same `stale` without a first pass of its own, so nested hubs do not
+    /// double the work at each level.
+    silent: bool,
 }
 
 /// The join of `flows`, `None` being the identity.
@@ -622,30 +641,7 @@ impl Walk<'_, '_> {
             self.jump(d, guarded, flow);
             return;
         }
-        match bridge_result_writes(d, cx) {
-            // 0.49.0 §5.2: an unguarded blocking bridge call's result writes
-            // are applied before the next command, so they are definite
-            // assignments after the call. Under `when=` they would enter only
-            // the discarded fork: nothing to record.
-            Some((true, paths)) if guarded.is_none() => {
-                for path in paths {
-                    f.stale.remove(&path);
-                    f.available.insert(path.clone());
-                    f.writes.insert(path);
-                }
-            }
-            // plugin §9: a fire-and-continue call's writes do not dominate what
-            // follows — guarded or not, it may have run. A path with no default
-            // and no earlier write stays `E-MAYBE-UNSET` instead.
-            Some((false, paths)) => {
-                for path in paths {
-                    if has_default(&path, cx.schema) || f.available.contains(&path) {
-                        f.stale.insert(path);
-                    }
-                }
-            }
-            _ => {}
-        }
+        apply_bridge_writes(d, cx, guarded.is_some(), f);
     }
 
     /// A `::jump` (dsl 0.51.0 §3.4): the complete flow — `available`, with
@@ -730,6 +726,68 @@ impl Walk<'_, '_> {
             },
             &AssignHead,
         )
+    }
+
+    /// `walk`'s flows alone: what it reports and the jumps it takes are
+    /// dropped.
+    fn silently<T>(&mut self, walk: impl FnOnce(&mut Self) -> T) -> T {
+        let pending = std::mem::take(&mut self.pending);
+        let diags = std::mem::take(&mut self.diags);
+        let reads = std::mem::take(&mut self.reads);
+        let silent = std::mem::replace(&mut self.silent, true);
+        let out = walk(self);
+        (self.pending, self.diags, self.reads) = (pending, diags, reads);
+        self.silent = silent;
+        out
+    }
+}
+
+/// `flow` with `stale` added to its may-set.
+fn also_stale(flow: Option<&Flow>, stale: Assigned) -> Option<Flow> {
+    flow.cloned().map(|mut f| {
+        f.stale.extend(stale);
+        f
+    })
+}
+
+/// Whether `choice` carries the bare flag `key` (`once`, `exit`).
+fn flagged(choice: &Choice, key: &str) -> bool {
+    choice
+        .attrs
+        .iter()
+        .any(|a| a.key == key && a.value.flag() == Some(true))
+}
+
+/// What the plugin call `d`'s bridge result writes do to `flow`.
+fn apply_bridge_writes(
+    d: &lute_syntax::ast::Directive,
+    cx: &Scope<'_>,
+    guarded: bool,
+    flow: &mut Flow,
+) {
+    match bridge_result_writes(d, cx) {
+        // 0.49.0 §5.2: an unguarded blocking bridge call's result writes are
+        // applied before the next command, so they are definite assignments
+        // after the call. Under `when=` they would enter only the discarded
+        // fork: nothing to record.
+        Some((true, paths)) if !guarded => {
+            for path in paths {
+                flow.stale.remove(&path);
+                flow.available.insert(path.clone());
+                flow.writes.insert(path);
+            }
+        }
+        // plugin §9: a fire-and-continue call's writes do not dominate what
+        // follows — guarded or not, it may have run. A path with no default
+        // and no earlier write stays `E-MAYBE-UNSET` instead.
+        Some((false, paths)) => {
+            for path in paths {
+                if has_default(&path, cx.schema) || flow.available.contains(&path) {
+                    flow.stale.insert(path);
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1085,6 +1143,72 @@ impl Walk<'_, '_> {
         }
     }
 
+    /// One option of `hub`, walked on `arm`, its own fork of the flow into
+    /// the menu: the flow it ends with.
+    fn hub_arm(&mut self, hub: &Hub, choice: &Choice, mut arm: Option<Flow>) -> Option<Flow> {
+        let cx = self.cx;
+        if let Some(a) = arm.as_mut() {
+            // Same guard-read check as a branch — a maybe-unset read inside
+            // a choice `when` must not escape defassign. The arm is
+            // discarded, so a guard-proven path never survives past the
+            // block (conservative).
+            if let Some(cond) = &choice.when {
+                apply_condition(
+                    cond,
+                    cx,
+                    &mut a.available,
+                    &a.stale,
+                    &mut self.diags,
+                    &mut self.reads,
+                );
+            }
+            // Label reads (§7.6): checked against the post-guard arm, then
+            // discarded with the rest of the fork.
+            check_label_reads(
+                &choice.text,
+                cx,
+                &a.available,
+                &a.stale,
+                choice.span,
+                &mut self.diags,
+                &mut self.reads,
+            );
+            // dsl 0.28.0 (T1-23, T3-61): the option's pick is recorded
+            // before its arm.
+            if let Some(id) = hub_id(hub) {
+                a.available.insert(format!("scene.choices.{id}"));
+                a.available
+                    .insert(format!("scene.visited.{id}.{}", choice.id));
+            }
+            apply_choice_record(choice, a);
+        }
+        self.nodes(&choice.body, &mut arm);
+        arm
+    }
+
+    /// What each option of `hub`, then its `<return>`, may leave pending for
+    /// the next time the menu shows (plugin §9): an `exit` option leaves
+    /// nothing, as the menu does not come back after it.
+    fn hub_asks(&mut self, hub: &Hub, flow: &Flow) -> Vec<Assigned> {
+        self.silently(|walk| {
+            let mut asks = Vec::with_capacity(hub.choices.len() + 1);
+            for choice in &hub.choices {
+                let arm = if flagged(choice, "exit") {
+                    None
+                } else {
+                    walk.hub_arm(hub, choice, Some(flow.clone()))
+                };
+                asks.push(arm.map(|a| a.stale).unwrap_or_default());
+            }
+            if let Some(r) = &hub.on_return {
+                let mut back = Some(flow.clone());
+                walk.nodes(&r.body, &mut back);
+                asks.push(back.map(|b| b.stale).unwrap_or_default());
+            }
+            asks
+        })
+    }
+
     /// A `<hub>` (dsl §7.3.2, §11.1.3): hub arms have NO dominance relation
     /// among one another (same join rule as `<match>` arms), so a write inside
     /// one arm is a **may-write** at hub exit, never a definite assignment.
@@ -1092,52 +1216,34 @@ impl Walk<'_, '_> {
     /// guard and body are walked on its own discarded fork (mirroring
     /// [`Self::branch`]: the guard's value reads are still flagged), but
     /// nothing is folded back into the surviving set (a hub never proves a
-    /// path assigned past the block) — for EITHER must-lattice. What an arm
-    /// asked a `wait="false"` call for is returned, as it may be pending
+    /// path assigned past the block) — for EITHER must-lattice. The menu
+    /// comes back, though, so what another option asked a `wait="false"` call
+    /// for may be pending in an arm, and is returned as it may be pending
     /// after the hub. A jump out of an arm still carries the arm's flow to
     /// its label.
     fn hub(&mut self, hub: &Hub, flow: Option<&Flow>) -> Assigned {
-        let cx = self.cx;
+        let asks = match flow {
+            Some(f) if self.bridges && !self.silent => self.hub_asks(hub, f),
+            _ => Vec::new(),
+        };
+        // What may be pending when the menu shows; `skip` leaves out the
+        // asks of a `once` option, which is not offered after its own arm.
+        let pending = |skip: Option<usize>| -> Assigned {
+            asks.iter()
+                .enumerate()
+                .filter(|(i, _)| Some(*i) != skip)
+                .flat_map(|(_, asked)| asked.iter().cloned())
+                .collect()
+        };
+        let revisit = pending(None);
+        let menu = (!revisit.is_empty())
+            .then(|| also_stale(flow, revisit))
+            .flatten();
+        self.prompt_reads(&hub.attrs, menu.as_ref().or(flow));
         let mut asked = Assigned::new();
-        self.prompt_reads(&hub.attrs, flow);
-        for choice in &hub.choices {
-            let mut arm = flow.cloned();
-            if let Some(a) = arm.as_mut() {
-                // Same guard-read check as a branch — a maybe-unset read inside
-                // a choice `when` must not escape defassign. The arm is
-                // discarded, so a guard-proven path never survives past the
-                // block (conservative).
-                if let Some(cond) = &choice.when {
-                    apply_condition(
-                        cond,
-                        cx,
-                        &mut a.available,
-                        &a.stale,
-                        &mut self.diags,
-                        &mut self.reads,
-                    );
-                }
-                // Label reads (§7.6): checked against the post-guard arm, then
-                // discarded with the rest of the fork.
-                check_label_reads(
-                    &choice.text,
-                    cx,
-                    &a.available,
-                    &a.stale,
-                    choice.span,
-                    &mut self.diags,
-                    &mut self.reads,
-                );
-                // dsl 0.28.0 (T1-23, T3-61): the option's pick is recorded
-                // before its arm.
-                if let Some(id) = hub_id(hub) {
-                    a.available.insert(format!("scene.choices.{id}"));
-                    a.available
-                        .insert(format!("scene.visited.{id}.{}", choice.id));
-                }
-                apply_choice_record(choice, a);
-            }
-            self.nodes(&choice.body, &mut arm);
+        for (i, choice) in hub.choices.iter().enumerate() {
+            let skip = flagged(choice, "once").then_some(i);
+            let arm = self.hub_arm(hub, choice, also_stale(flow, pending(skip)));
             // arm (and any record write) discarded — a hub never folds back.
             asked.extend(arm.into_iter().flat_map(|a| a.stale));
         }
@@ -1145,10 +1251,7 @@ impl Walk<'_, '_> {
         // so what held at hub entry still holds there (the arms' own writes
         // are may-writes); walked on its own discarded fork, like an arm.
         if let Some(r) = &hub.on_return {
-            let mut back = flow.cloned();
-            if let Some(b) = back.as_mut() {
-                b.stale.extend(asked.iter().cloned());
-            }
+            let mut back = also_stale(flow, pending(None));
             self.nodes(&r.body, &mut back);
             asked.extend(back.into_iter().flat_map(|b| b.stale));
         }
@@ -1426,9 +1529,9 @@ impl Walk<'_, '_> {
     }
 }
 
-/// A `<timeline>`: tracks nominally run in parallel; treat clip `::set`s as
-/// writes and duration/set reads as reads, folded in stream order (conservative
-/// for "was it ever set").
+/// A `<timeline>`: tracks nominally run in parallel; treat clip `::set`s and
+/// plugin calls' bridge results as writes and duration/set reads as reads,
+/// folded in stream order (conservative for "was it ever set").
 fn walk_timeline(
     tl: &Timeline,
     cx: &Scope<'_>,
@@ -1463,6 +1566,7 @@ fn walk_timeline(
                             reads,
                         );
                     }
+                    apply_bridge_writes(d, cx, d.when.is_some(), flow);
                 }
             }
         }

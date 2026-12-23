@@ -109,11 +109,26 @@ fn project_179(tag: &str, scene: &str) -> lute_scratch::ScratchDir {
     dir
 }
 
+/// [`SCENE_179`] with its call as a `<timeline>` clip, `timing` added to it.
+fn timeline_179(timing: &str) -> String {
+    SCENE_179.replace(
+        "::askFree{prompt=\"Say something to Mira\" resultKey=\"day1\"}\n",
+        &format!(
+            "<timeline>\n  <track subject=\"mira\">\n    ::askFree{{prompt=\"Say something to Mira\" resultKey=\"day1\"{timing}}}\n  </track>\n</timeline>\n"
+        ),
+    )
+}
+
 #[test]
 fn blocking_bridge_result_is_assigned() {
-    let dir = project_179("dataflow-049-179-clean", SCENE_179);
-    let (code, out) = run(&dir, &["check", "--project", "."]);
-    assert_eq!(code, 0, "{out}");
+    for (tag, scene) in [
+        ("dataflow-049-179-clean", SCENE_179.to_string()),
+        ("dataflow-049-179-clip", timeline_179("")),
+    ] {
+        let dir = project_179(tag, &scene);
+        let (code, out) = run(&dir, &["check", "--project", "."]);
+        assert_eq!(code, 0, "{out}");
+    }
 }
 
 #[test]
@@ -169,6 +184,16 @@ fn a_state_template_declares_its_slot_and_refuses_an_unknown_shape() {
         "stateShapes:\n",
         "stateTemplates:\n  - { name: lastAsk, scope: scene, path: [last], shape: askResult }\nstateShapes:\n",
     );
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 0, "{out}");
+    // The project's own row keeps its type and default over the template's.
+    let authored = scene
+        .replace(
+            "id: intro\n",
+            "id: intro\nstate:\n  scene.last.tone: { type: { enum: [hot, warm] }, default: hot }\n",
+        )
+        .replace("= 'warm'", "= 'hot'");
+    std::fs::write(dir.join("scenes/intro.lute"), authored).unwrap();
     let (code, out) = run(&dir, &["check", "--project", "."]);
     assert_eq!(code, 0, "{out}");
     rewrite(
@@ -248,6 +273,16 @@ fn a_defaulted_result_read_after_a_non_blocking_call_is_stale() {
         "{out}"
     );
     assert!(!out.contains("E-MAYBE-UNSET"), "{out}");
+
+    // A hub option reads what a sibling asked for on an earlier visit, and a
+    // `<timeline>` clip's call is one like any other.
+    let hub = "---\nkind: scene\nid: intro\n---\n\n## Hall {#hall}\n\n<hub id=\"h\">\n  <choice id=\"look\" text=\"Look\">\n    @mira: {{scene.ask.day1.tone}}\n  </choice>\n  <choice id=\"ask\" text=\"Ask\">\n    ::askFree{prompt=\"Say something to Mira\" resultKey=\"day1\" wait=\"false\"}\n  </choice>\n  <choice id=\"bye\" text=\"Bye\" exit>\n    @mira: Bye.\n  </choice>\n</hub>\n";
+    for scene in [hub.to_string(), timeline_179(" wait=\"false\"")] {
+        std::fs::write(dir.join("scenes/intro.lute"), scene).unwrap();
+        let (code, out) = run(&dir, &["check", "--project", "."]);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("warning [W-BRIDGE-STALE-READ]"), "{out}");
+    }
 }
 
 // ---- #180 -------------------------------------------------------------

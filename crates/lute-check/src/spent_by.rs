@@ -777,6 +777,24 @@ fn start_value(state: &crate::StateView, path: &str) -> Option<Val> {
     }
 }
 
+/// Whether `raw`, written at `at` in `folded`'s document, already holds on the
+/// schema defaults: [`decide_at_start`] with no quest state known.
+pub(crate) fn holds_on_defaults(folded: &FoldedEnv, raw: &str, at: Span) -> bool {
+    let defs = DefTable {
+        bodies: &folded.def_bodies,
+        params: &folded.env.def_params,
+    };
+    let params = BTreeMap::new();
+    let ctx = DecideCtx {
+        schema: &folded.env_at(at).state,
+        dollar: None,
+        params: &params,
+        facts: None,
+    };
+    decide_at_start(raw, &defs, &folded.env.state, &QuestStarts::new(), &ctx)
+        == Some(Decided::Bool(true))
+}
+
 /// Decide `raw` at the start of play: its `@def`s expanded, every state
 /// path with a start value replaced by it, every quest `quests` knows at its
 /// start state, every entry unread, no scene visited — then the ordinary
