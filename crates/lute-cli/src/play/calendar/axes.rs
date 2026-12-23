@@ -393,7 +393,7 @@ pub(crate) fn resolve_axis(
 
 /// `path`, and `why` it does not take a value it was given. `why` repeats the
 /// value, so JSON mode says only that one is refused (§4.2).
-fn refused_value(path: &str, why: &str) -> String {
+fn refused_value(path: &str, why: &impl std::fmt::Display) -> String {
     crate::envelope::shown(
         &format!("`{path}` {why}"),
         &format!("`{path}` does not take one of its values"),
