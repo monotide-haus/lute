@@ -855,4 +855,26 @@ describe("PixiPresenter camera moves and actions that hide what they play on", (
       );
       expectShown(actor);
     }));
+
+  it("removes an actor whose flash exit is skipped", async () =>
+    withPresenter(async (presenter, pixi) => {
+      const { actors } = pixi.layers;
+      await Effect.runPromise(presenter.stage(actorCue(), "skip"));
+      const actor = actors.children[0]!;
+      const exit: StageCue = {
+        _tag: "ActorExit",
+        character: "guide",
+        action: { effect: "flash", params: {} },
+        duration: 1,
+      };
+      const fiber = Effect.runFork(presenter.stage(exit, "normal"));
+      await until(() => actor.alpha < 1, "the flash to start");
+      // As the scheduler does: it interrupts the running cue, then completes it.
+      await Effect.runPromise(Fiber.interrupt(fiber));
+      await Effect.runPromise(presenter.stage(exit, "skip"));
+      expect(actors.children).toHaveLength(0);
+      // The flash still running on the removed actor ends without harm to later effects.
+      await pastTheMove(presenter);
+      expect(actors.children).toHaveLength(0);
+    }));
 });

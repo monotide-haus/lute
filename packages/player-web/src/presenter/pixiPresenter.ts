@@ -353,9 +353,10 @@ export class PixiPresenter implements Presenter {
       actor.depart();
       return Effect.void;
     }
+    // Removed also when a skip interrupts the action: nothing else knows this actor any more.
     return actor
       .play(action, instant, duration)
-      .pipe(Effect.tap(() => Effect.sync(() => actor.destroy())));
+      .pipe(Effect.ensuring(Effect.sync(() => actor.destroy())));
   };
 
   /**
