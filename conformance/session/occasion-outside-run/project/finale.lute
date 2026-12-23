@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: finale
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: finale
 on: visit
 ---

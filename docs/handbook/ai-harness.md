@@ -1,11 +1,11 @@
 ---
-title: "AI harness surface — 0.54.0"
+title: "AI harness surface — 0.54.1"
 status: Implemented
 ---
 # AI harness surface
 
-This page is the thin adapter contract for 0.54.0. The current language is
-0.54.0; with `--json` every command answers in one JSON envelope. The
+This page is the thin adapter contract for 0.54.1. The current language is
+0.54.1; with `--json` every command answers in one JSON envelope. The
 CLI is the boundary, not a chat app, session manager, MCP server, or
 Lute-specific agent protocol
 (`docs/design/architecture-direction.md:225-241`).
@@ -65,7 +65,7 @@ project ran. Spread over lines for reading:
     "operation": "check",
     "schemaVersion": "1.0",
     "tool": "lute",
-    "toolVersion": "0.54.0"
+    "toolVersion": "0.54.1"
   }
 }
 ```

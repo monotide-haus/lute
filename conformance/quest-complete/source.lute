@@ -1,6 +1,6 @@
 ---
 kind: quest
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 uses: ./schema.yaml
 title: Quest Complete
 ---

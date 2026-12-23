@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: tick
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: tick
 on: tick
 priority: 0

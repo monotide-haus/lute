@@ -1,6 +1,6 @@
 ---
 kind: quest
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: Act 1 — Save the Grove (subquest tree)
 state:
   run.act:               { type: int, default: 0 }

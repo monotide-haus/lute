@@ -5,8 +5,8 @@ The Lute 0.54 browser visual-novel player. It supplies PixiJS 8 rendering, Web A
 ## Install
 
 ```sh
-  bun add @lute-lang/player-web@0.54.0 @lute-lang/player@0.54.0 @lute-lang/runtime@0.54.0 effect@4.0.2 @effect/platform-browser@4.0.2 pixi.js@8.22.0 @pixi/sound@6.0.1
-  # npm install @lute-lang/player-web@0.54.0 @lute-lang/player@0.54.0 @lute-lang/runtime@0.54.0 effect@4.0.2 @effect/platform-browser@4.0.2 pixi.js@8.22.0 @pixi/sound@6.0.1
+  bun add @lute-lang/player-web@0.54.1 @lute-lang/player@0.54.1 @lute-lang/runtime@0.54.1 effect@4.0.2 @effect/platform-browser@4.0.2 pixi.js@8.22.0 @pixi/sound@6.0.1
+  # npm install @lute-lang/player-web@0.54.1 @lute-lang/player@0.54.1 @lute-lang/runtime@0.54.1 effect@4.0.2 @effect/platform-browser@4.0.2 pixi.js@8.22.0 @pixi/sound@6.0.1
 ```
 
 The package requires exact `effect@4.0.2` and `@effect/platform-browser@4.0.2` peers. Runtime and player packages are released in lockstep.

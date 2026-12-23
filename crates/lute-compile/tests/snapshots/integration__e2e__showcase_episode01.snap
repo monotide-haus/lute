@@ -4,8 +4,8 @@ expression: json
 ---
 {
   "kind": "scene",
-  "lute": "0.54.0",
-  "irVersion": "0.54.0",
+  "lute": "0.54.1",
+  "irVersion": "0.54.1",
   "capabilitySnapshot": "56a7b587d6caae8762fe47906790431da028ff3af2a1ca0c51dabf129fcf0756",
   "requiredSemantics": [
     "lute.core/1",

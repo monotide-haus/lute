@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: celPresence
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: CEL Presence
 uses: ./schema.yaml
 ---

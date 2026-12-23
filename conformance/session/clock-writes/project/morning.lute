@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: morning
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: morning
 on: morning
 when: "run.ready"

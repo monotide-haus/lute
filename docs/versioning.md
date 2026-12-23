@@ -1419,3 +1419,15 @@ saves and profiles read `"0.54"`. Engines and hosts gated on `0.53` must widen
 their gates to `0.54`; there is nothing new to read. Callers of the CLI's JSON
 follow the migration in the [changelog](../CHANGELOG.md). See the
 [`0.54.0` proposal](proposals/scenario-dsl/0.54.0.md).
+
+**`0.54.1` aligns every visible axis at `0.54.1`, a patch on the `0.54` line;
+the toolchain earns it.** The checker, the commands, the language server and
+the web player now do what the proposals already said, so a project that passed
+`0.54.0` can fail `lute check`. The language gains no syntax. The IR, Event and
+snapshot are stamp-only, except that a `retract` record may carry
+`superseded: true`. `luteVersion`, `irVersion`, `eventVersion` and
+`snapshotVersion` read `0.54.1`; the `-0.54` schema files keep their names,
+`bindingsVersion` and saves stay `"0.54"`, and engines and hosts gated on `0.54`
+need no gate change. The output of `fmt --json` is `1.1`; every other output
+keeps its version. See the
+[`0.54.1` proposal](proposals/scenario-dsl/0.54.1.md).

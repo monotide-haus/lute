@@ -1,6 +1,6 @@
 ---
 kind: scene
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 id: detective.s01ep02
 title: The Interview Room
 # Comes after the crime scene.
