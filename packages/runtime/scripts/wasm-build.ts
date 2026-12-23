@@ -72,7 +72,14 @@ run(
     ...(testPanic ? ["--features", "test-panic"] : []),
   ],
   "install Rust with the wasm32-unknown-unknown target (rustup target add wasm32-unknown-unknown)",
-  { ...process.env, RUSTFLAGS: "-C panic=abort", CARGO_TARGET_DIR: target },
+  {
+    ...process.env,
+    RUSTFLAGS: "-C panic=abort",
+    CARGO_TARGET_DIR: target,
+    // Stripping drops the section that tells wasm-bindgen and wasm-opt which
+    // features the module uses, and wasm-opt then refuses it.
+    CARGO_PROFILE_RELEASE_STRIP: "none",
+  },
 );
 
 rmSync(outDir, { recursive: true, force: true });
