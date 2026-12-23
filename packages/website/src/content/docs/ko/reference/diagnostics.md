@@ -702,6 +702,12 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 명세: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md)
 
+### E-FACT-KEY-CONFLICT
+
+`key:`를 선언한 관계의 `facts:` 시드 두 개가 key 인자는 같고 다른 인자는 다르지만, 그 관계는 key마다 팩트를 하나만 가집니다.
+
+명세: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+
 ### E-FACT-QUERY
 
 팩트 조회 호출(`holds`, `count`, `countDistinct`, `validAt`)이 0.32에서 요구하는 목록 형식 `name('relation', ['arg', …])`을 사용하지 않았습니다.
@@ -1011,6 +1017,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 `{mono}` 줄의 화자가 문서의 실제 시점(`pov:`, 없으면 프로젝트의 `defaults.pov`)도 아니고 `monoSpeakers:` 목록에도 없습니다. 컴포넌트의 줄은 `::use` 지점마다 호출한 문서의 맥락으로 판정합니다.
 
 명세: [dsl 0.37.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
+
+### E-NESTING-DEPTH
+
+100단계를 넘게 중첩했습니다. 동시에 열려 있는 블록 요소(`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` 등이며, `::use`마다 한 단계와 그 컴포넌트의 블록이 더해집니다), 한 줄 안의 인라인 수식어 구간, 또는 CEL 식 하나의 괄호가 대상입니다. 한계를 넘는 부분은 읽지 않습니다.
+
+명세: [dsl §7.3](/ko/spec/)
 
 ### E-NONEXHAUSTIVE
 
@@ -1848,9 +1860,21 @@ state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로�
 
 ### E-UNCLASSIFIED
 
-본문 줄이 Lute 구문이 아닙니다 — 콘텐츠 줄, 디렉티브, `::set`, 알려진 블록 중 어느 것도 아니거나 — 블록이 올 수 없는 자리(예: 섹션 안의 `<quest>`)에 있습니다.
+본문 줄이 Lute 구문이 아닙니다 — 콘텐츠 줄, 디렉티브, `::set`, 알려진 블록 중 어느 것도 아니거나, 디렉티브 뒤에 주석이 아닌 텍스트가 남아 있거나 — 블록이 올 수 없는 자리(예: 섹션 안의 `<quest>`)에 있습니다.
 
 명세: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
+
+### E-UNCLOSED-BRACE
+
+`{`를 닫는 `}`가 같은 줄에 없습니다. 디렉티브나 콘텐츠 줄의 속성 목록, 또는 `::set`, `::assert`, `::retract`의 본문입니다. 그런 목록 안의 `@name(`에 `)`가 없어 `}`까지 삼킨 경우도 포함합니다. 다음 줄로 이어 쓸 수 없으며, 그 줄에는 다른 진단을 내지 않습니다.
+
+명세: [dsl §2.3](/ko/spec/)
+
+### E-UNCLOSED-QUOTE
+
+따옴표로 묶은 값이 같은 줄에서 닫히지 않습니다. `{…}` 속성 목록, `::set`, `::assert`, `::retract`, 또는 마지막 `>`가 따옴표 안으로 들어간 `<tag …>`에서 발생합니다. 값은 다음 줄로 이어 쓸 수 없으며, 그 줄에는 다른 진단을 내지 않습니다.
+
+명세: [dsl §2.3](/ko/spec/)
 
 ### E-UNCLOSED-TAG
 

@@ -2065,6 +2065,7 @@ params:
                 body: comp_doc,
                 src: std::path::PathBuf::from("test://reactor"),
                 text: String::new(),
+                height: 0,
             },
         );
         let comps = ComponentSet {

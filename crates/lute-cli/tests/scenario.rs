@@ -1468,7 +1468,7 @@ fn envelope_at_the_root_and_at_the_leaf_are_no_longer_identical() {
 #[test]
 fn scenario_envelope_reports_guaranteed_facts_on_arrival() {
     let vocab = "entities:\n  crew: { members: [vesna] }\n  topic: { members: [manifest] }\n\
-                 relations:\n  knows: { args: [crew, topic], tier: run }\n";
+                 relations:\n  knows: { args: [crew, topic], tier: user }\n";
     let dir = lute_scratch::ScratchDir::named("scenario-envelope-facts");
     write(
         &dir,

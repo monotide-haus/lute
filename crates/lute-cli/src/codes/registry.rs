@@ -592,6 +592,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.25.0 §1"],
     },
     Code {
+        code: "E-FACT-KEY-CONFLICT",
+        summary: "Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.",
+        spec: &["dsl 0.3.0 §5"],
+    },
+    Code {
         code: "E-FACT-QUERY",
         summary: "A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.",
         spec: &["dsl 0.32.0 §2"],
@@ -860,6 +865,11 @@ pub(crate) const CODES: &[Code] = &[
         code: "E-MONO-POV",
         summary: "A `{mono}` line's speaker is neither the document's effective point of view (`pov:`, else the project's `defaults.pov`) nor in its effective `monoSpeakers:` list. A component line is judged at each `::use` site, in the caller's context.",
         spec: &["dsl 0.37.0 §3.4"],
+    },
+    Code {
+        code: "E-NESTING-DEPTH",
+        summary: "Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.",
+        spec: &["dsl §7.3"],
     },
     Code {
         code: "E-NONEXHAUSTIVE",
@@ -1598,8 +1608,18 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-UNCLASSIFIED",
-        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block — or a block stands where it cannot, such as a `<quest>` inside a section.",
+        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.",
         spec: &["dsl 0.5.0 §2.1"],
+    },
+    Code {
+        code: "E-UNCLOSED-BRACE",
+        summary: "A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
+    },
+    Code {
+        code: "E-UNCLOSED-QUOTE",
+        summary: "A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
     },
     Code {
         code: "E-UNCLOSED-TAG",

@@ -1,6 +1,7 @@
 //! Component-body validation (dsl §13, 0.4.0 §6): [`validate_components`], the
 //! component-mode walk and its purity scans, and `::use` cycle detection.
 
+use super::use_site::ref_produced_type;
 use super::{
     brace_opened_diag, cel_parse_diagnostics, check_cel_slot, check_directive,
     check_directive_when, check_guard, check_interp_format, check_interp_referent,
@@ -12,7 +13,9 @@ use super::{
     InterpKind, Mode, Node, PathBuf, ProviderSet, Span, Type, E_COMPONENT_ARG, E_COMPONENT_BODY,
     E_COMPONENT_CYCLE, E_COMPONENT_STATE,
 };
+use crate::cel_resolve::{is_id_type, ty_desc};
 use crate::directives::AttrSite;
+use lute_syntax::ast::Line;
 
 /// Validate every component this document `::use`s (dsl §13), directly or
 /// through another component's body: its presentational body plus the
@@ -726,6 +729,35 @@ fn component_guard(
     }
 }
 
+/// `E-REF-TYPE` for a typed line attribute (`wait`, `variant`) that reads an
+/// id-typed param. [`crate::cel_resolve::compatible`] lets an id through
+/// whatever is expected, and the argument is bound into the line after every
+/// value check, so nothing else holds it to the attribute's type.
+fn typed_line_id_refs(l: &Line, ctx: &Ctx<'_>, diags: &mut Vec<Diagnostic>) {
+    for attr in &l.attrs {
+        let AttrValue::Ref(slot) = &attr.value else {
+            continue;
+        };
+        if crate::content_line::typed_line_attr(&attr.key).is_none() {
+            continue;
+        }
+        let Some(ty) = ref_produced_type(&slot.raw, ctx).filter(|t| is_id_type(t)) else {
+            continue;
+        };
+        diags.push(use_diag(
+            "E-REF-TYPE",
+            format!(
+                "`{}` produces {}, which `{}` of `@{}` cannot hold (dsl §8)",
+                slot.raw.trim(),
+                ty_desc(ty),
+                attr.key,
+                l.speaker
+            ),
+            attr.value_span,
+        ));
+    }
+}
+
 /// Walk a component body in component mode (dsl 0.4.0 §6, §13). Lines +
 /// purely-presentational staging directives (incl. nested `::use`) are
 /// validated as before; `<branch>`/`<hub>`/`<timeline>`/`<on>`/`<objective>`/
@@ -766,6 +798,7 @@ pub(crate) fn walk_component_body(
         match node {
             Node::Line(l) => {
                 body_attr_refs(&l.attrs, snapshot, arena, ctx, &AttrSite::Line, &scope.own, diags);
+                typed_line_id_refs(l, ctx, diags);
                 // finding 2 (Task 7b, the SAME class as finding 1 below):
                 // `check_content_line_attrs` was skipped here entirely, so
                 // NO content-line attribute rule applied inside a component

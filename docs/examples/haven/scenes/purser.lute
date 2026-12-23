@@ -80,12 +80,12 @@ Ilsabet the cryobank woke.
     @vesna{code="0300" emotion="stricken"}: Eleven years. Eleven years, and it just needed to be told it had got there.
   </choice>
   /*
-  No `when=`: `found(ottavio)` and `knows(ottavio, manifest)` are asserted
-  unconditionally in episode 6, which every route to this scene passes through,
-  so a guard on them could never close (`check --project` reports such a guard as
-  `W-FACT-GUARANTEED`). This lever's licence is the route, not a choice.
+  Episode 6 asserts `found(ottavio)` and `knows(ottavio, manifest)` on every route
+  here within one voyage, so no choice licenses this lever. Both are `tier: run`:
+  a new run clears them and keeps `visited()`, so this scene can be reached
+  without them, and the guard says what the lever needs.
   */
-  <choice id="listTheMass" text="Put Ottavio on the manifest">
+  <choice id="listTheMass" text="Put Ottavio on the manifest" when="holds('found', ['ottavio']) && holds('knows', ['ottavio', 'manifest'])">
     ::set{run.shedPressure += 1}
     ::assert{knows(vesna, manifest)}
     @ottavio{code="0310" emotion="frayed"}: Say it out loud. If you're going to do it, do it out loud, because I have waited six weeks to hear somebody aboard say it.

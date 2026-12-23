@@ -14,12 +14,12 @@ pov: detective
 @narrator: Three chairs, one table, and the smell of cold coffee.
 
 <hub id="interrogate">
-  <choice id="pressLedger" text="Press them on the ledger">
+  <choice id="pressLedger" text="Press them on the ledger" when="holds('foundClue', ['ledger'])">
     @detective: These numbers were bled dry. Explain them.
     ::set{run.suspectFocus = "blake"}
     ::set{run.leadStrength += 1}
   </choice>
-  <choice id="pressLetter" text="Press them on the letter">
+  <choice id="pressLetter" text="Press them on the letter" when="holds('foundClue', ['letter'])">
     @detective: You signed this, then you tried to unsign it.
     ::set{run.suspectFocus = "blake"}
     ::set{run.leadStrength += 1}

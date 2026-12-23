@@ -27,6 +27,7 @@ use crate::meta::{meta_key_span, FactDecl, RuleDecl, TypedMeta};
 use crate::schema_import::{
     kind_shape_mismatch, missing_members, relation_sig_diff, SchemaImports,
 };
+use crate::seed_keys::{key_conflict_message, keyed_seed, SeedKeys};
 
 /// The document's merged, validated relational vocabulary (spec §3/§4):
 /// schema imports (`SchemaImports.rel`) unioned with this document's own
@@ -358,6 +359,8 @@ pub const E_RELATION_DOMAIN: &str = "E-RELATION-DOMAIN"; // §4
 pub const E_RELATION_UNKNOWN: &str = "E-RELATION-UNKNOWN"; // §4
 pub const E_RELATION_ARITY: &str = "E-RELATION-ARITY"; // §4/§5/§7/§8
 pub const E_FACT_DOMAIN: &str = "E-FACT-DOMAIN"; // §3.1/§5
+/// Two `facts:` seeds of a `key:` relation on one key that differ elsewhere.
+pub const E_FACT_KEY_CONFLICT: &str = "E-FACT-KEY-CONFLICT"; // §5
 pub const E_DERIVE_TIER: &str = "E-DERIVE-TIER"; // §4/§7.1
 pub const E_RELATION_RESERVED_WRITE: &str = "E-RELATION-RESERVED-WRITE"; // §4/§5
 pub const E_RETRACT_WILDCARD_ASSERT: &str = "E-RETRACT-WILDCARD-ASSERT"; // §5
@@ -404,7 +407,7 @@ pub(crate) fn domain_clash_message(
 
 /// Build a `Layer::Logic` error diagnostic — rel_schema.rs's checks are
 /// schema/graph-level (Global Constraints' layer table).
-fn diag(code: &str, message: String, span: Span) -> Diagnostic {
+pub(crate) fn diag(code: &str, message: String, span: Span) -> Diagnostic {
     Diagnostic {
         code: code.to_string(),
         severity: Severity::Error,
@@ -1211,12 +1214,26 @@ pub fn build_rel_vocab(
         effect_origins: BTreeMap::new(),
     };
 
-    // Merged check (d): every seed `facts:` entry is GROUND — checked as for
-    // `::assert` (spec §4), incl. D12: a `_` in a seed is
-    // E-RETRACT-WILDCARD-ASSERT with a seed-specific message override.
+    diags.extend(check_seeds(&vocab, domains, sink));
+
+    (vocab, diags)
+}
+
+/// Merged check (d): every seed `facts:` entry is GROUND — checked as for
+/// `::assert` (spec §4), incl. D12: a `_` in a seed is
+/// E-RETRACT-WILDCARD-ASSERT with a seed-specific message override. A seed
+/// that shares an earlier one's `key:` and differs from it is
+/// E-FACT-KEY-CONFLICT ([`SeedKeys`]).
+fn check_seeds(
+    vocab: &RelVocab,
+    domains: &BTreeMap<String, Domain>,
+    sink: &DependencySink,
+) -> Vec<Diagnostic> {
+    let mut diags = Vec::new();
+    let mut keyed = SeedKeys::default();
     for f in &vocab.facts {
         let mut fdiags = check_atom(
-            &vocab,
+            vocab,
             domains,
             &f.fact.relation,
             &f.fact.args,
@@ -1232,10 +1249,36 @@ pub fn build_rel_vocab(
             }
         }
         let origin = vocab.origins.facts.get(&f.raw);
+        let sound = fdiags.is_empty();
         diags.extend(fdiags.into_iter().map(|d| at_origin(d, origin)));
+        if !sound {
+            continue;
+        }
+        let Some((key, fact)) = keyed_seed(vocab, &f.fact) else {
+            continue;
+        };
+        let Some((first, seed)) = keyed.add(&fact.relation, &key, &fact.args, f) else {
+            continue;
+        };
+        let first_in = vocab
+            .origins
+            .facts
+            .get(&seed.raw)
+            .map(|o| origin_display(&o.file, sink));
+        let message = key_conflict_message(
+            &fact.relation,
+            &key,
+            &fact.args,
+            None,
+            first,
+            first_in.as_deref(),
+        );
+        diags.push(at_origin(
+            diag(E_FACT_KEY_CONFLICT, message, f.span),
+            origin,
+        ));
     }
-
-    (vocab, diags)
+    diags
 }
 
 /// The top of `kind`'s `subsetOf:` chain (itself when it has no parent).

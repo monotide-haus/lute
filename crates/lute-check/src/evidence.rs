@@ -203,6 +203,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
                 evidence: lute_core_span::Evidence::Proven,
             },
         ),
+        ("E-FACT-KEY-CONFLICT", DiagnosticClass::SourceError),
         ("E-FACT-QUERY", DiagnosticClass::SourceError),
         ("E-FACT-TIER-WRITE", DiagnosticClass::SourceError),
         ("E-FLAG-VALUE", DiagnosticClass::SourceError),
@@ -262,6 +263,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-MOCK-SUBJECT", DiagnosticClass::SourceError),
         ("E-MONO-NO-POV", DiagnosticClass::SourceError),
         ("E-MONO-POV", DiagnosticClass::SourceError),
+        ("E-NESTING-DEPTH", DiagnosticClass::SourceError),
         (
             "E-NONEXHAUSTIVE",
             DiagnosticClass::Analysis {
@@ -438,6 +440,8 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-TRACK-KEY", DiagnosticClass::SourceError),
         ("E-TYPE-NUMBER", DiagnosticClass::SourceError),
         ("E-UNCLASSIFIED", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-BRACE", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-QUOTE", DiagnosticClass::SourceError),
         ("E-UNCLOSED-TAG", DiagnosticClass::SourceError),
         ("E-UNDECLARED", DiagnosticClass::SourceError),
         ("E-UNDECLARED-REF", DiagnosticClass::SourceError),

@@ -554,7 +554,7 @@ pub fn seed_world<B, C>(
         let next = facts.get(i + 1).map(String::as_str);
         match resolve_fact(p, f, next) {
             Ok(fact) => {
-                w.facts.insert(fact);
+                p.assert_fact(&mut w.facts, fact);
             }
             Err(e) => errs.push(SeedError::item(
                 &["facts"],

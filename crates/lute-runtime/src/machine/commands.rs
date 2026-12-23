@@ -66,6 +66,9 @@ impl<D: Driver> Machine<D> {
     /// write, then `rec` — the caller's identifying keys, gaining `kind` and
     /// `fact` / `pattern` — then the exclusivity check (dsl 0.25.0 §1). A
     /// retract's `_` positions are a bulk wildcard over the ground positions.
+    /// Each fact an assert supersedes through `key:` (dsl 0.3.0 §5) is
+    /// recorded first, as a `retract` under the same keys marked
+    /// `superseded`, so a host mirroring facts from records drops it too.
     pub(crate) fn write_fact(
         &mut self,
         rel: &str,
@@ -76,7 +79,13 @@ impl<D: Driver> Machine<D> {
         let before = self.store.exclusive_now();
         let text = render_fact(rel, args);
         if assert {
-            self.store.assert((rel.to_string(), args.to_vec()));
+            for (r, a) in self.store.assert((rel.to_string(), args.to_vec())) {
+                let mut old = rec.clone();
+                old.insert("kind".into(), json!("retract"));
+                old.insert("pattern".into(), json!(render_fact(&r, &a)));
+                old.insert("superseded".into(), json!(true));
+                self.driver.emit(Json::Object(old));
+            }
             rec.insert("kind".into(), json!("assert"));
             rec.insert("fact".into(), json!(text));
         } else {

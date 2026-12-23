@@ -40,6 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
+use lute_check::seed_keys::{key_conflict_message, SeedKeys};
 use lute_ir::{
     BeatKind, IndexBeat, IndexDef, IndexDocument, IndexEntry, IndexOccasion, ProjectIndex,
     RuleEntry, SeedFactEntry, StateDomain,
@@ -180,6 +181,9 @@ pub enum IndexError {
         first_doc: String,
         other_doc: String,
     },
+    /// Two documents seed one key of a `key:` relation with different facts
+    /// (`E-FACT-KEY-CONFLICT`).
+    SeedKeyConflict { message: String },
 }
 
 impl std::fmt::Display for IndexError {
@@ -206,6 +210,7 @@ impl std::fmt::Display for IndexError {
                 "{noun} `{name}` is declared with conflicting signatures by two documents \
                  (`{first_doc}` and `{other_doc}`)"
             ),
+            IndexError::SeedKeyConflict { message } => f.write_str(message),
         }
     }
 }
@@ -306,7 +311,7 @@ pub fn build_index(
     let mut state_domains: BTreeMap<String, StateDomain> = BTreeMap::new();
     let mut state_docs: Vec<&IndexInput<'_>> = docs.iter().collect();
     state_docs.sort_by(|a, b| a.path.cmp(&b.path));
-    for d in state_docs {
+    for d in &state_docs {
         for entry in &d.artifact.state {
             if let Some((kind, members)) = &entry.member_domain {
                 state_domains
@@ -369,6 +374,35 @@ pub fn build_index(
             rules
                 .entry((r.head.relation.clone(), r.raw.clone()))
                 .or_insert_with(|| r.clone());
+        }
+    }
+
+    // dsl 0.3.0 §5: the union holds one fact per `key:`, compared in path
+    // order. A seed every importer of a schema carries is reported once.
+    let mut keyed = SeedKeys::default();
+    let mut reported = BTreeSet::new();
+    for d in &state_docs {
+        for f in &d.artifact.seed_facts {
+            let Some(relation) = d.artifact.relations.iter().find(|r| r.name == f.relation) else {
+                continue;
+            };
+            let Some((first, first_doc)) =
+                keyed.add(&f.relation, &relation.key, &f.args, d.path.as_str())
+            else {
+                continue;
+            };
+            if reported.insert((&f.relation, &f.args)) {
+                errors.push(IndexError::SeedKeyConflict {
+                    message: key_conflict_message(
+                        &f.relation,
+                        &relation.key,
+                        &f.args,
+                        Some(&d.path),
+                        first,
+                        Some(first_doc),
+                    ),
+                });
+            }
         }
     }
 
@@ -900,6 +934,35 @@ mod tests {
         assert_eq!(index.seed_facts.len(), 2, "the shared fact dedupes");
         assert_eq!(index.rules.len(), 1, "the shared rule dedupes");
         assert_eq!(index.prereq_edges.len(), 1);
+    }
+
+    #[test]
+    fn two_documents_seeding_one_key_differently_are_an_error() {
+        let doc = |character: &str, place: &str| {
+            let mut a = scene(character, "cap-1");
+            let mut at = relation("at", &["who", "place"]);
+            at.key = vec![0];
+            a.relations = vec![at];
+            a.seed_facts = vec![SeedFactEntry {
+                relation: "at".to_string(),
+                args: vec!["mira".to_string(), place.to_string()],
+            }];
+            a
+        };
+        // Unsorted: the later seed is the later path's.
+        let docs = [
+            ("b.lute", doc("kai", "tower")),
+            ("a.lute", doc("marina", "harbor")),
+        ];
+        let errors = build_index("0.9.0", &inputs(&docs), &IndexUnions::default())
+            .expect_err("one key, two places");
+        let message = errors[0].to_string();
+        assert!(
+            errors.len() == 1
+                && message.contains("`at(mira, tower)` in `b.lute`")
+                && message.contains("`at(mira, harbor)` in `a.lute`"),
+            "{message}"
+        );
     }
 
     #[test]

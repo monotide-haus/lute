@@ -46,6 +46,34 @@ fn label_forms_map(forms: &Json) -> BTreeMap<String, LabelForms> {
         .collect()
 }
 
+/// Per relation declaring a `key:`, the argument positions its facts are
+/// keyed on (the artifact's `relations[].key`).
+pub(crate) type FactKeys = BTreeMap<String, Vec<usize>>;
+
+/// dsl 0.3.0 §5, the one assert of a base fact: add `fact`, removing the
+/// facts it supersedes — those of its relation holding other values on the
+/// same `key:` arguments. Returns what it removed, in fact order; re-asserting
+/// a live fact removes nothing.
+pub(crate) fn assert_fact(facts: &mut BTreeSet<Fact>, keys: &FactKeys, fact: Fact) -> Vec<Fact> {
+    let superseded: Vec<Fact> = match keys.get(&fact.0) {
+        Some(key) => facts
+            .iter()
+            .filter(|(rel, args)| {
+                *rel == fact.0
+                    && *args != fact.1
+                    && key.iter().all(|&i| args.get(i) == fact.1.get(i))
+            })
+            .cloned()
+            .collect(),
+        None => Vec::new(),
+    };
+    for old in &superseded {
+        facts.remove(old);
+    }
+    facts.insert(fact);
+    superseded
+}
+
 /// Immutable, project-invariant evaluator data decoded from an artifact's
 /// state/rules/entity declarations.  Each machine owns only the mutable
 /// values, facts and evaluation bookkeeping that is layered over this schema.
@@ -64,6 +92,7 @@ pub(crate) struct StoreSchema {
     pub(crate) rules_read_occasion_target: bool,
     pub(crate) defaults: BTreeMap<String, Value>,
     pub(crate) excludes: Vec<(String, String)>,
+    pub(crate) keys: FactKeys,
     pub(crate) clock: Option<lute_manifest::clock::ClockDecl>,
     /// The memo of [`Store::derive`] over this schema ([`LastClosure`]).
     last_closure: std::sync::Mutex<Option<LastClosure>>,
@@ -205,6 +234,21 @@ impl Store {
                     .collect::<Vec<_>>()
             })
             .collect();
+        let keys = art
+            .get("relations")
+            .and_then(Json::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|r| {
+                let key = r.get("key")?.as_array()?;
+                Some((
+                    r.get("name")?.as_str()?.to_string(),
+                    key.iter()
+                        .filter_map(|i| usize::try_from(i.as_u64()?).ok())
+                        .collect(),
+                ))
+            })
+            .collect();
         std::sync::Arc::new(StoreSchema {
             kind_label_forms: std::sync::Arc::new(
                 art.get("entities")
@@ -245,6 +289,7 @@ impl Store {
             derive,
             defaults,
             excludes,
+            keys,
             clock: art
                 .get("clock")
                 .and_then(|c| serde_json::from_value(c.clone()).ok()),
@@ -419,9 +464,10 @@ impl Store {
         }
     }
 
-    pub(crate) fn assert(&mut self, fact: Fact) {
-        self.base.insert(fact);
+    /// [`assert_fact`] over the base facts.
+    pub(crate) fn assert(&mut self, fact: Fact) -> Vec<Fact> {
         self.dirty = true;
+        assert_fact(&mut self.base, &self.store_schema.keys, fact)
     }
 
     /// Retract every base fact of `rel` matching `args` (`_` is a wildcard).

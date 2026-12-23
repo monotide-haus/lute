@@ -6,8 +6,7 @@ suspects), **`after:` scene sequencing** (crime scene → interview →
 confrontation), a **`<hub>`** interrogation, a **`<branch>` accusation** with
 success/failure endings, and a **quest** whose objectives are satisfied by the
 scenes. It also shows what `check --project` proves about relational fact
-queries across scenes — which is why two guards you might expect to see here
-are not.
+queries across scenes, and what a new run takes away from that proof.
 
 Every command below is copy-paste runnable from the **repository root**. The
 website tutorial [Build an investigation](https://lute-lang.vercel.app/getting-started/build-an-investigation/)
@@ -51,23 +50,26 @@ query (`holds(…)`, `count(…)`) in every guard: *impossible* (nothing can eve
 produce the fact), *guaranteed* (it holds on every declared route to the
 guard), or *possible*. The crime scene asserts `foundClue(ledger)` and
 `foundClue(letter)` on its only route, and the interview is sequenced `after:`
-it, so both facts hold on entry to the interview. Give `pressLedger` the guard
-`when="holds('foundClue', ['ledger'])"` and `pressLetter` a guard on a clue nobody
-logs, `when="holds('foundClue', ['knife'])"`, and `check --project` reports the first
-as redundant (it can never close) and the second as dead (it can never open):
+it, yet `pressLedger` and `pressLetter` are each guarded on their clue:
+`foundClue` is `tier: run`, so a new run clears it while `visited()` stays true.
+Within the crime scene the asserts do guarantee the facts. Give its last line
+the guard `when="holds('foundClue', ['ledger'])"` and move `pressLetter`'s guard
+to a clue nobody logs, `when="holds('foundClue', ['knife'])"`, and
+`check --project` reports the first as redundant (it can never close) and the
+second as dead (it can never open):
 
 <!-- lute-diagnostics -->
 ```
-docs/examples/investigation/scenes/interview.lute:16:67: warning [W-FACT-GUARANTEED] guard `holds('foundClue', ['ledger'])` is redundant: `foundClue(ledger)` is asserted on every route to here (docs/examples/investigation/scenes/crime-scene.lute:15)
+docs/examples/investigation/scenes/crime-scene.lute:26:23: warning [W-FACT-GUARANTEED] guard `holds('foundClue', ['ledger'])` is redundant: `holds('foundClue', ['ledger'])` is asserted on every route to here (docs/examples/investigation/scenes/crime-scene.lute:16)
 ```
 
 <!-- lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from check --project output" -->
 ```
-docs/examples/investigation/scenes/interview.lute:21:3: error [E-ARM-DEAD] choice can never fire: guard `holds('foundClue', ['knife'])` is provably false — no seed, assert, rule, or engine relation produces `foundClue(knife)` under your declared routes
+docs/examples/investigation/scenes/interview.lute:22:3: error [E-ARM-DEAD] choice can never fire: guard `holds('foundClue', ['knife'])` is provably false — no seed, assert, rule, or engine relation produces `foundClue(knife)` under your declared routes
 ```
 
-That is why `pressLedger` / `pressLetter` carry no `when=`, and why the crime
-scene's last line carries no `when="holds('points', ['blake'])"`. The quest's
+That is also why the crime scene's last line carries no
+`when="holds('points', ['blake'])"`. The quest's
 optional `followClues` objective, `done="holds('points', ['blake'])"`, is decided the
 same way: the rule derives `points(blake)` from the crime scene's asserts and a
 seed fact, so the objective is satisfiable; had no seed, assert, or rule

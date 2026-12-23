@@ -702,6 +702,12 @@ An `::assert{A(x)}` targets arguments where a fact of a mutually exclusive relat
 
 Spec: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md)
 
+### E-FACT-KEY-CONFLICT
+
+Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.
+
+Spec: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+
 ### E-FACT-QUERY
 
 A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.
@@ -1007,6 +1013,12 @@ Spec: [dsl 0.37.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/pr
 A `{mono}` line's speaker is neither the document's effective point of view (`pov:`, else the project's `defaults.pov`) nor in its effective `monoSpeakers:` list. A component line is judged at each `::use` site, in the caller's context.
 
 Spec: [dsl 0.37.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
+
+### E-NESTING-DEPTH
+
+Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.
+
+Spec: [dsl §7.3](/spec/)
 
 ### E-NONEXHAUSTIVE
 
@@ -1838,9 +1850,21 @@ Spec: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-UNCLASSIFIED
 
-A body line is no Lute construct — not a content line, directive, `::set` or known block — or a block stands where it cannot, such as a `<quest>` inside a section.
+A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.
 
 Spec: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
+
+### E-UNCLOSED-BRACE
+
+A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.
+
+Spec: [dsl §2.3](/spec/)
+
+### E-UNCLOSED-QUOTE
+
+A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.
+
+Spec: [dsl §2.3](/spec/)
 
 ### E-UNCLOSED-TAG
 

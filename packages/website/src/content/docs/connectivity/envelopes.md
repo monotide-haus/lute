@@ -79,7 +79,7 @@ On 0.51 both scenes were listed as writers provably before `q`.
 
 ## Guaranteed facts
 
-Beside the scalar tables, the envelope carries the **fact envelope** (dsl 0.20.0): the relational facts that hold on *every* declared route reaching the node. It is the same must-set whole-project `lute check` uses to decide relational guards (see [how whole-project `lute check` analyzes relational guards](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards)), propagated over `after:` with the same structural recursion as `Guaranteed` — `visited(A)` contributes what holds when `A` ends, `&&` unions, `||` intersects, `completed(Q)`/`active(Q)` contribute nothing. Only monotone facts cross a scene boundary: nothing may retract them, no other assert may share their `key:` with a different value, and their relation is neither `reserved:` nor engine-open; `tier: scene`/`tier: quest` facts never cross. Each fact names what establishes it — an assert site, a `facts:` seed, or a rule.
+Beside the scalar tables, the envelope carries the **fact envelope** (dsl 0.20.0): the relational facts that hold on *every* declared route reaching the node. It is the same must-set whole-project `lute check` uses to decide relational guards (see [how whole-project `lute check` analyzes relational guards](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards)), propagated over `after:` with the same structural recursion as `Guaranteed` — `visited(A)` contributes the facts that hold when `A` ends and that no reset clears, `&&` unions, `||` intersects, `completed(Q)`/`active(Q)` contribute nothing. Only monotone facts cross a scene boundary: nothing may retract them, no other assert may share their `key:` with a different value, and their relation is neither `reserved:` nor engine-open; `tier: scene`/`tier: quest` facts never cross. Neither do `tier: run` facts (the default tier) or `tier: season:<name>` facts through `visited()`: `newRun` clears run facts and a season opening clears its season's facts, while `visited()` stays true. What `after:` carries is `tier: user` / `tier: app` facts, beside the `facts:` seeds, which a reset puts back. Each fact names what establishes it — an assert site, a `facts:` seed, or a rule.
 
 From the Haven example, the purser scene (ep09):
 
@@ -87,14 +87,11 @@ From the Haven example, the purser scene (ep09):
 $ lute scenario --project docs/examples/haven envelope --node haven.s01ep09
 …
   Guaranteed facts (hold on every declared route reaching this node):
-    - awake(ottavio) (docs/examples/haven/scenes/stowaway.lute:20)
     - awake(vesna) (`facts:` seed)
-    - found(ottavio) (docs/examples/haven/scenes/stowaway.lute:19)
-    - knows(ottavio, manifest) (docs/examples/haven/scenes/stowaway.lute:23)
 …
 ```
 
-Episode 6 asserts all three of Ottavio's facts outside any branch, and every route to ep09 passes through it, so a guard `holds('found', ['ottavio'])` in ep09 could never close — which is why that scene's `listTheMass` choice carries none. `knows(vesna, manifest)` is absent even though three other documents assert it: none of them lies on every route to ep09 (hydroponics is one of two alternatives, the archive is optional, and the purser ledger's assert holds only inside its own lore entry, which the engine presents at a time of its choosing). When whole-project `lute check` reports `W-FACT-GUARANTEED` on a guard, this table is where the fact comes from. With `--json` the same list is `envelope.guaranteedFacts`, an array of `{ "fact", "establishedBy" }` objects.
+Episode 6 asserts `found(ottavio)`, `awake(ottavio)` and `knows(ottavio, manifest)` outside any branch, and every route to ep09 passes through it, yet none of the three is listed. Haven declares these relations `tier: run`: after a `newRun`, ep09 is still reachable through `visited()` while the facts are gone. `awake(vesna)` stays because it is a seed, which the reset puts back. So the scene's `listTheMass` choice carries a guard on `found(ottavio)` and `knows(ottavio, manifest)`. When whole-project `lute check` reports `W-FACT-GUARANTEED` on a guard, this table is where the fact comes from. With `--json` the same list is `envelope.guaranteedFacts`, an array of `{ "fact", "establishedBy" }` objects.
 
 ## Quest addressing
 

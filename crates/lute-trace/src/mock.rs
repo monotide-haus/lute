@@ -823,7 +823,9 @@ pub fn mock_subject(text: &str) -> Result<Option<String>, Diagnostic> {
 /// (facts union; a flag `choose` replaces that id's file entry)".
 ///
 /// * `facts` — set UNION: every distinct fact text from either source,
-///   file-then-flags document order, duplicates collapsed.
+///   file-then-flags order, duplicates collapsed to the last one written
+///   (facts apply in order, and a `key:` lets a later one supersede an
+///   earlier, so a flag wins).
 /// * `choose` — per-id REPLACE: a flag entry for an id overwrites that same
 ///   id's file entry wholesale; an id present in only one source passes
 ///   through unchanged.
@@ -852,12 +854,14 @@ pub fn merge(file: MockSet, flags: MockSet) -> MockSet {
     state.extend(flags.state);
 
     let mut seen_facts = std::collections::BTreeSet::new();
-    let facts: Vec<String> = file
+    let mut facts: Vec<String> = file
         .facts
         .into_iter()
         .chain(flags.facts)
+        .rev()
         .filter(|f| seen_facts.insert(f.clone()))
         .collect();
+    facts.reverse();
 
     // A flag entry replaces the file's entry for its id, and has no text.
     let mut choose_spans = file.choose_spans;

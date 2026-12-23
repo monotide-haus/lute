@@ -633,7 +633,16 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
         "{:?}",
         check(&dir)
     );
-    // The control: with `after:` both are guaranteed there.
+    // The control: with `after:` both are guaranteed there, `met` being a
+    // fact a new run keeps.
+    write(
+        &dir,
+        "schema/world.schema.yaml",
+        &SCHEMA.replace(
+            "met: { args: [person], tier: run }",
+            "met: { args: [person], tier: user }",
+        ),
+    );
     write(
         &dir,
         "scenes/chapter2.lute",

@@ -238,6 +238,35 @@ fn import_cycle_is_component_cycle() {
 }
 
 #[test]
+fn a_use_chain_past_the_nesting_limit_is_cut_once() {
+    let dir = lute_scratch::ScratchDir::new();
+    // `c0` uses `c1` … uses `c101`: one `::use` more than the limit.
+    for i in 0..101 {
+        let next = i + 1;
+        write_lute(
+            &dir,
+            &format!("c{i}.lute"),
+            &format!(
+                "---\ncomponent: c{i}\ncomponents: [c{next}.lute]\n---\n## C.\n\
+                 ::use{{component=\"c{next}\"}}\n"
+            ),
+        );
+    }
+    write_lute(
+        &dir,
+        "c101.lute",
+        "---\ncomponent: c101\n---\n## C.\n@x: end\n",
+    );
+    let res = resolve_components(&dir, &["c0.lute".to_string()], zero_span());
+    assert_eq!(codes(&res), ["E-NESTING-DEPTH"], "{:#?}", res.diags);
+    assert_eq!(res.table["c1"].height, 100);
+    assert_eq!(
+        res.table["c0"].height, 0,
+        "the over-deep `::use` is removed"
+    );
+}
+
+#[test]
 fn diamond_is_one_identity_no_dup() {
     let dir = lute_scratch::ScratchDir::new();
     write_lute(&dir, "shared.lute", GREET);

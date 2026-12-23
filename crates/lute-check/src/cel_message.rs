@@ -51,8 +51,9 @@ use lute_syntax::ast::CelKind;
 /// shared `TextIndex`, same as every other ad hoc span producer in this crate).
 #[derive(Debug)]
 pub struct Translation {
-    /// `E-CEL-PARSE`, or `E-PATH-IDENT` when the slot failed because a
-    /// name that is not an identifier follows a `.` (`run.visits.001`).
+    /// `E-CEL-PARSE`; `E-PATH-IDENT` when the slot failed because a
+    /// name that is not an identifier follows a `.` (`run.visits.001`); or
+    /// `E-NESTING-DEPTH`.
     pub code: &'static str,
     pub message: String,
     pub fixits: Vec<Fixit>,
@@ -90,6 +91,16 @@ pub fn translate_cel_parse(
         return Translation {
             code: E_CEL_PARSE,
             message: "the condition is empty (dsl 0.4 §8.1)".to_string(),
+            fixits: Vec::new(),
+            span: None,
+        };
+    }
+
+    // Not parsed at all, so nothing below has anything to judge.
+    if backend.too_deep {
+        return Translation {
+            code: lute_syntax::parser::E_NESTING_DEPTH,
+            message: backend.message.clone(),
             fixits: Vec::new(),
             span: None,
         };
@@ -667,6 +678,7 @@ mod tests {
 
     fn backend(byte_start: usize, byte_end: usize) -> CelParseError {
         CelParseError {
+            too_deep: false,
             message: "no viable alternative at input '…'".to_string(), // never surfaced
             span: Span {
                 byte_start,

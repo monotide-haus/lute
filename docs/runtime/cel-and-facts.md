@@ -68,6 +68,24 @@ Rule bodies retain their structured atom/guard/comparison/count syntax.
 `cel("…")` guards are CEL strings, but rule-body fact-query restrictions remain.
 The engine computes the least fixpoint over seed, asserted, and derived facts;
 it does not reinterpret rule syntax as ordinary CEL.
+
+## Asserting base facts
+
+A relation entry's `key` (`relations[].key`, 0-based argument positions, absent
+when undeclared) keeps one live fact per key. Asserting a fact MUST first drop
+every live fact of the relation that has the same values at those positions and
+differs elsewhere (dsl 0.3.0 §5); asserting the live fact again changes
+nothing. This holds for every assert: an `assert` record, a plugin call's or
+reward's `asserts`, host writes, and seeded facts of a script or mock, in list
+order. The project's own `facts:` seeds are never in conflict: two that differ on
+one key are `E-FACT-KEY-CONFLICT`. `lute check` of one document sees its own
+seeds and its imports'; seeds that meet only across documents are compared by
+`lute check --project` (and so `lute compile --project`) and by the project index
+build. The
+reference runtime records each dropped fact as a `retract` before the `assert`
+(see [event-contract.md](./event-contract.md)). A snapshot holds the live facts
+only, so restoring it replaces nothing.
+
 ## Datalog: the engine computes the minimal model
 
 `rules: RuleEntry[]` are emitted as **structured data** — a `head` atom plus a
@@ -169,7 +187,10 @@ conclude it with its failing premises.
 > `fact_must.rs`): the project-wide **may** set — every ground fact any seed,
 > assert, rule, or reserved relation can produce — and the path-sensitive
 > **must** set — the monotone facts that hold on every declared route to the
-> guard. A query outside *may* is **impossible** (the guard is reported through
+> guard. A fact is carried across a document boundary only if every reset that
+> clears it also undoes what carried it (dsl 0.50.0 §5.4): `visited()` survives
+> a new run and a season opening, so `after:` carries only `user` / `app` tier
+> facts. A query outside *may* is **impossible** (the guard is reported through
 > its slot's dead-code error: `E-ARM-DEAD`, `E-ENTRY-UNREACHABLE`,
 > `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`); a query inside *must* is
 > **guaranteed** (`W-FACT-GUARANTEED` on a redundant guard); everything else is

@@ -76,10 +76,15 @@ target — [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-
 ## Line attributes
 
 Attributes in `{…}` are content metadata: `code` (a stable per-line id), `emotion`, `variant`,
-`action`, `dialogMotion`, and `as` (a one-off speaker-label override). Their *domains* are project
-vocabulary, not grammar — run `lute context <file>` to list the legal `emotion`/`variant` values
-for your project. None is required; a missing `code` is back-filled deterministically at compile
-time and can be persisted with `lute tag`.
+`action`, `dialogMotion`, and `as` (a one-off speaker-label override). The *domains* of `emotion`
+and `action` are project vocabulary, not grammar — run `lute context <file>` to list them for your
+project. `variant` is an integer (`variant="1"`); anything else is `E-ATTR-TYPE`. None is required;
+a missing `code` is back-filled deterministically at compile time and can be persisted with
+`lute tag`.
+
+A `{…}` and every quoted value in it close on the line they open on. A `{` with no `}` is
+`E-UNCLOSED-BRACE`, and a value with no closing quote is `E-UNCLOSED-QUOTE`, so a file cut off in
+the middle of a line does not check clean. The same holds for a directive's `{…}`.
 
 Every line compiles with a `lineId` and a **`voiceKey`** — narration and `{mono}` lines included:
 
