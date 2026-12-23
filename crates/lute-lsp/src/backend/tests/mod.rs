@@ -751,12 +751,13 @@ impl Opened {
             .unwrap_or_else(|| panic!("{method} answered no result"))
     }
 
+    /// The labels offered; the server answers `null` when it offers none.
     async fn completions(&mut self, before: &str) -> Vec<String> {
         self.ask("textDocument/completion", before)
             .await
             .as_array()
-            .expect("completion items")
-            .iter()
+            .into_iter()
+            .flatten()
             .map(|item| item["label"].as_str().unwrap().to_string())
             .collect()
     }
