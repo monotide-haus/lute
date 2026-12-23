@@ -446,8 +446,9 @@ checked against the kind, with a did-you-mean:
 binds it, marked ``(via component `gift`)``.
 
 Such a param also renders as text (dsl 0.27.0 §7): `{{@hall}}` over `hall: { domain: room }` shows
-the kind's `labels:` entry for the argument (`the chapel` for `chapel`), a cast member's `name:`
-winning for a cast id, and the id itself when the kind has no label for it. The argument must be a
+the kind's `labels:` entry for the argument (`the chapel` for `chapel`), else the cast `name:` when
+the argument is a cast id, else the id itself, so a kind label wins over a cast name (a speaker head
+keeps the cast name). The argument must be a
 literal, as for a `string` param.
 
 ### A beat header: `beat:`
@@ -464,7 +465,9 @@ values free to use `@param`) is a **beat template** (dsl 0.27.0 §6): a bundle b
 Each `::use` expansion is its own identity scope. A line expanded from a
 component is addressed `{prefix}.{component}#{instance}.{speaker}_{code}`,
 where `instance` is the authored `instance="…"` token, not a count of sibling
-uses. Missing keys are warning-bearing fallbacks until `lute tag` writes them.
+uses. Without a key the id is positional until `lute tag` writes one. `lute check` reports the missing
+key (`W-COMPONENT-INSTANCE-UNTAGGED`, or `W-LINE-CODE-UNTAGGED` for a line code) only when the project
+sets `identity.requireStable: true`.
 A voiced line's default `voiceKey` takes the same scope (see
 [Frontmatter & profiles](/language/frontmatter-and-profiles/) for the
 `identity:` templates).

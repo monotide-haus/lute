@@ -56,8 +56,8 @@ for an arm that already `::set`s the same path, are unchanged.
 `into="run.<path>"` alone is that `::set{run.<path> = <value>}`. The target path is
 named by **`into`** and must be declared in your schema. **`value`** defaults to `true` for a
 bool path; an `enum` or numeric (`int` or `double`) path requires an explicit `value`. (0.6.0 removed the old
-`persist="run"` attribute; a stray `persist=` is now `E-PERSIST-REMOVED`, and `lute fix` deletes it
-automatically.) `into=` writes `run.*` only, by design (a `user.*` target is `E-INTO-TARGET`). To record a `user.*` value from a choice, write `::set{user.x = …}` in the arm instead. A later episode reacts by reading the named fact — never the raw choice key, which
+`persist="run"` attribute; a stray `persist=` is now `E-PERSIST-REMOVED`. `lute fix` deletes
+`persist="run"` from a choice that also has `into=`; remove any other `persist=` by hand.) `into=` writes `run.*` only, by design (a `user.*` target is `E-INTO-TARGET`). To record a `user.*` value from a choice, write `::set{user.x = …}` in the arm instead. A later episode reacts by reading the named fact — never the raw choice key, which
 has already cleared:
 
 ```lute

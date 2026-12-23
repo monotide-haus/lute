@@ -252,8 +252,7 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 positional and must not be invented or renumbered. Copy `data.projectRevision` and
 the file revisions from context into the patch base. Review `data.diff.changes`, then
 apply the same patch without `--dry-run`; replay with the project's own test,
-play, or trace scripts. `context --at <file>:<line>:<column>` accepts
-`--max-items <N>` and `--script <FILE>` (a script file, or a directory selecting every script under it; `--all-scripts` executes every play and test script of the project).
+play, or trace scripts. `--max-items <N>`, `--script <FILE>` (a script file, or a directory selecting every script under it) and `--all-scripts` (every play and test script of the project) belong to the `--node` report. `context --at <file>:<line>:<column>` does not use them: its result is the complete completion set at the cursor.
 Lute is a deterministic CLI boundary, not a chat application or MCP server.
 
 ## The patch request (0.47)

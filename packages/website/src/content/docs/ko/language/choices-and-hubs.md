@@ -53,7 +53,7 @@ description: 선택지 메커니즘 — 가드와 into= 실행 기록 축약 문
 **`into`**로 이름을 지정하며 스키마에 선언되어 있어야 합니다. `value`는 bool 경로의 경우
 `true`로 기본 설정되며, `enum` 또는 숫자(`int` 또는 `double`) 경로에는 명시적인 `value`가
 필요합니다. (0.6.0에서 이전의 `persist="run"` 속성이 제거되었습니다. 남아 있는 `persist=`는 이제
-`E-PERSIST-REMOVED`가 되며, `lute fix`가 자동으로 삭제합니다.) `into=`는 의도적으로 `run.*`만 씁니다(`user.*` 대상은 `E-INTO-TARGET`). 선택지에서 `user.*` 값을 기록하려면 대신 분기 안에 `::set{user.x = …}`를 쓰세요. 이후 에피소드는 이미 지워진 원시
+`E-PERSIST-REMOVED`가 됩니다. `lute fix`는 `into=`도 있는 선택지의 `persist="run"`을 삭제하며, 그 밖의 `persist=`는 직접 지워야 합니다.) `into=`는 의도적으로 `run.*`만 씁니다(`user.*` 대상은 `E-INTO-TARGET`). 선택지에서 `user.*` 값을 기록하려면 대신 분기 안에 `::set{user.x = …}`를 쓰세요. 이후 에피소드는 이미 지워진 원시
 선택지 키가 아니라 이름 있는 팩트를 읽어 반응합니다.
 
 ```lute

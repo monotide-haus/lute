@@ -128,7 +128,7 @@ pub(crate) enum StepAction {
     Advance {
         by: AdvanceBy,
         /// dsl 0.24.0 §1 (ER N16): the `engine:` writes of the same moment,
-        /// applied before the clock moves; one settle follows both.
+        /// applied and settled before the clock moves (dsl 0.41.0 §5.4).
         writes: RawWrites,
         pick: Option<Pick>,
         choose: BTreeMap<String, Vec<ScriptedPick>>,
@@ -1364,7 +1364,7 @@ fn parse_step_keys(
         return Ok(None);
     }
     // dsl 0.24.0 §1: an `advance:` may carry the `engine:` writes of the same
-    // moment (applied before the clock moves, one settle for both).
+    // moment (applied and settled before the clock moves, dsl 0.41.0 §5.4).
     if actions.contains(&"advance") && actions.contains(&"engine") {
         actions.retain(|a| *a != "engine");
     }

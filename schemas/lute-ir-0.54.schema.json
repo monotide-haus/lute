@@ -1394,7 +1394,7 @@
     },
     "forKind": {
       "type": "object",
-      "description": "dsl 0.27.0 §3 (T2-10): a `for: \"kind:<kind>\"` beat on an untargeted `select: sequence` occasion, resolved. Each raise presents the beat once per listed member whose `when` holds (judged at the raise with `occasion.target` bound to that member), in list order; while one presentation runs, `occasion.target` is that member id. `once` spends the beat, not a member.",
+      "description": "dsl 0.27.0 §3 (T2-10): a `for: \"kind:<kind>\"` beat on an untargeted `select: sequence` occasion, resolved. Each raise presents the beat once per listed member whose `when` holds (judged with `occasion.target` bound to that member), in list order; while one presentation runs, `occasion.target` is that member id. `once` and `spentBy` spend each member separately (dsl 0.28.0).",
       "properties": {
         "kind": {
           "type": "string"
@@ -1455,7 +1455,7 @@
               "pattern": "^season:[A-Za-z0-9_][A-Za-z0-9_-]*$"
             }
           ],
-          "description": "repetition policy: `run` (default — presented at most once per run), `user` (at most once ever), `none` (repeatable; source `once: false`), `day` / `slot` (dsl 0.24.0 §1: spent until the declared clock's day / slot changes — the artifact's `clock` names the paths), `week` (dsl 0.27.0 §5: spent until `clock.weekday` returns to `week.first`), `season:<name>` (dsl 0.27.0 §5: spent until the season opens again). A beat with `spentBy` is `none`."
+          "description": "repetition policy: `run` (default — presented at most once per run), `user` (at most once ever), `none` (repeatable; source `once: false`), `day` / `slot` (dsl 0.24.0 §1: spent until the declared clock's day / slot changes — the artifact's `clock` names the paths), `week` (dsl 0.27.0 §5: spent until `clock.weekday` returns to `week.first`), `season:<name>` (dsl 0.27.0 §5: spent until the season opens again). On a beat with `spentBy` this is the period the beat stays spent once that condition has held (`run` unless written), never `none`."
         },
         "also": {
           "const": true,
@@ -1463,7 +1463,7 @@
         },
         "spentBy": {
           "$ref": "#/$defs/celSlot",
-          "description": "dsl 0.27.0 §5: the beat (`once: none`) stays eligible until this `@def`-expanded condition holds. Absent when not authored."
+          "description": "dsl 0.27.0 §5, 0.28.0 §6: the beat is spent by this `@def`-expanded condition instead of by being presented — once it has held, for the beat's `once` period, even if it turns false again. Absent when not authored."
         },
         "share": {
           "type": "string",
@@ -3252,7 +3252,7 @@
               "pattern": "^season:[A-Za-z0-9_][A-Za-z0-9_-]*$"
             }
           ],
-          "description": "dsl 0.22.0 §7, 0.24.0 §1: the entry beat's repetition policy — `run`: not eligible while `entry.<id>.read` is true; `user`: not eligible once `entry.<id>.everRead` is true; `day` / `slot`: not eligible again until the declared clock's day / slot changes after it was read. Absent when not authored: repeatable, as in 0.21."
+          "description": "dsl 0.22.0 §7, 0.24.0 §1: the entry beat's repetition policy — `run`: not eligible while `entry.<id>.read` is true; `user`: not eligible once `entry.<id>.everRead` is true; `day` / `slot` / `week` / `season:<name>`: as sceneBeat.once, counted from when it was read. Absent when not authored: repeatable, as in 0.21. An entry with `spentBy` always carries it (`run` unless written) and it is the period of that condition, not of a read."
         },
         "share": {
           "type": "string",
@@ -3267,7 +3267,7 @@
         },
         "spentBy": {
           "$ref": "#/$defs/celSlot",
-          "description": "dsl 0.27.0 §5: the beat (`once: none`) stays eligible until this `@def`-expanded condition holds. Absent when not authored."
+          "description": "dsl 0.27.0 §5, 0.28.0 §6: the entry is spent by this `@def`-expanded condition instead of by being read — once it has held, for the entry's `once` period, even if it turns false again. Absent when not authored."
         },
         "advances": {
           "anyOf": [
@@ -3409,7 +3409,7 @@
               "pattern": "^season:[A-Za-z0-9_][A-Za-z0-9_-]*$"
             }
           ],
-          "description": "repetition policy, as sceneBeat.once: `run` (default), `user`, `none` (source `once=false`), `day` / `slot` (dsl 0.24.0 §1). Spent when the beat is presented."
+          "description": "repetition policy, as sceneBeat.once: `run` (default), `user`, `none` (source `once=false`), `day` / `slot` (dsl 0.24.0 §1), `week`, `season:<name>`. Spent when the beat is presented (a beat with `spentBy`: by that condition)."
         },
         "also": {
           "const": true,
@@ -3432,7 +3432,7 @@
         },
         "spentBy": {
           "$ref": "#/$defs/celSlot",
-          "description": "dsl 0.27.0 §5: the beat (`once: none`) stays eligible until this `@def`-expanded condition holds. Absent when not authored."
+          "description": "dsl 0.27.0 §5, 0.28.0 §6: the beat is spent by this `@def`-expanded condition instead of by being presented — once it has held, for the beat's `once` period, even if it turns false again. Absent when not authored."
         },
         "advances": {
           "anyOf": [

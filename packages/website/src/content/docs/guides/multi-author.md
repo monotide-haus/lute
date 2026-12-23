@@ -446,7 +446,7 @@ lute refs --project . --attr give.item --reward ITEM  # who gives what
 - **`lute beats`** shows, for every occasion and target, which beats answer it and in which order.
   Two areas answering the same `talk@npc.<id>` or the same fallback at equal priority show up
   here, and as `W-BEAT-PRIORITY-TIE`, which since 0.26 says why the two `when`s are not
-  exclusive. A fallback that a higher-priority beat always beats is listed `covered by <id>`.
+  exclusive. A fallback that a higher-priority beat always beats is listed `covered by <id> [heuristic]`.
 - **`lute refs`** (dsl 0.26.0 §2.5) lists every value of a directive attribute, or every reward
   target, with the documents and lines using it, including values passed through a component
   (`via component <name>`). It is how a lead sees "two areas both hand out the Super Rod" before

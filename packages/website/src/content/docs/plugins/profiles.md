@@ -11,7 +11,6 @@ A **profile** is a root-level capability selector: it decides which plugins — 
 profiles:
   global:                       # reserved name; inherited by every profile
     plugins: { lute.core: true }
-    lint: { unknownDirective: error }
   story:
     plugins: { arcia.vn: true }
   date:

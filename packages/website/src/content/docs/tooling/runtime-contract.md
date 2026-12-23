@@ -802,7 +802,7 @@ Members bound by occasions (dsl 0.27.0 §3):
   `project.index.json` beat rows: the beat answers an untargeted `select: sequence` occasion once
   per listed member, in list order. Judge each member's eligibility at the raise with
   `occasion.target` bound to it, and present the beat once for each eligible member, binding
-  `occasion.target` while it runs. `once` spends the beat, not a member. Omitted when unauthored.
+  `occasion.target` while it runs. `once` and `spentBy` spend each member separately (dsl 0.28.0). Omitted when unauthored.
 - **Occasion payloads**: an occasion declared with `payload: { <field>: <type> }` hands typed
   values to each raise. Bind `occasion.payload.<field>` to the raise's values before its beats are
   judged, and unbind them once its beats have been presented: a payload lasts one raise. The

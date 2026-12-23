@@ -48,7 +48,7 @@ options:                   # OPTIONAL — typed activation options
 - `providers/*.yaml` — 고정된 스냅숏에 대해 해석되는 id 레지스트리입니다. 선택 항목인 `idShape`는 그 프로바이더 카탈로그의 모든 id가 가져야 하는 형태이며, 형태는 `Ident`(ASCII 글자로 시작하고 글자, 숫자, `_`, `-`가 이어짐) 하나뿐입니다. 다른 값은 플러그인을 로드할 때 거부되고, 형태에 맞지 않는 카탈로그 id는 [`E-PROVIDER-ID-SHAPE`](/ko/reference/diagnostics/#e-provider-id-shape)입니다. 점이 들어간 에셋 id처럼 다른 형태의 id에는 `idShape`를 두지 마세요.
 - `bridge/*.yaml` — 타입이 지정된 런타임 브리지 capability입니다.
 - `defs/*.yaml` — 공유 타입 지정 CEL `@refs`입니다.
-- `assetKinds`(`assetkinds/*.yaml`) — 순서가 지정된 `fallback` 훅과 함께하는 아티팩트 id 세그먼트 템플릿(조합/조회 모드)입니다.
+- `assetKinds`(`assetkinds/*.yaml`) — asset id 종류입니다. `sep`으로 이은 `segments`, 또는 `provider` 카탈로그로 정의합니다. 툴체인은 작성된 id만 검증합니다. 세그먼트마다 `const`, enum, 숫자, provider 소속을 확인하고, `segments`가 없는 종류는 `provider`에 있는 id인지 확인합니다. `resolve: query`, `match`, `aliases`, `fallback`, `persistence`는 로드되지만 `lute check` / `lute compile`은 조회 매칭, 별칭 해석, fallback 훅, persistence를 수행하지도 검사하지도 않습니다. 다른 속성으로 id를 찾아 주지 않으며, 없는 훅이나 별칭 provider도 그대로 받아들입니다.
 - `stampAttrs`(`stampattrs/*.yaml`) — 콘텐츠 줄, 디렉티브, 그리고(0.50부터) `<branch>` / `<hub>` / `<choice>`에 붙는 추가 속성입니다. 횡단으로 두거나 `on:`으로 이름 붙은 표면에 한정할 수 있습니다(아래 참고).
 - `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md` — 이름 붙은 enum 도메인, 플러그인이 소유하는 메타 키, 호버 문서입니다.
 - `events/*.yaml` — 퀘스트의 `<on event>`가 이름 붙일 수 있고 `lute trace --event`가 발생시킬 수 있는 월드 이벤트입니다.

@@ -911,13 +911,13 @@ defs:
 
 - `lute play --project <DIR> --script <play.yaml>`은 프로젝트 전체에서 계기의 스크립트 시퀀스를 발생시킵니다. 모든 후보를 판정과 함께 출력하고, 승자와 모든 `also` 비트를 제시합니다(또는 `select: sequence` 계기의 실행 가능한 모든 비트를 제시함). 그리고 각 후보 뒤에 퀘스트 수명 주기를 진행합니다. `select: all` 계기의 단계는 `pick:`으로 플레이어의 선택을 지정하거나 `pick: none`으로 목록을 닫으며, 단계의 `expect: { presented: [ids] }`는 제시된 비트가 순서대로인지 검증합니다. Bundle 비트는 scene 비트처럼 재생됩니다. [스토리 재생](/ko/tooling/play/)을 참조하십시오.
   dsl 0.26.0 §8부터 `lute play`와 `lute test`는 엔트리 id를 받는 모든 곳에서 `<document id>.<entry id>`(`talks.miraBark`) 형식의 엔트리도 받습니다. 즉 `pick:`, `entriesRead:`, 단계의 `winner` / `offered` / `notOffered` / `presented`, 테스트의 `entry:` / `entries:`, `expect.eligible` 키 및 `lute trace --entry`에서 사용할 수 있습니다.
-- `lute beats --project <DIR>`는 각 계기와 각 대상의 비트 사다리를 선택 순서대로 출력합니다. `priority`, `once`(및 `share` 키), `also`, `after:`, `when`, title, 위의 프로젝트 전체 `lute check` 판정을 포함하며, 아직 깨끗하게 검사되지 않는 프로젝트에서도 출력합니다. dsl 0.26.0 §8부터는 더 이른 비트가 소비되지 않은 채 항상 이기고 fallback의 `when`이 더 이른 비트의 `when`을 함의하는 경우 fallback을 `covered by <id>`(`--json`: `coveredBy`)로 표시합니다. 이는 경고가 아니라 정보입니다.
+- `lute beats --project <DIR>`는 각 계기와 각 대상의 비트 사다리를 선택 순서대로 출력합니다. `priority`, `once`(및 `share` 키), `also`, `after:`, `when`, title, 위의 프로젝트 전체 `lute check` 판정을 포함하며, 아직 깨끗하게 검사되지 않는 프로젝트에서도 출력합니다. dsl 0.26.0 §8부터는 더 이른 비트가 소비되지 않은 채 항상 이기고 fallback의 `when`이 더 이른 비트의 `when`을 함의하는 경우 fallback을 `covered by <id> [heuristic]`(`--json`: `coveredBy`)로 표시합니다. 이는 경고가 아니라 정보입니다.
 
   ```
     townVisit — select: first
-      #  priority  beat               kind    once  verdict               after  when
-      1  5         gate.open          bundle  no    -                     -      run.badges >= 1
-      2  0         gate.shutFallback  bundle  no    covered by gate.open  -      run.badges >= 3
+      #  priority  beat               kind    once  verdict                           after  when
+      1  5         gate.open          bundle  none  -                                 -      run.badges >= 1
+      2  0         gate.shutFallback  bundle  none  covered by gate.open [heuristic]  -      run.badges >= 3
   ```
 
   `lute calendar --project <DIR> --axis …`는 모든 날짜와 시간 슬롯처럼 상태 값의 격자에서 실행 가능성을 평가하고, 각 셀에 제시되는 내용을 보여 줍니다. 즉 승자 또는 sequence의 전체 목록입니다. `lute scenario --project <DIR> knowledge`는 각 사실로 제한된 비트가 쿼리하는 사실과 그 사실을 생산하는 대상을 추적합니다. [개요](/ko/tooling/overviews/)를 참조하십시오.

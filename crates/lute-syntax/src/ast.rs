@@ -460,8 +460,9 @@ pub struct Entry {
     pub share: Option<(String, Span)>,
     /// Optional eligibility guard (dsl 0.19.0 §3), like [`Quest::start`].
     pub when: Option<CelSlot>,
-    /// dsl 0.27.0 §5: `spentBy="<condition>"` — instead of `once`, the beat
-    /// stays eligible until the condition holds.
+    /// dsl 0.27.0 §5: `spentBy="<condition>"` — the beat is spent by the
+    /// condition, not by being read: once it has held, for the `once` period
+    /// (`run` unless written), even if it turns false again (dsl 0.28.0).
     pub spent_by: Option<CelSlot>,
     /// dsl 0.31.0 §1: optional clock movement performed on presentation.
     pub advances: Option<(String, Span)>,

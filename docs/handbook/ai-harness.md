@@ -240,6 +240,8 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
 For cursor-oriented inspection use `lute context <file> --project <dir> --at <file>:<line>:<column>
---max-items N [--script <FILE>] --json`. `--script` takes a script file or a directory of scripts (`--all-scripts` runs every script of the project); its
+--json`; the result is the complete completion set at the cursor. `--max-items`, `--script` and
+`--all-scripts` belong to the `--node` report. There `--script` takes a script file or a directory of
+scripts (`--all-scripts` runs every script of the project); its
 executed scripts are reported as `witnessed`, while omitted scripts are
 explicitly reported in `notIncluded`.

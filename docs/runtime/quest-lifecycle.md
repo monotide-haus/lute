@@ -42,14 +42,17 @@ read-only path `quest.<id>.failedBy` (dsl 0.24.0 §2), an enum that reads
 
 | value        | the quest failed because |
 | ------------ | ------------------------ |
-| `fail`       | its `fail` predicate held — authored, or synthesized from its required children (§Subquests) |
+| `fail`       | its `fail` predicate held — authored, or synthesized for a `complete="any"` quest whose every alternative failed (§Subquests) |
 | `by`         | a required objective missed its `by` deadline |
 | `until`      | a required objective missed its `until` deadline |
+| `subquest`   | a required subquest failed (§Subquests) |
 | `cascade`    | its parent ended while it was still `active` (§Subquests) |
 | `superseded` | its `complete="any"` parent completed through another alternative (§Subquests) |
 
-When a missed objective and `fail` fail the quest in the same settle, the
-objective's kind wins (it is the more specific cause). Each objective's own
+When several of these apply in the same settle of a `complete="all"` quest,
+the required objectives are read in document order, each for its own missed
+deadline and then its failed subquest; either outranks `fail` (it is the more
+specific cause). Each objective's own
 failure is readable too: `quest.<id>.objectives.<oid>.failed` is `false`
 until the objective fails (§Objectives) and `true` from then on. Content may
 read both paths anywhere a condition is legal — an epilogue that tells a
@@ -149,6 +152,9 @@ On the `unset → active` transition the engine MUST stamp
 true iff the fact was valid *at* `t` (dsl 0.3.0 §3.2, `established ≤ t <
 invalidated`) — so an `*_AFTER`-style gate is the conjunction "true now, and
 not yet true at activation": `holds(R) && !validAt(R, quest.<id>.activatedAt)`.
+The reference tools (`lute play`, `test`, `run`, `trace`) keep no narrative
+time history and cannot evaluate `validAt`, so a gate that depends on it needs
+an engine that does.
 Content may read the stamp
 but never writes it (`E-QUEST-RESERVED-WRITE`), and never declares it
 (`E-QUEST-RESERVED-DECL`). For a repeatable quest the engine re-stamps it on
@@ -410,7 +416,10 @@ For every `<objective id="oid" quest="c"/>` the compiler synthesizes:
   An `optional` child contributes nothing. `fail`'s precedence over derived
   completion (dsl 0.2 §6.3) is unchanged, so a required child failing
   resolves the parent to `failed` at the next evaluation instant even if
-  the remaining objectives could otherwise complete.
+  the remaining objectives could otherwise complete. The engine records that
+  failure as `subquest`, not `fail`: for a `complete="all"` parent it reads
+  the required children (`ObjectiveEntry.quest`) before it evaluates
+  `QuestCmd.fail` (dsl 0.28.0).
 
   For a `complete="any"` parent (dsl 0.24.0 §2) one failed alternative must
   not fail it, so the synthesized part is instead the **conjunction** over
