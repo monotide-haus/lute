@@ -766,6 +766,18 @@ jobs:
           LUTE_BROWSER_SUITE: ${{ matrix.suite }}
         run: bun run test:browser
 
+      # The page as each failed test left it.
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: player-browser-${{ matrix.suite }}
+          path: packages/player-web/.vitest/attachments/failure-screenshots/
+          # `.vitest` is a hidden directory, which the upload skips otherwise.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
   player-demo:
     name: Player demo end to end (Chromium)
     needs: [build, build-wasm]
