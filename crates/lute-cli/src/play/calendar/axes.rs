@@ -548,7 +548,7 @@ pub(crate) fn apply_axis(
         }
         Apply::Fact(f) => {
             if value == &Value::Bool(true) {
-                w.facts.insert(f.clone());
+                p.assert_fact(&mut w.facts, f.clone());
             } else {
                 w.facts.remove(f);
             }

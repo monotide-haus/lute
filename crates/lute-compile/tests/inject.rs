@@ -271,7 +271,7 @@ fn dirty_survives_join_when_only_one_arm_dirties_the_speaker() {
     let body = r#"::actor{character="marina" anchor="left" action="fadeInUp"}
 <branch id="fork">
   <choice id="a" text="A">
-    @marina{variant="closeup"}: Hm.
+    @marina{variant="1"}: Hm.
   </choice>
   <choice id="b" text="B">
     @marina: Yo.

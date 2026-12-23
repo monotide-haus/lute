@@ -11,7 +11,10 @@
 //! [`crate::authored_attrs`] re-reads a node's head as written with the same
 //! function, so there is one attribute grammar.
 
-use super::{is_ident_byte, Parser, E_ATTR_QUOTE, E_STRING_ESCAPE};
+use super::{
+    is_ident_byte, Parser, E_ATTR_QUOTE, E_COMMENT_UNTERMINATED, E_STRING_ESCAPE, E_UNCLASSIFIED,
+    E_UNCLOSED_BRACE, E_UNCLOSED_QUOTE,
+};
 use crate::ast::{Attr, AttrValue, CelKind, CelSlot};
 use lute_core_span::{Layer, Span};
 
@@ -41,12 +44,29 @@ pub(crate) enum ScannedValue {
     Flag,
 }
 
+/// Where an attribute list stopped.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ListEnd {
+    /// At its terminator.
+    Closed,
+    /// At the line end, with no quote left open.
+    #[default]
+    Cut,
+    /// Inside a quoted value: the offset of the quote that is never closed.
+    OpenQuote(usize),
+    /// At the line end, after a `'` or curly quote that never closed, which
+    /// is already an `E-ATTR-QUOTE`.
+    Misquoted,
+}
+
 /// What one attribute list holds: its attributes, the offset just past the
-/// terminator (or where the scan stopped), and the lexical faults to report.
+/// terminator (or where the scan stopped), how it ended, and the lexical
+/// faults to report.
 #[derive(Debug, Default)]
 pub(crate) struct AttrScan {
     pub(crate) attrs: Vec<ScannedAttr>,
     pub(crate) after: usize,
+    pub(crate) stop: ListEnd,
     /// `(start, end)` of each undefined backslash escape (`E-STRING-ESCAPE`).
     pub(crate) escapes: Vec<(usize, usize)>,
     /// `(start, end)` of each single-quoted value (`E-ATTR-QUOTE`).
@@ -64,6 +84,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
     let n = b.len();
     let mut scan = AttrScan::default();
     let mut j = start;
+    let mut open_quote = None;
+    let mut misquoted = false;
     loop {
         while j < n && (b[j] == b' ' || b[j] == b'\t') {
             j += 1;
@@ -92,6 +114,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
         }
         j += 1; // past '='
         let value = if j < n && b[j] == b'"' {
+            let quote_at = j;
             j += 1; // past opening quote
             let inner_start = j;
             let mut esc = false;
@@ -104,21 +127,22 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 if esc {
                     esc = false;
                 } else if c == b'\\' {
-                    esc = true;
                     // §4.4: only `\" \\ \n \t` are defined String escapes.
                     // `\'` is exempted — a CelString value (indistinguishable
                     // here) may embed a CEL single-quoted string using `\'`.
                     // `\{{` is kept verbatim (0.52.0 §3.2): a literal `{{` in a
                     // value that takes the label grammar; the checker refuses
                     // it in any other value, which the lexer cannot tell.
-                    // Any other escape is undefined; span the two bytes `\x`.
-                    // A trailing `\` with no next byte (`j + 1 == n`) is an
-                    // incomplete escape, not flagged.
-                    if j + 1 < n {
-                        let e = b[j + 1];
+                    // Any other escape is undefined; span the backslash and
+                    // the whole character after it. A `\` with nothing after
+                    // it on the line escapes nothing: the line end stops the
+                    // value below.
+                    if let Some(&e) = b.get(j + 1).filter(|&&e| e != b'\n' && e != b'\r') {
+                        esc = true;
                         let opener = e == b'{' && b.get(j + 2) == Some(&b'{');
                         if !opener && !matches!(e, b'"' | b'\\' | b'n' | b't' | b'\'') {
-                            scan.escapes.push((j, j + 2));
+                            let width = text[j + 1..].chars().next().map_or(0, char::len_utf8);
+                            scan.escapes.push((j, j + 1 + width));
                         }
                     }
                 } else if c == b'"' {
@@ -149,6 +173,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 scan.curly.push((at, at + 3, q));
                 inner_end = at;
                 j = at + 3;
+            } else {
+                open_quote = Some(quote_at);
             }
             ScannedValue::Quoted(inner_start, inner_end)
         } else if j < n && b[j] == b'@' {
@@ -161,7 +187,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 // Consume balanced `(...)` args, honoring quotes.
                 j += 1;
                 let mut depth = 1;
-                let mut q: Option<u8> = None;
+                let mut q: Option<(u8, usize)> = None;
                 let mut e2 = false;
                 while j < n && depth > 0 {
                     let c = b[j];
@@ -172,7 +198,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                         break;
                     }
                     match q {
-                        Some(qc) => {
+                        Some((qc, _)) => {
                             if e2 {
                                 e2 = false;
                             } else if c == b'\\' {
@@ -182,13 +208,16 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                             }
                         }
                         None => match c {
-                            b'"' | b'\'' => q = Some(c),
+                            b'"' | b'\'' => q = Some((c, j)),
                             b'(' => depth += 1,
                             b')' => depth -= 1,
                             _ => {}
                         },
                     }
                     j += 1;
+                }
+                if let Some((_, at)) = q {
+                    open_quote = Some(at);
                 }
             }
             ScannedValue::Ref(ref_start, j)
@@ -215,6 +244,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
             let inner_end = j;
             if j < n && b[j] == b'\'' {
                 j += 1;
+            } else {
+                misquoted = true;
             }
             scan.single_quoted.push((quote_start, j));
             ScannedValue::Verbatim(inner_start, inner_end)
@@ -253,6 +284,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     while j < n && b[j] != b' ' && b[j] != b'\t' && b[j] != term && b[j] != b'\n' {
                         j += 1;
                     }
+                    misquoted = true;
                     j
                 }
             };
@@ -268,7 +300,14 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
         };
         scan.attrs.push(ScannedAttr { key, value, end: j });
     }
-    scan.after = if j < n && b[j] == term { j + 1 } else { j };
+    let closed = j < n && b[j] == term;
+    scan.after = if closed { j + 1 } else { j };
+    scan.stop = match open_quote {
+        _ if closed => ListEnd::Closed,
+        Some(at) => ListEnd::OpenQuote(at),
+        None if misquoted => ListEnd::Misquoted,
+        None => ListEnd::Cut,
+    };
     scan
 }
 
@@ -278,13 +317,15 @@ impl Parser<'_> {
     ///
     /// Each [`Attr`] carries `value_span` — the span of its *value* (inner string
     /// for `Str`, the `@ref` for `Ref`, the key for `BoolTrue`) — so `take_cel`
-    /// builds `CelSlot`s whose span bounds exactly `raw`. `after` is the body
-    /// offset just past the terminator (or line end).
+    /// builds `CelSlot`s whose span bounds exactly `raw`. The returned offset is
+    /// the body offset just past the terminator (or line end), and the
+    /// [`ListEnd`] says which of the two it is: an unclosed list is the
+    /// caller's to report ([`Parser::report_unclosed`]).
     ///
     /// Takes `&mut self` to emit [`E_STRING_ESCAPE`] (§4.4) for undefined
     /// backslash escapes in quoted values; scanning always continues so one bad
     /// escape degrades safely rather than derailing the attribute list.
-    pub(crate) fn scan_attrs(&mut self, start: usize, term: u8) -> (Vec<Attr>, usize) {
+    pub(crate) fn scan_attrs(&mut self, start: usize, term: u8) -> (Vec<Attr>, usize, ListEnd) {
         let scan = scan_attr_list(&self.body, start, term);
         let mut attrs = Vec::with_capacity(scan.attrs.len());
         for a in &scan.attrs {
@@ -345,22 +386,105 @@ impl Parser<'_> {
                 Layer::Content,
             );
         }
-        (attrs, scan.after)
+        (attrs, scan.after, scan.stop)
+    }
+
+    /// Report a `{…}` list, or a tag's quoted value, that its line does not
+    /// close, once and at its opening delimiter: the quote left open when
+    /// there is one (it swallowed whatever followed, the `}` included), else
+    /// the `{` at `brace`.
+    pub(crate) fn report_unclosed(&mut self, brace: usize, stop: ListEnd) {
+        let (code, message, at) = match stop {
+            ListEnd::Closed | ListEnd::Misquoted => return,
+            ListEnd::OpenQuote(at) => (
+                E_UNCLOSED_QUOTE,
+                "this quoted value has no closing quote on its line; a value cannot continue on \
+                 the next line (dsl §2.3)",
+                at,
+            ),
+            ListEnd::Cut => {
+                // A `/*` that never closes hid the `}`: that is the report.
+                if self.open_comment_after(brace) {
+                    return;
+                }
+                (
+                    E_UNCLOSED_BRACE,
+                    "this `{` has no closing `}` on its line; a `{…}` cannot continue on the next \
+                     line (dsl §2.3)",
+                    brace,
+                )
+            }
+        };
+        self.emit_o(
+            code,
+            message.to_string(),
+            self.orig(at),
+            self.orig(at + 1),
+            Layer::Content,
+        );
+    }
+
+    /// Whether the unterminated `/*` already reported starts between `from`
+    /// and its line end: it was not stripped, so what follows it is comment.
+    fn open_comment_after(&self, from: usize) -> bool {
+        let line_end = self.body[from..]
+            .find('\n')
+            .map_or(self.body.len(), |n| from + n);
+        let rest = self.orig(from)..self.orig(line_end);
+        self.diags
+            .iter()
+            .any(|d| d.code == E_COMMENT_UNTERMINATED && rest.contains(&d.span.byte_start))
+    }
+
+    /// What the current line carries beyond its directive would be dropped,
+    /// so it is one `E-UNCLASSIFIED` from its first character: the `{` at
+    /// `brace` when space sets it off from `name` (the `::sfx` span), else
+    /// whatever follows `after` — the name, or the list's `}`.
+    pub(crate) fn report_leftover(
+        &mut self,
+        name: (usize, usize),
+        brace: Option<usize>,
+        after: usize,
+    ) {
+        let spaced = brace.filter(|&at| at > name.1);
+        let from = spaced.unwrap_or(after);
+        let (_, e) = self.lines[self.cursor];
+        let rest = &self.body[from..e];
+        let (start, end) = (e - rest.trim_start().len(), from + rest.trim_end().len());
+        if start >= end || self.open_comment_after(from) {
+            return;
+        }
+        let message = if spaced.is_some() {
+            format!(
+                "`{{` follows the name directly: write `{}{{…}}` (dsl §4.3)",
+                &self.body[name.0..name.1]
+            )
+        } else {
+            "nothing may follow a directive on its line (dsl §4.3)".to_string()
+        };
+        self.emit_o(
+            E_UNCLASSIFIED,
+            message,
+            self.orig(start),
+            self.orig(end),
+            Layer::Content,
+        );
     }
 
     /// Body offset of the `}` matching the `{` at `open`, honoring `"`/`'` quotes
-    /// (a CEL RHS may contain nested `{}` map literals). `None` if unbalanced.
-    pub(crate) fn find_matching_brace(&self, open: usize) -> Option<usize> {
+    /// (a CEL RHS may contain nested `{}` map literals). When the line ends
+    /// first, the [`ListEnd`] says whether a quote was left open.
+    pub(crate) fn find_matching_brace(&self, open: usize) -> Result<usize, ListEnd> {
         let b = self.body.as_bytes();
         let n = b.len();
         let mut depth = 0usize;
-        let mut q: Option<u8> = None;
+        let mut q: Option<(u8, usize)> = None;
         let mut esc = false;
         let mut i = open;
-        while i < n {
+        while i < n && b[i] != b'\n' {
             let c = b[i];
             match q {
-                Some(qc) => {
+                Some((qc, _)) => {
                     if esc {
                         esc = false;
                     } else if c == b'\\' {
@@ -370,21 +494,20 @@ impl Parser<'_> {
                     }
                 }
                 None => match c {
-                    b'"' | b'\'' => q = Some(c),
+                    b'"' | b'\'' => q = Some((c, i)),
                     b'{' => depth += 1,
                     b'}' => {
                         depth -= 1;
                         if depth == 0 {
-                            return Some(i);
+                            return Ok(i);
                         }
                     }
-                    b'\n' => return None,
                     _ => {}
                 },
             }
             i += 1;
         }
-        None
+        Err(q.map_or(ListEnd::Cut, |(_, at)| ListEnd::OpenQuote(at)))
     }
 }
 

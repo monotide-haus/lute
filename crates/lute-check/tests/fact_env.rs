@@ -870,10 +870,38 @@ fn a_guard_is_an_assumption_inside_its_region() {
     }
 }
 
+/// `text` with `knows` kept by a new run, so `visited()` carries it.
+fn keeps_knows(text: &str) -> String {
+    text.replace(
+        "knows: { args: [crew, topic], tier: run }",
+        "knows: { args: [crew, topic], tier: user }",
+    )
+}
+
+/// 0.50.0 §5.4 at `after:`: `visited()` survives a new run, a run-tier fact
+/// does not, so neither its guard nor the negation is decided downstream.
+#[test]
+fn visited_carries_no_fact_a_new_run_clears() {
+    let a = scene(1, ASSERT_KNOWS);
+    let b = scene_after(
+        2,
+        "visited(\"haven.s01ep01\")",
+        &format!("{KNOWS}\n@vesna{{when=\"!holds('knows', ['vesna', 'manifest'])\"}}: Who?"),
+    );
+    let r = root(&[("a.lute", &a), ("b.lute", &b)]);
+    assert_vocab_clean(&r);
+    assert!(r.guards("b.lute").is_empty(), "{:?}", r.guards("b.lute"));
+    let r = root(&[("a.lute", &keeps_knows(&a)), ("b.lute", &keeps_knows(&b))]);
+    assert_eq!(
+        codes(&r.guards("b.lute")),
+        ["W-FACT-GUARANTEED", "E-ARM-DEAD"]
+    );
+}
+
 #[test]
 fn fact_asserted_in_a_prerequisite_scene_is_guaranteed_downstream() {
-    let a = scene(1, &format!("@vesna: reading.\n{ASSERT_KNOWS}"));
-    let b = scene_after(2, "visited(\"haven.s01ep01\")", KNOWS);
+    let a = keeps_knows(&scene(1, &format!("@vesna: reading.\n{ASSERT_KNOWS}")));
+    let b = keeps_knows(&scene_after(2, "visited(\"haven.s01ep01\")", KNOWS));
     let r = root(&[("a.lute", &a), ("b.lute", &b)]);
     assert_vocab_clean(&r);
     let ds = r.guards("b.lute");
@@ -889,15 +917,15 @@ fn fact_asserted_in_a_prerequisite_scene_is_guaranteed_downstream() {
 
 #[test]
 fn a_retract_anywhere_makes_a_prerequisite_fact_non_monotone() {
-    let a = scene(1, ASSERT_KNOWS);
-    let b = scene_after(2, "visited(\"haven.s01ep01\")", KNOWS);
-    let lore_retract = lore(
+    let a = keeps_knows(&scene(1, ASSERT_KNOWS));
+    let b = keeps_knows(&scene_after(2, "visited(\"haven.s01ep01\")", KNOWS));
+    let lore_retract = keeps_knows(&lore(
         "<entry id=\"e\">\n  @vesna: Forget it.\n  ::retract{knows(vesna, manifest)}\n</entry>",
-    );
-    let quest_retract = quest(
+    ));
+    let quest_retract = keeps_knows(&quest(
         "<quest id=\"q\" start=\"true\">\n<on event=\"questComplete\">\n::retract{knows(vesna, _)}\n</on>\n\
          <objective id=\"o\" done=\"true\"/>\n</quest>",
-    );
+    ));
     for retractor in [&lore_retract, &quest_retract] {
         let r = root(&[("a.lute", &a), ("b.lute", &b), ("r.lute", retractor)]);
         assert!(r.guards("b.lute").is_empty(), "{:?}", r.guards("b.lute"));
@@ -906,21 +934,20 @@ fn a_retract_anywhere_makes_a_prerequisite_fact_non_monotone() {
 
 #[test]
 fn or_of_prerequisites_guarantees_only_their_common_facts() {
-    let a = scene(1, ASSERT_KNOWS);
-    let c = scene(3, "@vesna: elsewhere.");
-    let either = scene_after(
+    let a = keeps_knows(&scene(1, ASSERT_KNOWS));
+    let c = keeps_knows(&scene(3, "@vesna: elsewhere."));
+    let either = keeps_knows(&scene_after(
         2,
         "visited(\"haven.s01ep01\") || visited(\"haven.s01ep03\")",
         KNOWS,
-    );
+    ));
     let r = root(&[("a.lute", &a), ("b.lute", &either), ("c.lute", &c)]);
     assert!(r.guards("b.lute").is_empty(), "{:?}", r.guards("b.lute"));
-    let both = scene_after(
+    let both = keeps_knows(&scene_after(
         2,
         "visited(\"haven.s01ep01\") && visited(\"haven.s01ep03\")",
         KNOWS,
-    );
-    let r = root(&[("a.lute", &a), ("b.lute", &both), ("c.lute", &c)]);
+    ));
     assert_eq!(codes(&r.guards("b.lute")), ["W-FACT-GUARANTEED"]);
 }
 
@@ -971,8 +998,8 @@ fn derived_relation_over_guaranteed_facts_is_guaranteed() {
 
 #[test]
 fn scene_entry_lists_the_facts_guaranteed_on_arrival() {
-    let a = scene(1, ASSERT_KNOWS);
-    let b = scene_after(2, "visited(\"haven.s01ep01\")", "@vesna: hi.");
+    let a = keeps_knows(&scene(1, ASSERT_KNOWS));
+    let b = keeps_knows(&scene_after(2, "visited(\"haven.s01ep01\")", "@vesna: hi."));
     let r = root(&[("a.lute", &a), ("b.lute", &b)]);
     let entry: Vec<(String, String)> = r.scene_entry["haven.s01ep02"]
         .iter()
@@ -1313,13 +1340,10 @@ fn ever_read_guarantees_only_facts_a_new_run_keeps() {
     let r = root(&[("a.lute", &text), ("log.lute", &lore)]);
     assert!(r.guards("a.lute").is_empty(), "{:?}", r.guards("a.lute"));
     // The same relation at `tier: user` survives the run boundary.
-    let user = |s: &str| {
-        s.replace(
-            "knows: { args: [crew, topic], tier: run }",
-            "knows: { args: [crew, topic], tier: user }",
-        )
-    };
-    let r = root(&[("a.lute", &user(&text)), ("log.lute", &user(&lore))]);
+    let r = root(&[
+        ("a.lute", &keeps_knows(&text)),
+        ("log.lute", &keeps_knows(&lore)),
+    ]);
     assert_eq!(
         codes(&r.guards("a.lute")),
         ["W-FACT-GUARANTEED"],

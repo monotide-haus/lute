@@ -53,7 +53,7 @@ distinction is kept because a README that oversells is worse than no README.
 - **Scenario tests at scale — 32 of the corpus's 35.** `investigation/` has the
   other three. This is the first suite large enough to say what `lute test` is
   and is not: a good regression harness for authored text and state deltas, and a
-  poor specification of the work's logic. Deleting the guard from either lever
+  poor specification of the work's logic. Deleting the guard from any lever
   that decides which ending the prologue reaches leaves all 32 green.
 - **Derived relations — not first, but first *across documents*.**
   `investigation/world.schema.yaml` and `act1.schema.yaml` both declare
@@ -94,9 +94,7 @@ is revealed only by the ledger).
 
 ```sh
 # The checker. Exits 0 with no warnings — none per file on any of the 20
-# files, none project-wide. Its relational guard analysis (dsl 0.20.0) is
-# what removed the one guard this tree used to carry needlessly; see
-# "Deliberate imperfections" below.
+# files, none project-wide.
 lute check --project docs/examples/haven
 
 # The 32 scenario tests. Exits 0, 32 passed.
@@ -171,12 +169,14 @@ warnings — thirteen on quest gates, one on the `when` of the lore bark
 judge, with no discharge path an author could take (**T9.19**). dsl 0.20.0
 removed the code: `check-project` now decides every relational query in a
 guard as impossible, guaranteed, or possible, and reports only the dead and
-the redundant; none of those fourteen gates is either, so all are silent. The
-same analysis found one guard that could never close: `listTheMass` in the
-purser scene was guarded on `found(ottavio)` and `knows(ottavio, manifest)`,
-both asserted unconditionally in episode 6 on every route to episode 9, so the
-guard was `W-FACT-GUARANTEED` and is gone. `lute scenario --project docs/examples/haven
-envelope haven.s01ep09` lists those facts under *Guaranteed facts*.
+the redundant; none of those fourteen gates is either, so all are silent.
+
+`listTheMass` in the purser scene is guarded on `found(ottavio)` and
+`knows(ottavio, manifest)`. Episode 6 asserts both on every route to episode 9
+within one voyage, but they are `tier: run`: a new run clears them and keeps
+`visited()`, so episode 9 can be reached without them. `lute scenario --project
+docs/examples/haven envelope --node haven.s01ep09` therefore lists only the seed
+`awake(vesna)` under *Guaranteed facts*.
 
 ## Reading order
 

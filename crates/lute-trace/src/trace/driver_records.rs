@@ -157,6 +157,11 @@ impl<'a> TraceDriver<'a> {
         if effect_of.is_none() && self.reached.take().as_deref() != Some(addr.as_str()) {
             self.reach(&addr);
         }
+        // dsl 0.3.0 §5: the `assert` that superseded this fact through `key:`
+        // follows at the same position, already reached.
+        if effect_of.is_none() && rec.get("superseded").and_then(Json::as_bool) == Some(true) {
+            self.reached = Some(addr.clone());
+        }
         self.jumped = false;
         if info.as_ref().is_some_and(|i| i.injected) {
             return;

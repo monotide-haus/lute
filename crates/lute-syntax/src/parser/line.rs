@@ -1,3 +1,4 @@
+use super::attrs::ListEnd;
 use super::{
     attrs, interp_from_inner, is_ident_byte, leading_ws, CelKind, Fixit, InlineAttr,
     InlineModifier, InlineNode, Interp, Layer, Line, Node, Parser, TextEdit,
@@ -87,7 +88,14 @@ impl Parser<'_> {
         }
         let mut attrs = Vec::new();
         if j < e && b[j] == b'{' {
-            let (a, after) = self.scan_attrs(j + 1, b'}');
+            let (a, after, stop) = self.scan_attrs(j + 1, b'}');
+            if stop != ListEnd::Closed {
+                // The one report: a list that never closed leaves no
+                // `: text` to read.
+                self.report_unclosed(j, stop);
+                self.cursor += 1;
+                return None;
+            }
             attrs = a;
             j = after;
         }
@@ -166,11 +174,12 @@ impl Parser<'_> {
                     && run < b.len()
                     && !matches!(b[run], b':' | b'[' | b']' | b'{' | b'}' | b'\\')
                 {
+                    let width = text[run..].chars().next().map_or(0, char::len_utf8);
                     self.emit_o(
                         E_TEXT_ESCAPE,
                         "unknown escape in inline modifier".into(),
                         self.orig(base + run - 1),
-                        self.orig(base + run + 1),
+                        self.orig(base + run + width),
                         Layer::Content,
                     );
                 }
@@ -325,17 +334,18 @@ impl Parser<'_> {
                     j += 1;
                     while j < b.len() {
                         if b[j] == b'\\' && j + 1 < b.len() {
+                            let width = text[j + 1..].chars().next().map_or(0, char::len_utf8);
                             if !matches!(b[j + 1], b':' | b'[' | b']' | b'{' | b'}' | b'\\' | b'"')
                             {
                                 self.emit_o(
                                     E_TEXT_ESCAPE,
                                     "unknown escape in inline modifier".into(),
                                     self.orig(base + j),
-                                    self.orig(base + j + 2),
+                                    self.orig(base + j + 1 + width),
                                     Layer::Content,
                                 );
                             }
-                            j += 2;
+                            j += 1 + width;
                         } else if b[j] == b'"' {
                             j += 1;
                             break;

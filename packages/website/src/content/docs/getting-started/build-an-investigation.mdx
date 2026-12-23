@@ -174,12 +174,12 @@ pov: detective
 @narrator: Three chairs, one table, and the smell of cold coffee.
 
 <hub id="interrogate">
-  <choice id="pressLedger" text="Press them on the ledger">
+  <choice id="pressLedger" text="Press them on the ledger" when="holds('foundClue', ['ledger'])">
     @detective: These numbers were bled dry. Explain them.
     ::set{ run.suspectFocus = "blake" }
     ::set{ run.leadStrength += 1 }
   </choice>
-  <choice id="pressLetter" text="Press them on the letter">
+  <choice id="pressLetter" text="Press them on the letter" when="holds('foundClue', ['letter'])">
     @detective: You signed this, then you tried to unsign it.
     ::set{ run.suspectFocus = "blake" }
     ::set{ run.leadStrength += 1 }
@@ -214,10 +214,10 @@ must offer a way out. See [choices & hubs](/language/choices-and-hubs/). After
 the hub, a `<match>` reads the `run.suspectFocus` the choices wrote; it covers
 every member of the enum, so it needs no `<otherwise>`.
 
-`pressLedger` and `pressLetter` carry no `when="holds('foundClue', ['…'])"` guard for
-the same reason as the crime scene's last line: the crime scene asserts both
-clues on its only route, and the interview is only reachable `after:` it, so
-both facts already hold whenever this hub runs.
+`pressLedger` and `pressLetter` are each guarded on their clue. The crime
+scene's last line needs no such guard, but this scene does: a new run clears
+`tier: run` facts while `visited()` stays true, so `after:` does not prove that
+the clues are still there when this hub runs.
 
 ## 6. The quest — the goal machine
 
@@ -340,13 +340,14 @@ That silence is a proof, not an absence of one. Whole-project `lute check` decid
 relational fact query (`holds(…)`, `count(…)`) in every guard: **impossible**
 (no seed, assert, rule, or engine relation can produce the fact), **guaranteed**
 (it holds on every declared route to the guard), or **possible** — the normal
-case for a guard, and silent. Put the guards back to see it. In
-`scenes/interview.lute`, give `pressLedger` the guard
-`when="holds('foundClue', ['ledger'])"`, and give `pressLetter` a guard on a clue
-nobody ever logs, `when="holds('foundClue', ['knife'])"`:
+case for a guard, and silent. Put a redundant guard and a dead one in to see
+it. In `scenes/crime-scene.lute`, give the last line the guard
+`when="holds('foundClue', ['ledger'])"`, and in `scenes/interview.lute`, move
+`pressLetter`'s guard to a clue nobody ever logs,
+`when="holds('foundClue', ['knife'])"`:
 
 ```lute
-  <choice id="pressLedger" text="Press them on the ledger" when="holds('foundClue', ['ledger'])">
+@detective{mono when="holds('foundClue', ['ledger'])"}: Both threads pull toward one name.
 ```
 
 ```lute
@@ -358,7 +359,7 @@ these two project-wide diagnostics:
 
 {/* lute-diagnostics */}
 ```
-./scenes/interview.lute:17:66: warning [W-FACT-GUARANTEED] guard `holds('foundClue', ['ledger'])` is redundant: `holds('foundClue', ['ledger'])` is asserted on every route to here (./scenes/crime-scene.lute:16)
+./scenes/crime-scene.lute:26:23: warning [W-FACT-GUARANTEED] guard `holds('foundClue', ['ledger'])` is redundant: `holds('foundClue', ['ledger'])` is asserted on every route to here (./scenes/crime-scene.lute:16)
 ```
 
 {/* lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from whole-project check output" */}
@@ -366,10 +367,11 @@ these two project-wide diagnostics:
 ./scenes/interview.lute:22:3: error [E-ARM-DEAD] choice can never fire: guard `holds('foundClue', ['knife'])` is provably false — no seed, assert, rule, or engine relation produces `holds('foundClue', ['knife'])` under your declared routes
 ```
 
-The first guard can never close — the crime scene asserts the fact on its only
-route, and the interview is only reachable `after:` it — so the warning names
-the assert that settles it. The second can never open, so the choice is dead
-code and the project fails. Remove both guards again before you go on.
+The first guard can never close — the scene asserts the fact on every route to
+that line — so the warning names the assert that settles it. The interview's
+`pressLedger` guard is silent: after a new run the clue may be missing there, so
+the fact is only *possible*. The second guard can never open, so the choice is
+dead code and the project fails. Undo both edits before you go on.
 
 The quest's `followClues` objective is decided the same way: `points(blake)`
 follows from the crime scene's asserts and a seed fact, so the objective can
@@ -539,6 +541,8 @@ ledger, then leave — and checks where the `<match>` went:
 ```yaml
 # The interview: press the ledger, then leave.
 file: ../scenes/interview.lute
+facts:
+  - "foundClue(ledger)"
 choose:
   interrogate: [pressLedger, leave]
 expect:

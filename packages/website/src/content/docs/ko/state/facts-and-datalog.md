@@ -23,7 +23,7 @@ facts:
   - "atLocation(player, camp)"
 ```
 
-콘텐츠는 리프 지시어 `::assert`와 `::retract`로 **델타**를 기록하며, 엔진은 누적된 시간 범위 뷰를 유지합니다. 함수형 `key:`는 대체된 사실을 자동으로 무효화합니다. 둘 중 `::retract`만 와일드카드(`_`)를 허용하며, 쿼리와 규칙 본문도 와일드카드를 사용합니다([익명 변수](#익명-변수와-countdistinct) 참고). `reserved: true` 관계(위의 `wounded`)는 엔진이 채우는 관계이며, [`owner: engine`](/ko/state/state-model/#owner-engine) 상태 경로에 대응하는 사실 버전입니다. 콘텐츠는 이를 주장하거나 철회하지 않습니다(`E-RELATION-RESERVED-WRITE`). 도구 체인에서는 트레이스 목(mock) 또는 `lute play`의 `engine:` 단계가 해당 사실을 공급합니다.
+콘텐츠는 리프 지시어 `::assert`와 `::retract`로 **델타**를 기록하며, 엔진은 누적된 시간 범위 뷰를 유지합니다. 함수형 `key:`가 있는 관계는 키마다 사실을 하나만 가집니다. 같은 `key:` 인자를 가진 다른 사실을 주장하면 살아 있는 사실이 대체되고, 살아 있는 사실을 다시 주장하면 아무것도 바뀌지 않습니다. 모든 assert가 이렇게 동작합니다. `::assert`, 지시어나 보상에 선언된 asserts, `lute play`의 `engine:` 단계, 스크립트나 mock의 `facts:`가 모두 해당하며, 트랜스크립트는 대체된 사실을 `assert` 바로 앞의 `retract`로 보여 줍니다. 둘 중 `::retract`만 와일드카드(`_`)를 허용하며, 쿼리와 규칙 본문도 와일드카드를 사용합니다([익명 변수](#익명-변수와-countdistinct) 참고). `reserved: true` 관계(위의 `wounded`)는 엔진이 채우는 관계이며, [`owner: engine`](/ko/state/state-model/#owner-engine) 상태 경로에 대응하는 사실 버전입니다. 콘텐츠는 이를 주장하거나 철회하지 않습니다(`E-RELATION-RESERVED-WRITE`). 도구 체인에서는 트레이스 목(mock) 또는 `lute play`의 `engine:` 단계가 해당 사실을 공급합니다.
 
 ```lute
 ::assert{ atLocation(shadowheart, grove) }
@@ -97,8 +97,8 @@ relations:
   seen:      { args: [character], tier: run }
   seenAfter: { args: [character], derive: true, excludes: [fell] }
   fell:      { args: [character], derive: true }
-  calm:      { args: [character], tier: run, excludes: [panicked] }
-  panicked:  { args: [character], tier: run }
+  calm:      { args: [character], tier: user, excludes: [panicked] }
+  panicked:  { args: [character], tier: user }
 rules:
   - "seenAfter(S) :- seen(S)"
   - "fell(S) :- at(S, gallery), damaged(gallery), not seenAfter(S)"
@@ -115,7 +115,7 @@ rules:
 
 `excludes:` 쌍에 이름이 지정된 관계는 읽힌 것으로 간주하므로, 쌍을 선언해도 [`W-RELATION-UNREAD`](#아무도-읽지-않는-관계)는 발생하지 않습니다.
 
-폭풍 장면이 `at(elias, gallery)`와 `damaged(gallery)`, 그리고 모든 경로에서 `panicked(maren)`을 주장한다고 합니다. 그런 다음 `after: 'visited("storm")'`로 새벽 장면을 순서화합니다.
+폭풍 장면이 `at(elias, gallery)`와 `damaged(gallery)`, 그리고 모든 경로에서 `panicked(maren)`을 주장한다고 합니다. 그런 다음 `after: 'visited("storm")'`로 새벽 장면을 순서화합니다(`panicked`는 `tier: user`이므로 [그곳에서도 성립합니다](#프로젝트-전체-lute-check가-관계형-가드를-분석하는-방법)).
 
 ```lute
 @narrator{when="holds('seenAfter', ['elias']) && holds('fell', ['elias'])"}: Both at once.
@@ -406,16 +406,17 @@ explain canMend(lamp): does not hold
 판정은 두 집합에서 나옵니다.
 
 - **May** — 프로젝트 전체에 걸치며 흐름에 무관합니다. 모든 실행의 어느 시점에서든 살아 있을 수 있는 모든 그라운드 팩트입니다. `facts:` 시드, 프로젝트 루트 어디에서든 assert된 모든 `::assert`의 팩트(씬, 퀘스트 `<on>`/`<objective>` 본문, 로어 항목에 있으며 문서가 도달 불가능하다고 증명되지 않은 것), `reserved:` 관계의 모든 팩트(엔진이 어느 것이든 채울 수 있음), 그리고 그 집합 위에서 `rules:`가 파생하는 모든 것이 포함됩니다. May는 어떤 경로가 팩트를 생성할 수 *있다는 것*만 알 뿐, 언제 생성하는지는 알지 못합니다. 부정된 본문 원자를 성립 가능한 것으로 읽지만, 한 가지 예외가 있습니다(dsl 0.23.0). 프로젝트 어디에서도 retract하지 않고 `key:`를 통해 대체하지도 않는 시드 팩트에 대한 부정은 거짓입니다. `inParty(shadowheart)`를 시드한 경우 `suspect(P) :- character(P), not inParty(P)`는 `suspect(shadowheart)`를 결코 결론내릴 수 없으므로 `holds('suspect', ['shadowheart'])` 가드는 dead이며, `suspect(astarion)`은 여전히 따라옵니다. `::retract{inParty(shadowheart)}`가 하나라도 존재하면 부정은 다시 성립 가능합니다.
-- **Must** — 경로에 민감합니다. 한 프로그램 지점으로 가는 모든 경로에서 팩트가 살아 있습니다. 문서 안에서는 정방향으로 순회합니다. `::assert`는 팩트를 추가하고(`key:`가 대체하는 팩트는 제거), `::retract`는 일치하는 모든 것을 제거하며, `<branch>`/`<match>`의 arm은 다시 합쳐지는 지점에서 **교집합**을 취합니다(가드 없는 선택지가 없는 branch나 망라적이지 않은 match도 어떤 arm도 실행되지 않을 수 있으므로 블록 전 집합과 교집합을 취함). `<hub>` 본문은 0회 이상 실행될 수 있습니다. 씬 사이에서는 [스칼라 엔벨로프](/ko/connectivity/envelopes/)와 정확히 같이 `after:` 그래프를 따릅니다. 씬은 시드와 `after:` 수식이 보장하는 팩트에서 시작합니다. `visited(A)`는 `A`가 끝날 때 성립하는 것을 기여하고, `&&`는 합집합을 취하며, `||`는 교집합을 취하고, `completed(q)`/`active(q)`는 아무것도 기여하지 않습니다. 퀘스트 본문과 로어 항목 본문은 엔진이 정한 시점에 실행되므로 시드와 자체 가드에서 시작합니다.
+- **Must** — 경로에 민감합니다. 한 프로그램 지점으로 가는 모든 경로에서 팩트가 살아 있습니다. 문서 안에서는 정방향으로 순회합니다. `::assert`는 팩트를 추가하고(`key:`가 대체하는 팩트는 제거), `::retract`는 일치하는 모든 것을 제거하며, `<branch>`/`<match>`의 arm은 다시 합쳐지는 지점에서 **교집합**을 취합니다(가드 없는 선택지가 없는 branch나 망라적이지 않은 match도 어떤 arm도 실행되지 않을 수 있으므로 블록 전 집합과 교집합을 취함). `<hub>` 본문은 0회 이상 실행될 수 있습니다. 씬 사이에서는 [스칼라 엔벨로프](/ko/connectivity/envelopes/)와 정확히 같이 `after:` 그래프를 따릅니다. 씬은 시드와 `after:` 수식이 보장하는 팩트에서 시작합니다. `visited(A)`는 `A`가 끝날 때 성립하고 어떤 초기화도 지우지 않는 팩트를 기여하고, `&&`는 합집합을 취하며, `||`는 교집합을 취하고, `completed(q)`/`active(q)`는 아무것도 기여하지 않습니다. 퀘스트 본문과 로어 항목 본문은 엔진이 정한 시점에 실행되므로 시드와 자체 가드에서 시작합니다.
 
-Must를 sound하게 유지하는 네 규칙이 있습니다.
+Must를 sound하게 유지하는 다섯 규칙이 있습니다.
 
 - **작성자가 제어하지 않는 시간을 넘어가는 것은 단조 팩트뿐입니다.** 어떤 팩트가 문서 경계를 넘어 살아남으려면 프로젝트 어디에도 그 팩트와 일치하는 `::retract`가 없고, 다른 assert가 다른 값으로 같은 `key:` 튜플을 공유하지 않으며, 그 관계가 `reserved:`가 아니고 `open: engine` 인자도 없어야 합니다. `tier: scene` 및 `tier: quest` 관계의 팩트는 문서 경계를 넘지 않습니다. 엔진이 해당 에피소드 또는 퀘스트와 함께 지우기 때문입니다.
+- **팩트를 지우는 초기화는 그 팩트를 넘겨준 조건도 되돌려야 합니다.** 새 실행은 `tier: run`(기본 티어) 팩트를 지우고, 시즌 시작은 해당 `tier: season:<name>` 팩트를 지웁니다. `visited()`는 둘 다를 거쳐도 참으로 남으므로, `after:`를 통해서는 `tier: user`와 `tier: app` 팩트만 넘어갑니다. `entry.X.read`는 새 실행이 지우므로 run 팩트는 넘겨주지만 시즌 팩트는 넘겨주지 않습니다.
 - **가드는 가정입니다.** `<when test="holds(F)">`, `<choice when="holds(F)">`, 가드가 있는 `::jump`, `<on when>`, objective `done`, 엔트리 `when`, 또는 씬 전체에 적용되는 비트 씬의 frontmatter `when:` 안에서, 그라운드 `F`를 가진 양의 최상위 `&&` 결합자 `holds(F)`는 각각 Must에 들어갑니다. 따라서 같은 팩트에 대한 중첩 가드는 redundant로 표시됩니다. 줄의 `when=`은 해당 줄만 가드합니다.
 - **가드는 그 팩트가 살아 있는 동안만 성립합니다(0.50).** 퀘스트의 `start=`는 퀘스트가 활성화될 때 한 번 판정되지만, 본문은 퀘스트가 활성인 동안 언제든, `newRun`이나 시즌 시작 뒤에도 실행될 수 있습니다. 그래서 `start=`의 `holds(F)`는 `F`가 경계를 넘고 퀘스트보다 오래 살아남을 때에만 퀘스트 본문에서 Must입니다. 관계가 `tier: user` / `app`이거나, `tier="run"` 퀘스트에서 `tier: run`(기본값)이거나, 같은 시즌의 `tier="season:<name>"` 퀘스트에서 `tier: season:<name>`인 경우입니다. 기본(`user` 티어) 퀘스트에서 기본 `run` 티어의 `start=` 팩트는 가능일 뿐입니다. 마찬가지로 `questComplete` / `questFailed` 핸들러의 가드는 퀘스트가 정산될 때 판정되지만, `judge: before` occasion에서는 본문이 occasion의 비트와 다른 퀘스트의 지급 뒤에 실행됩니다. 그래서 핸들러의 `when=`은 그 지연을 견디는 팩트, 즉 단조이고(프로젝트의 어떤 것도 retract하거나 밀어내지 않음) `tier: season:<name>` 관계가 아닌 팩트만 Must에 더합니다. 0.49.1은 이런 팩트를 본문에서 검사하면 거짓 `E-ARM-DEAD`(또는 `W-FACT-GUARANTEED`)를 보고했습니다(#203, #205).
 - **개수는 구간입니다.** `count(P)`는 `P`와 일치하는 Must 팩트 수와 May 팩트 수 사이에 있습니다. `n`과의 비교는 전체 구간이 한쪽에 놓일 때 결정됩니다.
 
-가드는 로어 항목이 읽혔다는 것도 전제로 삼을 수 있습니다(dsl 0.24.0 §6). `entry.X.read`(또는 `entry.X.read == true`) 아래에서 Must는 X 본문이 모든 경로에서 assert하고 프로젝트 어디에서도 retract하지 않는 팩트를 얻습니다. 플레이어가 해당 항목을 읽었으므로 assert가 실행된 것입니다. 의심을 기록하는 항목을 보겠습니다.
+가드는 로어 항목이 읽혔다는 것도 전제로 삼을 수 있습니다(dsl 0.24.0 §6). `entry.X.read`(또는 `entry.X.read == true`) 아래에서 Must는 X 본문이 모든 경로에서 assert하고 프로젝트 어디에서도 retract하지 않는 팩트를 얻습니다. 단, `tier: season:<name>` 팩트는 제외됩니다. 항목이 읽힌 상태로 남아 있는 동안에도 시즌 시작이 지우기 때문입니다. 플레이어가 해당 항목을 읽었으므로 assert가 실행된 것입니다. 의심을 기록하는 항목을 보겠습니다.
 
 ```lute
 <entry id="keeperLog" category="place">
@@ -458,7 +459,7 @@ Must를 sound하게 유지하는 네 규칙이 있습니다.
 
 문서가 아예 표현할 수 없는 질의(선언되지 않은 관계, 잘못된 arity, 닫힌 도메인 밖의 인자)는 undecided로 남으며, 자체 오류(`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`)가 이를 소유합니다. `E-ENTRY-UNREACHABLE`은 이 분석과 함께 새로 생겼으며, 스칼라만으로 false를 결정하는 엔트리 `when`에 대해서는 단일 파일 `lute check`에서도 발생합니다. 모든 관계형 게이트를 “입증되지 않음”으로 표시하던 `W-UNPROVEN-RELATIONAL`은 사라졌습니다. 이제 그 전제가 성립하지 않으며, `--deny`에 이름을 지정하면 사용법 오류입니다.
 
-작은 예를 보겠습니다. archive는 팩트 하나를 무조건 assert하고, 다른 하나는 한 branch arm에서만 assert합니다.
+`knows: { args: [character, topic], tier: user }`로 선언해 새 실행에서도 플레이어가 알게 된 것이 유지되는 작은 예를 보겠습니다. archive는 팩트 하나를 무조건 assert하고, 다른 하나는 한 branch arm에서만 assert합니다.
 
 ```lute
 ## The Archive

@@ -373,8 +373,9 @@ impl Cx<'_> {
     }
 
     /// A content line's `@ref` attrs fold like any other; a typed line
-    /// attribute (`wait`, 0.49.0 §4.2) then validates the folded literal, so a
-    /// non-bool constant is reported instead of vanishing from the record.
+    /// attribute (`wait`, `variant`) then validates the folded literal, so a
+    /// constant of the wrong type is reported instead of vanishing from the
+    /// record.
     fn line_attrs(&mut self, l: &lute_syntax::ast::Line) {
         for a in &l.attrs {
             let Some(folded) = self.fold(a) else {

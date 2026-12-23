@@ -122,7 +122,7 @@ const PARITY_LINES: &[&str] = &[
     // makes meaningless anyway)
     "@narrator{pose=\"idle\" emotion=\"nope\" mono os}: hi",
     // clean line — parity must hold for the empty diagnostic set as well
-    "@marina{emotion=\"neutral\" variant=\"a\" vo}: hi",
+    "@marina{emotion=\"neutral\" variant=\"1\" vo}: hi",
 ];
 
 /// The load-bearing invariant: scene level, a standalone component file, and a
@@ -282,4 +282,27 @@ fn stamp_attr_is_admitted_in_component_body() {
         cs,
         "the stampAttrs allowance must not depend on where the line sits"
     );
+}
+
+/// A `::use` argument is bound into a component line after every value check,
+/// so an id-typed param cannot feed `variant`, which the line record holds as
+/// an integer; an int param can.
+#[test]
+fn a_component_param_feeding_variant_must_be_an_integer() {
+    let used = |ty: &str, arg: &str| {
+        let dir = lute_scratch::ScratchDir::new();
+        let file = format!(
+            "---\ncomponent: c\nparams:\n  v: {ty}\n---\n## Scene 1.\n@marina{{variant=@v}}: hi\n"
+        );
+        std::fs::write(dir.join("c.lute"), file).unwrap();
+        let text = USE_SCENE.replace("component=\"c\"", &format!("component=\"c\" v=\"{arg}\""));
+        let (doc, _) = lute_syntax::parse(&text);
+        let (meta0, _) = parse_meta(&doc.meta, &CapabilitySnapshot::default());
+        let components = resolve_components(&dir, &meta0.components, doc.meta.span);
+        check_codes(text, components, vocab_snapshot())
+    };
+    let int = used("int", "2");
+    assert!(!int.iter().any(|c| c.starts_with("E-")), "{int:?}");
+    let id = used("{ domain: emotion }", "neutral");
+    assert!(id.contains(&"E-REF-TYPE".to_string()), "{id:?}");
 }

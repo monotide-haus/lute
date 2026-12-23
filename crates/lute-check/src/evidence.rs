@@ -438,6 +438,8 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-TRACK-KEY", DiagnosticClass::SourceError),
         ("E-TYPE-NUMBER", DiagnosticClass::SourceError),
         ("E-UNCLASSIFIED", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-BRACE", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-QUOTE", DiagnosticClass::SourceError),
         ("E-UNCLOSED-TAG", DiagnosticClass::SourceError),
         ("E-UNDECLARED", DiagnosticClass::SourceError),
         ("E-UNDECLARED-REF", DiagnosticClass::SourceError),

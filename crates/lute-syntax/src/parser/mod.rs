@@ -38,6 +38,14 @@ pub const E_UNCLASSIFIED: &str = "E-UNCLASSIFIED";
 /// the `<tag>…</tag>` bracket rule (§5) for a nesting construct (§7.3, §7.4)
 /// was left open at EOF.
 pub const E_UNCLOSED_TAG: &str = "E-UNCLOSED-TAG";
+/// Diagnostic code: a `{` was not closed by a `}` on its line — a
+/// directive's or content line's attribute list, a `::set`, a `::assert` or a
+/// `::retract` (§2.3). The span is the `{`.
+pub const E_UNCLOSED_BRACE: &str = "E-UNCLOSED-BRACE";
+/// Diagnostic code: a quoted value was not closed on its line (§2.3). The
+/// span is the opening quote. It is the one report when the same list also
+/// lost its `}` or `>` to the open quote.
+pub const E_UNCLOSED_QUOTE: &str = "E-UNCLOSED-QUOTE";
 /// Diagnostic code: non-staging content inside a `<timeline>`/`<track>` (§7.4).
 pub const E_TIMELINE_CONTENT: &str = "E-TIMELINE-CONTENT";
 /// Diagnostic code: a `<branch>` body held a non-`<choice>` child, or a
@@ -774,13 +782,13 @@ impl Parser<'_> {
     /// Precondition: `cursor` is on a non-blank, non-heading, non-close line.
     fn next_node(&mut self) -> Option<Node> {
         let trimmed = self.trimmed(self.cursor);
-        if trimmed.starts_with("::assert{") {
+        if is_write_head(&trimmed, "::assert") {
             return Some(self.parse_fact_directive(false));
         }
-        if trimmed.starts_with("::retract{") {
+        if is_write_head(&trimmed, "::retract") {
             return Some(self.parse_fact_directive(true));
         }
-        if trimmed.starts_with("::set{") {
+        if is_write_head(&trimmed, "::set") {
             return self.parse_set();
         }
         if trimmed.starts_with("::") {
@@ -870,12 +878,26 @@ impl Parser<'_> {
         while j < e && is_ident_byte(b[j]) {
             j += 1;
         }
+        let name = (cstart, j);
         let tag = self.body[id_start..j].to_string();
+        while j < e && (b[j] == b' ' || b[j] == b'\t') {
+            j += 1;
+        }
         let (mut attrs, end) = if j < e && b[j] == b'{' {
-            let (attrs, after) = self.scan_attrs(j + 1, b'}');
+            let (attrs, after, stop) = self.scan_attrs(j + 1, b'}');
+            if stop == attrs::ListEnd::Closed {
+                self.report_leftover(name, Some(j), after);
+            } else {
+                self.report_unclosed(j, stop);
+            }
             (attrs, after)
         } else {
-            (Vec::new(), j)
+            // A write without its `{…}` is no directive, which the checker
+            // says (`E-UNKNOWN-DIRECTIVE`): one report.
+            if !matches!(tag.as_str(), "set" | "assert" | "retract") {
+                self.report_leftover(name, None, name.1);
+            }
+            (Vec::new(), name.1)
         };
         let when = attrs::take_cel(&mut attrs, "when", CelKind::Condition);
         let span = self.span(cstart, end);
@@ -891,11 +913,29 @@ impl Parser<'_> {
     /// `Set ::= "::set{" Path WS AssignOp WS CelExpr (WS "when=" Quoted)? "}"`
     /// (§7.3.4; dsl 0.24.0 §1 adds the trailing guard). Layer = Logic.
     fn parse_set(&mut self) -> Option<Node> {
-        let i = self.cursor;
-        let (s, e) = self.lines[i];
+        let (s, e) = self.lines[self.cursor];
         let cstart = s + leading_ws(&self.body[s..e]);
-        let open = cstart + "::set".len(); // at '{'
+        let name = (cstart, cstart + "::set".len());
+        let open = name.1 + leading_ws(&self.body[name.1..e]); // at '{'
         let close = self.find_matching_brace(open);
+        if let Ok(close) = close {
+            self.report_leftover(name, Some(open), close + 1);
+        }
+        let mark = self.diags.len();
+        let node = self.parse_set_body(cstart, open, close.ok());
+        if let Err(stop) = close {
+            // Whatever else a half-written body says is a guess: the one
+            // report is the delimiter.
+            self.diags.truncate(mark);
+            self.report_unclosed(open, stop);
+        }
+        node
+    }
+
+    /// [`Parser::parse_set`]'s body: from the `{` at `open` to its `}` at
+    /// `close`, else to the line end.
+    fn parse_set_body(&mut self, cstart: usize, open: usize, close: Option<usize>) -> Option<Node> {
+        let (_, e) = self.lines[self.cursor];
         let inner_start = open + 1;
         let inner_end = close.unwrap_or(e);
         let node_end = close.map_or(e, |c| c + 1);
@@ -1218,27 +1258,26 @@ impl Parser<'_> {
         } else {
             "::assert".len()
         };
-        let open = cstart + prefix_len; // at '{'
-        let close = self.find_matching_brace(open);
-        self.cursor += 1;
-
-        let Some(close) = close else {
-            self.emit_line(
-                E_DATALOG_PARSE,
-                "malformed fact pattern: missing closing `}` (dsl 0.3.0 §5, Appendix C)",
-                i,
-                Layer::Logic,
-            );
-            let span = self.span(cstart, e);
-            return build_fact_node(
-                retract,
-                sentinel_fact_pattern(),
-                self.orig(open + 1),
-                String::new(),
-                span,
-                None,
-            );
+        let name = (cstart, cstart + prefix_len);
+        let open = name.1 + leading_ws(&self.body[name.1..e]); // at '{'
+        let close = match self.find_matching_brace(open) {
+            Ok(close) => close,
+            Err(stop) => {
+                self.report_unclosed(open, stop);
+                self.cursor += 1;
+                let span = self.span(cstart, e);
+                return build_fact_node(
+                    retract,
+                    sentinel_fact_pattern(),
+                    self.orig(open + 1),
+                    String::new(),
+                    span,
+                    None,
+                );
+            }
         };
+        self.report_leftover(name, Some(open), close + 1);
+        self.cursor += 1;
 
         let inner_start = open + 1;
         let (inner_end, when) = match split_set_when(&self.body[inner_start..close]) {
@@ -1318,6 +1357,14 @@ fn set_hyphen_joins(inner: &str, at: usize) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether the line `trimmed` is the write `name{…}` — with or without a
+/// space before the `{`, which [`Parser::report_leftover`] reports.
+pub(crate) fn is_write_head(trimmed: &str, name: &str) -> bool {
+    trimmed
+        .strip_prefix(name)
+        .is_some_and(|rest| rest.trim_start_matches([' ', '\t']).starts_with('{'))
 }
 
 /// A byte permitted inside an `Ident` / attr key (`[A-Za-z0-9_-]`); the leading

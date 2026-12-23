@@ -499,7 +499,7 @@ pub fn new_run(p: &ExecProject, w: &mut World, seed: &Writes) -> Result<NewRunRe
         }
     }
     Ok(NewRunReport {
-        writes: apply_writes(w, seed)?,
+        writes: apply_writes(p, w, seed)?,
         reset_quests,
         accepted,
         prev_run,
@@ -529,8 +529,13 @@ impl std::error::Error for AddError {}
 
 /// Apply an `engine:` step's (or a `newRun` seed's) writes — `state:`, then
 /// `facts:`, then `retract:` — returning one transcript record per write in
-/// the runner's own record shapes (`set` / `assert` / `retract`).
-pub fn apply_writes(w: &mut World, writes: &Writes) -> Result<Vec<Json>, AddError> {
+/// the runner's own record shapes (`set` / `assert` / `retract`), a fact a
+/// `key:` supersedes retracted before its successor's `assert`.
+pub fn apply_writes(
+    p: &ExecProject,
+    w: &mut World,
+    writes: &Writes,
+) -> Result<Vec<Json>, AddError> {
     let mut records = Vec::new();
     for (path, write) in &writes.state {
         #[expect(
@@ -554,8 +559,13 @@ pub fn apply_writes(w: &mut World, writes: &Writes) -> Result<Vec<Json>, AddErro
         w.state.insert(path.clone(), v);
     }
     for f in &writes.facts {
+        for old in p.assert_fact(&mut w.facts, f.clone()) {
+            records.push(
+                json!({ "kind": "retract", "pattern": render_fact(&old), "held": true,
+                "superseded": true }),
+            );
+        }
         records.push(json!({ "kind": "assert", "fact": render_fact(f) }));
-        w.facts.insert(f.clone());
     }
     for f in &writes.retract {
         let held = w.facts.remove(f);

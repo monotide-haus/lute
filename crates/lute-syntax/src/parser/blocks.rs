@@ -7,10 +7,10 @@
 //! lifted onto [`Clip::at`] (the "`at` outside a timeline" rule is a §7.5 schema
 //! check, deferred to the checker).
 
-use super::attrs::{take_cel, take_flag, take_str, take_str_spanned};
+use super::attrs::{take_cel, take_flag, take_str, take_str_spanned, ListEnd};
 use super::{
-    close_tag_name, open_tag_name, Parser, E_LOGIC_CONTENT, E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE,
-    E_TIMELINE_CONTENT, E_UNCLOSED_TAG,
+    close_tag_name, is_write_head, open_tag_name, Parser, E_LOGIC_CONTENT, E_TAG_INLINE_BODY,
+    E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT, E_UNCLOSED_TAG,
 };
 use crate::ast::{
     Arm, Attr, AttrValue, Branch, BundleBeat, CelKind, CelSlot, Choice, Clip, ClipAt, ClipNode,
@@ -48,36 +48,37 @@ impl Parser<'_> {
         while j < e && super::is_ident_byte(b[j]) {
             j += 1;
         }
-        let (attrs, after) = self.scan_attrs(j, b'>');
+        let (attrs, after, stop) = self.scan_attrs(j, b'>');
         let start_o = self.orig(cstart);
         let end_o = self.orig(after);
         // dsl 0.5.0 §2.1/§2.3 `E-TAG-NOT-ONE-LINE`: `scan_attrs` hard-stops on
         // `\n` (it never reads past a physical line, so a wrapped attribute
-        // never gets misparsed as this line's content), so the terminator was
-        // reached on THIS line iff the last byte it consumed is the
-        // terminator itself AND that offset did not cross past this line's end
-        // (RC2: the `after <= e` guard) — true for both a plain `>` close and
-        // a self-closing `/>` (scan_attrs skips the lone `/` as an unparseable
-        // token, then finds `>` right after). The `after <= e` half matters
-        // even with the scanners stopping at `\n` (belt-and-suspenders): it
-        // guards against a terminator byte that happens to sit right past a
-        // multi-byte line boundary being misread as "on this line". When
-        // either check fails, the opener's `>`/`/>` was not reached on its
-        // own physical line — name it instead of leaving a misleading
+        // never gets misparsed as this line's content), so the opener's `>` or
+        // `/>` was reached on its own line iff the list closed. When it did
+        // not, name it instead of leaving a misleading
         // `E-UNCLOSED-TAG`/`E-UNCLASSIFIED` to fire from wherever the parser
         // resyncs. Do NOT attempt to consume the wrap — the one-physical-line
-        // model (§2.3) is retained, not relaxed.
-        let one_line = after <= e && self.body.as_bytes().get(after.wrapping_sub(1)) == Some(&b'>');
+        // model (§2.3) is retained, not relaxed. A line that reads as a closed
+        // tag but whose `>` sits inside a quote is the open quote's fault:
+        // `E-UNCLOSED-QUOTE`, or the `E-ATTR-QUOTE` already raised.
+        let one_line = stop == ListEnd::Closed;
         if !one_line {
-            self.emit_o(
-                E_TAG_NOT_ONE_LINE,
-                "a tag and all its attributes must be on one physical line; wrapping is not \
-                 supported (dsl §2.3)"
-                    .to_string(),
-                start_o,
-                self.orig(e),
-                Layer::Logic,
-            );
+            match stop {
+                ListEnd::OpenQuote(_) | ListEnd::Misquoted
+                    if self.body[s..e].trim_end().ends_with('>') =>
+                {
+                    self.report_unclosed(cstart, stop);
+                }
+                _ => self.emit_o(
+                    E_TAG_NOT_ONE_LINE,
+                    "a tag and all its attributes must be on one physical line; wrapping is not \
+                     supported (dsl §2.3)"
+                        .to_string(),
+                    start_o,
+                    self.orig(e),
+                    Layer::Logic,
+                ),
+            }
         }
         // dsl 0.2.0 §6.4 self-closing `<tag/>`: the `>` was preceded by `/`. The
         // attr scanner tolerates the lone `/` (skips it as an unparseable token),
@@ -957,7 +958,7 @@ impl Parser<'_> {
                 }
                 continue;
             }
-            if trimmed.starts_with("::set{") {
+            if is_write_head(&trimmed, "::set") {
                 let line = self.cursor;
                 if let Some(Node::Set(mut set)) = self.parse_set() {
                     // dsl 0.24.0 §1: a guarded write is logic, and a track

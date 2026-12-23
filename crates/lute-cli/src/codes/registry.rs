@@ -1598,8 +1598,18 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-UNCLASSIFIED",
-        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block — or a block stands where it cannot, such as a `<quest>` inside a section.",
+        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with more text on its line — or a block stands where it cannot, such as a `<quest>` inside a section.",
         spec: &["dsl 0.5.0 §2.1"],
+    },
+    Code {
+        code: "E-UNCLOSED-BRACE",
+        summary: "A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract` — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
+    },
+    Code {
+        code: "E-UNCLOSED-QUOTE",
+        summary: "A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
     },
     Code {
         code: "E-UNCLOSED-TAG",

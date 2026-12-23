@@ -12,8 +12,10 @@ use std::collections::BTreeMap;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::core::{LINE_ATTRS, LINE_GUARD_ATTR};
 use lute_manifest::provider::ProviderSet;
+use lute_manifest::schema::AttrDecl;
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::stamps::StampSurface;
+use lute_manifest::types::Type;
 use lute_syntax::ast::{Attr, AttrValue, Line};
 
 use crate::directives::{
@@ -22,12 +24,19 @@ use crate::directives::{
 };
 
 /// The declared type of a content-line attribute whose value is typed by
-/// [`check_attr_value`] — `wait` (bool, 0.49.0 §4.2). A `@ref` value is
-/// checked against it in the walker (`E-REF-TYPE`) and, once folded, as the
-/// literal the record ships (`crate::def_inline`).
-pub(crate) fn typed_line_attr(key: &str) -> Option<lute_manifest::schema::AttrDecl> {
+/// [`check_attr_value`] — `wait` (bool, 0.49.0 §4.2) and `variant` (int, the
+/// line record's field). A `@ref` value is checked against it in the walker
+/// (`E-REF-TYPE`) and, once folded, as the literal the record ships
+/// (`crate::def_inline`).
+pub(crate) fn typed_line_attr(key: &str) -> Option<AttrDecl> {
     match key {
         "wait" => universal_timing_decl(key),
+        "variant" => Some(AttrDecl {
+            name: key.to_string(),
+            required: false,
+            ty: Type::Int,
+            default: None,
+        }),
         _ => None,
     }
 }
@@ -284,9 +293,10 @@ pub fn check_content_line_attrs(
                 }
             }
             // 0.49.0 §4.2: `wait` (bool) says whether the staging cues after
-            // the line, up to the next line, wait for it. Typed through the
+            // the line, up to the next line, wait for it, typed through the
             // same synthetic decl an undeclared directive `wait` gets.
-            "wait" => {
+            // `variant` is the record's integer field.
+            "wait" | "variant" => {
                 if let Some(decl) = typed_line_attr(&attr.key) {
                     let mut scratch = Vec::new();
                     check_attr_value(

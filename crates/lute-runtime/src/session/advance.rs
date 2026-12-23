@@ -144,7 +144,7 @@ pub fn move_clock(
             .state
             .push((path.clone(), Write::Set(Value::Str(name.to_string()))));
     }
-    let writes = apply_writes(w, &moved).expect("literal writes never fail");
+    let writes = apply_writes(p, w, &moved).expect("literal writes never fail");
     refresh_clock(p, w);
     writes
 }
@@ -365,7 +365,7 @@ pub fn run_advance<F: super::WalkDriver>(
     // move on: the step ends here.
     let mut from = from;
     if !engine.is_empty() {
-        match apply_writes(w, engine) {
+        match apply_writes(p, w, engine) {
             Ok(engine) => writes.extend(engine),
             Err(e) => {
                 let at = clock.describe(from);

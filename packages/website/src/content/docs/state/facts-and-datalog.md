@@ -23,7 +23,7 @@ facts:
   - "atLocation(player, camp)"
 ```
 
-Content writes **deltas** with the leaf directives `::assert` and `::retract`; the engine maintains the cumulative, time-scoped view. A functional `key:` auto-invalidates the superseded fact. Of the two, only `::retract` admits wildcards (`_`); queries and rule bodies take them too (see [The anonymous variable](#the-anonymous-variable-and-countdistinct)). A `reserved: true` relation (`wounded` above) is the engine's to populate — the facts counterpart of an [`owner: engine`](/state/state-model/#owner-engine) state path. Content never asserts or retracts one (`E-RELATION-RESERVED-WRITE`); in the toolchain, a trace mock or a `lute play` `engine:` step supplies its facts.
+Content writes **deltas** with the leaf directives `::assert` and `::retract`; the engine maintains the cumulative, time-scoped view. A relation with a functional `key:` holds one fact per key: asserting another fact on the same `key:` arguments replaces the live one, and asserting the live fact again changes nothing. Every assert does this — `::assert`, a directive's or reward's declared asserts, a `lute play` `engine:` step, and a script's or mock's `facts:` — and the transcript shows the replaced fact as a `retract` just before the `assert`. Of the two, only `::retract` admits wildcards (`_`); queries and rule bodies take them too (see [The anonymous variable](#the-anonymous-variable-and-countdistinct)). A `reserved: true` relation (`wounded` above) is the engine's to populate — the facts counterpart of an [`owner: engine`](/state/state-model/#owner-engine) state path. Content never asserts or retracts one (`E-RELATION-RESERVED-WRITE`); in the toolchain, a trace mock or a `lute play` `engine:` step supplies its facts.
 
 ```lute
 ::assert{ atLocation(shadowheart, grove) }
@@ -97,8 +97,8 @@ relations:
   seen:      { args: [character], tier: run }
   seenAfter: { args: [character], derive: true, excludes: [fell] }
   fell:      { args: [character], derive: true }
-  calm:      { args: [character], tier: run, excludes: [panicked] }
-  panicked:  { args: [character], tier: run }
+  calm:      { args: [character], tier: user, excludes: [panicked] }
+  panicked:  { args: [character], tier: user }
 rules:
   - "seenAfter(S) :- seen(S)"
   - "fell(S) :- at(S, gallery), damaged(gallery), not seenAfter(S)"
@@ -115,7 +115,7 @@ Exclusion is an invariant the author declares, not something the checker infers 
 
 A relation named in an `excludes:` pair counts as read, so declaring the pair never draws [`W-RELATION-UNREAD`](#relations-nothing-reads).
 
-A storm scene asserts `at(elias, gallery)` and `damaged(gallery)`, and `panicked(maren)` on every route. Then a dawn scene sequenced `after: 'visited("storm")'`:
+A storm scene asserts `at(elias, gallery)` and `damaged(gallery)`, and `panicked(maren)` on every route. Then a dawn scene sequenced `after: 'visited("storm")'` (`panicked` is `tier: user`, so it [still holds there](#how-whole-project-lute-check-analyzes-relational-guards)):
 
 ```lute
 @narrator{when="holds('seenAfter', ['elias']) && holds('fell', ['elias'])"}: Both at once.
@@ -409,16 +409,17 @@ A guard that presumes knowledge is the right tool — `@eris{when="holds('knows'
 The verdicts come from two sets:
 
 - **May** — project-wide and flow-insensitive: every ground fact that can be live at any point of any run. The `facts:` seeds, the fact of every `::assert` anywhere in the project root (scenes, quest `<on>`/`<objective>` bodies, lore entries) whose document is not proven unreachable, every fact of a `reserved:` relation (the engine may populate any of them), and whatever the `rules:` derive over that set. May only knows *that* some route can produce a fact, not when. It reads a negated body atom as satisfiable, with one exception (dsl 0.23.0): a negation over a seed fact that nothing in the project retracts or displaces through its `key:` is false. With the seed `inParty(shadowheart)`, `suspect(P) :- character(P), not inParty(P)` can never conclude `suspect(shadowheart)`, so a guard `holds('suspect', ['shadowheart'])` is dead, while `suspect(astarion)` still follows. Once any `::retract{inParty(shadowheart)}` exists, the negation is satisfiable again.
-- **Must** — path-sensitive: the facts live on every route to one program point. Within a document it is a forward walk: `::assert` adds a fact (and drops the one its `key:` supersedes), `::retract` removes every match, `<branch>`/`<match>` arms **intersect** where they rejoin (a branch with no unguarded choice, or a non-exhaustive match, also intersects with the set before the block, because no arm may run), and a `<hub>` body may run zero or more times. Across scenes it follows the `after:` graph, exactly like the [scalar envelope](/connectivity/envelopes/): a scene starts from the seeds plus the facts its `after:` formula guarantees — `visited(A)` contributes what holds when `A` ends, `&&` unions, `||` intersects, and `completed(q)`/`active(q)` contribute nothing. Quest bodies and lore entry bodies run at engine-chosen times, so they start from the seeds plus their own guards.
+- **Must** — path-sensitive: the facts live on every route to one program point. Within a document it is a forward walk: `::assert` adds a fact (and drops the one its `key:` supersedes), `::retract` removes every match, `<branch>`/`<match>` arms **intersect** where they rejoin (a branch with no unguarded choice, or a non-exhaustive match, also intersects with the set before the block, because no arm may run), and a `<hub>` body may run zero or more times. Across scenes it follows the `after:` graph, exactly like the [scalar envelope](/connectivity/envelopes/): a scene starts from the seeds plus the facts its `after:` formula guarantees — `visited(A)` contributes the facts that hold when `A` ends and that no reset clears, `&&` unions, `||` intersects, and `completed(q)`/`active(q)` contribute nothing. Quest bodies and lore entry bodies run at engine-chosen times, so they start from the seeds plus their own guards.
 
-Four rules keep Must sound:
+Five rules keep Must sound:
 
 - **Only monotone facts cross time the author does not control.** A fact survives a document boundary only if no `::retract` anywhere in the project matches it, no other assert shares its `key:` tuple with a different value, and its relation is neither `reserved:` nor has an `open: engine` argument. Facts of `tier: scene` and `tier: quest` relations never cross a document boundary — the engine clears them with their episode or quest.
+- **A reset that clears a fact must also undo what carried it.** A new run clears `tier: run` facts (the default tier), and a season opening clears its `tier: season:<name>` facts. `visited()` stays true through both, so only `tier: user` and `tier: app` facts cross through `after:`. `entry.X.read` is cleared by a new run, so it carries run facts but no season fact.
 - **Guards are assumptions.** Inside `<when test="holds(F)">`, a `<choice when="holds(F)">`, a guarded `::jump`, an `<on when>`, an objective `done`, an entry `when`, or — for the whole scene — a beat scene's frontmatter `when:`, each positive top-level `&&` conjunct `holds(F)` with a ground `F` is in Must — so a nested guard on the same fact is shown redundant. A line `when=` guards only its own line.
 - **A guard holds only as long as its fact can (0.50).** A quest's `start=` is judged once, when the quest activates, but its body runs while the quest stays active, possibly after a `newRun` or a season opening. So a `holds(F)` of `start=` is in Must in the quest's body only when `F` crosses and outlasts the quest: its relation is `tier: user` / `app`, `tier: run` (the default) in a `tier="run"` quest, or `tier: season:<name>` in a `tier="season:<name>"` quest of the same season. In a default (`user`-tier) quest a `start=` fact of the default `run` tier is possible only. Likewise a `questComplete` / `questFailed` handler's guard is judged when the quest settles, but under a `judge: before` occasion its body runs after the occasion's beats and other quests' grants: its `when=` adds to Must only facts that outlast that deferral — monotone (nothing in the project may retract or displace them) and not of a `tier: season:<name>` relation. 0.49.1 reported a false `E-ARM-DEAD` (or `W-FACT-GUARANTEED`) on a body test of such a fact (#203, #205).
 - **Counts are intervals.** `count(P)` lies between the number of Must facts matching `P` and the number of May facts matching it; a comparison against `n` is decided when the whole interval falls on one side.
 
-A guard may also assume that a lore entry was read (dsl 0.24.0 §6). Under `entry.X.read` (or `entry.X.read == true`), Must gains the facts that X's body asserts on every route through it and that nothing in the project retracts. The player has read the entry, so its asserts have run. Take an entry that records a suspicion:
+A guard may also assume that a lore entry was read (dsl 0.24.0 §6). Under `entry.X.read` (or `entry.X.read == true`), Must gains the facts that X's body asserts on every route through it and that nothing in the project retracts, except `tier: season:<name>` facts, which a season opening clears while the entry stays read. The player has read the entry, so its asserts have run. Take an entry that records a suspicion:
 
 ```lute
 <entry id="keeperLog" category="place">
@@ -461,7 +462,7 @@ The verdict feeds the same decision procedure that already reports dead scalar g
 
 A query the document cannot even state — an undeclared relation, a wrong arity, an argument outside a closed domain — stays undecided; its own error (`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`) owns it. `E-ENTRY-UNREACHABLE` is new with this analysis, and also fires in single-file `lute check` for an entry `when` that decides false on scalars alone. `W-UNPROVEN-RELATIONAL`, which used to mark every relational gate as "not proven", is gone: its premise no longer holds, and naming it in `--deny` is a usage error.
 
-A small example. The archive asserts one fact unconditionally and another only down one branch arm:
+A small example, with `knows: { args: [character, topic], tier: user }` so that a new run keeps what the player learned. The archive asserts one fact unconditionally and another only down one branch arm:
 
 ```lute
 ## The Archive

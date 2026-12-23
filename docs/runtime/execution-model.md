@@ -842,7 +842,7 @@ function run(artifact: ExecutionIr, state: StateStore, facts: FactStore) {
       case "state":
         switch (cmd.kind) {
           case "set":     writeState(state, cmd.path, cmd.op, evalSlot(cmd.expr, state, facts)); break;
-          case "assert":  facts.assert(cmd.relation, cmd.args); break;   // positive delta
+          case "assert":  facts.assert(cmd.relation, cmd.args); break;   // positive delta; drops what `key` supersedes
           case "retract": facts.retract(cmd.relation, cmd.args); break;  // negative delta (args may be "_")
           default: throw new UnknownCommandKind(cmd.kind);
         }

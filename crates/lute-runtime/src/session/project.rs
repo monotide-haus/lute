@@ -13,7 +13,7 @@ use lute_manifest::schema::{OccasionDecl, OccasionSelect};
 use serde_json::{json, Value as Json};
 
 use crate::datalog::Fact;
-use crate::store::{Store, StoreSchema};
+use crate::store::{assert_fact, Store, StoreSchema};
 use crate::{BridgeReads, Slot};
 
 /// Everything the playthrough reads from the compiled project.
@@ -465,6 +465,14 @@ impl ExecProject {
             chapter_afters: Default::default(),
             conds,
         })
+    }
+
+    /// dsl 0.3.0 §5: assert `fact` into a world's base facts, superseding the
+    /// live facts of its relation that share its `key:` arguments; returns
+    /// those, in fact order.
+    pub fn assert_fact(&self, facts: &mut BTreeSet<Fact>, fact: Fact) -> Vec<Fact> {
+        // Both derive modes decode the index's relations alike.
+        assert_fact(facts, &self.store_schemas[0].keys, fact)
     }
 
     /// The occasion's declared `select:` (default `first`).

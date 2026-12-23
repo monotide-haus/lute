@@ -118,6 +118,8 @@ const CHILD_PARSE_FAILURE_CODES: &[&str] = &[
     "E-TAG-INLINE-BODY",
     "E-TAG-NOT-ONE-LINE",
     "E-UNCLASSIFIED",
+    // An open quote in a `<tag …>` opener mangles the arm's own `is`/`test`.
+    "E-UNCLOSED-QUOTE",
     "E-UNCLOSED-TAG",
 ];
 
@@ -166,6 +168,30 @@ pub(crate) fn suppress_unparsed_child_list_verdicts(diags: &mut Vec<Diagnostic>)
     diags.retain(|d| {
         !(CHILD_LIST_VERDICT_CODES.contains(&d.code.as_str())
             && unparsed.iter().any(|s| spans_overlap(*s, d.span)))
+    });
+}
+
+/// The parse failures that leave a line half-read: a `{` or a quote that the
+/// line never closes.
+const CUT_LINE_CODES: &[&str] = &["E-UNCLOSED-BRACE", "E-UNCLOSED-QUOTE"];
+
+/// A line with an unclosed delimiter would be judged on text its author did
+/// not finish (a required attribute "missing", half a condition that does not
+/// parse), so only the delimiter is reported for it. Spans must carry their
+/// lines already. A diagnostic homed in another file (`byte_end == 0`) stays.
+pub(crate) fn suppress_cut_line_reports(diags: &mut Vec<Diagnostic>) {
+    let cut: Vec<u32> = diags
+        .iter()
+        .filter(|d| CUT_LINE_CODES.contains(&d.code.as_str()))
+        .map(|d| d.span.line)
+        .collect();
+    if cut.is_empty() {
+        return;
+    }
+    diags.retain(|d| {
+        CUT_LINE_CODES.contains(&d.code.as_str())
+            || d.span.byte_end == 0
+            || !cut.contains(&d.span.line)
     });
 }
 
