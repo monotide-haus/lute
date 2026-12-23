@@ -202,6 +202,8 @@ impl Outcome {
 pub enum ListFilter {
     /// `*.yaml`/`*.yml` files (provider catalogs, plugin export directories).
     Yaml,
+    /// `*.md` files (a plugin's `docs` export).
+    Markdown,
     /// Subdirectories (the plugins directory's packages).
     Dirs,
     /// A `defaults:` glob segment: non-hidden names it matches (`*`, `?`).
@@ -221,6 +223,7 @@ impl ListFilter {
             Self::Yaml => Path::new(name)
                 .extension()
                 .is_some_and(|e| e == "yaml" || e == "yml"),
+            Self::Markdown => Path::new(name).extension().is_some_and(|e| e == "md"),
             Self::Dirs => true,
             Self::GlobSegment(segment) => {
                 !name.starts_with('.') && crate::project::segment_matches(segment, name)
@@ -235,7 +238,7 @@ impl ListFilter {
 
     fn admits(&self, name: &str, kind: EntryKind) -> bool {
         match self {
-            Self::Yaml => kind == EntryKind::File,
+            Self::Yaml | Self::Markdown => kind == EntryKind::File,
             Self::Dirs | Self::GlobDirs => kind == EntryKind::Dir,
             Self::GlobSegment(_) => true,
             Self::ComponentTree => {

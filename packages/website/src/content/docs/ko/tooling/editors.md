@@ -24,7 +24,7 @@ $ command -v lute-lsp
 
 | 편집기 | 설정 | 정적 하이라이팅 |
 |---|---|---|
-| **VS Code** | `editors/vscode/` — `npm install` 후 <kbd>F5</kbd>, 또는 `vsce package` + `code --install-extension`. | TextMate 문법 + LSP semantic token |
+| **VS Code** | `editors/vscode/` — `npm install` 후, `npm run vscode:prepublish`와 `code --install-extension redhat.vscode-yaml`을 실행하고 <kbd>F5</kbd>, 또는 `vsce package` + `code --install-extension`. | TextMate 문법 + LSP semantic token |
 | **Neovim** | `editors/nvim/` — `plugin/lute.lua`를 `runtimepath`에 넣거나 nvim-lspconfig snippet 사용. | tree-sitter 문법(`tree-sitter-lute/`) + LSP semantic token |
 | **Oh My Pi** | `.omp/lsp.json` — 바이너리가 `PATH`에 있고 root marker가 있으면 `.lute`에서 `lute-lsp`를 자동 감지합니다. 추가 설정이 없습니다. | LSP semantic token |
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/monotide-haus/lute/schemas/lute.schema.json",
   "title": "Lute project declaration document (state/defs/enums/entities)",
-  "description": "STRUCTURE-only schema for a Lute project declaration doc (dsl §9.2/§9.3, data-catalog foundation A3/B4): the `.yaml` form (B4) of what is today a kind-less `.lute` frontmatter block imported via `uses:`/`extends:`. Mirrors `crates/lute-check/src/meta.rs::{UNIVERSAL_KEYS,parse_meta_kind}` (top-level keys, `state:`), `crates/lute-manifest/src/entities.rs` (`enums:`/`entities:`), and `crates/lute-manifest/src/types.rs::TypeDef` (the `type:` tagged forms). Does NOT validate CEL body validity, state-path resolution, or domain membership — those stay in the Lute checker (B3).",
+  "description": "STRUCTURE-only schema for a Lute project declaration doc (dsl §9.2/§9.3, data-catalog foundation A3/B4): the `.yaml` form (B4) of what is today a kind-less `.lute` frontmatter block imported via `uses:`/`extends:`. Mirrors `crates/lute-check/src/meta/kind.rs::{UNIVERSAL_KEYS,SCHEMA_KEYS}` (top-level keys), `crates/lute-manifest/src/entities.rs` (`enums:`), `crates/lute-manifest/src/relations.rs` (`entities:`/`relations:`), and `crates/lute-manifest/src/types.rs::TypeDef` (the `type:` tagged forms). Does NOT validate CEL or Datalog bodies, state-path resolution, or domain membership — those stay in the Lute checker (B3).",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -58,36 +58,58 @@
         "$ref": "#/$defs/entityDecl"
       }
     },
+    "relations": {
+      "type": "object",
+      "description": "dsl 0.3.0 §4: relation name -> declaration (relations.rs::RELATION_KEYS; any other key is reported).",
+      "additionalProperties": {
+        "$ref": "#/$defs/relationDecl"
+      }
+    },
+    "facts": {
+      "type": "array",
+      "description": "dsl 0.3.0 §4: ground facts, each a quoted string `relation(member, …)`.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "dsl 0.3.0 §4: Datalog rules, each a quoted string `head(…) :- body`.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seasons": {
+      "type": "object",
+      "description": "dsl 0.27.0 §5: season name -> the condition that holds while it is open, as `{ live: \"<condition>\" }` or the condition string itself.",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "live"
+            ],
+            "properties": {
+              "live": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "codesLocked": {
+      "description": "`lute tag` leaves the line codes of this file alone unless `false`."
+    },
     "cast": {
       "type": "object",
       "description": "dsl 0.23.0 §7, 0.24.0 §4, 0.26.0 §2.8: speaker id -> `{ name?, present?, emotions?, assume?, sharedName? }`. Once any cast is declared (here or by a plugin's `cast` export), a content line whose speaker is outside it is `E-CAST-UNKNOWN`.",
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "present": {
-            "type": "string",
-            "description": "dsl 0.24.0 §4: the CEL condition under which this speaker is present (`holds(inParty(isolde))`). A line by the speaker whose enclosing guards do not imply it is `W-CAST-ABSENT`."
-          },
-          "emotions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "dsl 0.24.0 §4: the `emotion=` values this speaker takes; any other is `E-BAD-ENUM`."
-          },
-          "assume": {
-            "type": "boolean",
-            "description": "dsl 0.24.0 §4: `true` — presence reads every negated `holds` of an engine-`reserved` relation in `present` (directly or through a rule: `inParty(P) :- …, not fell(P)`) as holding, i.e. assumes the engine has not written it. Lines after the engine event then need their own guard."
-          },
-          "sharedName": {
-            "type": "boolean",
-            "description": "dsl 0.26.0 §2.8: `true` — this entry's `name` is an intended role name several speakers show (\"Eclipse Grunt\"); `W-DISPLAY-NAME-DUP` does not count this entry."
-          }
-        },
-        "additionalProperties": false
+        "$ref": "#/$defs/castBody"
       }
     },
     "clock": {
@@ -245,7 +267,7 @@
       }
     },
     "enumDecl": {
-      "description": "schema.rs::EnumDecl (untagged: `Members(Vec<String>)` | `Long { members, default, exits }`) and the equivalent hand-rolled shapes in entities.rs::parse_enums. A bare sequence is shorthand for `{ members: [...] }` (dsl 0.9.0 D-D), so every pre-0.9.0 declaration keeps validating. `members` is REQUIRED in the long form — it carries no `#[serde(default)]`, and parse_enums SKIPS an entry whose `members:` is missing rather than declaring an empty closed domain. `default:`/`exits:` are optional HERE by design: dsl 0.9.0 requires `exits:` on the `action` slot and `default:` on `anchor`, but that rule is keyed to the slot NAME and to which slots a project declares, which no positional JSON Schema can express — `lute check` owns it and reports it. Unknown keys are closed even though serde IGNORES them: a typo'd `exit:` would silently drop the stage-exit semantics with no diagnostic from any layer, which is exactly what an editor schema is for.",
+      "description": "schema.rs::EnumDecl (`Members(Vec<String>)` | `Long { members, default, exits, stops, labels }`) and the equivalent hand-rolled shapes in entities.rs::parse_enums. A bare sequence is shorthand for `{ members: [...] }` (dsl 0.9.0 D-D), so every pre-0.9.0 declaration keeps validating. `members` is REQUIRED in the long form — it carries no `#[serde(default)]`, and parse_enums SKIPS an entry whose `members:` is missing rather than declaring an empty closed domain. `default:`/`exits:` are optional HERE by design: dsl 0.9.0 requires `exits:` on the `action` slot and `default:` on `anchor`, but that rule is keyed to the slot NAME and to which slots a project declares, which no positional JSON Schema can express — `lute check` owns it and reports it. Unknown keys are refused, as the loader refuses them.",
       "oneOf": [
         {
           "type": "array",
@@ -275,6 +297,13 @@
                 "type": "string"
               }
             },
+            "stops": {
+              "type": "array",
+              "description": "the members that stop playback, for the reserved `musicPlayback` domain.",
+              "items": {
+                "type": "string"
+              }
+            },
             "labels": {
               "type": "object",
               "description": "dsl 0.24.0 §1: member -> display text a `{{…}}` interpolation of a value of this enum renders. Every key must be a member (`E-ENUM-LABEL-NOT-MEMBER`); a member without a label renders its id.",
@@ -285,6 +314,35 @@
           }
         }
       ]
+    },
+    "castBody": {
+      "description": "schema.rs::CastBody — one `cast:` entry, keyed by the speaker id (closed, as the loader refuses unknown keys).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "present": {
+          "type": "string",
+          "description": "dsl 0.24.0 §4: the CEL condition under which this speaker is present (`holds(inParty(isolde))`). A line by the speaker whose enclosing guards do not imply it is `W-CAST-ABSENT`."
+        },
+        "emotions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "dsl 0.24.0 §4: the `emotion=` values this speaker takes; any other is `E-BAD-ENUM`."
+        },
+        "assume": {
+          "type": "boolean",
+          "description": "dsl 0.24.0 §4: `true` — presence reads every negated `holds` of an engine-`reserved` relation in `present` (directly or through a rule: `inParty(P) :- …, not fell(P)`) as holding, i.e. assumes the engine has not written it. Lines after the engine event then need their own guard."
+        },
+        "sharedName": {
+          "type": "boolean",
+          "description": "dsl 0.26.0 §2.8: `true` — this entry's `name` is an intended role name several speakers show (\"Eclipse Grunt\"); `W-DISPLAY-NAME-DUP` does not count this entry."
+        }
+      }
     },
     "entityDecl": {
       "description": "relations.rs::parse_entity_kinds — `{ members: [...] }` (closed, optionally `subsetOf: <kind>`), `{ open: <any> }` (engine-populated; the VALUE is never inspected, only key presence), or dsl 0.26.0 §2.3 `{ add: [...] }` alone (members added to the kind one other schema import declares). Neither key present silently produces no domain in Rust — flagged here as a real shape mistake.",
@@ -319,10 +377,54 @@
               "items": {
                 "type": "string"
               }
+            },
+            "labels": {
+              "type": "object",
+              "description": "dsl 0.27.0 §7: display text for the members this entry brings."
             }
           }
         }
       ]
+    },
+    "relationDecl": {
+      "description": "relations.rs::relation_decl — one `relations:` entry.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tier": {
+          "type": "string"
+        },
+        "derive": {
+          "type": "boolean"
+        },
+        "reserved": {
+          "type": "boolean"
+        },
+        "changedOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "key": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "excludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "stateDecl": {
       "description": "meta.rs::StateDeclRaw — { type, default? }.",
@@ -467,6 +569,10 @@
         },
         {
           "const": "string"
+        },
+        {
+          "description": "dsl 0.3.0 §6: opaque narrative time, for a plugin state shape that surfaces an anchor path; the checker refuses it in an authored `state:` declaration (`E-TEMPORAL-ARG`).",
+          "const": "narrativeTime"
         },
         {
           "type": "object",

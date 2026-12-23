@@ -1,98 +1,213 @@
 //! `textDocument/definition` + `textDocument/references` (Task 6.3).
 //!
-//! Pure functions over a parsed [`Document`] + [`CapabilitySnapshot`] + byte
-//! offset. [`definition_at`] jumps:
-//! - an `@ref` -> its `defs:` decl site (or `None` for a snapshot-only def, which
-//!   has no in-document site);
-//! - a state path -> its `state:` decl;
+//! Pure functions over a parsed [`Document`] + [`CapabilitySnapshot`] + the
+//! resolved imports + byte offset. [`definition_at`] jumps within the
+//! document:
+//! - an `@ref` -> its `defs:` decl site;
+//! - a state path -> its `state:` decl (a `per:` family member -> the
+//!   family's key);
 //! - `scene.choices.<id>` -> the declaring `<branch id=…>` node;
 //! - a `::jump{to=…}` value (or a `::label{name=…}` value) -> the `name=` value
 //!   of the `::label` it names (dsl 0.37.0 §3.5).
 //!
-//! [`references_at`] returns every use site:
+//! [`imported_definition_at`] jumps into another file: a def or state path of
+//! an imported schema (dsl §9.2), or the component a `component=` names. A
+//! snapshot-only (plugin) def has no file to jump to.
+//!
+//! [`references_at`] returns every use site in the document:
 //! - an `@ref` -> all `@name` uses across the document's CEL slots;
 //! - a state / choice path -> every `::set` target + CEL occurrence;
+//! - a component name -> every `::use{component=…}` and `<beat use=…>` of it;
 //! - a label name (on a jump target or a label declaration) -> every
 //!   `::jump{to=…}` value naming it.
 //!
 //! ## Returned spans are byte-only
-//! Both return [`Span`]s whose byte offsets are authoritative; `line`/`column`/
-//! `utf16_range` may be zero for spans synthesized from the frontmatter YAML. The
-//! backend re-derives the `Range` from the bytes through its `TextIndex`, so the
-//! reported positions match the headless surface to the code unit.
+//! The in-document functions return [`Span`]s whose byte offsets are
+//! authoritative; `line`/`column`/`utf16_range` may be zero for spans
+//! synthesized from the frontmatter YAML. The backend re-derives the `Range`
+//! from the bytes through its `TextIndex`, so the reported positions match the
+//! headless surface to the code unit.
 
-use lute_check::SchemaImports;
+use lute_check::meta::meta_key_span;
+use lute_check::rel_schema::DeclOrigin;
+use lute_check::state_origins::StateOrigin;
+use lute_check::{parse_meta, ComponentSet, SchemaImports};
 use lute_core_span::Span;
+use lute_manifest::relations::{imply_sub_kind_members, KindShape};
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::{Document, InterpKind};
 
 use lute_resolve::cursor::{
-    branch_span, choice_id, def_decl_span, interp_path, interp_ref_name, is_state_path, path_at,
-    path_uses, ref_at, ref_uses, resolve, state_decl_span, Cursor,
+    branch_span, byte_span, choice_id, def_decl_span, interp_path, interp_ref_name, is_state_path,
+    path_at, path_uses, ref_at, ref_uses, resolve, span_contains, state_decl_span, Cursor,
 };
 
-/// The declaration site of the symbol at byte offset `off`, or `None` when the
-/// cursor is not on a navigable symbol (or the symbol has no in-document site — a
-/// snapshot-only def, or a `uses:`-imported symbol declared in another file).
-///
-/// `imports` is threaded for API uniformity with the meta-driven features (the
-/// backend feeds all four handlers from one `imports_for` resolver), but nav
-/// resolves declaration sites from the document text alone: an imported symbol
-/// (dsl §9.2) has no in-document site and no recorded span, so it degrades
-/// gracefully to `None` — never a panic or a phantom span (best-effort,
-/// local-only). Its in-document *uses* still surface through [`references_at`].
+/// The declaration site, in this document, of the symbol at byte offset `off`.
+/// `None` when the cursor is not on a navigable symbol, or the symbol is
+/// declared in another file ([`imported_definition_at`]) or nowhere.
 pub fn definition_at(
     doc: &Document,
     snapshot: &CapabilitySnapshot,
-    _imports: &SchemaImports,
+    imports: &SchemaImports,
     off: usize,
 ) -> Option<Span> {
     if let Some(name) = super::label_name_at(doc, off) {
         return label_definition(doc, name);
     }
-    let cursor = resolve(doc, off)?;
-    match cursor {
-        Cursor::SetPath { path, .. } => path_definition(doc, path),
-        Cursor::Cel { slot, .. } => {
-            if let Some(r) = ref_at(slot, off) {
-                if r.is_dollar {
-                    None
-                } else {
-                    def_decl_span(doc, &r.name)
-                }
-            } else if let Some((tok, _)) = path_at(slot, off) {
-                path_definition(doc, &tok)
-            } else {
-                None
-            }
+    match symbol_at(doc, off)? {
+        Symbol::Def(name) => {
+            let (meta, _) = parse_meta(&doc.meta, snapshot);
+            meta.defs
+                .contains_key(&name)
+                .then(|| def_decl_span(doc, &name))
+                .flatten()
         }
-        Cursor::Interp(i) => match i.kind {
-            // A state path jumps to its `state:`/`<branch>` decl, as a CEL path does.
-            InterpKind::Path => path_definition(doc, &interp_path(&i.raw)),
-            // An `@ref` jumps to its def decl site (`@fond` → the `fond` key).
-            InterpKind::Ref => interp_ref_name(&i.raw).and_then(|name| def_decl_span(doc, &name)),
-            // A reserved token has no decl site.
-            InterpKind::Reserved => None,
-        },
-        _ => {
-            let _ = snapshot;
-            None
-        }
+        Symbol::Path(path) => path_definition(doc, snapshot, imports, &path),
     }
 }
 
-/// A state/choice path's decl site: `scene.choices.<id>` -> the `<branch>` node;
-/// any other declared state path -> its `state:` key.
-fn path_definition(doc: &Document, path: &str) -> Option<Span> {
+/// The declaration, in another file, of the symbol at byte offset `off`: a def
+/// or state path of an imported schema (a `per:` family member at its family's
+/// key), from the import information hover reads; or a component, at its
+/// `component:` name. The origin's span indexes that file's text. `None` for a
+/// symbol this document declares or one nothing declares.
+pub fn imported_definition_at(
+    doc: &Document,
+    snapshot: &CapabilitySnapshot,
+    imports: &SchemaImports,
+    components: &ComponentSet,
+    off: usize,
+) -> Option<DeclOrigin> {
+    if let Some(name) = component_name_at(doc, off) {
+        return component_origin(components, name);
+    }
+    if definition_at(doc, snapshot, imports, off).is_some() {
+        return None;
+    }
+    match symbol_at(doc, off)? {
+        Symbol::Def(name) => imports.rel.origins.defs.get(&name).cloned(),
+        Symbol::Path(path) => match imports.rel.origins.state.origin(&path)? {
+            StateOrigin::At(at) => Some(at.clone()),
+            // A family member is declared by its family's key.
+            StateOrigin::Member(home) => Some(home.locate(path.rsplit_once('.')?.0)),
+        },
+    }
+}
+
+/// The def or state/choice path a cursor names.
+enum Symbol {
+    Def(String),
+    Path(String),
+}
+
+fn symbol_at(doc: &Document, off: usize) -> Option<Symbol> {
+    match resolve(doc, off)? {
+        Cursor::SetPath { path } => Some(Symbol::Path(path.to_string())),
+        Cursor::Cel { slot, .. } => match ref_at(slot, off) {
+            Some(r) => (!r.is_dollar).then_some(Symbol::Def(r.name)),
+            None => path_at(slot, off).map(|(path, _)| Symbol::Path(path)),
+        },
+        Cursor::Interp(i) => match i.kind {
+            InterpKind::Path => Some(Symbol::Path(interp_path(&i.raw))),
+            InterpKind::Ref => interp_ref_name(&i.raw).map(Symbol::Def),
+            // A reserved token has no decl site.
+            InterpKind::Reserved => None,
+        },
+        _ => None,
+    }
+}
+
+/// A state/choice path's decl site in this document: `scene.choices.<id>` ->
+/// the `<branch>` node; any other state path -> its `state:` key.
+fn path_definition(
+    doc: &Document,
+    snapshot: &CapabilitySnapshot,
+    imports: &SchemaImports,
+    path: &str,
+) -> Option<Span> {
     if let Some(id) = choice_id(path) {
         if let Some(sp) = branch_span(doc, id) {
             return Some(sp);
         }
     }
-    if is_state_path(path) {
-        return state_decl_span(doc, path);
+    if !is_state_path(path) {
+        return None;
     }
-    None
+    state_decl_span(doc, path).or_else(|| family_definition(doc, snapshot, imports, path))
+}
+
+/// The `state:` key of the `per:` family this document declares `path` a
+/// member of.
+fn family_definition(
+    doc: &Document,
+    snapshot: &CapabilitySnapshot,
+    imports: &SchemaImports,
+    path: &str,
+) -> Option<Span> {
+    let (family, member) = path.rsplit_once('.')?;
+    let key = state_decl_span(doc, family)?;
+    let (meta, _) = parse_meta(&doc.meta, snapshot);
+    // A kind only an imported schema declares leaves the family pending.
+    let declared = meta.state.decls.family_of(path).is_some()
+        || meta
+            .per_pending
+            .iter()
+            .any(|p| p.path == family && imported_member(imports, &p.kind, member));
+    declared.then_some(key)
+}
+
+/// Whether `member` is a member of the imported entity kind `kind`, its
+/// sub-kinds' members included.
+fn imported_member(imports: &SchemaImports, kind: &str, member: &str) -> bool {
+    let mut kinds = imports.rel.kinds.clone();
+    imply_sub_kind_members(&mut kinds, &imports.rel.kind_order);
+    matches!(
+        kinds.get(kind).map(|k| &k.shape),
+        Some(KindShape::Members(members)) if members.iter().any(|m| m == member)
+    )
+}
+
+/// Every place `doc` names a component — `::use{component="…"}` and
+/// `<beat use="…">` — with the value's span, in document order.
+fn component_uses(doc: &Document) -> Vec<(&str, Span)> {
+    let mut out: Vec<(&str, Span)> = doc
+        .beats
+        .iter()
+        .filter_map(|b| b.template.as_ref())
+        .map(|t| (t.name.as_str(), t.span))
+        .collect();
+    super::for_each_directive(doc, &mut |d| {
+        if d.tag == "use" {
+            out.extend(super::str_attr(d, "component"));
+        }
+    });
+    out.sort_by_key(|(_, span)| span.byte_start);
+    out
+}
+
+fn component_name_at(doc: &Document, off: usize) -> Option<&str> {
+    component_uses(doc)
+        .into_iter()
+        .find(|(_, span)| span_contains(*span, off))
+        .map(|(name, _)| name)
+}
+
+/// Where the imported component `name` is declared: the value of its file's
+/// `component:` key.
+fn component_origin(components: &ComponentSet, name: &str) -> Option<DeclOrigin> {
+    let def = components.table.get(name)?;
+    let key = meta_key_span(&def.body.meta, "component");
+    let span = def
+        .text
+        .get(key.byte_end..)
+        .and_then(|rest| rest.find(name))
+        .map_or(key, |at| {
+            byte_span(key.byte_end + at, key.byte_end + at + name.len())
+        });
+    Some(DeclOrigin {
+        file: def.src.clone(),
+        span,
+    })
 }
 
 /// The first `::label{name=…}` value declaring `name` (labels share one
@@ -104,17 +219,13 @@ fn label_definition(doc: &Document, name: &str) -> Option<Span> {
         .map(|(_, span)| span)
 }
 
-/// Every use site of the symbol at byte offset `off`. Empty when the cursor is not
-/// on a referable symbol.
+/// Every use site in the document of the symbol at byte offset `off`. Empty
+/// when the cursor is not on a referable symbol.
 ///
-/// When `include_declaration` is true, the symbol's declaration site — the same
-/// [`Span`] [`definition_at`] returns — is unioned into the result, deduped by
-/// [`Span`] equality. When false, only the use-set is returned (byte-identical to
-/// the historical behavior).
-///
-/// `imports` is forwarded to [`definition_at`] for the `include_declaration`
-/// union; the in-document use-set itself is collected by scanning the body, so an
-/// imported symbol's uses (dsl §9.2) surface without any schema lookup.
+/// When `include_declaration` is true, the symbol's in-document declaration
+/// site — the same [`Span`] [`definition_at`] returns — is unioned into the
+/// result, deduped by [`Span`] equality. A declaration in another file is
+/// [`imported_definition_at`]'s.
 pub fn references_at(
     doc: &Document,
     snapshot: &CapabilitySnapshot,
@@ -122,17 +233,24 @@ pub fn references_at(
     off: usize,
     include_declaration: bool,
 ) -> Vec<Span> {
-    let mut uses = if let Some(name) = super::label_name_at(doc, off) {
+    let mut uses: Vec<Span> = if let Some(name) = super::label_name_at(doc, off) {
         super::jump_targets(doc)
             .into_iter()
             .filter(|(target, _)| *target == name)
             .map(|(_, span)| span)
             .collect()
+    } else if let Some(name) = component_name_at(doc, off) {
+        component_uses(doc)
+            .into_iter()
+            .filter(|(used, _)| *used == name)
+            .map(|(_, span)| span)
+            .collect()
     } else {
-        let Some(cursor) = resolve(doc, off) else {
-            return Vec::new();
-        };
-        cursor_uses(doc, cursor, off)
+        match symbol_at(doc, off) {
+            Some(Symbol::Def(name)) => ref_uses(doc, &name),
+            Some(Symbol::Path(path)) => path_uses(doc, &path),
+            None => Vec::new(),
+        }
     };
     if include_declaration {
         if let Some(decl) = definition_at(doc, snapshot, imports, off) {
@@ -142,34 +260,6 @@ pub fn references_at(
         }
     }
     uses
-}
-
-/// The in-document use set of the symbol under a resolved cursor.
-fn cursor_uses(doc: &Document, cursor: Cursor<'_>, off: usize) -> Vec<Span> {
-    match cursor {
-        Cursor::SetPath { path, .. } => path_uses(doc, path),
-        Cursor::Cel { slot, .. } => {
-            if let Some(r) = ref_at(slot, off) {
-                if r.is_dollar {
-                    Vec::new()
-                } else {
-                    ref_uses(doc, &r.name)
-                }
-            } else if let Some((tok, _)) = path_at(slot, off) {
-                path_uses(doc, &tok)
-            } else {
-                Vec::new()
-            }
-        }
-        Cursor::Interp(i) => match i.kind {
-            InterpKind::Path => path_uses(doc, &interp_path(&i.raw)),
-            InterpKind::Ref => interp_ref_name(&i.raw)
-                .map(|name| ref_uses(doc, &name))
-                .unwrap_or_default(),
-            InterpKind::Reserved => Vec::new(),
-        },
-        _ => Vec::new(),
-    }
 }
 
 #[cfg(test)]
@@ -470,10 +560,9 @@ mod tests {
 
     #[test]
     fn definition_on_imported_symbol_is_none() {
-        // An imported symbol has NO in-document declaration site (it lives in the
-        // imported schema file, for which `SchemaImports` records no span), so
-        // go-to-definition degrades gracefully to `None` — never a panic or a
-        // phantom span (best-effort, local-only; dsl §9.2).
+        // An imported symbol has no in-document declaration site, so the
+        // in-document lookup is `None`; its file and span are
+        // `imported_definition_at`'s (dsl §9.2).
         let text = "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n## Shot 1.\n<match subject=\"scene.choices.number\">\n  <when test=\"@helped\">\n    @f: a.\n  </when>\n  <otherwise>\n    @f: b.\n  </otherwise>\n</match>\n";
         let doc = parsed(text);
         let off = text.find("@helped").unwrap() + 1;

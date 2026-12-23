@@ -111,5 +111,6 @@ files. Make them available in `runtimepath` under `queries/lute/`. Two ways:
   ```
 
 The grammar and its canonical queries (`highlights.scm`, `folds.scm`, `tags.scm`)
-live in [`tree-sitter-lute/`](../../tree-sitter-lute); the copies under
-[`queries/lute/`](queries/lute) mirror them for the drop-in path.
+live in [`tree-sitter-lute/`](../../tree-sitter-lute); the files under
+[`queries/lute/`](queries/lute) are byte-for-byte copies for the drop-in path, and
+`scripts/check-nvim-query-sync.py` fails when one differs.

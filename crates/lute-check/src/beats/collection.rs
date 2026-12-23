@@ -564,8 +564,8 @@ pub(crate) fn check_entry_beat_attrs(entry: &Entry, diags: &mut Vec<Diagnostic>)
         }
     }
     if let Some((raw, span)) = &entry.advances {
-        let valid =
-            matches!(raw.as_str(), "slot" | "day") || raw.parse::<u32>().is_ok_and(|n| n >= 1);
+        let valid = crate::logic_attrs::ADVANCE_UNITS.contains(&raw.as_str())
+            || raw.parse::<u32>().is_ok_and(|n| n >= 1);
         if !valid {
             push(
                 format!(

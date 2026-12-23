@@ -27,21 +27,34 @@
       "patterns": [{ "include": "source.yaml" }]
     },
     "comment": {
-      "name": "comment.block.lute",
-      "begin": "/\\*",
-      "beginCaptures": {
-        "0": { "name": "punctuation.definition.comment.begin.lute" }
-      },
-      "end": "\\*/",
-      "endCaptures": {
-        "0": { "name": "punctuation.definition.comment.end.lute" }
-      }
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.lute",
+          "match": "^[ \\t]*(//).*$",
+          "captures": {
+            "1": { "name": "punctuation.definition.comment.lute" }
+          }
+        },
+        {
+          "name": "comment.block.lute",
+          "begin": "/\\*",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.lute" }
+          },
+          "end": "(\\*/)(?:[ \\t]*((//).*$))?",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.comment.end.lute" },
+            "2": { "name": "comment.line.double-slash.lute" },
+            "3": { "name": "punctuation.definition.comment.lute" }
+          }
+        }
+      ]
     },
     "heading": {
       "patterns": [
         {
           "name": "markup.heading.2.shot.lute",
-          "match": "^(##)[ \\t]+(.*)$",
+          "match": "^(##)[ \\t]+((?:(?!/\\*).)*)",
           "captures": {
             "1": { "name": "punctuation.definition.heading.lute" },
             "2": { "name": "entity.name.section.shot.lute" }
@@ -49,7 +62,7 @@
         },
         {
           "name": "markup.heading.1.title.lute",
-          "match": "^(#)[ \\t]+(.*)$",
+          "match": "^(#)[ \\t]+((?:(?!/\\*).)*)",
           "captures": {
             "1": { "name": "punctuation.definition.heading.lute" },
             "2": { "name": "entity.name.section.title.lute" }
@@ -59,7 +72,7 @@
     },
     "line": {
       "name": "meta.line.lute",
-      "begin": "^[ \\t]*(@)([A-Za-z][\\w-]*)",
+      "begin": "(?:^|(?<=\\*/))[ \\t]*(@)(@?[A-Za-z][\\w-]*)",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.speaker.begin.lute" },
         "2": { "name": "entity.name.type.speaker.lute" }
@@ -74,8 +87,7 @@
           "beginCaptures": {
             "0": { "name": "punctuation.separator.line.lute" }
           },
-          "end": "$",
-          "patterns": [{ "include": "#comment" }]
+          "end": "$"
         }
       ]
     },
@@ -88,7 +100,11 @@
             "1": { "name": "punctuation.definition.directive.lute" },
             "2": { "name": "keyword.control.set.lute" }
           },
-          "end": "(?<=\\})|$",
+          "end": "(?<=\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "comment.line.double-slash.lute" },
+            "2": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [{ "include": "#expr" }]
         },
         {
@@ -99,9 +115,15 @@
             "2": { "name": "keyword.control.fact.lute" },
             "3": { "name": "punctuation.section.braces.begin.lute" }
           },
-          "end": "(\\})|$",
-          "endCaptures": { "1": { "name": "punctuation.section.braces.end.lute" } },
+          "end": "(\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "punctuation.section.braces.end.lute" },
+            "2": { "name": "comment.line.double-slash.lute" },
+            "3": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [
+            { "include": "#comment" },
+            { "include": "#string" },
             { "match": "[A-Za-z][A-Za-z0-9_]*(?=\\()", "name": "entity.name.function.relation.lute" },
             { "match": "_", "name": "constant.language.wildcard.lute" },
             { "match": "[A-Za-z][A-Za-z0-9_]*", "name": "variable.other.entity.lute" }
@@ -109,19 +131,25 @@
         },
         {
           "name": "meta.directive.lute",
-          "begin": "(::)([A-Za-z_][\\w-]*)",
+          "begin": "(::)([A-Za-z_][\\w-]*)(?:[ \\t]*((//).*$))?",
           "beginCaptures": {
             "1": { "name": "punctuation.definition.directive.lute" },
-            "2": { "name": "entity.name.function.directive.lute" }
+            "2": { "name": "entity.name.function.directive.lute" },
+            "3": { "name": "comment.line.double-slash.lute" },
+            "4": { "name": "punctuation.definition.comment.lute" }
           },
-          "end": "(?<=\\})|$",
+          "end": "(?<=\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "comment.line.double-slash.lute" },
+            "2": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [{ "include": "#expr" }]
         }
       ]
     },
     "tag": {
       "name": "meta.tag.lute",
-      "begin": "(</?)(timeline|track|branch|choice|match|when|otherwise|quest|on|objective)\\b",
+      "begin": "(</?)(timeline|track|branch|choice|match|when|otherwise|quest|on|objective|reward|hub|return|entry|beat)\\b",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.lute" },
         "2": { "name": "entity.name.tag.lute" }

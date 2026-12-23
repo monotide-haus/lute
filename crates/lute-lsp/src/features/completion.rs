@@ -14,6 +14,9 @@
 //! - inside a content line's `@speaker{…}` -> the content-line attr keys
 //!   (delivery flags `mono`/`os`/`vo` select the line role), and the
 //!   `emotion`/`action` domain members at their values;
+//! - inside the quotes of a `<quest>`/`<objective>`/`<on>`/`<entry>`/
+//!   `<beat>`/`<hub>`/`<reward>` attribute -> that attribute's values (a
+//!   condition offers what any CEL slot does), never attribute names;
 //! - inside a `<branch>`/`<choice>`/`<match>` open tag -> that tag's keys
 //!   (`text` on a choice, `subject` on a match);
 //! - after `:` in content-line text -> inline modifier names (`pause`,
@@ -26,21 +29,28 @@
 
 use std::collections::BTreeSet;
 
+use lute_check::beats::SPENDING_ONCE;
 use lute_check::content_line::CONTENT_LINE_DOMAIN_SLOTS;
 use lute_check::directives::UNIVERSAL_TIMING_ATTRS;
+use lute_check::logic_attrs::{
+    ADVANCE_UNITS, QUEST_ACCEPT_VALUES, QUEST_ACTIVATE_VALUES, QUEST_COMPLETE_VALUES, QUEST_TIERS,
+    REWARD_OUTCOMES,
+};
 use lute_check::{parse_meta, SchemaImports};
 use lute_core_span::Span;
 use lute_manifest::core::{JUMP_DIRECTIVE, LABEL_DIRECTIVE, LABEL_NAME_ATTR, UNSTAMPED_DIRECTIVES};
 use lute_manifest::provider::ProviderSet;
+use lute_manifest::relations::KindShape;
 use lute_manifest::schema::AssetKindDecl;
+use lute_manifest::season::SEASON_PREFIX;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::Type;
 use lute_syntax::ast::{Arm, AttrValue, Document, Line, Node, ACCEPT_DIRECTIVE};
 use tower_lsp_server::ls_types::{CompletionItem, CompletionItemKind};
 
 use lute_resolve::cursor::{
-    asset_kind_for, asset_segment_index, attr_at, attr_enum_values, span_contains, subject_domain,
-    type_label, Cursor, QuestConstruct,
+    asset_kind_for, asset_segment_index, attr_at, attr_enum_values, byte_span, span_contains,
+    subject_domain, type_label, Cursor, QuestConstruct,
 };
 
 /// Completion candidates at byte offset `off` of `src` (the text `doc` was
@@ -62,6 +72,34 @@ pub fn complete_at(
     let (mut meta, _) = parse_meta(&doc.meta, snapshot);
     lute_resolve::cursor::merge_imports(&mut meta, imports);
     let cursor = lute_resolve::cursor::resolve(doc, off);
+    // A quest or lore open tag. Inside a quoted value only that value is
+    // completed; a condition (and `<on event>`) resolves to a cursor of its
+    // own below.
+    if let Some((tag, value)) = construct_head(src, off) {
+        match (value, &cursor) {
+            (_, Some(Cursor::Cel { .. } | Cursor::OnEventValue(_))) => {}
+            (Some(key), _) => {
+                return construct_value_items(doc, snapshot, imports, &meta, tag, key)
+            }
+            // A key being typed (`<quest ti|`).
+            (
+                None,
+                Some(
+                    Cursor::AttrKey {
+                        directive: None, ..
+                    }
+                    | Cursor::AttrValue {
+                        directive: None, ..
+                    },
+                ),
+            ) => {
+                if let Some(construct) = construct_of(tag) {
+                    return construct_items(snapshot, construct);
+                }
+            }
+            _ => {}
+        }
+    }
     // A `<branch>`/`<choice>`/`<match>` open tag has no cursor of its own (or
     // only a residual-attr key one): its fixed key set comes from the tag.
     // A bare attr (`@x{mo|}`, `::camera{fr|}`, `<choice … on|>`) is a key being
@@ -94,7 +132,10 @@ pub fn complete_at(
         }
     }
     let Some(cursor) = cursor else {
-        return modifier_items(doc, snapshot, imports, &meta, off);
+        return match super::line_at(doc, off) {
+            Some(line) if in_line_braces(line, src, off) => content_line_attr_key_items(line),
+            _ => modifier_items(doc, snapshot, imports, &meta, off),
+        };
     };
     match cursor {
         Cursor::DirectiveName(_) => directive_items(snapshot),
@@ -166,18 +207,162 @@ pub fn complete_at(
         Cursor::Interp(_) => Vec::new(),
         Cursor::IsPattern { subject_path } => is_pattern_items(doc, &meta, subject_path),
         Cursor::OnEventValue(_) => event_name_items(snapshot),
-        Cursor::ConstructAttrArea { construct }
-            if !snapshot.permissions.allows_quests()
-                && matches!(construct, QuestConstruct::Quest | QuestConstruct::Objective) =>
-        {
-            Vec::new()
-        }
-        Cursor::ConstructAttrArea { construct } => construct_attr_key_items(construct),
+        Cursor::ConstructAttrArea { construct } => construct_items(snapshot, construct),
         Cursor::Speaker => speaker_items(
             providers,
             &lute_check::declared_cast(snapshot, imports, &meta.cast),
         ),
     }
+}
+
+/// Whether `off` is between the braces of `line`'s `@speaker{…}` head, where
+/// an attribute may start.
+fn in_line_braces(line: &Line, src: &str, off: usize) -> bool {
+    let open = line.span.byte_start + 1 + line.speaker.len();
+    src.get(open..line.text_span.byte_start)
+        .filter(|head| head.starts_with('{'))
+        .and_then(|head| head.rfind('}'))
+        .is_some_and(|close| open < off && off <= open + close)
+}
+
+/// The quest or lore open tag written on the line up to `off`: its name, and
+/// the key of the quoted attribute value holding `off`.
+fn construct_head(src: &str, off: usize) -> Option<(&str, Option<&str>)> {
+    let line_start = src.get(..off)?.rfind('\n').map_or(0, |i| i + 1);
+    let start = off - src[line_start..off].trim_start().len();
+    let tag = src[start..off]
+        .strip_prefix('<')?
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .next()?;
+    if !matches!(
+        tag,
+        "quest" | "objective" | "on" | "entry" | "beat" | "hub" | "reward"
+    ) {
+        return None;
+    }
+    let value = lute_syntax::authored_attrs(src, byte_span(start, start))
+        .into_iter()
+        .find(|a| {
+            a.value_span.start <= off
+                && off <= a.value_span.end
+                && src[..a.value_span.start].ends_with('"')
+        })
+        .map(|a| a.key);
+    Some((tag, value))
+}
+
+/// The attr-area construct of an open tag named `tag`; `<reward>` has no
+/// cursor of its own.
+fn construct_of(tag: &str) -> Option<QuestConstruct> {
+    Some(match tag {
+        "quest" => QuestConstruct::Quest,
+        "objective" => QuestConstruct::Objective,
+        "on" => QuestConstruct::On,
+        "entry" => QuestConstruct::Entry,
+        "beat" => QuestConstruct::Beat,
+        "hub" => QuestConstruct::Hub,
+        _ => return None,
+    })
+}
+
+/// A construct's attribute names, none for a quest construct the document may
+/// not author.
+fn construct_items(
+    snapshot: &CapabilitySnapshot,
+    construct: QuestConstruct,
+) -> Vec<CompletionItem> {
+    if !snapshot.permissions.allows_quests()
+        && matches!(construct, QuestConstruct::Quest | QuestConstruct::Objective)
+    {
+        return Vec::new();
+    }
+    construct_attr_key_items(construct)
+}
+
+/// The values the checker accepts for the quoted attribute `key` of a
+/// `<tag …>`, kind `ENUM_MEMBER`: its closed set, or the project's declared
+/// names. Empty for free text.
+fn construct_value_items(
+    doc: &Document,
+    snapshot: &CapabilitySnapshot,
+    imports: &SchemaImports,
+    meta: &lute_check::TypedMeta,
+    tag: &str,
+    key: &str,
+) -> Vec<CompletionItem> {
+    fn owned<'a>(values: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+        values.into_iter().map(str::to_string).collect()
+    }
+    if !snapshot.permissions.allows_quests() && matches!(tag, "quest" | "objective" | "reward") {
+        return Vec::new();
+    }
+    // `season:<name>` for every season the document or its schemas declare.
+    let seasons = || {
+        imports
+            .seasons
+            .iter()
+            .flat_map(|(_, seasons, _)| seasons.keys())
+            .chain(meta.seasons.keys())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(|name| format!("{SEASON_PREFIX}{name}"))
+    };
+    let values: Vec<String> = match (tag, key) {
+        ("quest", "tier") => {
+            let mut tiers = owned(QUEST_TIERS.iter().copied());
+            tiers.extend(seasons());
+            tiers
+        }
+        ("quest", "activate") => owned(QUEST_ACTIVATE_VALUES.iter().copied()),
+        ("quest", "complete") => owned(QUEST_COMPLETE_VALUES.iter().copied()),
+        ("quest", "accept") => owned(QUEST_ACCEPT_VALUES.iter().copied()),
+        // `false` is the repeatable spelling both take beside the periods.
+        ("entry" | "beat", "once") => {
+            let mut periods = owned(
+                SPENDING_ONCE
+                    .iter()
+                    .copied()
+                    .filter(|period| !period.starts_with(SEASON_PREFIX))
+                    .chain(["false"]),
+            );
+            periods.extend(seasons());
+            periods
+        }
+        ("entry" | "beat", "advances") => owned(ADVANCE_UNITS.iter().copied()),
+        ("entry" | "beat", "for") => meta
+            .rel_kinds
+            .kinds
+            .iter()
+            .chain(&imports.rel.kinds)
+            .filter(|(_, kind)| matches!(kind.shape, KindShape::Members(_)))
+            .map(|(name, _)| format!("kind:{name}"))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect(),
+        ("entry" | "beat" | "objective", "on") => {
+            owned(snapshot.occasions.keys().map(String::as_str))
+        }
+        ("objective", "quest") => owned(
+            doc.quests
+                .iter()
+                .map(|q| q.id.as_str())
+                .chain(imports.imported_quest_ids.keys().map(String::as_str))
+                .filter(|id| !id.is_empty())
+                .collect::<BTreeSet<_>>(),
+        ),
+        ("objective", "optional") | ("beat", "also") => owned(["true", "false"]),
+        ("reward", "kind") => owned(snapshot.reward_kinds.keys().map(String::as_str)),
+        ("reward", "outcome") => owned(REWARD_OUTCOMES.iter().copied()),
+        _ => Vec::new(),
+    };
+    values
+        .into_iter()
+        .map(|label| CompletionItem {
+            label,
+            kind: Some(CompletionItemKind::ENUM_MEMBER),
+            ..Default::default()
+        })
+        .collect()
 }
 
 /// A tag whose open-tag keys are a small fixed set the checker closes over

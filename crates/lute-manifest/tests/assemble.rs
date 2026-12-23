@@ -53,6 +53,7 @@ fn plugin_with_directive(id: &str, dname: &str) -> LoadedPlugin {
         host_tokens: BTreeMap::new(),
         sites: Default::default(),
         invalid: Vec::new(),
+        docs: BTreeMap::new(),
     }
 }
 
@@ -85,6 +86,39 @@ fn active_plugin_directive_lands_in_snapshot() {
     );
     assert!(snap.directive("bg").is_some(), "core directive retained");
     assert!(!snap.version.is_empty());
+}
+
+/// plugin §6.7: a plugin's `docs/<name>.md` reaches the snapshot for the
+/// declaration it names and changes nothing of the capability surface, so
+/// no artifact is restamped by writing documentation.
+#[test]
+fn plugin_docs_do_not_change_the_capability_version() {
+    let assemble = |docs: BTreeMap<String, String>| {
+        let mut pkg = plugin_with_directive("arcia.minigame", "minigame");
+        pkg.docs = docs;
+        let reg = InstalledPlugins {
+            by_id: BTreeMap::from([(
+                "arcia.minigame".to_string(),
+                InstalledPlugin { loaded: pkg },
+            )]),
+            ..Default::default()
+        };
+        let active = vec![ActivePlugin {
+            id: "arcia.minigame".into(),
+            options: BTreeMap::new(),
+        }];
+        assemble_snapshot(&active, &reg).0
+    };
+    let plain = assemble(BTreeMap::new());
+    let documented = assemble(BTreeMap::from([(
+        "minigame".to_string(),
+        "Plays a minigame.".to_string(),
+    )]));
+    assert_eq!(
+        documented.doc("directive", "minigame"),
+        Some("Plays a minigame.")
+    );
+    assert_eq!(documented.version, plain.version);
 }
 
 #[test]

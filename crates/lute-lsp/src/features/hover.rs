@@ -64,6 +64,7 @@ pub fn hover_at(
                 super::label_name_at(doc, off).map(|name| label_hover(doc, name))
             } else if let Some(kind) = asset_kind_for(snapshot, dir, key) {
                 asset_segment_hover(kind, doc, off)
+                    .map(|md| with_plugin_doc(md, snapshot, "assetKind", &kind.kind))
             } else if let Some(vals) = attr_enum_values(snapshot, imports, &meta, dir, key) {
                 Some(format!("**enum** `{key}`\n\ndomain: {}", vals.join(", ")))
             } else {
@@ -112,10 +113,15 @@ pub fn hover_at(
             // A host token (0.50.0 §4.2): its type and declaring plugin; the
             // engine substitutes it, so it has no decl site in the project.
             InterpKind::Reserved => Some(match snapshot.host_tokens.get(&i.raw) {
-                Some(t) => format!(
-                    "host token `{}` — `{}`, declared by `{}`; the engine substitutes it at \
-                     render time",
-                    i.raw, t.ty, t.plugin
+                Some(t) => with_plugin_doc(
+                    format!(
+                        "host token `{}` — `{}`, declared by `{}`; the engine substitutes it at \
+                         render time",
+                        i.raw, t.ty, t.plugin
+                    ),
+                    snapshot,
+                    "hostToken",
+                    &i.raw,
                 ),
                 None => format!(
                     "`{}` is not a declared host token — declare it in a plugin's \
@@ -145,7 +151,8 @@ pub fn hover_at(
         } if attr_at(doc, off).is_some_and(|a| matches!(a.value, AttrValue::BoolTrue)) => {
             content_line_attr_hover(doc, off, key)
         }
-        Cursor::Speaker => super::line_at(doc, off).map(speaker_hover),
+        Cursor::Speaker => super::line_at(doc, off)
+            .map(|line| with_plugin_doc(speaker_hover(line), snapshot, "cast", &line.speaker)),
         Cursor::DirectiveAttrArea { .. }
         | Cursor::AttrValue {
             directive: None, ..
@@ -340,7 +347,22 @@ fn directive_hover(snapshot: &CapabilitySnapshot, tag: &str) -> Option<String> {
     if !decl.semantics.is_empty() {
         s.push_str(&format!("\n\n**semantics:** {}", decl.semantics.join(", ")));
     }
-    Some(s)
+    Some(with_plugin_doc(s, snapshot, "directive", tag))
+}
+
+/// Append the documentation the declaring plugin exports for the `kind`
+/// declaration `name` (`docs/<name>.md`, plugin §6.7), when it has one.
+fn with_plugin_doc(
+    mut md: String,
+    snapshot: &CapabilitySnapshot,
+    kind: &str,
+    name: &str,
+) -> String {
+    if let Some(doc) = snapshot.doc(kind, name) {
+        md.push_str("\n\n---\n\n");
+        md.push_str(doc);
+    }
+    md
 }
 
 /// Render one attribute's declaration (type, required, default). An
@@ -443,6 +465,10 @@ fn ref_hover(
     if !info.cel.is_empty() {
         s.push_str(&format!("\n\n```cel\n{}\n```", info.cel));
     }
+    // An authored or imported def shadows a plugin's, docs included.
+    if !meta.defs.contains_key(name) {
+        s = with_plugin_doc(s, snapshot, "def", name);
+    }
     Some(s)
 }
 
@@ -454,9 +480,14 @@ fn event_hover(snapshot: &CapabilitySnapshot, event: &str) -> Option<String> {
     if lute_manifest::snapshot::BUILTIN_LIFECYCLE_EVENTS.contains(&event) {
         return Some(format!("**{event}** — built-in lifecycle event"));
     }
-    snapshot
-        .event(event)
-        .map(|d| format!("**{}** — capability-declared world event", d.name))
+    snapshot.event(event).map(|d| {
+        with_plugin_doc(
+            format!("**{}** — capability-declared world event", d.name),
+            snapshot,
+            "event",
+            &d.name,
+        )
+    })
 }
 
 /// Render a keyword doc for the `<quest>`/`<on>`/`<objective>` construct (dsl

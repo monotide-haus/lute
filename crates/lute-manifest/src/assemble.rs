@@ -854,6 +854,31 @@ pub fn assemble_snapshot(
     // declarations.
     validate_template_shapes(&snap, &owners, installed, &mut errs);
     validate_bridge_bindings(&snap, &dir_owner, installed, &mut errs);
+    // plugin §6.7: each `docs/<name>.md` documents the declarations of that
+    // name its own plugin owns. Outside the capability surface.
+    for ap in active {
+        let Some(inst) = installed.get(&ap.id) else {
+            continue;
+        };
+        for (name, text) in &inst.loaded.docs {
+            let merged = |kind: &'static str| owners.get(&(kind, name.clone()));
+            for (kind, owner) in [
+                ("directive", dir_owner.get(name)),
+                ("def", merged("def")),
+                ("event", ev_owner.get(name)),
+                ("cast", cast_owner.get(name)),
+                ("hostToken", snap.host_tokens.get(name).map(|t| &t.plugin)),
+                ("assetKind", merged("assetKind")),
+            ] {
+                if owner == Some(&ap.id) {
+                    snap.docs
+                        .entry(kind)
+                        .or_default()
+                        .insert(name.clone(), text.clone());
+                }
+            }
+        }
+    }
     snap.directive_owners = dir_owner;
 
     snap.version = capability_version(&snap);

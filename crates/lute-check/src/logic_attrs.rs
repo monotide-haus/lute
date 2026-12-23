@@ -128,6 +128,17 @@ pub const ENTRY_ATTRS: &[&str] = &[
 pub const QUEST_ATTRS: &[&str] = &[
     "id", "title", "start", "fail", "follows", "tier", "activate", "complete", "accept", "rearm",
 ];
+/// The values each enumerated `<quest>` attribute accepts; `tier` also takes
+/// `season:<name>`.
+pub const QUEST_TIERS: &[&str] = &["run", "user"];
+pub const QUEST_ACTIVATE_VALUES: &[&str] = &["accept"];
+pub const QUEST_COMPLETE_VALUES: &[&str] = &["all", "any"];
+pub const QUEST_ACCEPT_VALUES: &[&str] = &["external"];
+/// The `outcome=` values of a quest-level `<reward>` (dsl 0.16.0 §2).
+pub const REWARD_OUTCOMES: &[&str] = &["failed"];
+/// The named clock movements `advances=` takes beside a whole number ≥ 1
+/// (dsl 0.31.0 §1).
+pub const ADVANCE_UNITS: &[&str] = &["slot", "day"];
 /// dsl 0.2.0 §6.4 (+ subquest `quest`, dsl 0.21.0 §7a.2 `on`, dsl 0.23.0 §2
 /// `by` / `target`, dsl 0.24.0 §2.1 `until`): `<objective>`'s keys. A
 /// non-string `on=` / `target=` stays residual for `crate::beats` to report
@@ -608,7 +619,7 @@ pub(crate) fn check_quest_attrs(q: &Quest, diags: &mut Vec<Diagnostic>) {
         (
             "tier",
             &q.tier,
-            &["run", "user"],
+            QUEST_TIERS,
             "\"run\" (status and objectives reset at a new run), \"user\" (persists across \
              runs, the default) or \"season:<name>\" (reset when that declared season opens) \
              (dsl 0.22.0 §7, 0.27.0 §5)",
@@ -616,21 +627,21 @@ pub(crate) fn check_quest_attrs(q: &Quest, diags: &mut Vec<Diagnostic>) {
         (
             "activate",
             &q.activate,
-            &["accept"],
+            QUEST_ACTIVATE_VALUES,
             "\"accept\" (a subquest child that waits for `::accept` instead of activating with \
              its parent) (dsl 0.24.0 §2)",
         ),
         (
             "complete",
             &q.complete,
-            &["all", "any"],
+            QUEST_COMPLETE_VALUES,
             "\"all\" (every required objective done, the default) or \"any\" (one required \
              objective done; the other still-active children fail as superseded) (dsl 0.24.0 §2)",
         ),
         (
             "accept",
             &q.accept,
-            &["external"],
+            QUEST_ACCEPT_VALUES,
             "\"external\" (the quest is accepted outside the script — a quest board, a menu, a \
              UI) (dsl 0.25.0 §5)",
         ),
