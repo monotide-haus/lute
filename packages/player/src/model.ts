@@ -123,12 +123,14 @@ export type MachineEvent =
    * `occupiedSlots`: the slots that hold a save, readable or not (saving
    * there asks first). `resumableSlots`: the `quick` and `auto` saves that
    * can be read (Continue). `confirmsLines`: the presenter's
-   * {@link Presenter.confirmsLines} (spec 0.41.0 §7.5).
+   * {@link Presenter.confirmsLines} (spec 0.41.0 §7.5). `skipMode`: the
+   * profile's setting at boot; `setSettings` changes it later.
    */
   | {
       readonly type: "boot.ready";
       readonly occupiedSlots: ReadonlyArray<SlotId>;
       readonly resumableSlots: ReadonlyArray<SlotId>;
+      readonly skipMode: Settings["skipMode"];
       readonly confirmsLines?: boolean;
     }
   | { readonly type: "batch.started" }

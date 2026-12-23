@@ -89,8 +89,9 @@ interface DialogueWindow {
   show(line: LineView, settings: TextSettings, mode: PlayMode): Effect<void>   // typewriter over segments (styles, rate, pause), name plate
                                                                                // shows line.speakerName (index cast name); colour keyed by line.speaker
   reveal: Effect<void>; clear: Effect<void>; setOpacity(alpha: number): void; setHidden(hidden: boolean): void
+  setUiHidden(hidden: boolean): void           // while hidden, lines come and go (and settle) without bringing the window back
 }
-interface ChoiceMenu { show(menu: MenuAwait, remaining: Stream<number>): Effect<string>; hide: Effect<void> }
+interface ChoiceMenu { show(menu: MenuAwait, remaining: Stream<number>): Effect<string>; hide: Effect<void>; handleKey(key: string): boolean }
 
 // audio/
 class PixiAudio implements AudioPort             // channels music (crossfade), sfx, voice; fades as Effects; unlock on first gesture
@@ -107,11 +108,17 @@ interface Ui {                                    // renders ScreenModel; emits 
   readonly show: (screen: ScreenModel) => Effect<void>
   readonly hide: Effect<void>
   readonly actions: Stream<PlayerAction>
+  readonly hasFullScreen: boolean               // a full screen (not a modal) is up: the dialogue window stays away
 }
 // screens: Title (heading = bound ui.title.text, none when unbound; backdrop/music only when ui.title.background/music are bound),
 //          Backlog (scroll, voice replay), SaveLoad (slot grid, thumbnails, confirm overwrite/delete),
 //          Settings (sliders/toggles, locale), Confirm, Loading (progress), Halted (message, back to title), Hud (quick menu buttons)
 // widgets: Button, Slider, Toggle, ScrollList, Panel — keyboard focus ring + pointer
+// Pointer: PixiJS hit testing is the only path for clicks. A canvas object that takes a press
+// (widget, modal, choice menu) marks the native event prevented; `Input` leaves such events.
+// Widgets take the primary button; a modal and the choice menu take every button.
+// Keys and pad input have one route (`Input`): an open screen, else an open choice for the
+// keys it uses, else the story's action map.
 
 // input/
 interface InputMap { readonly keyboard: Record<string, PlayerAction>; readonly pointer: …; readonly gamepad: … }

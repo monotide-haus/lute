@@ -78,11 +78,15 @@ export const mountProject = async (
   };
 };
 
-/** Poll `probe` every frame-ish until it returns a value other than `undefined`/`false`. */
+/**
+ * Poll `probe` every frame-ish until it returns a value other than `undefined`/`false`.
+ * The limit only ends a wait that will never succeed: on a loaded machine SwiftShader
+ * frames of a second or more put 10 s between a click and the screen it opens.
+ */
 export const waitFor = async <A>(
   probe: () => A | undefined | false | Promise<A | undefined | false>,
   what: string,
-  timeoutMs = 10_000,
+  timeoutMs = 60_000,
 ): Promise<A> => {
   const deadline = performance.now() + timeoutMs;
   for (;;) {

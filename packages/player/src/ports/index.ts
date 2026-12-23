@@ -305,6 +305,8 @@ export type ScreenModel =
       readonly slots: ReadonlyArray<SlotInfo>;
       /** Every slot saving would replace, those of unreadable saves included. */
       readonly occupied: ReadonlyArray<SlotId>;
+      /** The player's current locale: what the save times are written in. */
+      readonly locale: string;
     }
   /** `locales`: the bundle's source locale, then its compiled locales; `settings.locale` is one of them. */
   | {

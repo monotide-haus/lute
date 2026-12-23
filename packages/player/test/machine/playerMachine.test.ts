@@ -37,7 +37,12 @@ const makeActor = () => {
 
 const playingActor = () => {
   const run = makeActor();
-  run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
+  run.actor.send({
+    type: "boot.ready",
+    occupiedSlots: ["quick"],
+    resumableSlots: ["quick"],
+    skipMode: "read",
+  });
   run.actor.send({ type: "newGame" });
   run.actor.send({ type: "batch.started" });
   return run;
@@ -244,6 +249,16 @@ describe("playerMachine", () => {
     ]);
   });
 
+  it("resumes a timed choice's countdown after a confirmed overwrite", () => {
+    const run = playingActor();
+    run.actor.send({ type: "batch.settled", await: choiceAwait(3) });
+    run.actor.send({ type: "openSave" });
+    run.actor.send({ type: "saveSlot", slot: "quick" });
+    const before = run.commands.length;
+    run.actor.send({ type: "confirm", yes: true });
+    expect(run.commands.slice(before)).toContainEqual({ type: "countdown.resume" });
+  });
+
   it("cancels pending auto when an overlay opens", () => {
     const run = playingActor();
     run.actor.send({ type: "toggleAuto" });
@@ -299,15 +314,81 @@ describe("playerMachine", () => {
     });
   });
 
-  it("hides UI and consumes the first input while hidden", () => {
+  it("hides UI, and the input that shows it again says so and does nothing else", () => {
     const run = playingActor();
     run.actor.send({ type: "hideUI" });
     expect(run.actor.getSnapshot().context.uiHidden).toBe(true);
     const before = run.commands.length;
     run.actor.send({ type: "advance" });
     expect(run.actor.getSnapshot().context.uiHidden).toBe(false);
-    expect(run.commands).toHaveLength(before);
-    expect(run.commands.at(-1)?.type).toBe("ui.hidden");
+    expect(run.commands.slice(before)).toEqual([{ type: "ui.hidden", hidden: false }]);
+  });
+
+  it("what the story reports leaves a hidden UI hidden, and a load shows it", () => {
+    const run = lineActor();
+    run.actor.send({ type: "hideUI" });
+    const before = run.commands.length;
+    run.actor.send({ type: "line.shown", read: false, hasVoice: false });
+    run.actor.send({ type: "skipHold", held: false });
+    run.actor.send({ type: "slot.occupied", slot: 1, occupied: true });
+    expect(run.commands.slice(before)).toEqual([]);
+    expect(run.actor.getSnapshot().context).toMatchObject({
+      uiHidden: true,
+      occupiedSlots: ["quick", 1],
+    });
+    run.actor.send({ type: "load.done", await: { type: "idle" } });
+    expect(run.commands.slice(before)).toContainEqual({ type: "ui.hidden", hidden: false });
+    expect(run.actor.getSnapshot().context.uiHidden).toBe(false);
+  });
+
+  it("an error shows a hidden UI, and Title with the UI hidden again only shows it", () => {
+    const run = lineActor();
+    run.actor.send({ type: "hideUI" });
+    const before = run.commands.length;
+    run.actor.send({ type: "failed", message: "bad" });
+    expect(run.commands.slice(before)).toContainEqual({ type: "ui.hidden", hidden: false });
+    run.actor.send({ type: "hideUI" });
+    const hidden = run.commands.length;
+    run.actor.send({ type: "toTitle" });
+    expect(run.commands.slice(hidden)).toEqual([{ type: "ui.hidden", hidden: false }]);
+  });
+
+  it("going back to the title from the ending shows a hidden UI", () => {
+    const run = playingActor();
+    run.actor.send({ type: "batch.settled", await: { type: "ended", reason: "done" } });
+    run.actor.send({ type: "hideUI" });
+    const before = run.commands.length;
+    run.actor.send({ type: "toTitle" });
+    expect(run.commands.slice(before)).toContainEqual({ type: "ui.hidden", hidden: false });
+    expect(derivePlayerView(run.actor.getSnapshot())).toMatchObject({
+      flow: "title",
+      uiHidden: false,
+    });
+  });
+
+  it("a choice picked with the UI hidden is answered and shows it", () => {
+    const run = playingActor();
+    run.actor.send({ type: "batch.settled", await: choiceAwait() });
+    run.actor.send({ type: "hideUI" });
+    const before = run.commands.length;
+    run.actor.send({ type: "choose", option: "yes" });
+    // Two regions answer: the order of their commands is not part of the contract.
+    expect(run.commands.slice(before)).toContainEqual({
+      type: "session.send",
+      input: { type: "choose", option: "yes", request: 7 },
+    });
+    expect(run.commands.slice(before)).toContainEqual({ type: "ui.hidden", hidden: false });
+  });
+
+  it("applies a setting changed while the auto timer runs", () => {
+    const run = playingActor();
+    run.actor.send({ type: "toggleAuto" });
+    run.actor.send({ type: "line.shown", read: true, hasVoice: false });
+    const before = run.commands.length;
+    run.actor.send({ type: "setSettings", settings: { rollbackDepth: 1 } });
+    expect(run.commands.slice(before)).toEqual([
+      { type: "settings.apply", settings: { rollbackDepth: 1 } },
+    ]);
   });
 
   it("quick-saves while playing", () => {
@@ -403,27 +484,42 @@ describe("playerMachine", () => {
 
   it("boot.ready enters title", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: ["quick"],
+      resumableSlots: ["quick"],
+      skipMode: "read",
+    });
     expect(run.actor.getSnapshot().value).toMatchObject({ flow: "title" });
   });
 
   it("opens settings from title", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: ["quick"],
+      resumableSlots: ["quick"],
+      skipMode: "read",
+    });
     run.actor.send({ type: "openSettings" });
     expect(run.actor.getSnapshot().value).toMatchObject({ overlay: "settings" });
   });
 
   it("starts a new game", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: [], resumableSlots: [] });
+    run.actor.send({ type: "boot.ready", occupiedSlots: [], resumableSlots: [], skipMode: "read" });
     run.actor.send({ type: "newGame" });
     expect(run.commands.at(-1)?.type).toBe("session.newGame");
   });
 
   it("continues a saved game", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: ["quick"],
+      resumableSlots: ["quick"],
+      skipMode: "read",
+    });
     run.actor.send({ type: "continue" });
     expect(run.commands.at(-1)?.type).toBe("session.continue");
   });
@@ -434,6 +530,7 @@ describe("playerMachine", () => {
       type: "boot.ready",
       occupiedSlots: ["quick", "auto", 1],
       resumableSlots: ["quick", "auto"],
+      skipMode: "read",
     });
     const before = run.commands.length;
     run.actor.send({ type: "slot.occupied", slot: "quick", occupied: false });
@@ -503,6 +600,7 @@ describe("playerMachine", () => {
       occupiedSlots: [],
       resumableSlots: [],
       confirmsLines: true,
+      skipMode: "read",
     });
     run.actor.send({ type: "newGame" });
     run.actor.send({ type: "batch.started" });
@@ -526,6 +624,7 @@ describe("playerMachine", () => {
       occupiedSlots: [],
       resumableSlots: [],
       confirmsLines: true,
+      skipMode: "read",
     });
     run.actor.send({ type: "newGame" });
     run.actor.send({ type: "batch.started" });
@@ -578,7 +677,12 @@ describe("playerMachine", () => {
     expect(commandTypes(halted.commands)).toContain("idle.flow");
 
     const title = makeActor();
-    title.actor.send({ type: "boot.ready", occupiedSlots: [], resumableSlots: [] });
+    title.actor.send({
+      type: "boot.ready",
+      occupiedSlots: [],
+      resumableSlots: [],
+      skipMode: "read",
+    });
     title.actor.send({ type: "load.done", await: { type: "ended", reason: "terminal" } });
     expect(derivePlayerView(title.actor.getSnapshot())).toMatchObject({
       flow: "ended",

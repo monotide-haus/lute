@@ -26,7 +26,6 @@ export function visibleRange(
 
 /** A virtualized, keyboard/pointer/wheel scroll list. */
 export class ScrollList<T> extends Widget {
-  private readonly viewport: Graphics;
   private readonly content: Container;
   private readonly scrollbar: Graphics;
   private readonly rows: Map<number, Container> = new Map();
@@ -52,28 +51,33 @@ export class ScrollList<T> extends Widget {
     this.renderRow = renderRow;
     this.rowHeight = rowHeight;
     this.viewportHeight = viewportHeight;
-    this.viewport = new Graphics()
-      .rect(0, 0, width, viewportHeight)
-      .fill({ color: 0xffffff, alpha: 0.001 });
-    this.viewport.eventMode = "static";
+    // The list scrolls; only its rows' buttons are to be pressed.
+    this.cursor = "default";
     this.content = new Container();
     this.scrollbar = new Graphics();
-    this.addChild(this.content, this.viewport, this.scrollbar);
-    this.viewport.on("wheel", (event) => {
+    // Rows cut by the viewport's edges are drawn whole: what is outside is not shown.
+    const viewport = new Graphics().rect(0, 0, width, viewportHeight).fill(0xffffff);
+    this.content.mask = viewport;
+    this.addChild(this.content, viewport, this.scrollbar);
+    // The list listens for itself: its rows and their buttons stay clickable.
+    this.on("wheel", (event) => {
       this.scrollBy(event.deltaY);
     });
-    this.viewport.on("pointerdown", (event) => {
+    this.on("pointerdown", (event) => {
       this.dragging = true;
-      this.dragStart = event.global.y;
+      this.dragStart = event.getLocalPosition(this).y;
       this.dragOffset = this.offset;
     });
-    this.viewport.on("pointermove", (event) => {
-      if (this.dragging) this.setOffset(this.dragOffset + this.dragStart - event.global.y);
+    this.on("pointermove", (event) => {
+      // In the list's own coordinates: a scaled player moves the rows with the pointer.
+      if (this.dragging)
+        this.setOffset(this.dragOffset + this.dragStart - event.getLocalPosition(this).y);
     });
-    this.viewport.on("pointerup", () => {
+    // Capture: a release over a row's button ends the drag too.
+    this.on("pointerupcapture", () => {
       this.dragging = false;
     });
-    this.viewport.on("pointerupoutside", () => {
+    this.on("pointerupoutside", () => {
       this.dragging = false;
     });
     this.refresh();

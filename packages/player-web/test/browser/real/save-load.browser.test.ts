@@ -19,10 +19,6 @@ it("one click on Next shows the second page of the save slots", async () => {
   await page.viewport(1280, 720);
   const mounted = await mountProject("demo");
   player = mounted;
-  // At the viewport origin, where viewport and canvas coordinates agree.
-  mounted.element.style.position = "fixed";
-  mounted.element.style.left = "0";
-  mounted.element.style.top = "0";
   const drawn = (): ReadonlyArray<string> => drawnTexts(mounted.pixi.layers.overlay);
   await waitFor(async () => (await mounted.view()).flow === "title", "the title");
   await mounted.act({ type: "newGame" });

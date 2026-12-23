@@ -132,9 +132,19 @@ const overlayOpen =
     emit(enq, { type: "overlay.show", overlay: name, confirm: undefined });
     return {
       target: overlayTarget(stack),
-      context: { overlayStack: stack, uiHidden: false },
+      context: { overlayStack: stack },
     };
   };
+
+/** A countdown the overlays paused runs on once none is left. */
+const resumeCountdown = (
+  context: PlayerMachineContext,
+  stack: PlayerMachineContext["overlayStack"],
+  enq: Enqueuer,
+): void => {
+  if (stack.length === 0 && context.countdownRemaining !== undefined)
+    emit(enq, { type: "countdown.resume" });
+};
 
 const overlayClose: Transition = ({ context }, enq) => {
   const stack = context.overlayStack.slice(0, -1);
@@ -145,18 +155,60 @@ const overlayClose: Transition = ({ context }, enq) => {
       ? { type: "overlay.hide" }
       : { type: "overlay.show", overlay: top, confirm: undefined },
   );
-  if (stack.length === 0 && context.countdownRemaining !== undefined)
-    emit(enq, { type: "countdown.resume" });
+  resumeCountdown(context, stack, enq);
   return {
     target: overlayTarget(stack),
     context: { overlayStack: stack, pendingConfirm: undefined },
   };
 };
 
-const hiddenInput: Transition = ({ context }) => ({
-  target: overlayTarget(context.overlayStack),
-  context: { uiHidden: false },
-});
+/** The reader's inputs: each shows a hidden UI again. */
+const readerInputs: Partial<Record<MachineEvent["type"], true>> = {
+  advance: true,
+  toggleAuto: true,
+  toggleSkip: true,
+  skipHold: true,
+  rollback: true,
+  openBacklog: true,
+  openMenu: true,
+  openSave: true,
+  openLoad: true,
+  openSettings: true,
+  quickSave: true,
+  quickLoad: true,
+  hideUI: true,
+  choose: true,
+  close: true,
+  newGame: true,
+  continue: true,
+  toTitle: true,
+  saveSlot: true,
+  loadSlot: true,
+  deleteSlot: true,
+  confirm: true,
+};
+
+const showUi: Transition = ({ context }, enq) => {
+  if (!context.uiHidden) return;
+  emit(enq, { type: "ui.hidden", hidden: false });
+  return { target: "#playerOverlayNone", context: { uiHidden: false } };
+};
+
+/**
+ * While the UI is hidden. What the story reports (a line, a tick, a save)
+ * leaves it hidden; releasing a held skip is not an input of its own.
+ */
+const hiddenInput: Transition = (args, enq) => {
+  const { event } = args;
+  if (!readerInputs[event.type] || (event.type === "skipHold" && !event.held)) return;
+  return showUi(args, enq);
+};
+
+/** An error is not left behind a hidden UI. */
+const showUiOnHalt: Transition = (args, enq) => {
+  if (args.event.type !== "batch.settled" || args.event.await.type !== "halted") return;
+  return showUi(args, enq);
+};
 
 const showHalted = (message: string): ScreenModel => ({ _tag: "Halted", message });
 const showEnded = (reason: string): ScreenModel => ({ _tag: "Ended", reason });
@@ -254,6 +306,7 @@ export const playerMachine = initial.createMachine({
                   occupiedSlots: event.occupiedSlots,
                   resumableSlots: event.resumableSlots,
                   confirmsLines: event.confirmsLines === true,
+                  skipMode: event.skipMode,
                 },
               };
             },
@@ -365,8 +418,9 @@ export const playerMachine = initial.createMachine({
               });
               return { target: "title", context: { pendingConfirm: undefined, overlayStack: [] } };
             },
+            // With the UI hidden this input only shows it again.
             toTitle: ({ context }, enq) =>
-              context.pendingConfirm === undefined
+              context.pendingConfirm === undefined && !context.uiHidden
                 ? confirmFor({ type: "toTitle" })({ context, event: { type: "toTitle" } }, enq)
                 : undefined,
           },
@@ -504,12 +558,9 @@ export const playerMachine = initial.createMachine({
             },
           },
           on: {
+            // Also with the UI hidden: the menu stays on screen and answers once.
             choose: ({ context, event }, enq) => {
-              if (
-                context.overlayStack.length !== 0 ||
-                context.uiHidden ||
-                context.await?.type !== "awaitChoice"
-              )
+              if (context.overlayStack.length !== 0 || context.await?.type !== "awaitChoice")
                 return;
               if (context.countdownRemaining !== undefined) emit(enq, { type: "countdown.cancel" });
               emit(enq, { type: "choice.hide" });
@@ -697,7 +748,13 @@ export const playerMachine = initial.createMachine({
             "*": ({ context, event }, enq) => {
               // A rollback may find no earlier point and change nothing; one
               // that restores a point ends the mode at `load.done`.
-              if (context.uiHidden || !context.autoPending || event.type === "rollback") return;
+              if (
+                context.uiHidden ||
+                !context.autoPending ||
+                event.type === "rollback" ||
+                event.type === "setSettings"
+              )
+                return;
               emit(enq, { type: "auto.cancel" });
               return { context: { autoPending: false } };
             },
@@ -899,6 +956,9 @@ export const playerMachine = initial.createMachine({
                   },
                 });
               }
+              // The story goes on where it was; a load or the title replaces the countdown.
+              if (action.type === "overwrite" || action.type === "delete")
+                resumeCountdown(context, [], enq);
               return {
                 target: "#playerOverlayNone",
                 context: { overlayStack: [], pendingConfirm: undefined },
@@ -912,7 +972,11 @@ export const playerMachine = initial.createMachine({
         },
       },
       on: {
-        "slot.occupied": ({ context, event }) => {
+        "slot.occupied": ({ context, event }, enq) => {
+          // An open save or load screen is shown again with what the slots hold now.
+          const top = context.overlayStack.at(-1);
+          if (top === "save" || top === "load")
+            emit(enq, { type: "overlay.show", overlay: top, confirm: undefined });
           const resumableSlots = resumableAfter(context.resumableSlots, event);
           return {
             context: {
@@ -922,22 +986,28 @@ export const playerMachine = initial.createMachine({
             },
           };
         },
-        "load.done": ({ event }) => ({
-          target: "#playerOverlayNone",
-          context: {
-            await: event.await,
-            mode: "normal",
-            overlayStack: [],
-            uiHidden: false,
-            line: undefined,
-            countdownRemaining:
-              event.await.type === "awaitChoice"
-                ? (event.await.menu.timeout ?? undefined)
-                : undefined,
-            autoPending: false,
-            pendingConfirm: undefined,
-          },
-        }),
+        "load.done": ({ context, event }, enq) => {
+          if (context.uiHidden) emit(enq, { type: "ui.hidden", hidden: false });
+          return {
+            target: "#playerOverlayNone",
+            context: {
+              await: event.await,
+              mode: "normal",
+              overlayStack: [],
+              uiHidden: false,
+              line: undefined,
+              countdownRemaining:
+                event.await.type === "awaitChoice"
+                  ? (event.await.menu.timeout ?? undefined)
+                  : undefined,
+              autoPending: false,
+              pendingConfirm: undefined,
+            },
+          };
+        },
+        failed: showUi,
+        "bridge.unhandled": showUi,
+        "batch.settled": showUiOnHalt,
       },
     },
   },

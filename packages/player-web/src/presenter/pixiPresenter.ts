@@ -46,6 +46,8 @@ export interface PresenterOptions {
   readonly resolveEnded?: (
     screen: Extract<ScreenModel, { _tag: "Ended" }>,
   ) => Effect.Effect<ScreenModel>;
+  /** Waited for before an action of a screen or a choice is passed on. */
+  readonly beforeAction?: Effect.Effect<void>;
   readonly logger?: (message: string, error?: unknown) => void;
   /** Debug-level log; defaults to `console.debug`. Receives one line per custom vfx name. */
   readonly debug?: (message: string) => void;
@@ -103,7 +105,6 @@ export class PixiPresenter implements Presenter {
   private readonly choiceActions: PubSub.PubSub<PlayerAction>;
   private readonly missing = new Set<string>();
   private readonly customVfx = new Set<string>();
-  private uiHidden = false;
   /** Black cover over the scene (not the UI) while a restored stage is rebuilt. */
   private readonly curtain = new Graphics();
 
@@ -199,9 +200,16 @@ export class PixiPresenter implements Presenter {
     this.dialogue.relayout(design);
     this.choice = new ChoiceMenu(this.pixi.layers.choice, this.theme, this.world);
     this.choiceActions = Effect.runSync(PubSub.unbounded<PlayerAction>());
-    this.actions = Stream.merge(this.ui.actions, Stream.fromPubSub(this.choiceActions));
-    this.stage = (cue, mode) => this.stageCue(cue, mode);
-    this.showLine = (line, mode) => this.dialogue.show(line, this.defaultSettings, mode);
+    this.actions = Stream.tap(
+      Stream.merge(this.ui.actions, Stream.fromPubSub(this.choiceActions)),
+      () => options.beforeAction ?? Effect.void,
+    );
+    // Skipping leaves no screen effect on: all that is staged or said in skip mode clears them.
+    const inMode = <A>(mode: PlayMode, effect: Effect.Effect<A>): Effect.Effect<A> =>
+      mode === "skip" ? Effect.andThen(this.vfx.clear, effect) : effect;
+    this.stage = (cue, mode) => inMode(mode, this.stageCue(cue, mode));
+    this.showLine = (line, mode) =>
+      inMode(mode, this.dialogue.show(line, this.defaultSettings, mode));
     this.revealLine = this.dialogue.reveal;
     this.clearLine = this.dialogue.clear;
     this.restore = (stage) => this.restoreStage(stage);
@@ -233,13 +241,16 @@ export class PixiPresenter implements Presenter {
     this.hideScreen = Effect.andThen(
       this.ui.hide,
       Effect.sync(() => {
-        this.dialogue.setHidden(this.uiHidden);
+        // A closed modal may leave a full screen up: the window stays away under it.
+        this.dialogue.setHidden(this.ui.hasFullScreen);
       }),
     );
     this.setUiHidden = (hidden) =>
       Effect.sync(() => {
-        this.uiHidden = hidden;
-        this.dialogue.setHidden(hidden);
+        this.dialogue.setUiHidden(hidden);
+        // It comes back only with a line to read and no full screen over it.
+        if (!hidden && this.dialogue.hasLine && !this.ui.hasFullScreen)
+          this.dialogue.setHidden(false);
       });
     this.applySettings = (settings) =>
       Effect.sync(() => {
@@ -447,6 +458,9 @@ export class PixiPresenter implements Presenter {
         }),
       ),
     );
+
+  /** Offer a key to the open choice menu; false while no menu takes answers. */
+  readonly handleChoiceKey = (key: string): boolean => this.choice.handleKey(key);
 
   private readonly logMissing = (message: string): void => {
     if (this.missing.has(message)) return;

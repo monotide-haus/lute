@@ -195,6 +195,8 @@ class BlurBehaviour implements Behaviour {
     this.target = target;
     this.strength = strength;
     this.duration = Math.max(0, duration);
+    // Beyond the stage there is nothing to mix in: the edges would darken.
+    this.filter.repeatEdgePixels = true;
     target.filters = [...(target.filters ?? []), this.filter];
   }
   update(dt: number): "running" | "done" {

@@ -127,6 +127,12 @@ const build = Effect.fn("Lute.Player.make")(function* (options: LutePlayerOption
         cast: bundle.index.cast ?? {},
         ...(seed === undefined ? {} : { seed }),
         ...(lineage === undefined ? {} : { lineage }),
+        // A view of the profile, so a changed depth applies at once.
+        settings: {
+          get rollbackDepth() {
+            return SubscriptionRef.getUnsafe(profile.settings).rollbackDepth;
+          },
+        },
       }).pipe(Layer.provide(Layer.succeed(Runtime.Session.Session, session))),
     ),
     PlayerSession,

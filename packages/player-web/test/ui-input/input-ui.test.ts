@@ -70,7 +70,20 @@ it("recognizes an upward swipe", () => {
   recognizer.start(160);
   expect(recognizer.end(100)).toBe("up");
 });
-const idle = { a: false, b: false, y: false, rb: false, lb: false, start: false };
+const idle = {
+  a: false,
+  b: false,
+  y: false,
+  rb: false,
+  lb: false,
+  start: false,
+  up: false,
+  down: false,
+  left: false,
+  right: false,
+  stickX: 0,
+  stickY: 0,
+};
 /** A detector that has read its baseline: no button down. */
 const detector = (): GamepadEdgeDetector => {
   const value = new GamepadEdgeDetector();
