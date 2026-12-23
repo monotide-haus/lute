@@ -1212,8 +1212,7 @@ impl Parser<'_> {
         if let Some((written, member)) = &literal_index {
             let fix = member
                 .as_ref()
-                .map(|(_, quoted)| format!("quote the member's name, `{quoted}`; "))
-                .unwrap_or_default();
+                .map_or_default(|(_, quoted)| format!("quote the member's name, `{quoted}`; "));
             let msg = format!(
                 "`{written}`: {fix}an unquoted index in a `::set` path is only \
                  `[occasion.target]` (in a beat or entry that targets a kind or runs for each \

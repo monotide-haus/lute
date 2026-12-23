@@ -870,13 +870,12 @@ fn resolve_imports_in(
             yaml_serde::from_str::<yaml_serde::Value>(&doc.raw_yaml)
                 .ok()
                 .and_then(|value| value.get("entities")?.get(kind)?.as_sequence().cloned())
-                .map(|values| {
+                .map_or_default(|values| {
                     values
                         .into_iter()
                         .filter_map(|value| value.as_str().map(str::to_owned))
                         .collect()
                 })
-                .unwrap_or_default()
         };
         for d in crate::rel_schema::validate_rel_decls(
             &doc.rel_kinds,

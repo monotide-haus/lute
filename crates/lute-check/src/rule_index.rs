@@ -573,7 +573,7 @@ pub fn ground_guard(cel: &str, at: &BTreeMap<&str, &str>) -> String {
         .filter(|u| at.contains_key(u.var.as_str()))
         .collect();
     let indexed = rewrite(cel, &uses, &|v| {
-        at.get(v).map(|m| (*m).to_string()).unwrap_or_default()
+        at.get(v).map_or_default(|m| (*m).to_string())
     });
     rewrite_vars(&indexed, &var_uses(&indexed), &|v| {
         at.get(v).map(|m| (*m).to_string())

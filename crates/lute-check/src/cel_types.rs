@@ -598,9 +598,9 @@ pub(crate) fn show(e: &Expr) -> String {
             || "…".to_string(),
             |p| lute_manifest::text::bracket_spelling_of(&p).replace(lute_cel::REF_MARKER, "@"),
         ),
-        Expr::Call(_) if crate::cel_paths::is_path_index(e) => select_path(e)
-            .map(|p| lute_manifest::text::bracket_spelling_of(&p))
-            .unwrap_or_default(),
+        Expr::Call(_) if crate::cel_paths::is_path_index(e) => {
+            select_path(e).map_or_default(|p| lute_manifest::text::bracket_spelling_of(&p))
+        }
         Expr::Call(c) if c.func_name == op::INDEX && c.args.len() == 2 => {
             format!(
                 "{}[{}]",

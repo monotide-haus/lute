@@ -788,8 +788,7 @@ impl TraceReport {
                 continue;
             }
             let hint = lute_manifest::suggest::nearest(&id, declared.iter().map(String::as_str), 2)
-                .map(|s| format!(" — did you mean `{s}`?"))
-                .unwrap_or_default();
+                .map_or_default(|s| format!(" — did you mean `{s}`?"));
             self.notes[at] = format!(
                 "quest `{id}` is declared by no quest document of the project{hint} (every read \
                  of `quest.{id}.*` takes its reserved default)"
@@ -958,10 +957,7 @@ fn render_step(step: &Step, out: &mut String, expand: bool, premises: &BTreeMap<
                     },
                 )
             };
-            let guard = guard
-                .as_deref()
-                .map(|g| format!(" ({g})"))
-                .unwrap_or_default();
+            let guard = guard.as_deref().map_or_default(|g| format!(" ({g})"));
             let eligible = if d.eligible.is_empty() {
                 String::new()
             } else {
@@ -1069,8 +1065,7 @@ fn render_step(step: &Step, out: &mut String, expand: bool, premises: &BTreeMap<
             let target = reward
                 .target
                 .as_deref()
-                .map(|t| format!(" -> {t}"))
-                .unwrap_or_default();
+                .map_or_default(|t| format!(" -> {t}"));
             let annot = if *on_failed {
                 " (outcome=\"failed\")"
             } else {
@@ -1078,8 +1073,7 @@ fn render_step(step: &Step, out: &mut String, expand: bool, premises: &BTreeMap<
             };
             let credit = credited
                 .as_ref()
-                .map(|c| format!(" (credits {} = {})", c.path, c.value))
-                .unwrap_or_default();
+                .map_or_default(|c| format!(" (credits {} = {})", c.path, c.value));
             out.push_str(&format!(
                 "    grant[#{instance} i{index}] {owner}  {} {}{}{}{}\n",
                 reward.kind, amount, target, annot, credit
@@ -1092,8 +1086,7 @@ fn render_step(step: &Step, out: &mut String, expand: bool, premises: &BTreeMap<
 fn component_name(name: &Option<String>) -> String {
     name.as_deref()
         .filter(|n| !n.is_empty())
-        .map(|n| format!("{n} "))
-        .unwrap_or_default()
+        .map_or_default(|n| format!("{n} "))
 }
 
 /// `"  (effect of ::tag)"` for a plugin directive's declared effect, and

@@ -694,9 +694,7 @@ fn maybe_unavailable_error(
 
 /// `guard` as for [`maybe_unavailable_error`].
 fn maybe_unavailable_warning(path: &str, span: Span, guard: Option<&str>) -> Diagnostic {
-    let guard = guard
-        .map(|guard| format!(", or guard the read with `{guard}`"))
-        .unwrap_or_default();
+    let guard = guard.map_or_default(|guard| format!(", or guard the read with `{guard}`"));
     Diagnostic {
         code: E_STATE_MAYBE_UNAVAILABLE.to_string(),
         severity: Severity::Warning,
@@ -827,22 +825,14 @@ mod tests {
         let (mut doc, _pd) = parse(src);
         let mut arena = CelArena::default();
         let _ = fill_document(&mut arena, &mut doc);
-        doc.sections
-            .into_iter()
-            .next()
-            .map(|s| s.body)
-            .unwrap_or_default()
+        doc.sections.into_iter().next().map_or_default(|s| s.body)
     }
 
     fn quest_nodes(src: &str) -> Vec<Node> {
         let (mut doc, _pd) = parse(src);
         let mut arena = CelArena::default();
         let _ = fill_document(&mut arena, &mut doc);
-        doc.quests
-            .into_iter()
-            .next()
-            .map(|q| q.body)
-            .unwrap_or_default()
+        doc.quests.into_iter().next().map_or_default(|q| q.body)
     }
 
     /// Mirrors `defassign::tests::fixture` — parses + fills CEL + lifts the
@@ -856,12 +846,7 @@ mod tests {
             &doc.meta,
             &lute_manifest::snapshot::CapabilitySnapshot::default(),
         );
-        let nodes = doc
-            .sections
-            .into_iter()
-            .next()
-            .map(|s| s.body)
-            .unwrap_or_default();
+        let nodes = doc.sections.into_iter().next().map_or_default(|s| s.body);
         (nodes, meta.state.into())
     }
 

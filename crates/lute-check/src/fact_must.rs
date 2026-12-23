@@ -238,7 +238,7 @@ pub fn compute_must(
         // Only what the route adds to the seeds matters downstream: an
         // `after:` set only ever adds to a walk's seeds. Every reader of
         // `must_out` is a `visited()`, which no reset makes false.
-        let mut end = end.map(Facts::beyond_seeds).unwrap_or_default();
+        let mut end = end.map_or_default(Facts::beyond_seeds);
         end.retain(|f, _| root.carried(f, None));
         must_out.insert(key.clone(), end);
     }
@@ -404,7 +404,7 @@ fn entry_outcomes(
             w.walk(&entry.body, &mut flow);
             let mut end = w.exit.take();
             meet(&mut end, flow);
-            let mut end = end.map(Facts::beyond_seeds).unwrap_or_default();
+            let mut end = end.map_or_default(Facts::beyond_seeds);
             end.retain(|f, _| root.crosses(f));
             match out.entry(entry.id.clone()) {
                 Entry::Vacant(v) => {

@@ -199,8 +199,7 @@ impl Expr {
             let args = obj.get("args").and_then(Json::as_array);
             return Expr::Call(
                 Func::of(name),
-                args.map(|a| a.iter().map(Expr::decode).collect())
-                    .unwrap_or_default(),
+                args.map_or_default(|a| a.iter().map(Expr::decode).collect()),
             );
         }
         Expr::Invalid

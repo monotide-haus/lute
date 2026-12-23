@@ -233,11 +233,7 @@ impl StepSource {
         };
         let candidates = [
             ident(quoted),
-            before
-                .split_whitespace()
-                .last()
-                .map(ident)
-                .unwrap_or_default(),
+            before.split_whitespace().last().map_or_default(ident),
         ];
         let keys = candidates
             .iter()
@@ -1005,8 +1001,7 @@ fn expand_includes(
                 _ => {
                     let sugg =
                         lute_manifest::suggest::nearest(key, INCLUDE_KEYS.iter().copied(), 2)
-                            .map(|k| format!(" — did you mean `{k}`?"))
-                            .unwrap_or_default();
+                            .map_or_default(|k| format!(" — did you mean `{k}`?"));
                     return Err(err(
                         key,
                         format!(

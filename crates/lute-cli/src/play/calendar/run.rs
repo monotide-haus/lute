@@ -18,8 +18,7 @@ pub(crate) fn until_index(steps: &[ScriptStep], until: &str) -> Result<usize, St
         .ok_or_else(|| {
             let labels = steps.iter().filter_map(|s| s.label.as_deref());
             let hint = lute_manifest::suggest::nearest(until, labels, 3)
-                .map(|l| format!(" — did you mean `{l}`?"))
-                .unwrap_or_default();
+                .map_or_default(|l| format!(" — did you mean `{l}`?"));
             format!("`--until {until}` names no step number or `label:` of the script{hint}")
         })
 }

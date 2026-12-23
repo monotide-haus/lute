@@ -249,15 +249,11 @@ pub(crate) fn extend_surface(
             if let Some(ty) = env.def_types.get(name) {
                 o.insert("type".into(), crate::attr_type_str(ty).0.into());
             }
-            let params: Vec<Value> = env
-                .def_params
-                .get(name)
-                .map(|ps| {
-                    ps.iter()
-                        .map(|(p, ty)| json!({ "name": p, "type": crate::attr_type_str(ty).0 }))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let params: Vec<Value> = env.def_params.get(name).map_or_default(|ps| {
+                ps.iter()
+                    .map(|(p, ty)| json!({ "name": p, "type": crate::attr_type_str(ty).0 }))
+                    .collect()
+            });
             o.insert("params".into(), params.into());
             o.insert("body".into(), body.clone().into());
             Value::Object(o)
@@ -527,8 +523,7 @@ fn project_ids(docs: &[(PathBuf, lute_syntax::ast::Document, lute_check::TypedMe
 
 fn strs(v: &Value) -> Vec<&str> {
     v.as_array()
-        .map(|a| a.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default()
+        .map_or_default(|a| a.iter().filter_map(Value::as_str).collect())
 }
 
 /// Render the [`extend_surface`] keys in the human outline.
@@ -537,29 +532,23 @@ pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
         if !defs.is_empty() {
             let _ = writeln!(out, "defs ({}):", defs.len());
             for d in defs {
-                let params: Vec<String> = d["params"]
-                    .as_array()
-                    .map(|ps| {
-                        ps.iter()
-                            .map(|p| {
-                                format!(
-                                    "{}: {}",
-                                    p["name"].as_str().unwrap_or(""),
-                                    p["type"].as_str().unwrap_or("")
-                                )
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                let params: Vec<String> = d["params"].as_array().map_or_default(|ps| {
+                    ps.iter()
+                        .map(|p| {
+                            format!(
+                                "{}: {}",
+                                p["name"].as_str().unwrap_or(""),
+                                p["type"].as_str().unwrap_or("")
+                            )
+                        })
+                        .collect()
+                });
                 let sig = if params.is_empty() {
                     String::new()
                 } else {
                     format!("({})", params.join(", "))
                 };
-                let ty = d["type"]
-                    .as_str()
-                    .map(|t| format!(": {t}"))
-                    .unwrap_or_default();
+                let ty = d["type"].as_str().map_or_default(|t| format!(": {t}"));
                 let _ = writeln!(
                     out,
                     "  @{}{sig}{ty} = {}",
@@ -629,10 +618,9 @@ pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
             let ty = match p["type"].as_str() {
                 Some("folded") | None => String::new(),
                 Some(t) => {
-                    let dom = p["domain"]
-                        .as_array()
-                        .map(|d| format!(" [{}]", strs(&Value::Array(d.clone())).join(", ")))
-                        .unwrap_or_default();
+                    let dom = p["domain"].as_array().map_or_default(|d| {
+                        format!(" [{}]", strs(&Value::Array(d.clone())).join(", "))
+                    });
                     format!(": {t}{dom}")
                 }
             };
@@ -739,10 +727,7 @@ fn clock_line(c: &Value) -> String {
     }
     // dsl 0.27.0 §4: a finite clock's end.
     if let Some(last) = c.get("last") {
-        let slot = last["slot"]
-            .as_str()
-            .map(|s| format!(" {s}"))
-            .unwrap_or_default();
+        let slot = last["slot"].as_str().map_or_default(|s| format!(" {s}"));
         parts.push(format!("last day {}{slot}", last["day"]));
     }
     if let Some(days) = c.get("days") {

@@ -216,7 +216,7 @@ pub fn parse_ground_fact(s: &str) -> Option<Fact> {
 
 /// `"x"` / `'x'` → `x`; anything else as is.
 fn unquote(a: &str) -> &str {
-    [b'"', b'\'']
+    b"\"'"
         .iter()
         .find_map(|&q| {
             let b = a.as_bytes();
@@ -312,8 +312,7 @@ pub fn unknown_id<'a>(
     known: impl Iterator<Item = &'a str>,
 ) -> String {
     let hint = lute_manifest::suggest::nearest(id, known, 2)
-        .map(|k| format!(" — did you mean `{k}`?"))
-        .unwrap_or_default();
+        .map_or_default(|k| format!(" — did you mean `{k}`?"));
     format!("{at} names `{id}`, which is no {what} in this project{hint}")
 }
 

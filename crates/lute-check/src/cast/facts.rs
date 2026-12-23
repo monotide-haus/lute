@@ -164,9 +164,8 @@ pub fn fact_producers(
                         ));
                     }
                     Node::Directive(d) => {
-                        for p in crate::directive_facts::lookup(effects, d)
-                            .map(|f| f.asserts)
-                            .unwrap_or_default()
+                        for p in
+                            crate::directive_facts::lookup(effects, d).map_or_default(|f| f.asserts)
                         {
                             out.0.entry(p.relation.clone()).or_default().push((
                                 path.to_path_buf(),

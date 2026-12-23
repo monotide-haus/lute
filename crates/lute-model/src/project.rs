@@ -364,10 +364,7 @@ impl ProjectModel {
             check_indices.insert(path.as_path(), index);
         }
         if opts.compile {
-            let identity = manifest
-                .as_ref()
-                .map(|p| p.identity.clone())
-                .unwrap_or_default();
+            let identity = manifest.as_ref().map_or_default(|p| p.identity.clone());
             for document in &mut documents {
                 let Some(&check_index) = check_indices.get(document.path.as_path()) else {
                     continue;
@@ -471,8 +468,7 @@ impl ProjectModel {
         };
         let ledger_entries = manifest
             .as_ref()
-            .map(|config| config.identity_renames.clone())
-            .unwrap_or_default();
+            .map_or_default(|config| config.identity_renames.clone());
         // What a `compile: false` model reports: no index errors, and the
         // rename ledger resolved on the graph without compiled lines.
         let mut analysis_diagnostics = (!index_diags.is_empty()
@@ -889,8 +885,7 @@ mod compile_equivalence_tests {
                 .unwrap_or_else(|error| panic!("cannot build {}: {error}", root.display()));
             let identity = model
                 .manifest()
-                .map(|config| config.identity.clone())
-                .unwrap_or_default();
+                .map_or_default(|config| config.identity.clone());
             for document in model.documents() {
                 let Some(actual) = document.artifact.as_ref() else {
                     assert!(

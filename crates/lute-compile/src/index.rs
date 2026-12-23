@@ -514,7 +514,7 @@ pub fn build_index(
         .map_or((None, false), |(t, p)| (Some(t), p));
     Ok(ProjectIndex {
         ir_version: ir_version.to_string(),
-        capability_snapshot: capability.map(|(_, v)| v.to_string()).unwrap_or_default(),
+        capability_snapshot: capability.map_or_default(|(_, v)| v.to_string()),
         required_semantics: required_semantics.into_iter().collect(),
         identity_renames: identity_renames.into_values().collect(),
         content_lang: unions.content_lang.clone(),

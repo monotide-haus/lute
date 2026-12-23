@@ -360,9 +360,7 @@ impl InputCache {
                     }),
                 }
             }
-            let plugin_origins = project
-                .map(|p| self.plugin_origins(&p.plugins_dir))
-                .unwrap_or_default();
+            let plugin_origins = project.map_or_default(|p| self.plugin_origins(&p.plugins_dir));
             let catalog = self.providers(providers, root, project);
             // plugin §6.4: a catalog is judged against the shapes its
             // providers declare, where the two first meet.
@@ -382,7 +380,7 @@ impl InputCache {
             let base = ProjectBase::new(
                 Arc::new(snapshot),
                 catalog,
-                Arc::new(project.map(|p| p.defaults.clone()).unwrap_or_default()),
+                Arc::new(project.map_or_default(|p| p.defaults.clone())),
                 plugin_origins,
             );
             let children = || {
@@ -671,13 +669,11 @@ fn export_files(plugins_dir: &Path, export: &str, sink: &DependencySink) -> Vec<
             return vec![p];
         }
         sink.list(&p, ListFilter::Yaml)
-            .map(|l| l.entries.into_iter().map(|e| e.path).collect())
-            .unwrap_or_default()
+            .map_or_default(|l| l.entries.into_iter().map(|e| e.path).collect())
     };
     let subs: Vec<PathBuf> = sink
         .list(plugins_dir, ListFilter::Dirs)
-        .map(|l| l.entries.into_iter().map(|e| e.path).collect())
-        .unwrap_or_default();
+        .map_or_default(|l| l.entries.into_iter().map(|e| e.path).collect());
     let mut out = Vec::new();
     for sub in subs {
         if !sink.is_file(&sub.join("plugin.yaml")) {

@@ -302,7 +302,7 @@ pub fn check_definite_assignment(
             .chain(pending.into_values().map(Some))
             .collect(),
     );
-    (diags, left.map(|f| f.writes).unwrap_or_default(), reads)
+    (diags, left.map_or_default(|f| f.writes), reads)
 }
 
 /// One definite-assignment walk over a node stream (dsl 0.51.0 §3.4): the
@@ -1198,12 +1198,12 @@ impl Walk<'_, '_> {
                 } else {
                     walk.hub_arm(hub, choice, Some(flow.clone()))
                 };
-                asks.push(arm.map(|a| a.stale).unwrap_or_default());
+                asks.push(arm.map_or_default(|a| a.stale));
             }
             if let Some(r) = &hub.on_return {
                 let mut back = Some(flow.clone());
                 walk.nodes(&r.body, &mut back);
-                asks.push(back.map(|b| b.stale).unwrap_or_default());
+                asks.push(back.map_or_default(|b| b.stale));
             }
             asks
         })
@@ -1673,8 +1673,7 @@ fn check_read(
     let through = u
         .via
         .as_deref()
-        .map(|def| format!(", read through {def}"))
-        .unwrap_or_default();
+        .map_or_default(|def| format!(", read through {def}"));
     reads.push((path.to_string(), u.span));
     diags.push(diag(
         "E-MAYBE-UNSET",
@@ -1694,8 +1693,7 @@ fn stale_read(u: &Use, diags: &mut Vec<Diagnostic>) {
     let through = u
         .via
         .as_deref()
-        .map(|def| format!(", read through {def}"))
-        .unwrap_or_default();
+        .map_or_default(|def| format!(", read through {def}"));
     let message = format!(
         "state path `{}` is read before its bridge result is produced{through}: the \
          `wait=\"false\"` call does not block, so this reads the default or the earlier value, \
@@ -1730,8 +1728,7 @@ fn undeclared_through_def(u: &Use, schema: &crate::StateView, diags: &mut Vec<Di
         return;
     }
     let hint = crate::cel_paths::nearest_declared_path(path, schema, 2)
-        .map(|s| format!(" — did you mean `{s}`?"))
-        .unwrap_or_default();
+        .map_or_default(|s| format!(" — did you mean `{s}`?"));
     let message = format!(
         "{def} reads state path `{path}`, which is not declared in `state:`{hint} (dsl §9.4)"
     );
@@ -1833,13 +1830,12 @@ fn uses_of(raw: &str, span: Span, cx: &Scope<'_>) -> Vec<Use> {
                 Some("$"),
                 &mut Vec::new(),
             )
-            .map(|text| {
+            .map_or_default(|text| {
                 parse_uses_cached(&text, cx)
                     .into_iter()
                     .map(|u| u.path)
                     .collect()
-            })
-            .unwrap_or_default();
+            });
             (r.name.as_str(), paths)
         })
         .collect();
@@ -1894,8 +1890,7 @@ fn parse_uses_uncached(text: &str, schema: &crate::StateView) -> Vec<crate::cel_
     match lute_cel::parse_slot(&mut arena, text, 0) {
         Ok(handle) => arena
             .get(handle)
-            .map(|root| collect_path_uses_in(&root.expr, &|p| schema.is_family(p)))
-            .unwrap_or_default(),
+            .map_or_default(|root| collect_path_uses_in(&root.expr, &|p| schema.is_family(p))),
         Err(_) => Vec::new(),
     }
 }
@@ -2066,12 +2061,7 @@ mod tests {
             &doc.meta,
             &lute_manifest::snapshot::CapabilitySnapshot::default(),
         );
-        let nodes = doc
-            .sections
-            .into_iter()
-            .next()
-            .map(|s| s.body)
-            .unwrap_or_default();
+        let nodes = doc.sections.into_iter().next().map_or_default(|s| s.body);
         (nodes, meta.state.into())
     }
     /// A `StateSchema` declaring exactly `path`, typed and WITHOUT a default —

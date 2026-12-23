@@ -122,8 +122,7 @@ pub(crate) fn occasion_pins(
                 paths.extend(["clock.day", "clock.slot"]);
             }
             let hint = lute_manifest::suggest::nearest(path, paths.iter().copied(), 3)
-                .map(|k| format!(" — did you mean `{k}`?"))
-                .unwrap_or_default();
+                .map_or_default(|k| format!(" — did you mean `{k}`?"));
             return Err(format!(
                 "`--occasion {raw}`: `{}` is no `--axis` of this calendar (axes: {}){hint}",
                 crate::envelope::shown(path, "<AXIS>"),

@@ -243,8 +243,7 @@ pub(crate) fn check_use(
                     components.table.keys().map(String::as_str),
                     2
                 )
-                .map(|n| format!(" — did you mean `{n}`?"))
-                .unwrap_or_default()
+                .map_or_default(|n| format!(" — did you mean `{n}`?"))
             ),
             name_attr.value_span,
         ));
@@ -282,8 +281,7 @@ pub(crate) fn check_use(
                             crate::templates::TEMPLATE_KEYS.iter().copied(),
                             2,
                         )
-                        .map(|k| format!(" — did you mean the `<beat>` key `{k}`?"))
-                        .unwrap_or_default()
+                        .map_or_default(|k| format!(" — did you mean the `<beat>` key `{k}`?"))
                     }
                     None => String::new(),
                 };
@@ -313,8 +311,7 @@ pub(crate) fn check_use(
                                 members.iter().map(String::as_str),
                                 2,
                             )
-                            .map(|m| format!(" — did you mean `{m}`?"))
-                            .unwrap_or_default()
+                            .map_or_default(|m| format!(" — did you mean `{m}`?"))
                         }
                         _ => String::new(),
                     };
@@ -322,8 +319,7 @@ pub(crate) fn check_use(
                     // type alone does not say why it does not fit.
                     let produced = match &attr.value {
                         AttrValue::Ref(slot) => ref_produced_type(&slot.raw, ctx)
-                            .map(|t| format!(" is `{}`, which", param_ty_label(t)))
-                            .unwrap_or_default(),
+                            .map_or_default(|t| format!(" is `{}`, which", param_ty_label(t))),
                         _ => String::new(),
                     };
                     diags.push(use_diag(
@@ -468,8 +464,7 @@ pub(crate) fn check_use(
             Ok(lute_manifest::fact::FactTerm::Ident(m)) => {
                 let hint =
                     lute_manifest::suggest::nearest(m, members.iter().map(String::as_str), 2)
-                        .map(|n| format!(" — did you mean `{n}`?"))
-                        .unwrap_or_default();
+                        .map_or_default(|n| format!(" — did you mean `{n}`?"));
                 format!(
                     "`{m}` is not a member of entity kind `{kind}` [{}]{hint}",
                     members.join(", ")
@@ -742,8 +737,7 @@ pub(crate) fn check_param_literal_defaults(
         let hint = match &param.ty {
             Type::Enum(members) => {
                 lute_manifest::suggest::nearest(shown, members.iter().map(String::as_str), 2)
-                    .map(|m| format!(" — did you mean `{m}`?"))
-                    .unwrap_or_default()
+                    .map_or_default(|m| format!(" — did you mean `{m}`?"))
             }
             _ => String::new(),
         };

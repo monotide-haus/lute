@@ -197,9 +197,7 @@ pub fn complete_at(
         // directive/capability schema, unlike a `::directive`'s attrs).
         Cursor::AttrKey {
             directive: None, ..
-        } => super::line_at(doc, off)
-            .map(content_line_attr_key_items)
-            .unwrap_or_default(),
+        } => super::line_at(doc, off).map_or_default(content_line_attr_key_items),
         Cursor::SetPath { .. } => state_path_items(&meta),
         // Interp interiors (dsl §7.6) get hover/def/references (Task D1) but no
         // completion — a `{{…}}` referent is authored inline, matching the prior
@@ -674,8 +672,7 @@ fn domain_members(
     merged
         .get(name)
         .filter(|d| !d.open)
-        .map(|d| d.members.clone())
-        .unwrap_or_default()
+        .map_or_default(|d| d.members.clone())
 }
 
 /// Every `::label{name=…}` in the document, for a `::jump{to=…}` value (dsl

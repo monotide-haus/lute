@@ -498,8 +498,7 @@ pub fn instead(name: &str, slot: Slot) -> String {
     let cap = {
         let mut c = name.chars();
         c.next()
-            .map(|f| f.to_uppercase().chain(c).collect::<String>())
-            .unwrap_or_default()
+            .map_or_default(|f| f.to_uppercase().chain(c).collect::<String>())
     };
     match slot {
         Slot::Occasion | Slot::Event => format!("on{cap}"),

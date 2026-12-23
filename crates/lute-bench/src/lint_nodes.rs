@@ -462,7 +462,11 @@ fn document(leaf: Leaf, n: usize, t: usize, d: usize, p: usize) -> Generated {
                         .expect("a String accepts writes");
                 }
                 Leaf::Marker => {
-                    let mode = if self.leaves % 2 == 0 { "begin" } else { "end" };
+                    let mode = if self.leaves.is_multiple_of(2) {
+                        "begin"
+                    } else {
+                        "end"
+                    };
                     writeln!(self.out, "::group{{mode=\"{mode}\"}}")
                         .expect("a String accepts writes");
                 }

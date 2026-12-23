@@ -448,8 +448,7 @@ impl DependencySink {
     /// The records, in observation order.
     pub fn into_records(self) -> Vec<Dependency> {
         self.records
-            .map(|r| r.into_inner().unwrap_or_else(PoisonError::into_inner))
-            .unwrap_or_default()
+            .map_or_default(|r| r.into_inner().unwrap_or_else(PoisonError::into_inner))
     }
 
     fn push(&self, dependency: Dependency) {

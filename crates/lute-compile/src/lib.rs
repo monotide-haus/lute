@@ -1211,8 +1211,7 @@ fn artifact_meta(
     };
     let plugin = raw
         .as_ref()
-        .map(|m| plugin_frontmatter(m, snapshot))
-        .unwrap_or_default();
+        .map_or_default(|m| plugin_frontmatter(m, snapshot));
     SceneMeta {
         id,
         character,
@@ -1411,8 +1410,7 @@ fn quest_meta(doc: &Document, folded: &FoldedEnv, snapshot: &CapabilitySnapshot)
     };
     let plugin = raw
         .as_ref()
-        .map(|m| plugin_frontmatter(m, snapshot))
-        .unwrap_or_default();
+        .map_or_default(|m| plugin_frontmatter(m, snapshot));
     QuestMeta {
         id: folded.typed.id.clone(),
         title: lookup("title"),
@@ -1595,19 +1593,16 @@ impl<'a> RowInputs<'a> {
             // type to the checker) carries that domain's member labels,
             // so an engine renders `{{path}}` from this one entry.
             labels: match &decl.ty {
-                Type::Domain(name) | Type::Entity(name) => self
-                    .domains
-                    .get(name)
-                    .map(|d| d.labels.clone())
-                    .unwrap_or_default(),
+                Type::Domain(name) | Type::Entity(name) => {
+                    self.domains.get(name).map_or_default(|d| d.labels.clone())
+                }
                 _ => BTreeMap::new(),
             },
             label_forms: match &decl.ty {
                 Type::Domain(name) | Type::Entity(name) => self
                     .kinds
                     .get(name)
-                    .map(|k| lute_ir::LabelForms::of(&k.labels))
-                    .unwrap_or_default(),
+                    .map_or_default(|k| lute_ir::LabelForms::of(&k.labels)),
                 _ => BTreeMap::new(),
             },
             member_domain: self

@@ -255,13 +255,11 @@ fn resolve_edges(
                 format!(
                     "cannot resolve `components:` import `{r}` (from {}){}",
                     dir.display(),
-                    component_suggestion(dir, r, sink)
-                        .map(|s| format!(
-                            " — did you mean `{s}`? (a document's own \
+                    component_suggestion(dir, r, sink).map_or_default(|s| format!(
+                        " — did you mean `{s}`? (a document's own \
                                            `components:` resolves against its directory, \
                                            `defaults: components:` against lute.project.yaml's)"
-                        ))
-                        .unwrap_or_default()
+                    ))
                 ),
                 at,
             )),

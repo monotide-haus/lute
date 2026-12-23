@@ -736,8 +736,7 @@ pub fn split_atom_hint(atom: &str, next: Option<&str>) -> &'static str {
 pub fn atom_problem(p: &ExecProject, rel: &str, args: &[String]) -> Option<String> {
     let near = |s: &str, known: &mut dyn Iterator<Item = &str>| {
         lute_manifest::suggest::nearest(s, known, 2)
-            .map(|k| format!(" — did you mean `{k}`?"))
-            .unwrap_or_default()
+            .map_or_default(|k| format!(" — did you mean `{k}`?"))
     };
     let Some(r) = p.index.relations.iter().find(|r| r.name == rel) else {
         return Some(format!(

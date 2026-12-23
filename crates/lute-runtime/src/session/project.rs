@@ -477,10 +477,7 @@ impl ExecProject {
 
     /// The occasion's declared `select:` (default `first`).
     pub fn select_of(&self, occasion: &str) -> OccasionSelect {
-        self.occasions
-            .get(occasion)
-            .map(|d| d.select)
-            .unwrap_or_default()
+        self.occasions.get(occasion).map_or_default(|d| d.select)
     }
 
     /// dsl 0.24.0 §2: the occasion declares `judge: before` — its `on=`

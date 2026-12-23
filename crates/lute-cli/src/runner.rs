@@ -1560,8 +1560,7 @@ fn print_human(m: &Machine<RunDriver>, art: &Json, artifact: &Path) {
                 e.get("hub").and_then(Json::as_str).unwrap_or(""),
                 e.get("prompt")
                     .and_then(Json::as_str)
-                    .map(|p| format!(" \"{p}\""))
-                    .unwrap_or_default(),
+                    .map_or_default(|p| format!(" \"{p}\"")),
                 e.get("chose").and_then(Json::as_str).unwrap_or("(none)")
             ),
             "hubReturn" => format!(
@@ -1631,8 +1630,7 @@ fn print_human(m: &Machine<RunDriver>, art: &Json, artifact: &Path) {
                 let ignored = e
                     .get("ignored")
                     .and_then(Json::as_str)
-                    .map(|s| format!(" ({s} — ignored)"))
-                    .unwrap_or_default();
+                    .map_or_default(|s| format!(" ({s} — ignored)"));
                 format!(
                     "  {a}  quest {} accepted{ignored}{}",
                     e.get("quest").and_then(Json::as_str).unwrap_or(""),
@@ -1666,8 +1664,7 @@ fn print_human(m: &Machine<RunDriver>, art: &Json, artifact: &Path) {
                 let reason = e
                     .get("failedBy")
                     .and_then(Json::as_str)
-                    .map(|by| format!(" ({by})"))
-                    .unwrap_or_default();
+                    .map_or_default(|by| format!(" ({by})"));
                 format!(
                     "  quest {} -> {}{reason}",
                     e.get("quest").and_then(Json::as_str).unwrap_or(""),
@@ -1695,8 +1692,7 @@ fn print_human(m: &Machine<RunDriver>, art: &Json, artifact: &Path) {
                 let target = reward
                     .get("target")
                     .and_then(Json::as_str)
-                    .map(|t| format!(" -> {t}"))
-                    .unwrap_or_default();
+                    .map_or_default(|t| format!(" -> {t}"));
                 let annot = if e.get("onFailed").and_then(Json::as_bool) == Some(true) {
                     " (outcome=\"failed\")"
                 } else {
@@ -1743,8 +1739,7 @@ pub(crate) fn grant_note(rec: &Json) -> String {
     rec.get("grant")
         .and_then(|g| g.get("kind"))
         .and_then(Json::as_str)
-        .map(|kind| format!("  (effect of reward {kind})"))
-        .unwrap_or_default()
+        .map_or_default(|kind| format!("  (effect of reward {kind})"))
 }
 
 /// The human annotation of a `plugin` transcript record (dsl 0.24.0 §5):

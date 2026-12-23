@@ -66,9 +66,7 @@ pub fn identity_at(doc: &Document, off: usize) -> Option<IdentityAt> {
                 Node::Directive(d)
                     if d.span.byte_start <= off && off <= d.span.byte_end && d.tag == "use" =>
                 {
-                    let component = attrs(&d.attrs, "component")
-                        .map(|(v, _)| v)
-                        .unwrap_or_default();
+                    let component = attrs(&d.attrs, "component").map_or_default(|(v, _)| v);
                     let instance = attrs(&d.attrs, "instance");
                     let (computed, source, stable) = match instance {
                         Some((key, _)) => {

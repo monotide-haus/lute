@@ -253,10 +253,7 @@ fn render_miss(out: &mut String, e: &ExpectResult) {
                 format!(" {}", e.subject)
             },
             e.expected,
-            e.why
-                .as_deref()
-                .map(|why| format!(" — {why}"))
-                .unwrap_or_default()
+            e.why.as_deref().map_or_default(|why| format!(" — {why}"))
         ),
         ("eligible", None) if e.subject.is_empty() => outln!(
             out,
@@ -268,10 +265,7 @@ fn render_miss(out: &mut String, e: &ExpectResult) {
             "      eligible {}: expected {}, but the document declares no such entry or beat{}",
             e.subject,
             e.expected,
-            e.why
-                .as_deref()
-                .map(|hint| format!(" — {hint}"))
-                .unwrap_or_default()
+            e.why.as_deref().map_or_default(|hint| format!(" — {hint}"))
         ),
         ("accepts", Some(actual)) => {
             outln!(out, "      accepts: expected {}, got {actual}", e.expected);

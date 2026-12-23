@@ -68,45 +68,38 @@ struct Cmd {
 impl Cmd {
     fn from_json(doc: &Value) -> Cmd {
         let text = |v: &Value| v.as_str().map(str::to_string);
-        let options = doc["options"]
-            .as_array()
-            .map(|options| {
-                options
-                    .iter()
-                    .map(|o| Opt {
-                        name: o["name"].as_str().unwrap_or_default().to_string(),
-                        short: text(&o["short"]),
-                        value_name: text(&o["valueName"]),
-                        takes_value: o["takesValue"].as_bool().unwrap_or(false),
-                        value_optional: o["valueOptional"].as_bool().unwrap_or(false),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let options = doc["options"].as_array().map_or_default(|options| {
+            options
+                .iter()
+                .map(|o| Opt {
+                    name: o["name"].as_str().unwrap_or_default().to_string(),
+                    short: text(&o["short"]),
+                    value_name: text(&o["valueName"]),
+                    takes_value: o["takesValue"].as_bool().unwrap_or(false),
+                    value_optional: o["valueOptional"].as_bool().unwrap_or(false),
+                })
+                .collect()
+        });
         Cmd {
             id: doc["id"].as_str().unwrap_or_default().to_string(),
             options,
             operands: doc["arguments"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|o| text(&o["name"])).collect())
-                .unwrap_or_default(),
+                .map_or_default(|a| a.iter().filter_map(|o| text(&o["name"])).collect()),
             has_subcommands: doc["subcommands"]
                 .as_array()
                 .is_some_and(|subs| !subs.is_empty()),
-            outputs: doc["outputs"]
-                .as_array()
-                .map(|outs| {
-                    outs.iter()
-                        .map(|o| {
-                            (
-                                text(&o["flag"]),
-                                o["kind"].as_str().unwrap_or_default().to_string(),
-                                text(&o["schemaVersion"]),
-                            )
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
+            outputs: doc["outputs"].as_array().map_or_default(|outs| {
+                outs.iter()
+                    .map(|o| {
+                        (
+                            text(&o["flag"]),
+                            o["kind"].as_str().unwrap_or_default().to_string(),
+                            text(&o["schemaVersion"]),
+                        )
+                    })
+                    .collect()
+            }),
         }
     }
 
@@ -136,14 +129,11 @@ fn walk_binary(path: &[String], out: &mut Vec<Cmd>) {
     let words: Vec<&str> = path.iter().map(String::as_str).collect();
     let doc = lute_schema(&words);
     let cmd = Cmd::from_json(&doc);
-    let subs: Vec<String> = doc["subcommands"]
-        .as_array()
-        .map(|subs| {
-            subs.iter()
-                .filter_map(|s| s["id"].as_str().map(str::to_string))
-                .collect()
-        })
-        .unwrap_or_default();
+    let subs: Vec<String> = doc["subcommands"].as_array().map_or_default(|subs| {
+        subs.iter()
+            .filter_map(|s| s["id"].as_str().map(str::to_string))
+            .collect()
+    });
     out.push(cmd);
     for sub in subs {
         let next: Vec<String> = sub.split(' ').map(str::to_string).collect();

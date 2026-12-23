@@ -546,8 +546,7 @@ fn enter_scopes(
         let used = closed
             .iter()
             .position(|(d, s, _)| *d == depth && s.include == scope.include)
-            .map(|i| closed.remove(i).2)
-            .unwrap_or_default();
+            .map_or_default(|i| closed.remove(i).2);
         let choose = scope
             .choose
             .iter()

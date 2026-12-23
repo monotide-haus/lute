@@ -128,8 +128,7 @@ fn def_body_diagnostics(
         let origin = imports
             .def_origins
             .get(name)
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+            .map_or_default(|p| p.display().to_string());
         check_one(
             name,
             def,

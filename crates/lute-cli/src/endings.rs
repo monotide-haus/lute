@@ -355,12 +355,10 @@ fn rows(
             });
             let writes_terminal = terminal
                 .as_ref()
-                .map(|t| t.written_by(root, &producers, b))
-                .unwrap_or_default();
+                .map_or_default(|t| t.written_by(root, &producers, b));
             let settles = terminal
                 .as_ref()
-                .map(|t| t.settled_by(root, &producers, b))
-                .unwrap_or_default();
+                .map_or_default(|t| t.settled_by(root, &producers, b));
             let is_ending = match occasion {
                 Some(o) => b.on == o,
                 // An ending runs `::end`, or can make `terminal:` hold.

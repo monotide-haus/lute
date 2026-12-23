@@ -795,13 +795,12 @@ fn run_one_test(
             .take(4)
             .enumerate()
             .find(|(_, dir)| dir.join(&rel).is_file())
-            .map(|(up, _)| {
+            .map_or_default(|(up, _)| {
                 format!(
                     " — `file:` is relative to the test file; did you mean `{}{rel}`?",
                     "../".repeat(up + 1)
                 )
-            })
-            .unwrap_or_default();
+            });
         return Ok(TestResult::refused(
             test_file,
             lute_display.clone(),
@@ -1145,8 +1144,7 @@ fn run_one_test(
         .get("expect")
         .and_then(|v| v.get("quests"))
         .and_then(|v| v.as_mapping())
-        .map(|m| m.keys().filter_map(|k| k.as_str()).collect())
-        .unwrap_or_default();
+        .map_or_default(|m| m.keys().filter_map(|k| k.as_str()).collect());
     let named_quests: Vec<&str> = mocks
         .accepts
         .iter()
@@ -1512,10 +1510,7 @@ fn run_one_test(
                             id,
                             project_asserts.as_ref(),
                         );
-                        matched = alone
-                            .as_ref()
-                            .map(presented_eligibility)
-                            .unwrap_or_default();
+                        matched = alone.as_ref().map_or_default(presented_eligibility);
                     }
                 }
                 // Round-5 T3-12: an `eligible: true` miss names the false
@@ -2195,8 +2190,7 @@ impl ForeignQuestStart {
                 ),
             };
             let hint = lute_manifest::suggest::nearest(id, candidates, 2)
-                .map(|c| format!(" — did you mean `{c}`?"))
-                .unwrap_or_default();
+                .map_or_default(|c| format!(" — did you mean `{c}`?"));
             return (None, Some(format!("{unknown}{hint}")));
         }
         let seeded = self

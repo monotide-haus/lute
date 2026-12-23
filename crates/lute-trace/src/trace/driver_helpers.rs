@@ -29,7 +29,7 @@ pub(crate) fn plugin_call(tag: &str, cmd: Option<&Json>) -> String {
     let fields = cmd
         .and_then(|c| c.get("fields"))
         .and_then(Json::as_object)
-        .map(|f| {
+        .map_or_default(|f| {
             f.iter()
                 .map(|(k, v)| match v {
                     Json::String(s) if s == lute_manifest::semantics::beats::OCCASION_TARGET => {
@@ -41,8 +41,7 @@ pub(crate) fn plugin_call(tag: &str, cmd: Option<&Json>) -> String {
                 })
                 .collect::<Vec<_>>()
                 .join(" ")
-        })
-        .unwrap_or_default();
+        });
     format!("::{tag}{{{fields}}}")
 }
 

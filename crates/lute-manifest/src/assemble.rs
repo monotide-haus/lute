@@ -447,8 +447,7 @@ pub fn assemble_snapshot(
             let (version, option_defaults) = snap
                 .plugins
                 .get("lute.core")
-                .map(|p| (p.version.clone(), p.option_defaults.clone()))
-                .unwrap_or_default();
+                .map_or_default(|p| (p.version.clone(), p.option_defaults.clone()));
             snap.plugins.insert(
                 ap.id.clone(),
                 ResolvedPlugin {
@@ -1147,16 +1146,13 @@ fn detect_state_shape_cycles(shapes: &BTreeMap<String, StateShape>, errs: &mut V
         Done,
     }
     fn deps(shapes: &BTreeMap<String, StateShape>, name: &str) -> Vec<String> {
-        let mut d: Vec<String> = shapes
-            .get(name)
-            .map(|s| {
-                s.fields
-                    .iter()
-                    .filter_map(|f| f.shape.clone())
-                    .filter(|n| shapes.contains_key(n))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let mut d: Vec<String> = shapes.get(name).map_or_default(|s| {
+            s.fields
+                .iter()
+                .filter_map(|f| f.shape.clone())
+                .filter(|n| shapes.contains_key(n))
+                .collect()
+        });
         d.sort();
         d.dedup();
         d

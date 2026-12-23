@@ -202,8 +202,7 @@ pub(crate) fn check_match_with_domain(
             }
             for (lit_raw, lit_span) in is
                 .as_ref()
-                .map(|pat| is_pattern_literals(&pat.raw, pat.span))
-                .unwrap_or_default()
+                .map_or_default(|pat| is_pattern_literals(&pat.raw, pat.span))
             {
                 let lit = match classify_is_literal(&lit_raw) {
                     Ok(lit) => quest_state_is_literal(lit, subject),

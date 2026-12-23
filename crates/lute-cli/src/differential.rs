@@ -990,7 +990,7 @@ fn subject(
         .flatten()
         .filter_map(|e| {
             let path = e.get("path")?.as_str()?.to_string();
-            let d = e.get("default").map(json_text).unwrap_or_default();
+            let d = e.get("default").map_or_default(json_text);
             Some((path, d))
         })
         .collect();
@@ -1234,8 +1234,7 @@ fn presentation_cases(
         let relations: Vec<&Json> = art
             .get("relations")
             .and_then(Json::as_array)
-            .map(|v| v.iter().collect())
-            .unwrap_or_default();
+            .map_or_default(|v| v.iter().collect());
         let heads: BTreeSet<&str> = art
             .get("rules")
             .and_then(Json::as_array)

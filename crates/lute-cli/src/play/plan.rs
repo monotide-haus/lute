@@ -589,8 +589,7 @@ fn plan_occasion(
     let near = |known: &mut dyn Iterator<Item = &str>| {
         let known: Vec<&str> = known.collect();
         lute_manifest::suggest::nearest(occasion, known, 2)
-            .map(|k| format!(" — did you mean `{k}`?"))
-            .unwrap_or_default()
+            .map_or_default(|k| format!(" — did you mean `{k}`?"))
     };
     // T3-42: `o@target` is the joined spelling trace's `--occasion` and a
     // test's `occasions:` take; a step has a `target:` of its own.
@@ -693,7 +692,7 @@ fn plan_occasion(
             } else {
                 Err(format!(
                     "step {n}: `pick: {pk}` names no beat answering `{occasion}`{}",
-                    target.map(|t| format!(" for `{t}`")).unwrap_or_default()
+                    target.map_or_default(|t| format!(" for `{t}`"))
                 ))
             }
         }
@@ -1185,7 +1184,7 @@ fn check_expect_facts(p: &ExecProject, script: &PlayScript, errs: &mut Vec<Strin
             errs.push(step_error(script, *n, &["expect", key], Some(i), &why));
         }
     }
-    for (key, i, why) in script.expect.as_ref().map(problems).unwrap_or_default() {
+    for (key, i, why) in script.expect.as_ref().map_or_default(problems) {
         errs.push(top_error(
             script,
             &["expect", key],
@@ -1241,7 +1240,7 @@ fn check_expect_state_values(p: &ExecProject, script: &PlayScript, errs: &mut Ve
             });
         }
     }
-    for (path, why) in script.expect.as_ref().map(problems).unwrap_or_default() {
+    for (path, why) in script.expect.as_ref().map_or_default(problems) {
         let at = script.source.at_value(&["expect", "state", &path]);
         errs.push(format!("{at}: end of play: {why}"));
     }

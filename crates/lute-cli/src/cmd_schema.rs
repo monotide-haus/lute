@@ -62,12 +62,7 @@ fn render(payload: &Value) -> String {
         }
         out
     };
-    let list = |key: &str| {
-        payload[key]
-            .as_array()
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-    };
+    let list = |key: &str| payload[key].as_array().map_or_default(Vec::as_slice);
     if payload["commands"].is_array() {
         let commands = list("commands")
             .iter()
@@ -144,10 +139,7 @@ fn visible_subcommands(command: &Command) -> impl Iterator<Item = &Command> {
 
 /// The one-sentence summary `lute --help` shows.
 fn summary(command: &Command) -> String {
-    command
-        .get_about()
-        .map(ToString::to_string)
-        .unwrap_or_default()
+    command.get_about().map_or_default(ToString::to_string)
 }
 
 fn describe(id: &str, command: &Command) -> Value {
@@ -206,8 +198,7 @@ fn argument(arg: &Arg) -> Value {
     let mut map = Map::new();
     let value_names: Vec<String> = arg
         .get_value_names()
-        .map(|names| names.iter().map(ToString::to_string).collect())
-        .unwrap_or_default();
+        .map_or_default(|names| names.iter().map(ToString::to_string).collect());
     let name = match (arg.is_positional(), arg.get_long(), arg.get_short()) {
         (true, _, _) => value_names
             .first()

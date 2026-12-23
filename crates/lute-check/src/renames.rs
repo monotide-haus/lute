@@ -77,13 +77,12 @@ pub fn renamed_domain_hint<V>(
     RENAMED_DOMAINS
         .iter()
         .find(|r| r.new == name && declared.contains_key(r.old))
-        .map(|r| {
+        .map_or_default(|r| {
             format!(
                 " — this project declares `{}`, renamed `{}` in {}; run `lute fix`",
                 r.old, r.new, r.since
             )
         })
-        .unwrap_or_default()
 }
 
 /// Removed directive attributes that need a hand migration:
@@ -224,8 +223,7 @@ pub fn renamed_directive_diag(
         .attrs
         .iter()
         .find_map(|a| Some((a.key.as_str(), renamed_attr(new, &a.key, snapshot)?)))
-        .map(|(old, key)| format!(" (its `{old}=` is now `{key}=`)"))
-        .unwrap_or_default();
+        .map_or_default(|(old, key)| format!(" (its `{old}=` is now `{key}=`)"));
     Some(diag(
         E_RENAMED_DIRECTIVE,
         format!(

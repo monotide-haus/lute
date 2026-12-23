@@ -1141,10 +1141,7 @@ impl Destination {
     fn find(dir: &Path) -> Result<Self, PathBuf> {
         if dir.join("lute.project.yaml").is_file() {
             let defaults = match manifest_context(dir) {
-                Ok(context) => context
-                    .project
-                    .map(|project| project.defaults)
-                    .unwrap_or_default(),
+                Ok(context) => context.project.map_or_default(|project| project.defaults),
                 Err(e) => {
                     eprintln!("lute new: warning: {e} — writing without its `defaults:`");
                     MetaDefaults::default()

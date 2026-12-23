@@ -185,8 +185,7 @@ pub fn undeclared(name: &str, what: &str, seasons: &Seasons) -> Option<String> {
         return None;
     }
     let hint = lute_manifest::suggest::nearest(name, seasons.keys().map(String::as_str), 2)
-        .map(|n| format!(" — did you mean `{n}`?"))
-        .unwrap_or_default();
+        .map_or_default(|n| format!(" — did you mean `{n}`?"));
     let declared = if seasons.is_empty() {
         "the project declares no `seasons:`".to_string()
     } else {

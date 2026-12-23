@@ -469,8 +469,7 @@ fn parse_mock_document(text: &str, legal: Option<&[&str]>) -> Result<MockSet, Di
                 continue;
             }
             let sugg = lute_manifest::suggest::nearest(key, legal.iter().copied(), 2)
-                .map(|k| format!(" — did you mean `{k}`?"))
-                .unwrap_or_default();
+                .map_or_default(|k| format!(" — did you mean `{k}`?"));
             return Err(diag(
                 E_TRACE_MOCK_PARSE,
                 format!(
@@ -978,8 +977,7 @@ fn validate_state(mocks: &MockSet, folded: &FoldedEnv, doc: &Document) -> Vec<Di
                 // its last position does, which a play script takes.
                 let last = clock
                     .last_at()
-                    .map(|l| format!(" ({})", clock.describe(l)))
-                    .unwrap_or_default();
+                    .map_or_default(|l| format!(" ({})", clock.describe(l)));
                 format!(
                     "`--state {path}=…` seeds `{path}`, which turns true only when an `advance:` \
                      ends the clock — no mock may set it, and no day or slot seed makes it true; \
@@ -1101,7 +1099,7 @@ fn validate_state(mocks: &MockSet, folded: &FoldedEnv, doc: &Document) -> Vec<Di
                     format!(
                         "`--state {path}={literal}` is not compatible with `{path}`'s declared \
                          type{}",
-                        not_member.map(|why| format!(": {why}")).unwrap_or_default()
+                        not_member.map_or_default(|why| format!(": {why}"))
                     ),
                     *at,
                 ));
@@ -1693,8 +1691,7 @@ pub fn validate_bridges(
         let reads_of = snapshot
             .directives
             .get(tag)
-            .map(lute_runtime::bridge_result_writes)
-            .unwrap_or_default();
+            .map_or_default(lute_runtime::bridge_result_writes);
         if reads_of.is_empty() {
             let bridged = snapshot
                 .directives
@@ -1702,8 +1699,7 @@ pub fn validate_bridges(
                 .filter(|d| !lute_runtime::bridge_result_writes(d).is_empty())
                 .map(|d| d.name.as_str());
             let sugg = lute_manifest::suggest::nearest(tag, bridged, 2)
-                .map(|k| format!(" — did you mean `{k}`?"))
-                .unwrap_or_default();
+                .map_or_default(|k| format!(" — did you mean `{k}`?"));
             out.push(mock_diag(
                 E_TRACE_MOCK_UNDECLARED,
                 format!(

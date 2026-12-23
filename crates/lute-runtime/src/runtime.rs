@@ -1629,11 +1629,7 @@ impl Driver for ReplayDriver {
                 position: menu.addr.into(),
                 presentation: menu.presentation,
                 prompt: menu.prompt.as_ref().map(|p| p.text.clone()),
-                prompt_texts: menu
-                    .prompt
-                    .as_ref()
-                    .map(|p| p.texts.clone())
-                    .unwrap_or_default(),
+                prompt_texts: menu.prompt.as_ref().map_or_default(|p| p.texts.clone()),
                 timeout: menu.timeout,
                 default: menu.default.map(str::to_owned),
                 options: menu
@@ -1707,14 +1703,12 @@ impl Driver for ReplayDriver {
             tag: call.tag.into(),
             document: self.document.clone(),
             position: call.addr.into(),
-            attrs: call
-                .attrs
-                .map(|attrs| attrs.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
-                .unwrap_or_default(),
-            stamps: call
-                .stamps
-                .map(|stamps| stamps.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
-                .unwrap_or_default(),
+            attrs: call.attrs.map_or_default(|attrs| {
+                attrs.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+            }),
+            stamps: call.stamps.map_or_default(|stamps| {
+                stamps.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+            }),
             results,
         });
         self.pending_cut = Some(self.events.len());

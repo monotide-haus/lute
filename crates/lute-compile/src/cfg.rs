@@ -162,7 +162,7 @@ impl Emitter {
             recs: self.recs,
             trailing: self.pending,
             trailing_named: self.pending_named,
-            trailing_markers: self.map.map(|m| m.markers).unwrap_or_default(),
+            trailing_markers: self.map.map_or_default(|m| m.markers),
         }
     }
 }

@@ -41,8 +41,7 @@ fn records(body: &str) -> Vec<String> {
                 .unwrap_or("");
             let by = c["provenance"]["by"]
                 .as_str()
-                .map(|by| format!(" +{by}"))
-                .unwrap_or_default();
+                .map_or_default(|by| format!(" +{by}"));
             format!("{} {who}{by}", c["kind"].as_str().unwrap())
         })
         .collect()
@@ -173,8 +172,7 @@ fn records_of(text: &str) -> Vec<String> {
                 .unwrap_or("");
             let by = c["provenance"]["by"]
                 .as_str()
-                .map(|by| format!(" +{by}"))
-                .unwrap_or_default();
+                .map_or_default(|by| format!(" +{by}"));
             format!("{} {who}{by}", c["kind"].as_str().unwrap())
         })
         .collect()
