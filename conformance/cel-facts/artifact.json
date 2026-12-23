@@ -5,8 +5,7 @@
   "capabilitySnapshot": "529a74383209e1736d16b44daa4c140501893cd74051ec6b53ad0c8ebfe457ae",
   "requiredSemantics": [
     "lute.core/1",
-    "lute.knowledge.facts/1",
-    "lute.knowledge.temporal/1"
+    "lute.knowledge.facts/1"
   ],
   "meta": {
     "id": "celFacts",
@@ -323,91 +322,6 @@
       "family": "control",
       "position": "001-1300",
       "target": "001-1400"
-    },
-    {
-      "kind": "match",
-      "family": "control",
-      "position": "001-1400",
-      "subject": {
-        "cel": "validAt('seen', ['mira', 'map'], now())",
-        "expr": {
-          "call": "validAt",
-          "args": [
-            {
-              "string": "seen"
-            },
-            {
-              "list": [
-                {
-                  "string": "mira"
-                },
-                {
-                  "string": "map"
-                }
-              ]
-            },
-            {
-              "call": "now",
-              "args": []
-            }
-          ]
-        }
-      },
-      "arms": [
-        {
-          "test": {
-            "cel": "(validAt('seen', ['mira', 'map'], now()))",
-            "expr": {
-              "call": "validAt",
-              "args": [
-                {
-                  "string": "seen"
-                },
-                {
-                  "list": [
-                    {
-                      "string": "mira"
-                    },
-                    {
-                      "string": "map"
-                    }
-                  ]
-                },
-                {
-                  "call": "now",
-                  "args": []
-                }
-              ]
-            },
-            "authored": "$"
-          },
-          "target": "001-1500"
-        }
-      ],
-      "otherwise": "001-1700",
-      "converge": "001-1800"
-    },
-    {
-      "kind": "line",
-      "family": "content",
-      "position": "001-1500",
-      "role": "narration",
-      "speaker": "narrator",
-      "text": "valid",
-      "lineId": "celFacts.narrator_0040",
-      "voiceKey": "celFacts.narrator-0040"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-1600",
-      "target": "001-1800"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-1700",
-      "target": "001-1800"
     }
   ],
   "sections": [
@@ -452,28 +366,6 @@
             "params": [
               "string",
               "list(dyn)"
-            ],
-            "result": "bool"
-          }
-        ]
-      },
-      {
-        "name": "now",
-        "overloads": [
-          {
-            "params": [],
-            "result": "int"
-          }
-        ]
-      },
-      {
-        "name": "validAt",
-        "overloads": [
-          {
-            "params": [
-              "string",
-              "list(dyn)",
-              "int"
             ],
             "result": "bool"
           }

@@ -1,0 +1,5 @@
+{"seed":{"derive":true}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.delivered","value":true}]}}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.delivered","value":false},{"path":"run.restock","value":true}]}}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.delivered","value":true}]}}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.delivered","value":false}]}}}

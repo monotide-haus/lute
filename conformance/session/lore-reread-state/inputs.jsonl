@@ -1,0 +1,7 @@
+{"seed":{"derive":true}}
+{"input":{"occasion":"examine","type":"raiseOccasion"}}
+{"input":{"type":"hostWrite","writes":{"retract":["knows(vesna, lumen)"],"state":[{"path":"run.burned","value":true}]}}}
+{"input":{"occasion":"examine","type":"raiseOccasion"}}
+{"input":{"type":"newRun"}}
+{"input":{"occasion":"examine","type":"raiseOccasion"}}
+{"input":{"occasion":"examine","type":"raiseOccasion"}}

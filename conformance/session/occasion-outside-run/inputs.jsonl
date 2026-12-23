@@ -1,0 +1,5 @@
+{"seed":{"derive":true}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"occasion":"title","type":"raiseOccasion"}}
+{"input":{"type":"newRun"}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}

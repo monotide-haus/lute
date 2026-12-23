@@ -2,46 +2,50 @@
   "commands": [
     {
       "eligible": true,
-      "firstRead": true,
-      "id": "scientistLog1",
-      "kind": "entry",
-      "position": "001-0100"
-    },
-    {
-      "kind": "match",
-      "position": "001-0200",
-      "result": "otherwise"
+      "id": "shipRecords.tomaAtTheLog",
+      "kind": "beat",
+      "position": "002-0100"
     },
     {
       "kind": "line",
-      "position": "001-0500",
-      "speaker": "scientist",
-      "text": "Day three. Subject E does not respond to light."
+      "position": "002-0200",
+      "speaker": "toma",
+      "text": "You found it too."
     },
     {
-      "fact": "knows(vesna, project_lumen)",
+      "branch": "heading",
+      "chose": "tell",
+      "kind": "choice",
+      "position": "002-0300"
+    },
+    {
+      "fact": "knows(toma, heading)",
       "kind": "assert",
-      "position": "001-0700"
+      "position": "002-0400"
+    },
+    {
+      "kind": "line",
+      "position": "002-0500",
+      "speaker": "toma",
+      "text": "Then we are not going home."
     },
     {
       "kind": "set",
-      "path": "run.logsRead",
-      "position": "001-0800",
+      "path": "run.talks",
+      "position": "002-0900",
       "value": 1
     }
   ],
   "exit": "complete",
   "facts": [
-    "knows(vesna, project_lumen)",
-    "seen(jon, key)"
+    "knows(toma, heading)"
   ],
   "irVersion": "0.54",
   "kind": "lore",
   "quests": {},
   "state": {
-    "entry.scientistLog1.read": true,
-    "entry.scientistLog2.read": false,
-    "run.labBurned": false,
-    "run.logsRead": 1
+    "entry.bridgeLog.read": false,
+    "run.talks": 1,
+    "scene.choices.heading": "tell"
   }
 }

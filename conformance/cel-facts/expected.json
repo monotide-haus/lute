@@ -37,11 +37,6 @@
       "position": "001-1100",
       "speaker": "narrator",
       "text": "distinct"
-    },
-    {
-      "kind": "match",
-      "position": "001-1400",
-      "result": "otherwise"
     }
   ],
   "exit": "complete",

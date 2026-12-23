@@ -5,11 +5,11 @@
   "capabilitySnapshot": "529a74383209e1736d16b44daa4c140501893cd74051ec6b53ad0c8ebfe457ae",
   "requiredSemantics": [
     "lute.core/1",
-    "lute.quest.lifecycle/1",
-    "lute.quest.rewards/1"
+    "lute.knowledge.facts/1",
+    "lute.quest.lifecycle/1"
   ],
   "meta": {
-    "title": "Quest Complete"
+    "title": "Handler snapshot"
   },
   "state": [
     {
@@ -40,9 +40,29 @@
       "default": false
     },
     {
-      "path": "run.done",
+      "path": "run.stage",
       "type": "int",
-      "default": 0
+      "default": 1
+    }
+  ],
+  "entities": [
+    {
+      "name": "crew",
+      "members": [
+        "mira"
+      ],
+      "open": false
+    }
+  ],
+  "relations": [
+    {
+      "name": "told",
+      "args": [
+        "crew"
+      ],
+      "tier": "run",
+      "derive": false,
+      "reserved": false
     }
   ],
   "commands": [
@@ -51,7 +71,7 @@
       "family": "declaration",
       "position": "001-0100",
       "id": "reachGoal",
-      "title": "Reach the Goal",
+      "title": "Reach the goal",
       "titleLineId": "reachGoal.title",
       "start": {
         "cel": "true",
@@ -77,19 +97,7 @@
             }
           },
           "optional": false,
-          "body": null,
-          "rewards": [
-            {
-              "kind": "GOLD",
-              "amount": 5
-            }
-          ]
-        }
-      ],
-      "rewards": [
-        {
-          "kind": "XP",
-          "amount": 100
+          "body": null
         }
       ]
     },
@@ -104,24 +112,136 @@
       "kind": "set",
       "family": "state",
       "position": "001-0300",
-      "path": "run.done",
-      "op": "+=",
+      "path": "run.stage",
+      "op": "=",
       "value": {
-        "cel": "1",
+        "cel": "2",
         "expr": {
-          "int": 1
+          "int": 2
         }
       }
     },
     {
+      "kind": "assert",
+      "family": "state",
+      "position": "001-0400",
+      "relation": "told",
+      "args": [
+        "mira"
+      ]
+    },
+    {
       "kind": "line",
       "family": "content",
-      "position": "001-0400",
+      "position": "001-0500",
       "role": "narration",
       "speaker": "narrator",
-      "text": "The goal is reached.",
+      "text": "The first handler has written.",
       "lineId": "reachGoal.narrator_0010",
       "voiceKey": "reachGoal.narrator-0010"
+    },
+    {
+      "kind": "on",
+      "family": "declaration",
+      "position": "001-0600",
+      "event": "questComplete",
+      "when": {
+        "cel": "run.stage == 1 && !holds('told', ['mira'])",
+        "expr": {
+          "op": "&&",
+          "l": {
+            "op": "==",
+            "l": {
+              "path": "run.stage"
+            },
+            "r": {
+              "int": 1
+            }
+          },
+          "r": {
+            "op": "!",
+            "l": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "told"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "mira"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "body": "001-0700"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-0700",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The second handler was chosen before those writes and now reads stage {{run.stage}}.",
+      "lineId": "reachGoal.narrator_0020",
+      "voiceKey": "reachGoal.narrator-0020",
+      "placeholders": [
+        {
+          "kind": "path",
+          "path": "run.stage"
+        }
+      ]
+    },
+    {
+      "kind": "on",
+      "family": "declaration",
+      "position": "001-0800",
+      "event": "questComplete",
+      "when": {
+        "cel": "run.stage == 2 || holds('told', ['mira'])",
+        "expr": {
+          "op": "||",
+          "l": {
+            "op": "==",
+            "l": {
+              "path": "run.stage"
+            },
+            "r": {
+              "int": 2
+            }
+          },
+          "r": {
+            "call": "holds",
+            "args": [
+              {
+                "string": "told"
+              },
+              {
+                "list": [
+                  {
+                    "string": "mira"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "body": "001-0900"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-0900",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The third handler must not play.",
+      "lineId": "reachGoal.narrator_0030",
+      "voiceKey": "reachGoal.narrator-0030"
     }
   ],
   "outsideRun": [],
@@ -132,6 +252,19 @@
         "type": "map(string, dyn)"
       }
     ],
-    "functions": []
+    "functions": [
+      {
+        "name": "holds",
+        "overloads": [
+          {
+            "params": [
+              "string",
+              "list(dyn)"
+            ],
+            "result": "bool"
+          }
+        ]
+      }
+    ]
   }
 }

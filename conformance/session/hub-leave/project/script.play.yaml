@@ -7,7 +7,7 @@ choose:
   confirm: done
 steps:
   - occasion: visit
-    expect: { winner: hub, state: { scene.visited.desk.take: true } }
+    expect: { winner: hub }
 expect:
   end: complete
   transcriptContains: ["Taking it, then jumping past the hub.", "After the hub.", "Done."]

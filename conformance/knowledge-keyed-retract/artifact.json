@@ -8,71 +8,64 @@
     "lute.knowledge.facts/1"
   ],
   "meta": {
-    "id": "celFacts",
-    "title": "CEL Facts"
+    "id": "keyedRetract",
+    "title": "Keyed retract"
   },
   "state": [],
   "entities": [
     {
-      "name": "item",
+      "name": "person",
       "members": [
-        "map",
-        "key"
+        "mira",
+        "jon"
       ],
       "open": false
     },
     {
-      "name": "who",
+      "name": "place",
       "members": [
-        "mira",
-        "jon"
+        "harbor",
+        "office"
       ],
       "open": false
     }
   ],
   "relations": [
     {
-      "name": "seen",
+      "name": "at",
       "args": [
-        "who",
-        "item"
+        "person",
+        "place"
       ],
       "tier": "run",
       "derive": false,
-      "reserved": false
+      "reserved": false,
+      "key": [
+        0
+      ]
     }
   ],
   "seedFacts": [
     {
-      "relation": "seen",
+      "relation": "at",
       "args": [
-        "jon",
-        "key"
+        "mira",
+        "harbor"
       ]
     }
   ],
   "commands": [
     {
-      "kind": "assert",
-      "family": "state",
-      "position": "001-0100",
-      "relation": "seen",
-      "args": [
-        "mira",
-        "map"
-      ]
-    },
-    {
       "kind": "match",
       "family": "control",
-      "position": "001-0200",
+      "position": "001-0100",
       "subject": {
-        "cel": "holds('seen', ['mira', 'map'])",
+        "cel": "holds('at', ['mira', 'harbor'])",
         "expr": {
           "call": "holds",
           "args": [
             {
-              "string": "seen"
+              "string": "at"
             },
             {
               "list": [
@@ -80,7 +73,7 @@
                   "string": "mira"
                 },
                 {
-                  "string": "map"
+                  "string": "harbor"
                 }
               ]
             }
@@ -90,12 +83,12 @@
       "arms": [
         {
           "test": {
-            "cel": "(holds('seen', ['mira', 'map']))",
+            "cel": "(holds('at', ['mira', 'harbor']))",
             "expr": {
               "call": "holds",
               "args": [
                 {
-                  "string": "seen"
+                  "string": "at"
                 },
                 {
                   "list": [
@@ -103,7 +96,7 @@
                       "string": "mira"
                     },
                     {
-                      "string": "map"
+                      "string": "harbor"
                     }
                   ]
                 }
@@ -111,91 +104,95 @@
             },
             "authored": "$"
           },
-          "target": "001-0300"
+          "target": "001-0200"
         }
       ],
-      "otherwise": "001-0500",
-      "converge": "001-0600"
+      "otherwise": "001-0400",
+      "converge": "001-0500"
     },
     {
       "kind": "line",
       "family": "content",
-      "position": "001-0300",
+      "position": "001-0200",
       "role": "narration",
       "speaker": "narrator",
-      "text": "holds",
-      "lineId": "celFacts.narrator_0010",
-      "voiceKey": "celFacts.narrator-0010"
+      "text": "Mira starts at the harbor.",
+      "lineId": "keyedRetract.narrator_0010",
+      "voiceKey": "keyedRetract.narrator-0010"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-0300",
+      "target": "001-0500"
     },
     {
       "kind": "jump",
       "family": "control",
       "position": "001-0400",
-      "target": "001-0600"
+      "target": "001-0500"
     },
     {
-      "kind": "jump",
-      "family": "control",
+      "kind": "assert",
+      "family": "state",
       "position": "001-0500",
-      "target": "001-0600"
+      "relation": "at",
+      "args": [
+        "mira",
+        "office"
+      ]
     },
     {
       "kind": "match",
       "family": "control",
       "position": "001-0600",
       "subject": {
-        "cel": "count('seen', ['_', '_']) == 2",
+        "cel": "!holds('at', ['mira', 'harbor'])",
         "expr": {
-          "op": "==",
+          "op": "!",
           "l": {
-            "call": "count",
+            "call": "holds",
             "args": [
               {
-                "string": "seen"
+                "string": "at"
               },
               {
                 "list": [
                   {
-                    "string": "_"
+                    "string": "mira"
                   },
                   {
-                    "string": "_"
+                    "string": "harbor"
                   }
                 ]
               }
             ]
-          },
-          "r": {
-            "int": 2
           }
         }
       },
       "arms": [
         {
           "test": {
-            "cel": "(count('seen', ['_', '_']) == 2)",
+            "cel": "(!holds('at', ['mira', 'harbor']))",
             "expr": {
-              "op": "==",
+              "op": "!",
               "l": {
-                "call": "count",
+                "call": "holds",
                 "args": [
                   {
-                    "string": "seen"
+                    "string": "at"
                   },
                   {
                     "list": [
                       {
-                        "string": "_"
+                        "string": "mira"
                       },
                       {
-                        "string": "_"
+                        "string": "harbor"
                       }
                     ]
                   }
                 ]
-              },
-              "r": {
-                "int": 2
               }
             },
             "authored": "$"
@@ -212,9 +209,9 @@
       "position": "001-0700",
       "role": "narration",
       "speaker": "narrator",
-      "text": "count",
-      "lineId": "celFacts.narrator_0020",
-      "voiceKey": "celFacts.narrator-0020"
+      "text": "Mira has left the harbor.",
+      "lineId": "keyedRetract.narrator_0020",
+      "voiceKey": "keyedRetract.narrator-0020"
     },
     {
       "kind": "jump",
@@ -233,64 +230,58 @@
       "family": "control",
       "position": "001-1000",
       "subject": {
-        "cel": "countDistinct('seen', ['_', '_'], 0) == 2",
+        "cel": "count('at', ['mira', '_']) == 1",
         "expr": {
           "op": "==",
           "l": {
-            "call": "countDistinct",
+            "call": "count",
             "args": [
               {
-                "string": "seen"
+                "string": "at"
               },
               {
                 "list": [
                   {
-                    "string": "_"
+                    "string": "mira"
                   },
                   {
                     "string": "_"
                   }
                 ]
-              },
-              {
-                "int": 0
               }
             ]
           },
           "r": {
-            "int": 2
+            "int": 1
           }
         }
       },
       "arms": [
         {
           "test": {
-            "cel": "(countDistinct('seen', ['_', '_'], 0) == 2)",
+            "cel": "(count('at', ['mira', '_']) == 1)",
             "expr": {
               "op": "==",
               "l": {
-                "call": "countDistinct",
+                "call": "count",
                 "args": [
                   {
-                    "string": "seen"
+                    "string": "at"
                   },
                   {
                     "list": [
                       {
-                        "string": "_"
+                        "string": "mira"
                       },
                       {
                         "string": "_"
                       }
                     ]
-                  },
-                  {
-                    "int": 0
                   }
                 ]
               },
               "r": {
-                "int": 2
+                "int": 1
               }
             },
             "authored": "$"
@@ -307,9 +298,9 @@
       "position": "001-1100",
       "role": "narration",
       "speaker": "narrator",
-      "text": "distinct",
-      "lineId": "celFacts.narrator_0030",
-      "voiceKey": "celFacts.narrator-0030"
+      "text": "Mira is in one place.",
+      "lineId": "keyedRetract.narrator_0030",
+      "voiceKey": "keyedRetract.narrator-0030"
     },
     {
       "kind": "jump",
@@ -322,12 +313,111 @@
       "family": "control",
       "position": "001-1300",
       "target": "001-1400"
+    },
+    {
+      "kind": "retract",
+      "family": "state",
+      "position": "001-1400",
+      "relation": "at",
+      "args": [
+        "jon",
+        "_"
+      ]
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-1500",
+      "subject": {
+        "cel": "count('at', ['jon', '_']) == 0",
+        "expr": {
+          "op": "==",
+          "l": {
+            "call": "count",
+            "args": [
+              {
+                "string": "at"
+              },
+              {
+                "list": [
+                  {
+                    "string": "jon"
+                  },
+                  {
+                    "string": "_"
+                  }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "int": 0
+          }
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(count('at', ['jon', '_']) == 0)",
+            "expr": {
+              "op": "==",
+              "l": {
+                "call": "count",
+                "args": [
+                  {
+                    "string": "at"
+                  },
+                  {
+                    "list": [
+                      {
+                        "string": "jon"
+                      },
+                      {
+                        "string": "_"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "r": {
+                "int": 0
+              }
+            },
+            "authored": "$"
+          },
+          "target": "001-1600"
+        }
+      ],
+      "otherwise": "001-1800",
+      "converge": "001-1900"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-1600",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Nobody knows where Jon is.",
+      "lineId": "keyedRetract.narrator_0040",
+      "voiceKey": "keyedRetract.narrator-0040"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1700",
+      "target": "001-1900"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1800",
+      "target": "001-1900"
     }
   ],
   "sections": [
     {
       "section": 1,
-      "heading": "Facts"
+      "heading": "Whereabouts"
     }
   ],
   "outsideRun": [],
@@ -341,19 +431,6 @@
             "params": [
               "string",
               "list(dyn)"
-            ],
-            "result": "int"
-          }
-        ]
-      },
-      {
-        "name": "countDistinct",
-        "overloads": [
-          {
-            "params": [
-              "string",
-              "list(dyn)",
-              "int"
             ],
             "result": "int"
           }

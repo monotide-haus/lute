@@ -6,33 +6,18 @@
   "requiredSemantics": [
     "lute.core/1",
     "lute.knowledge.facts/1",
+    "lute.knowledge.rules/1",
     "lute.lore/1"
   ],
   "meta": {
-    "title": "Ship's records"
+    "title": "Lab notes"
   },
   "state": [
     {
-      "path": "entry.scientistLog1.read",
+      "path": "entry.labLog.read",
       "type": "bool",
       "default": false,
-      "provenance": "entry:scientistLog1"
-    },
-    {
-      "path": "entry.scientistLog2.read",
-      "type": "bool",
-      "default": false,
-      "provenance": "entry:scientistLog2"
-    },
-    {
-      "path": "run.labBurned",
-      "type": "bool",
-      "default": false
-    },
-    {
-      "path": "run.logsRead",
-      "type": "int",
-      "default": 0
+      "provenance": "entry:labLog"
     }
   ],
   "entities": [
@@ -40,19 +25,28 @@
       "name": "crew",
       "members": [
         "vesna",
-        "scientist"
+        "toma"
       ],
       "open": false
     },
     {
       "name": "topic",
       "members": [
-        "project_lumen"
+        "lumen"
       ],
       "open": false
     }
   ],
   "relations": [
+    {
+      "name": "funded",
+      "args": [
+        "crew"
+      ],
+      "tier": "run",
+      "derive": false,
+      "reserved": false
+    },
     {
       "name": "knows",
       "args": [
@@ -62,6 +56,60 @@
       "tier": "run",
       "derive": false,
       "reserved": false
+    },
+    {
+      "name": "suspects",
+      "args": [
+        "crew"
+      ],
+      "derive": true,
+      "reserved": false
+    }
+  ],
+  "rules": [
+    {
+      "head": {
+        "relation": "suspects",
+        "terms": [
+          {
+            "kind": "var",
+            "name": "C"
+          }
+        ]
+      },
+      "body": [
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "funded",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "C"
+              }
+            ]
+          },
+          "negated": false
+        },
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "knows",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "C"
+              },
+              {
+                "kind": "const",
+                "value": "lumen"
+              }
+            ]
+          },
+          "negated": false
+        }
+      ],
+      "raw": "suspects(C) :- funded(C), knows(C, lumen)"
     }
   ],
   "commands": [
@@ -69,13 +117,9 @@
       "kind": "entry",
       "family": "declaration",
       "position": "001-0100",
-      "id": "scientistLog1",
-      "target": "item.torn_note_1",
+      "id": "labLog",
+      "target": "item.lab_log",
       "category": "note",
-      "title": "Research log, day 3",
-      "titleLineId": "scientistLog1.title",
-      "series": "scientistLog",
-      "order": 1,
       "body": "001-0200"
     },
     {
@@ -83,26 +127,26 @@
       "family": "control",
       "position": "001-0200",
       "subject": {
-        "cel": "run.labBurned",
+        "cel": "entry.labLog.read",
         "expr": {
-          "path": "run.labBurned"
+          "path": "entry.labLog.read"
         }
       },
       "arms": [
         {
-          "is": "true",
+          "is": "false",
           "test": {
-            "cel": "(run.labBurned == true)",
+            "cel": "(entry.labLog.read == false)",
             "expr": {
               "op": "==",
               "l": {
-                "path": "run.labBurned"
+                "path": "entry.labLog.read"
               },
               "r": {
-                "bool": true
+                "bool": false
               }
             },
-            "authored": "is=true"
+            "authored": "is=false"
           },
           "target": "001-0300"
         }
@@ -114,11 +158,11 @@
       "kind": "line",
       "family": "content",
       "position": "001-0300",
-      "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day three. The page is scorched at the edges.",
-      "lineId": "scientistLog1.scientist_0010",
-      "voiceKey": "scientistLog1.scientist-0010"
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The seal breaks as you open the log.",
+      "lineId": "labLog.narrator_0010",
+      "voiceKey": "labLog.narrator-0010"
     },
     {
       "kind": "jump",
@@ -130,11 +174,11 @@
       "kind": "line",
       "family": "content",
       "position": "001-0500",
-      "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day three. Subject E does not respond to light.",
-      "lineId": "scientistLog1.scientist_0020",
-      "voiceKey": "scientistLog1.scientist-0020"
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The seal is already broken.",
+      "lineId": "labLog.narrator_0020",
+      "voiceKey": "labLog.narrator-0020"
     },
     {
       "kind": "jump",
@@ -143,54 +187,156 @@
       "target": "001-0700"
     },
     {
-      "kind": "assert",
-      "family": "state",
+      "kind": "match",
+      "family": "control",
       "position": "001-0700",
-      "relation": "knows",
-      "args": [
-        "vesna",
-        "project_lumen"
-      ]
-    },
-    {
-      "kind": "set",
-      "family": "state",
-      "position": "001-0800",
-      "path": "run.logsRead",
-      "op": "+=",
-      "value": {
-        "cel": "1",
+      "subject": {
+        "cel": "holds('suspects', ['vesna'])",
         "expr": {
-          "int": 1
-        }
-      }
-    },
-    {
-      "kind": "entry",
-      "family": "declaration",
-      "position": "002-0100",
-      "id": "scientistLog2",
-      "target": "item.torn_note_2",
-      "category": "note",
-      "series": "scientistLog",
-      "order": 2,
-      "when": {
-        "cel": "entry.scientistLog1.read",
-        "expr": {
-          "path": "entry.scientistLog1.read"
+          "call": "holds",
+          "args": [
+            {
+              "string": "suspects"
+            },
+            {
+              "list": [
+                {
+                  "string": "vesna"
+                }
+              ]
+            }
+          ]
         }
       },
-      "body": "002-0200"
+      "arms": [
+        {
+          "test": {
+            "cel": "(holds('suspects', ['vesna']))",
+            "expr": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "suspects"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "vesna"
+                    }
+                  ]
+                }
+              ]
+            },
+            "authored": "$"
+          },
+          "target": "001-0800"
+        }
+      ],
+      "otherwise": "001-1000",
+      "converge": "001-1100"
     },
     {
       "kind": "line",
       "family": "content",
-      "position": "002-0200",
-      "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day four. The light was never the point.",
-      "lineId": "scientistLog2.scientist_0010",
-      "voiceKey": "scientistLog2.scientist-0010"
+      "position": "001-0800",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Too early to suspect anyone.",
+      "lineId": "labLog.narrator_0030",
+      "voiceKey": "labLog.narrator-0030"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-0900",
+      "target": "001-1100"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1000",
+      "target": "001-1100"
+    },
+    {
+      "kind": "assert",
+      "family": "state",
+      "position": "001-1100",
+      "relation": "knows",
+      "args": [
+        "vesna",
+        "lumen"
+      ]
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-1200",
+      "subject": {
+        "cel": "holds('suspects', ['vesna'])",
+        "expr": {
+          "call": "holds",
+          "args": [
+            {
+              "string": "suspects"
+            },
+            {
+              "list": [
+                {
+                  "string": "vesna"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(holds('suspects', ['vesna']))",
+            "expr": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "suspects"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "vesna"
+                    }
+                  ]
+                }
+              ]
+            },
+            "authored": "$"
+          },
+          "target": "001-1300"
+        }
+      ],
+      "otherwise": "001-1500",
+      "converge": "001-1600"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-1300",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Vesna paid for Lumen and knew about it.",
+      "lineId": "labLog.narrator_0040",
+      "voiceKey": "labLog.narrator-0040"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1400",
+      "target": "001-1600"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1500",
+      "target": "001-1600"
     }
   ],
   "outsideRun": [],
@@ -199,12 +345,21 @@
       {
         "name": "entry",
         "type": "map(string, dyn)"
-      },
-      {
-        "name": "run",
-        "type": "map(string, dyn)"
       }
     ],
-    "functions": []
+    "functions": [
+      {
+        "name": "holds",
+        "overloads": [
+          {
+            "params": [
+              "string",
+              "list(dyn)"
+            ],
+            "result": "bool"
+          }
+        ]
+      }
+    ]
   }
 }

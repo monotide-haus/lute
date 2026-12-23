@@ -1,20 +1,26 @@
 {
   "commands": [
     {
-      "fact": "seen(mira, map)",
-      "kind": "assert",
-      "position": "001-0100"
-    },
-    {
       "kind": "match",
-      "position": "001-0200",
+      "position": "001-0100",
       "result": "arm 1"
     },
     {
       "kind": "line",
-      "position": "001-0300",
+      "position": "001-0200",
       "speaker": "narrator",
-      "text": "holds"
+      "text": "Mira starts at the harbor."
+    },
+    {
+      "kind": "retract",
+      "pattern": "at(mira, harbor)",
+      "position": "001-0500",
+      "superseded": true
+    },
+    {
+      "fact": "at(mira, office)",
+      "kind": "assert",
+      "position": "001-0500"
     },
     {
       "kind": "match",
@@ -25,7 +31,7 @@
       "kind": "line",
       "position": "001-0700",
       "speaker": "narrator",
-      "text": "count"
+      "text": "Mira has left the harbor."
     },
     {
       "kind": "match",
@@ -36,13 +42,28 @@
       "kind": "line",
       "position": "001-1100",
       "speaker": "narrator",
-      "text": "distinct"
+      "text": "Mira is in one place."
+    },
+    {
+      "kind": "retract",
+      "pattern": "at(jon, _)",
+      "position": "001-1400"
+    },
+    {
+      "kind": "match",
+      "position": "001-1500",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-1600",
+      "speaker": "narrator",
+      "text": "Nobody knows where Jon is."
     }
   ],
   "exit": "complete",
   "facts": [
-    "seen(jon, key)",
-    "seen(mira, map)"
+    "at(mira, office)"
   ],
   "irVersion": "0.54",
   "kind": "scene",

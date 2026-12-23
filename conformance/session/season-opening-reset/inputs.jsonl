@@ -1,0 +1,8 @@
+{"seed":{"derive":true}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.festival","value":true}]}}}
+{"input":{"type":"hostWrite","writes":{"accept":["missions"]}}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.festival","value":false}]}}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.festival","value":true}]}}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
