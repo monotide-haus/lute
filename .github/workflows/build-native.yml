@@ -7,10 +7,20 @@ name: Build Native (Test Only)
 # either row — that machinery only becomes necessary once a target is
 # added whose triple doesn't match any available runner's native arch.
 
+# Each target builds its two binaries in two jobs; the release (publish.yml)
+# builds them in one. The push to main only saves the compiled dependencies,
+# which a pull request restores, so it runs when those change.
+#
 # Ready pull requests only: marking a draft ready starts the builds on its head,
 # and so does every later push. A draft's run skips them.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/build-native.yml"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
@@ -26,7 +36,7 @@ env:
 
 concurrency:
   group: build-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -45,13 +55,14 @@ jobs:
         run: python3 scripts/check-release-workflow-safety.py
 
   build:
-    name: Build - ${{ matrix.settings.target }}
+    name: Build ${{ matrix.package }} - ${{ matrix.settings.target }}
     runs-on: ${{ matrix.settings.host }}
     timeout-minutes: 30
     needs: safety
     strategy:
       fail-fast: false
       matrix:
+        package: [lute-cli, lute-lsp]
         settings:
           - host: macos-15
             target: aarch64-apple-darwin
@@ -75,32 +86,36 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.package }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build lute-cli + lute-lsp binaries
-        run: cargo build --locked --release -p lute-cli -p lute-lsp --target ${{ matrix.settings.target }}
-
-      - name: Strip binaries
-        if: matrix.settings.binary_ext == ''
+      # `lute-cli` builds `lute`, `lute-lsp` a binary of its own name.
+      - name: Build the binary
+        shell: bash
         run: |
-          strip "target/${{ matrix.settings.target }}/release/lute"
-          strip "target/${{ matrix.settings.target }}/release/lute-lsp"
+          cargo build --locked --release -p ${{ matrix.package }} --target ${{ matrix.settings.target }}
+          echo "BIN=${{ matrix.package == 'lute-cli' && 'lute' || 'lute-lsp' }}${{ matrix.settings.binary_ext }}" >> "$GITHUB_ENV"
+
+      - name: Strip binary
+        if: matrix.settings.binary_ext == ''
+        run: strip "target/${{ matrix.settings.target }}/release/$BIN"
 
       - name: Stage into platform package (local verification only — not committed)
         shell: bash
         run: |
           mkdir -p "packages/${{ matrix.settings.package_dir }}/bin"
-          for base in lute lute-lsp; do
-            BIN="${base}${{ matrix.settings.binary_ext }}"
-            cp "target/${{ matrix.settings.target }}/release/$BIN" "packages/${{ matrix.settings.package_dir }}/bin/$BIN"
-            chmod +x "packages/${{ matrix.settings.package_dir }}/bin/$BIN"
-          done
-          "packages/${{ matrix.settings.package_dir }}/bin/lute${{ matrix.settings.binary_ext }}" --version
+          cp "target/${{ matrix.settings.target }}/release/$BIN" "packages/${{ matrix.settings.package_dir }}/bin/$BIN"
+          chmod +x "packages/${{ matrix.settings.package_dir }}/bin/$BIN"
+
+      - name: Run lute
+        if: matrix.package == 'lute-cli'
+        shell: bash
+        run: '"packages/${{ matrix.settings.package_dir }}/bin/$BIN" --version'
 
       - name: Upload artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: lute-binary-${{ matrix.settings.target }}
-          path: |
-            target/${{ matrix.settings.target }}/release/lute${{ matrix.settings.binary_ext }}
-            target/${{ matrix.settings.target }}/release/lute-lsp${{ matrix.settings.binary_ext }}
+          name: ${{ matrix.package }}-binary-${{ matrix.settings.target }}
+          path: target/${{ matrix.settings.target }}/release/${{ env.BIN }}
           if-no-files-found: error
