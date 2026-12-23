@@ -213,3 +213,18 @@ fn a_close_tag_inside_an_attribute_does_not_hide_a_level() {
     let found: Vec<_> = diags.iter().map(|d| d.code.as_str()).collect();
     assert_eq!(found, ["E-NESTING-DEPTH"]);
 }
+
+/// A CRLF line ends before its `\r`: an error that runs to the line end
+/// covers the same text as in the LF file.
+#[test]
+fn an_error_running_to_the_line_end_stops_before_the_line_ending() {
+    for ending in ["\n", "\r\n"] {
+        let src = ["## S", "<branch id=\"b\"", "@y: after.", ""].join(ending);
+        let (_, diags) = parse(&src);
+        assert!(
+            reported(&src, &diags)
+                .contains(&("E-TAG-NOT-ONE-LINE".to_string(), "<branch id=\"b\"")),
+            "{ending:?}: {diags:#?}"
+        );
+    }
+}

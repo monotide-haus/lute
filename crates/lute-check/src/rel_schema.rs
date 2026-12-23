@@ -1605,12 +1605,8 @@ pub(crate) fn meta_position(meta: &Meta, span: Span) -> Span {
 /// line number — [`meta_key_span`]'s envelope rule.
 fn frontmatter_base(meta: &Meta) -> (usize, usize) {
     let enveloped = meta.span.byte_end.saturating_sub(meta.span.byte_start) != meta.raw_yaml.len();
-    let line = meta.span.line.max(1) as usize;
-    if enveloped {
-        (meta.span.byte_start + 4, line + 1)
-    } else {
-        (meta.span.byte_start, line)
-    }
+    let base = meta.span.byte_start + if enveloped { 4 } else { 0 };
+    (base, crate::meta::raw_yaml_first_line(meta, enveloped))
 }
 
 /// The members of the list declared under the key starting at `key_off` in

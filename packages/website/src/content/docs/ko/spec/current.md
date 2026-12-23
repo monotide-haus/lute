@@ -48,7 +48,7 @@ description: Lute 언어와 실행 계약이 현재 버전 0.54.1에서 강제�
 
 0.54.1은 그 줄의 패치입니다. 문법을 더하지 않고 IR, Event, 스냅숏의 형태도 바꾸지 않습니다. 검사기, 명령, 웹
 플레이어가 제안에 이미 적힌 대로 동작하므로, 0.54.0을 통과한 프로젝트가 `lute check`에서 실패할 수 있습니다. 경우마다
-고치는 법은 [0.54.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.54.1.md)에 있습니다.
+고치는 법은 [0.54.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.54.1.md)에 있습니다. 줄 끝이 CRLF인 `.lute` 파일은 이제 LF 사본과 똑같이 검사되고 컴파일됩니다.
 
 0.54.0은 명령줄의 기계 판독 계약만 바꿉니다. 언어, IR, 진단, 런타임은 바뀌지 않고 스키마는 `-0.54` 이름만
 얻습니다. `lute … --json`을 호출하는 모든 프로그램에는 호환되지 않는 릴리스입니다. 규범적 텍스트는

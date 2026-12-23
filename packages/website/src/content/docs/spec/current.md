@@ -50,7 +50,7 @@ this index does not rewrite those citations.
 0.54.1 is a patch on that line: it adds no syntax and changes no IR, Event or snapshot shape, but the
 checker, the commands and the web player now do what the proposals already said, so a project that passed
 0.54.0 can fail `lute check`. [0.54.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.54.1.md)
-lists each case with its fix.
+lists each case with its fix. A `.lute` file with CRLF line endings now checks and compiles like its LF copy.
 
 0.54.0 changes the command line's machine-readable contract and nothing else: the language, the IR,
 the diagnostics and the runtime do not change, and the schemas only take the `-0.54` name. It is a

@@ -386,7 +386,7 @@ pub(crate) struct Parser<'a> {
     body: String,
     /// Original-text offset of `body`'s first byte (`body[i]` ↔ `text[body_start+i]`).
     body_start: usize,
-    /// `(start, end)` body offsets of each line (end excludes the `\n`).
+    /// `(start, end)` body offsets of each line (end excludes the `\n` or `\r\n`).
     lines: Vec<(usize, usize)>,
     cursor: usize,
     diags: Vec<Diagnostic>,
@@ -1490,7 +1490,8 @@ fn split_lines(body: &str) -> Vec<(usize, usize)> {
     let mut start = 0;
     for (i, &byte) in body.as_bytes().iter().enumerate() {
         if byte == b'\n' {
-            v.push((start, i));
+            let crlf = i > start && body.as_bytes()[i - 1] == b'\r';
+            v.push((start, i - usize::from(crlf)));
             start = i + 1;
         }
     }
