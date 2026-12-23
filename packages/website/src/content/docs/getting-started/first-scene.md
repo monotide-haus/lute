@@ -307,7 +307,7 @@ For this mechanical class of fix, run:
 
 ```
 $ lute fix my-scene.lute
-lute: applied 1 fix(es)
+lute: applied 1 fix(es): line-sigil 1
 ```
 
 `lute fix` rewrites the file in place (only what needs to change) and re-check comes back clean.
@@ -644,7 +644,7 @@ directives (13):
   cg: assetId: string (required), display: enum[show, hide], layout: domain:cgLayout
   clear:    [reads.onStage mayExitCharacter]
   end: reason: string   [terminatesWalk]
-  jump: to: string (required), when: string
+  jump: to: string (required), when: string, max: int
   label: name: string (required)
   music: playback: domain:musicPlayback, mood: domain:mood, volume: domain:volume, assetId: string   [mutatesScene]
   sequence: name: domain:sequence (required), wait: bool
@@ -679,15 +679,15 @@ builtinDirectives (10):
   ::accept{quest="<questId>" [at="nextRun"] [when="<condition>"]} — accept a quest that has no `start` condition; `at="nextRun"` queues it until after the next new run
   ::use{component="<name>" <param>=<value> … [when="<condition>"]} — expand an imported component with named arguments; a param with a default may be omitted
   ::body — in a component with a `beat:` header, at the top level of its body: where a `<beat use=…>`'s own body goes
-  ::jump{to="<string>" [when="<condition>"]} — jump forward to the `::label` named by `to` (only while `when` holds)
+  ::jump{to="<string>" [when="<condition>"] [max="<int>"]} — jump to the `::label` named by `to` — forward, or back to an earlier label at most `max` times (only while `when` holds)
   ::label{name="<string>" [when="<condition>"]} — name the position a `::jump{to=…}` jumps to
   ::end{[reason="<string>"] [when="<condition>"]} — end this presentation here
   ::clear{[when="<condition>"]} — take every character on stage off it; takes no attributes
 directiveAttrs (5; beyond each directive's own):
   when: condition — every directive
-  duration: double — every directive but ::clear
-  delay: double — every directive but ::clear
-  wait: bool — every directive but ::clear
+  duration: double — every directive but ::jump, ::label, ::clear
+  delay: double — every directive but ::jump, ::label, ::clear
+  wait: bool — every directive but ::jump, ::label, ::clear
   at: time — a directive inside a <track> clip only
 beatKeys (12; scene frontmatter `key: value`; <entry> / <beat> attributes `key="value"`):
   on: <occasion> — the occasion the beat answers

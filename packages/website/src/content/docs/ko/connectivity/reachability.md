@@ -55,7 +55,7 @@ endings (the beats answering `termEnd`):
   end.ren.lantern (beat, lore/endings/ren.lute): reachable
     after: Reachable — a satisfiable route exists under your declared routes.
     when: `run.route == 'ren' && @devoted(run.aff.ren)` — whole-project `check` does not refute it; it needs:
-      run.aff.ren — written by beat `hangouts.council` via component `hangout`, scene `common.arrival`, scene `common.clash`, scene `common.injury`, scene `ren.confession`, scene `ren.date`
+      run.aff.ren — written by beat `gifts.treasured`, beat `hangouts.council` via component `afterSchool`, scene `common.arrival`, scene `common.clash`, scene `common.injury`, scene `ren.confession`, scene `ren.date`
       run.route — written by scene `common.festival` (choice into)
   …
 10 ending(s): 10 reachable, 0 unreachable, 0 unknown

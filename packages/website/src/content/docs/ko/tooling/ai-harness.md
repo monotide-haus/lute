@@ -125,8 +125,8 @@ $ echo $?
 
 ```console
 $ lute context docs/examples/property-tracks.lute --project docs/examples --json
-{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
-  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … } }
+{"ok":true,"data":{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
+  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … }, … }, "meta":{ … }}
 ```
 
 두 키 모두 `capabilitySnapshot`에 접혀 들어가므로 vocabulary가 바뀌면 prompt-cache 키도 이미 바뀝니다. 문서에 필요한 slot의 union이 비어 있으면 수정은 다른 attribute 값이 아니라 *선언*입니다. 세 경로는 [콘텐츠 어휘](/ko/language/vocabulary/)를 참고하세요. 모델이 선언 자체를 작성할 때를 포착하는 후속 코드는 `E-ENUM-MISSING-SEMANTICS`(`action`이 `exits:` 없이 선언되거나 `anchor`가 `default:` 없이 선언됨 — compiler는 더 이상 멤버 이름 접두사로 추론하지 않고 해당 멤버를 기준으로 분기)와 `E-DOMAIN-DUP`(같은 root에서 plugin과 project 경로가 하나의 slot을 함께 선언함 — slot마다 한 경로를 선택)입니다.

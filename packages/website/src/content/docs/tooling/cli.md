@@ -121,7 +121,7 @@ The same three statuses apply in text mode and in JSON mode:
 | **1** | the command ran and its answer is negative, or it could not finish | `ok: false`, `error` with `refused: false`, and the report in `data` |
 | **2** | the command refused the call; nothing changed on disk | `ok: false`, `error` with `refused: true`, no `data` |
 
-An exit **1** has no `data` when the command failed before it had a report: `INTERNAL`, a project that does not resolve, or an `OUTPUT_FAILED` of a command that had nothing else to answer. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
+An exit **1** has no `data` when the command failed before it had a report: `INTERNAL`, a project that does not resolve, or an `OUTPUT_FAILED` of a command that stops at the first file it cannot write (such as `compile --project -o` and `init`), even when earlier files are already written. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
 
 A failed write does not drop a report. `tag`, `fix`, `fmt` and `catalog refresh` go on past a file they cannot write and answer `OUTPUT_FAILED` with `data` that counts as written only the files that were. `run` and `play` keep the finished transcript when `--conditions-output` cannot be written.
 
@@ -824,9 +824,9 @@ Since dsl 0.26.0 §6 a rule body may count (`canPass(earthGymDoor) :- count(hasB
 $ lute beats [--project <DIR>] [--occasion <OCCASION>]… [--target <TARGET>]… [--expand] [--json]
 ```
 
-Print every beat of the project as one ladder per occasion — and per target of a targeted occasion — in selection order (dsl 0.23.0): priority, beat and title, kind (`scene`, `entry`, `bundle`), `once` (`run`, `user`, `day`, `slot`, or `no` — a bundle beat's `once="day"` / `once="slot"` included — and `also`, and since dsl 0.25.0 a `share` key: `day, share solWarm`; `share` in `--json`), the whole-project `check` verdicts (`unreachable`, `shadowed`, `tied`, `once-run-user`), `after:` (a bundle beat's `after=` included), and `when` as the author wrote it — `@def` references included (dsl 0.24.0); `--expand` prints each `when` with its defs expanded, and `--json` carries both, `when` (expanded) and `whenAuthored`. `--occasion` and `--target` (both repeatable) filter the ladders; `--json` carries each verdict's full diagnostic. Read-only, and the project need not check clean. Exit **0** on success, **2** on I/O, a missing project or an unknown `--occasion`. See [Story overviews](/tooling/overviews/#lute-beats).
+Print every beat of the project as one ladder per occasion — and per target of a targeted occasion — in selection order (dsl 0.23.0): priority, beat and title, kind (`scene`, `entry`, `bundle`), `once` (`run`, `user`, `day`, `slot`, or `none` — a bundle beat's `once="day"` / `once="slot"` included — and `also`, and since dsl 0.25.0 a `share` key: `day, share solWarm`; `share` in `--json`), the whole-project `check` verdicts (`unreachable`, `shadowed by <id> [heuristic]`, `tied`, `once-run-user`), `after:` (a bundle beat's `after=` included), and `when` as the author wrote it — `@def` references included (dsl 0.24.0); `--expand` prints each `when` with its defs expanded, and `--json` carries both, `when` (expanded) and `whenAuthored`. `--occasion` and `--target` (both repeatable) filter the ladders; `--json` carries each verdict's full diagnostic. Read-only, and the project need not check clean. Exit **0** on success, **2** on I/O, a missing project or an unknown `--occasion`. See [Story overviews](/tooling/overviews/#lute-beats).
 
-Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id>` in the verdict column (`coveredBy` in `--json`) — informational, not a diagnostic, so a lead can tell a fallback that still plays from one that no longer can; a [kind beat](/tooling/play/#kind-targets) is listed in the ladder of every member some beat names, and in a `kind:<kind>` ladder for the members no beat names on its own; and `--target` accepts any member of a targeted occasion's domain.
+Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id> [heuristic]` in the verdict column (`coveredBy` in `--json`) — informational, not a diagnostic, so a lead can tell a fallback that still plays from one that no longer can; a [kind beat](/tooling/play/#kind-targets) is listed in the ladder of every member some beat names, and in a `kind:<kind>` ladder for the members no beat names on its own; and `--target` accepts any member of a targeted occasion's domain.
 
 Since dsl 0.28.0: a [kind beat](/tooling/play/#kind-targets) or a `for=` beat whose `when` never holds for some member — as written (`occasion.target != 'village'`), or because nothing produces the fact it needs for that member — says `never for <member>` in its verdict column: a kind beat on that member's ladder, a `for=` beat on its occasion's ladder (`neverFor` in `--json`). whole-project `check` reports nothing, because the beat still plays for the other members.
 
@@ -914,11 +914,11 @@ With `--json`, `data` is `{mode: "tag"|"renumber", applied, files: [{path, chang
 
 ```console
 $ lute tag scenes
+lute: scenes/talk/mara-first.lute: tagged 3 line(s)
+lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: scenes/town/day-end.lute: tagged 1 line(s)
 lute: scenes/town/morning.lute: tagged 1 line(s)
 lute: scenes/town/welcome.lute: tagged 1 line(s)
-lute: scenes/talk/mara-first.lute: tagged 3 line(s)
-lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: tagged 8 line(s) in 5 of 5 file(s)
 ```
 
@@ -1240,20 +1240,21 @@ Diagnose the local toolchain and project setup: the version axes, the project ma
 
 ```console
 $ lute doctor --project .
-  • toolchain version: 0.22.0
-  • language version: 0.22.0
-  • IR schema version: 0.22.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at ./lute.project.yaml
   ✓ content documents: 7 `.lute` file(s) under .
   • play scripts: 1 `*.play.yaml`
   • scenario tests: 2 `*.test.yaml`
   • provider snapshots: no pinned provider snapshots
   • active plugins: game.occasions 0.1.0
-  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), townVisit (2), talk (4)
+  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), talk (4), townVisit (2)
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
-  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.22.0
+  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.0
       → reinstall the language server from this toolchain (`cargo install --path crates/lute-lsp`) and restart the editor
+  …
 ```
 
 An editor keeps running the `lute-lsp` it started, so reinstalling the toolchain does not reach an open editor. On macOS and Linux doctor therefore also lists every running `lute-lsp` server (`runningLanguageServers` in `--json`) and flags one whose binary was replaced after the server started, or whose binary reports another version, with the fix — restart the editor or its language server:
@@ -1312,8 +1313,8 @@ Each test and play prints one `PASS`/`FAIL` line naming its file and what it ran
 
 ```console
 $ lute test --project .
-PASS  ./tests/lamp-quest.test.yaml  (./tests/../quests/lamp.lute)
-PASS  ./tests/mara-first.test.yaml  (./tests/../scenes/talk/mara-first.lute)
+PASS  ./tests/lamp-quest.test.yaml  (./quests/lamp.lute)
+PASS  ./tests/mara-first.test.yaml  (./scenes/talk/mara-first.lute)
 FAIL  ./plays/first-day.play.yaml  (play of .)
       step 6 at townVisit: expect winner: expected town.welcome, actual town.morning
 
@@ -1403,7 +1404,7 @@ expect:
 ```
 
 ```console
-FAIL  ./tests/tomas-oil.test.yaml  (./tests/../lore/tomas.lute)
+FAIL  ./tests/tomas-oil.test.yaml  (./lore/tomas.lute)
       eligible tomasOil: not eligible under these mocks (its `when` is false) — the engine would never present it, so the walk proves nothing about play; fix the mocks, or assert `expect: { eligible: { tomasOil: false } }` (the body is then not walked)
 ```
 

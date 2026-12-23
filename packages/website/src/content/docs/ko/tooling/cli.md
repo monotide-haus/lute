@@ -127,7 +127,7 @@ $ lute version --json
 | **1** | 명령이 실행되었고 결과가 부정적이거나, 끝까지 마치지 못했습니다 | `ok: false`, `refused: false`인 `error`, 그리고 `data`의 보고서 |
 | **2** | 명령이 호출을 거부했습니다. 디스크는 바뀌지 않았습니다 | `ok: false`, `refused: true`인 `error`, `data` 없음 |
 
-보고서를 만들기 전에 실패하면 종료 **1**에도 `data`가 없습니다. `INTERNAL`, 해석되지 않는 프로젝트, 또는 답할 것이 따로 없는 명령의 `OUTPUT_FAILED`가 그렇습니다. 판정할 수 없는 것을 만나 멈춘 실행(`trace`, `run`, `play`)도 **1**로 끝나며, 코드는 `_FAILED`가 아니라 `_INCOMPLETE`로 끝납니다.
+보고서를 만들기 전에 실패하면 종료 **1**에도 `data`가 없습니다. `INTERNAL`, 해석되지 않는 프로젝트, 또는 쓸 수 없는 첫 파일에서 멈추는 명령(`compile --project -o`, `init` 등)의 `OUTPUT_FAILED`가 그렇습니다. 이때 앞서 쓴 파일은 이미 남아 있을 수 있습니다. 판정할 수 없는 것을 만나 멈춘 실행(`trace`, `run`, `play`)도 **1**로 끝나며, 코드는 `_FAILED`가 아니라 `_INCOMPLETE`로 끝납니다.
 
 쓰기에 실패해도 보고서는 남습니다. `tag`, `fix`, `fmt`, `catalog refresh`는 쓸 수 없는 파일을 건너뛰고 끝까지 진행한 뒤 `OUTPUT_FAILED`로 답하며, `data`에는 실제로 쓴 파일만 쓴 것으로 표시됩니다. `run`과 `play`는 `--conditions-output`을 쓸 수 없어도 끝낸 transcript를 남깁니다.
 
@@ -771,9 +771,9 @@ $ lute scenario knowledge [--node <NODE>]
 $ lute beats [--project <DIR>] [--occasion <OCCASION>]… [--target <TARGET>]… [--expand] [--json]
 ```
 
-프로젝트의 모든 beat를 계기별 사다리 하나로, 대상 지정 계기라면 대상별 사다리로 나누어 선택 순서대로 출력합니다(dsl 0.23.0). 출력에는 priority, beat와 title, 종류(`scene`, `entry`, `bundle`), `once`(`run`, `user`, `day`, `slot`, 또는 `no`; 번들 beat의 `once="day"` / `once="slot"`도 포함), `also`, 그리고 dsl 0.25.0부터 `share` 키가 포함됩니다(`day, share solWarm`; `--json`에서는 `share`). 또한 전체 프로젝트 `check` 판정(`unreachable`, `shadowed`, `tied`, `once-run-user`), `after:`(번들 beat의 `after=`도 포함), 작성자가 쓴 그대로의 `when`을 출력하며 dsl 0.24.0부터 `@def` 참조도 포함합니다. `--expand`는 각 `when`을 def 확장 형태로 출력하고, `--json`은 두 형태를 `when`(확장)과 `whenAuthored`로 모두 담습니다. `--occasion`과 `--target`(둘 다 반복 가능)은 사다리를 거르고, `--json`은 각 판정의 전체 진단을 담습니다. 읽기 전용이며, 프로젝트가 깨끗하게 검사를 통과할 필요는 없습니다. 성공하면 종료 **0**, I/O 오류나 알 수 없는 `--occasion`이면 **2**입니다. [스토리 개요](/ko/tooling/overviews/#lute-beats)를 참고하세요.
+프로젝트의 모든 beat를 계기별 사다리 하나로, 대상 지정 계기라면 대상별 사다리로 나누어 선택 순서대로 출력합니다(dsl 0.23.0). 출력에는 priority, beat와 title, 종류(`scene`, `entry`, `bundle`), `once`(`run`, `user`, `day`, `slot`, 또는 `none`; 번들 beat의 `once="day"` / `once="slot"`도 포함), `also`, 그리고 dsl 0.25.0부터 `share` 키가 포함됩니다(`day, share solWarm`; `--json`에서는 `share`). 또한 전체 프로젝트 `check` 판정(`unreachable`, `shadowed by <id> [heuristic]`, `tied`, `once-run-user`), `after:`(번들 beat의 `after=`도 포함), 작성자가 쓴 그대로의 `when`을 출력하며 dsl 0.24.0부터 `@def` 참조도 포함합니다. `--expand`는 각 `when`을 def 확장 형태로 출력하고, `--json`은 두 형태를 `when`(확장)과 `whenAuthored`로 모두 담습니다. `--occasion`과 `--target`(둘 다 반복 가능)은 사다리를 거르고, `--json`은 각 판정의 전체 진단을 담습니다. 읽기 전용이며, 프로젝트가 깨끗하게 검사를 통과할 필요는 없습니다. 성공하면 종료 **0**, I/O 오류나 알 수 없는 `--occasion`이면 **2**입니다. [스토리 개요](/ko/tooling/overviews/#lute-beats)를 참고하세요.
 
-추가로 dsl 0.26.0부터, 더 앞서 있고 아직 소진되지 않은 beat가 그 `when`이 암시하는 경우 항상 우선하는 fallback은 판정 열에 `covered by <id>`를 표시합니다(`--json`에서는 `coveredBy`). 이는 진단이 아닌 정보이므로, lead가 여전히 재생되는 fallback과 더 이상 재생될 수 없는 fallback을 구분할 수 있습니다. [종류 비트](/ko/tooling/play/#종류-대상)는 어떤 beat가 이름으로 지정한 모든 멤버의 사다리와, 어떤 beat도 자체적으로 이름으로 지정하지 않은 멤버의 `kind:<kind>` 사다리에 나열됩니다. `--target`은 대상 지정 계기 도메인의 모든 멤버를 받습니다.
+추가로 dsl 0.26.0부터, 더 앞서 있고 아직 소진되지 않은 beat가 그 `when`이 암시하는 경우 항상 우선하는 fallback은 판정 열에 `covered by <id> [heuristic]`를 표시합니다(`--json`에서는 `coveredBy`). 이는 진단이 아닌 정보이므로, lead가 여전히 재생되는 fallback과 더 이상 재생될 수 없는 fallback을 구분할 수 있습니다. [종류 비트](/ko/tooling/play/#종류-대상)는 어떤 beat가 이름으로 지정한 모든 멤버의 사다리와, 어떤 beat도 자체적으로 이름으로 지정하지 않은 멤버의 `kind:<kind>` 사다리에 나열됩니다. `--target`은 대상 지정 계기 도메인의 모든 멤버를 받습니다.
 
 추가로 dsl 0.28.0부터 [종류 비트](/ko/tooling/play/#종류-대상) 또는 `for=` beat의 `when`이 일부 멤버에게 작성된 형태로 절대 성립하지 않거나(`occasion.target != 'village'`), 해당 멤버에 필요한 팩트를 생성하는 것이 아무것도 없으면 판정 열에 `never for <member>`를 표시합니다. 종류 beat는 해당 멤버의 사다리에, `for=` beat는 계기의 사다리에 표시합니다(`--json`에서는 `neverFor`). beat는 다른 멤버에게는 여전히 재생되므로 전체 프로젝트 `check`는 아무것도 보고하지 않습니다.
 
@@ -855,11 +855,11 @@ $ lute tag [<PATH>]… [--renumber [--commit]] [--check] [--json]
 
 ```console
 $ lute tag scenes
+lute: scenes/talk/mara-first.lute: tagged 3 line(s)
+lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: scenes/town/day-end.lute: tagged 1 line(s)
 lute: scenes/town/morning.lute: tagged 1 line(s)
 lute: scenes/town/welcome.lute: tagged 1 line(s)
-lute: scenes/talk/mara-first.lute: tagged 3 line(s)
-lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: tagged 8 line(s) in 5 of 5 file(s)
 ```
 
@@ -1188,20 +1188,21 @@ $ lute doctor [--project <DIR>] [--strict] [--json]
 ```console
 $ lute doctor --project .
 lute doctor — .
-  • toolchain version: 0.22.0
-  • language version: 0.22.0
-  • IR schema version: 0.22.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at ./lute.project.yaml
   ✓ content documents: 7 `.lute` file(s) under .
   • play scripts: 1 `*.play.yaml`
   • scenario tests: 2 `*.test.yaml`
   • provider snapshots: no pinned provider snapshots
   • active plugins: game.occasions 0.1.0
-  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), townVisit (2), talk (4)
+  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), talk (4), townVisit (2)
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
-  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.22.0
+  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.0
       → reinstall the language server from this toolchain (`cargo install --path crates/lute-lsp`) and restart the editor
+  …
 ```
 
 편집기는 자신이 시작한 `lute-lsp`를 계속 실행하므로 도구체인을 재설치해도 열린 편집기에는 적용되지 않습니다. 따라서 macOS와 Linux에서 doctor는 실행 중인 모든 `lute-lsp` 서버(`--json`의 `runningLanguageServers`)도 나열하고, 서버 시작 후 바이너리가 교체되었거나 바이너리가 다른 버전을 보고하는 서버를 표시하며 편집기 또는 언어 서버를 재시작하라고 안내합니다.
@@ -1258,8 +1259,8 @@ $ lute test [<PATH>]… [--project <DIR>] [--providers <DIR>] [--permission-prof
 
 ```console
 $ lute test --project .
-PASS  ./tests/lamp-quest.test.yaml  (./tests/../quests/lamp.lute)
-PASS  ./tests/mara-first.test.yaml  (./tests/../scenes/talk/mara-first.lute)
+PASS  ./tests/lamp-quest.test.yaml  (./quests/lamp.lute)
+PASS  ./tests/mara-first.test.yaml  (./scenes/talk/mara-first.lute)
 FAIL  ./plays/first-day.play.yaml  (play of .)
       step 6 at townVisit: expect winner: expected town.welcome, actual town.morning
 
@@ -1349,7 +1350,7 @@ expect:
 ```
 
 ```console
-FAIL  ./tests/tomas-oil.test.yaml  (./tests/../lore/tomas.lute)
+FAIL  ./tests/tomas-oil.test.yaml  (./lore/tomas.lute)
       eligible tomasOil: not eligible under these mocks (its `when` is false) — the engine would never present it, so the walk proves nothing about play; fix the mocks, or assert `expect: { eligible: { tomasOil: false } }` (the body is then not walked)
 ```
 

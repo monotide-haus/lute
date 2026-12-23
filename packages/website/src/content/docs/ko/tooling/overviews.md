@@ -121,62 +121,62 @@ project root: .
 
   board — select: all
     #  priority  beat                          kind   once  verdict  after  when
-    1  10        noteDocked "The ferry is in"  entry  no    -        -      holds('arrived', ['dock'])
-    2  5         noteFair "The fair"           entry  no    -        -      -
-    3  0         noteFerry "Ferry times"       entry  no    -        -      run.day <= 2
+    1  10        noteDocked "The ferry is in"  entry  none  -        -      holds('arrived', ['dock'])
+    2  5         noteFair "The fair"           entry  none  -        -      -
+    3  0         noteFerry "Ferry times"       entry  none  -        -      run.day <= 2
 
   dayStart — select: sequence
     #  priority  beat                     kind   once  verdict  after               when
-    1  10        day.bell "The bell"      scene  no    -        -                   -
+    1  10        day.bell "The bell"      scene  none  -        -                   -
     2  0         day.farewell             scene  run   -        completed("ferry")  -
     3  0         day.market "Market day"  scene  run   -        -                   run.day == 3
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict   after  when
-    1  50        dock.storm  scene  run   -         -      run.slot == 'evening' && run.day == 2
-    2  0         dockBo      entry  no    -         -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied      -      -
-    4  -1        dockEmpty   entry  no    shadowed  -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   -                                  -      run.slot == 'evening' && run.day == 2
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 
   placeVisit @ place.inn — select: first
     #  priority  beat                      kind   once  verdict        after               when
     1  30        inn.again                 scene  run   -              visited("inn.ada")  holds('trusted', ['ada'])
     2  20        inn.ada "Ada at the inn"  scene  run   -              -                   holds('present', ['ada', 'inn'])
     3  10        inn.regular               scene  run   once-run-user  -                   user.visits >= 3
-    4  0         innQuiet                  entry  no    -              -                   !holds('present', ['ada', 'inn'])
+    4  0         innQuiet                  entry  none  -              -                   !holds('present', ['ada', 'inn'])
 ```
 
 - **beat** — id이며 `title`이 있으면 뒤에 따옴표로 `title`을 붙입니다(scene의 `title:`, entry 또는 bundle beat의 `title=`).
 - **kind** — `scene`, `entry`, 또는 `bundle`([bundle beat](/ko/tooling/play/#번들-비트)는 canonical `<document id>.<beat id>` 아래에 표시)입니다.
-- **once** — `run`, `user`, `day`, `slot`(선언된 [시계](/ko/language/clock/)가 있을 때 scene, entry 또는 bundle beat의 `once="day"` / `once="slot"`), 또는 `no`(scene의 `once: false`, `once`가 없는 entry)입니다. [`also` beat](/ko/tooling/play/#계기-조합하기)면 뒤에 `, also`, [공유 소진](/ko/language/beats/#한-이벤트-여러-장소-share)이 있는 beat면 `, share <key>`가 붙습니다(dsl 0.25.0): `day, share solWarm`.
+- **once** — `run`, `user`, `day`, `slot`(선언된 [시계](/ko/language/clock/)가 있을 때 scene, entry 또는 bundle beat의 `once="day"` / `once="slot"`), 또는 `none`(scene의 `once: false`, `once`가 없는 entry)입니다. [`also` beat](/ko/tooling/play/#계기-조합하기)면 뒤에 `, also`, [공유 소진](/ko/language/beats/#한-이벤트-여러-장소-share)이 있는 beat면 `, share <key>`가 붙습니다(dsl 0.25.0): `day, share solWarm`.
 - **after** / **when** — 작성자가 쓴 조건이며 `@def` 참조도 포함합니다(dsl 0.24.0; `--expand`는 각 `when`을 확장해 출력). 없으면 `-`입니다.
-- **verdict** — 프로젝트 전체 `check`가 이 beat에 대해 보고하는 진단을 이름으로 표시합니다: `unreachable`(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed`(`W-BEAT-SHADOWED`), `tied`(`W-BEAT-PRIORITY-TIE`), `once-run-user`(`W-BEAT-ONCE-RUN-USER`). 이는 두 번째 분석이 아니라 같은 실행에서 얻은 checker 자신의 진단입니다. 각 의미는 [비트](/ko/language/beats/)를 참고하세요. 위에서는 `dockGulls`가 `dockBo`와 동률이고(같은 priority이며 조건이 서로 배타적이라고 증명되지 않음), 항상 자격 있는 `dockGulls`가 앞서므로 `dockEmpty`는 이길 수 없으며, `inn.regular`는 런당 한 번 소진되지만 `when`은 user 상태만 읽습니다.
+- **verdict** — 프로젝트 전체 `check`가 이 beat에 대해 보고하는 진단을 이름으로 표시합니다: `unreachable`(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed by <id> [heuristic]`(`W-BEAT-SHADOWED`), `tied`(`W-BEAT-PRIORITY-TIE`), `once-run-user`(`W-BEAT-ONCE-RUN-USER`). 이는 두 번째 분석이 아니라 같은 실행에서 얻은 checker 자신의 진단입니다. 각 의미는 [비트](/ko/language/beats/)를 참고하세요. 위에서는 `dockGulls`가 `dockBo`와 동률이고(같은 priority이며 조건이 서로 배타적이라고 증명되지 않음), 항상 자격 있는 `dockGulls`가 앞서므로 `dockEmpty`는 이길 수 없으며, `inn.regular`는 런당 한 번 소진되지만 `when`은 user 상태만 읽습니다.
 
 대상 지정 계기는 비트가 이름 붙인 각 대상마다 하나의 사다리를 얻습니다. `target`이 없는 beat는 모든 발생에 응답하므로 모든 대상 사다리에 나타납니다. 어떤 beat도 대상 이름을 붙이지 않으면 계기는 `(any target)` 제목의 단일 사다리를 가지며 JSON에서는 `"anyTarget": true`입니다. Shadowing과 tie는 `select: first` 개념이므로 `select: all` 또는 `sequence` 사다리에는 나타나지 않습니다.
 
-**Covered fallback**(dsl 0.26.0 §8). 더 앞에 있고 아직 소진되지 않았으며 `when`이 함의하는 beat가 항상 이기는 fallback은 절대로 재생되지 않지만 shadowed는 아닙니다. 그 위의 beat가 항상 자격 있는 것은 아니기 때문입니다. 이는 의도적으로 존재합니다(lead의 gate 줄로서, 한 영역이 gate에 응답할 때까지 유지). 따라서 verdict 열은 경고 대신 이를 덮는 대상을 표시합니다: `covered by <id>`(`--json`에서는 `coveredBy`). 영역의 `solGate`(priority 0)와 lead의 `gateFallback`(priority -10)은 `!holds('metWren', ['wren'])`이라는 같은 `when`을 공유하고, `once`가 없는 entry는 절대로 소진되지 않습니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0 §5)는 어떤 beat가 이름 붙인 모든 멤버의 사다리 — 그곳에서는 Gus 자신의 beat가 이를 앞섬 — 와, 어떤 beat도 자체적으로 이름 붙이지 않은 멤버의 `kind:<kind>` 사다리에 표시됩니다:
+**Covered fallback**(dsl 0.26.0 §8). 더 앞에 있고 아직 소진되지 않았으며 `when`이 함의하는 beat가 항상 이기는 fallback은 절대로 재생되지 않지만 shadowed는 아닙니다. 그 위의 beat가 항상 자격 있는 것은 아니기 때문입니다. 이는 의도적으로 존재합니다(lead의 gate 줄로서, 한 영역이 gate에 응답할 때까지 유지). 따라서 verdict 열은 경고 대신 이를 덮는 대상을 표시합니다: `covered by <id> [heuristic]`(`--json`에서는 `coveredBy`). 영역의 `solGate`(priority 0)와 lead의 `gateFallback`(priority -10)은 `!holds('metWren', ['wren'])`이라는 같은 `when`을 공유하고, `once`가 없는 entry는 절대로 소진되지 않습니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0 §5)는 어떤 beat가 이름 붙인 모든 멤버의 사다리 — 그곳에서는 Gus 자신의 beat가 이를 앞섬 — 와, 어떤 beat도 자체적으로 이름 붙이지 않은 멤버의 `kind:<kind>` 사다리에 표시됩니다:
 
 ```console
 $ lute beats --project . --occasion talk
 project root: .
 
   talk @ npc.gus — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.gusRematch "Gus wants a rematch"  bundle  no    -        -      -
-    2  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict                                      after  when
+    1  0         trainers.gusRematch "Gus wants a rematch"                 bundle  none  -                                            -      -
+    2  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  shadowed by trainers.gusRematch [heuristic]  -      -
 
   talk @ npc.sol — select: first
-    #  priority  beat          kind   once  verdict             after  when
-    1  0         solGate       entry  no    -                   -      !holds('metWren', ['wren'])
-    2  -10       gateFallback  entry  no    covered by solGate  -      !holds('metWren', ['wren'])
+    #  priority  beat          kind   once  verdict                         after  when
+    1  0         solGate       entry  none  -                               -      !holds('metWren', ['wren'])
+    2  -10       gateFallback  entry  none  covered by solGate [heuristic]  -      !holds('metWren', ['wren'])
 
   talk @ npc.wren — select: first
     #  priority  beat                          kind   once  verdict  after  when
-    1  0         wren.talk "Wren at the pier"  scene  no    -        -      -
+    1  0         wren.talk "Wren at the pier"  scene  none  -        -      -
 
   talk @ kind:trainer — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict  after  when
+    1  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  -        -      -
 ```
 
 `--target`는 계기 도메인의 모든 멤버를 받습니다. `lute beats --project . --occasion talk --target npc.r16Gus`는 `talk @ npc.r16Gus` 사다리 하나를 출력하며 종류 beat만 나타납니다. Monster League에서는 열두 `covered by` 행이 lead의 gate fallback이고, 각각 gate에 응답하는 영역 beat로 덮입니다.
@@ -188,21 +188,21 @@ $ lute beats --project . --target place.dock
 project root: .
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict      after  when
-    1  50        dock.storm  scene  run   unreachable  -      run.slot == 'morning' && run.slot == 'evening'
-    2  0         dockBo      entry  no    -            -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied         -      -
-    4  -1        dockEmpty   entry  no    shadowed     -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   unreachable                        -      run.slot == 'morning' && run.slot == 'evening'
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 ```
 
 `--occasion <OCCASION>`(반복 가능)는 해당 계기의 사다리만 남기고, `--target <TARGET>`(반복 가능)는 해당 대상에 발생하는 사다리만 남기므로 대상 없는 계기는 빠집니다. 프로젝트가 모르는 계기는 known 목록을 보여 주는 사용법 오류이며, beat가 이름 붙인 대상이 없으면 `(no beats)`를 출력합니다:
 
 ```console
 $ lute beats --project . --occasion daystart
-lute beats: `--occasion daystart` is not an occasion of this project (known: board, dayStart, placeVisit)
+lute beats: `--occasion daystart` is not an occasion of this project — did you mean `dayStart`? (known: board, dayStart, placeVisit)
 ```
 
-`--json`은 `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`를 출력합니다. 각 beat는 `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, neverFor?, verdicts }`이며, `once`는 `"run"`, `"user"`, `"day"`, `"slot"`, 또는 `"none"`, `share`는 beat의 공유 소진 키(dsl 0.25.0), `when`은 확장형, `whenAuthored`는 작성자 텍스트(dsl 0.24.0), `coveredBy`는 항상 beat를 이기는 beat의 id(dsl 0.26.0), `neverFor`는 종류 또는 `for=` beat의 `when`이 성립하지 않는 사다리 대상(dsl 0.28.0), `verdicts`는 전체 진단이며 각각 `{ code, severity, message }`입니다. 종류 사다리의 `target`은 `"kind:<kind>"`입니다:
+`--json`은 `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`를 출력합니다. 각 beat는 `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, shadowedBy?, shadowedByEvidence?, neverFor?, verdicts }`이며, `once`는 `"run"`, `"user"`, `"day"`, `"slot"`, 또는 `"none"`, `share`는 beat의 공유 소진 키(dsl 0.25.0), `when`은 확장형, `whenAuthored`는 작성자 텍스트(dsl 0.24.0), `coveredBy`는 항상 beat를 이기는 beat의 id(dsl 0.26.0), `neverFor`는 종류 또는 `for=` beat의 `when`이 성립하지 않는 사다리 대상(dsl 0.28.0), `verdicts`는 전체 진단이며 각각 `{ code, severity, message, evidence }`입니다. 종류 사다리의 `target`은 `"kind:<kind>"`입니다:
 
 ```json
 {
@@ -211,10 +211,13 @@ lute beats: `--occasion daystart` is not an occasion of this project (known: boa
   "kind": "entry",
   "once": "none",
   "priority": -1,
+  "shadowedBy": ["dockGulls"],
+  "shadowedByEvidence": "heuristic",
   "target": "place.dock",
   "verdicts": [
     {
       "code": "W-BEAT-SHADOWED",
+      "evidence": "proven",
       "message": "entry `dockEmpty` can never win occasion `placeVisit` for `place.dock`: entry `dockGulls` (priority 0) is ordered before it, is always eligible (no `after:`, and its `when` is absent or always true), and is never spent (an entry without `once`), so it wins every time",
       "severity": "warning"
     }
@@ -231,14 +234,14 @@ project root: .
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !@firstDay
+    2  0         town.morning "Another morning"  scene  none  -        -      !@firstDay
 $ lute beats --project . --occasion townVisit --expand
 project root: .
 
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !(run.day == 1)
+    2  0         town.morning "Another morning"  scene  none  -        -      !(run.day == 1)
 ```
 
 성공 시 종료 **0**, I/O 실패 또는 알 수 없는 `--occasion`이면 **2**입니다.
@@ -285,13 +288,13 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.dock: dockGulls over dockEmpty
   run.day=3 run.slot=evening  placeVisit@place.dock: dockGulls over dockEmpty
 
-never eligible in any cell: 4
+never eligible in any cell [bounded: …]: 4
   noteDocked [entry, lore/places.lute] board — when: false
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
-  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: prerequisite not satisfied
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
+  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: visited("inn.ada") is not satisfied
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: 1
+eligible but never presented in any cell [bounded: …]: 1
   dockEmpty [entry, lore/places.lute] placeVisit@place.dock — lost to dock.storm; dockBo; dockGulls
 ```
 
@@ -336,9 +339,9 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.inn: inn.again over inn.regular, innQuiet
   run.day=3 run.slot=evening  placeVisit@place.inn: inn.again over inn.ada, inn.regular
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: 3
+eligible but never presented in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — lost to inn.again
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — lost to inn.again
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — lost to inn.again
@@ -365,20 +368,20 @@ steps:
 
 ```console
 $ lute calendar --project . --script plays/evening.play.yaml --until "back at the inn" \
-    --axis 'holds('rumor', ['ada'])=false,true' --occasion placeVisit --target place.inn
+    --axis 'holds(rumor(ada))=false,true' --occasion placeVisit --target place.inn
 calendar: . — 2 cell(s) × 1 column(s), from the save in plays/evening.play.yaml, then its step 1 replayed (stopping before step 2, back at the inn)
 
-holds('rumor', ['ada'])  placeVisit
+holds(rumor(ada))  placeVisit
                    place.inn
 false              inn.again
 true               -
 
-never eligible in any cell: 3
+never eligible in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — when: false
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — once: run — already presented this run
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 재생된 스텝은 `inn.ada`를 제시하고 `met(ada)`를 단언하며 `ferry`를 시작하고, 런 동안 소진시킵니다. 소문이 없으면 Ada가 당신을 신뢰하여 돌아오는 길에 `inn.again`이 이기지만, 소문이 있으면 여관의 어떤 것도 자격이 없습니다. 소문이 여는 구멍입니다. 헤더는 셀이 시작한 위치를 이름 붙이고 `--json`은 같은 텍스트를 `from`으로 전달합니다.
@@ -390,7 +393,7 @@ eligible but never presented in any cell: none
 선언된 상태 경로의 축은 `engine:` 스텝처럼 그 경로에 씁니다. 어떤 것은 쓰기 이상이 필요하므로 각자 별도의 축이 있습니다.
 
 - `quest.<id>.state=unset,active,complete,failed`는 세이브의 `quests:`처럼 퀘스트의 **상태**를 시드합니다. 일반 쓰기는 셀의 정착 수명 주기에 의해 덮어써지지만 이 축은 그렇지 않습니다. `unset`과 `active`는 경로가 퀘스트 상태를 이름 붙이므로 재생된 경로가 만든 목표 진행도 지웁니다. `quest.<id>.objectives.<oid>.done=false,true`는 세이브의 목표 진행도처럼 작성된 그대로 취급합니다. 그 밖의 `quest.*` 경로(가령 `activatedAt`)는 수명 주기 자체의 장부이므로 사용법 오류이고, 어떤 퀘스트도 선언하지 않은 id도 마찬가지입니다.
-- `holds(<fact>)=true,false`는 규칙이 파생하기 전에 기반 팩트를 단언(`true`)하거나 철회(`false`)하므로 파생 팩트도 그에 따릅니다. 팩트는 선언된 관계의 ground 팩트여야 하고 도메인의 멤버를 사용해야 합니다. 파생 관계는 규칙이 결정하므로 거부됩니다. 셸에서는 축을 인용합니다: `--axis 'holds('rumor', ['ada'])=false,true'`.
+- `holds(<fact>)=true,false`는 규칙이 파생하기 전에 기반 팩트를 단언(`true`)하거나 철회(`false`)하므로 파생 팩트도 그에 따릅니다. 팩트는 선언된 관계의 ground 팩트여야 하고 도메인의 멤버를 사용해야 합니다. 파생 관계는 규칙이 결정하므로 거부됩니다. 셸에서는 축을 인용합니다: `--axis 'holds(rumor(ada))=false,true'`.
 - `visited('<id>')=true,false`(dsl 0.24.0)는 씬 또는 번들 비트를 셀의 방문 집합에 넣거나 빼므로 `after: visited(…)` 뒤의 비트를 경로 없이 양쪽으로 읽을 수 있습니다.
 - `clock=<d1>..<d2>`(dsl 0.24.0 §1)는 선언된 시계를 걷습니다. 시계 순서대로 각 날짜의 모든 슬롯을 지납니다 — `slots: [morning, afternoon, night]`에서 `clock=1..2`는 `1 Mon morning`부터 `2 Tue night`까지 6개 셀입니다(시계의 `week:`에 레이블이 있으면 요일 레이블도 표시). 각 셀은 시계의 `day`와 `slot` 경로를 쓰므로 해당 위치를 `clock.index`와 `clock.weekday`가 읽습니다. 시계 축은 자체 `day` 또는 `slot` 경로 축과 함께 쓸 수 없으며, 시계가 없는 프로젝트는 이를 거부합니다. `--axis clock`만 쓰면 day 1에서 시작하는 1주입니다(`week:`가 없으면 day 1 하나).
 - `<family>.*=<values>`와 `<family>[<axis>]=<values>`(0.27.0부터)는 전체 [`per:` family](/ko/state/state-model/#엔터티마다-하나의-경로-per)를 변화시킵니다 — [하나의 `per:` family를 축으로](#하나의-per-family를-축으로)를 참고하세요.
@@ -400,18 +403,18 @@ eligible but never presented in any cell: none
 ```console
 $ lute calendar --project . --axis run.dya=1..3
 lute calendar: `--axis run.dya`: `run.dya` is not a declared state path in this project — did you mean `run.day`?; an axis is one of: a declared state path (`run.day=1..7`), every member of a `per:` family (`run.aff.*=6,7`) or the member another axis names (`run.aff[run.route]=6,7`), `quest.<id>.state=<status>,…`, `quest.<id>.objectives.<oid>.done=true,false`, `holds(<fact>)=true,false`, `visited('<scene or bundle-beat id>')=true,false`, `clock[=<d1>..<d2>]` (every slot of those days, in order)
-$ lute calendar --project . --axis 'holds('trusted', ['ada'])=true,false'
-lute calendar: `--axis holds('trusted', ['ada'])`: `trusted(ada)` is derived by rules and cannot be asserted
+$ lute calendar --project . --axis 'holds(trusted(ada))=true,false'
+lute calendar: `--axis holds(trusted(ada))`: `trusted(ada)` is derived by rules and cannot be asserted
 ```
 
 방문과 만남을 축으로 사용하면 두 가지가 모두 성립하는 곳에서만 `inn.again`이 이깁니다.
 
 ```console
-$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds('met', ['ada'])=false,true' \
+$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds(met(ada))=false,true' \
     --occasion placeVisit --target place.inn
 calendar: . — 4 cell(s) × 1 column(s), from declared defaults
 
-visited('inn.ada')  holds('met', ['ada'])  placeVisit
+visited('inn.ada')  holds(met(ada))  placeVisit
                                      place.inn
 false               false            innQuiet
 false               true             innQuiet
@@ -419,13 +422,13 @@ true                false            innQuiet
 true                true             inn.again +1
 
 shadowed (eligible, not presented):
-  visited('inn.ada')=true holds('met', ['ada'])=true  placeVisit@place.inn: inn.again over innQuiet
+  visited('inn.ada')=true holds(met(ada))=true  placeVisit@place.inn: inn.again over innQuiet
 
-never eligible in any cell: 2
+never eligible in any cell [bounded: …]: 2
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — when: false
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 상태는 seed이고 정착은 여전히 실행됩니다. 위 세이브에서 Ada를 만났고 `inn.ada`를 방문한 상태로, `unset`으로 시드한 퀘스트는 그대로 있지 않습니다.
@@ -441,11 +444,11 @@ active             day.bell
 notes:
   quest.ferry.state=unset: quest.ferry.state settled to active
 
-never eligible in any cell: 2
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
+never eligible in any cell [bounded: …]: 2
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
   day.market [scene, scenes/day/market.lute] dayStart — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `ferry`는 세이브가 가진 `visited('inn.ada')`에서 시작하므로 정착이 이를 활성화하고 메모가 그렇게 말합니다.
@@ -493,14 +496,14 @@ $ lute calendar --project . --axis run.day=1..3 --axis run.slot=morning,evening 
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over run.day only, at run.slot=morning; blank elsewhere
 
-run.day  run.slot  dayStart (sequence)   placeVisit
-                                         place.dock
-1        morning   day.bell              dockBo +2
-1        evening                         dockGulls +1
-2        morning   day.bell              dockBo +2
-2        evening                         dock.storm +2
-3        morning   day.bell, day.market  dockGulls +1
-3        evening                         dockGulls +1
+run.day  run.slot  placeVisit     dayStart (sequence)
+                   place.dock
+1        morning   dockBo +2      day.bell
+1        evening   dockGulls +1
+2        morning   dockBo +2      day.bell
+2        evening   dock.storm +2
+3        morning   dockGulls +1   day.bell, day.market
+3        evening   dockGulls +1
 ```
 
 같은 6개 셀에서 모든 계기를 평가한 `--relation present`는 다음과 같습니다.
@@ -529,14 +532,14 @@ $ lute calendar --project . --axis clock=1..3 --occasion-axes dayStart=clock.day
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over clock.day only, at clock.slot=evening; blank elsewhere
 
-clock      dayStart (sequence)   placeVisit
-                                 place.dock
-1 morning                        dockBo +2
-1 evening  day.bell              dockGulls +1
-2 morning                        dockBo +2
-2 evening  day.bell              dock.storm +2
-3 morning                        dockGulls +1
-3 evening  day.bell, day.market  dockGulls +1
+clock      placeVisit     dayStart (sequence)
+           place.dock
+1 morning  dockBo +2
+1 evening  dockGulls +1   day.bell
+2 morning  dockBo +2
+2 evening  dock.storm +2  day.bell
+3 morning  dockGulls +1
+3 evening  dockGulls +1   day.bell, day.market
 ```
 ### 어떤 런도 도달하지 않는 셀 버리기
 
@@ -556,9 +559,9 @@ run.day  quest.ferry.state  dayStart (sequence)
 3        active             day.bell, day.market
 3        complete           day.bell, day.farewell, day.market
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `--where`는 일반 CEL입니다. 그곳에서는 `@def` 호출이 확장되지 않습니다. 파싱되지 않는 조건은 어떤 것도 평가하기 전에 사용법 오류가 됩니다. 어떤 셀에서 unknown으로 평가되는 조건(셀에 미결정으로 남은 경로를 읽는 경우)도 셀을 추측으로 버리거나 유지할 수 없으므로 그 셀을 이름 붙이는 사용법 오류입니다. `--json`은 버린 셀을 `pruned`로 셉니다.
@@ -681,14 +684,14 @@ project root: .
     entry `innQuiet`
       when: !holds('present', ['ada', 'inn'])
       not present(ada, inn) — holds unless defeated
-        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")  (rule at world.schema.yaml:18)
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     entry `dockBo`
       when: holds('present', ['bo', 'dock'])
       present(bo, dock) — derived by 1 rule
-        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3")
+        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3") (world.schema.yaml:19)
           works(bo, dock) — seed facts works(bo, dock)
           cel("run.slot == 'morning' && run.day != 3") — state condition on run.day, run.slot, decided at run time
 
@@ -700,7 +703,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 
@@ -728,7 +731,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- person(P), met(P), not rumor(P)
+        rule: trusted(P) :- person(P), met(P), not rumor(P) (world.schema.yaml:20)
           person(ada) — entity kind `person`; ada is a member
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
@@ -784,13 +787,13 @@ project root: .
     line `@ada` (line 9)
       when: holds('present', ['ada', 'inn'])
       present(ada, inn) — derived by 1 rule
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     choice `ask.ferry` (line 12)
       when: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 ```

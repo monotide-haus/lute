@@ -346,6 +346,8 @@ fn a_refused_command_line_repeats_no_value() {
     let axes = format!("{VALUE}@run.day");
     let attached = format!("--json={VALUE}");
     let one_word = format!("--token {VALUE}");
+    let colon = format!("--token:{VALUE}");
+    let comma = format!("--token,{VALUE}");
     let node = format!("{VALUE}:hall");
     let targeted = format!("hubVisit@{VALUE}");
     let axis = format!("{VALUE}=1");
@@ -357,7 +359,7 @@ fn a_refused_command_line_repeats_no_value() {
         format!("{VALUE}.lute"),
         "---\nkind: lore\nid: notes\n---\n\n<entry id=\"one\" on=\"hubVisit\" category=\"bark\">\n  @narrator: hi\n</entry>\n",
     );
-    let script = project.write("plays/x.play.yaml", "steps: []\n");
+    let script = project.write("plays/x.play.yaml", "steps:\n  - occasion: hubVisit\n");
     project.write("scenes/.keep", "");
     let nested = project.path().join("scenes");
     let ir = project.path().join("scene.json");
@@ -401,6 +403,8 @@ fn a_refused_command_line_repeats_no_value() {
         // An option and its value typed as one word.
         &["check", &one_word],
         &["check-project", &one_word],
+        &["check", &colon],
+        &["check", &comma],
         // Refused by the command itself, with no name to look up.
         &["schema", VALUE],
         &["schema", "loc", VALUE],
@@ -463,6 +467,12 @@ fn a_refused_command_line_repeats_no_value() {
         let output = lute(&args.to_vec_json());
         let value = answer(&output);
         assert_eq!(value["error"]["refused"], true, "{args:?}: {value}");
+        // Refused for its arguments, not for something met before them.
+        let code = value["error"]["code"].as_str().unwrap();
+        assert!(
+            ["INPUT_INVALID", "OPERATION_NOT_FOUND"].contains(&code),
+            "{args:?}: {value}"
+        );
         let line = String::from_utf8_lossy(&output.stdout).to_lowercase();
         assert!(!line.contains(VALUE), "{args:?}: {line}");
     }
@@ -483,6 +493,55 @@ fn a_refused_command_line_repeats_no_value() {
         json!(["minimal", "investigation", "beats"]),
         "{value}"
     );
+}
+
+/// The same for the axes, occasions and filter of `calendar`, over a project
+/// that declares what the options name.
+#[test]
+fn a_refused_calendar_repeats_no_value() {
+    const VALUE: &str = "sw0rdf1sh";
+    let clock = "conformance/session/clock-raises/project";
+    let day = "run.day=1";
+    let cases: [(&[&str], String); 10] = [
+        // A value the axis does not take.
+        (&["--axis"], format!("clock={VALUE}")),
+        (&["--axis"], format!("run.day={VALUE}")),
+        (&["--axis"], format!("run.day=1,{VALUE}")),
+        // What an occasion's axes list names or holds.
+        (&["--axis", day, "--occasion-axes"], format!("tick={VALUE}")),
+        (
+            &["--axis", day, "--occasion-axes"],
+            format!("tick=run.day={VALUE}"),
+        ),
+        (
+            &["--axis", day, "--occasion-axes"],
+            format!("tick={VALUE},,"),
+        ),
+        (
+            &["--axis", "clock", "--occasion-axes"],
+            format!("tick=clock.day={VALUE}"),
+        ),
+        (
+            &["--axis", "clock", "--occasion-axes"],
+            format!("tick=clock.slot={VALUE}"),
+        ),
+        // The filter: one that does not parse, and one no cell decides.
+        (&["--axis", day, "--where"], format!("({VALUE}")),
+        (&["--axis", day, "--where"], format!("{VALUE} == 1")),
+    ];
+    for (options, value) in &cases {
+        let mut args = vec!["calendar", "--project", clock, "--json"];
+        args.extend_from_slice(options);
+        args.push(value);
+        let output = lute(&args);
+        let answer = answer(&output);
+        assert_eq!(
+            answer["error"]["code"], "INPUT_INVALID",
+            "{args:?}: {answer}"
+        );
+        let line = String::from_utf8_lossy(&output.stdout);
+        assert!(!line.contains(VALUE), "{args:?}: {line}");
+    }
 }
 
 /// `--explain` prints text, so `--json` cannot go with it: the refusal says

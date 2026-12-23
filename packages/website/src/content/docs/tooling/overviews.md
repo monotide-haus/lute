@@ -121,62 +121,62 @@ project root: .
 
   board — select: all
     #  priority  beat                          kind   once  verdict  after  when
-    1  10        noteDocked "The ferry is in"  entry  no    -        -      holds('arrived', ['dock'])
-    2  5         noteFair "The fair"           entry  no    -        -      -
-    3  0         noteFerry "Ferry times"       entry  no    -        -      run.day <= 2
+    1  10        noteDocked "The ferry is in"  entry  none  -        -      holds('arrived', ['dock'])
+    2  5         noteFair "The fair"           entry  none  -        -      -
+    3  0         noteFerry "Ferry times"       entry  none  -        -      run.day <= 2
 
   dayStart — select: sequence
     #  priority  beat                     kind   once  verdict  after               when
-    1  10        day.bell "The bell"      scene  no    -        -                   -
+    1  10        day.bell "The bell"      scene  none  -        -                   -
     2  0         day.farewell             scene  run   -        completed("ferry")  -
     3  0         day.market "Market day"  scene  run   -        -                   run.day == 3
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict   after  when
-    1  50        dock.storm  scene  run   -         -      run.slot == 'evening' && run.day == 2
-    2  0         dockBo      entry  no    -         -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied      -      -
-    4  -1        dockEmpty   entry  no    shadowed  -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   -                                  -      run.slot == 'evening' && run.day == 2
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 
   placeVisit @ place.inn — select: first
     #  priority  beat                      kind   once  verdict        after               when
     1  30        inn.again                 scene  run   -              visited("inn.ada")  holds('trusted', ['ada'])
     2  20        inn.ada "Ada at the inn"  scene  run   -              -                   holds('present', ['ada', 'inn'])
     3  10        inn.regular               scene  run   once-run-user  -                   user.visits >= 3
-    4  0         innQuiet                  entry  no    -              -                   !holds('present', ['ada', 'inn'])
+    4  0         innQuiet                  entry  none  -              -                   !holds('present', ['ada', 'inn'])
 ```
 
 - **beat** — the id, followed by its `title` in quotes when it has one (a scene's `title:`, an entry's or bundle beat's `title=`).
 - **kind** — `scene`, `entry`, or `bundle` (a [bundle beat](/tooling/play/#bundle-beats), listed under its canonical `<document id>.<beat id>`).
-- **once** — `run`, `user`, `day`, `slot` (with a declared [clock](/language/clock/), for a scene, an entry, or a bundle beat's `once="day"` / `once="slot"`), or `no` (a scene's `once: false`, an entry without `once`); `, also` follows it for an [`also` beat](/tooling/play/#composing-occasions), and `, share <key>` for a beat with a [shared spend](/language/beats/#one-event-several-places-share) (dsl 0.25.0): `day, share solWarm`.
+- **once** — `run`, `user`, `day`, `slot` (with a declared [clock](/language/clock/), for a scene, an entry, or a bundle beat's `once="day"` / `once="slot"`), or `none` (a scene's `once: false`, an entry without `once`); `, also` follows it for an [`also` beat](/tooling/play/#composing-occasions), and `, share <key>` for a beat with a [shared spend](/language/beats/#one-event-several-places-share) (dsl 0.25.0): `day, share solWarm`.
 - **after** / **when** — the conditions as the author wrote them, `@def` references included (dsl 0.24.0; `--expand` prints each `when` expanded); `-` when absent.
-- **verdict** — the project-wide beat diagnostics `check --project` reports about this beat, by name: `unreachable` (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed` (`W-BEAT-SHADOWED`), `tied` (`W-BEAT-PRIORITY-TIE`), and `once-run-user` (`W-BEAT-ONCE-RUN-USER`). They are the checker's own diagnostics from the same run, not a second analysis; see [Beats](/language/beats/) for what each means. Above, `dockGulls` ties `dockBo` (equal priority, conditions not provably exclusive), `dockEmpty` can never win because the always-eligible `dockGulls` outranks it, and `inn.regular` is spent once per run while its `when` reads only user state.
+- **verdict** — the project-wide beat diagnostics `check --project` reports about this beat, by name: `unreachable` (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed by <id> [heuristic]` (`W-BEAT-SHADOWED`), `tied` (`W-BEAT-PRIORITY-TIE`), and `once-run-user` (`W-BEAT-ONCE-RUN-USER`). They are the checker's own diagnostics from the same run, not a second analysis; see [Beats](/language/beats/) for what each means. Above, `dockGulls` ties `dockBo` (equal priority, conditions not provably exclusive), `dockEmpty` can never win because the always-eligible `dockGulls` outranks it, and `inn.regular` is spent once per run while its `when` reads only user state.
 
 A targeted occasion gets one ladder per target its beats name; a beat with no `target` answers every raise, so it appears in every target's ladder. When no beat names a target, the occasion has a single ladder headed `(any target)` (`"anyTarget": true` in JSON). Shadowing and ties are `select: first` notions, so a `select: all` or `sequence` ladder never shows them.
 
-**Covered fallbacks** (dsl 0.26.0 §8). A fallback that an earlier, never-spent beat whose `when` it implies always beats can never play, yet it is not shadowed — the beat above it is not always eligible. It is there on purpose (a lead's gate line, kept until an area answers the gate), so the verdict column says what covers it instead of warning: `covered by <id>` (`coveredBy` in `--json`). An area's `solGate` (priority 0) and the lead's `gateFallback` (priority -10) share the `when` `!holds('metWren', ['wren'])`, and entries without `once` are never spent. A [kind beat](/tooling/play/#kind-targets) (dsl 0.26.0 §5) is listed in the ladder of every member some beat names — Gus's own beat outranks it there — and in a `kind:<kind>` ladder for the members no beat names on its own:
+**Covered fallbacks** (dsl 0.26.0 §8). A fallback that an earlier, never-spent beat whose `when` it implies always beats can never play, yet it is not shadowed — the beat above it is not always eligible. It is there on purpose (a lead's gate line, kept until an area answers the gate), so the verdict column says what covers it instead of warning: `covered by <id> [heuristic]` (`coveredBy` in `--json`). An area's `solGate` (priority 0) and the lead's `gateFallback` (priority -10) share the `when` `!holds('metWren', ['wren'])`, and entries without `once` are never spent. A [kind beat](/tooling/play/#kind-targets) (dsl 0.26.0 §5) is listed in the ladder of every member some beat names — Gus's own beat outranks it there — and in a `kind:<kind>` ladder for the members no beat names on its own:
 
 ```console
 $ lute beats --project . --occasion talk
 project root: .
 
   talk @ npc.gus — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.gusRematch "Gus wants a rematch"  bundle  no    -        -      -
-    2  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict                                      after  when
+    1  0         trainers.gusRematch "Gus wants a rematch"                 bundle  none  -                                            -      -
+    2  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  shadowed by trainers.gusRematch [heuristic]  -      -
 
   talk @ npc.sol — select: first
-    #  priority  beat          kind   once  verdict             after  when
-    1  0         solGate       entry  no    -                   -      !holds('metWren', ['wren'])
-    2  -10       gateFallback  entry  no    covered by solGate  -      !holds('metWren', ['wren'])
+    #  priority  beat          kind   once  verdict                         after  when
+    1  0         solGate       entry  none  -                               -      !holds('metWren', ['wren'])
+    2  -10       gateFallback  entry  none  covered by solGate [heuristic]  -      !holds('metWren', ['wren'])
 
   talk @ npc.wren — select: first
     #  priority  beat                          kind   once  verdict  after  when
-    1  0         wren.talk "Wren at the pier"  scene  no    -        -      -
+    1  0         wren.talk "Wren at the pier"  scene  none  -        -      -
 
   talk @ kind:trainer — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict  after  when
+    1  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  -        -      -
 ```
 
 `--target` accepts any member of the occasion's domain: `lute beats --project . --occasion talk --target npc.r16Gus` prints the one ladder `talk @ npc.r16Gus`, the kind beat alone. On Monster League the twelve `covered by` rows are the lead's gate fallbacks, each covered by the area beat that answers its gate.
@@ -188,21 +188,21 @@ $ lute beats --project . --target place.dock
 project root: .
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict      after  when
-    1  50        dock.storm  scene  run   unreachable  -      run.slot == 'morning' && run.slot == 'evening'
-    2  0         dockBo      entry  no    -            -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied         -      -
-    4  -1        dockEmpty   entry  no    shadowed     -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   unreachable                        -      run.slot == 'morning' && run.slot == 'evening'
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 ```
 
 `--occasion <OCCASION>` (repeatable) keeps only those occasions' ladders; `--target <TARGET>` (repeatable) keeps only the ladders raised for that target, so untargeted occasions drop out. An occasion the project does not know is a usage error that lists the known ones; a target no beat names prints `(no beats)`:
 
 ```console
 $ lute beats --project . --occasion daystart
-lute beats: `--occasion daystart` is not an occasion of this project (known: board, dayStart, placeVisit)
+lute beats: `--occasion daystart` is not an occasion of this project — did you mean `dayStart`? (known: board, dayStart, placeVisit)
 ```
 
-`--json` emits `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`. Each beat is `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, neverFor?, verdicts }`, where `once` is `"run"`, `"user"`, `"day"`, `"slot"`, or `"none"`, `share` the beat's shared-spend key (dsl 0.25.0), `when` carries the expansion and `whenAuthored` the author's text (dsl 0.24.0), `coveredBy` the id of the beat that always beats it (dsl 0.26.0), `neverFor` the ladder's targets a kind or `for=` beat's `when` never holds for (dsl 0.28.0), and `verdicts` carries the full diagnostics, each `{ code, severity, message }`; a kind ladder's `target` is `"kind:<kind>"`:
+`--json` emits `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`. Each beat is `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, shadowedBy?, shadowedByEvidence?, neverFor?, verdicts }`, where `once` is `"run"`, `"user"`, `"day"`, `"slot"`, or `"none"`, `share` the beat's shared-spend key (dsl 0.25.0), `when` carries the expansion and `whenAuthored` the author's text (dsl 0.24.0), `coveredBy` the id of the beat that always beats it (dsl 0.26.0), `neverFor` the ladder's targets a kind or `for=` beat's `when` never holds for (dsl 0.28.0), and `verdicts` carries the full diagnostics, each `{ code, severity, message, evidence }`; a kind ladder's `target` is `"kind:<kind>"`:
 
 ```json
 {
@@ -211,10 +211,13 @@ lute beats: `--occasion daystart` is not an occasion of this project (known: boa
   "kind": "entry",
   "once": "none",
   "priority": -1,
+  "shadowedBy": ["dockGulls"],
+  "shadowedByEvidence": "heuristic",
   "target": "place.dock",
   "verdicts": [
     {
       "code": "W-BEAT-SHADOWED",
+      "evidence": "proven",
       "message": "entry `dockEmpty` can never win occasion `placeVisit` for `place.dock`: entry `dockGulls` (priority 0) is ordered before it, is always eligible (no `after:`, and its `when` is absent or always true), and is never spent (an entry without `once`), so it wins every time",
       "severity": "warning"
     }
@@ -231,14 +234,14 @@ project root: .
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !@firstDay
+    2  0         town.morning "Another morning"  scene  none  -        -      !@firstDay
 $ lute beats --project . --occasion townVisit --expand
 project root: .
 
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !(run.day == 1)
+    2  0         town.morning "Another morning"  scene  none  -        -      !(run.day == 1)
 ```
 
 Exit **0** on success, **2** on an I/O failure or an unknown `--occasion`.
@@ -286,13 +289,13 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.dock: dockGulls over dockEmpty
   run.day=3 run.slot=evening  placeVisit@place.dock: dockGulls over dockEmpty
 
-never eligible in any cell: 4
+never eligible in any cell [bounded: …]: 4
   noteDocked [entry, lore/places.lute] board — when: false
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
-  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: prerequisite not satisfied
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
+  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: visited("inn.ada") is not satisfied
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: 1
+eligible but never presented in any cell [bounded: …]: 1
   dockEmpty [entry, lore/places.lute] placeVisit@place.dock — lost to dock.storm; dockBo; dockGulls
 ```
 
@@ -337,9 +340,9 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.inn: inn.again over inn.regular, innQuiet
   run.day=3 run.slot=evening  placeVisit@place.inn: inn.again over inn.ada, inn.regular
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: 3
+eligible but never presented in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — lost to inn.again
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — lost to inn.again
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — lost to inn.again
@@ -366,20 +369,20 @@ Stopping before the way back, and asking whether a rumour about Ada would change
 
 ```console
 $ lute calendar --project . --script plays/evening.play.yaml --until "back at the inn" \
-    --axis 'holds('rumor', ['ada'])=false,true' --occasion placeVisit --target place.inn
+    --axis 'holds(rumor(ada))=false,true' --occasion placeVisit --target place.inn
 calendar: . — 2 cell(s) × 1 column(s), from the save in plays/evening.play.yaml, then its step 1 replayed (stopping before step 2, back at the inn)
 
-holds('rumor', ['ada'])  placeVisit
+holds(rumor(ada))  placeVisit
                    place.inn
 false              inn.again
 true               -
 
-never eligible in any cell: 3
+never eligible in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — when: false
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — once: run — already presented this run
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 The replayed step presents `inn.ada`, which asserts `met(ada)` and starts `ferry`, and spends it for the run. Without a rumour, Ada trusts you and `inn.again` wins the way back; with one, nothing at the inn is eligible — a hole the rumour opens. The header names where the cells start; `--json` carries the same text as `from`.
@@ -391,7 +394,7 @@ The replayed step presents `inn.ada`, which asserts `met(ada)` and starts `ferry
 An axis over a declared state path writes it as an `engine:` step would. Some things need more than a write, and each has an axis of its own:
 
 - `quest.<id>.state=unset,active,complete,failed` seeds the quest's **status**, as a save's `quests:` does; a plain write would be overwritten by the lifecycle the cell settles. `unset` and `active` also clear the objective progress a replayed route made, since the axis names a status, not the route's objectives. `quest.<id>.objectives.<oid>.done=false,true` is taken as written, as a save's objective progress. Any other `quest.*` path — `activatedAt`, say — is the lifecycle's own bookkeeping and a usage error, and so is an id no quest declares.
-- `holds(<fact>)=true,false` asserts (`true`) or retracts (`false`) a base fact before the rules derive, so derived facts follow it. The fact must be ground, of a declared relation, with members of its domains; a derived relation is refused, since the rules decide it. Quote the axis in the shell: `--axis 'holds('rumor', ['ada'])=false,true'`.
+- `holds(<fact>)=true,false` asserts (`true`) or retracts (`false`) a base fact before the rules derive, so derived facts follow it. The fact must be ground, of a declared relation, with members of its domains; a derived relation is refused, since the rules decide it. Quote the axis in the shell: `--axis 'holds(rumor(ada))=false,true'`.
 - `visited('<id>')=true,false` (dsl 0.24.0) puts a scene or bundle beat in or out of the cell's visited set, so a beat behind `after: visited(…)` can be read both ways without a route.
 - `clock=<d1>..<d2>` (dsl 0.24.0 §1) walks a declared clock: every slot of each day, in clock order — `clock=1..2` over `slots: [morning, afternoon, night]` is six cells, `1 Mon morning` through `2 Tue night` (the weekday label when the clock's `week:` has labels). Each cell writes the clock's `day` and `slot` paths, so `clock.index` and `clock.weekday` read that position. Bare `--axis clock` is one week from day 1 (day 1 alone without a `week:`). The clock axis cannot sit beside an axis over its own `day` or `slot` path, and a project without a clock refuses it.
 - `<family>.*=<values>` and `<family>[<axis>]=<values>` (since 0.27.0) vary a whole [`per:` family](/state/state-model/#one-path-per-entity-per) — see [A `per:` family as one axis](#a-per-family-as-one-axis).
@@ -401,18 +404,18 @@ Anything else is a usage error that lists the axis kinds (with a did-you-mean fo
 ```console
 $ lute calendar --project . --axis run.dya=1..3
 lute calendar: `--axis run.dya`: `run.dya` is not a declared state path in this project — did you mean `run.day`?; an axis is one of: a declared state path (`run.day=1..7`), every member of a `per:` family (`run.aff.*=6,7`) or the member another axis names (`run.aff[run.route]=6,7`), `quest.<id>.state=<status>,…`, `quest.<id>.objectives.<oid>.done=true,false`, `holds(<fact>)=true,false`, `visited('<scene or bundle-beat id>')=true,false`, `clock[=<d1>..<d2>]` (every slot of those days, in order)
-$ lute calendar --project . --axis 'holds('trusted', ['ada'])=true,false'
-lute calendar: `--axis holds('trusted', ['ada'])`: `trusted(ada)` is derived by rules and cannot be asserted
+$ lute calendar --project . --axis 'holds(trusted(ada))=true,false'
+lute calendar: `--axis holds(trusted(ada))`: `trusted(ada)` is derived by rules and cannot be asserted
 ```
 
 With the visit and the meeting as axes, `inn.again` wins only where both hold:
 
 ```console
-$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds('met', ['ada'])=false,true' \
+$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds(met(ada))=false,true' \
     --occasion placeVisit --target place.inn
 calendar: . — 4 cell(s) × 1 column(s), from declared defaults
 
-visited('inn.ada')  holds('met', ['ada'])  placeVisit
+visited('inn.ada')  holds(met(ada))  placeVisit
                                      place.inn
 false               false            innQuiet
 false               true             innQuiet
@@ -420,13 +423,13 @@ true                false            innQuiet
 true                true             inn.again +1
 
 shadowed (eligible, not presented):
-  visited('inn.ada')=true holds('met', ['ada'])=true  placeVisit@place.inn: inn.again over innQuiet
+  visited('inn.ada')=true holds(met(ada))=true  placeVisit@place.inn: inn.again over innQuiet
 
-never eligible in any cell: 2
+never eligible in any cell [bounded: …]: 2
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — when: false
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 The status is a seed, and the settle still runs. From the save above — Ada met, `inn.ada` visited — a quest seeded `unset` does not stay there:
@@ -442,11 +445,11 @@ active             day.bell
 notes:
   quest.ferry.state=unset: quest.ferry.state settled to active
 
-never eligible in any cell: 2
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
+never eligible in any cell [bounded: …]: 2
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
   day.market [scene, scenes/day/market.lute] dayStart — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `ferry` starts on `visited('inn.ada')`, which the save holds, so the settle activates it and the note says so.
@@ -494,14 +497,14 @@ The grid then reads (the facts table and the lists follow it):
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over run.day only, at run.slot=morning; blank elsewhere
 
-run.day  run.slot  dayStart (sequence)   placeVisit
-                                         place.dock
-1        morning   day.bell              dockBo +2
-1        evening                         dockGulls +1
-2        morning   day.bell              dockBo +2
-2        evening                         dock.storm +2
-3        morning   day.bell, day.market  dockGulls +1
-3        evening                         dockGulls +1
+run.day  run.slot  placeVisit     dayStart (sequence)
+                   place.dock
+1        morning   dockBo +2      day.bell
+1        evening   dockGulls +1
+2        morning   dockBo +2      day.bell
+2        evening   dock.storm +2
+3        morning   dockGulls +1   day.bell, day.market
+3        evening   dockGulls +1
 ```
 
 and `--relation present`, over the same six cells with every occasion evaluated:
@@ -530,14 +533,14 @@ $ lute calendar --project . --axis clock=1..3 --occasion-axes dayStart=clock.day
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over clock.day only, at clock.slot=evening; blank elsewhere
 
-clock      dayStart (sequence)   placeVisit
-                                 place.dock
-1 morning                        dockBo +2
-1 evening  day.bell              dockGulls +1
-2 morning                        dockBo +2
-2 evening  day.bell              dock.storm +2
-3 morning                        dockGulls +1
-3 evening  day.bell, day.market  dockGulls +1
+clock      placeVisit     dayStart (sequence)
+           place.dock
+1 morning  dockBo +2
+1 evening  dockGulls +1   day.bell
+2 morning  dockBo +2
+2 evening  dock.storm +2  day.bell
+3 morning  dockGulls +1
+3 evening  dockGulls +1   day.bell, day.market
 ```
 
 ### Dropping cells no run reaches
@@ -558,9 +561,9 @@ run.day  quest.ferry.state  dayStart (sequence)
 3        active             day.bell, day.market
 3        complete           day.bell, day.farewell, day.market
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `--where` is plain CEL: an `@def` call is not expanded there. A condition that does not parse is a usage error before anything is evaluated, and one that evaluates unknown at some cell — it reads a path that cell leaves undecided — is a usage error naming the cell, since a cell is never dropped, or kept, on a guess. `--json` counts the dropped cells as `pruned`.
@@ -683,14 +686,14 @@ project root: .
     entry `innQuiet`
       when: !holds('present', ['ada', 'inn'])
       not present(ada, inn) — holds unless defeated
-        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")  (rule at world.schema.yaml:18)
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     entry `dockBo`
       when: holds('present', ['bo', 'dock'])
       present(bo, dock) — derived by 1 rule
-        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3")
+        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3") (world.schema.yaml:19)
           works(bo, dock) — seed facts works(bo, dock)
           cel("run.slot == 'morning' && run.day != 3") — state condition on run.day, run.slot, decided at run time
 
@@ -702,7 +705,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 
@@ -730,7 +733,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- person(P), met(P), not rumor(P)
+        rule: trusted(P) :- person(P), met(P), not rumor(P) (world.schema.yaml:20)
           person(ada) — entity kind `person`; ada is a member
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
@@ -786,13 +789,13 @@ project root: .
     line `@ada` (line 9)
       when: holds('present', ['ada', 'inn'])
       present(ada, inn) — derived by 1 rule
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     choice `ask.ferry` (line 12)
       when: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 ```

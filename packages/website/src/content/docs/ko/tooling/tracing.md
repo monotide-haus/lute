@@ -91,7 +91,7 @@ trace: quests/hound.lute  (seeds: 0 paths, 1 facts; 0 selections)
   <objective collar>   -> done (holds('slew', ['hound']))
   <objective report>   -> done (holds('slew', ['hound']))
   <quest houndHunt>   -> complete
-    grant houndHunt  EMBERS 50 (credits user.embers = 50)
+    grant[#1 i0] houndHunt  EMBERS 50 (credits user.embers = 50)
 trace complete: 4 decisions
 ```
 
@@ -115,16 +115,16 @@ trace complete: 5 decisions
 $ lute trace scenes/start-recap.lute --project . --state prev.run.floor=3
 trace: scenes/start-recap.lute  (seeds: 1 paths, 0 facts; 0 selections)
   ## The foot of the stair
-  <match has(prev.run.floor)>   -> arm 1 ((has(prev.run.floor)))
+  guard `has(prev.run.floor)`: taken
     @maud  Floor 3 last time. Beat it.
-trace complete: 1 decision; arms 1/2 (has(prev.run.floor) @11:1)
+trace complete: 1 decision; guard `has(prev.run.floor)` @11:1: taken
 ```
 
 ## 보상과 목표 본문
 
 퀘스트 walk는 [`lute play`](/ko/tooling/play/)와 같은 방식으로 정착하므로 trace, test, play는 완료 후 남는 결과에 합의합니다.
 
-**크레딧이 있는 보상.** `<reward>`의 kind가 [`credits: <path>`](/ko/plugins/manifests/#상태에-적립되는-보상)를 선언하면 스칼라 금액을 부여할 때 `::set <path> += <n>`과 같은 규칙으로 그 경로에 더합니다. 위의 탑 `EMBERS` kind가 `user.embers`에 크레딧하므로, 부여 줄은 `grant houndHunt  EMBERS 50 (credits user.embers = 50)`처럼 크레딧을 끝에 표시하고 `--json`에서 `grant` 스텝은 `"credited": { "path": "user.embers", "value": "50" }`를 가집니다. walk는 크레딧된 값으로 끝나므로 테스트의 `expect.state`는 `user.embers: 50`을 단언할 수 있습니다. 범위 금액은 엔진이 굴리는 값이라 아무것도 크레딧하지 않으며, 더할 값이 없는 경로는 `unknown`으로 남습니다.
+**크레딧이 있는 보상.** `<reward>`의 kind가 [`credits: <path>`](/ko/plugins/manifests/#상태에-적립되는-보상)를 선언하면 스칼라 금액을 부여할 때 `::set <path> += <n>`과 같은 규칙으로 그 경로에 더합니다. 위의 탑 `EMBERS` kind가 `user.embers`에 크레딧하므로, 부여 줄은 `grant[#1 i0] houndHunt  EMBERS 50 (credits user.embers = 50)`처럼 크레딧을 끝에 표시하고 `--json`에서 `grant` 스텝은 `"credited": { "path": "user.embers", "value": "50" }`를 가집니다. walk는 크레딧된 값으로 끝나므로 테스트의 `expect.state`는 `user.embers: 50`을 단언할 수 있습니다. 범위 금액은 엔진이 굴리는 값이라 아무것도 크레딧하지 않으며, 더할 값이 없는 경로는 `unknown`으로 남습니다.
 
 **목표 본문.** 본문이 있는 `<objective>`는 목표가 처음 done으로 바뀔 때 한 번 재생됩니다. 그 줄, `::set`, `::assert`, `::retract`는 목표의 `done` 판정과 자체 보상 뒤 트랜스크립트에 들어가며, `--choice`가 그 안의 `<branch>`를 결정합니다.
 
@@ -192,12 +192,12 @@ trace: docs/examples/choice-persist.lute  (seeds: 0 paths, 0 facts; 1 selection)
   ## Recording the Choice
     @narrator  Elena had slipped on the wet step. You could help — or walk on.
   <branch sofaHelp>   eligible: help, warmly, tip   -> help
-    @elena  Thank you. I won't forget this.
     ::set  run.metHelpfully = true  (into sugar)
+    @elena  Thank you. I won't forget this.
   ## Reading It Back
   <match run.metHelpfully>   -> arm 1 (is="true")
     @elena  You helped me back then. I've been meaning to thank you again.
-trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @42:1)
+trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @41:1)
 ```
 
 `unknown` 가드는 그 구성 요소에서 걷기를 멈추고(종료 1), mock에 필요한 미해결 원자 — 어떤 경로나 팩트가 필요한지 — 를 보고합니다. Trace는 자격이 `unknown`인 지점을 절대 추측해서 지나가지 않습니다. `--choice`로 `unknown` 가드를 강제로 지나가는 것이 문서화된 탈출구입니다. 강제 선택도 집계됩니다. 요약에는 `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)`가 표시되고, 이를 결정할 원자도 이름이 나옵니다. `--json`에서는 이를 `forcedUnknown` 아래에 나열합니다. 종료 코드는 나머지 걷기에서 얻은 값 그대로 유지됩니다. 예약된 퀘스트 읽기(`quest.<id>.state`, `…objectives.<oid>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy` 및 `…objectives.<oid>.failed`)는 mock(`quests:` 또는 `--state`)하지 않는 한 기본값(`unset` / `false`)으로 해석됩니다. 프로젝트가 없으면 각 읽기에 "existence unverified" 메모가 붙고, 프로젝트가 있으면 trace가 id를 프로젝트의 퀘스트와 대조합니다.
@@ -294,13 +294,13 @@ trace complete: 3 decisions; choices 1/2 (again)
 $ lute trace scenes/gate/guards.lute --project .
 trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
-    <check>
+    ::check{dc=12 resultKey="guards" skill="persuasion" sync=true}
       (bridge unanswered: no `bridges.check` answer — its results read unknown)
 trace incomplete: 1 unresolved atom (exit 1)
-  unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <int> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
+  unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <number> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
 ```
 
-힌트는 자리표시자를 채우면 로더가 받아들이는 답변입니다. 콘텐츠가 읽는 호출 결과의 모든 필드를 그 타입과 함께 나열합니다 — enum은 `<bool>`, `<int>`, `<double>`, `<string>`, `<one of: a|b>`, 그 밖에는 `<value>`입니다. mock(또는 `*.test.yaml`)의 `bridges:`는 호출 순서대로 답변하며, 태그가 호출될 때마다 하나씩 답하고 콘텐츠가 읽는 결과 필드를 각각 제공합니다:
+힌트는 자리표시자를 채우면 로더가 받아들이는 답변입니다. 콘텐츠가 읽는 호출 결과의 모든 필드를 그 타입과 함께 나열합니다 — enum은 `<bool>`, `<number>` (an `int` or a `double`), `<string>`, `<one of: a|b>`, 그 밖에는 `<value>`입니다. mock(또는 `*.test.yaml`)의 `bridges:`는 호출 순서대로 답변하며, 태그가 호출될 때마다 하나씩 답하고 콘텐츠가 읽는 결과 필드를 각각 제공합니다:
 
 ```yaml
 # mocks/gate.yaml
@@ -315,16 +315,20 @@ bridges:
 $ lute trace scenes/gate/guards.lute --project . --mock mocks/gate.yaml
 trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
-    <check>
+    ::check{dc=12 resultKey="guards" skill="persuasion" sync=true}
       (bridge answered: passed=true, margin=3)
+    ::set  scene.check.guards.passed = true  (effect of ::check)
+    ::set  scene.check.guards.margin = 3  (effect of ::check)
   <match scene.check.guards.passed>   -> arm 1 (is="true")
     @narrator  The guards wave you through.
-  <match scene.check.guards.margin > 5>   -> otherwise
-    <check>
+  guard `scene.check.guards.margin > 5`: skipped
+    ::check{dc=10 resultKey="sneak" skill="stealth" sync=true}
       (bridge answered: passed=false, margin=-2)
+    ::set  scene.check.sneak.passed = false  (effect of ::check)
+    ::set  scene.check.sneak.margin = -2  (effect of ::check)
   <match scene.check.sneak.passed>   -> arm 2 (is="false")
     @narrator  A stallholder shouts after you.
-trace complete: 3 decisions; arms 1/2 (scene.check.guards.passed @12:1), arms 1/2 (scene.check.guards.margin > 5 @15:5), arms 1/2 (scene.check.sneak.passed @22:1)
+trace complete: 3 decisions; arms 1/2 (scene.check.guards.passed @12:1), guard `scene.check.guards.margin > 5` @15:5: skipped, arms 1/2 (scene.check.sneak.passed @22:1)
 ```
 
 **아무것도 읽지 않는 필드는 생략할 수 있습니다**(dsl 0.25.0 §7). 프로젝트에서 어떤 가드, 줄 또는 쓰기도 결과 필드를 읽지 않는다면 그 필드는 아무것도 결정하지 않으므로 답변에서 생략할 수 있습니다. 결과 슬롯은 그대로 미해결 상태로 남습니다. 여기서는 한 줄이 `scene.check.guards.margin`을 읽으므로 `margin`이 필요합니다. 그 줄이 없다면 `- { passed: true }`가 완전한 답변이며, 응답되지 않은 호출의 힌트에는 콘텐츠가 읽는 것만 나옵니다: `supply bridges: { check: [ { passed: <bool> } ] }`. 답변은 읽히지 않는 필드를 호출의 효과가 쓰는 경우에도 제공할 수 있습니다.
@@ -334,7 +338,7 @@ trace complete: 3 decisions; arms 1/2 (scene.check.guards.passed @12:1), arms 1/
 <!-- lute-diagnostics -->
 ```console
 $ lute trace scenes/gate/guards.lute --project . --mock lack.yaml
-lack.yaml:4:7: error [E-TRACE-MOCK-TYPE] `bridges.check` answer 1 lacks `margin`, which content reads — an answer gives every bridge result `::check` content reads: `{ passed: <bool>, margin: <int> }`
+lack.yaml:4:7: error [E-TRACE-MOCK-TYPE] `bridges.check` answer 1 lacks `margin`, which content reads — an answer gives every bridge result `::check` content reads: `{ passed: <bool>, margin: <number> }`
 trace refused: scenes/gate/guards.lute — invalid mock input
 ```
 

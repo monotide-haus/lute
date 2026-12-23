@@ -591,10 +591,12 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                         .iter()
                         .map(|(path, text, _)| format!("{path}={text}"))
                         .collect();
+                    // `why` names what the expression reads, which was given.
+                    let cell = format!("the cell {}: {why}", label.join(" "));
                     return usage(format!(
-                        "`--where {}` is unknown at the cell {}: {why}",
+                        "`--where {}` is unknown at {}",
                         envelope::shown(cel, "<CEL>"),
-                        label.join(" ")
+                        envelope::shown(&cell, "a cell of the calendar")
                     ));
                 }
             }

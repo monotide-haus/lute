@@ -874,6 +874,21 @@ fn calendar_family_axes_set_every_member_or_the_one_another_axis_names() {
         typo.contains("`run.rout` is no `--axis` of this calendar — did you mean `run.route`?"),
         "{typo}"
     );
+    // The `--json` refusal repeats no axis name that names nothing.
+    let out = lute(&[
+        "calendar",
+        "--project",
+        d,
+        "--axis",
+        "run.aff[sw0rdf1sh]=6",
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+    let answer = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        answer.contains("`--axis run.aff[<AXIS>]`") && !answer.contains("sw0rdf1sh"),
+        "{answer}"
+    );
     let outside = err(&["--axis", "run.route=none", "--axis", "run.aff[run.route]=6"]);
     assert!(
         outside.contains("`--axis run.route` takes no member of `person` (ada, bo)"),

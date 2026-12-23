@@ -91,7 +91,7 @@ trace: quests/hound.lute  (seeds: 0 paths, 1 facts; 0 selections)
   <objective collar>   -> done (holds('slew', ['hound']))
   <objective report>   -> done (holds('slew', ['hound']))
   <quest houndHunt>   -> complete
-    grant houndHunt  EMBERS 50 (credits user.embers = 50)
+    grant[#1 i0] houndHunt  EMBERS 50 (credits user.embers = 50)
 trace complete: 4 decisions
 ```
 
@@ -115,16 +115,16 @@ trace complete: 5 decisions
 $ lute trace scenes/start-recap.lute --project . --state prev.run.floor=3
 trace: scenes/start-recap.lute  (seeds: 1 paths, 0 facts; 0 selections)
   ## The foot of the stair
-  <match has(prev.run.floor)>   -> arm 1 ((has(prev.run.floor)))
+  guard `has(prev.run.floor)`: taken
     @maud  Floor 3 last time. Beat it.
-trace complete: 1 decision; arms 1/2 (has(prev.run.floor) @11:1)
+trace complete: 1 decision; guard `has(prev.run.floor)` @11:1: taken
 ```
 
 ## Rewards and objective bodies
 
 A quest walk settles the way [`lute play`](/tooling/play/) settles it, so a trace, a test, and a play agree on what a completion leaves behind.
 
-**Credited rewards.** When a `<reward>`'s kind declares [`credits: <path>`](/plugins/manifests/#rewards-that-credit-state), a grant with a scalar amount adds it to that path, by the same rule as `::set <path> += <n>`. The grant line ends with the credit — `grant houndHunt  EMBERS 50 (credits user.embers = 50)` above, since the tower's `EMBERS` kind credits `user.embers` — and in `--json` the `grant` step carries `"credited": { "path": "user.embers", "value": "50" }`. The walk ends with the credited value, so a test's `expect.state` can assert `user.embers: 50`. A range amount is the engine's roll and credits nothing, and a path with no value to add to stays `unknown`.
+**Credited rewards.** When a `<reward>`'s kind declares [`credits: <path>`](/plugins/manifests/#rewards-that-credit-state), a grant with a scalar amount adds it to that path, by the same rule as `::set <path> += <n>`. The grant line ends with the credit — `grant[#1 i0] houndHunt  EMBERS 50 (credits user.embers = 50)` above, since the tower's `EMBERS` kind credits `user.embers` — and in `--json` the `grant` step carries `"credited": { "path": "user.embers", "value": "50" }`. The walk ends with the credited value, so a test's `expect.state` can assert `user.embers: 50`. A range amount is the engine's roll and credits nothing, and a path with no value to add to stays `unknown`.
 
 **Objective bodies.** An `<objective>` with a body plays it once, when the objective first turns done: its lines, `::set`, `::assert` and `::retract` follow the objective's `done` decision and its own grants in the transcript, and `--choice` decides a `<branch>` inside it.
 
@@ -193,12 +193,12 @@ trace: docs/examples/choice-persist.lute  (seeds: 0 paths, 0 facts; 1 selection)
   ## Recording the Choice
     @narrator  Elena had slipped on the wet step. You could help — or walk on.
   <branch sofaHelp>   eligible: help, warmly, tip   -> help
-    @elena  Thank you. I won't forget this.
     ::set  run.metHelpfully = true  (into sugar)
+    @elena  Thank you. I won't forget this.
   ## Reading It Back
   <match run.metHelpfully>   -> arm 1 (is="true")
     @elena  You helped me back then. I've been meaning to thank you again.
-trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @42:1)
+trace complete: 2 decisions; choices 1/3 (sofaHelp), arms 1/2 (run.metHelpfully @41:1)
 ```
 
 An `unknown` guard halts the walk at that construct (exit 1) and reports the unresolved atoms — which paths or facts a mock would need. Trace never guesses past unknown eligibility; forcing past an unknown guard via `--choice` is the documented escape hatch. A forced choice still counts: the summary reads `1 unresolved (forced past an unknown guard — the walk continued, exit unchanged)` and names the atoms that would decide it, and `--json` lists it under `forcedUnknown`. The exit code stays what the rest of the walk earned. Reserved quest reads (`quest.<id>.state`, `…objectives.<oid>.done`, and since 0.24.0 `quest.<id>.failedBy` and `…objectives.<oid>.failed`) resolve to their defaults (`unset` / `false`) unless mocked (`quests:` or `--state`); without a project each carries an "existence unverified" note, and with one trace checks the id against the project's quests.
@@ -295,13 +295,13 @@ A plugin directive that calls a host service writes its result into `scene.*` sl
 $ lute trace scenes/gate/guards.lute --project .
 trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
-    <check>
+    ::check{dc=12 resultKey="guards" skill="persuasion" sync=true}
       (bridge unanswered: no `bridges.check` answer — its results read unknown)
 trace incomplete: 1 unresolved atom (exit 1)
-  unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <int> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
+  unresolved: match `is="true"` (scene.check.guards.passed match) — supply bridges: { check: [ { passed: <bool>, margin: <number> } ] } (plugin `check` call unanswered; `scene.check.guards.passed` reads its `passed` result) as a mock; arms 0/2 (scene.check.guards.passed @12:1)
 ```
 
-The hint is an answer the loader accepts once its placeholders are filled: it lists every field of the call's result that content reads, each with its type — `<bool>`, `<int>`, `<double>`, `<string>`, `<one of: a|b>` for an enum, `<value>` otherwise. A mock's (or a `*.test.yaml`'s) `bridges:` answers the calls in order, one answer per call of the tag, each giving the result fields content reads:
+The hint is an answer the loader accepts once its placeholders are filled: it lists every field of the call's result that content reads, each with its type — `<bool>`, `<number>` (an `int` or a `double`), `<string>`, `<one of: a|b>` for an enum, `<value>` otherwise. A mock's (or a `*.test.yaml`'s) `bridges:` answers the calls in order, one answer per call of the tag, each giving the result fields content reads:
 
 ```yaml
 # mocks/gate.yaml
@@ -316,16 +316,20 @@ bridges:
 $ lute trace scenes/gate/guards.lute --project . --mock mocks/gate.yaml
 trace: scenes/gate/guards.lute  (seeds: 0 paths, 0 facts; 0 selections)
   ## The gate
-    <check>
+    ::check{dc=12 resultKey="guards" skill="persuasion" sync=true}
       (bridge answered: passed=true, margin=3)
+    ::set  scene.check.guards.passed = true  (effect of ::check)
+    ::set  scene.check.guards.margin = 3  (effect of ::check)
   <match scene.check.guards.passed>   -> arm 1 (is="true")
     @narrator  The guards wave you through.
-  <match scene.check.guards.margin > 5>   -> otherwise
-    <check>
+  guard `scene.check.guards.margin > 5`: skipped
+    ::check{dc=10 resultKey="sneak" skill="stealth" sync=true}
       (bridge answered: passed=false, margin=-2)
+    ::set  scene.check.sneak.passed = false  (effect of ::check)
+    ::set  scene.check.sneak.margin = -2  (effect of ::check)
   <match scene.check.sneak.passed>   -> arm 2 (is="false")
     @narrator  A stallholder shouts after you.
-trace complete: 3 decisions; arms 1/2 (scene.check.guards.passed @12:1), arms 1/2 (scene.check.guards.margin > 5 @15:5), arms 1/2 (scene.check.sneak.passed @22:1)
+trace complete: 3 decisions; arms 1/2 (scene.check.guards.passed @12:1), guard `scene.check.guards.margin > 5` @15:5: skipped, arms 1/2 (scene.check.sneak.passed @22:1)
 ```
 
 **A field nothing reads may be left out** (dsl 0.25.0 §7). A result field that no guard, line or write in the project reads decides nothing, so an answer may omit it: its result slot simply stays unresolved. Here a line reads `scene.check.guards.margin`, so `margin` is required. Without that line, `- { passed: true }` is a complete answer, and the hint on an unanswered call lists only what content reads: `supply bridges: { check: [ { passed: <bool> } ] }`. An answer may still give an unread field the call's effects write.
@@ -335,7 +339,7 @@ A tag no plugin call of the document reads a bridge result through, or a field n
 <!-- lute-diagnostics -->
 ```console
 $ lute trace scenes/gate/guards.lute --project . --mock lack.yaml
-lack.yaml:4:7: error [E-TRACE-MOCK-TYPE] `bridges.check` answer 1 lacks `margin`, which content reads — an answer gives every bridge result `::check` content reads: `{ passed: <bool>, margin: <int> }`
+lack.yaml:4:7: error [E-TRACE-MOCK-TYPE] `bridges.check` answer 1 lacks `margin`, which content reads — an answer gives every bridge result `::check` content reads: `{ passed: <bool>, margin: <number> }`
 trace refused: scenes/gate/guards.lute — invalid mock input
 ```
 

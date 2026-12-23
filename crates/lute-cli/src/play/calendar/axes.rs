@@ -247,9 +247,10 @@ pub(crate) fn resolve_family_axis(
                 others.join(", ")
             };
             format!(
-                "`{by}` is no `--axis` of this calendar{hint} (other axes: {names}) — \
+                "`{}` is no `--axis` of this calendar{hint} (other axes: {names}) — \
                  `{family}[<axis>]` sets, at each cell, the member of `{kind}` that another \
-                 axis's value names"
+                 axis's value names",
+                crate::envelope::shown(by, "<AXIS>")
             )
         })?;
     // OT-F-12: a value naming no member (a route outside the family) sets
@@ -276,7 +277,14 @@ pub(crate) fn resolve_axis(
     values: &[String],
     axes: &[(String, Vec<String>)],
 ) -> Result<Axis, String> {
-    let at = |e: String| format!("`--axis {path}`: {e}");
+    // The axis a tie names is looked up among the options, not in the project.
+    let tied = family_form(path)
+        .filter(|(_, by)| by.is_some())
+        .map(|(family, _)| format!("{family}[<AXIS>]"));
+    let named = tied
+        .as_deref()
+        .map_or(path, |slot| crate::envelope::shown(path, slot));
+    let at = |e: String| format!("`--axis {named}`: {e}");
     if path == CLOCK_AXIS {
         return resolve_clock_axis(p, values).map_err(at);
     }

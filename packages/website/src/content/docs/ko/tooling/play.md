@@ -2303,8 +2303,8 @@ dsl 0.27.0부터 바늘의 속성 블록은 버리지 않고 판정합니다(0.2
 `misses`를 가진 항목). `expect:`가 없는 플레이는 테스트가 아니므로 건너뜁니다. 멈춘 플레이는 최상위
 `expect:`가 종료를 선언하지 않는 한(`expect: { end: incomplete }`) 실패합니다. `--coverage`에서는 플레이가
 — `occasion:` 스텝으로든 `advance:`가 발생시킨 계기로든 — 제시한 모든 문서와, 라이프사이클을 움직인 모든
-퀘스트 문서가 커버된 것으로 셉니다. 플레이는 제시된 문서에만 반영되며, branch/hub와 갈래 행은 추적한
-경로에서만 나옵니다. dsl 0.26.0부터 `lute test`는 플레이 프로젝트를 모든 플레이에 대해 한 번만 컴파일하고 —
+퀘스트 문서가 커버된 것으로 셉니다. 플레이가 고른 선택지는 branch/hub 행에, 실행한 갈래는 갈래 행에 추적한
+경로와 함께 집계됩니다. dsl 0.26.0부터 `lute test`는 플레이 프로젝트를 모든 플레이에 대해 한 번만 컴파일하고 —
 컴파일 진단도 플레이마다가 아니라 한 번 출력됩니다 — 플레이를 모든 논리 코어에서 병렬로 실행하며
 (`RAYON_NUM_THREADS`를 따름) 파일 순서대로 보고합니다.
 [`lute test`](/ko/tooling/cli/#test)를 보세요.
@@ -3215,7 +3215,7 @@ PASS  ./plays/first-day.play.yaml  (play of .)
 
 3 passed, 0 failed
 
-coverage over 2 traced path(s) and 1 play(s) (plays count toward what they presented and the choices they picked, not match arms):
+coverage over 2 traced path(s) and 1 play(s) (plays count toward what they presented, the choices they picked and the arms they executed):
   branch/hub maraAsk (scenes/talk/mara-first.lute:maraAsk): 1/2 chosen [lamp]; never chosen [leave]
   2 untested unit(s) under . — no *.test.yaml presents them and no play presents them:
     lore/tomas.lute: tomasBusy

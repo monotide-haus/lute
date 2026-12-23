@@ -189,15 +189,21 @@ costume, sequence and text-style slots when the project first stages one.
 
 ```
 $ lute init demo && lute doctor --project demo
+…
 lute doctor — demo
-  • toolchain version: 0.10.0
-  • language version: 0.10.0
-  • IR schema version: 0.10.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at demo/lute.project.yaml
   ✓ content documents: 1 `.lute` file(s) under demo
-  • provider snapshots: no providers/ directory (core-only project)
+  • play scripts: 0 `*.play.yaml`
+  • scenario tests: 1 `*.test.yaml`
+  • provider snapshots: no pinned provider snapshots
+  • active plugins: none (core-only)
+  • occasions (beats answering): none declared, no beats
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
+  …
 ```
 
 A root that declares nothing reports `vocabulary slots declared: none`.

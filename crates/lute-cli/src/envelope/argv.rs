@@ -112,9 +112,10 @@ pub(crate) fn placeholders(words: &[String]) -> Vec<String> {
             out.push(value_slot(operand, word));
             // The last operand is the one that can repeat.
             operand = operands.next().or(operand);
-        } else if let Some((name, value)) = word.split_once(|c: char| c == '=' || c.is_whitespace())
-        {
+        } else if option_name(word) != word {
             // `--out=a.json`, or an option and its value typed as one word.
+            let name = option_name(word);
+            let value = word[name.len()..].trim_start_matches(['=', ' ']);
             out.push(format!(
                 "{name}={}",
                 value_slot(option(command, name), value)
@@ -199,11 +200,18 @@ pub(crate) fn shown<'a>(value: &'a str, slot: &'a str) -> &'a str {
 }
 
 /// The option name `word` starts with, without a value typed into the same
-/// word after a space or `=`.
+/// word: a long option's name ends at the first character no name holds
+/// (`--out=a`, `--out a`, `--out:a`), any other word at a space or `=`.
 fn option_name(word: &str) -> &str {
-    word.split(|c: char| c == '=' || c.is_whitespace())
-        .next()
-        .unwrap_or(word)
+    let long = word.starts_with("--");
+    let ends = |c: char| {
+        if long {
+            !(c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        } else {
+            c == '=' || c.is_whitespace()
+        }
+    };
+    &word[..word.find(ends).unwrap_or(word.len())]
 }
 
 /// Whether `args` ask `--explain` for a code.
