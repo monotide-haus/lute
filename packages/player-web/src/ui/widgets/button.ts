@@ -34,7 +34,7 @@ export class Button extends Widget {
 
   override setTheme(theme: Theme): void {
     super.setTheme(theme);
-    this.caption.style = { ...this.caption.style, fontFamily: theme.font, fill: theme.text };
+    Object.assign(this.caption.style, { fontFamily: theme.font, fill: theme.text });
     this.draw(this.hovered);
   }
 

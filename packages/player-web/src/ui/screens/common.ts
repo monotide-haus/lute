@@ -12,6 +12,7 @@ export abstract class ScreenView extends Container {
   protected readonly theme: Theme;
   protected readonly emitAction: EmitAction;
   protected readonly panel: Panel;
+  /** Restyle it with `Object.assign(title.style, …)`: a spread `TextStyle` keeps its old values. */
   protected readonly title: Text;
   protected readonly panelWidth: number;
   protected readonly panelHeight: number;
@@ -104,12 +105,11 @@ export class TitleScreen extends ScreenView {
     this.addChildAt(wash, 2);
     this.addChildAt(gradient, 3);
     this.title.position.set(84, 92);
-    this.title.style = {
-      ...this.title.style,
+    Object.assign(this.title.style, {
       fontSize: 68,
       fontWeight: "700",
       dropShadow: { color: 0x000000, alpha: 0.65, blur: 8, distance: 3 },
-    };
+    });
     this.button("New game", { type: "newGame" }, 84, 185);
     this.button("Continue", { type: "continue" }, 84, 253, !model.canContinue);
     this.button("Load", { type: "openLoad" }, 84, 321);
@@ -172,7 +172,7 @@ export class EndedScreen extends ScreenView {
     }
     this.title.anchor.set(0.5);
     this.title.position.set(this.panelWidth / 2, 72);
-    this.title.style = { ...this.title.style, fontSize: 56, fontWeight: "700", align: "center" };
+    Object.assign(this.title.style, { fontSize: 56, fontWeight: "700", align: "center" });
     const subtitle =
       model.text ?? (model.reason === "terminal" ? "Thank you for playing" : model.reason);
     const text = new Text({
@@ -199,7 +199,7 @@ export class HaltedScreen extends ScreenView {
     super("Playback halted", theme, emit);
     this.title.anchor.set(0.5);
     this.title.position.set(this.panelWidth / 2, 72);
-    this.title.style = { ...this.title.style, fontSize: 48, fontWeight: "700", align: "center" };
+    Object.assign(this.title.style, { fontSize: 48, fontWeight: "700", align: "center" });
     const text = new Text({
       text: model.message,
       style: {

@@ -15,7 +15,8 @@ export class BacklogScreen extends ScreenView {
       (entry) => this.row(entry, theme, emit),
       72,
       520,
-      900,
+      // Up to the right edge of a row's Voice button.
+      960,
     );
     this.list.position.set(36, 90);
     this.addChild(this.list);

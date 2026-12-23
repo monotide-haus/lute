@@ -194,7 +194,7 @@ export class Segmented<T extends string> extends Widget {
         .fill({ color: selected ? this.theme.accent : this.theme.panel, alpha: 0.9 });
     });
     this.buttons.forEach((text, index) => {
-      text.style = { ...text.style, fill: this.theme.text, fontFamily: this.theme.font };
+      Object.assign(text.style, { fill: this.theme.text, fontFamily: this.theme.font });
       text.alpha = this.options[index] === this.value ? 1 : 0.75;
     });
   }

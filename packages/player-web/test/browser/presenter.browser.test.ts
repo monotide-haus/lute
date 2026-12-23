@@ -662,6 +662,29 @@ describe("PixiPresenter screen effects", () => {
     }),
   );
 
+  it("blurs the stage without darkening its edges", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const before = grab(pixi.app);
+      let ended = false;
+      const running = Effect.runPromise(
+        presenter.stage(vfx("blur", { strength: 8 }), "normal"),
+      ).then(() => (ended = true));
+      // The right edge: only the red background, far from the actor.
+      const edge = (90 * 320 + 319) * 4;
+      let most = 0;
+      let darkest = 255;
+      while (!ended) {
+        const during = grab(pixi.app);
+        most = Math.max(most, differs(during, before));
+        darkest = Math.min(darkest, during[edge]!);
+        await new Promise((resolve) => setTimeout(resolve, 16));
+      }
+      await running;
+      expect(most).toBeGreaterThan(0);
+      expect(darkest).toBeGreaterThan(250);
+    }));
+
   it("leaves no trace of running effects when skipping starts", async () =>
     withPresenter(async (presenter, pixi) => {
       await scene(presenter, pixi);

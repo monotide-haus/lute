@@ -55,7 +55,10 @@ export class ScrollList<T> extends Widget {
     this.cursor = "default";
     this.content = new Container();
     this.scrollbar = new Graphics();
-    this.addChild(this.content, this.scrollbar);
+    // Rows cut by the viewport's edges are drawn whole: what is outside is not shown.
+    const viewport = new Graphics().rect(0, 0, width, viewportHeight).fill(0xffffff);
+    this.content.mask = viewport;
+    this.addChild(this.content, viewport, this.scrollbar);
     // The list listens for itself: its rows and their buttons stay clickable.
     this.on("wheel", (event) => {
       this.scrollBy(event.deltaY);

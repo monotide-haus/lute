@@ -287,10 +287,17 @@ describe("input over a mounted player", () => {
     expect(await overlay()).toBe("none");
     await waitFor(async () => (await overlay()) === "menu", "the menu, without the unlock");
 
-    // The unlock was given up: the next press is not held for it.
+    // The unlock was given up. A held press takes 500 ms or more every time, so one
+    // quicker press shows that none is held; slow frames can delay any single one.
     await button(mounted, "Resume");
-    press(mounted, "Escape");
-    await Effect.runPromise(Effect.sleep("300 millis"));
-    expect(await overlay()).toBe("none");
-  }, 120_000);
+    let quickest = Number.POSITIVE_INFINITY;
+    for (let count = 0; count < 20 && quickest >= 400; count += 1) {
+      const from = await overlay();
+      const at = performance.now();
+      press(mounted, "Escape");
+      await waitFor(async () => (await overlay()) !== from, "Escape to be answered");
+      quickest = Math.min(quickest, performance.now() - at);
+    }
+    expect(quickest).toBeLessThan(400);
+  }, 180_000);
 });

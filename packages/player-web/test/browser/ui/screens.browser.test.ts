@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { Effect, Fiber, Stream } from "effect";
-import { Container, Sprite, Text, Texture } from "pixi.js";
+import { Container, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
 import { PixiApp } from "../../../src/engine/app.js";
@@ -231,6 +231,47 @@ it("A click on a backlog row's Voice button reaches it through the scroll list",
   );
   element.remove();
   expect(value.values).toEqual([{ type: "replayVoice", lineId: "l1", voiceKey: "v" }]);
+});
+
+it("draws no backlog row over the heading", async () => {
+  const element = document.createElement("div");
+  element.style.width = "1280px";
+  element.style.height = "720px";
+  document.body.appendChild(element);
+  const backlog = (count: number): BacklogScreen =>
+    new BacklogScreen(
+      {
+        _tag: "Backlog",
+        entries: Array.from({ length: count }, (_, index) => ({
+          lineId: `l${index}`,
+          voiceKey: "",
+          speakerName: "A",
+          text: "A line long enough to be seen under the heading",
+          hasVoice: false,
+        })),
+      },
+      theme,
+      () => {},
+    );
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const pixi = yield* PixiApp;
+        // The heading, down to the list at y = 90, left of the scroll bar.
+        const frame = new Rectangle(0, 0, 900, 89);
+        const above = (view: BacklogScreen): Uint8ClampedArray => {
+          pixi.layers.overlay.addChild(view);
+          pixi.app.render();
+          const { pixels } = pixi.app.renderer.extract.pixels({ target: pixi.app.stage, frame });
+          view.removeFromParent();
+          return pixels;
+        };
+        // Thirty rows open at the last one, with a row cut by the list's upper edge.
+        expect(above(backlog(30))).toEqual(above(backlog(0)));
+      }).pipe(Effect.provide(PixiApp.layer(element, { width: 1280, height: 720 }))),
+    ),
+  );
+  element.remove();
 });
 
 it("SaveLoad keeps keyboard focus on its card when the slots are listed again", async () => {
@@ -506,6 +547,23 @@ it("Ended without a resolved screen keeps stock title and text", () => {
   const texts = view.children.filter((child) => child instanceof Text).map((child) => child.text);
   expect(texts).toContain("The End");
   expect(texts).toContain("Thank you for playing");
+});
+it("draws a heading in the size and weight of its screen", () => {
+  const heading = (view: Container, text: string): ReadonlyArray<unknown> => {
+    const found = view.children.find(
+      (child): child is Text => child instanceof Text && child.text === text,
+    );
+    return [found?.style.fontSize, found?.style.fontWeight];
+  };
+  const title = new TitleScreen(
+    { _tag: "Title", canContinue: true, background: undefined },
+    theme,
+    () => {},
+    "Low Tide",
+  );
+  expect(heading(title, "Low Tide")).toEqual([68, "700"]);
+  const ended = new EndedScreen({ _tag: "Ended", reason: "terminal" }, theme, () => {});
+  expect(heading(ended, "The End")).toEqual([56, "700"]);
 });
 it("Menu buttons emit resume save load settings title", () => {
   const value = actions();
