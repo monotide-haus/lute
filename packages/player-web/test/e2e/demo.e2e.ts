@@ -1,7 +1,6 @@
 import { createServer } from "node:net";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { chromium, expect, test, type Browser, type Page } from "playwright/test";
 
@@ -32,6 +31,12 @@ test.describe.serial("player demo", () => {
   let server: ChildProcessWithoutNullStreams;
   let baseUrl = "";
   const errors: string[] = [];
+  const collectErrors = (from: Page): void => {
+    from.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    from.on("console", (message) => {
+      if (message.type() === "error") errors.push(`${message.text()} (${message.location().url})`);
+    });
+  };
 
   test.beforeAll(async () => {
     const port = await new Promise<number>((resolvePort, reject) => {
@@ -81,10 +86,7 @@ test.describe.serial("player demo", () => {
       ],
     });
     page = await browser.newPage({ viewport: playSize });
-    page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(`${message.text()} (${message.location().url})`);
-    });
+    collectErrors(page);
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.waitForFunction(() => "luteDemo" in window);
   });
@@ -212,6 +214,7 @@ window.mountParity = {
     const mountScript = await built.outputs[0]!.text();
     rmSync(hostDir, { recursive: true, force: true });
     const mountPage = await browser.newPage({ viewport: designSize });
+    collectErrors(mountPage);
     await mountPage.route("**/mount-parity.js", (route) =>
       route.fulfill({ status: 200, contentType: "text/javascript", body: mountScript }),
     );
