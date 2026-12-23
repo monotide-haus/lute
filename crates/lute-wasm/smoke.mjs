@@ -40,8 +40,6 @@ state:
   run.metHelpfully: { type: bool, default: false }
 ---
 
-# The gated line
-
 ## The Sugar Form
 
 @elena{when="run.metHelpfully"}: You helped me back then.
