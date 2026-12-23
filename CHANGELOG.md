@@ -8,11 +8,11 @@ Lute tracks three independent version axes; this file covers only the first:
 - **Toolchain** — this changelog. The version of the CLI, checker, compiler,
   LSP, and npm launcher that ship together, stamped from the Cargo workspace
   (`CARGO_PKG_VERSION`) and printed by `lute version`.
-- **Language** — currently `0.54.0`, the grammar and semantics the checker
+- **Language** — currently `0.54.1`, the grammar and semantics the checker
   enforces. Its history lives in the versioned spec stack under
   [`docs/proposals/scenario-dsl/`](docs/proposals/scenario-dsl), not here.
 - **IR** — the compiled JSON artifact schema, stamped as `irVersion` in every
-  artifact (currently `0.54.0`) and gated on by consuming engines.
+  artifact (currently `0.54.1`) and gated on by consuming engines.
 
 Every release holds all three axes **aligned** at one visible number, so a
 release presents one number and nobody has to reconcile three. Alignment is a
@@ -35,7 +35,7 @@ change.
 See [`docs/versioning.md`](docs/versioning.md) for the full policy and the axes
 table.
 
-## [0.54.1]
+## [0.54.1] - 2026-12-24
 
 **Patch on the 0.54 line: documented rules enforced, answers of the commands,
 web player input** (spec
@@ -238,6 +238,13 @@ Which axes moved substantively:
 - A refused `state:` row is reported once, without "undeclared" errors after it.
   (#359)
 - `E-META-VALUE` for an `extra:` entry points at that entry. (#360)
+
+### Identity
+
+- None. Line ids and voice keys do not move; `eventVersion` and
+  `snapshotVersion` read `0.54.1`. A bundle recompiled with the 0.54.1 stamps
+  gets a new project fingerprint (the snapshot hashes `irVersion`), as any
+  recompile does.
 
 ### Documentation
 

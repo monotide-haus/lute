@@ -16071,7 +16071,7 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## Machine-readable output
 
-`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, `-o` names a file: `-o /dev/stdout` prints that file and the envelope one after the other.
+`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, give `-o` a real file: `-o /dev/stdout` mixes that output with the envelope.
 
 Text is the default everywhere. A call is in **JSON mode** when `--json` stands anywhere before the first `--`, even when the rest of the command line is invalid. Neither a terminal nor a configuration file nor an environment variable changes the mode.
 
@@ -24335,7 +24335,7 @@ Grammar productions, new bracket forms, new block kinds, new control flow, or an
 
 The trap to name: authors most want things that *feel* like vocabulary but are compiler behavior — "have her leave naturally", "keep the same pose unless mood changes", "hit this SFX exactly as the line appears". Those are served, if at all, by a **named builtin lowering hook** added to the core, gated by a golden test per directive. **If a directive can't get a clean golden test, it isn't just data — it's code.**
 
-The [character/cast](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability is the canonical example. It is a draft that no release ships: it would add the `cast:` frontmatter key, a `character` provider, `scene.cast.<id>.*` state, the `CH` asset kind, and the `::seal` / `::reveal` / `::wear` directives — all pure desugaring to `::set`, no new semantics.
+The [character/cast](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability is the canonical example. It is a draft that no release ships (the `cast:` of a [schema document](/language/dialogue-and-cast/#the-cast) only declares speakers): it would add a `cast:` key to scenes, a `character` provider, `scene.cast.<id>.*` state, the `CH` asset kind, and the `::seal` / `::reveal` / `::wear` directives — all pure desugaring to `::set`, no new semantics.
 
 ## A declaration is checked, not trusted
 
