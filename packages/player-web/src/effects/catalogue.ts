@@ -195,6 +195,8 @@ class BlurBehaviour implements Behaviour {
     this.target = target;
     this.strength = strength;
     this.duration = Math.max(0, duration);
+    // Beyond the stage there is nothing to mix in: the edges would darken.
+    this.filter.repeatEdgePixels = true;
     target.filters = [...(target.filters ?? []), this.filter];
   }
   update(dt: number): "running" | "done" {
@@ -317,8 +319,22 @@ export const build = (
         const toY = yield* valueNumber(effect, params, "y", target.y);
         return [tween(target, { x: target.x, y: target.y }, { x: toX, y: toY }, seconds, linear)];
       }
-      case "flash":
-        return [flash(ctx.overlay ?? target, yield* colour(effect, params), seconds)];
+      case "flash": {
+        const flashing = flash(ctx.overlay ?? target, yield* colour(effect, params), seconds);
+        if (ctx.overlay !== undefined) return [flashing];
+        // An overlay goes dark after its flash; a target of its own is there again, however it ends.
+        const own: Behaviour = {
+          update: (dt) => flashing.update(dt),
+          finish: () => flashing.finish(),
+          dispose: () => {
+            flashing.dispose();
+            if (target.destroyed) return;
+            target.alpha = 1;
+            target.visible = true;
+          },
+        };
+        return [own];
+      }
       case "blur":
         return [
           new BlurBehaviour(target, yield* valueNumber(effect, params, "strength", 8), seconds),

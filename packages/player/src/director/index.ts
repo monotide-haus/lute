@@ -272,6 +272,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   });
 
+  /** Close the open choice, if any: its menu must not answer for what comes next. */
+  const closeChoice = Effect.fn("Lute.Player.Director.closeChoice")(function* () {
+    if (choiceFiber !== undefined) yield* Fiber.interrupt(choiceFiber);
+    choiceFiber = undefined;
+    yield* options.presenter.hideChoice;
+  });
+
   /** Run a host hook on its own fiber; `apply` its result in the loop while the await is current. */
   const forkHost = <A>(
     hook: Effect.Effect<A>,
@@ -531,6 +538,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     Effect.gen(function* () {
       yield* interruptBatch();
       yield* interruptHost();
+      yield* closeChoice();
       const saved = yield* options.saves.load(slot);
       const point = yield* options.session.restore(saved.runtime);
       // A loaded save starts another lineage: its input points are not the journal's.
@@ -563,12 +571,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     yield* interruptBatch();
     yield* stopTimers();
     yield* interruptHost();
-    if (choiceFiber !== undefined) yield* Fiber.interrupt(choiceFiber);
-    choiceFiber = undefined;
+    yield* closeChoice();
     lineReleased = undefined;
     currentLine = undefined;
     idleOptions = [];
-    yield* options.presenter.hideChoice;
     yield* options.presenter.hideScreen;
     yield* options.presenter.clearLine;
   });
@@ -651,7 +657,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               occupied: [],
             }),
           ),
-          Effect.map((saves): ScreenModel => ({ _tag: "SaveLoad", mode: overlay, ...saves })),
+          Effect.map((saves): ScreenModel => ({
+            _tag: "SaveLoad",
+            mode: overlay,
+            locale: localeOf(currentSettings),
+            ...saves,
+          })),
         );
       case "settings":
         return Effect.succeed({
@@ -864,6 +875,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
             yield* interruptBatch();
             yield* stopTimers();
             yield* interruptHost();
+            yield* closeChoice();
           });
           const point = yield* options.session.rollback(1).pipe(
             Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
@@ -914,6 +926,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           yield* interruptBatch();
           yield* stopTimers();
           yield* interruptHost();
+          yield* closeChoice();
           idleOptions = [];
         });
     }
@@ -944,7 +957,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               lineId: event.lineId,
               voiceKey: event.voiceKey,
             }).pipe(Effect.catchCause(failed("voice replay failed")));
-          } else if (event.type === "advance" && presenterPaced) {
+          } else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
             // The presenter takes the reader's confirm itself.
           } else actor.send(event);
           break;
@@ -993,6 +1006,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     type: "boot.ready",
     occupiedSlots,
     resumableSlots,
+    skipMode: currentSettings.skipMode,
     confirmsLines: options.presenter.confirmsLines === true,
   });
   yield* updateView;

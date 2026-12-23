@@ -64,6 +64,10 @@
 //! effect, so a scene's `P` is `possible_writes ∪ G`
 //! (`envelope::scene_effects`): `G ⊆ P` holds per document.
 //!
+//! A third set, `stale`, is a may-set of the result paths a `wait="false"`
+//! bridge call writes (plugin §9): a read of one that is otherwise satisfied
+//! is `W-BRIDGE-STALE-READ`.
+//!
 //! ## Spans (cel-parser 0.10.1 carry-forward, T3.1/T4.3)
 //! Per-node CEL byte offsets are unavailable, so a read diagnostic falls back to
 //! the enclosing slot's span; a target-path diagnostic uses the `::set` path span.
@@ -205,12 +209,12 @@ impl<'a> Scope<'a> {
 /// Set of provably-assigned state paths on the current execution path.
 pub(crate) type Assigned = BTreeSet<String>;
 
-/// Two parallel lattices threaded together through the walk (see the module
-/// doc's "Write vs. available lattices"): `available` is the pre-existing
-/// read-satisfaction set (writes ∪ guard-proofs); `writes` is the narrower
-/// WRITE-only must-set exported for the envelope. Fork/join (branch/match
-/// `intersect_flows`; hub/on/objective may-only fork+discard) apply to both
-/// fields identically.
+/// Two parallel must-lattices threaded together through the walk (see the
+/// module doc's "Write vs. available lattices"): `available` is the
+/// pre-existing read-satisfaction set (writes ∪ guard-proofs); `writes` is the
+/// narrower WRITE-only must-set exported for the envelope. Fork/join
+/// (branch/match `intersect_flows`; hub/on/objective may-only fork+discard)
+/// apply to both fields identically. `stale` is the one may-set.
 #[derive(Clone, Default)]
 struct Flow {
     /// writes ∪ `apply_condition` guard-proofs — unchanged read-satisfaction
@@ -219,6 +223,11 @@ struct Flow {
     /// `::set` / `<choice into>` record / blocking bridge result WRITES only —
     /// the envelope guaranteed-write must-set (`crate::envelope::guaranteed`).
     writes: Assigned,
+    /// Result paths a `wait="false"` bridge call asked for and nothing has
+    /// written since (plugin §9): a read that is otherwise satisfied sees the
+    /// default or the earlier value, not the call's outcome
+    /// (`W-BRIDGE-STALE-READ`). A may-set: a join takes the union.
+    stale: Assigned,
 }
 
 /// Run the §9.4 definite-assignment analysis over a shot's node stream.
@@ -252,7 +261,18 @@ pub fn check_definite_assignment(
     let entry = Flow {
         available: assumed_present(assume, cx),
         writes: Assigned::new(),
+        stale: Assigned::new(),
     };
+    let bridges = cx.snapshot.is_some_and(|snapshot| {
+        snapshot.directives.values().any(|decl| {
+            decl.effects.iter().flat_map(|e| &e.writes).any(|w| {
+                matches!(
+                    w.value,
+                    lute_manifest::schema::WriteValue::FromBridgeResult { .. }
+                )
+            })
+        })
+    });
     let mut walk = Walk {
         cx,
         diags: Vec::new(),
@@ -260,6 +280,8 @@ pub fn check_definite_assignment(
         pending: BTreeMap::new(),
         probing: None,
         entry: entry.clone(),
+        bridges,
+        silent: false,
     };
     let mut flow = Some(entry);
     walk.nodes(nodes, &mut flow);
@@ -301,6 +323,13 @@ struct Walk<'s, 'a> {
     /// body (run by the engine on its own, not reached through the body's
     /// flow) starts from at a point no route of the body reaches.
     entry: Flow,
+    /// Whether any directive writes a bridge result: without one nothing
+    /// enters `stale`, and a hub needs no first pass over its arms.
+    bridges: bool,
+    /// Inside [`Walk::silently`], where only the flows count: a hub returns
+    /// the same `stale` without a first pass of its own, so nested hubs do not
+    /// double the work at each level.
+    silent: bool,
 }
 
 /// The join of `flows`, `None` being the identity.
@@ -309,8 +338,9 @@ fn join_flows(flows: Vec<Option<Flow>>) -> Option<Flow> {
     (!reached.is_empty()).then(|| intersect_flows(reached))
 }
 
-/// dsl 0.27.0 (round-5 T3-21): an `E-MAYBE-UNSET` on a `run.*`/`user.*`
-/// path `nodes` never writes, in a scene another scene may precede, says
+/// dsl 0.27.0 (round-5 T3-21): an `E-MAYBE-UNSET` on a `user.*` path (a
+/// `run.*` one a new run clears behind `visited()`, 0.50.0 §5.4)
+/// `nodes` never writes, in a scene another scene may precede, says
 /// that a single file cannot see those scenes and whole-project `lute check`
 /// decides it. `reads[i]` is the path of the i-th `E-MAYBE-UNSET` in
 /// `diags` ([`check_read`] pushes both together). The hint is part of the
@@ -323,7 +353,10 @@ fn hint_other_scenes(nodes: &[Node], reads: &[(String, Span)], diags: &mut [Diag
     };
     let maybe_unset = diags.iter_mut().filter(|d| d.code == "E-MAYBE-UNSET");
     for (d, (path, _)) in maybe_unset.zip(reads) {
-        if crate::envelope::in_envelope_scope(path) && !written.iter().any(|w| overlaps(path, w)) {
+        if crate::envelope::in_envelope_scope(path)
+            && crate::envelope::survives(path, None)
+            && !written.iter().any(|w| overlaps(path, w))
+        {
             d.message.push_str(
                 "; this file never sets it, and a single file cannot see the scenes that \
                  run before it — run whole-project `lute check`, which decides reads ordered by `after:`",
@@ -337,7 +370,14 @@ fn hint_other_scenes(nodes: &[Node], reads: &[(String, Span)], diags: &mut [Diag
 pub(crate) fn assumed_present(assume: Option<&CelSlot>, cx: &Scope<'_>) -> Assigned {
     let mut assigned = Assigned::new();
     if let Some(slot) = assume {
-        apply_condition(slot, cx, &mut assigned, &mut Vec::new(), &mut Vec::new());
+        apply_condition(
+            slot,
+            cx,
+            &mut assigned,
+            &Assigned::new(),
+            &mut Vec::new(),
+            &mut Vec::new(),
+        );
     }
     assigned
 }
@@ -454,7 +494,14 @@ pub fn check_quest_guard_defassign(slot: &CelSlot, cx: &Scope<'_>) -> Vec<Diagno
     let mut diags = Vec::new();
     let mut assigned = Assigned::new();
     let mut reads = Vec::new();
-    apply_condition(slot, cx, &mut assigned, &mut diags, &mut reads);
+    apply_condition(
+        slot,
+        cx,
+        &mut assigned,
+        &Assigned::new(),
+        &mut diags,
+        &mut reads,
+    );
     diags
 }
 
@@ -475,7 +522,12 @@ impl Walk<'_, '_> {
             match node {
                 Node::Branch(branch) => self.branch(branch, flow),
                 Node::Match(m) => self.match_arms(m, flow),
-                Node::Hub(hub) => self.hub(hub, flow.as_ref()),
+                Node::Hub(hub) => {
+                    let asked = self.hub(hub, flow.as_ref());
+                    if let Some(f) = flow.as_mut() {
+                        f.stale.extend(asked);
+                    }
+                }
                 Node::On(on) => self.on(on, flow.as_ref()),
                 Node::Objective(o) => self.objective(o, flow.as_ref()),
                 // Fact args are ground (entity ids / bools), never `state:`
@@ -513,11 +565,25 @@ impl Walk<'_, '_> {
                         Node::Line(line) => match &line.when {
                             Some(when) => {
                                 let mut fork = f.available.clone();
-                                apply_condition(when, cx, &mut fork, diags, reads);
-                                check_interp_reads(&line.interps, cx, &fork, diags, reads);
+                                apply_condition(when, cx, &mut fork, &f.stale, diags, reads);
+                                check_interp_reads(
+                                    &line.interps,
+                                    cx,
+                                    &fork,
+                                    &f.stale,
+                                    diags,
+                                    reads,
+                                );
                             }
                             None => {
-                                check_interp_reads(&line.interps, cx, &f.available, diags, reads);
+                                check_interp_reads(
+                                    &line.interps,
+                                    cx,
+                                    &f.available,
+                                    &f.stale,
+                                    diags,
+                                    reads,
+                                );
                             }
                         },
                         _ => {}
@@ -541,12 +607,19 @@ impl Walk<'_, '_> {
         };
         let guarded = d.when.as_ref().map(|when| {
             let mut fork = f.available.clone();
-            apply_condition(when, cx, &mut fork, &mut self.diags, &mut self.reads);
+            apply_condition(
+                when,
+                cx,
+                &mut fork,
+                &f.stale,
+                &mut self.diags,
+                &mut self.reads,
+            );
             fork
         });
         if d.tag == "use" {
             let available = guarded.as_ref().unwrap_or(&f.available);
-            check_use_arg_reads(d, cx, available, &mut self.diags, &mut self.reads);
+            check_use_arg_reads(d, cx, available, &f.stale, &mut self.diags, &mut self.reads);
         }
         // 0.51.0 §5.2: a `text` attribute's `{{path}}` is read when the call
         // runs — after its own `when` guard proves, as a choice label's.
@@ -557,6 +630,7 @@ impl Walk<'_, '_> {
                     text,
                     cx,
                     available,
+                    &f.stale,
                     attr.value_span,
                     &mut self.diags,
                     &mut self.reads,
@@ -567,16 +641,7 @@ impl Walk<'_, '_> {
             self.jump(d, guarded, flow);
             return;
         }
-        // 0.49.0 §5.2: an unguarded blocking bridge call's result writes are
-        // applied before the next command, so they are definite assignments
-        // after the call. Under `when=` they would enter only the discarded
-        // fork: nothing to record.
-        if guarded.is_none() {
-            for path in blocking_result_writes(d, cx) {
-                f.available.insert(path.clone());
-                f.writes.insert(path);
-            }
-        }
+        apply_bridge_writes(d, cx, guarded.is_some(), f);
     }
 
     /// A `::jump` (dsl 0.51.0 §3.4): the complete flow — `available`, with
@@ -631,12 +696,14 @@ impl Walk<'_, '_> {
     }
 
     /// The flow at loop head `id`: `intersect_flows(entry, back edges)`,
-    /// iterated. Both lattices only grow along a path, so a back edge's flow
-    /// contains the head's and the head is stable after one probe pass (the
-    /// one-pass stability tests assert it). Top: both sets empty.
+    /// iterated. The must-lattices only grow along a path, so a back edge's
+    /// flow contains the head's and the head is stable after one probe pass
+    /// (the one-pass stability tests assert it); a `wait="false"` call in the
+    /// region adds to the may-set `stale`, which takes a second. Top: all
+    /// sets empty.
     fn head(&mut self, id: &str, entry: Flow, region: crate::loop_walk::Region<'_>) -> Flow {
         use crate::loop_walk::{head_fixpoint, WalkKind};
-        let bound = entry.available.len() + entry.writes.len() + 1;
+        let bound = entry.available.len() + entry.writes.len() + 2;
         head_fixpoint(
             WalkKind::Assign,
             entry,
@@ -660,10 +727,72 @@ impl Walk<'_, '_> {
             &AssignHead,
         )
     }
+
+    /// `walk`'s flows alone: what it reports and the jumps it takes are
+    /// dropped.
+    fn silently<T>(&mut self, walk: impl FnOnce(&mut Self) -> T) -> T {
+        let pending = std::mem::take(&mut self.pending);
+        let diags = std::mem::take(&mut self.diags);
+        let reads = std::mem::take(&mut self.reads);
+        let silent = std::mem::replace(&mut self.silent, true);
+        let out = walk(self);
+        (self.pending, self.diags, self.reads) = (pending, diags, reads);
+        self.silent = silent;
+        out
+    }
+}
+
+/// `flow` with `stale` added to its may-set.
+fn also_stale(flow: Option<&Flow>, stale: Assigned) -> Option<Flow> {
+    flow.cloned().map(|mut f| {
+        f.stale.extend(stale);
+        f
+    })
+}
+
+/// Whether `choice` carries the bare flag `key` (`once`, `exit`).
+fn flagged(choice: &Choice, key: &str) -> bool {
+    choice
+        .attrs
+        .iter()
+        .any(|a| a.key == key && a.value.flag() == Some(true))
+}
+
+/// What the plugin call `d`'s bridge result writes do to `flow`.
+fn apply_bridge_writes(
+    d: &lute_syntax::ast::Directive,
+    cx: &Scope<'_>,
+    guarded: bool,
+    flow: &mut Flow,
+) {
+    match bridge_result_writes(d, cx) {
+        // 0.49.0 §5.2: an unguarded blocking bridge call's result writes are
+        // applied before the next command, so they are definite assignments
+        // after the call. Under `when=` they would enter only the discarded
+        // fork: nothing to record.
+        Some((true, paths)) if !guarded => {
+            for path in paths {
+                flow.stale.remove(&path);
+                flow.available.insert(path.clone());
+                flow.writes.insert(path);
+            }
+        }
+        // plugin §9: a fire-and-continue call's writes do not dominate what
+        // follows — guarded or not, it may have run. A path with no default
+        // and no earlier write stays `E-MAYBE-UNSET` instead.
+        Some((false, paths)) => {
+            for path in paths {
+                if has_default(&path, cx.schema) || flow.available.contains(&path) {
+                    flow.stale.insert(path);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Both lattices' operations at a loop head (dsl 0.51.0 §3.4): the join
-/// branches use, the same sets, and top: both sets empty.
+/// branches use, the same sets, and top: all sets empty.
 struct AssignHead;
 
 impl crate::loop_walk::HeadLattice<Flow> for AssignHead {
@@ -675,7 +804,7 @@ impl crate::loop_walk::HeadLattice<Flow> for AssignHead {
     }
 
     fn same(&self, a: &Flow, b: &Flow) -> bool {
-        a.available == b.available && a.writes == b.writes
+        a.available == b.available && a.writes == b.writes && a.stale == b.stale
     }
 
     fn top(&self, _: &Flow) -> Flow {
@@ -683,34 +812,34 @@ impl crate::loop_walk::HeadLattice<Flow> for AssignHead {
     }
 }
 
-/// The result paths a **blocking bridge call** `d` writes (0.49.0 §5.2): its
-/// declaration has ≥1 `effects.writes` entry valued `fromBridgeResult`, and
-/// its effective core `wait` is not `false` — the runtime applies the answer
-/// before the next command. Each such write's path is resolved with the
-/// call's attrs (`permissions::resolve_path`); a path whose `fromAttr` the
-/// call leaves out is skipped. Empty for a non-blocking call, for a `wait`
-/// that cannot be decided statically, and without a snapshot. A plugin's own
-/// `sync` attribute is not read: a fire-and-continue call is `wait="false"`.
-fn blocking_result_writes(d: &lute_syntax::ast::Directive, cx: &Scope<'_>) -> Vec<String> {
+/// The result paths a bridge call `d` writes, and whether it blocks on them
+/// (0.49.0 §5.2): its declaration has ≥1 `effects.writes` entry valued
+/// `fromBridgeResult`, and a blocking call — effective core `wait` not
+/// `false` — has the answer applied before the next command. Each such
+/// write's path is resolved with the call's attrs
+/// (`permissions::resolve_path`); a path whose `fromAttr` the call leaves out
+/// is skipped. `None` when it writes no result, for a `wait` that cannot be
+/// decided statically, and without a snapshot. A plugin's own `sync`
+/// attribute is not read: a fire-and-continue call is `wait="false"`.
+fn bridge_result_writes(
+    d: &lute_syntax::ast::Directive,
+    cx: &Scope<'_>,
+) -> Option<(bool, Vec<String>)> {
     use lute_manifest::schema::WriteValue;
-    let Some(decl) = cx.snapshot.and_then(|snap| snap.directive(&d.tag)) else {
-        return Vec::new();
-    };
-    let Some(effects) = &decl.effects else {
-        return Vec::new();
-    };
+    let decl = cx.snapshot?.directive(&d.tag)?;
+    let effects = decl.effects.as_ref()?;
     let results = || {
         effects
             .writes
             .iter()
             .filter(|w| matches!(w.value, WriteValue::FromBridgeResult { .. }))
     };
-    if results().next().is_none() || effective_wait(d, decl, cx) != Some(true) {
-        return Vec::new();
-    }
-    results()
+    results().next()?;
+    let blocking = effective_wait(d, decl, cx)?;
+    let paths = results()
         .filter_map(|w| crate::permissions::resolve_path(&w.scope, &w.path, &d.attrs))
-        .collect()
+        .collect();
+    Some((blocking, paths))
 }
 
 /// A plugin call's effective core `wait`: the authored value (a flag, or an
@@ -753,6 +882,7 @@ fn check_interp_reads(
     interps: &[Interp],
     cx: &Scope<'_>,
     assigned: &Assigned,
+    stale: &Assigned,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
@@ -764,7 +894,7 @@ fn check_interp_reads(
             {
                 for u in uses_of(&interp.raw, interp.span, cx) {
                     if u.role == PathRole::Read {
-                        check_read(&u, cx, assigned, diags, reads);
+                        check_read(&u, cx, assigned, stale, diags, reads);
                     }
                 }
             }
@@ -772,13 +902,14 @@ fn check_interp_reads(
                 &Use::plain(interp.raw.clone(), interp.span),
                 cx,
                 assigned,
+                stale,
                 diags,
                 reads,
             ),
             InterpKind::Ref => {
                 for u in uses_of(&interp.raw, interp.span, cx) {
                     if u.role == PathRole::Read {
-                        check_read(&u, cx, assigned, diags, reads);
+                        check_read(&u, cx, assigned, stale, diags, reads);
                     }
                 }
             }
@@ -794,12 +925,13 @@ fn check_use_arg_reads(
     d: &lute_syntax::ast::Directive,
     cx: &Scope<'_>,
     assigned: &Assigned,
+    stale: &Assigned,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
     for attr in &d.attrs {
         if let AttrValue::Ref(slot) = &attr.value {
-            check_reads(slot, cx, assigned, diags, reads);
+            check_reads(slot, cx, assigned, stale, diags, reads);
         }
     }
     let def = cx.components.and_then(|set| {
@@ -816,7 +948,7 @@ fn check_use_arg_reads(
         if let AttrValue::Ref(slot) = value {
             let mut slot = slot.clone();
             slot.span = d.span;
-            check_reads(&slot, cx, assigned, diags, reads);
+            check_reads(&slot, cx, assigned, stale, diags, reads);
         }
     }
 }
@@ -841,12 +973,12 @@ fn walk_set(
 ) {
     let guarded = set.when.as_ref().map(|when| {
         let mut fork = flow.available.clone();
-        apply_condition(when, cx, &mut fork, diags, reads);
+        apply_condition(when, cx, &mut fork, &flow.stale, diags, reads);
         fork
     });
     let available = guarded.as_ref().unwrap_or(&flow.available);
     // RHS value reads (guards here don't gate the arm; only their unset-safety).
-    check_reads(&set.expr, cx, available, diags, reads);
+    check_reads(&set.expr, cx, available, &flow.stale, diags, reads);
 
     let target = &set.path;
     // dsl 0.24.0 §3/§4: `run.approval[@who]` in a component body names no
@@ -865,6 +997,7 @@ fn walk_set(
                 &Use::plain(target.clone(), set.span),
                 cx,
                 available,
+                &flow.stale,
                 diags,
                 reads,
             );
@@ -888,6 +1021,7 @@ fn walk_set(
         // Assign regardless of declaredness so later reads don't cascade —
         // but only an unguarded write is definite.
         if guarded.is_none() {
+            flow.stale.remove(target);
             flow.available.insert(target.clone());
             flow.writes.insert(target.clone());
         }
@@ -919,6 +1053,7 @@ fn choice_record_target(choice: &Choice) -> Option<&str> {
 /// walks its body — see [`choice_record_target`].
 fn apply_choice_record(choice: &Choice, flow: &mut Flow) {
     if let Some(target) = choice_record_target(choice) {
+        flow.stale.remove(target);
         flow.available.insert(target.to_string());
         flow.writes.insert(target.to_string());
     }
@@ -948,7 +1083,14 @@ impl Walk<'_, '_> {
             }
             if let Some(a) = arm.as_mut() {
                 if let Some(cond) = &choice.when {
-                    apply_condition(cond, cx, &mut a.available, &mut self.diags, &mut self.reads);
+                    apply_condition(
+                        cond,
+                        cx,
+                        &mut a.available,
+                        &a.stale,
+                        &mut self.diags,
+                        &mut self.reads,
+                    );
                 }
                 // §7.6: a `{{path}}` in the choice LABEL is a READ at the point the
                 // choice is OFFERED — after its own `when` guard proves (a guarded
@@ -958,6 +1100,7 @@ impl Walk<'_, '_> {
                     &choice.text,
                     cx,
                     &a.available,
+                    &a.stale,
                     choice.span,
                     &mut self.diags,
                     &mut self.reads,
@@ -992,11 +1135,78 @@ impl Walk<'_, '_> {
                 text,
                 self.cx,
                 &f.available,
+                &f.stale,
                 span,
                 &mut self.diags,
                 &mut self.reads,
             );
         }
+    }
+
+    /// One option of `hub`, walked on `arm`, its own fork of the flow into
+    /// the menu: the flow it ends with.
+    fn hub_arm(&mut self, hub: &Hub, choice: &Choice, mut arm: Option<Flow>) -> Option<Flow> {
+        let cx = self.cx;
+        if let Some(a) = arm.as_mut() {
+            // Same guard-read check as a branch — a maybe-unset read inside
+            // a choice `when` must not escape defassign. The arm is
+            // discarded, so a guard-proven path never survives past the
+            // block (conservative).
+            if let Some(cond) = &choice.when {
+                apply_condition(
+                    cond,
+                    cx,
+                    &mut a.available,
+                    &a.stale,
+                    &mut self.diags,
+                    &mut self.reads,
+                );
+            }
+            // Label reads (§7.6): checked against the post-guard arm, then
+            // discarded with the rest of the fork.
+            check_label_reads(
+                &choice.text,
+                cx,
+                &a.available,
+                &a.stale,
+                choice.span,
+                &mut self.diags,
+                &mut self.reads,
+            );
+            // dsl 0.28.0 (T1-23, T3-61): the option's pick is recorded
+            // before its arm.
+            if let Some(id) = hub_id(hub) {
+                a.available.insert(format!("scene.choices.{id}"));
+                a.available
+                    .insert(format!("scene.visited.{id}.{}", choice.id));
+            }
+            apply_choice_record(choice, a);
+        }
+        self.nodes(&choice.body, &mut arm);
+        arm
+    }
+
+    /// What each option of `hub`, then its `<return>`, may leave pending for
+    /// the next time the menu shows (plugin §9): an `exit` option leaves
+    /// nothing, as the menu does not come back after it.
+    fn hub_asks(&mut self, hub: &Hub, flow: &Flow) -> Vec<Assigned> {
+        self.silently(|walk| {
+            let mut asks = Vec::with_capacity(hub.choices.len() + 1);
+            for choice in &hub.choices {
+                let arm = if flagged(choice, "exit") {
+                    None
+                } else {
+                    walk.hub_arm(hub, choice, Some(flow.clone()))
+                };
+                asks.push(arm.map(|a| a.stale).unwrap_or_default());
+            }
+            if let Some(r) = &hub.on_return {
+                let mut back = Some(flow.clone());
+                walk.nodes(&r.body, &mut back);
+                asks.push(back.map(|b| b.stale).unwrap_or_default());
+            }
+            asks
+        })
     }
 
     /// A `<hub>` (dsl §7.3.2, §11.1.3): hub arms have NO dominance relation
@@ -1006,50 +1216,46 @@ impl Walk<'_, '_> {
     /// guard and body are walked on its own discarded fork (mirroring
     /// [`Self::branch`]: the guard's value reads are still flagged), but
     /// nothing is folded back into the surviving set (a hub never proves a
-    /// path assigned past the block) — for EITHER lattice. A jump out of an
-    /// arm still carries the arm's flow to its label.
-    fn hub(&mut self, hub: &Hub, flow: Option<&Flow>) {
-        let cx = self.cx;
-        self.prompt_reads(&hub.attrs, flow);
-        for choice in &hub.choices {
-            let mut arm = flow.cloned();
-            if let Some(a) = arm.as_mut() {
-                // Same guard-read check as a branch — a maybe-unset read inside
-                // a choice `when` must not escape defassign. The arm is
-                // discarded, so a guard-proven path never survives past the
-                // block (conservative).
-                if let Some(cond) = &choice.when {
-                    apply_condition(cond, cx, &mut a.available, &mut self.diags, &mut self.reads);
-                }
-                // Label reads (§7.6): checked against the post-guard arm, then
-                // discarded with the rest of the fork.
-                check_label_reads(
-                    &choice.text,
-                    cx,
-                    &a.available,
-                    choice.span,
-                    &mut self.diags,
-                    &mut self.reads,
-                );
-                // dsl 0.28.0 (T1-23, T3-61): the option's pick is recorded
-                // before its arm.
-                if let Some(id) = hub_id(hub) {
-                    a.available.insert(format!("scene.choices.{id}"));
-                    a.available
-                        .insert(format!("scene.visited.{id}.{}", choice.id));
-                }
-                apply_choice_record(choice, a);
-            }
-            self.nodes(&choice.body, &mut arm);
+    /// path assigned past the block) — for EITHER must-lattice. The menu
+    /// comes back, though, so what another option asked a `wait="false"` call
+    /// for may be pending in an arm, and is returned as it may be pending
+    /// after the hub. A jump out of an arm still carries the arm's flow to
+    /// its label.
+    fn hub(&mut self, hub: &Hub, flow: Option<&Flow>) -> Assigned {
+        let asks = match flow {
+            Some(f) if self.bridges && !self.silent => self.hub_asks(hub, f),
+            _ => Vec::new(),
+        };
+        // What may be pending when the menu shows; `skip` leaves out the
+        // asks of a `once` option, which is not offered after its own arm.
+        let pending = |skip: Option<usize>| -> Assigned {
+            asks.iter()
+                .enumerate()
+                .filter(|(i, _)| Some(*i) != skip)
+                .flat_map(|(_, asked)| asked.iter().cloned())
+                .collect()
+        };
+        let revisit = pending(None);
+        let menu = (!revisit.is_empty())
+            .then(|| also_stale(flow, revisit))
+            .flatten();
+        self.prompt_reads(&hub.attrs, menu.as_ref().or(flow));
+        let mut asked = Assigned::new();
+        for (i, choice) in hub.choices.iter().enumerate() {
+            let skip = flagged(choice, "once").then_some(i);
+            let arm = self.hub_arm(hub, choice, also_stale(flow, pending(skip)));
             // arm (and any record write) discarded — a hub never folds back.
+            asked.extend(arm.into_iter().flat_map(|a| a.stale));
         }
         // dsl 0.28.0 §5: the `<return>` block runs after some non-`exit` arm,
         // so what held at hub entry still holds there (the arms' own writes
         // are may-writes); walked on its own discarded fork, like an arm.
         if let Some(r) = &hub.on_return {
-            let mut back = flow.cloned();
+            let mut back = also_stale(flow, pending(None));
             self.nodes(&r.body, &mut back);
+            asked.extend(back.into_iter().flat_map(|b| b.stale));
         }
+        asked
     }
 }
 
@@ -1132,6 +1338,7 @@ impl Walk<'_, '_> {
                 cond,
                 self.cx,
                 &mut a.available,
+                &a.stale,
                 &mut self.diags,
                 &mut self.reads,
             );
@@ -1168,15 +1375,15 @@ impl Walk<'_, '_> {
             // objective still proves the read, exactly as
             // `check_reads(&o.done, …, &a.available, …)` did before.
             let mut done_assigned = a.available.clone();
-            apply_condition(&o.done, cx, &mut done_assigned, diags, reads);
+            apply_condition(&o.done, cx, &mut done_assigned, &a.stale, diags, reads);
             // dsl 0.23.0 §2 / 0.24.0 §2.1: `by=` / `until=` are read like
             // `done=` — slot-local narrowing only.
             for deadline in o.by.iter().chain(&o.until) {
                 let mut deadline_assigned = a.available.clone();
-                apply_condition(deadline, cx, &mut deadline_assigned, diags, reads);
+                apply_condition(deadline, cx, &mut deadline_assigned, &a.stale, diags, reads);
             }
             if let Some(cond) = &o.visible_when {
-                apply_condition(cond, cx, &mut a.available, diags, reads);
+                apply_condition(cond, cx, &mut a.available, &a.stale, diags, reads);
             }
         }
         self.nodes(&o.body, &mut arm);
@@ -1192,7 +1399,14 @@ impl Walk<'_, '_> {
         for r in &o.rewards {
             if let Some(cond) = &r.when {
                 let mut fork = after.available.clone();
-                apply_condition(cond, cx, &mut fork, &mut self.diags, &mut self.reads);
+                apply_condition(
+                    cond,
+                    cx,
+                    &mut fork,
+                    &after.stale,
+                    &mut self.diags,
+                    &mut self.reads,
+                );
             }
         }
     }
@@ -1208,12 +1422,13 @@ fn check_label_reads(
     label: &str,
     cx: &Scope<'_>,
     assigned: &Assigned,
+    stale: &Assigned,
     span: Span,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
     let interps = crate::check::scan_label_interps(label, span);
-    check_interp_reads(&interps, cx, assigned, diags, reads);
+    check_interp_reads(&interps, cx, assigned, stale, diags, reads);
 }
 
 impl Walk<'_, '_> {
@@ -1242,6 +1457,7 @@ impl Walk<'_, '_> {
                 &m.subject,
                 cx,
                 &f.available,
+                &f.stale,
                 &mut self.diags,
                 &mut self.reads,
             );
@@ -1276,6 +1492,7 @@ impl Walk<'_, '_> {
                             test,
                             cx,
                             &mut b.available,
+                            &b.stale,
                             &mut self.diags,
                             &mut self.reads,
                         );
@@ -1312,9 +1529,9 @@ impl Walk<'_, '_> {
     }
 }
 
-/// A `<timeline>`: tracks nominally run in parallel; treat clip `::set`s as
-/// writes and duration/set reads as reads, folded in stream order (conservative
-/// for "was it ever set").
+/// A `<timeline>`: tracks nominally run in parallel; treat clip `::set`s and
+/// plugin calls' bridge results as writes and duration/set reads as reads,
+/// folded in stream order (conservative for "was it ever set").
 fn walk_timeline(
     tl: &Timeline,
     cx: &Scope<'_>,
@@ -1323,14 +1540,14 @@ fn walk_timeline(
     reads: &mut Vec<(String, Span)>,
 ) {
     if let Some(dur) = &tl.duration {
-        check_reads(dur, cx, &flow.available, diags, reads);
+        check_reads(dur, cx, &flow.available, &flow.stale, diags, reads);
     }
     for track in &tl.tracks {
         for clip in &track.clips {
             match &clip.node {
                 ClipNode::Set(set) => walk_set(set, cx, flow, diags, reads),
                 ClipNode::Directive(d) if d.tag == "use" => {
-                    check_use_arg_reads(d, cx, &flow.available, diags, reads);
+                    check_use_arg_reads(d, cx, &flow.available, &flow.stale, diags, reads);
                 }
                 ClipNode::Directive(d) => {
                     // 0.51.0 §5.2: a clip's `text` attribute reads as a call's.
@@ -1339,8 +1556,17 @@ fn walk_timeline(
                         .into_iter()
                         .flat_map(|s| crate::directives::text_values(d, s))
                     {
-                        check_label_reads(text, cx, &flow.available, attr.value_span, diags, reads);
+                        check_label_reads(
+                            text,
+                            cx,
+                            &flow.available,
+                            &flow.stale,
+                            attr.value_span,
+                            diags,
+                            reads,
+                        );
                     }
+                    apply_bridge_writes(d, cx, d.when.is_some(), flow);
                 }
             }
         }
@@ -1357,12 +1583,13 @@ fn apply_condition(
     slot: &CelSlot,
     cx: &Scope<'_>,
     assigned: &mut Assigned,
+    stale: &Assigned,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
     for u in slot_uses(slot, cx) {
         match u.role {
-            PathRole::Read => check_read(&u, cx, assigned, diags, reads),
+            PathRole::Read => check_read(&u, cx, assigned, stale, diags, reads),
             PathRole::Guard => {
                 // A guard on an undeclared path is a read-site concern (T4.3).
                 if is_declared(&u.path, cx.schema) && !is_choicelog(&u.path) {
@@ -1381,12 +1608,13 @@ fn check_reads(
     slot: &CelSlot,
     cx: &Scope<'_>,
     assigned: &Assigned,
+    stale: &Assigned,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
     for u in slot_uses(slot, cx) {
         if u.role == PathRole::Read {
-            check_read(&u, cx, assigned, diags, reads);
+            check_read(&u, cx, assigned, stale, diags, reads);
         }
     }
 }
@@ -1409,6 +1637,7 @@ fn check_read(
     u: &Use,
     cx: &Scope<'_>,
     assigned: &Assigned,
+    stale: &Assigned,
     diags: &mut Vec<Diagnostic>,
     reads: &mut Vec<(String, Span)>,
 ) {
@@ -1428,6 +1657,9 @@ fn check_read(
         return;
     }
     if has_default(path, cx.schema) || proven(path, assigned, &u.local, cx.schema) {
+        if stale.contains(path) {
+            stale_read(u, diags);
+        }
         return;
     }
     // One report per path and place: a guarded `::use`'s guard rides every
@@ -1452,6 +1684,34 @@ fn check_read(
         ),
         u.span,
     ));
+}
+
+/// plugin §9, result-read-before-produced: `u` reads a result path a
+/// `wait="false"` bridge call has not produced, so what it sees is stale.
+/// Warned once per place; never part of the `E-MAYBE-UNSET` read set.
+fn stale_read(u: &Use, diags: &mut Vec<Diagnostic>) {
+    const CODE: &str = "W-BRIDGE-STALE-READ";
+    let through = u
+        .via
+        .as_deref()
+        .map(|def| format!(", read through {def}"))
+        .unwrap_or_default();
+    let message = format!(
+        "state path `{}` is read before its bridge result is produced{through}: the \
+         `wait=\"false\"` call does not block, so this reads the default or the earlier value, \
+         not the call's outcome — drop `wait=\"false\"` to branch on the result (plugin §9)",
+        u.path
+    );
+    if diags
+        .iter()
+        .any(|d| d.code == CODE && d.span == u.span && d.message == message)
+    {
+        return;
+    }
+    diags.push(Diagnostic {
+        severity: Severity::Warning,
+        ..diag(CODE, message, u.span)
+    });
 }
 
 /// dsl 0.28.0 §1 (T1-17): a def body is checked where it is expanded, like
@@ -1754,16 +2014,23 @@ fn intersect_all(mut sets: Vec<Assigned>) -> Assigned {
     acc
 }
 
-/// Intersection of every arm's `Flow` — BOTH lattices fold under the
+/// Intersection of every arm's `Flow` — BOTH must-lattices fold under the
 /// IDENTICAL join rule (`intersect_all`), so `writes` only ever grows via a
 /// path `::set`/persisted on EVERY arm, exactly mirroring how `available`
-/// folds. Never called with an empty vec.
+/// folds; the may-set `stale` takes the union. Never called with an empty vec.
 fn intersect_flows(flows: Vec<Flow>) -> Flow {
-    let (available, writes): (Vec<Assigned>, Vec<Assigned>) =
-        flows.into_iter().map(|f| (f.available, f.writes)).unzip();
+    let mut stale = Assigned::new();
+    let (available, writes): (Vec<Assigned>, Vec<Assigned>) = flows
+        .into_iter()
+        .map(|f| {
+            stale.extend(f.stale);
+            (f.available, f.writes)
+        })
+        .unzip();
     Flow {
         available: intersect_all(available),
         writes: intersect_all(writes),
+        stale,
     }
 }
 

@@ -28,7 +28,7 @@ lute context scene.lute --json --project . \
 0.22.0부터 표면에는 모델이 그 밖에는 형제 파일을 읽거나 추측해야 하는 내용도 담깁니다:
 
 - **`defs`** — 문서가 `@name`으로 읽을 수 있는 모든 이름 있는 조건. 각각 `{ name, type, params, body }`입니다(`defs: { firstDay: "run.day == 1" }`라는 축약형은 추론된 `type: "bool"`과 빈 `params`로 도착합니다).
-- **`builtinDirectives`** — 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
+- **`builtinDirectives`** — 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives` 권한 상한이 거부하는 것은 빠집니다. `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
 - **`ids`** — `{ scenes, quests, entries }`: 전체 `--project`에서 모든 씬 id는 `visited('<id>')`로, 모든 퀘스트 id는 `quest.<id>.state`와 `::accept`로, 모든 로어 엔트리 id는 `entry.<id>.read` / `entry.<id>.everRead`로 가드가 읽습니다( `--project`가 없으면 문서 자신의 id만).
 - `relations`에서 각 관계의 `tier`와 `reserved` 여부, `stateSchema`에서 엔진이 쓰는 경로의 `owner: "engine"`(콘텐츠가 이를 `::set`으로 쓰면 `E-ENGINE-OWNED-WRITE`)가 표시됩니다.
 - `occasions`에서 각 계기의 `description`과 `target` — `false`, `true`(모양만 검사), 또는 비트 대상이 `<prefix>.<member>`여야 하는 `{ prefix, entity }` 도메인 — 이 표시됩니다.
@@ -224,7 +224,7 @@ $ lute check --project /tmp/drowned-crown
 $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
-줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `context --at <file>:<line>:<column>`은 `--max-items <N>`과 `--script <FILE>`을 받을 수 있습니다(`--script`는 script file 또는 그 아래 모든 스크립트를 고르는 디렉터리이고, `--all-scripts`는 프로젝트의 모든 play/test 스크립트를 실행합니다). Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
+줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `--max-items <N>`, `--script <FILE>`(script file 또는 그 아래 모든 스크립트를 고르는 디렉터리), `--all-scripts`(프로젝트의 모든 play/test 스크립트)는 `--node` 보고서에 속합니다. `context --at <file>:<line>:<column>`은 이 옵션들을 사용하지 않으며, 결과는 커서 위치의 전체 completion 목록입니다. Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
 
 ## patch 요청 (0.47)
 
@@ -244,7 +244,7 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 | `replaceNode` | `node`, `text` | 노드의 소스 span을 `text`로 바꿉니다. |
 | `insertBefore` | `node`, `text` | 노드 span의 시작에 `text`를 넣습니다. |
 | `insertAfter` | `node`, `text` | 노드 span의 끝에 `text`를 넣습니다. |
-| `replaceAttr` | `node`, `attr`, `value` | 노드 안 속성 하나의 값을 바꿉니다(따옴표는 유지). |
+| `replaceAttr` | `node`, `attr`, `value` | 노드 자신의 태그나 줄 머리에 있는 속성 하나의 값을 바꿉니다(따옴표는 유지). |
 | `removeNode` | `node` | 노드의 소스 span을 지웁니다. |
 | `replaceText` | `file`, `rev`, `span`, `text` | revision이 `rev`인 `file`의 `span`을 정확히 바꿉니다. `span`은 `lute context --json`의 `affected[].reasons[].sourceSpan`과 같은 모양의 소스 span 객체(`byte_start`, `byte_end`, `line`, `column`, `utf16_range`)이며 target 안에 있어야 합니다. |
 | `createFile` | `path`, `text` | 새 파일을 만듭니다(파일 전체를 포맷). |

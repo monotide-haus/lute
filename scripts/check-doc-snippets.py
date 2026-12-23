@@ -28,7 +28,7 @@ each of which alone defeats a per-block heuristic:
   1. It depends on the project layout the surrounding prose establishes.
      `getting-started/first-scene.md`'s second whole document has frontmatter
      and a `kind:`, yet checking it standalone reports `E-MAYBE-UNSET` on
-     `run.metMira` — the `after:` route that makes the path resolvable is
+     `user.metMira` — the `after:` route that makes the path resolvable is
      introduced later on the page in a block tagged ```yaml. The page is right;
      a heuristic reading it block-by-block is wrong.
   2. Some blocks are SUPPOSED to fail. Both `first-scene` tutorials are
@@ -250,7 +250,7 @@ NORMALISATION — EXACTLY THESE RULES, AND NO MORE
 
 Docs wrap long messages; the binary prints one line. Unwrapping is where a
 comparison turns into a loophole, so the rules are deliberately minimal and are
-asserted on every run by `self_test()`:
+asserted by `self_test()` (`--self-test`, which CI runs on main):
 
   D1. A record STARTS at a line matching one of the three shapes the CLI emits:
       `<path>:L:C: <sev> [CODE] …`, `<sev> [CODE] …` (the position elided, as
@@ -278,7 +278,7 @@ and the CLI emits single-spaced prose.
 USAGE
 -----
 
-    python3 scripts/check-doc-snippets.py [--lute ./target/debug/lute]
+    python3 scripts/check-doc-snippets.py [--lute ./target/debug/lute] [--self-test]
 
 Exit: 0 clean, 1 on a snippet/hash violation, 2 on a missing input or an
 unusable `lute` binary.
@@ -726,7 +726,7 @@ def run_block(
     cannot establish cross-scene route guarantees, so a block that is only
     sound as part of a multi-file project needs the project-wide pass. Measured
     on docs/examples/episodes: `check booth.lute --project episodes` reports
-    `E-MAYBE-UNSET` on `run.metMira` where `check --project episodes` is clean,
+    `E-MAYBE-UNSET` on `user.metMira` where `check --project episodes` is clean,
     and docs/examples/connected-outro.lute documents that as a language
     property.
 
@@ -1420,7 +1420,7 @@ def check_quoted_diagnostics(
 def self_test() -> None:
     """Assert the normaliser and the matcher on their boundary cases.
 
-    Runs unconditionally, on synthetic literals, before anything real is read.
+    Runs under `--self-test`, on synthetic literals, before anything real is read.
     A comparator that has not been shown to reject is not evidence of a pass.
     """
     corp = message_corpus(
@@ -1522,6 +1522,11 @@ def main() -> int:
         default=str(ROOT / "target/debug/lute"),
         help="path to the lute binary (default ./target/debug/lute)",
     )
+    ap.add_argument(
+        "--self-test",
+        action="store_true",
+        help="also prove the matcher on synthetic literals (self_test())",
+    )
     args = ap.parse_args()
 
     lute = args.lute
@@ -1538,7 +1543,8 @@ def main() -> int:
             f"(`cargo build -p lute-cli`) or pass --lute"
         )
 
-    self_test()
+    if args.self_test:
+        self_test()
     corpus = message_corpus()
 
     verified: list[str] = []

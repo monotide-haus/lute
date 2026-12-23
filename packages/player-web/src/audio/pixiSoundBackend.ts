@@ -1,19 +1,8 @@
-import { Effect } from "effect";
-import { sound, webaudio, type IMediaInstance } from "@pixi/sound";
+import { Deferred, Effect } from "effect";
+import { sound, webaudio } from "@pixi/sound";
 import { AudioDecodeError, type AudioBackend, type AudioPlayback } from "./pixiAudio.js";
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
-
-const waitForMediaEnd = (instance: IMediaInstance): Effect.Effect<void> =>
-  Effect.callback<void>((resume) => {
-    const finish = () => resume(Effect.succeed(undefined));
-    instance.once("end", finish);
-    instance.once("stop", finish);
-    return Effect.sync(() => {
-      instance.off("end", finish);
-      instance.off("stop", finish);
-    });
-  });
 
 /** Real @pixi/sound backend used by the browser player. */
 export const pixiSoundBackend: AudioBackend = {
@@ -40,19 +29,38 @@ export const pixiSoundBackend: AudioBackend = {
     }),
   play: (file, options) =>
     Effect.tryPromise({
-      try: () =>
-        Promise.resolve(
-          sound.play(file, {
-            loop: options.loop,
-            volume: options.volume,
-          }),
-        ).then((instance): AudioPlayback => ({
+      try: async (signal): Promise<AudioPlayback> => {
+        const instance = await sound.play(file, { loop: options.loop, volume: options.volume });
+        // The library hands an instance that ended to the next sound, whoever plays it:
+        // from then on this playback must not touch it.
+        const ended = Deferred.makeUnsafe<void>();
+        const finish = (): void => {
+          Deferred.doneUnsafe(ended, Effect.void);
+        };
+        instance.once("end", finish);
+        instance.once("stop", finish);
+        const stop = (): void => {
+          if (Deferred.isDoneUnsafe(ended)) return;
+          instance.stop();
+          // While the window is unfocused the library keeps its sounds paused, and stopping a
+          // paused one does nothing: it would play on at focus. The event makes it let go at once.
+          if (!Deferred.isDoneUnsafe(ended) && instance instanceof webaudio.WebAudioInstance)
+            instance.emit("stop");
+        };
+        // One started while the window is unfocused does not know that it is paused, and the
+        // library would start it a second time at focus: this makes it look.
+        if (sound.context.paused) instance.paused = false;
+        // An interrupted play hands its sound to nobody, so nobody else would stop it.
+        if (signal.aborted) stop();
+        else signal.addEventListener("abort", stop, { once: true });
+        return {
           setVolume: (volume) => {
-            instance.volume = clamp(volume);
+            if (!Deferred.isDoneUnsafe(ended)) instance.volume = clamp(volume);
           },
-          stop: () => instance.stop(),
-          ended: options.loop ? Effect.never : waitForMediaEnd(instance),
-        })),
+          stop,
+          ended: Deferred.await(ended),
+        };
+      },
       catch: (error) => new AudioDecodeError(file, error),
     }),
   unlock: Effect.tryPromise({

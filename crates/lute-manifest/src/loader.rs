@@ -11,7 +11,7 @@ use crate::schema::{
     DefDecl, DefsFile, DirectiveDecl, DirectivesFile, EnumsFile, EventDecl, EventsFile,
     FrontmatterFile, HostTokenType, HostTokensFile, LintsFile, OccasionBody, OccasionDecl,
     OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile, RewardKindDecl,
-    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate,
+    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate, ID_SHAPES,
 };
 use crate::types::{type_str, Type};
 
@@ -73,6 +73,11 @@ pub struct LoadedPlugin {
     /// declaration of this package), by `(kind, name)` — kept by name so a
     /// use is attributed to them rather than reported unknown.
     pub invalid: Vec<((&'static str, String), crate::snapshot::InvalidDecl)>,
+    /// plugin §6.7 `docs/*.md`: hover documentation, by file stem — the name
+    /// of the declaration it documents. Non-normative: assembly hands it to
+    /// [`crate::snapshot::CapabilitySnapshot::docs`], outside
+    /// `capabilitySnapshot`.
+    pub docs: BTreeMap<String, String>,
 }
 
 /// [`LoadedPlugin::sites`]: kind → name → `path:line:column`.
@@ -492,6 +497,7 @@ fn load_package(
         host_tokens: BTreeMap::new(),
         sites: BTreeMap::new(),
         invalid: Vec::new(),
+        docs: BTreeMap::new(),
     };
 
     // Read each declared export. A relative export path resolves under `dir`.
@@ -645,6 +651,7 @@ fn load_package(
             }),
             "providers" => {
                 read_kind::<ProvidersFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
+                    check_id_shapes(&f.providers, src, e);
                     let key = |p: &ProviderDecl| p.name.clone();
                     merge_named(
                         &mut out.providers,
@@ -723,7 +730,7 @@ fn load_package(
                     );
                 });
             }
-            "docs" => { /* non-normative (plugin §6.7); skip */ }
+            "docs" => read_docs(&path, sink, &mut out.docs),
             // Anchored at the INDIVIDUAL declaration file `read_kind` just
             // parsed `f` from, not the export dir `path` names — the same
             // anchor `LoadError::Parse` already uses for a sibling failure in
@@ -1448,6 +1455,31 @@ fn check_name(
             at: offset.map(|o| crate::yaml_text::line_col(src.text, o)),
             msg,
         });
+    }
+}
+
+/// plugin §6.4: a provider's `idShape` is one of [`ID_SHAPES`], refused at its
+/// value.
+fn check_id_shapes(providers: &[ProviderDecl], src: &Source, errs: &mut Vec<LoadError>) {
+    use crate::yaml_text::YamlStep;
+    for (i, p) in providers.iter().enumerate() {
+        let Some(shape) = p.id_shape.as_deref().filter(|s| !ID_SHAPES.contains(s)) else {
+            continue;
+        };
+        let steps = [
+            YamlStep::Key("providers"),
+            YamlStep::Item(i),
+            YamlStep::Key("idShape"),
+            YamlStep::Value,
+        ];
+        let at = crate::yaml_text::yaml_span(src.text, &steps).map(|s| s.byte_start);
+        let msg = format!(
+            "provider `{}` declares `idShape: \"{shape}\"`, which is not an id shape (shapes: {}) \
+             — write one of them, or drop `idShape:` to admit any id",
+            p.name,
+            ID_SHAPES.join(", ")
+        );
+        check_name(Some(msg), at, src, errs);
     }
 }
 
@@ -2271,6 +2303,33 @@ fn yaml_files(
         });
     }
     listing.entries.into_iter().map(|e| e.path).collect()
+}
+
+/// The `docs` export (plugin §6.7): each `*.md` under `path` (or `path`
+/// itself), by file stem. Documentation is non-normative, so a file or
+/// directory that cannot be read — or is not UTF-8 — is left out rather
+/// than failing the package; a `docs:` path that does not exist is still
+/// `E-PLUGIN-MISSING-EXPORT`, like any export.
+fn read_docs(path: &Path, sink: &crate::deps::DependencySink, docs: &mut BTreeMap<String, String>) {
+    let files = if sink.is_file(path) {
+        vec![path.to_path_buf()]
+    } else {
+        sink.list(path, crate::deps::ListFilter::Markdown)
+            .map(|listing| listing.entries.into_iter().map(|e| e.path).collect())
+            .unwrap_or_default()
+    };
+    for file in files {
+        let Some(name) = file.file_stem().and_then(std::ffi::OsStr::to_str) else {
+            continue;
+        };
+        let Ok(text) = sink.read_to_string(&file) else {
+            continue;
+        };
+        let text = text.trim();
+        if !text.is_empty() {
+            docs.insert(name.to_string(), text.to_string());
+        }
+    }
 }
 
 /// Merge a `stampAttrs` file's entries into its package (0.50.0 §3.2): each

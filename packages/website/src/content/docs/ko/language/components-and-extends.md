@@ -422,8 +422,9 @@ who="lassMina" …} — when: false`와 같은 형태이며, trace와 test도 �
 ``(via component `gift`)``로 표시합니다.
 
 이런 매개변수도 텍스트로 렌더링됩니다(dsl 0.27.0 §7). `hall: { domain: room }`에 대한 `{{@hall}}`은 인수에
-대한 종류의 `labels:` 항목을 보여 줍니다(`chapel`이면 `the chapel`). 캐스트 id에는 캐스트 멤버의 `name:`이
-우선하고, 종류에 해당 라벨이 없으면 id 자체를 표시합니다. 인수는 `string` 매개변수와 마찬가지로 리터럴이어야 합니다.
+대한 종류의 `labels:` 항목을 보여 줍니다(`chapel`이면 `the chapel`). 라벨이 없으면 인수가 캐스트 id일 때 캐스트의
+`name:`을, 그렇지 않으면 id 자체를 표시합니다. 즉 종류 라벨이 캐스트 이름보다 우선합니다(대사의 화자 이름은 캐스트
+이름 그대로입니다). 인수는 `string` 매개변수와 마찬가지로 리터럴이어야 합니다.
 
 ### 비트 헤더: `beat:`
 
@@ -437,8 +438,9 @@ who="lassMina" …} — when: false`와 같은 형태이며, trace와 test도 �
 
 각 `::use` 확장은 고유한 식별 범위입니다. 컴포넌트에서 확장된 줄은
 `{prefix}.{component}#{instance}.{speaker}_{code}`로 주소를 지정합니다. 여기서 `instance`는 형제 use의 개수가
-아니라 작성자가 지정한 `instance="…"` 토큰입니다. 키가 없으면 `lute tag`가 기록할 때까지 경고를 동반한
-대체값을 사용합니다. 음성이 있는 줄의 기본 `voiceKey`도 같은 범위를 사용합니다(`identity:` 템플릿은
+아니라 작성자가 지정한 `instance="…"` 토큰입니다. 키가 없으면 `lute tag`가 기록할 때까지 위치 기반 id를
+사용합니다. 프로젝트가 `identity.requireStable: true`를 설정한 경우에만 `lute check`가 빠진 키를
+(`W-COMPONENT-INSTANCE-UNTAGGED`, 줄 코드는 `W-LINE-CODE-UNTAGGED`) 보고합니다. 음성이 있는 줄의 기본 `voiceKey`도 같은 범위를 사용합니다(`identity:` 템플릿은
 [프런트매터와 프로필](/ko/language/frontmatter-and-profiles/) 참고).
 
 ```lute check

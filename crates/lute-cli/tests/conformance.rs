@@ -35,7 +35,7 @@
 //! The stamps are the narrow, high-signal drift vector, so the stamps are what
 //! is pinned to live values.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

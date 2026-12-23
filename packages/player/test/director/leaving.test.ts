@@ -1,4 +1,7 @@
-/** Spec 0.47.0 §2.5: leaving an ended run needs no confirm; the in-game menu and the error flow keep it. */
+/**
+ * Leaving where a run stands. Spec 0.47.0 §2.5: an ended run needs no confirm; the in-game menu
+ * and the error flow keep it. An open choice is closed with what it belongs to.
+ */
 import { Effect } from "effect";
 import { describe, expect, it } from "@effect/vitest";
 import { join } from "node:path";
@@ -115,6 +118,47 @@ describe("leaving an ended run (§2.5)", () => {
           yield* h.action({ type: "toTitle" });
           expect(h.screens.at(-1)).toMatchObject({ _tag: "Confirm" });
           expect(yield* h.view).toMatchObject({ flow: "error", overlay: "confirm" });
+        }),
+      );
+    }),
+  );
+});
+
+describe("leaving an open choice", () => {
+  const atChoice = (h: Harness) =>
+    Effect.gen(function* () {
+      yield* h.action({ type: "newGame" });
+      yield* drain(h);
+      expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+      expect(h.hiddenChoices()).toBe(0);
+    });
+
+  it.effect("the title closes its menu, so it cannot answer in the next game", () =>
+    Effect.gen(function* () {
+      const bundle = yield* compileBundle(quayProject);
+      yield* withHarness(bundle, { bindings: quayBindings }, (h) =>
+        Effect.gen(function* () {
+          yield* atChoice(h);
+          yield* h.action({ type: "toTitle" });
+          yield* h.action({ type: "confirm", yes: true });
+          expect((yield* h.view).flow).toBe("title");
+          expect(h.hiddenChoices()).toBe(1);
+        }),
+      );
+    }),
+  );
+
+  it.effect("a load closes its menu before the loaded choice opens", () =>
+    Effect.gen(function* () {
+      const bundle = yield* compileBundle(quayProject);
+      yield* withHarness(bundle, { bindings: quayBindings }, (h) =>
+        Effect.gen(function* () {
+          yield* atChoice(h);
+          yield* h.action({ type: "quickSave" });
+          yield* h.action({ type: "quickLoad" });
+          yield* h.action({ type: "confirm", yes: true });
+          expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+          expect(h.hiddenChoices()).toBe(1);
         }),
       );
     }),

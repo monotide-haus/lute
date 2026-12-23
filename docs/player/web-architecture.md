@@ -89,8 +89,9 @@ interface DialogueWindow {
   show(line: LineView, settings: TextSettings, mode: PlayMode): Effect<void>   // typewriter over segments (styles, rate, pause), name plate
                                                                                // shows line.speakerName (index cast name); colour keyed by line.speaker
   reveal: Effect<void>; clear: Effect<void>; setOpacity(alpha: number): void; setHidden(hidden: boolean): void
+  setUiHidden(hidden: boolean): void           // while hidden, lines come and go (and settle) without bringing the window back
 }
-interface ChoiceMenu { show(menu: MenuAwait, remaining: Stream<number>): Effect<string>; hide: Effect<void> }
+interface ChoiceMenu { show(menu: MenuAwait, remaining: Stream<number>): Effect<string>; hide: Effect<void>; handleKey(key: string): boolean }
 
 // audio/
 class PixiAudio implements AudioPort             // channels music (crossfade), sfx, voice; fades as Effects; unlock on first gesture
@@ -98,6 +99,7 @@ class PixiAudio implements AudioPort             // channels music (crossfade), 
                                                  // playing only changes volume (fading over `fade`); a music play or
                                                  // stop supersedes every earlier music play still waiting (for unlock,
                                                  // its file or the backend), so while locked only the latest survives
+                                                 // close (unmount): stops this player's sounds at once, never another's
 
 // assets/
 class PixiAssets implements AssetLoader          // keys = binding paths; Pixi Assets manifest/bundles; refcounted ensure/release; progress stream
@@ -107,11 +109,17 @@ interface Ui {                                    // renders ScreenModel; emits 
   readonly show: (screen: ScreenModel) => Effect<void>
   readonly hide: Effect<void>
   readonly actions: Stream<PlayerAction>
+  readonly hasFullScreen: boolean               // a full screen (not a modal) is up: the dialogue window stays away
 }
 // screens: Title (heading = bound ui.title.text, none when unbound; backdrop/music only when ui.title.background/music are bound),
 //          Backlog (scroll, voice replay), SaveLoad (slot grid, thumbnails, confirm overwrite/delete),
 //          Settings (sliders/toggles, locale), Confirm, Loading (progress), Halted (message, back to title), Hud (quick menu buttons)
 // widgets: Button, Slider, Toggle, ScrollList, Panel — keyboard focus ring + pointer
+// Pointer: PixiJS hit testing is the only path for clicks. A canvas object that takes a press
+// (widget, modal, choice menu) marks the native event prevented; `Input` leaves such events.
+// Widgets take the primary button; a modal and the choice menu take every button.
+// Keys and pad input have one route (`Input`): an open screen, else an open choice for the
+// keys it uses, else the story's action map.
 
 // input/
 interface InputMap { readonly keyboard: Record<string, PlayerAction>; readonly pointer: …; readonly gamepad: … }
@@ -125,9 +133,11 @@ mountPlayer(element, options): Promise<{ act, view, unmount }>              // t
 ## Camera transitions
 
 Spec 0.47.1 §4. The `camera` layer (the actors) rests at alpha 1 with no
-mask. A `::camera` cue with a `move` supersedes a running transition, rests
-the layer, applies the framing, then plays the move (a move takes precedence
-over a transition). A cue with a `transition`:
+mask. A `::camera` cue supersedes a running move or transition of an earlier
+one. With a `move` it then rests the layer, applies the framing and plays the
+move (a move takes precedence over a transition); when the move ends the layer
+rests again, also when the cue was interrupted before that. A cue with a
+`transition`:
 
 - **Hiding effect** (`fade`, `dissolve`, `fadeOut`, `wipeLeft`/`Right`/`Up`/`Down`,
   `slideLeft`, `slideRight`, `slideOut`): the effect hides the layer over the

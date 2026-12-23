@@ -83,6 +83,28 @@ fn unreadable_declaration_file_is_error() {
     );
 }
 
+/// plugin §6.7: documentation is non-normative, so a `docs/` file that is
+/// not text is left out and the package still loads with the readable ones.
+#[test]
+fn an_unreadable_docs_file_does_not_fail_the_package() {
+    let tmp_scratch = lute_scratch::ScratchDir::new();
+    let tmp = tmp_scratch.join("lute_pkg_docs");
+    fs::create_dir_all(tmp.join("docs")).unwrap();
+    fs::write(
+        tmp.join("plugin.yaml"),
+        "id: t.plug\nversion: 0.1.0\nkind: capability\nexports:\n  docs: docs/\n",
+    )
+    .unwrap();
+    fs::write(tmp.join("docs/banner.md"), "Shows a banner.\n").unwrap();
+    fs::write(tmp.join("docs/broken.md"), [0xff, 0xfe, 0x00, 0x9f]).unwrap();
+    let p = load_plugin_dir(&tmp).expect("docs never fail a load");
+    assert_eq!(
+        p.docs.get("banner").map(String::as_str),
+        Some("Shows a banner.")
+    );
+    assert!(!p.docs.contains_key("broken"));
+}
+
 #[test]
 fn scans_a_plugins_directory() {
     let root_scratch = lute_scratch::ScratchDir::new();

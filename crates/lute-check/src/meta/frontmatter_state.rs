@@ -1,8 +1,9 @@
 use super::{
-    engine_namespace, is_reserved_quest_path, meta_key_span, meta_path_span, namespace_of,
-    per_family, per_fault, per_members, scalar_default, sorted_members, state_decl_message,
-    unknown_state_row_keys, yaml_key, Diagnostic, Layer, Literal, Meta, PendingPer, Precedence,
-    Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, E_PATH_IDENT, E_STATE_COLLECTION,
+    engine_namespace, is_reserved_quest_path, meta_key_span, meta_line, meta_path_span,
+    namespace_of, per_family, per_fault, per_members, scalar_default, sorted_members,
+    state_decl_message, unknown_state_row_keys, yaml_key, Diagnostic, Layer, Literal, Meta,
+    PendingPer, Precedence, Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, E_PATH_IDENT,
+    E_STATE_COLLECTION,
 };
 
 pub(crate) fn parse_state(
@@ -62,6 +63,9 @@ pub(crate) fn parse_state(
                             )
                         });
                         diags.push(err_at("E-STATE-NAMESPACE", why, meta_key_span(meta, path)));
+                        if engine_namespace(path).is_none() {
+                            keep_invalid(meta, typed, path, "E-STATE-NAMESPACE");
+                        }
                         continue;
                     };
                     // dsl 0.2.0 §5.2/§9.3: `quest.<id>.state` / `quest.<id>.objectives.<oid>.done`
@@ -122,14 +126,14 @@ pub(crate) fn parse_state(
                                 ),
                                 meta_key_span(meta, path),
                             ));
+                            keep_invalid(meta, typed, path, "E-STATE-DECL");
                         }
                         Ok(raw) if matches!(raw.ty, Type::NarrativeTime) => {
                             // D11: `narrativeTime` is engine-surfaced only (a
                             // plugin capability's `state_shapes` anchor path,
-                            // dsl 0.3.0 §6) — never author-declarable. Skip
-                            // the decl entirely so a later read of `path`
-                            // falls back to plain `E-UNDECLARED`, never a
-                            // phantom narrative-time-typed path.
+                            // dsl 0.3.0 §6) — never author-declarable. The
+                            // decl is not installed: no phantom
+                            // narrative-time-typed path.
                             diags.push(err_at(
                                 crate::temporal::E_TEMPORAL_ARG,
                                 format!(
@@ -140,6 +144,7 @@ pub(crate) fn parse_state(
                                 ),
                                 meta_key_span(meta, path),
                             ));
+                            keep_invalid(meta, typed, path, crate::temporal::E_TEMPORAL_ARG);
                         }
                         Ok(raw)
                             if matches!(
@@ -154,14 +159,11 @@ pub(crate) fn parse_state(
                             // expansions (where a `record`/`map` slot is
                             // legitimate) — so the scalar-only rule the
                             // normative text has always stated is enforced
-                            // HERE, at the author-decl site, not in the
                             // deserializer. Mirrors the `narrativeTime` arm
-                            // above: emit and SKIP the install, so a later
-                            // read falls back to plain `E-UNDECLARED` rather
-                            // than resolving through a phantom
-                            // collection-typed slot (and, via
-                            // `set_op::descend`, inventing field types for
-                            // every path under it).
+                            // above: emit and SKIP the install, so nothing
+                            // resolves through a phantom collection-typed
+                            // slot (and, via `set_op::descend`, invents
+                            // field types for every path under it).
                             diags.push(err_at(
                                 E_STATE_COLLECTION,
                                 format!(
@@ -172,6 +174,7 @@ pub(crate) fn parse_state(
                                 ),
                                 meta_key_span(meta, path),
                             ));
+                            keep_invalid(meta, typed, path, E_STATE_COLLECTION);
                         }
                         Ok(raw) => {
                             if let Type::Enum(members) = &raw.ty {
@@ -208,6 +211,7 @@ pub(crate) fn parse_state(
                                                 ),
                                                 key_span,
                                             ));
+                                            typed.state.faulty.insert(path.to_string());
                                             None
                                         }
                                         other => {
@@ -285,11 +289,14 @@ pub(crate) fn parse_state(
                                         );
                                         typed.state_index.insert(path.to_string(), kind);
                                     }
-                                    Err(why) => diags.push(err_at(
-                                        "E-STATE-DECL",
-                                        per_fault(path, &kind, why),
-                                        key_span,
-                                    )),
+                                    Err(why) => {
+                                        diags.push(err_at(
+                                            "E-STATE-DECL",
+                                            per_fault(path, &kind, why),
+                                            key_span,
+                                        ));
+                                        keep_invalid(meta, typed, path, "E-STATE-DECL");
+                                    }
                                 },
                             }
                         }
@@ -306,11 +313,14 @@ pub(crate) fn parse_state(
                         // one, through the same `err_at`/`meta_key_span`
                         // pair, so it anchors at the offending key rather
                         // than at the whole meta block.
-                        Err(_) => diags.push(err_at(
-                            "E-STATE-DECL",
-                            state_decl_message(path, decl_val),
-                            meta_key_span(meta, path),
-                        )),
+                        Err(_) => {
+                            diags.push(err_at(
+                                "E-STATE-DECL",
+                                state_decl_message(path, decl_val),
+                                meta_key_span(meta, path),
+                            ));
+                            keep_invalid(meta, typed, path, "E-STATE-DECL");
+                        }
                     }
                 }
             }
@@ -320,4 +330,21 @@ pub(crate) fn parse_state(
             )),
         }
     }
+}
+
+/// dsl 0.41.0 §3.2, "no cascade": a row refused with `code` is not installed,
+/// but its name is kept — `faulty`, so reads and writes of it are judged no
+/// further, and `invalid`, so a `clock:` naming it names the cause instead.
+fn keep_invalid(meta: &Meta, typed: &mut TypedMeta, path: &str, code: &str) {
+    typed.state.faulty.insert(path.to_string());
+    typed
+        .state
+        .invalid
+        .entry(path.to_string())
+        .or_insert_with(|| lute_manifest::snapshot::InvalidDecl {
+            cause: path.to_string(),
+            code: code.to_string(),
+            site: Some(meta_line(meta, meta_key_span(meta, path)).to_string()),
+            seen: Vec::new(),
+        });
 }

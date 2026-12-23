@@ -1,0 +1,22 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: town
+title: Town
+---
+
+<beat id="aside" on="talk" target="kind:person" also="true" once="false" priority="10">
+  @narrator{code="0010"}: Someone calls after {{occasion.target}}.
+</beat>
+
+<beat id="anyone" on="talk" target="kind:person" once="false">
+  @narrator{code="0010"}: {{occasion.target}} nods.
+</beat>
+
+<beat id="mira" on="talk" target="npc.mira" once="false">
+  @narrator{code="0010"}: Mira has a greeting of her own.
+</beat>
+
+<beat id="wake" on="dawn" for="kind:person" when="holds('early', [occasion.target])">
+  @narrator{code="0010"}: {{occasion.target}} is up early.
+</beat>

@@ -2,6 +2,7 @@
 //! driven through `begin` / `step` against `lute play`'s report path, and
 //! snapshot / restore at its input points.
 
+use std::cmp::Reverse;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -158,26 +159,77 @@ fn play_scripts_match_resumable_runtime() {
     );
 }
 
-/// §7.2 / §12.2 (c): a snapshot taken at an input point — suspended
-/// mid-input included — round-trips through JSON text, and the run that
-/// continues from the restored state produces the same outputs.
-#[test]
-fn snapshot_and_restore_at_input_points() {
+/// The bytes a play script runs: its own and those of the steps files it
+/// includes, each time it includes them.
+fn script_size(script: &Path) -> u64 {
+    let text = fs::read_to_string(script).unwrap();
+    let included: u64 = text
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("- include:"))
+        .map(|file| script_size(&script.with_file_name(file.trim())))
+        .sum();
+    text.len() as u64 + included
+}
+
+/// The part that checks each of `scripts` whole, or `None` for a long script,
+/// whose points are dealt to every part. Few scripts are long, and they take
+/// most of the replay time. The others stay whole, because each part that
+/// checks any point of a script has to drive it from the start; the largest
+/// goes first, each to the part with the least work so far. The work of a
+/// script grows with the square of its size.
+fn owners(scripts: &[PathBuf]) -> Vec<Option<usize>> {
+    let sizes: Vec<u64> = scripts.iter().map(|script| script_size(script)).collect();
+    let mut short: Vec<usize> = (0..sizes.len()).filter(|&i| sizes[i] <= 10_000).collect();
+    short.sort_by_key(|&i| Reverse(sizes[i]));
+    let mut owners = vec![None; sizes.len()];
+    let mut work = [0; SNAPSHOT_PARTS];
+    for i in short {
+        let part = (0..SNAPSHOT_PARTS).min_by_key(|&p| work[p]).unwrap();
+        owners[i] = Some(part);
+        work[part] += sizes[i] * sizes[i];
+    }
+    owners
+}
+
+/// The one part that checks the `nth` checked point of the `index`th script,
+/// whose owner is `owner`.
+fn part_of(owner: Option<usize>, index: usize, nth: usize) -> usize {
+    owner.unwrap_or((index + nth) % SNAPSHOT_PARTS)
+}
+
+/// Checks the points [`part_of`] gives to `part`.
+fn snapshot_part(part: usize) {
     let (mut scripts, mut points, mut suspended) = (0, 0, 0);
-    for script in all_scripts() {
+    let scripts_all = all_scripts();
+    let owners = owners(&scripts_all);
+    for (index, (script, owner)) in scripts_all.into_iter().zip(owners).enumerate() {
+        if owner.is_some_and(|owner| owner != part) {
+            continue;
+        }
         let Ok(run) = events::script_run(&project_of(&script), &script, false) else {
             continue;
         };
         let runtime = &run.runtime;
         let driven = drive(&run, &script);
+        // Every point replays the outputs after it, so each is serialized once.
+        let outputs: Vec<String> = driven
+            .points
+            .iter()
+            .map(|(_, _, output)| json(output))
+            .collect();
         let example = !script.starts_with(root().join("conformance"));
-        for (k, (_, state, _)) in driven.points.iter().enumerate() {
-            let waiting = state.continuation.is_some();
-            // Every point of the session cases; every third point and every
-            // suspended one of the examples (debug-build time).
-            if example && !waiting && k % 3 != 0 {
+        // Every point of the session cases; every third point and every
+        // suspended one of the examples (debug-build time).
+        let checked = driven
+            .points
+            .iter()
+            .enumerate()
+            .filter(|(k, (_, state, _))| !example || state.continuation.is_some() || k % 3 == 0);
+        for (nth, (k, (_, state, _))) in checked.enumerate() {
+            if part_of(owner, index, nth) != part {
                 continue;
             }
+            let waiting = state.continuation.is_some();
             let text = serde_json::to_string(&runtime.snapshot(state)).unwrap();
             let restored = runtime
                 .restore(lute_runtime::runtime::Snapshot::from_json(text.as_str()).unwrap())
@@ -189,12 +241,12 @@ fn snapshot_and_restore_at_input_points() {
                 script.display()
             );
             let mut state = restored;
-            for (input, _, expected) in &driven.points[k + 1..] {
+            for ((input, _, _), expected) in driven.points.iter().zip(&outputs).skip(k + 1) {
                 let input = input.clone().expect("only begin has no input");
                 let (next, output) = runtime.step(state, input).unwrap_or_else(|(_, r)| {
                     panic!("{} @{k}: {} {}", script.display(), r.code, r.message)
                 });
-                assert_eq!(json(&output), json(expected), "{} @{k}", script.display());
+                assert_eq!(&json(&output), expected, "{} @{k}", script.display());
                 state = next;
             }
             points += 1;
@@ -202,8 +254,85 @@ fn snapshot_and_restore_at_input_points() {
         }
         scripts += 1;
     }
-    println!("runtime_snapshot: scripts={scripts}, points={points}, suspended={suspended}");
-    assert!(suspended > 0, "no suspended state was snapshotted");
+    println!(
+        "runtime_snapshot part {part}: scripts={scripts}, points={points}, suspended={suspended}"
+    );
+    assert!(
+        suspended > 0,
+        "part {part} snapshotted no suspended state in {scripts} scripts"
+    );
+}
+
+/// One test per part, and [`SNAPSHOT_PARTS`] from the list itself; a list
+/// that skips or repeats a part does not compile.
+macro_rules! snapshot_parts {
+    ($($name:ident = $part:literal),+ $(,)?) => {
+        const SNAPSHOT_PARTS: usize = [$($part),+].len();
+        const _: () = {
+            let parts: [usize; SNAPSHOT_PARTS] = [$($part),+];
+            let mut i = 0;
+            while i < parts.len() {
+                assert!(parts[i] == i, "the parts are numbered 0, 1, 2, … in order");
+                i += 1;
+            }
+        };
+        $(
+            #[test]
+            fn $name() {
+                snapshot_part($part);
+            }
+        )+
+    };
+}
+
+// §7.2 / §12.2 (c): a snapshot taken at an input point — suspended mid-input
+// included — round-trips through JSON text, and the run that continues from
+// the restored state produces the same outputs. The replay grows with the
+// square of a script's length, so the scripts, and the points of the long
+// ones, are split over several tests, which run side by side.
+snapshot_parts! {
+    snapshot_and_restore_at_input_points_0 = 0,
+    snapshot_and_restore_at_input_points_1 = 1,
+    snapshot_and_restore_at_input_points_2 = 2,
+    snapshot_and_restore_at_input_points_3 = 3,
+    snapshot_and_restore_at_input_points_4 = 4,
+    snapshot_and_restore_at_input_points_5 = 5,
+    snapshot_and_restore_at_input_points_6 = 6,
+    snapshot_and_restore_at_input_points_7 = 7,
+    snapshot_and_restore_at_input_points_8 = 8,
+    snapshot_and_restore_at_input_points_9 = 9,
+    snapshot_and_restore_at_input_points_10 = 10,
+    snapshot_and_restore_at_input_points_11 = 11,
+    snapshot_and_restore_at_input_points_12 = 12,
+    snapshot_and_restore_at_input_points_13 = 13,
+    snapshot_and_restore_at_input_points_14 = 14,
+    snapshot_and_restore_at_input_points_15 = 15,
+}
+
+/// The parts together check every point of every script, each once: the points
+/// they keep, put together, are the list without a split.
+#[test]
+fn snapshot_parts_hold_every_point_once() {
+    let scripts = all_scripts();
+    let owners = owners(&scripts);
+    assert!(
+        owners.iter().any(Option::is_none),
+        "no script is long enough to divide"
+    );
+    for (index, (script, owner)) in scripts.iter().zip(owners).enumerate() {
+        let all: Vec<usize> = (0..1_000).collect();
+        let mut kept: Vec<usize> = (0..SNAPSHOT_PARTS)
+            // As `snapshot_part` skips a script, then a point.
+            .filter(|&part| owner.is_none_or(|owner| owner == part))
+            .flat_map(|part| {
+                all.iter()
+                    .copied()
+                    .filter(move |&nth| part_of(owner, index, nth) == part)
+            })
+            .collect();
+        kept.sort_unstable();
+        assert_eq!(kept, all, "{}", script.display());
+    }
 }
 
 /// `snapshot-hub`'s first raise, suspended at its first choice: the state,

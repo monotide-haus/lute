@@ -74,8 +74,30 @@ describe("PixiAssets", () => {
       expect(unloaded).toHaveLength(0);
       yield* Scope.close(second, Exit.void);
       expect(unloaded).toHaveLength(0);
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("900 millis");
+      expect(unloaded).toHaveLength(0);
+      yield* TestClock.adjust("100 millis");
       expect(unloaded).toContain("https://example.test/assets/bg/a.png");
+    }),
+  );
+
+  it.effect("closing unloads at once what waits out its grace, and what is released later", () =>
+    Effect.gen(function* () {
+      const unloaded = new Set<string>();
+      const assets = new PixiAssets({
+        assetsBase: "https://example.test/assets/",
+        backend: backend(new Set(), unloaded),
+        graceSeconds: 1,
+      });
+      const first = yield* Scope.make();
+      const second = yield* Scope.make();
+      yield* Scope.provide(first)(assets.ensure(["bg/a.png"]));
+      yield* Scope.provide(second)(assets.ensure(["bg/b.png"]));
+      yield* Scope.close(first, Exit.void);
+      yield* assets.close;
+      expect([...unloaded]).toEqual(["https://example.test/assets/bg/a.png"]);
+      yield* Scope.close(second, Exit.void);
+      expect(unloaded).toContain("https://example.test/assets/bg/b.png");
     }),
   );
 
@@ -93,7 +115,7 @@ describe("PixiAssets", () => {
       yield* Scope.close(first, Exit.void);
       const second = yield* Scope.make();
       yield* Scope.provide(second)(assets.ensure(["bg/reuse.png"]));
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("1 second");
       expect(unloaded).toHaveLength(0);
       expect(loaded).toHaveLength(1);
       yield* Scope.close(second, Exit.void);

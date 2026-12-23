@@ -1,0 +1,17 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: fair
+title: Harvest fair
+---
+
+<beat id="wish" on="visit" once="season:harvest" priority="10">
+  @narrator{code="0010" when="!holds('wished', ['mira'])"}: The wishing board is bare.
+  ::assert{wished(mira)}
+  ::set{season.harvest.bushels += 1}
+  @narrator{code="0020"}: Mira pins up a wish.
+</beat>
+
+<beat id="stroll" on="visit" once="false">
+  @narrator{code="0010"}: A quiet walk through the fair.
+</beat>

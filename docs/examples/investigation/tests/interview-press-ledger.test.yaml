@@ -1,5 +1,7 @@
 # The interview: press the ledger, then leave.
 file: ../scenes/interview.lute
+facts:
+  - "foundClue(ledger)"
 choose:
   interrogate: [pressLedger, leave]
 expect:

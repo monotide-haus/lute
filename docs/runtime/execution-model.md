@@ -232,9 +232,12 @@ The stable joins are:
   `{prefix}.{speaker}-{code}`, with `{prefix}` = `meta.id`; a line expanded
   from a component `::use` is minted under `{prefix}.{component}#{instance}`,
   where `instance` is the authored key from `instance="…"`, not a sibling
-  ordinal. Missing keys are warning-bearing positional fallbacks until
-  `lute tag` writes them. A project may re-template both (`identity:` in
-  `lute.project.yaml`), so treat them as opaque keys and never parse them.
+  ordinal. A missing `code` or `instance` gets a positional id, which an edit
+  can move, until `lute tag` writes the key; `check` reports it
+  (`W-LINE-CODE-UNTAGGED`, `W-COMPONENT-INSTANCE-UNTAGGED`) only when
+  `identity.requireStable: true` is set. A project may re-template both
+  (`identity:` in `lute.project.yaml`), so treat them as opaque keys and never
+  parse them.
 - **`selectionKey`** on every `choice` and `hub` — the state path that
   records the pick (`scene.choices.<branch or hub id>`).
 - **Section ids.** The `sections` table describes the document's sections:
@@ -447,8 +450,11 @@ in flow: reaching it activates its quest (see
 - **`source`** — `{ "component": "<name>" }` on a record expanded from a
   component `::use`.
 
-A plugin may declare cross-cutting stamp attributes; they are flattened beside
-these siblings and read like the declaring plugin's directive fields.
+A plugin may declare cross-cutting stamp attributes. A record that carries any
+holds them in one nested `stamps` object beside these siblings, keyed by
+attribute name and omitted when empty; an engine reads each entry like one of
+the declaring plugin's directive `fields`. A `choice` or `hub` option carries
+its own `stamps` the same way.
 
 ### Staging records
 
@@ -841,8 +847,8 @@ function run(artifact: ExecutionIr, state: StateStore, facts: FactStore) {
 
       case "state":
         switch (cmd.kind) {
-          case "set":     writeState(state, cmd.path, cmd.op, evalSlot(cmd.expr, state, facts)); break;
-          case "assert":  facts.assert(cmd.relation, cmd.args); break;   // positive delta
+          case "set":     writeState(state, cmd.path, cmd.op, evalSlot(cmd.value.expr, state, facts)); break;
+          case "assert":  facts.assert(cmd.relation, cmd.args); break;   // positive delta; drops what `key` supersedes
           case "retract": facts.retract(cmd.relation, cmd.args); break;  // negative delta (args may be "_")
           default: throw new UnknownCommandKind(cmd.kind);
         }
@@ -852,13 +858,14 @@ function run(artifact: ExecutionIr, state: StateStore, facts: FactStore) {
         switch (cmd.kind) {
           case "choice":
           case "hub": {
-            // per option: evalSlot(o.expr, …); record the pick under cmd.selectionKey
+            // an option is offered while o.when is absent or evalSlot(o.when.expr, …)
+            // is truthy; record the pick under cmd.selectionKey
             const opt = pickOption(cmd, state);
             next = opt ? opt.target : cmd.converge;
             break;
           }
           case "match": {
-            const arm = cmd.arms.find(a => truthy(evalSlot(a.expr, state, facts)));
+            const arm = cmd.arms.find(a => truthy(evalSlot(a.test.expr, state, facts)));
             next = arm ? arm.target : (cmd.otherwise ?? cmd.converge);
             break;
           }

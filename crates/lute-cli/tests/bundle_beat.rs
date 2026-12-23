@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::process::Command;
 
-mod support;
+use crate::support;
 use support::BIN;
 const SCENE_ARTIFACT: &str = "../../conformance/end-reason/artifact.json";
 

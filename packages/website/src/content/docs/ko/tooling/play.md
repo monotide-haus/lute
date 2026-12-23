@@ -217,7 +217,8 @@ entities:
 
 priority가 같으면 종류 비트는 다른 후보들 뒤에 옵니다. 그래서 `npc.gus`에서는 거스 자신의 비트가 — 둘 사이에
 `W-BEAT-PRIORITY-TIE` 없이 — 이기고, 종류 비트는 나머지 트레이너 모두에 응답합니다. `lute play`는
-`{{occasion.target}}`을 멤버가 cast id이면 그 cast `name:`으로, 아니면 id로 렌더링합니다. 컴파일된
+`{{occasion.target}}`을 멤버의 kind 레이블로, 레이블이 없으면 cast id인 멤버는 그 cast `name:`으로, 그 밖에는
+id로 렌더링합니다. 컴파일된
 placeholder는 `{"kind": "occasionTarget", "entityKind": "trainer"}`이므로 엔진은 자신의 표시 이름을
 렌더링합니다. `r16Gus`의 cast 이름이 "Hiker Brom"이고 로어 문서 id가 `trainers`일 때:
 
@@ -313,17 +314,18 @@ steps:
 $ lute play --project <DIR> --script <FILE> [--json] [--ir] [--quiet] [--no-derive] [--events] [--derivation <ATOM>]…
 ```
  
-시간 제한 branch에서는 `choose` 대신 `timeout: true`로 만료를 답할 수 있습니다.
-이 입력은 런타임에 `timeout`을 보내고 branch가 선언한 `default` option을 선택합니다.
+시간 제한 branch에서는 스크립트나 스텝의 `choose:`에서 선택지 id 대신 `{ timeout: true }`로 만료를 답할 수
+있습니다. 이 입력은 런타임에 `timeout`을 보내고 branch가 선언한 `default` option을 선택합니다.
 
 ```yaml
 steps:
   - occasion: crossing
-    timeout: true
+    choose: { door: { timeout: true } }
 ```
 
-`timeout: true`는 현재 await가 시간 제한 choice일 때만 유효합니다. branch는 양의
-`timeout`과 `default`를 함께 선언해야 하며 hub에는 시간을 지정할 수 없습니다.
+`{ timeout: true }`는 시간 제한 choice에만 쓸 수 있으며, 결정 목록의 한 항목으로도 쓸 수 있습니다. branch는 양의
+`timeout`과 `default`를 함께 선언해야 하며 hub에는 시간을 지정할 수 없습니다. `timeout`이 없는 branch에 쓰거나
+형식이 잘못되면 스크립트 오류입니다.
 
 ### 런타임 이벤트 스트림(`--events`)
 
@@ -2632,7 +2634,8 @@ explain safe(warden): holds
 - 그 뒤에 제시된 비트 자신의 트랜스크립트가 소스처럼 읽히게 이어집니다: 콘텐츠 줄은 `@speaker: text`로,
   전달 방식을 유지하며(`@wren{mono}: …`, `@maud{as="Barkeep"}: …`), 보간은 엔진처럼 렌더링됩니다 —
   `{{user.deaths:ordinal}}`은 `2nd`, `labels:`가 있는 enum에 타입이 매인 경로는 그 멤버의 레이블(dsl 0.24.0 §1, §4),
-  `{{occasion.target}}`은 발생한 멤버의 cast `name:`(dsl 0.26.0 §5).
+  `{{occasion.target}}`은 발생한 멤버의 kind 레이블, 없으면 cast `name:`, 그것도 없으면 id(dsl 0.26.0 §5. 대사의 화자
+  이름은 cast 이름 그대로).
   `when=`이 거짓인 줄은 `skip @maud "You again." — when: false`로, 적용되지 않은 가드된 쓰기는
   `skip set run.aff += 1 — when: false`로 표시됩니다. dsl 0.26.0부터 `when=`이 거짓인 다른 디렉티브도 모두
   같은 식입니다: `skip ::give{item="potion"} — when: false`, `skip assert metWren(wren) — when: false`, 그리고

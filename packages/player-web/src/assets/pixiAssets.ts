@@ -1,5 +1,5 @@
 import { Texture } from "pixi.js";
-import { Effect, Fiber, Scope, Stream, SubscriptionRef } from "effect";
+import { Duration, Effect, Fiber, Scope, Stream, SubscriptionRef } from "effect";
 import { AssetMissing, type AssetLoader } from "@lute-lang/player";
 
 /** Backend seam for PixiAssets; tests can use an in-memory loader. */
@@ -15,6 +15,7 @@ export interface PixiAssetsOptions {
   readonly assetsBase?: string;
   readonly backend: AssetBackend;
   readonly concurrency?: number;
+  /** Seconds a file stays loaded after its last user let go of it. */
   readonly graceSeconds?: number;
 }
 
@@ -72,6 +73,7 @@ export class PixiAssets implements AssetLoader {
   private readonly progressRef: SubscriptionRef.SubscriptionRef<number>;
   private readonly records = new Map<string, AssetRecord>();
   private readonly unloadFibers = new Map<string, Fiber.Fiber<void, never>>();
+  private closed = false;
 
   constructor(options: PixiAssetsOptions) {
     const base = options.assetsBase ?? "assets/";
@@ -129,6 +131,23 @@ export class PixiAssets implements AssetLoader {
     return record?.kind === "video" ? record.value : undefined;
   };
 
+  /** Unload what waits out its grace, and from now on every file as soon as nothing uses it. */
+  readonly close: Effect.Effect<void> = Effect.suspend(() => {
+    this.closed = true;
+    return Effect.forEach(
+      [...this.unloadFibers],
+      ([file, waiting]) =>
+        Effect.andThen(
+          Fiber.interrupt(waiting),
+          Effect.suspend(() => {
+            const record = this.records.get(file);
+            return record === undefined ? Effect.void : this.unload(record);
+          }),
+        ),
+      { discard: true },
+    );
+  });
+
   private readonly acquire = (file: string): Effect.Effect<void, AssetMissing> =>
     Effect.gen({ self: this }, function* () {
       const self = this;
@@ -178,12 +197,12 @@ export class PixiAssets implements AssetLoader {
         if (record === undefined) continue;
         record.refs -= 1;
         if (record.refs > 0) continue;
-        if (self.graceSeconds === 0) {
+        if (self.graceSeconds === 0 || self.closed) {
           yield* self.unload(record);
           continue;
         }
         const fiber = yield* Effect.forkDetach(
-          Effect.sleep(self.graceSeconds).pipe(Effect.flatMap(() => self.unload(record))),
+          Effect.andThen(Effect.sleep(Duration.seconds(self.graceSeconds)), self.unload(record)),
         );
         self.unloadFibers.set(file, fiber);
       }

@@ -5,7 +5,7 @@
 //! tree printed once; `lute play --derivation` provenance; `lute lore`'s entry
 //! `when` and Derived section; `lute scenario envelope`'s producer wording.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -558,4 +558,26 @@ fn a_kind_bound_negated_premise_names_its_defeater() {
         ),
         "{lore}"
     );
+}
+
+/// #340: `"_"` in a list-form query is the wildcard, not a member named `_`.
+#[test]
+fn a_wildcard_query_names_the_facts_producers() {
+    let dir = inquiry("wildcard");
+    write(
+        &dir,
+        "scenes/any.lute",
+        "---\nkind: scene\nid: inquiry.any\non: report\nwhen: \"holds('lied', ['_'])\"\n---\n\n## Any\n\n@narrator: Someone lied.\n",
+    );
+    let s = ok(&[
+        "scenario",
+        "--project",
+        dir.to_str().unwrap(),
+        "knowledge",
+        "--node",
+        "inquiry.any",
+    ]);
+    assert!(s.contains("lied(_)"), "{s}");
+    assert!(s.contains("entry `marenSaw` (lore/evidence.lute)"), "{s}");
+    assert!(!s.contains("NO PRODUCER"), "{s}");
 }

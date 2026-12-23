@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use std::process::Command;
 
@@ -469,4 +469,81 @@ fn an_unreadable_project_file_is_path_denied() {
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     let error = support::error(&output);
     assert_eq!(error["code"], "PATH_DENIED", "{error}");
+}
+
+/// Run `lute patch --json` on `root` with one `replaceAttr` of `node`, which is
+/// also its only target.
+fn replace_attr(
+    root: &std::path::Path,
+    node: &str,
+    (attr, value): (&str, &str),
+    preserve: serde_json::Value,
+) -> std::process::Output {
+    let request = lute_scratch::ScratchDir::new();
+    let patch = request.join("patch.json");
+    let body = serde_json::json!({
+        "base": {"project": base_of(root)},
+        "targets": [node],
+        "edits": [{"op": "replaceAttr", "node": node, "attr": attr, "value": value}],
+        "preserve": preserve
+    });
+    std::fs::write(&patch, serde_json::to_vec(&body).unwrap()).unwrap();
+    Command::new(env!("CARGO_BIN_EXE_lute"))
+        .arg("patch")
+        .arg("--project")
+        .arg(root)
+        .arg(&patch)
+        .arg("--json")
+        .output()
+        .unwrap()
+}
+
+/// #313: `replaceAttr` edits only an attribute the node itself has, never a
+/// match inside its body.
+#[test]
+fn replace_attr_does_not_reach_into_a_node_body() {
+    let root = lute_scratch::ScratchDir::new();
+    let original = "---\nkind: scene\nid: card\n---\n\n## Main\n\n<branch id=\"pick\">\n  <choice id=\"go\" text=\"Go\">\n    ::bg{location=\"square\"}\n  </choice>\n</branch>\n";
+    std::fs::write(root.join("scene.lute"), original).unwrap();
+    for (node, code) in [
+        ("scene:card", "PATCH_TARGET_INVALID"),
+        ("choice:card:pick.go", "PATCH_EDIT_INVALID"),
+    ] {
+        let output = replace_attr(&root, node, ("location", "pier"), serde_json::json!([]));
+        assert_eq!(output.status.code(), Some(2), "{node}: {output:?}");
+        assert_eq!(support::error(&output)["code"], code, "{node}");
+        assert_eq!(
+            std::fs::read_to_string(root.join("scene.lute")).unwrap(),
+            original
+        );
+    }
+}
+
+/// #362: rewording an option keeps `preserve.choiceEffects`, and is reported as
+/// a text change.
+#[test]
+fn a_new_option_text_is_not_a_choice_effect_change() {
+    let root = lute_scratch::ScratchDir::new();
+    std::fs::write(
+        root.join("fair.lute"),
+        "---\nkind: scene\nid: fair\nstate:\n  scene.coins: { type: int, default: 0 }\n---\n\n## Start\n\n<branch id=\"pick\">\n  <choice id=\"go\" text=\"Go\">\n    ::set{scene.coins += 1}\n  </choice>\n  <choice id=\"stay\" text=\"Stay\">\n    @narrator: You stay.\n  </choice>\n</branch>\n",
+    )
+    .unwrap();
+    let node = "choice:fair:pick.go";
+    let output = replace_attr(
+        &root,
+        node,
+        ("text", "Go now"),
+        serde_json::json!([{"choiceEffects": [node]}]),
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report = support::answer(&output);
+    let kinds: Vec<&str> = report["data"]["diff"]["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|change| change["node"] == node)
+        .filter_map(|change| change["kind"].as_str())
+        .collect();
+    assert_eq!(kinds, ["choiceText"], "{report:#}");
 }

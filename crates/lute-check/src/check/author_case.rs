@@ -2,7 +2,7 @@
 //! frontmatter keys are lowerCamelCase. A key containing `_` is
 //! `E-AUTHOR-CASE`, naming its lowerCamelCase spelling.
 
-use lute_core_span::{Diagnostic, Layer, Severity};
+use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::{Arm, Attr, ClipNode, Document, Node};
 
 /// `E-AUTHOR-CASE`: an author key that is not lowerCamelCase (it contains
@@ -27,7 +27,7 @@ pub fn lower_camel(key: &str) -> String {
     out
 }
 
-fn diag(what: &str, key: &str, span: lute_core_span::Span, layer: Layer) -> Diagnostic {
+fn diag(what: &str, key: &str, span: Span, layer: Layer) -> Diagnostic {
     Diagnostic {
         code: E_AUTHOR_CASE.to_string(),
         severity: Severity::Error,
@@ -46,63 +46,82 @@ fn diag(what: &str, key: &str, span: lute_core_span::Span, layer: Layer) -> Diag
     }
 }
 
-fn attrs(list: &[Attr], layer: Layer, out: &mut Vec<Diagnostic>) {
-    for a in list.iter().filter(|a| a.key.contains('_')) {
-        out.push(diag("attribute", &a.key, a.span, layer));
-    }
-}
-
-fn nodes(list: &[Node], out: &mut Vec<Diagnostic>) {
+fn nodes<'a>(list: &'a [Node], f: &mut impl FnMut(Span, &'a [Attr], Layer)) {
     for node in list {
         match node {
-            Node::Line(l) => attrs(&l.attrs, Layer::Content, out),
-            Node::Directive(d) => attrs(&d.attrs, Layer::Staging, out),
+            Node::Line(l) => f(l.span, &l.attrs, Layer::Content),
+            Node::Directive(d) => f(d.span, &d.attrs, Layer::Staging),
             Node::Branch(b) => {
-                attrs(&b.attrs, Layer::Logic, out);
+                f(b.span, &b.attrs, Layer::Logic);
                 for c in &b.choices {
-                    attrs(&c.attrs, Layer::Logic, out);
-                    nodes(&c.body, out);
+                    f(c.span, &c.attrs, Layer::Logic);
+                    nodes(&c.body, f);
                 }
             }
             Node::Hub(h) => {
-                attrs(&h.attrs, Layer::Logic, out);
+                f(h.span, &h.attrs, Layer::Logic);
                 for c in &h.choices {
-                    attrs(&c.attrs, Layer::Logic, out);
-                    nodes(&c.body, out);
+                    f(c.span, &c.attrs, Layer::Logic);
+                    nodes(&c.body, f);
                 }
                 if let Some(r) = &h.on_return {
-                    attrs(&r.attrs, Layer::Logic, out);
-                    nodes(&r.body, out);
+                    f(r.span, &r.attrs, Layer::Logic);
+                    nodes(&r.body, f);
                 }
             }
             Node::Match(m) => {
-                attrs(&m.attrs, Layer::Logic, out);
+                f(m.span, &m.attrs, Layer::Logic);
                 for arm in &m.arms {
                     let (Arm::When { body, .. } | Arm::Otherwise { body, .. }) = arm;
-                    nodes(body, out);
+                    nodes(body, f);
                 }
             }
             Node::Objective(o) => {
-                attrs(&o.attrs, Layer::Logic, out);
+                f(o.span, &o.attrs, Layer::Logic);
                 for r in &o.rewards {
-                    attrs(&r.attrs, Layer::Logic, out);
+                    f(r.span, &r.attrs, Layer::Logic);
                 }
-                nodes(&o.body, out);
+                nodes(&o.body, f);
             }
             Node::On(o) => {
-                attrs(&o.attrs, Layer::Logic, out);
-                nodes(&o.body, out);
+                f(o.span, &o.attrs, Layer::Logic);
+                nodes(&o.body, f);
             }
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|track| &track.clips) {
                     match &clip.node {
-                        ClipNode::Directive(d) => attrs(&d.attrs, Layer::Staging, out),
+                        ClipNode::Directive(d) => f(d.span, &d.attrs, Layer::Staging),
                         ClipNode::Set(_) => {}
                     }
                 }
             }
             Node::Set(_) | Node::Assert(_) | Node::Retract(_) => {}
         }
+    }
+}
+
+/// Every element of `doc` whose head takes authored keys: its span (where
+/// [`lute_syntax::authored_attrs`] reads the head), the attributes the parser
+/// left on it, and its layer. `E-AUTHOR-CASE` and `lute fix` visit the same
+/// heads.
+pub(crate) fn for_each_head<'a>(doc: &'a Document, f: &mut impl FnMut(Span, &'a [Attr], Layer)) {
+    for s in &doc.sections {
+        nodes(&s.body, f);
+    }
+    for q in &doc.quests {
+        f(q.span, &q.attrs, Layer::Logic);
+        for r in &q.rewards {
+            f(r.span, &r.attrs, Layer::Logic);
+        }
+        nodes(&q.body, f);
+    }
+    for e in &doc.entries {
+        f(e.span, &e.attrs, Layer::Logic);
+        nodes(&e.body, f);
+    }
+    for b in &doc.beats {
+        f(b.span, &b.attrs, Layer::Logic);
+        nodes(&b.body, f);
     }
 }
 
@@ -125,23 +144,10 @@ pub(crate) fn check_author_case(doc: &Document) -> Vec<Diagnostic> {
             }
         }
     }
-    for s in &doc.sections {
-        nodes(&s.body, &mut out);
-    }
-    for q in &doc.quests {
-        attrs(&q.attrs, Layer::Logic, &mut out);
-        for r in &q.rewards {
-            attrs(&r.attrs, Layer::Logic, &mut out);
+    for_each_head(doc, &mut |_, list, layer| {
+        for a in list.iter().filter(|a| a.key.contains('_')) {
+            out.push(diag("attribute", &a.key, a.span, layer));
         }
-        nodes(&q.body, &mut out);
-    }
-    for e in &doc.entries {
-        attrs(&e.attrs, Layer::Logic, &mut out);
-        nodes(&e.body, &mut out);
-    }
-    for b in &doc.beats {
-        attrs(&b.attrs, Layer::Logic, &mut out);
-        nodes(&b.body, &mut out);
-    }
+    });
     out
 }

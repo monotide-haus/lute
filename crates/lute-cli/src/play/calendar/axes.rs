@@ -556,7 +556,7 @@ pub(crate) fn apply_axis(
         }
         Apply::Fact(f) => {
             if value == &Value::Bool(true) {
-                w.facts.insert(f.clone());
+                p.assert_fact(&mut w.facts, f.clone());
             } else {
                 w.facts.remove(f);
             }
@@ -609,7 +609,13 @@ pub(crate) fn settled_away(
             let now = w.quests.get(id).map_or("unset", String::as_str);
             (now != text).then(|| format!("{} settled to {now}", axis.path))
         }
-        Apply::Fact(_) | Apply::Visited(_) => None,
+        // Replaced through `key:`, by a later axis or by what the settle ran,
+        // or written back by it.
+        Apply::Fact(f) => {
+            let now = w.facts.contains(f);
+            (Value::Bool(now) != *value).then(|| format!("{} settled to {now}", axis.path))
+        }
+        Apply::Visited(_) => None,
         Apply::Clock => {
             let clock = p.index.clock.as_ref()?;
             let now = clock_at(p, w)?;

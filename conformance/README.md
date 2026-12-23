@@ -194,14 +194,19 @@ must not need the Lute compiler to run the suite.
 
 ## 0.33 semantic fixture inventory
 
-Record (or re-record) the semantic-registry fixtures with:
+Record (or re-record) the semantic-registry replay fixtures with:
 
 ```sh
-for d in conformance/{staging-all-directives,staging-video-blocking,timeline-stamps-barrier,quest-handler-snapshot,clock-advance-settle,cadence-share-spentBy,season-opening-reset,rearm-instance-preserved,occasion-priority-targets,occasion-also-for-kind,beat-after-index-order,occasion-raisedWhen-terminal,occasion-outside-run,knowledge-keyed-retract,knowledge-negation-aggregate-recursion,knowledge-validity-half-open,knowledge-validAt-now,lore-first-read-disclosure,lore-reread-state,lore-bundle-beat}; do
+for d in conformance/{staging-all-directives,staging-video-blocking,timeline-stamps-barrier,quest-handler-snapshot,knowledge-keyed-retract,knowledge-negation-aggregate-recursion,lore-first-read-disclosure,lore-bundle-beat}; do
+  entry=(); [ -f "$d/entry.txt" ] && entry=(--entry "$(cat "$d/entry.txt")")
+  [ -f "$d/beat.txt" ] && entry=(--beat "$(cat "$d/beat.txt")")
   cargo run -q -p lute-cli -- compile "$d/source.lute" -o "$d/artifact.json"
-  cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" --json | jq -S .data > "$d/expected.json"
+  cargo run -q -p lute-cli -- run "$d/artifact.json" --mock "$d/mock.yaml" "${entry[@]}" --json | jq -S .data > "$d/expected.json"
 done
 ```
+
+The rest of the inventory needs more than one `lute run`, so it is made of
+[session cases](session/README.md), which `conformance/regenerate.sh` records.
 
 See [Semantic fixture inventory](../docs/conformance-catalog/conformance-catalog.gen.md#sem-fixture-staging-all-directives-staging-video-blocking) in [`conformance-catalog.gen.md`](../docs/conformance-catalog/conformance-catalog.gen.md) (source: [`conformance-catalog.json`](../docs/conformance-catalog/conformance-catalog.json)).
 

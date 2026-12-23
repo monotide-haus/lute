@@ -105,6 +105,25 @@ pub enum AssembleError {
     /// entry names an occasion no active plugin declares, or a target of the
     /// wrong shape or type. The entry is dropped; its siblings land.
     Raises(crate::raises::RaiseError),
+    /// plugin §6.3: a `stateTemplates` entry names a `shape` no active
+    /// plugin declares, so it opens no slot. `site` is its
+    /// `path:line:column`.
+    UnknownTemplateShape {
+        plugin: String,
+        template: String,
+        shape: String,
+        site: Option<String>,
+    },
+    /// plugin §8: a directive's bridge binding names no declared capability,
+    /// reads a field the capability does not list, or lands one on a slot of
+    /// another type. `fault` is the clause after the directive's name; `site`
+    /// is the declaration's `path:line:column`.
+    BridgeBinding {
+        plugin: String,
+        directive: String,
+        fault: String,
+        site: Option<String>,
+    },
 }
 
 impl AssembleError {
@@ -129,6 +148,8 @@ impl AssembleError {
             AssembleError::DomainSemantics { issue, .. } => issue.code(),
             AssembleError::UnknownRewardKindTarget { .. } => "E-PLUGIN-UNKNOWN-REWARD-TARGET",
             AssembleError::Raises(_) => "E-PLUGIN-RAISES",
+            AssembleError::UnknownTemplateShape { .. } => "E-PLUGIN-UNKNOWN-SHAPE",
+            AssembleError::BridgeBinding { .. } => "E-PLUGIN-BRIDGE-BINDING",
         }
     }
 }
@@ -300,6 +321,32 @@ impl std::fmt::Display for AssembleError {
                  {provider} }}`, which no active plugin declares"
             ),
             AssembleError::Raises(e) => write!(f, "{e}"),
+            AssembleError::UnknownTemplateShape {
+                plugin,
+                template,
+                shape,
+                site,
+            } => {
+                if let Some(site) = site {
+                    write!(f, "{site}: ")?;
+                }
+                write!(
+                    f,
+                    "plugin `{plugin}` state template `{template}` names shape `{shape}`, which no \
+                     active plugin declares"
+                )
+            }
+            AssembleError::BridgeBinding {
+                plugin,
+                directive,
+                fault,
+                site,
+            } => {
+                if let Some(site) = site {
+                    write!(f, "{site}: ")?;
+                }
+                write!(f, "plugin `{plugin}` directive `::{directive}` {fault}")
+            }
         }
     }
 }
@@ -803,6 +850,35 @@ pub fn assemble_snapshot(
             .into_iter()
             .map(AssembleError::Raises),
     );
+    // plugin §6.3, §8: names that may resolve to a later-merged plugin's
+    // declarations.
+    validate_template_shapes(&snap, &owners, installed, &mut errs);
+    validate_bridge_bindings(&snap, &dir_owner, installed, &mut errs);
+    // plugin §6.7: each `docs/<name>.md` documents the declarations of that
+    // name its own plugin owns. Outside the capability surface.
+    for ap in active {
+        let Some(inst) = installed.get(&ap.id) else {
+            continue;
+        };
+        for (name, text) in &inst.loaded.docs {
+            let merged = |kind: &'static str| owners.get(&(kind, name.clone()));
+            for (kind, owner) in [
+                ("directive", dir_owner.get(name)),
+                ("def", merged("def")),
+                ("event", ev_owner.get(name)),
+                ("cast", cast_owner.get(name)),
+                ("hostToken", snap.host_tokens.get(name).map(|t| &t.plugin)),
+                ("assetKind", merged("assetKind")),
+            ] {
+                if owner == Some(&ap.id) {
+                    snap.docs
+                        .entry(kind)
+                        .or_default()
+                        .insert(name.clone(), text.clone());
+                }
+            }
+        }
+    }
     snap.directive_owners = dir_owner;
 
     snap.version = capability_version(&snap);
@@ -840,6 +916,70 @@ fn validate_asset_kind_refs(snap: &CapabilitySnapshot, errs: &mut Vec<AssembleEr
             }
         }
     }
+}
+
+/// plugin §6.3: every state template names a shape some active plugin
+/// declares. A shape dropped as invalid has its own report.
+fn validate_template_shapes(
+    snap: &CapabilitySnapshot,
+    owners: &Owners,
+    installed: &InstalledPlugins,
+    errs: &mut Vec<AssembleError>,
+) {
+    for template in snap.state_templates.values() {
+        if snap.state_shapes.contains_key(&template.shape)
+            || snap
+                .invalid
+                .contains_key(&("shape".to_string(), template.shape.clone()))
+        {
+            continue;
+        }
+        let Some(plugin) = owners.get(&("template", template.name.clone())) else {
+            continue;
+        };
+        errs.push(AssembleError::UnknownTemplateShape {
+            plugin: plugin.clone(),
+            template: template.name.clone(),
+            shape: template.shape.clone(),
+            site: declaration_site(installed, plugin, "template", &template.name),
+        });
+    }
+}
+
+/// plugin §8: every plugin directive's bridge binding, reported at the
+/// directive ([`crate::bridges::binding_faults`]).
+fn validate_bridge_bindings(
+    snap: &CapabilitySnapshot,
+    dir_owner: &BTreeMap<String, String>,
+    installed: &InstalledPlugins,
+    errs: &mut Vec<AssembleError>,
+) {
+    for d in snap.directives.values() {
+        let Some(plugin) = dir_owner.get(&d.name) else {
+            continue;
+        };
+        for fault in crate::bridges::binding_faults(d, snap) {
+            errs.push(AssembleError::BridgeBinding {
+                plugin: plugin.clone(),
+                directive: d.name.clone(),
+                fault,
+                site: declaration_site(installed, plugin, "directive", &d.name),
+            });
+        }
+    }
+}
+
+/// Where `plugin`'s package declares the `kind` declaration `name`.
+fn declaration_site(
+    installed: &InstalledPlugins,
+    plugin: &str,
+    kind: &str,
+    name: &str,
+) -> Option<String> {
+    installed
+        .get(plugin)
+        .and_then(|p| p.loaded.site(kind, name))
+        .map(str::to_string)
 }
 
 /// Which plugin first declared each name, keyed by (kind, name). A name in

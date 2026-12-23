@@ -21,6 +21,7 @@
 use lute_core_span::Span;
 use lute_manifest::text::cel_string_mask;
 use lute_syntax::cel_ast::CelAstHandle;
+use lute_syntax::parser::MAX_NESTING_DEPTH;
 
 pub mod fill;
 pub use fill::fill_document;
@@ -46,6 +47,31 @@ impl CelArena {
 pub struct CelParseError {
     pub message: String,
     pub span: Span,
+    /// The fragment nests past [`MAX_NESTING_DEPTH`] and was not parsed.
+    pub too_deep: bool,
+}
+
+/// The byte offset of the first bracket of `raw` that opens a level past
+/// [`MAX_NESTING_DEPTH`]. cel-parser and every walker of its tree recurse once
+/// per level, and a stack overflow cannot be caught.
+pub fn bracket_past_depth(raw: &str) -> Option<usize> {
+    if raw.len() <= MAX_NESTING_DEPTH {
+        return None;
+    }
+    let mask = cel_string_mask(raw);
+    let mut depth = 0usize;
+    for (i, c) in raw.bytes().enumerate() {
+        if mask[i] {
+            continue;
+        }
+        match c {
+            b'(' | b'[' | b'{' if depth == MAX_NESTING_DEPTH => return Some(i),
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The backend's message; the span is located by the caller.
@@ -260,6 +286,7 @@ pub fn parse_slot(
                 column: 0,
                 utf16_range: (0, 0),
             },
+            too_deep: false,
         });
     }
     // Length-preserving substitution (`@`->' ', `$`->'_') so byte offsets in the
@@ -290,6 +317,7 @@ pub fn parse_slot(
                     column: 0,
                     utf16_range: (0, 0),
                 },
+                too_deep: false,
             })
         }
         // Backend panic: no usable position — flag the whole slot.
@@ -302,6 +330,21 @@ pub fn parse_slot(
                 column: 0,
                 utf16_range: (0, 0),
             },
+            too_deep: false,
+        }),
+        Parsed::TooDeep(at) => Err(CelParseError {
+            message: format!(
+                "this expression is nested too deeply: at most {MAX_NESTING_DEPTH} brackets \
+                 may be open at once"
+            ),
+            span: Span {
+                byte_start: base_byte + at,
+                byte_end: base_byte + raw.len(),
+                line: 0,
+                column: 0,
+                utf16_range: (0, 0),
+            },
+            too_deep: true,
         }),
     }
 }
@@ -316,6 +359,9 @@ enum Parsed {
     Error(Option<(String, (isize, isize))>),
     /// The antlr4rust backend panicked instead of returning an error.
     Panic,
+    /// Not handed to the backend: the bracket at this byte offset is one
+    /// level past [`MAX_NESTING_DEPTH`].
+    TooDeep(usize),
 }
 
 /// How many prepared fragments [`parse_prepared`] keeps per thread before
@@ -351,6 +397,9 @@ fn parse_prepared(prepared: &str) -> Parsed {
     }
     if let Some(hit) = MEMO.with_borrow(|m| m.get(prepared).cloned()) {
         return hit;
+    }
+    if let Some(at) = bracket_past_depth(prepared) {
+        return Parsed::TooDeep(at);
     }
     silence_antlr_panic();
     let parsed = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -400,7 +449,7 @@ pub fn parse_slot_marked_refs(arena: &mut CelArena, raw: &str) -> Option<CelAstH
             arena.asts.push(expr);
             Some(h)
         }
-        Parsed::Error(_) | Parsed::Panic => None,
+        Parsed::Error(_) | Parsed::Panic | Parsed::TooDeep(_) => None,
     }
 }
 

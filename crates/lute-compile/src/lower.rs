@@ -33,6 +33,20 @@ fn has_delivery_flag(attrs: &[Attr], key: &str) -> bool {
         .any(|a| a.key == key && matches!(a.value, AttrValue::BoolTrue))
 }
 
+/// A line's `variant`. `lute check` holds it to an integer and an `@def` is
+/// folded to its literal before lowering; a `@ref` still here is one that fold
+/// reported, so nothing ships.
+fn line_variant(attrs: &[Attr]) -> Option<i64> {
+    match &attrs.iter().find(|a| a.key == "variant")?.value {
+        AttrValue::Str(s) => Some(
+            s.parse()
+                .expect("`lute check` holds `variant` to an integer"),
+        ),
+        AttrValue::Ref(_) => None,
+        AttrValue::BoolTrue => unreachable!("`lute check` refuses a bare `variant`"),
+    }
+}
+
 pub fn lower_line(line: &Line, snapshot: &CapabilitySnapshot) -> Command {
     let get = |k: &str| attr_string(&line.attrs, k);
     let role = if line.speaker == "narrator" {
@@ -52,7 +66,7 @@ pub fn lower_line(line: &Line, snapshot: &CapabilitySnapshot) -> Command {
         speaker: line.speaker.clone(),
         text: line.plain_text(),
         emotion: get("emotion"),
-        variant: get("variant").and_then(|v| v.parse::<i64>().ok()),
+        variant: line_variant(&line.attrs),
         action: get("action"),
         dialog_motion: get("dialogMotion"),
         as_label: get("as"),

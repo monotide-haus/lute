@@ -2,7 +2,7 @@
 //! — through the built `lute` binary, over a copy of hollow-ward's one-night
 //! clock (`h23` … `h05`, `raise: { slot: hourStrikes, dayEnd: dawn }`).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

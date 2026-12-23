@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;
@@ -317,5 +317,47 @@ fn a_missing_witness_script_is_refused() {
         let error = support::error(&out);
         assert_eq!(error["code"], "PATH_NOT_FOUND", "{args:?}: {error}");
         assert_eq!(error["x-lute"]["path"], missing, "{args:?}: {error}");
+    }
+}
+
+/// Guards are compared by meaning (dsl 0.34.0 §5.2): a stronger guard and a
+/// guard through a def hold, a contrary one is violated, and a guard that
+/// merely starts with the condition's `!` form is undecided, never violated.
+#[test]
+fn speaks_only_when_compares_guards_by_meaning() {
+    let root = lute_scratch::ScratchDir::named("speaks-meaning");
+    let mut declared = String::new();
+    for (id, speaker, when) in [
+        ("same", "ann", "run.day >= 3"),
+        ("stronger", "bo", "run.day >= 3"),
+        ("via-def", "cy", "run.day >= 3"),
+        ("contrary", "di", "run.day >= 3"),
+        ("either", "ed", "run.x || run.y"),
+    ] {
+        declared.push_str(&format!(
+            "  - {{ id: {id}, kind: speaksOnlyWhen, speaker: {speaker}, when: \"{when}\" }}\n"
+        ));
+    }
+    write(&root, "lute.project.yaml", &manifest(&declared));
+    write(
+        &root,
+        "world.schema.yaml",
+        "state:\n  run.day: { type: int, default: 0 }\n  run.x: { type: bool, default: false }\n  run.y: { type: bool, default: false }\n",
+    );
+    write(
+        &root,
+        "a.lute",
+        "---\nkind: scene\nid: a\nuses: [world.schema.yaml]\ndefs:\n  late: { type: bool, cel: \"run.day >= 3\" }\n---\n## S\n\n@ann{when=\"run.day >= 3\"}: same text\n@bo{when=\"run.day >= 4\"}: stronger\n@cy{when=\"@late\"}: via a def\n@di{when=\"run.day < 3\"}: contrary\n@ed{when=\"!run.x || run.y\"}: true when run.y is true\n",
+    );
+    let (code, out) = run(&root, &["constraints"]);
+    assert_eq!(code, 1, "{out}");
+    for line in [
+        "same: speaksOnlyWhen holds [proven]",
+        "stronger: speaksOnlyWhen holds [proven]",
+        "via-def: speaksOnlyWhen holds [proven]",
+        "contrary: speaksOnlyWhen violated [proven]",
+        "either: speaksOnlyWhen unknown [unknown]",
+    ] {
+        assert!(out.contains(line), "{line}:\n{out}");
     }
 }

@@ -2,7 +2,7 @@
 //! was, or that it was not taken — over the `bounded-jump` conformance
 //! fixture.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

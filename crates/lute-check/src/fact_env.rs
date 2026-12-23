@@ -30,7 +30,7 @@
 //! under-approximating twin (a negated atom holds only outside `May`, a CEL
 //! guard only when it decides true).
 
-use std::borrow::Cow;
+use std::borrow::{Borrow, Cow};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -822,6 +822,9 @@ impl MaySet {
                 return Derived::Tuples(Vec::new());
             }
         }
+        for b in &mut bindings {
+            bind_equalities(&rule.body, b);
+        }
         for lit in &rule.body {
             match lit {
                 BodyLiteral::Guard { cel, .. } if guard_is_dead(cel) => {
@@ -981,6 +984,46 @@ fn term_value<'a>(t: &'a RuleTerm, b: &BTreeMap<&'a str, &'a str>) -> Option<&'a
         RuleTerm::Const(c) => Some(c.as_str()),
         RuleTerm::Bool(true) => Some("true"),
         RuleTerm::Bool(false) => Some("false"),
+    }
+}
+
+/// `=` binds (dsl 0.3.0 §7.1): a variable compared with a constant or a
+/// variable `bound` holds takes that value, until no `=` of `body` binds more
+/// — whatever order the literals are written in.
+pub fn bind_equalities<'r, S>(body: &'r [BodyLiteral], bound: &mut BTreeMap<S, S>)
+where
+    S: Ord + Clone + Borrow<str> + From<&'r str>,
+{
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for lit in body {
+            let BodyLiteral::Cmp {
+                lhs,
+                rhs,
+                negated: false,
+                ..
+            } = lit
+            else {
+                continue;
+            };
+            for (var, other) in [(lhs, rhs), (rhs, lhs)] {
+                let RuleTerm::Var(name) = var else { continue };
+                if bound.contains_key(name.as_str()) {
+                    continue;
+                }
+                let value = match other {
+                    RuleTerm::Var(v) => bound.get(v.as_str()).cloned(),
+                    RuleTerm::Const(c) => Some(S::from(c.as_str())),
+                    RuleTerm::Bool(true) => Some(S::from("true")),
+                    RuleTerm::Bool(false) => Some(S::from("false")),
+                };
+                if let Some(value) = value {
+                    bound.insert(S::from(name.as_str()), value);
+                    grew = true;
+                }
+            }
+        }
     }
 }
 
@@ -1309,6 +1352,9 @@ impl Clause {
         }
         if prune {
             bindings.retain(|(_, _, used)| *used);
+        }
+        for (b, _, _) in &mut bindings {
+            bind_equalities(&self.rule.body, b);
         }
         for lit in &self.rule.body {
             match lit {

@@ -33,6 +33,9 @@ pub(crate) fn run_impact(
             ));
         }
     };
+    if let Some(code) = crate::project::manifest_failure([&model], None) {
+        return code;
+    }
     if let Err(e) = impact::validate(&model, &query_target) {
         return envelope::fail(
             CliError::usage(format!("lute impact: {e}")).with_argument("--node"),

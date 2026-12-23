@@ -4,7 +4,7 @@
 //! the built-in directives, occasion target domains and descriptions, and
 //! every scene / quest / entry id in the project.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -775,4 +775,169 @@ fn related_scripts_use_typed_include_expansion() {
     assert!(value["plays"].as_array().unwrap().iter().any(|play| {
         play["file"] == "plays/linked.play.yaml" && play["classification"] == "static"
     }));
+}
+
+/// A project of `files` under the core profile, which declares nothing.
+fn bare_project(tag: &str, files: &[(&str, &str)]) -> lute_scratch::ScratchDir {
+    let proj = lute_scratch::ScratchDir::named(tag);
+    write_at(
+        &proj,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core: { plugins: {} }\n",
+    );
+    for (rel, content) in files {
+        write_at(&proj, rel, content);
+    }
+    proj
+}
+
+/// #314: `builtinDirectives` is under the `directives` permission ceiling, as
+/// `directives` is.
+#[test]
+fn builtin_directives_obey_the_directives_ceiling() {
+    let proj = lute_scratch::ScratchDir::named("context-ceiling");
+    write_at(
+        &proj,
+        "lute.project.yaml",
+        "defaultProfile: ui\nprofiles:\n  ui:\n    plugins: {}\n    permissions:\n      directives: [use]\n",
+    );
+    write_at(
+        &proj,
+        "st.lute",
+        "---\nkind: scene\nid: st\n---\n\n## Main\n\n@narrator: Hi.\n",
+    );
+    let output = Command::new(BIN)
+        .arg("context")
+        .arg(proj.join("st.lute"))
+        .arg("--project")
+        .arg(proj.as_os_str())
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let value = support::data(&output);
+    let names: Vec<&str> = value["builtinDirectives"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|b| b["name"].as_str())
+        .collect();
+    assert_eq!(names, ["use"]);
+}
+
+/// #361: a beat's `after="visited(…)"` in a file read earlier refers to the
+/// scene; it is no second declaration of it.
+#[test]
+fn a_scene_referenced_by_an_earlier_file_is_not_ambiguous() {
+    let proj = bare_project(
+        "context-referenced",
+        &[
+            (
+                "a-talks.lute",
+                "---\nkind: lore\nid: talks\n---\n\n<beat id=\"after-opening\" on=\"talk\" after=\"visited('opening')\">\n  @narrator: Later.\n</beat>\n",
+            ),
+            (
+                "b-opening.lute",
+                "---\nkind: scene\nid: opening\n---\n\n## Start\n\n@narrator: Hello.\n",
+            ),
+        ],
+    );
+    for node in ["scene:opening", "shot:opening:Start"] {
+        let output = Command::new(BIN)
+            .arg("context")
+            .arg(proj.join("b-opening.lute"))
+            .arg("--project")
+            .arg(proj.as_os_str())
+            .args(["--node", node, "--json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{node}: {output:?}");
+        let value = support::data(&output);
+        assert_eq!(value["target"]["file"], "b-opening.lute", "{node}");
+    }
+}
+
+/// #371: without `--json`, `--node` and `--at` print an outline of the report,
+/// not a line of JSON.
+#[test]
+fn task_context_prints_an_outline_without_json() {
+    let proj = project();
+    write_at(
+        &proj,
+        "scenes/query.lute",
+        "---\nkind: scene\nid: query.scene\n---\n\n## Query\n\n::set{user.bond = 1}\n",
+    );
+    let file = proj.join("scenes/query.lute");
+    let outline = |select: &str, value: &str| {
+        let output = Command::new(BIN)
+            .arg("context")
+            .arg(&file)
+            .arg("--project")
+            .arg(proj.as_os_str())
+            .args([select, value])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+
+    // The shot owns the write.
+    let node = outline("--node", "shot:query.scene:Query");
+    assert!(
+        node.starts_with("target: shot:query.scene:Query\n  file: scenes/query.lute:"),
+        "{node}"
+    );
+    assert!(node.contains("\ndeclared.writes ("), "{node}");
+    assert!(
+        node.contains("\n  state:user.bond [proven] writes: "),
+        "{node}"
+    );
+
+    let position = outline("--at", &format!("{}:8:10", file.display()));
+    assert!(
+        position.starts_with("cursor: state-path at 8:"),
+        "{position}"
+    );
+    assert!(position.contains("\nexpectedType: int\n"), "{position}");
+    assert!(position.contains("\n  user.bond ["), "{position}");
+}
+
+/// #372: a refused `--node` / `--at` names the code documented for it, beside
+/// `INPUT_INVALID`.
+#[test]
+fn refused_queries_name_their_documented_code() {
+    let proj = project();
+    let file = proj.join("scenes/mara.lute");
+    let outside = format!("{}:999:1", file.display());
+    for (select, value, code) in [
+        ("--node", "scene:nope", "E-CONTEXT-TARGET"),
+        ("--node", "nonsense", "E-CONTEXT-TARGET"),
+        ("--at", outside.as_str(), "E-CONTEXT-POSITION"),
+        ("--at", "nonsense", "E-CONTEXT-POSITION"),
+    ] {
+        let run = |json: &[&str]| {
+            Command::new(BIN)
+                .arg("context")
+                .arg(&file)
+                .arg("--project")
+                .arg(proj.as_os_str())
+                .args([select, value])
+                .args(json)
+                .output()
+                .unwrap()
+        };
+        let output = run(&["--json"]);
+        assert_eq!(output.status.code(), Some(2), "{value}: {output:?}");
+        let error = support::error(&output);
+        assert_eq!(error["code"], "INPUT_INVALID", "{error}");
+        assert_eq!(error["x-lute"]["diagnostics"][0]["code"], code, "{error}");
+        assert!(error["message"].as_str().unwrap().contains(code), "{error}");
+
+        let output = run(&[]);
+        assert_eq!(output.status.code(), Some(2), "{value}: {output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(code),
+            "{output:?}"
+        );
+    }
 }

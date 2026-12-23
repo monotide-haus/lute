@@ -9,56 +9,71 @@
     "lute.knowledge.rules/1"
   ],
   "meta": {
-    "id": "detective.s01ep01",
-    "character": "detective",
-    "season": 1,
-    "episode": 1,
-    "episodeId": "s01ep01",
-    "title": "Datalog Rule"
+    "id": "reachability",
+    "title": "Reachability"
   },
   "state": [],
   "entities": [
     {
-      "name": "item",
+      "name": "room",
       "members": [
-        "map",
-        "key"
-      ],
-      "open": false
-    },
-    {
-      "name": "who",
-      "members": [
-        "mira",
-        "jon"
+        "hall",
+        "study",
+        "cellar",
+        "attic"
       ],
       "open": false
     }
   ],
   "relations": [
     {
-      "name": "links",
+      "name": "door",
       "args": [
-        "item",
-        "who"
+        "room",
+        "room"
       ],
       "tier": "run",
       "derive": false,
       "reserved": false
     },
     {
-      "name": "sawClue",
+      "name": "locked",
       "args": [
-        "item"
+        "room"
       ],
       "tier": "run",
       "derive": false,
       "reserved": false
     },
     {
-      "name": "suspected",
+      "name": "origin",
       "args": [
-        "who"
+        "room"
+      ],
+      "tier": "run",
+      "derive": false,
+      "reserved": false
+    },
+    {
+      "name": "reach",
+      "args": [
+        "room"
+      ],
+      "derive": true,
+      "reserved": false
+    },
+    {
+      "name": "sealed",
+      "args": [
+        "room"
+      ],
+      "derive": true,
+      "reserved": false
+    },
+    {
+      "name": "surveyed",
+      "args": [
+        "room"
       ],
       "derive": true,
       "reserved": false
@@ -66,21 +81,41 @@
   ],
   "seedFacts": [
     {
-      "relation": "links",
+      "relation": "origin",
       "args": [
-        "map",
-        "mira"
+        "hall"
+      ]
+    },
+    {
+      "relation": "door",
+      "args": [
+        "hall",
+        "study"
+      ]
+    },
+    {
+      "relation": "door",
+      "args": [
+        "study",
+        "cellar"
+      ]
+    },
+    {
+      "relation": "door",
+      "args": [
+        "hall",
+        "attic"
       ]
     }
   ],
   "rules": [
     {
       "head": {
-        "relation": "suspected",
+        "relation": "reach",
         "terms": [
           {
             "kind": "var",
-            "name": "W"
+            "name": "R"
           }
         ]
       },
@@ -88,11 +123,38 @@
         {
           "kind": "atom",
           "atom": {
-            "relation": "sawClue",
+            "relation": "origin",
             "terms": [
               {
                 "kind": "var",
-                "name": "I"
+                "name": "R"
+              }
+            ]
+          },
+          "negated": false
+        }
+      ],
+      "raw": "reach(R) :- origin(R)"
+    },
+    {
+      "head": {
+        "relation": "reach",
+        "terms": [
+          {
+            "kind": "var",
+            "name": "B"
+          }
+        ]
+      },
+      "body": [
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "reach",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "A"
               }
             ]
           },
@@ -101,60 +163,135 @@
         {
           "kind": "atom",
           "atom": {
-            "relation": "links",
+            "relation": "door",
             "terms": [
               {
                 "kind": "var",
-                "name": "I"
+                "name": "A"
               },
               {
                 "kind": "var",
-                "name": "W"
+                "name": "B"
               }
             ]
           },
           "negated": false
+        },
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "locked",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "B"
+              }
+            ]
+          },
+          "negated": true
         }
       ],
-      "raw": "suspected(W) :- sawClue(I), links(I, W)"
+      "raw": "reach(B) :- reach(A), door(A, B), not locked(B)"
+    },
+    {
+      "head": {
+        "relation": "sealed",
+        "terms": [
+          {
+            "kind": "var",
+            "name": "R"
+          }
+        ]
+      },
+      "body": [
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "room",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "R"
+              }
+            ]
+          },
+          "negated": false
+        },
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "reach",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "R"
+              }
+            ]
+          },
+          "negated": true
+        }
+      ],
+      "raw": "sealed(R) :- room(R), not reach(R)"
+    },
+    {
+      "head": {
+        "relation": "surveyed",
+        "terms": [
+          {
+            "kind": "var",
+            "name": "R"
+          }
+        ]
+      },
+      "body": [
+        {
+          "kind": "atom",
+          "atom": {
+            "relation": "origin",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "R"
+              }
+            ]
+          },
+          "negated": false
+        },
+        {
+          "kind": "count",
+          "atom": {
+            "relation": "reach",
+            "terms": [
+              {
+                "kind": "var",
+                "name": "_0"
+              }
+            ]
+          },
+          "op": ">=",
+          "n": 3
+        }
+      ],
+      "raw": "surveyed(R) :- origin(R), count(reach(_)) >= 3"
     }
   ],
   "commands": [
     {
-      "kind": "line",
-      "family": "content",
-      "position": "001-0100",
-      "role": "narration",
-      "speaker": "narrator",
-      "text": "One clue on the table.",
-      "lineId": "detective.s01ep01.narrator_0010",
-      "voiceKey": "detective.s01ep01.narrator-0010"
-    },
-    {
-      "kind": "assert",
-      "family": "state",
-      "position": "001-0200",
-      "relation": "sawClue",
-      "args": [
-        "map"
-      ]
-    },
-    {
       "kind": "match",
       "family": "control",
-      "position": "001-0300",
+      "position": "001-0100",
       "subject": {
-        "cel": "holds('suspected', ['mira'])",
+        "cel": "holds('reach', ['cellar'])",
         "expr": {
           "call": "holds",
           "args": [
             {
-              "string": "suspected"
+              "string": "reach"
             },
             {
               "list": [
                 {
-                  "string": "mira"
+                  "string": "cellar"
                 }
               ]
             }
@@ -164,17 +301,17 @@
       "arms": [
         {
           "test": {
-            "cel": "(holds('suspected', ['mira']))",
+            "cel": "(holds('reach', ['cellar']))",
             "expr": {
               "call": "holds",
               "args": [
                 {
-                  "string": "suspected"
+                  "string": "reach"
                 },
                 {
                   "list": [
                     {
-                      "string": "mira"
+                      "string": "cellar"
                     }
                   ]
                 }
@@ -182,52 +319,203 @@
             },
             "authored": "$"
           },
-          "target": "001-0400"
+          "target": "001-0200"
         }
       ],
-      "otherwise": "001-0600",
-      "converge": "001-0700"
+      "otherwise": "001-0400",
+      "converge": "001-0500"
     },
     {
       "kind": "line",
       "family": "content",
+      "position": "001-0200",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The cellar is two doors away.",
+      "lineId": "reachability.narrator_0010",
+      "voiceKey": "reachability.narrator-0010"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-0300",
+      "target": "001-0500"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
       "position": "001-0400",
-      "role": "mono",
-      "speaker": "detective",
-      "text": "The map points at Mira.",
-      "lineId": "detective.s01ep01.detective_0010",
-      "voiceKey": "detective.s01ep01.detective-0010"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-0500",
-      "target": "001-0700"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-0600",
-      "target": "001-0700"
+      "target": "001-0500"
     },
     {
       "kind": "match",
       "family": "control",
-      "position": "001-0700",
+      "position": "001-0500",
       "subject": {
-        "cel": "!holds('suspected', ['mira'])",
+        "cel": "holds('sealed', ['attic'])",
+        "expr": {
+          "call": "holds",
+          "args": [
+            {
+              "string": "sealed"
+            },
+            {
+              "list": [
+                {
+                  "string": "attic"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(holds('sealed', ['attic']))",
+            "expr": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "sealed"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "attic"
+                    }
+                  ]
+                }
+              ]
+            },
+            "authored": "$"
+          },
+          "target": "001-0600"
+        }
+      ],
+      "otherwise": "001-0800",
+      "converge": "001-0900"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-0600",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The attic is sealed off.",
+      "lineId": "reachability.narrator_0020",
+      "voiceKey": "reachability.narrator-0020"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-0700",
+      "target": "001-0900"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-0800",
+      "target": "001-0900"
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-0900",
+      "subject": {
+        "cel": "holds('surveyed', ['hall'])",
+        "expr": {
+          "call": "holds",
+          "args": [
+            {
+              "string": "surveyed"
+            },
+            {
+              "list": [
+                {
+                  "string": "hall"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(holds('surveyed', ['hall']))",
+            "expr": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "surveyed"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "hall"
+                    }
+                  ]
+                }
+              ]
+            },
+            "authored": "$"
+          },
+          "target": "001-1000"
+        }
+      ],
+      "otherwise": "001-1200",
+      "converge": "001-1300"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-1000",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Three rooms are within reach.",
+      "lineId": "reachability.narrator_0030",
+      "voiceKey": "reachability.narrator-0030"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1100",
+      "target": "001-1300"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-1200",
+      "target": "001-1300"
+    },
+    {
+      "kind": "assert",
+      "family": "state",
+      "position": "001-1300",
+      "relation": "locked",
+      "args": [
+        "study"
+      ]
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-1400",
+      "subject": {
+        "cel": "!holds('reach', ['cellar'])",
         "expr": {
           "op": "!",
           "l": {
             "call": "holds",
             "args": [
               {
-                "string": "suspected"
+                "string": "reach"
               },
               {
                 "list": [
                   {
-                    "string": "mira"
+                    "string": "cellar"
                   }
                 ]
               }
@@ -238,19 +526,19 @@
       "arms": [
         {
           "test": {
-            "cel": "(!holds('suspected', ['mira']))",
+            "cel": "(!holds('reach', ['cellar']))",
             "expr": {
               "op": "!",
               "l": {
                 "call": "holds",
                 "args": [
                   {
-                    "string": "suspected"
+                    "string": "reach"
                   },
                   {
                     "list": [
                       {
-                        "string": "mira"
+                        "string": "cellar"
                       }
                     ]
                   }
@@ -259,39 +547,187 @@
             },
             "authored": "$"
           },
-          "target": "001-0800"
+          "target": "001-1500"
         }
       ],
-      "otherwise": "001-1000",
-      "converge": "001-1100"
+      "otherwise": "001-1700",
+      "converge": "001-1800"
     },
     {
       "kind": "line",
       "family": "content",
-      "position": "001-0800",
-      "role": "mono",
-      "speaker": "detective",
-      "text": "No one is implicated yet.",
-      "lineId": "detective.s01ep01.detective_0020",
-      "voiceKey": "detective.s01ep01.detective-0020"
+      "position": "001-1500",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The cellar is cut off.",
+      "lineId": "reachability.narrator_0040",
+      "voiceKey": "reachability.narrator-0040"
     },
     {
       "kind": "jump",
       "family": "control",
-      "position": "001-0900",
-      "target": "001-1100"
+      "position": "001-1600",
+      "target": "001-1800"
     },
     {
       "kind": "jump",
       "family": "control",
-      "position": "001-1000",
-      "target": "001-1100"
+      "position": "001-1700",
+      "target": "001-1800"
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-1800",
+      "subject": {
+        "cel": "holds('sealed', ['cellar'])",
+        "expr": {
+          "call": "holds",
+          "args": [
+            {
+              "string": "sealed"
+            },
+            {
+              "list": [
+                {
+                  "string": "cellar"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(holds('sealed', ['cellar']))",
+            "expr": {
+              "call": "holds",
+              "args": [
+                {
+                  "string": "sealed"
+                },
+                {
+                  "list": [
+                    {
+                      "string": "cellar"
+                    }
+                  ]
+                }
+              ]
+            },
+            "authored": "$"
+          },
+          "target": "001-1900"
+        }
+      ],
+      "otherwise": "001-2100",
+      "converge": "001-2200"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-1900",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Now the cellar is sealed off.",
+      "lineId": "reachability.narrator_0050",
+      "voiceKey": "reachability.narrator-0050"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-2000",
+      "target": "001-2200"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-2100",
+      "target": "001-2200"
+    },
+    {
+      "kind": "match",
+      "family": "control",
+      "position": "001-2200",
+      "subject": {
+        "cel": "!holds('surveyed', ['hall'])",
+        "expr": {
+          "op": "!",
+          "l": {
+            "call": "holds",
+            "args": [
+              {
+                "string": "surveyed"
+              },
+              {
+                "list": [
+                  {
+                    "string": "hall"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "arms": [
+        {
+          "test": {
+            "cel": "(!holds('surveyed', ['hall']))",
+            "expr": {
+              "op": "!",
+              "l": {
+                "call": "holds",
+                "args": [
+                  {
+                    "string": "surveyed"
+                  },
+                  {
+                    "list": [
+                      {
+                        "string": "hall"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "authored": "$"
+          },
+          "target": "001-2300"
+        }
+      ],
+      "otherwise": "001-2500",
+      "converge": "001-2600"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "001-2300",
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "Too few rooms are within reach.",
+      "lineId": "reachability.narrator_0060",
+      "voiceKey": "reachability.narrator-0060"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-2400",
+      "target": "001-2600"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "001-2500",
+      "target": "001-2600"
     }
   ],
   "sections": [
     {
       "section": 1,
-      "heading": "Investigate"
+      "heading": "Rooms"
     }
   ],
   "outsideRun": [],

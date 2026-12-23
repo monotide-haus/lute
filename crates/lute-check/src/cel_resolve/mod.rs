@@ -34,7 +34,7 @@ pub(crate) use core::group_per_member;
 pub(crate) use facts::{check_match_subject_defs, pattern_terms};
 pub(crate) use profile::{count_distinct_column, is_profile_fact_query, query_relation};
 pub(crate) use rules::check_def_body;
-pub(crate) use state::{compatible, ty_desc};
+pub(crate) use state::{compatible, is_id_type, ty_desc};
 
 #[cfg(test)]
 mod tests;

@@ -562,7 +562,7 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 ```
 ### 서브퀘스트
 
-`<objective quest="childId"/>`는 완료가 목표인 자식 퀘스트를 이름 붙입니다. 한 목표에서 `quest=`와 `done=`은 함께 쓸 수 없습니다(`E-OBJECTIVE-QUEST-DONE` — 정확히 하나가 필요합니다). 다른 모든 목표 속성은 `quest=`와 함께 사용할 수 있습니다(`when=`, `optional`, `title=`, 완료 본문). 본문도 이전과 정확히 같이 한 번만 재생됩니다 — 자식이 완료되어 목표가 처음 `done`이 될 때이며, 이는 자연스러운 "자식 해결" 일지 슬롯입니다. 자식은 같은 문서 또는 다른 문서에 있는 일반 `<quest>`입니다. 한 줄 태그 규칙, id 규칙, 퀘스트 본문 문법은 그대로이고, 작성한 `done=` 목표와 서브퀘스트 `quest=` 목표는 하나의 부모 안에서 자유롭게 섞을 수 있습니다.
+`<objective quest="childId"/>`는 완료가 목표인 자식 퀘스트를 이름 붙입니다. 한 목표에서 `quest=`와 `done=`은 함께 쓸 수 없습니다(`E-OBJECTIVE-QUEST-DONE` — 정확히 하나가 필요합니다). 다른 모든 목표 속성은 `quest=`와 함께 사용할 수 있습니다(`visibleWhen=`, `optional`, `title=`, 완료 본문). 본문도 이전과 정확히 같이 한 번만 재생됩니다 — 자식이 완료되어 목표가 처음 `done`이 될 때이며, 이는 자연스러운 "자식 해결" 일지 슬롯입니다. 자식은 같은 문서 또는 다른 문서에 있는 일반 `<quest>`입니다. 한 줄 태그 규칙, id 규칙, 퀘스트 본문 문법은 그대로이고, 작성한 `done=` 목표와 서브퀘스트 `quest=` 목표는 하나의 부모 안에서 자유롭게 섞을 수 있습니다.
 
 ```lute
 <quest id="saveTheGrove" tier="run" title="Save the Grove" start="run.act == 1">
@@ -779,6 +779,8 @@ title: Across the river
 ```
 
 태그와 그 모든 속성은 **하나의 물리적 줄**에 있어야 하므로, 가독성을 위해 긴 `<objective …/>`를 줄바꿈하지 마세요 — 파싱 오류가 됩니다. 형태에 유의하세요: `validAt`는 *시점* 질의이며, 해당 순간에 팩트가 유효했을 때만 참입니다. 따라서 "활성화 이후"는 "지금 참이고 활성화 시점에는 아직 참이 아니었음"이라는 연접입니다 — `validAt(R, …activatedAt)`만 쓰면 반대 질문을 하게 됩니다. `validAt` 바깥에서 narrative-time 값에는 순서 비교 `<`, `<=`, `==`, `>`, `>=`만 허용됩니다. `!=`는 `E-TEMPORAL-ARG`이며, 그 값에 대한 산술도 마찬가지입니다. 구간 의미론은 [팩트와 Datalog](/ko/state/facts-and-datalog/)을 참고하세요.
+
+참조 도구는 `validAt`을 평가할 수 없습니다. narrative time 이력을 보관하지 않기 때문에 `lute play`, `test`, `run`, `trace`는 이를 알 수 없음으로 읽고, 게이트가 이 값에 달려 있으면 `play`와 `run`은 미완료로 멈춥니다. 이런 게이트에는 narrative time을 관리하는 엔진이 필요합니다.
 
 `activatedAt`는 `E-MAYBE-UNSET`에서도 제외됩니다. 이 값에 maybe-unset 판정을 내리면 해소할 수 없기 때문입니다. `narrativeTime`에는 값을 담는 리터럴이 없으므로 `default:`를 줄 수 없고, 두 가드 형태 — `has(p)`와 `has(p)` — 자체가 narrative-time 피연산자에 대한 `E-TEMPORAL-ARG`입니다. (`quest.<id>.state`는 항상 할당되므로 다른 이유로 제외됩니다.) 엔진은 활성화된 모든 인스턴스에 스탬프가 존재하도록 보장하며, 이 읽기는 하나의 활성화된 인스턴스 안에서만 의미가 있습니다.
 

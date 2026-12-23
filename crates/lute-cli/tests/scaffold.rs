@@ -417,6 +417,11 @@ fn new_quest_is_accept_driven_unless_start() {
         stub.contains("::accept{quest=\"oilRun\"}"),
         "the stub says how it starts: {stub}"
     );
+    assert!(
+        stub.contains("until a scene or a lore `<beat>` runs")
+            && stub.contains("a lore `<entry>` cannot"),
+        "the stub names only the places that admit `::accept`: {stub}"
+    );
     let check = lute(&["check", "--project", d]);
     assert_eq!(check.status.code(), Some(0), "{}", text(&check));
 

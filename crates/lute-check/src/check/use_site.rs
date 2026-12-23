@@ -790,7 +790,7 @@ fn param_ty_label(ty: &Type) -> String {
 /// resolved against the enclosing scope's [`Env::def_types`]. `None` when the
 /// slot is not a resolvable def ref (e.g. the `$` subject, or a name with no
 /// known produced type): conservatively skipped so no false positive fires.
-fn ref_produced_type<'a>(raw: &str, ctx: &'a Ctx<'_>) -> Option<&'a Type> {
+pub(crate) fn ref_produced_type<'a>(raw: &str, ctx: &'a Ctx<'_>) -> Option<&'a Type> {
     let r = scan_refs(raw).into_iter().find(|r| !r.is_dollar)?;
     ctx.env.def_types.get(&r.name)
 }

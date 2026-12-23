@@ -5,6 +5,7 @@ use super::{
     diag, Arm, AttrValue, BTreeMap, CapabilitySnapshot, Diagnostic, EntityKindDecl, IdStatus,
     KindShape, Node, ProviderSet, Quest, Reward, RewardTarget, Severity, Span,
 };
+use crate::logic_attrs::REWARD_OUTCOMES;
 use lute_manifest::schema::RewardKindDecl;
 
 /// `E-REWARD-ATTR` (dsl 0.16.0 §2/§6): a `<reward>` element's shape is
@@ -410,7 +411,7 @@ fn check_one_reward(
                     .to_string(),
                 outcome_span,
             ));
-        } else if outcome != "failed" {
+        } else if !REWARD_OUTCOMES.contains(&outcome) {
             diags.push(diag(
                 E_REWARD_ATTR,
                 Severity::Error,

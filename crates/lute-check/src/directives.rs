@@ -606,7 +606,7 @@ pub(crate) fn timing_ref_decl(tag: &str, key: &str) -> Option<AttrDecl> {
 pub(crate) enum AttrSite<'a> {
     /// No declaration types it: a `::use` argument, `<objective>`, `<on>`.
     Untyped,
-    /// A content line: its typed line attribute (`wait`, 0.49.0 §4.2).
+    /// A content line: its typed line attribute (`wait`, `variant`).
     Line,
     /// A known directive, by tag: its own declaration, else an undeclared
     /// timing key's universal type ([`timing_ref_decl`], #193).

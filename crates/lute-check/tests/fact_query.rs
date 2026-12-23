@@ -264,3 +264,24 @@ fn query_pattern_domain_typed_arg_is_membership_checked() {
         "valid domain member must check clean: {c:?}"
     );
 }
+
+/// `holds`, `count` and each `countDistinct` column over one pattern are
+/// values of their own; two reads of the same one still contradict.
+#[test]
+fn each_aggregate_of_a_pattern_is_its_own_subject() {
+    let dead = |cond: &str| codes(&scene_when(cond)).contains(&"E-ARM-DEAD".to_string());
+    for cond in [
+        "countDistinct('buddy', ['_', '_'], 0) == 1 && count('buddy', ['_', '_']) == 2",
+        "countDistinct('buddy', ['_', '_'], 0) == 1 && countDistinct('buddy', ['_', '_'], 1) == 2",
+        "holds('buddy', ['_', '_']) && count('buddy', ['_', '_']) == 2",
+    ] {
+        assert!(!dead(cond), "{cond}");
+    }
+    for cond in [
+        "count('buddy', ['_', '_']) == 1 && count('buddy', ['_', '_']) == 2",
+        "countDistinct('buddy', ['_', '_'], 1) == 1 && countDistinct('buddy', ['_', '_'], 1) == 2",
+        "holds('buddy', ['_', '_']) && !holds('buddy', ['_', '_'])",
+    ] {
+        assert!(dead(cond), "{cond}");
+    }
+}

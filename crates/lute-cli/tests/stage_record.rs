@@ -1,6 +1,6 @@
 //! Artifact-level staging dispatch tests for plugin lowerings in 0.45.
 
-mod support;
+use crate::support;
 
 use serde_json::Value;
 use std::process::Command;

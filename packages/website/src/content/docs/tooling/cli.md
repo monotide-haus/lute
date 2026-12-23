@@ -193,7 +193,7 @@ The `reason` of an `INPUT_INVALID`:
 
 | Code | Raised when |
 |---|---|
-| `<COMMAND>_FAILED` | the answer is negative: `CALENDAR_FAILED`, `CHECK_FAILED`, `COMPILE_FAILED`, `CONSTRAINTS_FAILED`, `CONTEXT_FAILED`, `DOCTOR_FAILED`, `EXPR_FAILED`, `FIX_FAILED`, `FMT_FAILED`, `LINT_FAILED`, `LOC_IMPORT_FAILED`, `PATCH_FAILED`, `PLAY_FAILED`, `RUN_FAILED`, `SCENARIO_REACH_FAILED`, `TAG_FAILED`, `TEST_FAILED`, `TRACE_FAILED` |
+| `<COMMAND>_FAILED` | the answer is negative: `BEATS_FAILED`, `CALENDAR_FAILED`, `CHECK_FAILED`, `COMPILE_FAILED`, `CONSTRAINTS_FAILED`, `CONTEXT_FAILED`, `DOCTOR_FAILED`, `EXPR_FAILED`, `FIX_FAILED`, `FMT_FAILED`, `IMPACT_FAILED`, `LINT_FAILED`, `LOC_IMPORT_FAILED`, `LORE_FAILED`, `PATCH_FAILED`, `PLAY_FAILED`, `RUN_FAILED`, `SCENARIO_FAILED`, `SCENARIO_REACH_FAILED`, `TAG_FAILED`, `TEST_FAILED`, `TRACE_FAILED` |
 | `PLAY_INCOMPLETE`, `RUN_INCOMPLETE`, `TRACE_INCOMPLETE` | the walk stopped at something it could not decide |
 | `OUTPUT_FAILED` | the command did its work and could not write the result |
 | `INTERNAL` | a defect in lute |
@@ -238,7 +238,7 @@ Every command that takes `--json`, the flags that select each output, and its ve
 | `doctor` | `--json` | — | `1.0` | `0.43.0` |
 | `tag` | `--json` | — | `1.0` | `0.48.0` |
 | `fix` | `--json` | — | `1.0` | `0.53.0` |
-| `fmt` | `--json` | — | `1.0` | `0.48.0` |
+| `fmt` | `--json` | — | `1.1` | `0.48.0` |
 | `catalog refresh` | `--json` | — | `1.0` | `0.48.0` |
 | `init` | `--json` | — | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | — | `1.0` | `0.48.0` |
@@ -470,6 +470,10 @@ With `--json`, `data` has this shape (empty groups remain present):
 ```
 
 A scene beat's frontmatter `when` is followed like a bundle beat's: its state reads (`reads`) and `@def` references (`expands`) affect the scene, as its fact queries (`gates`) do. A `@def` that expands another `@def` is followed too: `def:a` reports `def:b` when `b` is `"@a && …"`, and everything that uses `b`.
+
+An `occasion:` target reports every scene beat, bundle beat, lore entry and quest objective on the occasion, with what depends on them. A name that no plugin declares and nothing in the project answers or chains is refused like an undeclared state path (exit **2**, `INPUT_INVALID`), naming the nearest known occasion when one is close.
+
+A `relation:` target covers every fact of the relation: its readers in bodies, frontmatter `when` and occasion gates, the rules that derive from it, and the readers of what those rules derive.
 
 A `state:` target is checked against the project's declarations. A `per:` family (`state:run.seen`) covers its members (`run.seen.ann`, `run.seen.bo`) and reports the union. A path no document declares is refused (exit **2**, `INPUT_INVALID` with `field: "/node"`), and the message names the nearest declared path when one is close: ``lute impact: `run.flg` is not a declared state path in this project — did you mean `run.flag`?``. Engine-owned paths such as `quest.<id>.state` count as declared.
 
@@ -830,6 +834,8 @@ Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it i
 
 Since dsl 0.28.0: a [kind beat](/tooling/play/#kind-targets) or a `for=` beat whose `when` never holds for some member — as written (`occasion.target != 'village'`), or because nothing produces the fact it needs for that member — says `never for <member>` in its verdict column: a kind beat on that member's ladder, a `for=` beat on its occasion's ladder (`neverFor` in `--json`). whole-project `check` reports nothing, because the beat still plays for the other members.
 
+A project whose `lute.project.yaml` exists but does not load has no ladders to report: `beats`, like `scenario`, `lore` and `impact`, prints the manifest diagnostics and exits `1`; with `--json`, the answer is `ok: false` and `data.diagnostics` holds each `E-MANIFEST` diagnostic (with `path` = the manifest), as for [`constraints`](#constraints).
+
 ## calendar
 
 ```console
@@ -861,13 +867,15 @@ More than 10,000 cells is refused, and a replay that halts is a usage error. Exi
 
 ```console
 $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>]
-                      [--node <NODE> | --at <FILE>:<LINE>:<COLUMN>] [--max-items <N>]
-                      [--script <FILE>]… [--all-scripts] [--json]
+                      [--node <NODE> [--max-items <N>] [--script <FILE>]… [--all-scripts]
+                       | --at <FILE>:<LINE>:<COLUMN>] [--json]
 ```
 
-Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project — directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation — it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node`, `--at`, `--max-items`, `--script` and `--all-scripts` select the [edit-surface report](#lute-context-edit-surface-0366) below. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
+Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project — directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation — it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node` selects the [edit-surface report](#lute-context-edit-surface-0366) below, which `--max-items` bounds and `--script` / `--all-scripts` witness; `--at` selects the position result, which those three do not change. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
 
 Since 0.22.0 the surface also carries `defs` (each named condition's `name`, `type`, `params`, and `body`), the language's built-in directives under `builtinDirectives` (`::set`, `::assert`, `::retract`, `::accept`, `::use`, `::body`, `::jump`, `::label`, `::end`, `::clear`, each with its `syntax` and `meaning`), and `ids` — every scene, quest, and lore entry id in the project (`{ scenes, quests, entries }`; with no project, the document's own). A relation reports its `tier` and whether it is `reserved`, a state path declared `owner: engine` says so, an occasion carries its `description` and its `target` (`false`, `true`, or a `{ prefix, entity }` domain — human: `talk (select: first, target: npc.<npc>)`), and the human outline prints each imported component's parameters with their types. See the [AI harness guide](/tooling/ai-harness/#prompt-context-lute-context---json).
+
+`builtinDirectives` is under the same `directives` permission ceiling as `directives`: a language directive the ceiling denies is left out.
 
 `directives` lists each core and plugin directive with its `attrs` (`name`, `type`, `required`) and `semantics`; a domain-valued attribute's `type` is `domain:<name>` (human outline: `camera: focus: string, framing: domain:framing, move: domain:cameraMove, transition: domain:transition, …`, `music: playback: domain:musicPlayback, …`). `deliveryFlags` lists `{mono}`, `{os}`, and `{vo}` with their meanings — `mono` is only for the effective `pov` or a speaker in `monoSpeakers`. `textModifiers` is the inline modifier surface of a content line's text: the core `pause` and `speed`, the project's `textStyle` members (or a note that the domain is not declared), and how a modified line lowers. An excerpt of the core-only `data`:
 
@@ -938,7 +946,7 @@ Apply the mechanical, meaning-preserving migrations in place. **`lute fix` appli
 | ---- | -------- | ----- |
 | `line-sigil` | `:line[speaker]` and every `:`-led content line become `@speaker` | 0.2.2 |
 | `choice-into` | `<choice as="…">` becomes `into="…"` | 0.1.0 |
-| `choice-persist` | `persist="run"` on a `<choice>` that also has `into=` is deleted | 0.6.0 |
+| `choice-persist` | `persist="run"` on a `<choice>` that also has `into=` (or `as=`, renamed in the same run) is deleted | 0.6.0 |
 | `shot-heading` | a `## Shot N.` / `## Scene N.` prefix before a heading title is stripped | 0.6.0 |
 | `when-is` | `<when test="$ == …">` comparing `$` to literals becomes `is="…"` | 0.18.0 |
 | `delivery` | content-line `delivery="thought\|voiceover\|spoken"` becomes `mono`, `vo` or nothing | 0.2.2 |
@@ -946,6 +954,7 @@ Apply the mechanical, meaning-preserving migrations in place. **`lute fix` appli
 | `renamed-attr` | `::music{action}` → `playback`, `::cg{action}` and `::video{action}` → `display`, `::label{id}` → `name`, unless the active profile declares the key as a stamp of that directive | 0.37.0 |
 | `renamed-tag-attr` | `<choice label>` becomes `text`, `<match on>` becomes `subject` | 0.37.0 |
 | `line-id-label` | a content line's `id="x"` moves to a `::label{name="x"}` line before it | 0.37.0 |
+| `author-case` | a `snake_case` directive attribute or frontmatter key becomes lowerCamelCase when no other key spells that name and no plugin declares the key | 0.37.0 |
 | `cel-0.32` | 0.31 fact-query and presence calls (`holds`, `count`, `countDistinct`, `validAt`, `isSet`) become their standard-CEL forms | 0.32.0 |
 | `domain-rename` | renamed domains in project, schema and plugin YAML | 0.41.0 |
 | `lute-version` | an existing `luteVersion` stamp older than the toolchain is raised to it | 0.41.1 |
@@ -1023,7 +1032,7 @@ The `bindingsVersion` of a `player.bindings.yaml` that is an older `MAJOR.MINOR`
 
 The `volume` scale is renamed in a project that still uses the old documented one (0.42): when the project's folded `volume` domain is exactly `[silent, down, normal, up, full]` — those members in that order, in every document that sees a `volume` domain — `down` becomes `quiet` and `up` becomes `loud` in the declaration, in every `volume=` directive value and in the keys of `player.bindings.yaml`'s `volumes:`, one fix per token. A project that chose its own levels (a subset, other names, another order) or whose documents disagree is not touched; a `.lute` file outside any project is judged by its own frontmatter.
 
-An author key in snake case becomes lowerCamelCase only where the rewrite is unambiguous. Inline text modifiers are never invented; an existing one is kept byte for byte. The earlier migrations still apply: `:line[speaker]{…}: text` → `@speaker{…}: text`, leading `:` sigil → `@`, choice `as="…"` → `into="…"`, a literal-comparison `<when test="$ == 'gold'">` → `<when is="gold">` (`W-WHEN-TEST-LITERAL`), and 0.31 CEL fact-query and presence calls to their standard-CEL forms.
+A directive attribute or frontmatter key in snake case (`asset_id`, `mono_speakers`) becomes lowerCamelCase only where the rewrite is unambiguous: no other key of the same directive or frontmatter spells the same name. The parameters of `::use` and `<beat use>` are not renamed, nor is a key the active profile declares in snake case: rename it in the plugin first. Inline text modifiers are never invented; an existing one is kept byte for byte. The earlier migrations still apply: `:line[speaker]{…}: text` → `@speaker{…}: text`, leading `:` sigil → `@`, choice `as="…"` → `into="…"`, a literal-comparison `<when test="$ == 'gold'">` → `<when is="gold">` (`W-WHEN-TEST-LITERAL`), and 0.31 CEL fact-query and presence calls to their standard-CEL forms.
 
 A 0.36 scene:
 
@@ -1291,7 +1300,7 @@ $ lute play --script <FILE> [--project <DIR>] [--providers <DIR>] [--permission-
             [--ir] [--quiet] [--conditions-output <FILE>] [--deny <CODE>]… [--deny-warnings]
 ```
 
-Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which land where the clock arrives — after any `dayEnd` / `dayStart` on the way, before the final settle and raise), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
+Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which are applied and settled before the clock moves, so every `dayEnd` / `dayStart` on the way and the final raise read them), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
 
 Since dsl 0.26.0: `advance: { to: <slot> }` / `advance: { to: { weekday, slot } }` moves the clock to the next such position (forward only, never zero steps), and a step `expect:` takes `clock: { weekday, slot, day }` (since 0.28, also `ended`); `engine: { accept: [quest ids] }` accepts an accept-driven quest mid-play (`quest <id> accepted (engine)`); an entry may be named `<document id>.<entry id>` in `pick:`, `entriesRead:` and the selection expectations; a beat targeting `kind:<kind>` answers every member of the kind; a guarded directive that did not run prints `skip ::give{item="potion"} — when: false`; a bridge answer is typed by its result slot or the capability's `result:`, and an untyped one is refused (exit **2**); and a project whose documents declare one state path with two types is refused (exit **1**). The project loads once per play — on Monster League a play load fell from about 12 s to about 1.5 s. See [Playing a story](/tooling/play/).
 `--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.54.0"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
@@ -1580,11 +1589,14 @@ $ lute patch <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile 
              [--dry-run] [--json]
 $ lute context <FILE> [--project <DIR>] --node <NODE> [--max-items <N>]
                [--script <FILE>]… [--all-scripts] [--json]
-$ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--max-items <N>]
-               [--script <FILE>]… [--all-scripts] [--json]
+$ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--json]
 ```
 
 `<NODE>` is the target key `<kind>:<key>`.
+
+Without `--json`, `--node` and `--at` print the same report as an outline: the members of `data` as headings with their entries as lines.
+
+A refused query exits **2** with `error.code` `INPUT_INVALID`. The diagnostic it is documented under is named in the message and in `error["x-lute"].diagnostics[0].code`: `E-CONTEXT-TARGET` for a `--node` that is not a `<kind>:<key>` of a known kind, names nothing in the project, or names a key declared twice; `E-CONTEXT-POSITION` for an `--at` that is not `<FILE>:<LINE>:<COLUMN>` or lies outside the file. A scene or other node that is only referred to elsewhere is declared once. The `--json` message does not repeat the `--at` value; the text message does.
 
 ### Identity migration in `tag` and `diff` (0.36.6)
 
@@ -1611,9 +1623,15 @@ id: cli-identity
 `fmt` formats `.lute`, project/schema YAML, and configured plugin YAML in
 deterministic order (the default `<PATH>` is `.`). YAML values are opaque; it never reformats arbitrary YAML.
 Without `--check`, it writes canonical text; `--check` writes nothing and exits
-1 if any selected file differs and 0 when canonical. A file that cannot be written
-exits 1; a path that cannot be read, invalid UTF-8 or a parse failure exits 2, with nothing written.
-With `--json`, `data` is `{applied, files: [{path, changed}]}` over every selected file.
+1 if any selected file differs and 0 when canonical, naming for each such file
+the first place it differs (`<file>:<line>:<column>`, `E-FMT-CHECK`). A file that
+cannot be written exits 1; a path that cannot be read or invalid UTF-8 exits 2.
+A file that does not parse (a document's body or frontmatter, or a YAML file that
+is not valid YAML) is `E-FMT`: each fault is reported with its file and position
+and the run exits 2. A run that exits 2 writes nothing. In JSON that refusal is
+`DOCUMENT_INVALID`, with `error["x-lute"].diagnostics`. With `--json`, `data` is
+`{applied, files: [{path, changed}]}` over every selected file; under `--check` a
+file that differs also has a `diagnostic`.
 
 `diff` compares directories or `git:<revision>` sides. With `--json`,
 `data` holds `before`, `after`, and sorted semantic `changes`; formatting-only changes yield an empty array. When the other side
@@ -1626,13 +1644,24 @@ and a directory missing at that revision is refused naming both); otherwise (the
 repository, or both sides `git:`) the current directory's tree is archived
 (0.47). Exit 0 means a
 comparison was produced; exit 2 means invalid input, materialization, parse,
-or I/O failure.
+or I/O failure. A side whose manifest or a document does not parse is refused
+(`E-DIFF-INPUT`), and so is one that parses but does not compile
+(`E-DIFF-MODEL`): `error.code` is `DOCUMENT_INVALID`, the name is in
+`error["x-lute"].diagnostic` and the faults are in
+`error["x-lute"].diagnostics`. A document whose only errors are unparsable
+conditions is compared, and reported as `conditionUnparsable`. A changed, added
+or removed directive is a `directives` change of the node whose body holds it. A
+choice's changes are told apart: `guard`, `choiceEffects` (its writes, asserts
+and grants) and `choiceText`.
 
 `patch` takes the patch request as its one operand, `<FILE>`; the project is `--project` or discovered from the current directory (a second operand is refused, naming `--project`), and `--providers` and `--permission-profile` reach the model the patch is applied against. It accepts the strict request shape documented in [the patch request](/tooling/ai-harness/#the-patch-request-047)
 (fields, ops, preserve keys, node-key kinds, an example); `lute schema patch --json`
 describes it under `data.inputs`.
 Operations are `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`,
 `removeNode`, `createFile`, `moveFile`, and revision-guarded `replaceText`.
+`replaceAttr` changes an attribute of the node's own tag or line head: a node
+without one (a scene, a shot) is `E-PATCH-TARGET`, and an attribute the node does
+not have, or has twice, is `E-PATCH-EDIT`.
 Preserve claims include `ids`, positional `lineIds`, `voiceKeys`,
 `choiceEffects`, `rewards`, `conditions`, `reachability`, `hostContracts`,
 and `constraints`.
@@ -1655,6 +1684,7 @@ right-hand one:
 | `E-PATCH-CHECK` | `PATCH_RESULT_INVALID` | `diagnostics` |
 | `E-PATCH-PRESERVE` | `PATCH_PRESERVE_CONFLICT` | `changes`, each with the `preserve` claim it breaks |
 | `E-PATCH-FORMAT` | `PATCH_FORMAT_INVALID` | `path` |
+| `E-DIFF-INPUT` (a manifest does not load) | `DOCUMENT_INVALID` | `diagnostic`, `diagnostics` |
 
 A patch file that is not valid JSON is `PATCH_EDIT_INVALID` without an `index`; one
 that cannot be read is a `PATH_*` code. Several edits in one file are resolved against the original
@@ -1667,6 +1697,8 @@ With `--node`, the `data` of `context` holds `projectRevision`, `files`, `target
 `declared`, `references`, `affected`, `tests`, `plays`, `vocabulary`, and
 `notIncluded`; bounds are reported rather than silently dropped. `--script <FILE>`
 (repeatable; a file, or a directory selecting every script under it) executes those scripts and marks executed evidence as `witnessed`; `--all-scripts` executes every play/test script of the project. The two are exclusive.
+
+With `--at`, `data` is the position result: the expected type, the cursor kind and span, and the complete `visibleSymbols` completion set at the cursor. `--max-items`, `--script` and `--all-scripts` do not apply to it.
 
 ## Removed in 0.48
 

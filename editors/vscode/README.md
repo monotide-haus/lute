@@ -51,11 +51,29 @@ Disable the extension's check with `"lute.versionCheck": false` (only if you
 knowingly pin an older server). The CLI (`lute check` / `check --project`) remains
 the canonical source of truth.
 
+## YAML validation
+
+The extension ships `lute.schema.json` and `lute.plugin.json` and registers them
+with the
+[Red Hat YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
+(`redhat.vscode-yaml`, a dependency VS Code installs with this one) through its
+[`yamlValidation` contribution point](https://github.com/redhat-developer/vscode-yaml#using-the-yamlvalidation-contribution-point):
+
+| Files | Schema |
+| --- | --- |
+| `**/*.schema.yaml` | `lute.schema.json`: state, defs, enums, entities and relational declarations |
+| `**/plugins/**/*.yaml` | `lute.plugin.json`: `plugin.yaml` and its export files |
+
+The patterns apply in every workspace. Your own `yaml.schemas` entry for a file
+takes precedence.
+
 ## Develop / run from source
 
 ```sh
 cd editors/vscode
-npm install          # pulls vscode-languageclient
+npm install                    # pulls vscode-languageclient
+npm run vscode:prepublish      # copies ../../schemas/ into ./schemas/
+code --install-extension redhat.vscode-yaml
 ```
 
 Then open this folder in VS Code and press <kbd>F5</kbd> ("Run Extension") to
@@ -70,17 +88,19 @@ npx @vscode/vsce package                 # produces lute-<version>.vsix
 code --install-extension lute-*.vsix     # install into your VS Code
 ```
 
-`node_modules/` and `*.vsix` are gitignored; the production `vscode-languageclient`
-dependency is bundled into the `.vsix` by `vsce`.
+`vsce package` runs `vscode:prepublish` first, so the `.vsix` carries the two
+schemas of this checkout. `node_modules/`, `schemas/` and `*.vsix` are
+gitignored; the production `vscode-languageclient` dependency is bundled into the
+`.vsix` by `vsce`.
 
 ## What's in here
 
 | File | Purpose |
 | --- | --- |
-| `package.json` | Extension manifest: `lute` language + `.lute` association, grammar contribution, `vscode-languageclient` dependency. |
+| `package.json` | Extension manifest: `lute` language + `.lute` association, grammar contribution, `yamlValidation` schemas, `redhat.vscode-yaml` and `vscode-languageclient` dependencies. |
 | `extension.js` | Plain-JS activation: starts the `lute-lsp` stdio `LanguageClient` for `language: "lute"`. |
 | `language-configuration.json` | Block comments `/* */`, brackets, auto-closing/surrounding pairs. |
-| `syntaxes/lute.tmLanguage.json` | Baseline TextMate grammar (`source.lute`): frontmatter, `#`/`##` headings, `::directives`, `<tags>`, `@ref`, `/* */` comments, `:line[speaker]`, attributes. LSP semantic tokens refine on top. |
+| `syntaxes/lute.tmLanguage.json` | Baseline TextMate grammar (`source.lute`): frontmatter, `##` headings, `::directives`, every `<tag>`, `@speaker:` lines, `@ref`, attributes, `/* */` comments and `//` comments on their own line or after a directive. LSP semantic tokens refine on top. |
 
 ## Highlighting
 

@@ -1,0 +1,14 @@
+steps:
+  - advance: slot
+    expect: { presented: [], state: { run.slot: dusk, run.tolls: 0 } }
+  - engine: { state: { run.open: true } }
+  - advance: slot
+    expect: { presented: [toll], state: { run.tolls: 1, run.over: false } }
+  - advance: slot
+    expect: { presented: [toll], state: { run.tolls: 2, run.over: true } }
+  - newRun: true
+    expect: { state: { run.open: false, run.tolls: 0, run.over: false } }
+  - advance: slot
+    expect: { presented: [], state: { run.tolls: 0 } }
+expect:
+  end: complete

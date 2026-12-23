@@ -1,25 +1,42 @@
 import { createServer } from "node:net";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { chromium, expect, test, type Browser, type Page } from "playwright/test";
 
+interface View {
+  flow: string;
+  story: string;
+  overlay: string;
+  countdownRemaining?: number;
+}
+
 interface DemoWindow extends Window {
   luteDemo: {
-    view: () => Promise<{ flow: string; story: string; countdownRemaining?: number }>;
+    view: () => Promise<View>;
     act: (action: unknown) => Promise<void>;
   };
 }
 
+const repo = process.cwd().replace(/\/packages\/player-web$/, "");
+
+/** The design size: every screenshot is taken at it. */
+const designSize = { width: 1280, height: 720 };
+/** What the demo is played at: a sixteenth of the pixels for SwiftShader to draw each frame. */
+const playSize = { width: 320, height: 180 };
+
 test.describe.serial("player demo", () => {
   let browser: Browser;
   let page: Page;
-  let mountPage: Page;
   let server: ChildProcessWithoutNullStreams;
   let baseUrl = "";
-  let mountScript = "";
   const errors: string[] = [];
+  const collectErrors = (from: Page): void => {
+    from.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    from.on("console", (message) => {
+      if (message.type() === "error") errors.push(`${message.text()} (${message.location().url})`);
+    });
+  };
 
   test.beforeAll(async () => {
     const port = await new Promise<number>((resolvePort, reject) => {
@@ -32,7 +49,6 @@ test.describe.serial("player demo", () => {
         );
       });
     });
-    const repo = process.cwd().replace(/\/packages\/player-web$/, "");
     const release = `${repo}/target/release/lute`;
     const debug = `${repo}/target/debug/lute`;
     const explicit = process.env.LUTE_BIN;
@@ -61,6 +77,31 @@ test.describe.serial("player demo", () => {
       server.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
       server.once("exit", (code) => rejectServer(new Error(`demo exited ${code}: ${output}`)));
     });
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--use-gl=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+    });
+    page = await browser.newPage({ viewport: playSize });
+    collectErrors(page);
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => "luteDemo" in window);
+  });
+
+  test.afterAll(async () => {
+    await browser?.close();
+    server?.kill("SIGTERM");
+  });
+
+  /**
+   * A page with two more players of the demo, mounted through `mount` and
+   * `mountPlayer`. Only the test that uses them opens it: their frames would
+   * slow every other test's.
+   */
+  const openMountParity = async (): Promise<Page> => {
     const hostDir = mkdtempSync(join(`${repo}/packages/player-web`, ".mount-parity-"));
     const hostFile = join(hostDir, "main.ts");
     writeFileSync(
@@ -170,23 +211,13 @@ window.mountParity = {
       ],
     });
     if (!built.success) throw new Error(built.logs.map((log) => log.message).join("\n"));
-    mountScript = await built.outputs[0]!.text();
+    const mountScript = await built.outputs[0]!.text();
     rmSync(hostDir, { recursive: true, force: true });
-    browser = await chromium.launch({
-      headless: true,
-      args: [
-        "--use-gl=swiftshader",
-        "--enable-unsafe-swiftshader",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
-    });
-    mountPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const mountPage = await browser.newPage({ viewport: designSize });
+    collectErrors(mountPage);
     await mountPage.route("**/mount-parity.js", (route) =>
       route.fulfill({ status: 200, contentType: "text/javascript", body: mountScript }),
     );
-    page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.goto(baseUrl, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => "luteDemo" in window);
     await mountPage.goto(baseUrl, { waitUntil: "networkidle" });
     await mountPage.evaluate((scriptUrl) => {
       document.body.innerHTML = `<div id="first"></div><div id="second"></div>`;
@@ -196,39 +227,44 @@ window.mountParity = {
       document.body.appendChild(script);
     }, `${baseUrl}mount-parity.js`);
     await mountPage.waitForFunction(() => "mountParity" in window);
-  });
+    return mountPage;
+  };
 
-  test.afterAll(async () => {
-    await browser?.close();
-    server?.kill("SIGTERM");
-  });
-
-  const view = (): Promise<{ flow: string; countdownRemaining?: number }> =>
+  const current = (): Promise<View> =>
     page.evaluate(() => (window as unknown as DemoWindow).luteDemo.view());
+  /**
+   * Wait until the view satisfies `holds`. Not `page.waitForFunction`: it takes
+   * the promise of an async predicate for a true answer and never asks again.
+   */
+  const until = (what: string, holds: (view: View) => boolean): Promise<void> =>
+    expect.poll(async () => holds(await current()), { message: what, timeout: 60_000 }).toBe(true);
+  /** Lay the demo out in a viewport of `size`. */
+  const resize = async (size: typeof designSize | typeof playSize): Promise<void> => {
+    await page.setViewportSize(size);
+    await page.waitForFunction(
+      (width) => document.querySelector("canvas")?.clientWidth === width,
+      size.width,
+    );
+  };
   const screenshot = async (name: string): Promise<void> => {
+    await resize(designSize);
     const bytes = await page.screenshot({ path: `test-results/${name}.png` });
+    await resize(playSize);
     const average = bytes.reduce((sum, byte) => sum + byte, 0) / Math.max(1, bytes.length);
     const variance =
       bytes.reduce((sum, byte) => sum + (byte - average) ** 2, 0) / Math.max(1, bytes.length);
     expect(variance).toBeGreaterThan(1);
   };
 
-  type View = { flow: string; story: string; countdownRemaining?: number };
-  const current = (): Promise<View> =>
-    page.evaluate(() => (window as unknown as DemoWindow).luteDemo.view()) as Promise<View>;
   const freshGame = async (): Promise<void> => {
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => "luteDemo" in window);
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "title",
-    );
+    await until("the title", (view) => view.flow === "title");
     // New game has the initial focus.
     await page.locator("#player").focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "playing",
-    );
+    await until("New game to start", (view) => view.flow === "playing");
   };
   /** One reader step: answer a choice with its first option, else advance. */
   const step = async (now: View): Promise<void> => {
@@ -237,17 +273,15 @@ window.mountParity = {
   };
 
   test("starts on the title screen and New game starts playing", async () => {
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "title",
-    );
+    await until("the title", (view) => view.flow === "title");
     await screenshot("title");
     await freshGame();
     expect((await current()).flow).toBe("playing");
   });
 
   test("plays to an ending with real keyboard input; the timed choice expires", async () => {
-    // A full playthrough under SwiftShader on a CI runner takes minutes (about 10 on the
-    // slower GitHub runner class), so the deadline allows about 1.5x that.
+    // A full playthrough takes minutes: the demo's cues advance at most 0.1s a frame, so
+    // slow software-rendered frames stretch every one of them.
     test.setTimeout(960_000);
     await freshGame();
     let timedExpired = false;
@@ -265,11 +299,7 @@ window.mountParity = {
       }
       if (now.story === "choice" && now.countdownRemaining !== undefined) {
         // Let the countdown run out: the runtime takes the branch default.
-        await page.waitForFunction(
-          async () => (await (window as unknown as DemoWindow).luteDemo.view()).story !== "choice",
-          undefined,
-          { timeout: 15_000 },
-        );
+        await until("the countdown to run out", (view) => view.story !== "choice");
         timedExpired = true;
         continue;
       }
@@ -292,17 +322,16 @@ window.mountParity = {
     for (let i = 0; i < 20; i++) await step(await current());
     await page.keyboard.press("F9");
     // Loading while playing asks for confirmation; Yes has the focus.
-    await page.waitForTimeout(200);
+    await until("the load confirm", (view) => view.overlay === "confirm");
     await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).story === "choice",
-      undefined,
-      { timeout: 10_000 },
-    );
+    await until("the saved choice", (view) => view.overlay === "none" && view.story === "choice");
     await screenshot("after-load");
   });
 
   test("mount parity resumes snapshots, exposes the bundle, and mirrors facade Effects", async () => {
+    // Bundling the host script and mounting its two players count against this test too.
+    test.setTimeout(240_000);
+    const mountPage = await openMountParity();
     let bundleRequests = 0;
     mountPage.on("request", (request) => {
       if (request.url().endsWith("/bundle/project.index.json")) bundleRequests += 1;
@@ -344,7 +373,9 @@ window.mountParity = {
         }
       ).mountParity;
       const waitPlaying = async (view: () => Promise<{ readonly flow: string }>): Promise<void> => {
-        for (let attempt = 0; attempt < 100; attempt += 1) {
+        // Only ends a wait that will never succeed.
+        const deadline = performance.now() + 60_000;
+        while (performance.now() < deadline) {
           if ((await view()).flow === "playing") return;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }

@@ -1,7 +1,8 @@
-//! Session conformance (spec 0.38.0 §12): every `conformance/session/<case>`
-//! — `lute play --events` reproduces `expected.jsonl`, and a runtime loaded
-//! from the case's whole-project `lute compile` output, replaying `inputs.jsonl`,
-//! reproduces every output byte-for-byte.
+//! Session conformance (spec 0.38.0 §12): for every `conformance/session/<case>`
+//! the script's `expect:` holds, `lute play --events` reproduces
+//! `expected.jsonl`, and a runtime loaded from the case's whole-project
+//! `lute compile` output, replaying `inputs.jsonl`, reproduces every output
+//! byte-for-byte.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -86,23 +87,29 @@ fn session_event_streams_and_runtime_replay_match() {
         let name = case.file_name().unwrap().to_string_lossy().to_string();
         let (project, script) = (case.join("project"), case.join("project/script.play.yaml"));
         let expected = std::fs::read_to_string(case.join("expected.jsonl")).unwrap();
-        let got = lute()
-            .arg("play")
-            .arg("--project")
-            .arg(&project)
-            .arg("--script")
-            .arg(&script)
-            .arg("--events")
-            .output()
-            .unwrap();
+        let play = |flags: &[&str]| {
+            let got = lute()
+                .arg("play")
+                .arg("--project")
+                .arg(&project)
+                .arg("--script")
+                .arg(&script)
+                .args(flags)
+                .output()
+                .unwrap();
+            assert_eq!(
+                got.status.code(),
+                Some(0),
+                "{name} {flags:?}: {}{}",
+                String::from_utf8_lossy(&got.stdout),
+                String::from_utf8_lossy(&got.stderr)
+            );
+            got.stdout
+        };
+        // `--events` does not judge `expect:`; a play without it does.
+        play(&[]);
         assert_eq!(
-            got.status.code(),
-            Some(0),
-            "{name}: {}",
-            String::from_utf8_lossy(&got.stderr)
-        );
-        assert_eq!(
-            String::from_utf8(got.stdout).unwrap(),
+            String::from_utf8(play(&["--events"])).unwrap(),
             expected,
             "{name}: CLI stream"
         );

@@ -5,7 +5,7 @@
 //! an "(N issue(s))" count), spans relative to the component file. Mirrors
 //! the temp-dir harness in `uses_import.rs`.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

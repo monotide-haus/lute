@@ -39,6 +39,7 @@ export class Vfx {
       const shape = new Graphics().rect(0, 0, design.width, design.height).fill(0xffffff);
       shape.label = `Vfx:${name}`;
       shape.alpha = 0;
+      shape.visible = false;
       shape.eventMode = "none";
       effects.addChild(shape);
       return { key: shape, target: shape };
@@ -63,8 +64,8 @@ export class Vfx {
     duration: number | undefined,
     instant = false,
   ): Effect.Effect<void> => {
-    // Skipping leaves no trace, of this effect or of one still running.
-    if (instant) return this.clear;
+    // A skipped cue plays nothing; the presenter clears what is still running.
+    if (instant) return Effect.void;
     const slot = this.slots[effect.effect];
     if (slot === undefined) return Effect.void;
     const seconds =

@@ -1,0 +1,2 @@
+occasions:
+  bell: { select: first, raisedWhen: "run.open" }

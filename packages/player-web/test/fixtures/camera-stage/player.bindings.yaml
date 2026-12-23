@@ -9,7 +9,10 @@ characters:
 anchors: { center: { x: 0.5 } }
 transitions:
   fade: { effect: fade, duration: 0.6 }
+  flash: { effect: flash, duration: 0.3 }
 framing: { wide: { zoom: 1.0 }, close: { zoom: 1.3 } }
-cameraMove: { shake: { effect: shake, duration: 0.2, strength: 4 } }
+cameraMove:
+  shake: { effect: shake, duration: 0.2, strength: 4 }
+  flash: { effect: flash, duration: 0.3 }
 flow:
   newGame: { occasion: start }

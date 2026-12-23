@@ -16,7 +16,7 @@
 
 use std::path::PathBuf;
 
-mod support;
+use crate::support;
 
 fn run(args: &[&str]) -> std::process::Output {
     support::run_cli(args)
@@ -339,5 +339,27 @@ fn a_malformed_imported_def_is_caught_by_check_not_compile() {
     assert!(
         !String::from_utf8_lossy(&traced.stdout).contains("E-COMPILE-EXPAND"),
         "the compile gate must not be reached"
+    );
+}
+
+/// A fault only lowering computes: `check` of one file reports it where
+/// `compile` does.
+#[test]
+fn an_unset_arm_on_a_computed_subject_fails_check_like_compile() {
+    let dir = lute_scratch::ScratchDir::named("check-unset-subject");
+    let file = dir.join("a.lute");
+    std::fs::write(
+        &file,
+        "---\nkind: scene\nid: a\nstate:\n  run.n: { type: int, default: 0 }\n---\n## S\n\n\
+         <match subject=\"run.n + 1\">\n<when is=\"unset\">\n@narrator: none\n</when>\n\
+         <otherwise>\n@narrator: some\n</otherwise>\n</match>\n",
+    )
+    .unwrap();
+    let out = run(&["check", file.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(
+        text.contains("a.lute:10:1: error [E-WHEN-UNSET-SUBJECT]"),
+        "{text}"
     );
 }

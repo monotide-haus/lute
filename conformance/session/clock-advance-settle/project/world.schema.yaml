@@ -1,0 +1,8 @@
+state:
+  run.day: { type: int, default: 1, owner: engine }
+  run.slot: { type: { enum: [dawn, dusk] }, default: dawn, owner: engine }
+  run.posted: { type: bool, default: false, owner: engine }
+clock:
+  day: run.day
+  slot: run.slot
+  slots: [dawn, dusk]

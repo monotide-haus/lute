@@ -5,7 +5,7 @@
 //! `plural(…)` form is the number as a word. `lute play` and `lute trace`
 //! render the same text, and the IR carries the hints and the forms.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

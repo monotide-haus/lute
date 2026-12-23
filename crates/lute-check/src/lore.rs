@@ -34,16 +34,17 @@ pub const E_ENTRY_SERIES_ORDER: &str = "E-ENTRY-SERIES-ORDER";
 /// `entry.<id>.read` names an id no document in the project declares (§5,
 /// whole-project `check` only).
 pub const W_ENTRY_REF_UNKNOWN: &str = "W-ENTRY-REF-UNKNOWN";
-/// dsl 0.26.0 §8 (T3-4): a repeatable entry beat — it answers an occasion
-/// (`on=`) and has no `once`, so every raise may present it again in the
-/// same run — whose body writes state (`::set`) or removes a fact
-/// (`::retract`). Effects apply on the first read in a run only (dsl 0.19.0
-/// §6), so a write meant to repeat is silently skipped. An `::assert` is
-/// exempt: the fact it records holds for the rest of the run either way, so
-/// asserting it once is the same as asserting it on every read. A lookup
-/// entry (no `on=`) cannot take `once`, and applying its effects on the
-/// first read is its design (0.19.0 D-C): no warning. Anchored at the first
-/// such write.
+/// dsl 0.26.0 §8 (T3-4), widened by dsl 0.28.0 (T1-6): an entry that can be
+/// read again in a run — a lookup entry (no `on=`), or an entry beat without
+/// `once`, with a `once` shorter than the run, with `spentBy`, or with `for=`
+/// and no `once: run|user` — whose body writes state (`::set`, or an
+/// effect-only directive's `writes`) or removes a fact (`::retract`, or its
+/// `retracts`). Effects apply on the first read in a run only (dsl 0.19.0 §6;
+/// per member for `for=`), so a write meant to repeat is silently skipped. An
+/// `::assert` is exempt: the fact it records holds for the rest of the run
+/// either way, so asserting it once is the same as asserting it on every
+/// read. A write guarded to the first read (`!entry.<id>.read`) is intended:
+/// no warning. Anchored at the first such write.
 pub const W_ENTRY_WRITE_REREAD: &str = "W-ENTRY-WRITE-REREAD";
 
 /// What [`check_entries`] folds into the enclosing document: the reserved

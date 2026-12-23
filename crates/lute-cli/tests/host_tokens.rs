@@ -8,7 +8,7 @@
 //! the plugin fails to load) and `{{playerName}}` is `E-CEL-PROFILE`, so the
 //! repro and every test that declares a token fail there.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

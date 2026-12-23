@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-mod support;
+use crate::support;
 use support::BIN;
 
 fn write(dir: &Path, rel: &str, text: &str) -> PathBuf {

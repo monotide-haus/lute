@@ -563,14 +563,15 @@ const makeRecordCue = (
     case "music": {
       const file = musicFile(bindings, value);
       const playback = string(value.playback) ? value.playback : undefined;
-      // Spec 0.41.0 §7.7: `stop: true` / `stop` stop at once (or over `duration`),
-      // `fadeOut` over `duration ?? 1`; `start` plays from the start; anything
-      // else changes to the file (the file already playing only changes volume).
+      // Spec 0.41.0 §7.7: `fadeOut` stops over `duration ?? 1`, also with the
+      // `stop: true` a `stops:` member carries; `stop: true` / `stop` stop at
+      // once (or over `duration`); `start` plays from the start; anything else
+      // changes to the file (the file already playing only changes volume).
       const stopFade =
-        value.stop === true || playback === "stop"
-          ? (duration ?? 0)
-          : playback === "fadeOut"
-            ? (duration ?? 1)
+        playback === "fadeOut"
+          ? (duration ?? 1)
+          : value.stop === true || playback === "stop"
+            ? (duration ?? 0)
             : undefined;
       const audio: AudioPlay | undefined = file
         ? {

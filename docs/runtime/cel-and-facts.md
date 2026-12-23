@@ -37,6 +37,13 @@ double-quoted scalar, or `cel("…")` string, CEL strings MUST use single quotes
 | `now() -> int` | current narrative-time tick |
 | `visited(string) -> bool` | scene presented in this save |
 
+`int` is the IR type of `now()` and of `validAt`'s third argument. In `.lute`
+source that value is `narrativeTime` (as is `quest.<id>.activatedAt`): it can
+only be `validAt`'s third argument or an operand of an ordering comparison
+(`<`, `<=`, `==`, `>`, `>=`) with another narrative time. There is no literal
+and no arithmetic, so `validAt('met', ['mira'], 3)`, `now() + 1` and
+`now() > 0` are errors (`E-TEMPORAL-ARG`).
+
 Lists have one element per relation argument: names, booleans, `"_"`, or
 `occasion.target`; `countDistinct` requires `"_"` at its column. Relation names
 are string literals. Arity/domain checks, `E-DATALOG-GUARD-FACT`, and
@@ -68,6 +75,24 @@ Rule bodies retain their structured atom/guard/comparison/count syntax.
 `cel("…")` guards are CEL strings, but rule-body fact-query restrictions remain.
 The engine computes the least fixpoint over seed, asserted, and derived facts;
 it does not reinterpret rule syntax as ordinary CEL.
+
+## Asserting base facts
+
+A relation entry's `key` (`relations[].key`, 0-based argument positions, absent
+when undeclared) keeps one live fact per key. Asserting a fact MUST first drop
+every live fact of the relation that has the same values at those positions and
+differs elsewhere (dsl 0.3.0 §5); asserting the live fact again changes
+nothing. This holds for every assert: an `assert` record, a plugin call's or
+reward's `asserts`, host writes, and seeded facts of a script or mock, in list
+order. The project's own `facts:` seeds are never in conflict: two that differ on
+one key are `E-FACT-KEY-CONFLICT`. `lute check` of one document sees its own
+seeds and its imports'; seeds that meet only across documents are compared by
+`lute check --project` (and so `lute compile --project`) and by the project index
+build. The
+reference runtime records each dropped fact as a `retract` before the `assert`
+(see [event-contract.md](./event-contract.md)). A snapshot holds the live facts
+only, so restoring it replaces nothing.
+
 ## Datalog: the engine computes the minimal model
 
 `rules: RuleEntry[]` are emitted as **structured data** — a `head` atom plus a
@@ -95,7 +120,10 @@ it does not reinterpret rule syntax as ordinary CEL.
   the def's parenthesized body, arguments substituted, exactly as any other
   condition's `cel`; an unexpandable one is `E-RULE-GUARD-DEF` at check;
 - `{"kind": "cmp", "lhs": …, "rhs": …, "negated": <bool>}` — a term
-  comparison;
+  comparison. With `negated: false` (`=`) it **binds**: a variable no atom
+  binds takes the value of the constant or bound variable on the other side,
+  through chains of `=` in any literal order, before any filter literal is
+  judged; `!=` never binds;
 - `{"kind": "count", "atom": …, "distinct": ["T", …], "op": ">=", "n": 5}`
   (dsl 0.26.0 §6) — authored `count(hasBadge(_)) >= 5` or
   `countDistinct(toured(P, T), T) >= 2`: the number of facts matching
@@ -169,7 +197,10 @@ conclude it with its failing premises.
 > `fact_must.rs`): the project-wide **may** set — every ground fact any seed,
 > assert, rule, or reserved relation can produce — and the path-sensitive
 > **must** set — the monotone facts that hold on every declared route to the
-> guard. A query outside *may* is **impossible** (the guard is reported through
+> guard. A fact is carried across a document boundary only if every reset that
+> clears it also undoes what carried it (dsl 0.50.0 §5.4): `visited()` survives
+> a new run and a season opening, so `after:` carries only `user` / `app` tier
+> facts. A query outside *may* is **impossible** (the guard is reported through
 > its slot's dead-code error: `E-ARM-DEAD`, `E-ENTRY-UNREACHABLE`,
 > `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`); a query inside *must* is
 > **guaranteed** (`W-FACT-GUARANTEED` on a redundant guard); everything else is

@@ -570,11 +570,22 @@ impl<D: Driver> Machine<D> {
                 },
                 "int" => lit.parse::<i64>().ok().map(Value::Int),
                 "double" | "number" => lit.parse::<f64>().ok().map(Value::Double),
+                "enum" => self
+                    .store
+                    .store_schema
+                    .enum_members
+                    .get(path)
+                    .is_none_or(|members| members.contains(lit))
+                    .then(|| Value::Str(lit.clone())),
                 _ => Some(Value::Str(lit.clone())),
             };
             let Some(v) = v else {
+                let slot = match self.store.store_schema.enum_members.get(path) {
+                    Some(members) => format!("an enum of {}", members.join(", ")),
+                    None => format!("a `{ty}`"),
+                };
                 return Err(format!(
-                    "{at}: `{field}: {lit}` does not fit `{path}`, a `{ty}`"
+                    "{at}: `{field}: {lit}` does not fit `{path}`, {slot}"
                 ));
             };
             out.push((field.clone(), v));

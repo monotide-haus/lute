@@ -76,6 +76,25 @@ pub struct ProviderDecl {
     pub snapshot: String,
 }
 
+/// The `idShape` values a provider may declare (plugin §6.4). `Ident` is the
+/// language's: an ASCII letter, then letters, digits, `_` or `-`.
+pub const ID_SHAPES: &[&str] = &["Ident"];
+
+impl ProviderDecl {
+    /// Whether `id` has the declared `idShape`; without one, every id does.
+    pub fn admits(&self, id: &str) -> bool {
+        match self.id_shape.as_deref() {
+            Some("Ident") => {
+                id.starts_with(|c: char| c.is_ascii_alphabetic())
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            }
+            _ => true,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BridgeCapability {

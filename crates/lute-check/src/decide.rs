@@ -386,6 +386,30 @@ pub(crate) fn and_chain_holds(expr: &Expr) -> (Vec<GroundFact>, Vec<GroundFact>)
     (pos, neg)
 }
 
+/// How `goal` is written among `guards`' own `&&` conjuncts: `Some(true)`
+/// when each of its conjuncts is one of theirs — the same expression with the
+/// same polarity, whatever operators it uses — `Some(false)` when one of
+/// theirs negates one of its, `None` otherwise.
+pub(crate) fn stated(guards: &[Expr], goal: &Expr) -> Option<bool> {
+    let mut own = Vec::new();
+    for guard in guards {
+        chain_literals(guard, true, Chain::And, &mut own);
+    }
+    let mut wanted = Vec::new();
+    chain_literals(goal, true, Chain::And, &mut wanted);
+    let has = |goal: &Expr, positive: bool| {
+        own.iter()
+            .any(|(e, p)| *p == positive && same_expr(e, goal))
+    };
+    if wanted.iter().all(|(e, p)| has(e, *p)) {
+        Some(true)
+    } else if wanted.iter().any(|(e, p)| has(e, !*p)) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// Flatten one operand of a `chain` into its literals with their polarity
 /// (`true` = as written), pushing `!` inward by De Morgan — which CEL's
 /// commutative, error-absorbing `&&`/`||` preserve: inside an `&&` chain,
@@ -665,9 +689,10 @@ fn nested_truth(
 
 /// A §9 subject: the `$` bound to a domain, a bound component param, a
 /// list-form relational call (`holds('rel', [args])` / `visited('id')` — a
-/// never-unset `bool`; `count('rel', [args])` — a never-unset numeric value),
-/// or a dotted state path. The key is the subject's text; one guard
-/// evaluation reads each at one instant, so equal text is an equal value.
+/// never-unset `bool`; `count('rel', [args])` / `countDistinct(…)` — a
+/// never-unset numeric value), or a dotted state path. The key is the
+/// subject's text; one guard evaluation reads each at one instant, so equal
+/// text is an equal value.
 fn subject(expr: &Expr, ctx: &DecideCtx<'_>) -> Option<(String, PathDomain)> {
     match expr {
         Expr::Ident(name) if name == "_" => match &ctx.dollar {
@@ -739,15 +764,22 @@ fn path_domain(path: &str, schema: &crate::StateView) -> PathDomain {
     }
 }
 
-/// The canonical text of a relational query in the list form. The query
-/// pattern is shared with the fact envelope, so equivalent bare/quoted
-/// spellings use one key throughout decidability.
+/// The canonical text of a relational query in the list form: its function,
+/// its pattern and, for `countDistinct`, its column — each is a value of its
+/// own. The pattern is shared with the fact envelope, so equivalent
+/// bare/quoted spellings use one key throughout decidability.
 fn ground_text(expr: &Expr, ctx: &DecideCtx<'_>) -> Option<String> {
     if let Expr::Call(c) = expr {
         if matches!(c.func_name.as_str(), "holds" | "count" | "countDistinct")
             && crate::cel_resolve::is_profile_fact_query(c)
         {
-            return QueryPattern::from_call(c).map(|q| q.to_string());
+            if c.func_name == "holds" {
+                return QueryPattern::from_call(c).map(|q| format!("holds{q}"));
+            }
+            return crate::fact_env::count_query(c).map(|(q, column)| match column {
+                None => format!("count{q}"),
+                Some(column) => format!("countDistinct{q}{column}"),
+            });
         }
     }
     match expr {

@@ -229,7 +229,7 @@ impl Presence<'_> {
         let component = literal_attr(&d.attrs, "component").map(|(c, _)| c);
         let mut seen = std::collections::BTreeSet::new();
         for l in lines {
-            if l.attrs.iter().any(|a| a.key == "vo") {
+            if self.judged.is_none() && l.attrs.iter().any(|a| a.key == "vo") {
                 continue;
             }
             let raw = match (&d.when, &l.when) {
@@ -242,6 +242,10 @@ impl Presence<'_> {
                 continue;
             }
             let own = raw.and_then(|r| self.parse(&r, None));
+            if self.judged.is_some() {
+                self.judge_line(&l.speaker, d.span, own);
+                continue;
+            }
             let before = self.changed.clone();
             if let Some((e, _)) = &own {
                 let required = self.required(e, EXPAND_DEPTH);

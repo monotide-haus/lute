@@ -1,2 +1,4 @@
-facts:
-  - "seen(jon, key)"
+# `beat.txt` names one bundle beat: its body alone runs, past neither the entry
+# above it nor the beat below it. The decision picks `tell` in its branch.
+choose:
+  heading: tell

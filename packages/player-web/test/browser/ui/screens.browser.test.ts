@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { Effect, Fiber, Stream } from "effect";
-import { Container, Sprite, Text, Texture } from "pixi.js";
+import { Container, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from "pixi.js";
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
+import { PixiApp } from "../../../src/engine/app.js";
 import { BacklogScreen, HudScreen } from "../../../src/ui/screens/backlog.js";
 import {
   ConfirmScreen,
@@ -16,7 +18,14 @@ import {
 import { SaveLoadScreen } from "../../../src/ui/screens/save-load.js";
 import { SettingsScreen } from "../../../src/ui/screens/settings.js";
 import { Ui } from "../../../src/ui/ui.js";
-import { Button, Panel, Segmented, Slider, Toggle } from "../../../src/ui/widgets/index.js";
+import {
+  Button,
+  Panel,
+  ScrollList,
+  Segmented,
+  Slider,
+  Toggle,
+} from "../../../src/ui/widgets/index.js";
 const theme = {
   font: "sans-serif",
   text: 0xffffff,
@@ -76,7 +85,34 @@ it("Title buttons emit New, Continue, Load and Settings", () => {
   ]);
 });
 it("Hud has all nine quick actions", () => {
-  expect(buttons(new HudScreen(theme, () => {}, { auto: true, skip: true })).length).toBe(9);
+  const hud = new HudScreen(theme, () => {}, { auto: true, skip: true });
+  expect(buttons(hud)).toHaveLength(9);
+  // Each caption is drawn at its own size and stays on its button.
+  for (const button of buttons(hud)) {
+    const caption = button.children.find((child) => child instanceof Text)!;
+    expect(caption.getBounds().height).toBeGreaterThan(14);
+    expect(caption.getBounds().right).toBeLessThan(button.getBounds().right);
+  }
+});
+it("Ui passes on what its quick bar asks, also when the bar is built before anyone listens", async () => {
+  const root = new Container();
+  const ui = new Ui(root, theme);
+  ui.setPlaying(true, { auto: false, skip: false });
+  const press = (caption: string): void =>
+    buttons(root)
+      .find((button) =>
+        button.children.some((child) => child instanceof Text && child.text === caption),
+      )!
+      .activate();
+  press("Log");
+  const emitted: PlayerAction[] = [];
+  const fiber = Effect.runFork(
+    Stream.runForEach(ui.actions, (action) => Effect.sync(() => emitted.push(action))),
+  );
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "openBacklog" }]));
+  press("Save");
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "openBacklog" }, { type: "openSave" }]));
+  await Effect.runPromise(Fiber.interrupt(fiber));
 });
 it("Backlog voice button emits replayVoice", () => {
   const value = actions();
@@ -116,7 +152,7 @@ function saveLoad(
   slots: ReadonlyArray<SlotInfo>,
   occupied: ReadonlyArray<SlotId> = slots.map((entry) => entry.slot),
 ): Extract<ScreenModel, { _tag: "SaveLoad" }> {
-  return { _tag: "SaveLoad", mode, slots, occupied };
+  return { _tag: "SaveLoad", mode, slots, occupied, locale: "en" };
 }
 function texts(node: Container): string[] {
   return node.children.flatMap((child) =>
@@ -144,6 +180,15 @@ it("SaveLoad empty cards save to their own slot numbers on every page", () => {
     ...Array.from({ length: 12 }, (_, index) => ({ type: "saveSlot", slot: index + 1 })),
     { type: "close" },
   ]);
+});
+it("SaveLoad writes a save's time in the player's locale and the reader's time zone", () => {
+  const savedAt = "2026-12-23T01:59:03.898Z";
+  const model = { ...saveLoad("load", [{ ...save(1), savedAt }]), locale: "ko" };
+  const written = new Date(savedAt).toLocaleString("ko", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  expect(texts(new SaveLoadScreen(model, theme, () => {}))).toContain(written);
 });
 it("SaveLoad shows a slot whose save cannot be read as taken, not empty", () => {
   const view = new SaveLoadScreen(saveLoad("save", [], [2]), theme, () => {});
@@ -196,14 +241,136 @@ it("SaveLoad keeps its page when a delete is cancelled and starts over when reop
   expect(texts(root)).not.toContain("save 7");
 });
 
+it("A click on a backlog row's Voice button reaches it through the scroll list", async () => {
+  await page.viewport(1280, 720);
+  const element = document.createElement("div");
+  element.style.width = "1280px";
+  element.style.height = "720px";
+  document.body.appendChild(element);
+  const value = actions();
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const pixi = yield* PixiApp;
+        pixi.layers.overlay.addChild(
+          new BacklogScreen(
+            {
+              _tag: "Backlog",
+              entries: [
+                { lineId: "l1", voiceKey: "v", speakerName: "A", text: "Hi", hasVoice: true },
+              ],
+            },
+            theme,
+            value.emit,
+          ),
+        );
+        pixi.app.render();
+        // The list is at (36, 90), its row's button at (720, 14), 240 by 48.
+        yield* Effect.promise(() =>
+          userEvent.click(pixi.app.canvas, { position: { x: 876, y: 128 } }),
+        );
+      }).pipe(Effect.provide(PixiApp.layer(element, { width: 1280, height: 720 }))),
+    ),
+  );
+  element.remove();
+  expect(value.values).toEqual([{ type: "replayVoice", lineId: "l1", voiceKey: "v" }]);
+});
+
+it("keeps the dragged backlog row under the pointer in a scaled player", () => {
+  const list = new ScrollList(
+    Array.from({ length: 40 }, (_, index) => index),
+    theme,
+    () => new Container(),
+    20,
+    100,
+    200,
+  );
+  const player = new Container();
+  player.scale.set(0.5);
+  player.addChild(list);
+  const at = (type: "pointerdown" | "pointermove", y: number): void => {
+    list.emit(type, {
+      button: 0,
+      getLocalPosition: (node: Container) => node.toLocal({ x: 0, y }),
+      stopPropagation: () => {},
+      nativeEvent: {},
+    } as unknown as FederatedPointerEvent);
+  };
+  at("pointerdown", 40);
+  at("pointermove", 10);
+  // 30 pixels on the screen are 60 in the list.
+  expect(list.scrollOffset).toBe(60);
+});
+
+it("draws no backlog row over the heading", async () => {
+  const element = document.createElement("div");
+  element.style.width = "1280px";
+  element.style.height = "720px";
+  document.body.appendChild(element);
+  const backlog = (count: number): BacklogScreen =>
+    new BacklogScreen(
+      {
+        _tag: "Backlog",
+        entries: Array.from({ length: count }, (_, index) => ({
+          lineId: `l${index}`,
+          voiceKey: "",
+          speakerName: "A",
+          text: "A line long enough to be seen under the heading",
+          hasVoice: false,
+        })),
+      },
+      theme,
+      () => {},
+    );
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const pixi = yield* PixiApp;
+        // The heading, down to the list at y = 90, left of the scroll bar.
+        const frame = new Rectangle(0, 0, 900, 89);
+        const above = (view: BacklogScreen): Uint8ClampedArray => {
+          pixi.layers.overlay.addChild(view);
+          pixi.app.render();
+          const { pixels } = pixi.app.renderer.extract.pixels({ target: pixi.app.stage, frame });
+          view.removeFromParent();
+          return pixels;
+        };
+        // Thirty rows open at the last one, with a row cut by the list's upper edge.
+        expect(above(backlog(30))).toEqual(above(backlog(0)));
+      }).pipe(Effect.provide(PixiApp.layer(element, { width: 1280, height: 720 }))),
+    ),
+  );
+  element.remove();
+});
+
+it("SaveLoad keeps keyboard focus on its card when the slots are listed again", async () => {
+  const ui = new Ui(new Container(), theme);
+  const emitted: PlayerAction[] = [];
+  const fiber = Effect.runFork(
+    Stream.runForEach(ui.actions, (action) => Effect.sync(() => emitted.push(action))),
+  );
+  await Effect.runPromise(Effect.yieldNow);
+  Effect.runSync(ui.show(saveLoad("save", [])));
+  // The third card's Save.
+  ui.handleKey("ArrowDown");
+  ui.handleKey("ArrowDown");
+  // The player shows the screen again once the save is written: the card gains Delete.
+  Effect.runSync(ui.show(saveLoad("save", [save(3)])));
+  ui.handleKey("Enter");
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "saveSlot", slot: 3 }]));
+  await Effect.runPromise(Fiber.interrupt(fiber));
+});
+
 /** The input layer reading a stubbed standard pad, and what it emits. */
 async function padInput(
   options: {
     readonly held?: ReadonlyArray<number>;
     readonly uiKey?: (key: string) => boolean;
+    readonly choiceKey?: (key: string) => boolean;
   } = {},
 ) {
   let held = options.held ?? [];
+  let axes: ReadonlyArray<number> = [0, 0, 0, 0];
   let connected = true;
   const read = vi.spyOn(navigator, "getGamepads").mockImplementation(() => [
     connected
@@ -212,6 +379,7 @@ async function padInput(
           connected,
           mapping: "standard",
           buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: held.includes(index) })),
+          axes,
         } as unknown as Gamepad)
       : null,
   ]);
@@ -219,7 +387,7 @@ async function padInput(
   const uiKey = options.uiKey;
   const fiber = Effect.runFork(
     Stream.runForEach(
-      layer(document.body, undefined, () => uiKey !== undefined, undefined, uiKey),
+      layer(document.body, undefined, () => uiKey !== undefined, uiKey, options.choiceKey),
       (action) => Effect.sync(() => emitted.push(action)),
     ),
   );
@@ -235,6 +403,10 @@ async function padInput(
     settle,
     press: async (...pressed: number[]): Promise<void> => {
       held = pressed;
+      await settle();
+    },
+    stick: async (x: number, y: number): Promise<void> => {
+      axes = [x, y, 0, 0];
       await settle();
     },
     connect: async (value: boolean): Promise<void> => {
@@ -304,6 +476,56 @@ describe("Input layer gamepad", () => {
     await pad.unmount();
     pad.read.mockRestore();
   });
+
+  it("sends the D-pad to the screen that has the focus as arrow keys", async () => {
+    const keys: string[] = [];
+    const pad = await padInput({ uiKey: (key) => keys.push(key) > 0 });
+    for (const button of [12, 13, 14, 15]) {
+      await pad.press(button);
+      await pad.press();
+    }
+    expect(keys).toEqual(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("steps once for each push of the left stick", async () => {
+    const keys: string[] = [];
+    const pad = await padInput({ choiceKey: (key) => keys.push(key) > 0 });
+    await pad.stick(0.1, 0.8);
+    await pad.settle();
+    // Wavering about the threshold without coming back to rest is the same push.
+    await pad.stick(0.1, 0.4);
+    await pad.stick(0.1, 0.9);
+    expect(keys).toEqual(["ArrowDown"]);
+    await pad.stick(0, 0);
+    await pad.stick(-0.9, 0.3);
+    expect(keys).toEqual(["ArrowDown", "ArrowLeft"]);
+    expect(pad.emitted).toEqual([]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("stops reading a pad the permissions policy denies, and keeps the keys", async () => {
+    const read = vi.spyOn(navigator, "getGamepads").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    const emitted: PlayerAction[] = [];
+    const fiber = Effect.runFork(
+      Stream.runForEach(
+        layer(document.body, undefined, () => false),
+        (action) => Effect.sync(() => emitted.push(action)),
+      ),
+    );
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    for (let frame = 0; frame < 3; frame += 1)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => expect(emitted).toEqual([{ type: "openMenu" }]));
+    expect(read).toHaveBeenCalledTimes(1);
+    await Effect.runPromise(Fiber.interrupt(fiber));
+    read.mockRestore();
+  });
 });
 it("Settings renders all controls", () => {
   const view = new SettingsScreen(
@@ -316,6 +538,18 @@ it("Settings renders all controls", () => {
       (child) => child instanceof Slider || child instanceof Toggle || child instanceof Segmented,
     ),
   ).toHaveLength(10);
+});
+it("Settings moves the focus off a slider with Up and Down", () => {
+  const value = actions();
+  const view = new SettingsScreen(
+    { _tag: "Settings", settings, locales: ["en", "ja"] },
+    theme,
+    value.emit,
+  );
+  // Down from the text speed slider to the auto delay slider, which Right changes.
+  view.handleKey("ArrowDown");
+  view.handleKey("ArrowRight");
+  expect(value.values).toEqual([{ type: "setSettings", settings: { autoDelay: 3 } }]);
 });
 it("Confirm yes emits confirm true", () => {
   const value = actions();
@@ -382,6 +616,23 @@ it("Ended without a resolved screen keeps stock title and text", () => {
   const texts = view.children.filter((child) => child instanceof Text).map((child) => child.text);
   expect(texts).toContain("The End");
   expect(texts).toContain("Thank you for playing");
+});
+it("draws a heading in the size and weight of its screen", () => {
+  const heading = (view: Container, text: string): ReadonlyArray<unknown> => {
+    const found = view.children.find(
+      (child): child is Text => child instanceof Text && child.text === text,
+    );
+    return [found?.style.fontSize, found?.style.fontWeight];
+  };
+  const title = new TitleScreen(
+    { _tag: "Title", canContinue: true, background: undefined },
+    theme,
+    () => {},
+    "Low Tide",
+  );
+  expect(heading(title, "Low Tide")).toEqual([68, "700"]);
+  const ended = new EndedScreen({ _tag: "Ended", reason: "terminal" }, theme, () => {});
+  expect(heading(ended, "The End")).toEqual([56, "700"]);
 });
 it("Menu buttons emit resume save load settings title", () => {
   const value = actions();

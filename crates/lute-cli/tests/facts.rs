@@ -4,7 +4,7 @@
 //! and known to the checker; a lore entry may call an effect-only directive
 //! (first read only). The project is modelled on round-5 hollow-ward.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

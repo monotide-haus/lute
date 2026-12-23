@@ -53,6 +53,9 @@ pub struct ComponentDef {
     /// The file's text, which `body`'s spans index: a pass that reads a head
     /// as authored ([`lute_syntax::authored_attrs`]) reads it here.
     pub text: String,
+    /// How many levels the body nests once its `::use`s expand; the ones
+    /// past the limit are gone from `body` ([`crate::nesting`]).
+    pub height: usize,
 }
 
 /// The resolved set of a scene's `components:` imports (dsl §13): the component
@@ -176,9 +179,11 @@ pub fn resolve_components_in(
                 body: pc.body.clone(),
                 src: pc.src.clone(),
                 text: pc.text.clone(),
+                height: 0,
             },
         );
     }
+    crate::nesting::bound_components(&mut table, at, &mut diags);
 
     ComponentSet { table, diags }
 }

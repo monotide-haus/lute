@@ -78,9 +78,11 @@ pub enum StepBody {
     /// dsl 0.24.0 §1: an `advance:` — `by` as written (`slot`, `day`, `3`),
     /// the clock `from` → `to` (described, `day 2 (Tue) morning`), each
     /// `dayEnd` / `dayStart` the clock raised at a midnight it crossed,
-    /// then the `set` records of the last move and the step's `engine:`
-    /// writes (applied where the clock arrives), the quest settle right
+    /// then the `set` records of the last move, the quest settle right
     /// after, then the clock's `raise.slot` occasion as an `Occasion` body.
+    /// dsl 0.41.0 §5.4: the step's `engine:` writes are applied and settled
+    /// before the clock moves, so their records and settle lead the first of
+    /// these groups (the first of `days`, else `writes` / `settled`).
     /// `ended` (dsl 0.27.0 §4): the advance reached a finite clock's end —
     /// it stopped at the last position, raised the last `dayEnd` (in
     /// `days`) and no `raise.slot`. `closed` (dsl 0.27.0 §4): the raises it
@@ -499,7 +501,7 @@ pub fn new_run(p: &ExecProject, w: &mut World, seed: &Writes) -> Result<NewRunRe
         }
     }
     Ok(NewRunReport {
-        writes: apply_writes(w, seed)?,
+        writes: apply_writes(p, w, seed)?,
         reset_quests,
         accepted,
         prev_run,
@@ -529,8 +531,13 @@ impl std::error::Error for AddError {}
 
 /// Apply an `engine:` step's (or a `newRun` seed's) writes — `state:`, then
 /// `facts:`, then `retract:` — returning one transcript record per write in
-/// the runner's own record shapes (`set` / `assert` / `retract`).
-pub fn apply_writes(w: &mut World, writes: &Writes) -> Result<Vec<Json>, AddError> {
+/// the runner's own record shapes (`set` / `assert` / `retract`), a fact a
+/// `key:` supersedes retracted before its successor's `assert`.
+pub fn apply_writes(
+    p: &ExecProject,
+    w: &mut World,
+    writes: &Writes,
+) -> Result<Vec<Json>, AddError> {
     let mut records = Vec::new();
     for (path, write) in &writes.state {
         #[expect(
@@ -554,8 +561,13 @@ pub fn apply_writes(w: &mut World, writes: &Writes) -> Result<Vec<Json>, AddErro
         w.state.insert(path.clone(), v);
     }
     for f in &writes.facts {
+        for old in p.assert_fact(&mut w.facts, f.clone()) {
+            records.push(
+                json!({ "kind": "retract", "pattern": render_fact(&old), "held": true,
+                "superseded": true }),
+            );
+        }
         records.push(json!({ "kind": "assert", "fact": render_fact(f) }));
-        w.facts.insert(f.clone());
     }
     for f in &writes.retract {
         let held = w.facts.remove(f);

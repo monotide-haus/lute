@@ -3,7 +3,7 @@
 //! the world-narrative map (entries by target / series, and which facts lore
 //! entries reveal versus scenes and quests) as text and as JSON.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

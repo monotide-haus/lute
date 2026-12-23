@@ -23,7 +23,7 @@ pub fn build(model: &ProjectModel) -> SemanticGraph {
 
 /// The id [`add_document`] gives a document's semantic nodes: its authored
 /// `id:`, else its root-relative path.
-fn document_id(model: &ProjectModel, d: &ModelDocument) -> String {
+pub(crate) fn document_id(model: &ProjectModel, d: &ModelDocument) -> String {
     d.folded.typed.id.clone().unwrap_or_else(|| {
         d.path
             .strip_prefix(model.root())
@@ -60,6 +60,12 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             Evidence::Proven,
         );
         if let Some(beat) = &d.folded.typed.beat {
+            // A chapter's `on:` is written in the manifest, where
+            // `add_project_dependencies` anchors its edge.
+            if !lute_check::chapters::derived(&d.doc.meta, "on") {
+                let span = lute_check::meta::meta_key_span(&d.doc.meta, "on");
+                add_occasion_edge(g, &beat.on, &scene, &d.path, span);
+            }
             if let Some(slot) = &beat.when {
                 let deps = lute_check::deps::slot_dependencies(&slot.raw, slot.span);
                 for read in deps.reads {
@@ -178,6 +184,9 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                     Evidence::Proven,
                 );
                 owners.push((o.span, ok.clone()));
+                if let Some((occasion, span)) = &o.on {
+                    add_occasion_edge(g, occasion, &ok, &d.path, *span);
+                }
                 for (i, r) in o.rewards.iter().enumerate() {
                     let rk = NodeKey::new(
                         NodeKind::Reward,
@@ -233,6 +242,9 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             Some(e.span),
             Evidence::Proven,
         );
+        if let Some((occasion, span)) = &e.on {
+            add_occasion_edge(g, occasion, &ek, &d.path, *span);
+        }
         owners.push((e.span, ek));
     }
     for b in &d.doc.beats {
@@ -248,16 +260,7 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             Evidence::Proven,
         );
         if let Some((occasion, span)) = &b.on {
-            let ok = NodeKey::new(NodeKind::Occasion, occasion.clone());
-            g.edge(
-                ok,
-                bk.clone(),
-                "gates",
-                format!("occasion {occasion}"),
-                Some(d.path.clone()),
-                Some(*span),
-                Evidence::Proven,
-            );
+            add_occasion_edge(g, occasion, &bk, &d.path, *span);
         }
         if let Some((after, span)) = &b.after {
             if let Some(prefix) = after.strip_prefix("visited('") {
@@ -635,6 +638,25 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
     }
 }
 
+/// `occasion:<name>` gates the beat or objective that answers it.
+fn add_occasion_edge(
+    g: &mut SemanticGraph,
+    occasion: &str,
+    answerer: &NodeKey,
+    path: &std::path::Path,
+    span: Span,
+) {
+    g.edge(
+        NodeKey::new(NodeKind::Occasion, occasion),
+        answerer.clone(),
+        "gates",
+        format!("occasion {occasion}"),
+        Some(path.to_path_buf()),
+        Some(span),
+        Evidence::Proven,
+    );
+}
+
 fn add_choice_nodes(
     g: &mut SemanticGraph,
     d: &ModelDocument,
@@ -675,15 +697,7 @@ fn add_choice_nodes(
                 }
             }
             Node::Hub(hub) => {
-                let hub_id = hub
-                    .attrs
-                    .iter()
-                    .find(|attr| attr.key == "id")
-                    .and_then(|attr| match &attr.value {
-                        lute_syntax::ast::AttrValue::Str(value) => Some(value.as_str()),
-                        _ => None,
-                    })
-                    .unwrap_or("hub");
+                let hub_id = hub_id(hub);
                 for choice in &hub.choices {
                     if choice.id.is_empty() {
                         continue;
@@ -726,6 +740,18 @@ fn add_choice_nodes(
             _ => {}
         }
     }
+}
+
+/// The id a hub's choices are keyed under: its authored `id=`.
+pub(crate) fn hub_id(hub: &lute_syntax::ast::Hub) -> &str {
+    hub.attrs
+        .iter()
+        .find(|attr| attr.key == "id")
+        .and_then(|attr| match &attr.value {
+            lute_syntax::ast::AttrValue::Str(value) => Some(value.as_str()),
+            _ => None,
+        })
+        .unwrap_or("hub")
 }
 
 fn add_slot_dependency_edges(
@@ -927,7 +953,7 @@ fn add_project_dependencies(g: &mut SemanticGraph, model: &ProjectModel) {
         let Some(origin) = config.chapter_origins.get(index) else {
             continue;
         };
-        g.node(occasion.clone(), Some(origin.file.clone()), origin.on);
+        g.reference(&occasion, Some(&origin.file), origin.on);
         for scene_id in &chain.scenes {
             let scene = NodeKey::new(NodeKind::Scene, scene_id.clone());
             let Some(span) = origin.scenes.get(scene_id).copied() else {

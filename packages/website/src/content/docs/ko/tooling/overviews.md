@@ -59,7 +59,7 @@ rules:
 | `day.bell` | `scenes/day/bell.lute` | `dayStart` | priority 10, `title: The bell` | `false` |
 | `day.market` | `scenes/day/market.lute` | `dayStart` | `when: 'run.day == 3'`, `title: Market day` | `run` |
 | `day.farewell` | `scenes/day/farewell.lute` | `dayStart` | `after: 'completed("ferry")'` | `run` |
-| `inn.ada` | `scenes/inn/ada.lute` | `placeVisit` → `place.inn` | priority 20, `when: 'holds('present', ['ada', 'inn'])'`; `met(ada)`를 assert | `run` |
+| `inn.ada` | `scenes/inn/ada.lute` | `placeVisit` → `place.inn` | priority 20, `when: "holds('present', ['ada', 'inn'])"`; `met(ada)`를 assert | `run` |
 | `inn.again` | `scenes/inn/again.lute` | `placeVisit` → `place.inn` | priority 30, `after: 'visited("inn.ada")'`, `when: 'holds('trusted', ['ada'])'` | `run` |
 | `inn.regular` | `scenes/inn/regular.lute` | `placeVisit` → `place.inn` | priority 10, `when: 'user.visits >= 3'` | `run` |
 | `dock.storm` | `scenes/dock/storm.lute` | `placeVisit` → `place.dock` | priority 50, `when: "run.slot == 'evening' && run.day == 2"` | `run` |

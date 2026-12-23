@@ -5,7 +5,7 @@
 //! reports 3 fixes on `scenes/intro.lute`, and the fixed project fails
 //! `check`.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

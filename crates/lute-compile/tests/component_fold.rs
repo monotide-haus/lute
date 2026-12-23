@@ -286,27 +286,27 @@ fn existing_goldens_untouched() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let goldens: &[(&str, &str, Option<&str>)] = &[
         (
-            "e2e__marina_s01ep02.snap",
+            "integration__e2e__marina_s01ep02.snap",
             "../../docs/examples/marina-s01ep02.lute",
             None,
         ),
         (
-            "e2e__showcase_episode01.snap",
+            "integration__e2e__showcase_episode01.snap",
             "../../docs/examples/showcase/episode01.lute",
             Some("../../docs/examples/showcase"),
         ),
         (
-            "e2e__quest_grove.snap",
+            "integration__e2e__quest_grove.snap",
             "../../docs/examples/quest-grove.lute",
             None,
         ),
         (
-            "e2e__quest_rescue_halsin.snap",
+            "integration__e2e__quest_rescue_halsin.snap",
             "../../docs/examples/quest-rescue-halsin.lute",
             None,
         ),
         (
-            "e2e__components_scene.snap",
+            "integration__e2e__components_scene.snap",
             "../../docs/examples/components/scene.lute",
             None,
         ),

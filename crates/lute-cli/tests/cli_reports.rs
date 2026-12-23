@@ -11,7 +11,7 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
-mod support;
+use crate::support;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -317,15 +317,14 @@ fn fmt_reports_every_selected_file_and_defaults_to_the_current_directory() {
     assert_eq!(out.status.code(), Some(1), "{}", all(&out));
     let answer = support::answer(&out);
     assert_eq!(answer["meta"]["operation"], "fmt", "{answer}");
-    assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{answer}");
+    assert_eq!(answer["meta"]["schemaVersion"], "1.1", "{answer}");
     let v = &answer["data"];
     assert_eq!(v["applied"], false);
+    assert_eq!(v["files"][0]["path"], "./a.lute", "{v}");
+    assert_eq!(v["files"][0]["changed"], true, "{v}");
     assert_eq!(
-        v["files"],
-        serde_json::json!([
-            {"path": "./a.lute", "changed": true},
-            {"path": "./b.lute", "changed": false}
-        ])
+        v["files"][1],
+        serde_json::json!({"path": "./b.lute", "changed": false})
     );
     assert_eq!(read(&dir.join("a.lute")), messy);
     let out = lute_in(&dir, &["fmt", "--json"]);
@@ -333,6 +332,125 @@ fn fmt_reports_every_selected_file_and_defaults_to_the_current_directory() {
     let v = support::data(&out);
     assert_eq!(v["applied"], true, "{v}");
     assert_ne!(read(&dir.join("a.lute")), messy);
+}
+
+/// #357: a file whose frontmatter or YAML does not parse is refused and no
+/// file of the run is written.
+#[test]
+fn fmt_refuses_yaml_that_does_not_parse_and_writes_nothing() {
+    let dir = lute_lib_scratch("fmt-yaml");
+    let messy = "## S\n@narrator: hi  \n";
+    let fine = write(&dir, "a.lute", messy);
+    write(
+        &dir,
+        "b.lute",
+        "---\nkind: scene\nid: [\n---\n## S\n@narrator: hi\n",
+    );
+    write(&dir, "lute.project.yaml", "x: [\n");
+    write(&dir, "world.schema.yaml", "state: [\n");
+    for args in [&["fmt", "--json"][..], &["fmt", "--check", "--json"]] {
+        let out = lute_in(&dir, args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
+        let error = support::error(&out);
+        assert_eq!(error["code"], "DOCUMENT_INVALID", "{error}");
+        assert_eq!(error["x-lute"]["diagnostic"], "E-FMT", "{error}");
+        let files: Vec<&str> = error["x-lute"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|d| d["file"].as_str())
+            .collect();
+        assert_eq!(
+            files,
+            ["./b.lute", "./lute.project.yaml", "./world.schema.yaml"],
+            "{error}"
+        );
+        assert_eq!(read(&fine), messy, "{args:?}: nothing was written");
+    }
+}
+
+/// #368: `E-FMT` and `E-FMT-CHECK` are reported as diagnostics, with the file
+/// and the position.
+#[test]
+fn fmt_names_the_file_and_position_of_a_fault_and_of_the_first_difference() {
+    let dir = lute_lib_scratch("fmt-codes");
+    write(&dir, "f.lute", "## S\n@narrator: hi  \n");
+    let out = lute_in(&dir, &["fmt", "--check", "f.lute"]);
+    assert_eq!(out.status.code(), Some(1), "{}", all(&out));
+    assert!(
+        stdout(&out).contains("f.lute:2:14: error [E-FMT-CHECK]"),
+        "{}",
+        all(&out)
+    );
+    let out = lute_in(&dir, &["fmt", "--check", "f.lute", "--json"]);
+    let found = &support::data(&out)["files"][0]["diagnostic"];
+    assert_eq!(found["code"], "E-FMT-CHECK", "{found}");
+    assert_eq!(found["span"]["line"], 2, "{found}");
+    assert_eq!(found["span"]["column"], 14, "{found}");
+
+    write(&dir, "brk.lute", "## S\n\n<match subject=\"1\">\n");
+    let out = lute_in(&dir, &["fmt", "brk.lute"]);
+    assert_eq!(out.status.code(), Some(2), "{}", all(&out));
+    assert!(
+        stderr(&out).contains("brk.lute:3:1: error [E-FMT]"),
+        "{}",
+        all(&out)
+    );
+    assert!(!stderr(&out).contains("Diagnostic {"), "{}", all(&out));
+
+    // The offsets are those of the file, byte-order mark and `\r\n` included.
+    let source = "\u{feff}## S\r\n\r\n<match subject=\"1\">\r\n";
+    write(&dir, "crlf.lute", source);
+    let out = lute_in(&dir, &["fmt", "crlf.lute", "--json"]);
+    let fault = &support::error(&out)["x-lute"]["diagnostics"][0];
+    let start = source.find("<match").unwrap();
+    assert_eq!(fault["span"]["byte_start"], start, "{fault}");
+    assert_eq!(fault["span"]["utf16_range"][0], start - 2, "{fault}");
+    assert_eq!(fault["span"]["line"], 3, "{fault}");
+    assert_eq!(fault["span"]["column"], 1, "{fault}");
+}
+
+/// #366: `lute fix` writes the lowerCamelCase spelling `E-AUTHOR-CASE` names,
+/// for attributes and frontmatter keys.
+#[test]
+fn fix_renames_snake_case_author_keys() {
+    let dir = lute_lib_scratch("fix-author-case");
+    let attr = write(
+        &dir,
+        "s.lute",
+        "---\nkind: scene\nid: s\n---\n## S\n\n::bg{location=\"x\" time=\"night\" asset_id=\"k\"}\n@narrator: hi\n",
+    );
+    let key = write(
+        &dir,
+        "m.lute",
+        "---\nkind: scene\nid: m\nmono_speakers: [bo]\n---\n## S\n\n@narrator: hi\n",
+    );
+    let out = lute_in(&dir, &["fix", "s.lute", "m.lute"]);
+    assert_eq!(out.status.code(), Some(0), "{}", all(&out));
+    assert!(read(&attr).contains("assetId=\"k\""), "{}", read(&attr));
+    assert!(read(&key).contains("monoSpeakers: [bo]"), "{}", read(&key));
+    for file in ["s.lute", "m.lute"] {
+        let out = lute_in(&dir, &["check", file]);
+        assert_eq!(out.status.code(), Some(0), "{file}: {}", all(&out));
+    }
+}
+
+/// #367: one `lute fix` run renames `as=` and drops `persist=`.
+#[test]
+fn fix_migrates_as_with_persist_in_one_run() {
+    let dir = lute_lib_scratch("fix-as-persist");
+    write(
+        &dir,
+        "p.lute",
+        "---\nkind: scene\nid: p\nstate:\n  run.kind: { type: bool, default: false }\n---\n## S\n\n<branch id=\"pick\">\n<choice id=\"a\" text=\"A\" as=\"run.kind\" persist=\"run\">\n@narrator: a\n</choice>\n</branch>\n",
+    );
+    let out = lute_in(&dir, &["fix", "p.lute"]);
+    assert_eq!(out.status.code(), Some(0), "{}", all(&out));
+    let out = lute_in(&dir, &["check", "p.lute"]);
+    assert_eq!(out.status.code(), Some(0), "{}", all(&out));
+    let out = lute_in(&dir, &["fix", "--check", "p.lute"]);
+    assert_eq!(out.status.code(), Some(0), "{}", all(&out));
+    assert!(all(&out).contains("nothing to fix"), "{}", all(&out));
 }
 
 // --- catalog refresh ----------------------------------------------------------

@@ -3,7 +3,7 @@
 use lute_core_span::{Evidence, Span};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::IdentityMetadata;
 
@@ -154,19 +154,41 @@ pub struct SemanticGraph {
     /// Authored nodes whose canonical key occurs at multiple source spans.
     /// Consumers must refuse these keys rather than silently selecting one.
     pub ambiguous: BTreeSet<NodeKey>,
+    /// Nodes only [`SemanticGraph::reference`] has registered: the location
+    /// they carry is where they are named, and no declaration was seen.
+    referenced: BTreeSet<NodeKey>,
 }
 
 impl SemanticGraph {
+    /// Register the declaration of `id`. It takes the place of the location
+    /// an earlier reference gave the node; a second declaration at another
+    /// location makes the key ambiguous.
     pub fn node(&mut self, id: NodeKey, file: Option<PathBuf>, span: Option<Span>) {
-        if let Some(existing) = self.nodes.get(&id) {
-            if existing.file.is_some()
-                && file.is_some()
-                && (existing.file != file || existing.span != span)
-            {
-                self.ambiguous.insert(id);
-            }
+        let Some(existing) = self.nodes.get_mut(&id) else {
+            self.insert(id, file, span);
+            return;
+        };
+        if file.is_none() {
             return;
         }
+        if self.referenced.remove(&id) {
+            existing.file = file;
+            existing.span = span;
+        } else if existing.file.is_some() && (existing.file != file || existing.span != span) {
+            self.ambiguous.insert(id);
+        }
+    }
+
+    /// Register `id` as named at `file` / `span`, which declares nothing: a
+    /// node already registered keeps its location.
+    pub fn reference(&mut self, id: &NodeKey, file: Option<&Path>, span: Option<Span>) {
+        if !self.nodes.contains_key(id) {
+            self.referenced.insert(id.clone());
+            self.insert(id.clone(), file.map(Path::to_path_buf), span);
+        }
+    }
+
+    fn insert(&mut self, id: NodeKey, file: Option<PathBuf>, span: Option<Span>) {
         self.nodes.insert(
             id.clone(),
             GraphNode {
@@ -179,7 +201,7 @@ impl SemanticGraph {
         );
     }
 
-    /// Add a dependency edge and register both endpoint nodes.
+    /// Add a dependency edge and reference both endpoint nodes.
     #[expect(
         clippy::too_many_arguments,
         reason = "graph edges expose each provenance field explicitly"
@@ -194,30 +216,8 @@ impl SemanticGraph {
         span: Option<Span>,
         evidence: Evidence,
     ) {
-        if !self.nodes.contains_key(&source) {
-            self.nodes.insert(
-                source.clone(),
-                GraphNode {
-                    identity: IdentityMetadata::computed(source.kind.as_str(), source.key.clone()),
-                    id: source.clone(),
-                    file: file.clone(),
-                    span,
-                    speaker: None,
-                },
-            );
-        }
-        if !self.nodes.contains_key(&target) {
-            self.nodes.insert(
-                target.clone(),
-                GraphNode {
-                    identity: IdentityMetadata::computed(target.kind.as_str(), target.key.clone()),
-                    id: target.clone(),
-                    file: file.clone(),
-                    span,
-                    speaker: None,
-                },
-            );
-        }
+        self.reference(&source, file.as_deref(), span);
+        self.reference(&target, file.as_deref(), span);
         self.edges.push(GraphEdge {
             source,
             target,

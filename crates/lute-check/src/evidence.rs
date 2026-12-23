@@ -203,6 +203,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
                 evidence: lute_core_span::Evidence::Proven,
             },
         ),
+        ("E-FACT-KEY-CONFLICT", DiagnosticClass::SourceError),
         ("E-FACT-QUERY", DiagnosticClass::SourceError),
         ("E-FACT-TIER-WRITE", DiagnosticClass::SourceError),
         ("E-FLAG-VALUE", DiagnosticClass::SourceError),
@@ -262,6 +263,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-MOCK-SUBJECT", DiagnosticClass::SourceError),
         ("E-MONO-NO-POV", DiagnosticClass::SourceError),
         ("E-MONO-POV", DiagnosticClass::SourceError),
+        ("E-NESTING-DEPTH", DiagnosticClass::SourceError),
         (
             "E-NONEXHAUSTIVE",
             DiagnosticClass::Analysis {
@@ -304,6 +306,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-PERMISSION-STATE", DiagnosticClass::SourceError),
         ("E-PERSIST-REMOVED", DiagnosticClass::SourceError),
         ("E-PLUGIN-ASSET-SEGMENT-TYPE", DiagnosticClass::SourceError),
+        ("E-PLUGIN-BRIDGE-BINDING", DiagnosticClass::SourceError),
         ("E-PLUGIN-DUP-ACROSS", DiagnosticClass::SourceError),
         ("E-PLUGIN-DUP-ID", DiagnosticClass::SourceError),
         ("E-PLUGIN-INVALID-DIRECTIVE", DiagnosticClass::SourceError),
@@ -325,10 +328,13 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
             "E-PLUGIN-UNKNOWN-REWARD-TARGET",
             DiagnosticClass::SourceError,
         ),
+        ("E-PLUGIN-UNKNOWN-SHAPE", DiagnosticClass::SourceError),
         ("E-PLURAL-FORM", DiagnosticClass::SourceError),
         ("E-PROFILE-EXTENDS-CYCLE", DiagnosticClass::SourceError),
+        ("E-PROFILE-PLUGIN-VALUE", DiagnosticClass::SourceError),
         ("E-PROFILE-UNKNOWN", DiagnosticClass::SourceError),
         ("E-PROJECT-CONFIG", DiagnosticClass::SourceError),
+        ("E-PROVIDER-ID-SHAPE", DiagnosticClass::SourceError),
         ("E-QUEST-ID-DUP", DiagnosticClass::SourceError),
         ("E-QUEST-ID-MISSING", DiagnosticClass::SourceError),
         ("E-QUEST-MULTI-PARENT", DiagnosticClass::SourceError),
@@ -438,6 +444,8 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-TRACK-KEY", DiagnosticClass::SourceError),
         ("E-TYPE-NUMBER", DiagnosticClass::SourceError),
         ("E-UNCLASSIFIED", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-BRACE", DiagnosticClass::SourceError),
+        ("E-UNCLOSED-QUOTE", DiagnosticClass::SourceError),
         ("E-UNCLOSED-TAG", DiagnosticClass::SourceError),
         ("E-UNDECLARED", DiagnosticClass::SourceError),
         ("E-UNDECLARED-REF", DiagnosticClass::SourceError),
@@ -510,6 +518,12 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ),
         ("W-BINDINGS-VERSION-STALE", DiagnosticClass::SourceError),
         ("W-BRANCH-ID-SHARED", DiagnosticClass::SourceError),
+        (
+            "W-BRIDGE-STALE-READ",
+            DiagnosticClass::Analysis {
+                evidence: lute_core_span::Evidence::Proven,
+            },
+        ),
         (
             "W-CAST-ABSENT",
             DiagnosticClass::Analysis {

@@ -7,7 +7,7 @@
 //! declaring the same quest id is NOT a collision; the same id declared
 //! twice within ONE resolved root still is.
 
-mod support;
+use crate::support;
 use support::TempProject;
 
 use std::path::PathBuf;

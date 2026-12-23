@@ -594,7 +594,7 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 
 - **패턴 인자 및 패밀리 인덱스로서의 `occasion.target`**: 종류 비트(및 `forKind` 비트)의 CEL에서 팩트 질의 패턴은 `occasion.target`을 인자로 받을 수 있고(`holds('owned', [occasion.target])`), `per:` 패밀리는 이를 인덱스로 사용할 수 있습니다(`user.bond[occasion.target]`). 바인딩된 멤버로 치환합니다. 패턴 인자는 해당 멤버 id가 되고, `F[occasion.target]`은 `F.<member>`를 읽습니다. 검사기는 모든 멤버 인스턴스가 올바른 타입임을 입증했습니다.
 - **`occasion.target`을 통한 쓰기**(dsl 0.28.0 §3): 같은 비트에서 `set` 레코드의 `path`는 `[occasion.target]`으로 끝날 수 있고(`run.count[occasion.target]`: `run.count.<member>`에 쓰기), `assert` / `retract` 인자와 `plugin` 레코드의 필드 값, 효과 경로 인덱스(`effects[].path`), 팩트 인자(`asserts` / `retracts`)도 `occasion.target`이 될 수 있습니다. 읽기와 동일하게 쓰기를 적용하기 전에 바인딩된 멤버로 치환합니다. 컴포넌트 인자는 이런 방식으로 전달되지 않습니다. `occasion.target`의 멤버마다 하나의 `match` arm으로 컴파일됩니다.
-- **`forKind: { kind, members }`**: `BeatIr`(씬의 `meta.beat`), `BeatCmd`, `EntryCmd`, `project.index.json` 비트 행에 제공됩니다. 대상 없는 `select: sequence` 계기에 목록 순서대로 멤버마다 한 번 응답합니다. 발생 시 각 멤버의 자격을 `occasion.target`에 해당 멤버를 바인딩한 채 판정하고, 자격 있는 각 멤버마다 한 번씩 제시하며 실행 중에도 `occasion.target`을 바인딩합니다. `once`는 멤버가 아니라 비트를 소진합니다. 작성되지 않았으면 생략됩니다.
+- **`forKind: { kind, members }`**: `BeatIr`(씬의 `meta.beat`), `BeatCmd`, `EntryCmd`, `project.index.json` 비트 행에 제공됩니다. 대상 없는 `select: sequence` 계기에 목록 순서대로 멤버마다 한 번 응답합니다. 각 멤버의 자격은 `occasion.target`에 그 멤버를 바인딩한 채 발생 시에 판정하고, 그 발생의 비트가 하나라도 재생된 뒤에는 차례 직전에 다시 판정합니다. 자격 있는 각 멤버마다 한 번씩 제시하며 실행 중에도 `occasion.target`을 바인딩합니다. `once`와 `spentBy`는 멤버별로 소진합니다(dsl 0.28.0). 작성되지 않았으면 생략됩니다.
 - **계기 페이로드**: `payload: { <field>: <type> }`로 선언한 계기는 각 발생에 타입이 지정된 값을 전달합니다. 비트를 판정하기 전에 `occasion.payload.<field>`를 발생 값에 바인딩하고, 비트가 제시된 뒤 바인딩을 해제합니다. 페이로드는 한 번의 발생 동안만 유지됩니다. 아티팩트의 CEL과 `path` 플레이스홀더는 상태처럼 이를 읽습니다(`occasion.payload.copies`).
 
 ### IR 0.22.0에서 변경된 내용

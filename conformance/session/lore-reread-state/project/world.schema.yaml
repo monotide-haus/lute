@@ -1,0 +1,8 @@
+entities:
+  crew: { members: [vesna] }
+  topic: { members: [lumen] }
+relations:
+  knows: { args: [crew, topic], tier: run }
+state:
+  run.burned: { type: bool, default: false, owner: engine }
+  run.reads: { type: int, default: 0 }

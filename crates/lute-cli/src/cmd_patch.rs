@@ -57,6 +57,15 @@ fn refusal_error(dir: &Path, refusal: PatchRefusal) -> CliError {
                 }
             }
         }
+        PatchRefusal::Manifest { diagnostic, .. } => match serde_json::to_value(diagnostic) {
+            Ok(diagnostic) => CliError::new(ErrorCode::DocumentInvalid, message)
+                .with_path(&dir.join("lute.project.yaml"))
+                .with_extra("diagnostic", "E-DIFF-INPUT")
+                .with_extra("diagnostics", vec![diagnostic]),
+            Err(e) => {
+                CliError::internal(format!("lute patch: cannot serialize the diagnostics: {e}"))
+            }
+        },
         PatchRefusal::Format { path } => {
             CliError::new(ErrorCode::PatchFormatInvalid, message).with_path(&path)
         }

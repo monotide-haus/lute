@@ -54,6 +54,8 @@ export class DialogueWindow {
   private panelOpacity = 1;
   /** Whether the window is meant to be showing (it keeps showing while it leaves). */
   private shown = false;
+  /** The reader's Hide: while it holds, no line brings the window back. */
+  private uiHidden = false;
   private plateY = 0;
   private indicatorY = 0;
 
@@ -160,6 +162,11 @@ export class DialogueWindow {
     });
   }
 
+  /** Whether there is a line to read: one is shown and not yet cleared. */
+  get hasLine(): boolean {
+    return this.currentLine !== undefined;
+  }
+
   /** Changes panel opacity without changing the user's configured setting. */
   setOpacity = (alpha: number): void => {
     this.panelOpacity = Math.min(1, Math.max(0, alpha));
@@ -169,6 +176,12 @@ export class DialogueWindow {
   /** Hides or shows the complete dialogue entity. */
   setHidden = (hidden: boolean): void => {
     this.present(!hidden, true);
+  };
+
+  /** Hide the UI, or lift that. While hidden, lines come and go unseen; lifting it shows nothing by itself. */
+  setUiHidden = (hidden: boolean): void => {
+    this.uiHidden = hidden;
+    if (hidden) this.present(false, true);
   };
 
   /** Repositions and resizes the panel for a new design resolution. */
@@ -204,6 +217,7 @@ export class DialogueWindow {
   private present = (show: boolean, animate: boolean): void => {
     const cancel = (): void => Effect.runSync(this.world.cancel(this.target));
     if (show) {
+      if (this.uiHidden) return;
       const wasShown = this.shown;
       this.shown = true;
       if (wasShown && this.target.visible && this.target.alpha >= 1) return;

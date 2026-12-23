@@ -15,6 +15,10 @@ on: start
     ::camera{framing="wide" transition="fade"}
     ::camera{framing="close" move="shake"}
     @mara{code="0010"}: The move came after the transition.
+    ::camera{framing="wide" transition="flash"}
+    @mara{code="0020"}: The transition was a flash.
+    ::camera{framing="close" move="flash"}
+    @mara{code="0030"}: The move was a flash.
   </choice>
 </branch>
 ::set{run.finished = true}

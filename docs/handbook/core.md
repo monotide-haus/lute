@@ -24,13 +24,13 @@ engine saves and durable localization/voice joins.
 | scene | authored scene/document id | Y / Y / Y if id remains / Y | visited scene id |
 | quest | authored quest `id` | Y / Y / Y if id remains / Y | `quest.<id>.*`, instances |
 | objective | authored objective `id` under quest | Y / Y / N with parent / Y | completion/failure |
-| reward | authored reward id, else warning-bearing owner ordinal | Y with id, else N / conditional / N with owner / Y | owner reward history |
+| reward | authored reward id, else owner ordinal | Y with id, else N / conditional / N with owner / Y | owner reward history |
 | lore entry | authored entry `id` | Y / Y / Y if id remains / Y | `entry.<id>.read` |
 | beat/occasion beat | authored beat id, document-qualified | Y / Y / N with document / Y | visited/once/share |
-| section | authored `{#id}`, else warning-bearing position fallback | Y with id / conditional / N with fallback / Y | no direct save key |
-| directive | authored tag/id or warning-bearing owner ordinal | Y with id, else N / conditional / N / Y | plugin effects may persist |
+| section | authored `{#id}`, else position fallback | Y with id / conditional / N with fallback / Y | no direct save key |
+| directive | authored tag/id or owner ordinal | Y with id, else N / conditional / N / Y | plugin effects may persist |
 | set (`::set`) | authored target path + operation | Y / Y / Y unless derived / Y | target state path |
-| match (`<match>`) | authored match id or warning-bearing owner identity | Y with id, else N / conditional / N / Y | no direct save key |
+| match (`<match>`) | authored match id or owner identity | Y with id, else N / conditional / N / Y | no direct save key |
 | `on` wrapper | authored event qualified by owner | Y / Y / N with owner / Y | indirect event effects |
 | assert | canonical relation + ground terms, owner-qualified | Y / Y / N with owner / Y | base fact |
 | retract | canonical relation + ground terms, owner-qualified | Y / Y / N with owner / Y | base fact state |
@@ -44,10 +44,10 @@ engine saves and durable localization/voice joins.
 | label (`::label`) | authored label `name` | N before target / conditional / conditional / Y | no |
 | line | speaker `code`, tagged by `lute tag` | Y / Y if scope remains / N with scope / Y | lineId/voiceKey joins |
 | component definition | authored component name | Y / conditional / N on rename / Y | expanded joins |
-| component instance (`::use`) | `instance` token; fallback warns | Y / Y if host remains / N with host / Y | expanded joins |
+| component instance (`::use`) | `instance` token; fallback warns under `requireStable` | Y / Y if host remains / N with host / Y | expanded joins |
 | template parameter | authored `params` member | Y / conditional / N on rename / Y | no direct save key |
-| match arm | authored id, else warning-bearing owner ordinal | Y with id, else N / conditional / N / Y | no |
-| timeline/track/clip | authored id, else warning-bearing owner ordinal | Y with id, else N / conditional / N / Y | no |
+| match arm | authored id, else owner ordinal | Y with id, else N / conditional / N / Y | no |
+| timeline/track/clip | authored id, else owner ordinal | Y with id, else N / conditional / N / Y | no |
 | state path | authored path | Y / Y / Y unless derived / Y | exact state path |
 | relation | authored relation name + arity | Y / Y / Y unless derived / Y | base relation values |
 | rule source | authored rule body/name or canonical form | Y / Y / Y unless derived / Y | derived closure recomputes |
@@ -61,8 +61,8 @@ Component invocation keys use `instance="token"` with
 `[A-Za-z][A-Za-z0-9_-]{0,63}` and produce the scope segment
 `{component}#{instance}`. The key is unique for the same component in its
 immediate owner; nested scopes are qualified by the complete enclosing path.
-Missing instance keys and missing line codes are warning-bearing positional
-fallbacks until `lute tag` writes them. Normal tagging never changes an
+A missing instance key or line code gets a positional fallback until
+`lute tag` writes one; it is a warning only under `identity.requireStable` (below). Normal tagging never changes an
 existing key; `lute tag --renumber --commit` retags line codes only and remains guarded by
 `codesLocked`. Published parent/document renames use the
 `identity.renames` ledger described in [DSL 0.36 §3](../proposals/scenario-dsl/0.36.0.md#3-rename-ledger-and-save-migration).

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, CliError};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
 use lute_core_span::{Diagnostic, Span, TextIndex};
 /// (`PathBuf`'s `Ord` is byte-lexicographic) for deterministic output
 /// regardless of the OS's directory-iteration order. Symlinked directories
@@ -126,7 +126,8 @@ pub(crate) fn collect_project_docs(
 /// resolves each file's own root. A command that also reads a model's
 /// reconciled outputs (`lute scenario reach --endings`) takes them from
 /// here instead of recomputing them. `Err` is the first build failure,
-/// reported (exit `2`).
+/// reported (exit `2`), or a manifest that does not load
+/// ([`manifest_failure`], exit `1`).
 pub(crate) fn project_models_in(
     memo: &lute_model::ModelMemo,
     dir: &Path,
@@ -140,13 +141,65 @@ pub(crate) fn project_models_in(
         compile: false,
         wip: false,
     };
-    memo.roots_under(dir, &opts).map_err(|error| {
+    let models = memo.roots_under(dir, &opts).map_err(|error| {
         let message = format!(
             "lute: cannot build project under {}: {error}",
             dir.display()
         );
         envelope::fail(model_cli_error_with_message(dir, &error, message))
-    })
+    })?;
+    match manifest_failure(models.iter().map(|(_, model)| &**model), None) {
+        Some(code) => Err(code),
+        None => Ok(models),
+    }
+}
+
+/// Answer the running command negatively when the manifest of one of `models`
+/// exists and does not load, with each one's `E-MANIFEST` as `lute
+/// constraints` gives it: a report built without the configuration is not one
+/// to read. `output` is the one asked for, `None` for a command with a single
+/// enveloped output. `None` when every manifest loads.
+pub(crate) fn manifest_failure<'m>(
+    models: impl IntoIterator<Item = &'m lute_model::ProjectModel>,
+    output: Option<&'static outputs::Output>,
+) -> Option<ExitCode> {
+    let broken: Vec<(&Path, &lute_model::ManifestError)> = models
+        .into_iter()
+        .filter_map(|model| Some((model.root(), model.manifest_error()?)))
+        .collect();
+    if broken.is_empty() {
+        return None;
+    }
+    if !envelope::json_mode() {
+        for (_, error) in &broken {
+            println!("{}", error.line);
+        }
+        return Some(Outcome::Failed.into());
+    }
+    let diagnostics: Vec<serde_json::Value> = broken
+        .iter()
+        .map(|(root, error)| {
+            crate::cmd_constraints::diagnostic_json(
+                root,
+                &root.join("lute.project.yaml"),
+                &error.diagnostic,
+            )
+        })
+        .collect();
+    let command = envelope::command().unwrap_or_default();
+    let output = output
+        .or_else(|| outputs::enveloped(command).next())
+        .expect("a command that answers in JSON mode declares an enveloped output");
+    let failure = CliError::new(
+        ErrorCode::failed(command).unwrap_or(ErrorCode::Internal),
+        "lute: the project manifest does not load",
+    );
+    Some(envelope::emit_report_failing(
+        output,
+        Outcome::Failed,
+        Some(failure),
+        &serde_json::json!({ "diagnostics": diagnostics }),
+    ))
 }
 
 /// Each project root with its model, as [`project_models_in`] returns them.

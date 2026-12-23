@@ -2,7 +2,7 @@
 //! (§6) and a reward kind's `credits:` path receives the granted amount (§8).
 //! dsl 0.24.0 §1: an enum member's display label renders in `{{…}}`.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

@@ -10,9 +10,15 @@
 //! its relation is neither reserved, unbounded, nor derived. `tier: scene`
 //! facts never cross a document boundary at all, nor do `tier: quest` facts
 //! (the engine clears them with their quest, at a time no document controls).
-//! A quest's `start=` facts enter its body only when they also outlast the
-//! quest (#205, [`Root::outlasts_quest`]): no `newRun` or season opening
-//! resets them while the quest stays active.
+//!
+//! **Resets (0.50.0 §5.4).** A crossing fact is carried across a document
+//! boundary only if every reset that clears it also undoes what established
+//! it ([`Root::carried`]). `tier: user` / `app` facts are never reset. A
+//! `tier: run` or `tier: season:<name>` fact is carried only where the same
+//! reset makes the condition that carried it false again: `entry.X.read` (a
+//! new run clears the flag) carries run facts, and a quest's `start=` carries
+//! the facts of the quest's own tier into its body (#205). `visited()` and
+//! `entry.X.everRead` survive every reset, so they carry neither.
 //!
 //! **Within a document** the walk is a forward must-dataflow over the node
 //! stream with the fork/join shape of definite assignment
@@ -44,26 +50,27 @@
 //! ([`derive_guaranteed`]) when the map is filled.
 //!
 //! **Entry points.** A scene starts from its `Must_in`: the monotone seeds
-//! plus the monotone facts its `after:` formula guarantees (`visited(A)` →
-//! `Must_out(A)`, `&&` unions, `||` intersects, `completed`/`active`
-//! nothing), memoized over the connectivity graph's topological order like
-//! the scalar envelope (`crate::envelope::propagate`); a scene on or past a
-//! cycle, or one the graph does not host, starts from the seeds alone. A
+//! plus the never-reset (`user` / `app`) monotone facts its `after:` formula
+//! guarantees (`visited(A)` → `Must_out(A)`, `&&` unions, `||` intersects,
+//! `completed`/`active` nothing), memoized over the connectivity graph's
+//! topological order like the scalar envelope (`crate::envelope::propagate`);
+//! a scene on or past a cycle, or one the graph does not host, starts from
+//! the seeds alone. A
 //! beat scene's `when` slot sees `Must_in` (a beat is eligible only once its
 //! `after:` holds) and its assumptions hold throughout the scene, which runs
 //! as soon as the beat is chosen (dsl 0.21.0 §4).
 //! `Must_out` is the meet of every route to the document's end (`::end`
-//! included), restricted to crossing facts. Quest bodies start from the
-//! seeds plus the crossing facts `start` assumes (plus `<on when>` /
-//! `<objective done>` inside their own bodies); a lore entry body starts from
-//! the seeds plus its `when`'s assumptions. Quest `start`/`fail` and entry
-//! `when` slots see the seeds.
+//! included), restricted to the facts `visited()` carries. Quest bodies start
+//! from the seeds plus the facts `start` assumes and carries (plus `<on when>`
+//! / `<objective done>` inside their own bodies); a lore entry body starts
+//! from the seeds plus its `when`'s assumptions. Quest `start`/`fail` and
+//! entry `when` slots see the seeds.
 //!
 //! **Entry reads (dsl 0.24.0 §6).** A guard conjunct `entry.X.read` (or
-//! `== true`) assumes the crossing facts entry X's body guarantees on every
-//! route through it — its effects run on the first read of each run, and a
-//! crossing fact nothing removes still holds afterwards. `entry.X.everRead`
-//! assumes only the `tier: user` / `tier: app` ones: a later run's
+//! `== true`) assumes the facts entry X's body guarantees on every route
+//! through it that `entry.X.read` carries — its effects run on the first read
+//! of each run, and a crossing fact nothing removes still holds afterwards.
+//! `entry.X.everRead` assumes only the never-reset ones: a later run's
 //! `everRead` does not re-run the effects, and the run tier has been reset.
 
 use std::collections::btree_map::Entry;
@@ -229,9 +236,10 @@ pub fn compute_must(
             &mut out.slots,
         );
         // Only what the route adds to the seeds matters downstream: an
-        // `after:` set only ever adds to a walk's seeds.
+        // `after:` set only ever adds to a walk's seeds. Every reader of
+        // `must_out` is a `visited()`, which no reset makes false.
         let mut end = end.map(Facts::beyond_seeds).unwrap_or_default();
-        end.retain(|f, _| root.crosses(f));
+        end.retain(|f, _| root.carried(f, None));
         must_out.insert(key.clone(), end);
     }
     // Scenes on or past a cycle (absent from `topo_order`), duplicates and
@@ -261,7 +269,7 @@ pub fn compute_must(
 }
 
 /// The non-seed facts an `after:` formula guarantees on arrival (§4 entry
-/// points; `must_out` holds each scene's non-seed crossing facts). A
+/// points; `must_out` holds each scene's non-seed facts `visited()` carries). A
 /// `completed(q)` / `active(q)` guarantees nothing: a quest's reward
 /// asserts are possible there, never Must (0.50.0 §5.4) — a run or season
 /// reset clears its facts but not a `user`-tier quest's status, and a host
@@ -650,22 +658,30 @@ impl<'a> Root<'a> {
             })
     }
 
-    /// Crossing and reset no earlier than `quest` (#205, 0.50.0 §5.4): a
-    /// `start=` fact holds throughout the quest's body only if every reset
-    /// that clears it also returns the quest to `unset` — `tier: user` /
-    /// `app` (never reset), `tier: run` in a `tier="run"` quest (`newRun`
-    /// resets both), `tier: season:<s>` in a `tier="season:<s>"` quest (the
-    /// season's opening resets both). A user-tier quest stays active across
-    /// both resets. An absent relation `tier:` is `run`.
-    fn outlasts_quest(&self, f: &GroundFact, quest: &Quest) -> bool {
+    /// Crossing, and every reset that clears `f` also undoes what
+    /// established it, so `f` still holds wherever that condition is still
+    /// true (0.50.0 §5.4). `undone_by` is the tier whose reset makes the
+    /// condition false again: `None` when no reset does (`visited()`,
+    /// `entry.X.everRead`), `run` for `entry.X.read`, a quest's own `tier=`
+    /// for its `start=` (the reset returns the quest to `unset`). `tier:
+    /// user` / `app` facts are never reset; an absent relation `tier:` is
+    /// `run`.
+    fn carried(&self, f: &GroundFact, undone_by: Option<&str>) -> bool {
         self.crosses(f)
-            && self.vocab.relations.get(&f.relation).is_some_and(|d| {
-                match d.tier.as_deref().unwrap_or("run") {
-                    "user" | "app" => true,
-                    tier => quest.tier.as_ref().is_some_and(|(t, _)| t == tier),
-                }
-            })
+            && self
+                .vocab
+                .relations
+                .get(&f.relation)
+                .is_some_and(|d| outlasts_reset(d.tier.as_deref().unwrap_or("run"), undone_by))
     }
+}
+
+/// 0.50.0 §5.4, one rule for facts and state: a value of `tier` still holds
+/// wherever the condition that carried it does iff no reset clears the tier
+/// (`user`, `app`) or the reset that does also makes that condition false
+/// again (`undone_by`, as [`Root::carried`] names it).
+pub(crate) fn outlasts_reset(tier: &str, undone_by: Option<&str>) -> bool {
+    matches!(tier, "user" | "app") || undone_by == Some(tier)
 }
 
 /// The `key:` tuple (`key`, non-empty) of a fact with `args`; an
@@ -787,7 +803,7 @@ fn walk_doc(
         let mut base = root.start();
         if let Some(start) = &quest.start {
             for (fact, provenance) in w.assumptions(start) {
-                if root.outlasts_quest(&fact, quest) {
+                if root.carried(&fact, quest.tier.as_ref().map(|(t, _)| t.as_str())) {
                     base.add(fact, provenance);
                 }
             }
@@ -996,9 +1012,11 @@ impl<'a> Walk<'a> {
                 let Some(read) = self.root.entry_reads.get(&id) else {
                     continue;
                 };
+                // A new run clears `entry.X.read`; nothing clears `everRead`.
+                let undone_by = (!ever).then_some("run");
                 facts.extend(
                     read.iter()
-                        .filter(|(f, _)| (!ever || self.user_tier(f)) && self.trackable(f))
+                        .filter(|(f, _)| self.root.carried(f, undone_by) && self.trackable(f))
                         .map(|(f, p)| (f.clone(), p.clone())),
                 );
             }
@@ -1021,15 +1039,6 @@ impl<'a> Walk<'a> {
             args: f.args.iter().cloned().map(Some).collect(),
         };
         decl.args.len() == f.args.len() && self.root.may.decides(&q)
-    }
-
-    /// A fact of a `tier: user` / `tier: app` relation — one a new run keeps.
-    fn user_tier(&self, f: &GroundFact) -> bool {
-        self.root
-            .vocab
-            .relations
-            .get(&f.relation)
-            .is_some_and(|d| matches!(d.tier.as_deref(), Some("user" | "app")))
     }
 
     /// A fact the must set may carry: a relation this document declares

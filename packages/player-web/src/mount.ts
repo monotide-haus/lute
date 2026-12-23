@@ -2,6 +2,7 @@ import {
   Context,
   Effect,
   Exit,
+  Fiber,
   Layer,
   ManagedRuntime,
   Scope,
@@ -150,6 +151,7 @@ const runMount = (
       },
       scope: yield* Scope.Scope,
     });
+    yield* Effect.addFinalizer(() => Effect.andThen(audio.close, assets.close));
     // `ui.title.background`/`music` are optional: no backdrop / no title music when absent (spec 0.47.0 §4.1).
     const titleBackground =
       title?.background === undefined || title.background === null
@@ -178,12 +180,30 @@ const runMount = (
         Effect.scoped,
         Effect.catch(() => Effect.succeed(screen)),
       );
-    const scope = yield* Effect.scope;
-    const presenterOptions =
-      titleBackground === undefined
-        ? { pixi, world, ui, assets, bindings, theme, scope, resolveEnded }
-        : { pixi, world, ui, assets, bindings, theme, scope, titleBackground, resolveEnded };
-    const presenter = new PixiPresenter(presenterOptions);
+    const scope = yield* Scope.Scope;
+    // The latest key or pointer press's unlock, given up 500 ms after the press. Once one
+    // is given up, no later press is waited for.
+    let press: Fiber.Fiber<unknown> | undefined;
+    let gaveUp = false;
+    // Yields first: PixiJS hands a click to its button before the element hears of the release.
+    const pressUnlocked = Effect.andThen(
+      Effect.yieldNow,
+      Effect.suspend(() => (press === undefined ? Effect.void : Effect.asVoid(Fiber.await(press)))),
+    );
+    const presenterOptions = {
+      pixi,
+      world,
+      ui,
+      assets,
+      bindings,
+      theme,
+      scope,
+      resolveEnded,
+      beforeAction: pressUnlocked,
+    };
+    const presenter = new PixiPresenter(
+      titleBackground === undefined ? presenterOptions : { ...presenterOptions, titleBackground },
+    );
     const storage = yield* namespacedStorage(options.storageKey ?? "lute");
     const requirements = Layer.mergeAll(
       RuntimeBrowser.runtime(absoluteUrl(options.wasmUrl)),
@@ -218,21 +238,48 @@ const runMount = (
     player = yield* LutePlayer.make(playerOptions).pipe(
       Effect.provide(Layer.succeedContext(cachedRequirements)),
     );
-    // Not awaited: a gamepad press is no user gesture, so the browser may hold the
-    // unlock until a later key or pointer press, and input must not wait for that.
+    // Forked: a gamepad press is no user gesture, so the browser may hold the unlock
+    // until a later key or pointer press, and pad input must not wait for that.
     const unlock = audio.unlock.pipe(Effect.catch(() => Effect.void));
+    const unlockOnce = Effect.suspend(() =>
+      SubscriptionRef.getUnsafe(audio.unlocked)
+        ? Effect.void
+        : Effect.asVoid(Effect.forkIn(unlock, scope, { startImmediately: true })),
+    );
     const dispatch = (action: PlayerAction): Effect.Effect<void> =>
       Effect.gen(function* () {
-        if (!SubscriptionRef.getUnsafe(audio.unlocked))
-          yield* Effect.forkIn(unlock, scope, { startImmediately: true });
+        yield* pressUnlocked;
+        yield* unlockOnce;
         yield* player.actions(action);
       });
-    const keys = (event: KeyboardEvent): void => {
-      if (ui.handleKey(event.key)) event.preventDefault();
+    // A key or pointer press is the reader's gesture, whatever takes it: it unlocks
+    // audio, and what it asks for waits for that, so that the sounds it starts are heard.
+    const gesture = (event: Event): void => {
+      if (SubscriptionRef.getUnsafe(audio.unlocked)) return;
+      // A held key repeats: that is no new press.
+      if (event instanceof KeyboardEvent && event.repeat) return;
+      const attempt = Effect.runSync(Effect.forkIn(unlock, scope, { startImmediately: true }));
+      if (gaveUp) return;
+      const wait = Effect.timeoutOption(Fiber.await(attempt), "500 millis").pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            gaveUp ||= !SubscriptionRef.getUnsafe(audio.unlocked);
+          }),
+        ),
+      );
+      press = Effect.runSync(Effect.forkIn(wait, scope, { startImmediately: true }));
     };
-    element.addEventListener("keydown", keys, true);
+    // A taken press is prevented, and the browser then moves no focus: keys need it here.
+    const focus = (): void => element.focus({ preventScroll: true });
+    element.addEventListener("keydown", gesture, true);
+    element.addEventListener("pointerup", gesture, true);
+    element.addEventListener("pointerdown", focus, true);
     yield* Effect.addFinalizer(() =>
-      Effect.sync(() => element.removeEventListener("keydown", keys, true)),
+      Effect.sync(() => {
+        element.removeEventListener("keydown", gesture, true);
+        element.removeEventListener("pointerup", gesture, true);
+        element.removeEventListener("pointerdown", focus, true);
+      }),
     );
     yield* Effect.forkScoped(
       Stream.runForEach(
@@ -240,8 +287,8 @@ const runMount = (
           element,
           undefined,
           () => ui.hasScreen,
-          (event) => ui.pointerAction(event.clientX, event.clientY),
           (key) => ui.handleKey(key),
+          presenter.handleChoiceKey,
         ),
         dispatch,
       ),

@@ -1,0 +1,7 @@
+steps:
+  - advance: 2
+    expect: { quests: { lamps: complete, letter: failed, report: active }, state: { run.day: 2, run.slot: dawn, quest.letter.failedBy: by } }
+  - occasion: visit
+    expect: { winner: town.sleep, quests: { report: failed }, state: { run.day: 3, quest.report.failedBy: by } }
+expect:
+  end: complete

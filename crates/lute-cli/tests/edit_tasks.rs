@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use serde_json::{json, Value};
 use std::{
@@ -129,7 +129,9 @@ fn refusal_json(refusal: &PatchRefusal) -> Value {
         PatchRefusal::Format { path } => {
             value["path"] = json!(path);
         }
-        PatchRefusal::Io { .. } | PatchRefusal::Commit { .. } => unreachable!(),
+        PatchRefusal::Manifest { .. } | PatchRefusal::Io { .. } | PatchRefusal::Commit { .. } => {
+            unreachable!()
+        }
     }
     value
 }

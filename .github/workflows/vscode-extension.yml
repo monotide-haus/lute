@@ -39,8 +39,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # `vsce package` runs `vscode:prepublish`, which copies the two schemas
+      # `yamlValidation` names from ../../schemas into the extension.
       - name: Package extension
         run: bunx @vscode/vsce package
+
+      - name: Check the .vsix holds both schemas
+        run: |
+          set -euo pipefail
+          listing=$(unzip -Z1 ./*.vsix)
+          for f in lute.schema.json lute.plugin.json; do
+            grep -qx "extension/schemas/$f" <<<"$listing" || { echo "the .vsix has no schemas/$f"; exit 1; }
+          done
 
       - name: Upload .vsix artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

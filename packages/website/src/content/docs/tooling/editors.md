@@ -24,7 +24,7 @@ $ command -v lute-lsp
 
 | Editor | Setup | Static highlighting |
 |---|---|---|
-| **VS Code** | `editors/vscode/` — `npm install`, then <kbd>F5</kbd>, or `vsce package` + `code --install-extension`. | TextMate grammar + LSP semantic tokens |
+| **VS Code** | `editors/vscode/` — `npm install`; then either <kbd>F5</kbd>, after `npm run vscode:prepublish` and `code --install-extension redhat.vscode-yaml`, or `vsce package` + `code --install-extension`. | TextMate grammar + LSP semantic tokens |
 | **Neovim** | `editors/nvim/` — drop `plugin/lute.lua` on `runtimepath`, or use the nvim-lspconfig snippet. | tree-sitter grammar (`tree-sitter-lute/`) + LSP semantic tokens |
 | **Oh My Pi** | `.omp/lsp.json` — auto-detects `lute-lsp` for `.lute` when the binary is on `PATH` and a root marker is present. Zero extra setup. | LSP semantic tokens |
 

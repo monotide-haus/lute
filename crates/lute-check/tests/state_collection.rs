@@ -9,8 +9,9 @@
 //! as valid `StateEntry.type` values. 0.8.0 §4 resolves it in favour of the
 //! normative text: a `list`/`record`/`map` author declaration is
 //! `E-STATE-COLLECTION` and — like the `narrativeTime` rejection (dsl 0.3.0
-//! D11) — is NOT installed, so a later read is plain `E-UNDECLARED` rather
-//! than a phantom collection-typed slot.
+//! D11) — is NOT installed (no phantom collection-typed slot). Its name is
+//! kept (dsl 0.41.0 §3.2, "no cascade"), so a later use of the path is not
+//! also reported as undeclared.
 //!
 //! Collection-shaped `StateEntry` types still reach the compiled artifact
 //! through a plugin `state_shapes` expansion — that surface is untouched
@@ -71,14 +72,33 @@ fn list_typed_author_state_is_rejected_and_not_installed() {
          `relations:` (dsl 0.3.0 §3) or a plugin `state_shapes` slot"
     );
 
-    // The decl is SKIPPED, so the later read is plain `E-UNDECLARED` — never a
-    // phantom collection-typed path (which would instead resolve, and let
-    // `set_op::descend` invent field types for everything under `run.bag.*`).
+    // The decl is SKIPPED, so nothing is judged against a phantom
+    // collection-typed path, and the read is no second error.
     let cs: Vec<String> = diags.into_iter().map(|d| d.code).collect();
-    assert!(cs.contains(&"E-UNDECLARED".to_string()), "{cs:?}");
+    assert!(!cs.contains(&"E-UNDECLARED".to_string()), "{cs:?}");
     assert!(
         !cs.contains(&"E-MAYBE-UNSET".to_string()),
         "phantom decl: {cs:?}"
+    );
+}
+
+#[test]
+fn a_refused_row_is_the_only_error_about_its_path() {
+    let diags = run(
+        "---\nkind: scene\nid: a\nstate:\n  run.gold: { type: itn, default: 0 }\n  \
+         run.bag: { type: { list: int } }\n---\n## S\n\n\
+         @narrator{when=\"run.gold > 0 && run.bag > 0\"}: rich\n::set{run.gold = 1}\n",
+    )
+    .diagnostics;
+    let errors: Vec<(&str, u32)> = diags
+        .iter()
+        .filter(|d| d.severity == lute_core_span::Severity::Error)
+        .map(|d| (d.code.as_str(), d.span.line))
+        .collect();
+    assert_eq!(
+        errors,
+        [("E-STATE-DECL", 5), ("E-STATE-COLLECTION", 6)],
+        "{diags:?}"
     );
 }
 

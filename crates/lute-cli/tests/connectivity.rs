@@ -5,7 +5,7 @@
 //! manifest), #184 (one reach claim; reasons; no self counterexample), #185
 //! (no `related` on a holding constraint). Each project is the issue's repro.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

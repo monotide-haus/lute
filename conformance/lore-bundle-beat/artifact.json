@@ -6,48 +6,50 @@
   "requiredSemantics": [
     "lute.core/1",
     "lute.knowledge.facts/1",
-    "lute.lore/1"
+    "lute.lore/1",
+    "lute.occasions.selection/1",
+    "lute.time.cadence/1"
   ],
   "meta": {
+    "id": "shipRecords",
     "title": "Ship's records"
   },
   "state": [
     {
-      "path": "entry.scientistLog1.read",
+      "path": "entry.bridgeLog.read",
       "type": "bool",
       "default": false,
-      "provenance": "entry:scientistLog1"
+      "provenance": "entry:bridgeLog"
     },
     {
-      "path": "entry.scientistLog2.read",
-      "type": "bool",
-      "default": false,
-      "provenance": "entry:scientistLog2"
-    },
-    {
-      "path": "run.labBurned",
-      "type": "bool",
-      "default": false
-    },
-    {
-      "path": "run.logsRead",
+      "path": "run.talks",
       "type": "int",
       "default": 0
+    },
+    {
+      "path": "scene.choices.heading",
+      "type": "enum",
+      "domain": [
+        "tell",
+        "hide",
+        "unset"
+      ],
+      "default": "unset",
+      "provenance": "branch:heading"
     }
   ],
   "entities": [
     {
       "name": "crew",
       "members": [
-        "vesna",
-        "scientist"
+        "toma"
       ],
       "open": false
     },
     {
       "name": "topic",
       "members": [
-        "project_lumen"
+        "heading"
       ],
       "open": false
     }
@@ -69,94 +71,112 @@
       "kind": "entry",
       "family": "declaration",
       "position": "001-0100",
-      "id": "scientistLog1",
-      "target": "item.torn_note_1",
+      "id": "bridgeLog",
+      "target": "item.bridge_log",
       "category": "note",
-      "title": "Research log, day 3",
-      "titleLineId": "scientistLog1.title",
-      "series": "scientistLog",
-      "order": 1,
       "body": "001-0200"
     },
     {
-      "kind": "match",
-      "family": "control",
+      "kind": "line",
+      "family": "content",
       "position": "001-0200",
-      "subject": {
-        "cel": "run.labBurned",
-        "expr": {
-          "path": "run.labBurned"
-        }
-      },
-      "arms": [
+      "role": "narration",
+      "speaker": "narrator",
+      "text": "The heading was changed eleven years ago.",
+      "lineId": "bridgeLog.narrator_0010",
+      "voiceKey": "bridgeLog.narrator-0010"
+    },
+    {
+      "kind": "beat",
+      "family": "declaration",
+      "position": "002-0100",
+      "id": "shipRecords.tomaAtTheLog",
+      "on": "examine",
+      "title": "Toma at the log",
+      "titleLineId": "shipRecords.tomaAtTheLog.title",
+      "priority": 0,
+      "once": "run",
+      "body": "002-0200"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "002-0200",
+      "role": "dialogue",
+      "speaker": "toma",
+      "text": "You found it too.",
+      "lineId": "shipRecords.tomaAtTheLog.toma_0010",
+      "voiceKey": "shipRecords.tomaAtTheLog.toma-0010"
+    },
+    {
+      "kind": "choice",
+      "family": "control",
+      "position": "002-0300",
+      "branchId": "heading",
+      "selectionKey": "scene.choices.heading",
+      "options": [
         {
-          "is": "true",
-          "test": {
-            "cel": "(run.labBurned == true)",
-            "expr": {
-              "op": "==",
-              "l": {
-                "path": "run.labBurned"
-              },
-              "r": {
-                "bool": true
-              }
-            },
-            "authored": "is=true"
-          },
-          "target": "001-0300"
+          "id": "tell",
+          "text": "Tell her what it says",
+          "lineId": "shipRecords.tomaAtTheLog.heading.tell",
+          "target": "002-0400"
+        },
+        {
+          "id": "hide",
+          "text": "Say it is nothing",
+          "lineId": "shipRecords.tomaAtTheLog.heading.hide",
+          "target": "002-0700"
         }
       ],
-      "otherwise": "001-0500",
-      "converge": "001-0700"
-    },
-    {
-      "kind": "line",
-      "family": "content",
-      "position": "001-0300",
-      "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day three. The page is scorched at the edges.",
-      "lineId": "scientistLog1.scientist_0010",
-      "voiceKey": "scientistLog1.scientist-0010"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-0400",
-      "target": "001-0700"
-    },
-    {
-      "kind": "line",
-      "family": "content",
-      "position": "001-0500",
-      "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day three. Subject E does not respond to light.",
-      "lineId": "scientistLog1.scientist_0020",
-      "voiceKey": "scientistLog1.scientist-0020"
-    },
-    {
-      "kind": "jump",
-      "family": "control",
-      "position": "001-0600",
-      "target": "001-0700"
+      "converge": "002-0900"
     },
     {
       "kind": "assert",
       "family": "state",
-      "position": "001-0700",
+      "position": "002-0400",
       "relation": "knows",
       "args": [
-        "vesna",
-        "project_lumen"
+        "toma",
+        "heading"
       ]
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "002-0500",
+      "role": "dialogue",
+      "speaker": "toma",
+      "text": "Then we are not going home.",
+      "lineId": "shipRecords.tomaAtTheLog.toma_0020",
+      "voiceKey": "shipRecords.tomaAtTheLog.toma-0020"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "002-0600",
+      "target": "002-0900"
+    },
+    {
+      "kind": "line",
+      "family": "content",
+      "position": "002-0700",
+      "role": "dialogue",
+      "speaker": "toma",
+      "text": "Your hands say otherwise.",
+      "lineId": "shipRecords.tomaAtTheLog.toma_0030",
+      "voiceKey": "shipRecords.tomaAtTheLog.toma-0030"
+    },
+    {
+      "kind": "jump",
+      "family": "control",
+      "position": "002-0800",
+      "target": "002-0900"
     },
     {
       "kind": "set",
       "family": "state",
-      "position": "001-0800",
-      "path": "run.logsRead",
+      "position": "002-0900",
+      "path": "run.talks",
       "op": "+=",
       "value": {
         "cel": "1",
@@ -166,45 +186,29 @@
       }
     },
     {
-      "kind": "entry",
+      "kind": "beat",
       "family": "declaration",
-      "position": "002-0100",
-      "id": "scientistLog2",
-      "target": "item.torn_note_2",
-      "category": "note",
-      "series": "scientistLog",
-      "order": 2,
-      "when": {
-        "cel": "entry.scientistLog1.read",
-        "expr": {
-          "path": "entry.scientistLog1.read"
-        }
-      },
-      "body": "002-0200"
+      "position": "003-0100",
+      "id": "shipRecords.later",
+      "on": "examine",
+      "priority": -1,
+      "once": "run",
+      "body": "003-0200"
     },
     {
       "kind": "line",
       "family": "content",
-      "position": "002-0200",
+      "position": "003-0200",
       "role": "dialogue",
-      "speaker": "scientist",
-      "text": "Day four. The light was never the point.",
-      "lineId": "scientistLog2.scientist_0010",
-      "voiceKey": "scientistLog2.scientist-0010"
+      "speaker": "toma",
+      "text": "Not tonight.",
+      "lineId": "shipRecords.later.toma_0010",
+      "voiceKey": "shipRecords.later.toma-0010"
     }
   ],
   "outsideRun": [],
   "celEnv": {
-    "variables": [
-      {
-        "name": "entry",
-        "type": "map(string, dyn)"
-      },
-      {
-        "name": "run",
-        "type": "map(string, dyn)"
-      }
-    ],
+    "variables": [],
     "functions": []
   }
 }

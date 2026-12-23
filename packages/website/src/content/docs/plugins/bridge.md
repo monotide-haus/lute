@@ -72,6 +72,8 @@ directives:
 
 Every written path MUST be declared by the slot's shape. A host may keep its own option such as `sync` — a plugin never redeclares the reserved dsl timing key `wait`, which is what makes a call blocking or not (see [Sync semantics](#sync-semantics)). `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance` and `source` are the eight names the core stamp owns; a plugin declaring an attribute under any of them is rejected at assembly with [`E-PLUGIN-RESERVED-STAMP-ATTR`](/plugins/manifests/).
 
+The binding is checked where the directive is declared. `bridge:` must name an operation some active plugin's capability declares, every `fromBridgeResult` field must be one of that capability's `result:` fields, and the field's type must fit the slot the directive declares or a state template opens: the same type, an `int` into a `double`, an `enum`, domain or id value into a `string`, or an `enum` or closed domain into a set that holds all its members. Anything else is [`E-PLUGIN-BRIDGE-BINDING`](/reference/diagnostics/#e-plugin-bridge-binding), and the project does not check or compile.
+
 A call blocks — waits for the host's answer — because an `effects.writes` entry reads a bridge result. A directive that declares `layer: bridge` and `bridgeCall` but has no `fromBridgeResult` write would compile to a record nothing waits for, so since 0.41.1 it is [`E-BRIDGE-NO-RESULT-WRITE`](/reference/diagnostics/#e-bridge-no-result-write) at its declaration, and the project does not compile until you add the write or remove `layer: bridge`.
 
 ## Worked example: `::minigame` and the match over its result slot
@@ -102,7 +104,7 @@ The scene writes nothing by hand. It runs the bridge, then reads the declared sl
 
 A bridge call that writes a result blocks, and its result writes are a **definite assignment after the call** (since 0.49). A *blocking bridge call* is a plugin directive call whose declaration has at least one `effects.writes` entry valued `fromBridgeResult` and whose effective core `wait` is not `false`. The checker treats each resolved result path of an unguarded blocking call as assigned from the call on, so the `<match>` above reads `scene.minigame.service01.rank` with no `E-MAYBE-UNSET`, and removing its `<otherwise>` arm (which leaves `fail` uncovered) reports `E-NONEXHAUSTIVE`. Under a `when=` guard the writes belong only to the guarded fork.
 
-`wait` is the language's blocking key. With **`wait="false"`** the call is fire-and-continue, the writes are *not* assumed, and a following read of the result keeps `E-MAYBE-UNSET`.
+`wait` is the language's blocking key. With **`wait="false"`** the call is fire-and-continue and the writes are *not* assumed. A following read of a result whose shape field has no `default` stays `E-MAYBE-UNSET`. A field with a `default` (such as a `rank` defaulting to `fail`) is already assigned, so the read succeeds but sees that default or an earlier value, not this call's outcome: the checker warns [`W-BRIDGE-STALE-READ`](/reference/diagnostics/#w-bridge-stale-read).
 
 A host option such as the `sync` attribute above is the plugin's own: **Lute does not read `sync`.** A directive whose host option means "fire and continue" (`sync="false"`) MUST also be written `wait="false"`, or the checker will treat its result as assigned while the host does not wait for it:
 

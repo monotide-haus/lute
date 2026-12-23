@@ -2,7 +2,7 @@
 //! must set (T3-2), `lute beats`' `covered by` verdict (T3-3), `lute scenario
 //! --facts` (T3-11) and `lute doctor --strict` (T3-12).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -28,7 +28,7 @@ fn text(o: &Output) -> String {
 }
 const SCHEMA: &str = "state:\n  run.day: { type: int, default: 0 }\n\
 entities:\n  person: { members: [maud] }\n  item: { members: [lens] }\n\
-relations:\n  met: { args: [person], tier: run }\n  hasItem: { args: [item], tier: run }\n  \
+relations:\n  met: { args: [person], tier: user }\n  hasItem: { args: [item], tier: run }\n  \
 canPass: { args: [item], derive: true }\n\
 rules:\n  - \"canPass(lens) :- hasItem(lens)\"\n";
 
@@ -38,7 +38,8 @@ fn scene(id: &str, fm: &str, body: &str) -> String {
     )
 }
 
-/// `intro` asserts `met(maud)` on every route; `hall` follows it.
+/// `intro` asserts `met(maud)` on every route; `hall` follows it, in a later
+/// run too, so the fact it relies on is `tier: user`.
 fn project(tag: &str) -> lute_scratch::ScratchDir {
     let dir = lute_scratch::ScratchDir::named(tag);
     write(

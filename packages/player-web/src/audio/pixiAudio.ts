@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Option, Scope, SubscriptionRef } from "effect";
+import { Clock, Deferred, Duration, Effect, Fiber, Option, Scope, SubscriptionRef } from "effect";
 import type { AudioChannel, AudioPlay, AudioPort, Volumes } from "@lute-lang/player";
 
 /** A typed failure raised by the sound backend while decoding or starting media. */
@@ -45,6 +45,10 @@ interface ActivePlayback {
   stopping: boolean;
 }
 
+const channels = ["music", "sfx", "voice"] as const;
+/** How often a fade sets the volume. */
+const fadeStepMillis = 50;
+
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 const positive = (value: number): number => (Number.isFinite(value) && value > 0 ? value : 0);
 
@@ -86,6 +90,7 @@ export class PixiAudio implements AudioPort {
     voice: new Set(),
   };
   private readonly scope: Scope.Scope | undefined;
+  private closed = false;
   constructor(options: PixiAudioOptions) {
     this.scope = options.scope;
     this.backend = options.backend;
@@ -163,65 +168,78 @@ export class PixiAudio implements AudioPort {
     soundToPlay: AudioPlay,
     superseded: () => boolean,
   ): Effect.Effect<void> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      if (channel === "music" && !soundToPlay.restart) {
-        const playing = self.active.music.filter((record) => !record.stopping).at(-1);
-        if (playing !== undefined && playing.file === soundToPlay.file) {
-          yield* self.changeVolume(playing, clamp(soundToPlay.volume), soundToPlay.fade);
-          return;
+    // Uninterruptible but for its waits: a sound that started is always recorded, so `stop` and `close` find it.
+    Effect.uninterruptibleMask((restore) =>
+      Effect.gen({ self: this }, function* () {
+        const self = this;
+        if (channel === "music" && !soundToPlay.restart) {
+          const playing = self.active.music.filter((record) => !record.stopping).at(-1);
+          if (playing !== undefined && playing.file === soundToPlay.file) {
+            yield* self.changeVolume(playing, clamp(soundToPlay.volume), soundToPlay.fade);
+            return;
+          }
         }
-      }
-      const loaded = yield* self.backend.load(soundToPlay.file).pipe(
-        Effect.catch((error) => {
-          self.logger(`Audio file missing or undecodable: ${soundToPlay.file}`, error);
-          return Effect.fail(error);
-        }),
-        Effect.option,
-      );
-      if (Option.isNone(loaded) || superseded()) return;
-      const inputVolume = clamp(soundToPlay.volume);
-      if (channel === "voice") yield* self.stopVoiceImmediately();
-      const playback = yield* self.backend
-        .play(soundToPlay.file, {
-          loop: soundToPlay.loop,
-          volume: self.effectiveVolume(channel, inputVolume),
-        })
-        .pipe(
+        const loaded = yield* restore(self.backend.load(soundToPlay.file)).pipe(
+          Effect.catch((error) => {
+            self.logger(`Audio file missing or undecodable: ${soundToPlay.file}`, error);
+            return Effect.fail(error);
+          }),
+          Effect.option,
+        );
+        if (Option.isNone(loaded) || superseded()) return;
+        const inputVolume = clamp(soundToPlay.volume);
+        if (channel === "voice") yield* self.stopVoiceImmediately();
+        const playback = yield* restore(
+          self.backend.play(soundToPlay.file, {
+            loop: soundToPlay.loop,
+            volume: self.effectiveVolume(channel, inputVolume),
+          }),
+        ).pipe(
           Effect.catch((error) => {
             self.logger(`Audio playback failed: ${soundToPlay.file}`, error);
             return Effect.fail(error);
           }),
           Effect.option,
         );
-      if (Option.isNone(playback)) return;
-      if (superseded()) {
-        // Superseded while the backend started it: stop it at once, never record it.
-        playback.value.stop();
-        return;
-      }
-      if (channel === "music") yield* self.replaceMusic(soundToPlay.fade);
-      const record: ActivePlayback = {
-        channel,
-        file: soundToPlay.file,
-        inputVolume,
-        factor: positive(soundToPlay.fade) > 0 ? 0 : 1,
-        playback: playback.value,
-        fade: undefined,
-        stopping: false,
-      };
-      self.active[channel].push(record);
-      self.applyVolume(record);
-      if (positive(soundToPlay.fade) > 0) {
-        record.fade = yield* self.startFade(record, 1, soundToPlay.fade, false);
-      }
-      if (!soundToPlay.loop) {
-        yield* record.playback.ended;
-        self.removeRecord(record);
-      }
-    });
+        if (Option.isNone(playback)) return;
+        if (channel === "music" && !superseded()) yield* self.replaceMusic(soundToPlay.fade);
+        if (superseded()) {
+          // Superseded while the backend started it or the old music gave way: stop it at once, never record it.
+          playback.value.stop();
+          return;
+        }
+        const record: ActivePlayback = {
+          channel,
+          file: soundToPlay.file,
+          inputVolume,
+          factor: positive(soundToPlay.fade) > 0 ? 0 : 1,
+          playback: playback.value,
+          fade: undefined,
+          stopping: false,
+        };
+        self.active[channel].push(record);
+        self.applyVolume(record);
+        if (positive(soundToPlay.fade) > 0) {
+          yield* self.startFade(record, 1, soundToPlay.fade, false);
+        }
+        if (!soundToPlay.loop) {
+          // Forgotten when it ends, also when nothing waits for it any more.
+          const ended = yield* Effect.forkDetach(
+            Effect.andThen(
+              record.playback.ended,
+              Effect.sync(() => self.removeRecord(record)),
+            ),
+            { startImmediately: true },
+          );
+          yield* restore(Fiber.await(ended));
+        }
+      }),
+    );
 
-  /** Fade and stop every playback currently in a channel. */
+  /**
+   * Fade and stop every playback currently in a channel. A later `stop` or music
+   * `play` takes over a fade still running, and this one then completes at once.
+   */
   readonly stop = (channel: AudioChannel, fade: number): Effect.Effect<void> =>
     Effect.gen({ self: this }, function* () {
       const self = this;
@@ -240,11 +258,18 @@ export class PixiAudio implements AudioPort {
         }
         return;
       }
-      yield* Effect.all(
-        records.map((record) => self.fadeOutAndStop(record, duration)),
-        { concurrency: "unbounded" },
+      yield* Effect.forEach(
+        records,
+        (record) => Effect.flatMap(self.startFade(record, 0, duration, true), Fiber.await),
+        { concurrency: "unbounded", discard: true },
       );
     });
+
+  /** Stop every sound of this audio at once and start no more; other sounds of the page play on. */
+  readonly close: Effect.Effect<void> = Effect.suspend(() => {
+    this.closed = true;
+    return Effect.forEach(channels, (channel) => this.stop(channel, 0), { discard: true });
+  });
 
   /** Set master/channel gains and apply them immediately to every active instance. */
   readonly setVolumes = (volumes: Volumes): Effect.Effect<void> =>
@@ -255,7 +280,7 @@ export class PixiAudio implements AudioPort {
         sfx: clamp(volumes.sfx),
         voice: clamp(volumes.voice),
       };
-      for (const channel of ["music", "sfx", "voice"] as const) {
+      for (const channel of channels) {
         for (const record of this.active[channel]) this.applyVolume(record);
       }
     });
@@ -263,12 +288,14 @@ export class PixiAudio implements AudioPort {
   /**
    * Register a `play` of `channel`: its token is completed by that channel's `stop`
    * (every pending play of the channel) and, for music, by any later music `play`
-   * (superseding the play still in progress, whatever it waits for).
+   * (superseding the play still in progress, whatever it waits for). Once the audio
+   * is closed, a new play's token is complete from the start.
    */
   private beginRequest(channel: AudioChannel): Deferred.Deferred<void> {
     if (channel === "music") this.supersede(channel);
     const request = Deferred.makeUnsafe<void>();
-    this.pending[channel].add(request);
+    if (this.closed) Deferred.doneUnsafe(request, Effect.void);
+    else this.pending[channel].add(request);
     return request;
   }
 
@@ -326,8 +353,9 @@ export class PixiAudio implements AudioPort {
   };
 
   /**
-   * Step `record` through `advance(progress)` over `duration` seconds on a
-   * detached fiber, applying its volume after each step.
+   * Move `record` through `advance(progress)` over `duration` seconds on a
+   * detached fiber, applying its volume after each step. Progress is read from the
+   * clock, so late steps make a fade coarser, not longer.
    */
   private readonly ramp = (
     record: ActivePlayback,
@@ -335,30 +363,27 @@ export class PixiAudio implements AudioPort {
     advance: (progress: number) => void,
     stopAtEnd: boolean,
   ): Effect.Effect<Fiber.Fiber<void, never>> => {
-    const steps = Math.max(1, Math.ceil(duration * 20));
-    const interval = duration / steps;
-    const fade = Effect.forEach(
-      Array.from({ length: steps }, (_, index) => index + 1),
-      (step) =>
-        Effect.sleep(interval).pipe(
-          Effect.flatMap(() =>
-            Effect.sync(() => {
-              advance(step / steps);
-              this.applyVolume(record);
-            }),
-          ),
-        ),
-      { discard: true },
-    ).pipe(
-      Effect.flatMap(() =>
-        Effect.sync(() => {
-          advance(1);
-          this.applyVolume(record);
-          if (stopAtEnd) record.playback.stop();
-        }),
-      ),
+    const total = Duration.toMillis(Duration.seconds(duration));
+    const fade = Effect.gen({ self: this }, function* () {
+      const self = this;
+      const begun = yield* Clock.currentTimeMillis;
+      let elapsed = 0;
+      while (elapsed < total) {
+        yield* Effect.sleep(Duration.millis(Math.min(fadeStepMillis, total - elapsed)));
+        elapsed = (yield* Clock.currentTimeMillis) - begun;
+        advance(Math.min(1, elapsed / total));
+        self.applyVolume(record);
+      }
+      if (stopAtEnd) {
+        record.playback.stop();
+        self.removeRecord(record);
+      }
+    });
+    return Effect.tap(Effect.forkDetach(fade), (fiber) =>
+      Effect.sync(() => {
+        record.fade = fiber;
+      }),
     );
-    return Effect.forkDetach(fade);
   };
 
   /**
@@ -382,7 +407,7 @@ export class PixiAudio implements AudioPort {
       }
       const fromVolume = record.inputVolume;
       const fromFactor = record.factor;
-      record.fade = yield* self.ramp(
+      yield* self.ramp(
         record,
         duration,
         (progress) => {
@@ -391,17 +416,6 @@ export class PixiAudio implements AudioPort {
         },
         false,
       );
-    });
-
-  private readonly fadeOutAndStop = (
-    record: ActivePlayback,
-    duration: number,
-  ): Effect.Effect<void> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      const fiber = yield* self.startFade(record, 0, duration, true);
-      yield* Fiber.join(fiber);
-      self.removeRecord(record);
     });
 
   private readonly stopVoiceImmediately = (): Effect.Effect<void> =>
@@ -426,13 +440,7 @@ export class PixiAudio implements AudioPort {
           record.playback.stop();
           self.removeRecord(record);
         } else {
-          const fiber = yield* self.startFade(record, 0, fade, true);
-          record.fade = fiber;
-          yield* Effect.forkDetach(
-            Fiber.join(fiber).pipe(
-              Effect.flatMap(() => Effect.sync(() => self.removeRecord(record))),
-            ),
-          );
+          yield* self.startFade(record, 0, fade, true);
         }
       }
     });

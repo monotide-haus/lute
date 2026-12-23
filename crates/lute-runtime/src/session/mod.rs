@@ -367,7 +367,7 @@ impl<'p, 'd, F: WalkDriver> Session<'p, 'd, F> {
     pub fn engine(&mut self, n: usize, writes: &Writes) -> StepOutcome {
         let (p, w) = (self.project, &mut self.world);
         let before = clock_at(p, w);
-        match apply_writes(w, writes) {
+        match apply_writes(p, w, writes) {
             Ok(writes) => {
                 refresh_clock(p, w);
                 if let (Some(clock), Some(from), Some(to)) =

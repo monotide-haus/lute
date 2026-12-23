@@ -3,5 +3,5 @@ choose: { orderChoice: black }
 expect:
   transcriptContains: ["@mira: Good. No nonsense in a cup."]
   transcriptLacks: ["@mira: You remembered. That's new."]
-  state: { run.metMira: true }
+  state: { user.metMira: true }
   end: complete

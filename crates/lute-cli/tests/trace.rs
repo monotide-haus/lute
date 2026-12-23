@@ -4,7 +4,7 @@
 //! `Refused`->1, `Incomplete`->1), the `--json` determinism contract, and the
 //! ONE reverse Cargo edge this task wires (D15).
 
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -296,6 +296,47 @@ fn declares_seed_facts_with_no_mocks_prints_not_auto_loaded_note() {
         stdout.contains("0 facts"),
         "seeds banner must still report the (unaffected) mock count: {stdout}"
     );
+}
+
+/// #358: only a walk that broke an exclusive relation ends with the
+/// `✗ exclusive` footer; a refused mock prints its own diagnostic alone.
+#[test]
+fn a_refused_mock_points_at_no_exclusive_line() {
+    let project = support::TempProject::new("trace-refused-footer");
+    let doc = project.write(
+        "talk.lute",
+        "---\nkind: scene\nid: talk\nstate:\n  run.n: { type: int, default: 0 }\n---\n\n\
+         ## Talk\n\n@narrator: Hi.\n",
+    );
+    let out = trace(&[doc.to_str().unwrap(), "--state", "run.nope=1"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let all = format!("{stdout}{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(out.status.code(), Some(1), "{all}");
+    assert!(all.contains("E-TRACE-MOCK-UNDECLARED"), "{all}");
+    assert!(stdout.contains("trace refused:"), "{all}");
+    assert!(
+        !all.contains("✗ exclusive") && !all.contains("trace stopped"),
+        "{all}"
+    );
+}
+
+/// #334: a number-like `is=` never matches a string subject, so `trace` takes
+/// `<otherwise>` as `run` does instead of stopping undecided.
+#[test]
+fn a_number_like_is_on_a_string_subject_takes_otherwise() {
+    let project = support::TempProject::new("trace-string-is-number");
+    let doc = project.write(
+        "s.lute",
+        "---\nkind: scene\nid: s\nstate:\n  run.s: { type: string, default: \"5\" }\n---\n\n\
+         ## S\n\n<match subject=\"run.s\">\n<when is=\"5\">\n@narrator: matched\n</when>\n\
+         <otherwise>\n@narrator: fell through\n</otherwise>\n</match>\n",
+    );
+    let out = trace(&[doc.to_str().unwrap()]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    assert!(stdout.contains("@narrator  fell through"), "{stdout}");
+    assert!(!stdout.contains("@narrator  matched"), "{stdout}");
+    assert!(stdout.contains("trace complete"), "{stdout}");
 }
 
 // --- §3.3: a component-expanding trace's human transcript must not leak
@@ -1028,4 +1069,31 @@ fn trace_names_a_component_site_relative_to_the_current_directory() {
         files.iter().all(|f| *f == "components/card.component.lute"),
         "{v}"
     );
+}
+
+/// dsl 0.3.0 §7.1, "equality binds": a variable named only by `=` takes the
+/// value of the constant or bound variable it equals, also through a chain
+/// written before the literal that grounds it.
+#[test]
+fn a_variable_bound_only_through_equality_derives() {
+    let dir = lute_scratch::ScratchDir::named("equality-binds");
+    let file = dir.join("eq.lute");
+    std::fs::write(
+        &file,
+        "---\nkind: scene\nid: eq\nentities:\n  item: { members: [a, b] }\n\
+         relations:\n  s: { args: [item], tier: run }\n  \
+         same: { args: [item, item], derive: true }\n  lead: { args: [item], derive: true }\n  \
+         chain: { args: [item], derive: true }\nrules:\n  - \"same(A, B) :- s(A), B = A\"\n  \
+         - \"lead(X) :- s(a), X = b\"\n  - \"chain(X) :- X = Y, b = Y\"\nfacts:\n  - \"s(a)\"\n\
+         ---\n## S\n\n@narrator{when=\"holds('same', ['a', 'a'])\"}: same holds.\n\
+         @narrator{when=\"holds('lead', ['b'])\"}: lead holds.\n\
+         @narrator{when=\"holds('chain', ['b'])\"}: chain holds.\n",
+    )
+    .unwrap();
+    let out = trace(&[file.to_str().unwrap()]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    for line in ["same holds.", "lead holds.", "chain holds."] {
+        assert!(stdout.contains(line), "{line}: {stdout}");
+    }
 }

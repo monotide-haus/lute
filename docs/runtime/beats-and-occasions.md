@@ -95,11 +95,16 @@ type BeatIr = {
   when?: CelPair;         // eligibility, `@def`-expanded
   priority: number;       // resolved; unauthored → 0; higher wins
   once: "run" | "user" | "none" | "day" | "slot" | "week" | `season:${string}`;
-                          // unauthored → "run"; "none" is source `once: false` or a `spentBy` beat
+                          // unauthored → "run"; "none" is source `once: false`
   also?: true;            // dsl 0.23.0 §3; present only when authored true
   share?: string;         // dsl 0.25.0 §2; the shared-spend key, present only when authored
-  spentBy?: CelPair;      // dsl 0.27.0 §5; spent while it holds, present only when authored
+  targetKind?: TargetKind; // dsl 0.26.0 §5; beside `target: "kind:<kind>"`
+  forKind?: ForKind;      // dsl 0.27.0 §3; presented once per member
+  spentBy?: CelPair;      // dsl 0.27.0 §5; latches: spent for `once` after it has held (§Spent by condition)
 };
+
+type TargetKind = { kind: string; prefix: string; members: string[] };
+type ForKind = { kind: string; members: string[] };
 ```
 
 An **entry beat** is an `entry` record (`lore-entries.md`) that carries `on`:
@@ -111,17 +116,19 @@ type EntryCmd = {
   priority?: number;      // absent → 0
   once?: "run" | "user" | "day" | "slot" | "week" | `season:${string}`; // dsl 0.22.0 §7; absent: repeatable
   share?: string;         // dsl 0.25.0 §2; only beside `once`
-  spentBy?: CelPair;      // dsl 0.27.0 §5; never beside `once`
+  targetKind?: TargetKind; // dsl 0.26.0 §5
+  forKind?: ForKind;      // dsl 0.27.0 §3
+  spentBy?: CelPair;      // dsl 0.27.0 §5; the entry then always carries `once` ("run" unless written)
 };
 ```
 
 An entry beat's candidate target is its ordinary `target` — on an occasion
 declared with a target; on one declared without, the `target` is metadata
 and the entry answers every raise (dsl 0.24.0 §6) — and its
-eligibility is its ordinary `when` plus its `once`. Re-presentation is an
-entry's nature, so without `once` an entry beat is never spent, as in 0.21.
-With `once` (dsl 0.22.0 §7) it is spent by its own read flags
-(`lore-entries.md`), not by a presentation record:
+eligibility is its ordinary `when` plus its `once` (or its `spentBy`).
+Re-presentation is an entry's nature, so without `once` an entry beat is never
+spent, as in 0.21. With `once` (dsl 0.22.0 §7) and no `spentBy` it is spent by
+its own read flags (`lore-entries.md`), not by a presentation record:
 
 - `once: "run"` — not eligible while `entry.<id>.read` is true (read this
   run; a run start resets it);
@@ -129,10 +136,11 @@ With `once` (dsl 0.22.0 §7) it is spent by its own read flags
   any run; never reset).
 - `once: "day"` / `"slot"` / `"week"` / `"season:<name>"` — spent by the
   engine's presentation position instead, as for a scene beat (below).
-- `spentBy` (dsl 0.27.0 §5) — not eligible while the condition holds.
 
 The flags are set by any first read, so an entry the engine presented by
-looking it up (its `target`, `category`) spends its `once` too.
+looking it up (its `target`, `category`) spends its `once` too. A `spentBy`
+entry is not spent by being read: its `once` is only the period of its latch
+(§Spent by condition).
 
 A **bundle beat** (dsl 0.23.0 §4) is a `beat` record of a lore artifact: a
 scene-like beat written as `<beat>` in a lore document, beside other beats and
@@ -154,6 +162,8 @@ type BeatCmd = {
   once: "run" | "user" | "none" | "day" | "slot" | "week" | `season:${string}`; // unauthored → "run"
   also?: true;
   share?: string;         // dsl 0.25.0 §2
+  targetKind?: TargetKind; // dsl 0.26.0 §5
+  forKind?: ForKind;      // dsl 0.27.0 §3
   spentBy?: CelPair;      // dsl 0.27.0 §5
   after?: string;         // dsl 0.25.0 §3: raw `after=`, a scene `after:`'s grammar
   body: Position;         // first record of the body segment
@@ -167,7 +177,7 @@ holds what a scene section holds (lines, choices, hubs, matches, staging,
 writes). A bundle beat is otherwise a **scene beat**: its eligibility is its
 `after=` (dsl 0.25.0 §3; the artifact's `prereqEdges` carries the same text
 in a row whose `node` is the beat's `id`), its `when`, and its `once` against
-the presentation record.
+the presentation record (or its `spentBy`).
 
 `ProjectIndex.beats` (`lute compile --project`) lists every beat in the project so
 an engine can build its `occasion → candidates` table without loading every
@@ -185,6 +195,8 @@ type IndexBeat = {
   when?: string;          // dsl 0.23.0 §1: the beat's condition, `@def`-expanded
   title?: string;         // dsl 0.23.0 §11: scene `title:`, entry or bundle beat `title=`
   share?: string;         // dsl 0.25.0 §2: the shared-spend key
+  targetKind?: TargetKind; // dsl 0.26.0 §5: a `target: "kind:<kind>"` beat's members
+  forKind?: ForKind;      // dsl 0.27.0 §3: a `for` beat's members
   spentBy?: string;       // dsl 0.27.0 §5: the spend condition, `@def`-expanded
 };
 ```
@@ -203,13 +215,20 @@ An engine that does not read the index MUST reproduce the same order.
 
 When the engine raises occasion `O`, optionally for target `T`:
 
-1. **Candidates** are the beats with `on == O` whose `target` is absent or
-   equal to `T`. An occasion raised without a target has only untargeted
-   candidates. On an occasion declared **without** a target (`target: false`
-   or absent), a beat's `target` restricts nothing: it can only be an entry's
-   metadata there (dsl 0.24.0 §6), and that entry is a candidate at every
-   raise. An occasion no plugin declares keeps the 0.21 rule (a target
-   restricts).
+1. **Candidates** are the beats with `on == O` that answer `T`. A beat without
+   `targetKind` answers when its `target` is absent or equal to `T`, so an
+   occasion raised without a target has only untargeted candidates. A **kind
+   target** (dsl 0.26.0 §5: `target: "kind:<kind>"`, resolved into
+   `targetKind`) answers when `T` is `<targetKind.prefix>.<member>` of a
+   listed member; that member is bound as `occasion.target` while the beat is
+   judged and presented. A **`for` beat** (dsl 0.27.0 §3, `forKind`, on an
+   untargeted `select: sequence` occasion) is one candidate per member of
+   `forKind.members`, in that order, each judged, presented and spent for its
+   own member, bound the same way. On an occasion declared **without** a
+   target (`target: false` or absent), a beat's `target` restricts nothing: it
+   can only be an entry's metadata there (dsl 0.24.0 §6), and that entry is a
+   candidate at every raise. An occasion no plugin declares keeps the 0.21
+   rule (a target restricts).
 2. A candidate is **eligible** when all of these hold:
    - a scene beat's `after:` (or a bundle beat's `after=`, dsl 0.25.0 §3)
      holds — the parsed `formula` of the artifact's `prereqEdges` row whose
@@ -217,23 +236,32 @@ When the engine raises occasion `O`, optionally for target `T`:
      has no `after:`;
    - its `when` is absent or evaluates true against live state and facts
      (`evalSlot(when.cel, when.expr, …)`, `execution-model.md`) at the moment
-     the occasion is raised;
-   - a beat's `once` is not spent. A scene beat: `run` — not yet presented
-     this run; `user` — never presented; `none` — never spent. An entry beat:
-     `run` — `entry.<id>.read` is false; `user` — `entry.<id>.everRead` is
-     false; absent — never spent. For either kind, `day` / `slot` / `week`
-     (`state-lifecycle.md` §clock) — not presented since the current clock
-     day / slot / week began; `season:<name>` — not presented since the season
-     last opened (`state-lifecycle.md` §seasons). A beat with a `share` key
-     (below) is also spent while its key is;
-   - its `spentBy` (dsl 0.27.0 §5), when present, is false. A `spentBy` beat
-     carries `once: "none"`, so this is its only spend.
-3. Eligible beats are **ordered by `priority` descending, then
-   `ProjectIndex.beats` order**. Scene and entry beats on the same occasion
-   compete in one list.
+     the occasion is raised (a `select: sequence` beat again at its turn,
+     step 4);
+   - a beat without `spentBy` has not spent its `once`. A scene or bundle
+     beat: `run` — not yet presented this run; `user` — never presented;
+     `none` — never spent. An entry beat: `run` — `entry.<id>.read` is false;
+     `user` — `entry.<id>.everRead` is false; absent — never spent. For either
+     kind, `day` / `slot` / `week` (`state-lifecycle.md` §clock) — not
+     presented since the current clock day / slot / week began;
+     `season:<name>` — not presented since the season last opened
+     (`state-lifecycle.md` §seasons). A `for` beat's `once` is spent per
+     member. A beat with a `share` key (below) is also spent while its key is;
+   - a `spentBy` beat is not latched and its condition does not hold now
+     (§Spent by condition).
+3. Eligible beats are **ordered by `priority` descending**. At equal priority a
+   beat without `targetKind` comes before a kind beat, and a sub-kind's beat
+   (its members a strict subset) before its parent kind's; whatever is left
+   keeps `ProjectIndex.beats` order, a `for` beat's members in member order.
+   Scene, entry and bundle beats on the same occasion compete in one list.
 4. `select: first` presents the first eligible beat that is not `also` (the
    **winner**), then every eligible `also` beat in selection order (dsl 0.23.0
-   §3). `select: sequence` presents every eligible beat in selection order.
+   §3). `select: sequence` presents every eligible beat in selection order, and
+   judges each later beat again just before its turn (dsl 0.28.0): once an
+   earlier beat of the raise has played and the quests have settled, step 2 is
+   applied again to the next candidate. A beat an earlier one made ineligible
+   is skipped, and one it made eligible plays. The project's `terminal:` and
+   the occasion's `raisedWhen` stay as decided at the raise.
    `select: all` offers the ordered list and presents the one the player
    picks. Beats offered but not picked are not presented and spend nothing.
    The player may also close the list without picking (dsl 0.22.0 §10): then
@@ -242,11 +270,37 @@ When the engine raises occasion `O`, optionally for target `T`:
 5. **No eligible beat** — the occasion passes with no story, and the engine's
    default behavior for that moment applies.
 
-The engine keeps the presentation record a scene beat's `once` reads. The run
-record resets with the **run** tier and the user record persists with the
-**user** tier (`state-lifecycle.md`); both are keyed by the beat's `id`.
-Content never reads or writes them. An entry beat's `once` reads the entry's
-read flags instead, which the engine already keeps (`lore-entries.md`).
+The engine keeps the presentation record a scene or bundle beat's `once`
+reads. The run record resets with the **run** tier and the user record persists
+with the **user** tier (`state-lifecycle.md`); both are keyed by the beat's
+`id`, a `for` beat's by `<id>@<member>`. Content never reads or writes them.
+An entry beat's `once` reads the entry's read flags instead, which the engine
+already keeps (`lore-entries.md`). A `for` entry's are per member: the
+reference runtime keeps an engine-internal `entry.<id>.readFor.<member>` for
+`once: run` (`entry.<id>.read` holds once any member was read) and records
+`once: user` under `<id>@<member>`.
+
+### Spent by condition: `spentBy`
+
+A `spentBy` beat (dsl 0.27.0 §5) is spent by its condition, never by being
+presented or read. The condition **latches**: from the first settled world in
+which it holds, the beat stays spent for its `once` period, even if the
+condition turns false again (dsl 0.28.0). The period is `run` unless written,
+and the IR carries it in `once`:
+
+| `once` | the beat stays spent |
+| --- | --- |
+| `run` | until a new run |
+| `user` | for good |
+| `day` / `slot` / `week` | while the clock stays in the day / slot / week the condition held in |
+| `season:<name>` | until the season next opens |
+
+A settled world is one where the quest lifecycle has reached its fixpoint
+(`quest-lifecycle.md`); an engine checks every `spentBy` beat there, never
+between two passes of a settle, and records each one that holds. A kind beat
+or `for` beat is checked and latched per member, with `occasion.target` bound
+to it. An undecided condition latches nothing. When a new run starts the clock
+over, the `day` / `slot` / `week` latches go with it.
 
 **Shared spends** (dsl 0.25.0 §2). Beats that stand for one event in several
 places carry the same `share` key (project-wide; scene, entry and bundle
@@ -264,73 +318,137 @@ on top — weighted randomness, cooldowns — but that policy is the engine's, a
 the reference tooling implements exactly the order above.
 
 ```ts
-type Presented = { run: Set<string>; user: Set<string> };
+type Presented = {
+  run: Set<string>;                    // spend keys
+  user: Set<string>;
+  period: Map<string, ClockPosition | undefined>;  // where each key was last spent: day, slot, week, season
+  latched: Map<string, ClockPosition | undefined>; // `spentBy` conditions that have held
+};
+
+// One beat, and the member it is judged and presented for (a kind beat's or a
+// `for` beat's).
+type Candidate = { beat: IndexBeat; member?: string };
+
+// `once` is spent per member only by a `for` beat; a `spentBy` latch is kept
+// per member for a kind beat too.
+const spendKey = ({ beat, member }: Candidate) =>
+  beat.forKind ? `${beat.id}@${member}` : beat.id;
+const latchKey = ({ beat, member }: Candidate) =>
+  member === undefined ? beat.id : `${beat.id}@${member}`;
+
+function candidates(index: ProjectIndex, occasion: string, target: string | undefined): Candidate[] {
+  return index.beats.flatMap((beat): Candidate[] => {
+    if (beat.on !== occasion) return [];
+    if (beat.targetKind) {
+      const { prefix, members } = beat.targetKind;
+      const member = members.find((m) => target === `${prefix}.${m}`);
+      return member === undefined ? [] : [{ beat, member }];
+    }
+    if (beat.target !== undefined && beat.target !== target &&
+        // dsl 0.24.0 §6: an entry's metadata target
+        declaredOccasion(occasion)?.target !== false) return [];
+    if (beat.forKind) return beat.forKind.members.map((member) => ({ beat, member }));
+    return [{ beat }];
+  });
+}
+
+// §Selection step 3; a stable sort over `candidates()` order.
+declare function selectionOrder(cands: Candidate[]): Candidate[];
 
 function raise(index: ProjectIndex, occasion: string, target: string | undefined,
                state, facts, presented: Presented) {
   const select = declaredOccasion(occasion)?.select ?? "first";
-  const eligible = index.beats
-    .map((beat, order) => ({ beat, order }))
-    .filter(({ beat }) => beat.on === occasion &&
-                          (beat.target === undefined || beat.target === target ||
-                           // dsl 0.24.0 §6: an entry's metadata target
-                           declaredOccasion(occasion)?.target === false))
-    .filter(({ beat }) => isEligible(beat, state, facts, presented))
-    .sort((a, b) => b.beat.priority - a.beat.priority || a.order - b.order)
-    .map(({ beat }) => beat);
-  if (eligible.length > 0) {
-    if (select === "all") {
-      const chosen = playerPicks(eligible); // undefined: the player closed the list
-      if (chosen) present(chosen, state, facts, presented);
-    } else {
-      for (const beat of presentationOrder(select, eligible)) {
-        present(beat, state, facts, presented);
-        settleQuests(state, facts); // every presentation is an evaluation instant, quest-lifecycle.md
+  const ordered = selectionOrder(candidates(index, occasion, target));
+  const eligible = ordered.filter((c) => isEligible(c, state, facts, presented));
+  const play = (c: Candidate) => {
+    present(c, state, facts, presented);
+    settleQuests(state, facts); // every presentation is an evaluation instant, quest-lifecycle.md
+    observeSpentBy(index, state, facts, presented); // the settled world
+  };
+  if (select === "all") {
+    const chosen = playerPicks(eligible); // undefined: the player closed the list
+    if (chosen) play(chosen);
+  } else if (select === "sequence") {
+    let played = false;
+    for (const c of ordered) {
+      // Judged at the raise until a beat has played, then again at its turn.
+      if (played ? isEligible(c, state, facts, presented) : eligible.includes(c)) {
+        play(c);
+        played = true;
       }
     }
-  } // else the occasion passes with no story: engine default
+  } else {
+    // alsoOf: a scene's meta.beat.also, a bundle beat's `also`; an entry never
+    const winner = eligible.find((c) => !alsoOf(c.beat));
+    if (winner) play(winner);
+    eligible.filter((c) => alsoOf(c.beat)).forEach(play);
+  } // no eligible beat: the occasion passes with no story, engine default
   judgeObjectives(occasion, state, facts); // objectives with `on`, quest-lifecycle.md
 }
 
-// Eligibility is decided once, when the occasion is raised: presenting one
-// beat of the list never makes a later one eligible or ineligible.
-function presentationOrder(select: "first" | "sequence", eligible: IndexBeat[]) {
-  if (select === "sequence") return eligible;
-  // alsoOf: a scene's meta.beat.also, a bundle beat's `also`; an entry never
-  const winner = eligible.find((beat) => !alsoOf(beat));
-  return [...(winner ? [winner] : []), ...eligible.filter(alsoOf)];
+function isEligible(c: Candidate, state, facts, presented: Presented) {
+  const { beat, member } = c;
+  const { when, spentBy } = beatDecl(beat); // meta.beat, or the `entry` / `beat` record
+  bindOccasionTarget(member); // `occasion.target` in `when` and `spentBy`
+  const holds = (p: CelPair) => truthy(evalSlot(p.cel, p.expr, state, facts));
+  if (spentBy) {
+    // Still inside the `once` period of the latch, or holding now.
+    if (stillLatched(beat.once, latchKey(c), state, presented) || holds(spentBy)) return false;
+  } else {
+    const key = spendKey(c);
+    if (beat.once === "run" && presented.run.has(key)) return false;
+    if (beat.once === "user" && presented.user.has(key)) return false;
+    if (beat.kind === "entry") {
+      const read = beat.forKind ? `entry.${beat.id}.readFor.${member}` : `entry.${beat.id}.read`;
+      if (beat.once === "run" && state.get(read)) return false;
+      if (beat.once === "user" && !beat.forKind && state.get(`entry.${beat.id}.everRead`)) return false;
+    }
+    if (spentThisPeriod(beat.once, key, state, presented)) return false; // day, slot, week, season
+  }
+  if (beat.kind !== "entry" && !afterHolds(beatArtifact(beat), beat.id, state, facts)) return false;
+  return !when || holds(when);
 }
 
-function isEligible(beat: IndexBeat, state, facts, presented: Presented) {
-  if (beat.kind === "entry") {
-    if (beat.once === "run" && (state.get(`entry.${beat.id}.read`) || presented.run.has(beat.id))) return false;
-    if (beat.once === "user" && (state.get(`entry.${beat.id}.everRead`) || presented.user.has(beat.id))) return false;
-    const { when, spentBy } = entryRecord(beat.id);
-    if (spentBy && truthy(evalSlot(spentBy.cel, spentBy.expr, state, facts))) return false; // dsl 0.27.0 §5
-    return !when || truthy(evalSlot(when.cel, when.expr, state, facts));
+// Run on every settled world, the first one included.
+function observeSpentBy(index: ProjectIndex, state, facts, presented: Presented) {
+  for (const beat of index.beats) {
+    const { spentBy, once } = beatDecl(beat);
+    if (!spentBy) continue;
+    for (const member of (beat.forKind ?? beat.targetKind)?.members ?? [undefined]) {
+      const key = latchKey({ beat, member });
+      if (stillLatched(once, key, state, presented)) continue;
+      bindOccasionTarget(member);
+      if (truthy(evalSlot(spentBy.cel, spentBy.expr, state, facts))) {
+        presented.latched.set(key, clockPosition(state));
+      }
+    }
   }
-  const artifact = beatArtifact(beat);  // the scene's, or the lore artifact holding the `beat` record
-  const { when, once, spentBy } = beatDecl(beat); // meta.beat, or the `beat` record
-  if (!afterHolds(artifact, beat.id, state, facts)) return false; // prereqEdges row for beat.id
-  if (when && !truthy(evalSlot(when.cel, when.expr, state, facts))) return false;
-  if (spentBy && truthy(evalSlot(spentBy.cel, spentBy.expr, state, facts))) return false; // dsl 0.27.0 §5
-  if (once === "run" && presented.run.has(beat.id)) return false;
-  if (once === "user" && presented.user.has(beat.id)) return false;
-  return true;
 }
 
 // dsl 0.25.0 §2: the beats one presentation spends — every beat of its key.
 const spentTogether = (beat: IndexBeat) =>
   beat.share ? index.beats.filter((b) => b.share === beat.share) : [beat];
 
-function present(beat: IndexBeat, state, facts, presented: Presented) {
+function present({ beat, member }: Candidate, state, facts, presented: Presented) {
+  const keys = spentTogether(beat).map((b) => spendKey({ beat: b, member }));
+  const record = () => {
+    for (const key of keys) {
+      presented.run.add(key);
+      presented.user.add(key);
+    }
+  };
+  const recordPeriod = () => {
+    for (const key of keys) presented.period.set(key, clockPosition(state));
+  };
   if (beat.kind === "entry") {
-    presentEntry(entryRecord(beat.id), state, facts); // lore-entries.md: sets read / everRead
-    if (beat.share) for (const b of spentTogether(beat)) { presented.run.add(b.id); presented.user.add(b.id); }
+    presentEntry(entryRecord(beat.id), member, state, facts); // lore-entries.md: sets read / everRead
+    if (beat.share || beat.forKind) record();
+    recordPeriod();
     return;
   }
-  for (const b of spentTogether(beat)) { presented.run.add(b.id); presented.user.add(b.id); }
-  run(beatArtifact(beat), state, facts);             // execution-model.md
+  record();
+  recordPeriod();
+  run(beatArtifact(beat), member, state, facts);             // execution-model.md
 }
 ```
 
@@ -352,7 +470,8 @@ next `entry` or `beat` record — exactly as a scene's command stream runs
 every `set` / `assert` / `retract` applies (there is no first-read rule).
 `scene.*` state is fresh for each presentation, as for a scene.
 
-Every beat an occasion presents is presented in full, spends its own `once`,
+Every beat an occasion presents is presented in full, spends its own `once`
+(a `spentBy` beat does not: its condition spends it),
 and is followed by a quest settle before the next one begins: a `select:
 sequence` routine and the day's event, or a `select: first` winner and the
 `also` beats riding along, are each an evaluation instant for quest
@@ -407,10 +526,10 @@ lies outside the occasion's domain.
 
 An artifact that compiled cleanly carries these guarantees:
 
-- `on` is an identifier, `target` a dotted id, `priority` an integer, a scene
-  beat's `once` one of `run` / `user` / `none` and an entry beat's `once`
-  absent or one of `run` / `user`; beat keys never appear without `on`
-  (`E-BEAT-ATTR`).
+- `on` is an identifier, `target` a dotted id or `kind:<kind>`, `priority` an
+  integer, a scene or bundle beat's `once` one of the `BeatIr` values above and
+  an entry beat's absent or one of the `EntryCmd` values; beat keys never
+  appear without `on` (`E-BEAT-ATTR`).
 - `also` is `true` or `false`, and appears only on a scene or bundle beat of a
   `select: first` occasion (`E-BEAT-ATTR`).
 - `share` (dsl 0.25.0 §2) is an identifier, written only beside an authored

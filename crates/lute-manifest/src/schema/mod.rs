@@ -63,5 +63,5 @@ pub use occasions::{
 pub use vocabulary::{
     AcceptEffect, BridgeCapability, CastBody, CastFile, CastMember, DefDecl, DefParam, EventDecl,
     ProviderDecl, RewardEffects, RewardKindBody, RewardKindDecl, RewardKindsFile, RewardTarget,
-    StateShape, StateTemplate, REWARD_TARGET_ATTR,
+    StateShape, StateTemplate, ID_SHAPES, REWARD_TARGET_ATTR,
 };

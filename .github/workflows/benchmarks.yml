@@ -1,7 +1,10 @@
 name: Benchmarks
 
+# Ready pull requests only: marking a draft ready starts both jobs on its head,
+# and so does every later push. A draft's run skips them.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "crates/**"
       - "Cargo.*"
@@ -27,34 +30,40 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
-  # `runner` is not available in workflow-level env; a fixed absolute path is.
-  CARGO_TARGET_DIR: /tmp/lute-bench-target
+  CARGO_PROFILE_DEV_DEBUG: "none"
 
 jobs:
-  benchmark:
-    name: A/B benchmark gate
+  # The merge base and the head, each built in its own job.
+  benchmark-build:
+    name: Build benchmark (${{ matrix.side }})
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        side: [base, head]
+    env:
+      # `runner` is not available in job-level env; a fixed absolute path is.
+      CARGO_TARGET_DIR: /tmp/lute-bench-target
     steps:
-      - name: Start benchmark timer
-        id: timer
-        run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      # Fetch both revisions so the merge-base worktree can be created locally.
-      - name: Check out pull request revision
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # One toolchain for both revisions within the job: the merge base may
-      # predate rust-toolchain.toml, so RUSTUP_TOOLCHAIN carries the head's
-      # toolchain into the base worktree too.
+      # One toolchain for both revisions: the merge base may name another, so
+      # RUSTUP_TOOLCHAIN carries the head's into its checkout.
       - name: Install Rust
         run: |
           rustup toolchain install --profile minimal
           echo "RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Check out the merge base
+        if: matrix.side == 'base'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git checkout --detach "$(git merge-base "$BASE_SHA" HEAD)"
+
       - name: Cache Cargo registry and benchmark target
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -63,84 +72,104 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             /tmp/lute-bench-target
-          key: lute-bench-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: lute-bench-${{ matrix.side }}-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            lute-bench-${{ runner.os }}-
+            lute-bench-${{ matrix.side }}-${{ runner.os }}-
+
+      - name: Build benchmark
+        run: cargo build --locked --release -p lute-bench
+
+      - name: Upload the binary
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lute-bench-bin-${{ matrix.side }}
+          path: /tmp/lute-bench-target/release/lute-bench
+          if-no-files-found: error
+          retention-days: 1
+
+  # Each part measures some of the tier/phase cells. The base and head samples
+  # of a cell alternate on one machine, and only they are compared.
+  benchmark-samples:
+    name: A/B samples (${{ matrix.part }})
+    needs: benchmark-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The share of a part follows from its place in this list, so the
+        # parts cover every cell whatever its length.
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
 
       - name: Create merge-base worktree
-        id: base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          base_root="$RUNNER_TEMP/lute-base-worktree"
-          merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
-          git worktree add --detach "$base_root" "$merge_base"
-          echo "root=$base_root" >> "$GITHUB_OUTPUT"
-          if [[ -f "$base_root/crates/lute-bench/Cargo.toml" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Merge base has no crates/lute-bench; running a head-only benchmark."
-          fi
+        run: git worktree add --detach "$RUNNER_TEMP/base" "$(git merge-base "$BASE_SHA" HEAD)"
 
-      - name: Build benchmark at merge base
-        if: steps.base.outputs.available == 'true'
-        working-directory: ${{ steps.base.outputs.root }}
-        run: |
-          set -euo pipefail
-          cargo build --locked --release -p lute-bench
-          cp "$CARGO_TARGET_DIR/release/lute-bench" "$RUNNER_TEMP/lute-bench-base-bin"
+      - name: Get both binaries
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: lute-bench-bin-*
+          path: ${{ runner.temp }}/bin
 
-      - name: Build benchmark at pull request head
-        run: |
-          set -euo pipefail
-          cargo build --locked --release -p lute-bench
-          cp "$CARGO_TARGET_DIR/release/lute-bench" "$RUNNER_TEMP/lute-bench-head-bin"
-
-      - name: Collect head-only benchmark (new harness)
-        if: steps.base.outputs.available != 'true'
-        run: |
-          set -euo pipefail
-          report_dir="$RUNNER_TEMP/lute-bench-reports"
-          mkdir -p "$report_dir"
-          echo "::notice::Benchmark comparison skipped because the merge base lacks lute-bench."
-          "$RUNNER_TEMP/lute-bench-head-bin" \
-            --root . --tier all --phase all --samples 7 \
-            --json "$report_dir/head.json"
-
-      # 15 samples per side (0.36.0 shipped 7). With 7, runner-wide slowdowns
-      # that hit a few samples of one side moved short phases' medians past
-      # the 1.10 gate on PRs that changed no measured code (serialization
-      # read 1.10-1.17 on 0.39.0, #37 and #38; their re-runs read <= 1.02).
-      # More samples keep the threshold, and so the gate's sensitivity, as is;
-      # the cost is a longer job (~20 minutes instead of ~10).
+      # 15 samples per side. With 7, runner-wide slowdowns that hit a few
+      # samples of one side moved short phases' medians past the 1.10 gate on
+      # PRs that changed no measured code. More samples keep the threshold,
+      # and so the gate's sensitivity, as is.
       - name: Collect interleaved base/head samples
-        if: steps.base.outputs.available == 'true'
         run: |
           set -euo pipefail
+          chmod +x "$RUNNER_TEMP"/bin/*/lute-bench
           python3 scripts/bench-ab.py \
-            --base "$RUNNER_TEMP/lute-bench-base-bin" \
-            --base-root "${{ steps.base.outputs.root }}" \
-            --head "$RUNNER_TEMP/lute-bench-head-bin" \
+            --base "$RUNNER_TEMP/bin/lute-bench-bin-base/lute-bench" \
+            --base-root "$RUNNER_TEMP/base" \
+            --head "$RUNNER_TEMP/bin/lute-bench-bin-head/lute-bench" \
             --head-root . \
             --samples 15 \
-            --out "$RUNNER_TEMP/lute-bench-reports"
+            --part "${{ strategy.job-index }}/${{ strategy.job-total }}" \
+            --out "$RUNNER_TEMP/reports"
 
+      - name: Upload benchmark reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lute-bench-reports-${{ matrix.part }}
+          path: ${{ runner.temp }}/reports
+          if-no-files-found: error
+          retention-days: 30
+
+  benchmark:
+    name: A/B benchmark gate
+    needs: benchmark-samples
+    # Not skipped when a part failed: a skipped check reads as a passed one.
+    if: ${{ always() && github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part was measured
+        run: '[ "${{ needs.benchmark-samples.result }}" = success ]'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Get the reports
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: lute-bench-reports-*
+          path: ${{ runner.temp }}/reports
+
+      # The worst exit status of the parts: 1 a ratio over the gate, 2 an error.
       - name: Compare benchmark reports
         id: compare
-        if: steps.base.outputs.available == 'true'
         run: |
-          set +e
-          mkdir -p "$RUNNER_TEMP/lute-bench-reports"
-          python3 scripts/compare-bench.py \
-            "$RUNNER_TEMP/lute-bench-reports/base.json" \
-            "$RUNNER_TEMP/lute-bench-reports/head.json" \
-            2>&1 | tee "$RUNNER_TEMP/lute-bench-reports/comparison.txt"
-          status=${PIPESTATUS[0]}
+          status=0
+          for part in "$RUNNER_TEMP"/reports/*/; do
+            code=0
+            python3 scripts/compare-bench.py "$part/base.json" "$part/head.json" || code=$?
+            if [ "$code" -gt "$status" ]; then status=$code; fi
+          done
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          exit 0
 
       # Ratio failures can be waived only as an auditable exception: the
       # `performance-approved` label (applied by a maintainer) plus a PR-body
@@ -149,7 +178,7 @@ jobs:
       # body are read live, not from the event payload: a label added after
       # the PR opened (or a body edited since) counts on a re-run.
       - name: Enforce benchmark gate or approved exception
-        if: steps.base.outputs.available == 'true' && steps.compare.outputs.status != '0'
+        if: steps.compare.outputs.status != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -171,43 +200,23 @@ jobs:
           fi
           echo "::warning::Performance regression accepted under the performance-approved label and a tier/phase note."
 
-      - name: Record benchmark duration
-        if: always()
-        run: |
-          set -euo pipefail
-          report_dir="$RUNNER_TEMP/lute-bench-reports"
-          mkdir -p "$report_dir"
-          ended=$(date +%s)
-          elapsed=$((ended - ${{ steps.timer.outputs.started }}))
-          printf 'duration_seconds=%s\n' "$elapsed" | tee "$report_dir/duration.txt"
-
-      - name: Upload benchmark reports
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: lute-bench-${{ github.run_id }}
-          path: ${{ runner.temp }}/lute-bench-reports
-          if-no-files-found: warn
-          retention-days: 30
-
   vocab-grid:
     name: Project-model cost gate (vocab-grid.py)
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install Rust
         run: rustup toolchain install --profile minimal
-      - name: Cache Cargo registry
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # The dependencies test.yml's `build` saves on main.
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-          key: lute-vocab-grid-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          shared-key: lute-dev
+          save-if: false
       - name: Build lute and lute-bench (dev profile)
         run: cargo build --locked -q -p lute-cli -p lute-bench
       - name: Project-model cost gate (vocab-grid.py gate, ADR D14)
         timeout-minutes: 15
-        run: python3 scripts/vocab-grid.py gate --lute "$CARGO_TARGET_DIR/debug/lute"
+        run: python3 scripts/vocab-grid.py gate --lute target/debug/lute

@@ -702,6 +702,12 @@ An `::assert{A(x)}` targets arguments where a fact of a mutually exclusive relat
 
 Spec: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md)
 
+### E-FACT-KEY-CONFLICT
+
+Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.
+
+Spec: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+
 ### E-FACT-QUERY
 
 A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.
@@ -1008,6 +1014,12 @@ A `{mono}` line's speaker is neither the document's effective point of view (`po
 
 Spec: [dsl 0.37.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
 
+### E-NESTING-DEPTH
+
+Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.
+
+Spec: [dsl §7.3](/spec/)
+
 ### E-NONEXHAUSTIVE
 
 A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms — the message names the missing values or the first uncovered gap.
@@ -1146,6 +1158,12 @@ Spec: [dsl 0.6.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 A plugin's `assetKinds` export declares a segment type outside the four a segment position admits — `enum`, `number`, `string`, or `providerRef`.
 
+### E-PLUGIN-BRIDGE-BINDING
+
+A plugin directive's `bridge:` names an operation no active plugin's bridge capability declares, or an `effects.writes` entry reads a `fromBridgeResult` field the capability does not list in `result:`, or writes it to a slot of another type; reported at the directive's declaration.
+
+Spec: [plugin §8](/spec/)
+
 ### E-PLUGIN-DUP-ACROSS
 
 Two active plugins declare the same directive, event, reward kind, occasion, cast id, or bridge operation, or `stampAttrs` entries of one name on overlapping surfaces (an entry without `on:` overlaps every entry; the message names the shared surfaces), or a plugin declares a host token another plugin or `lute.core` (`userName`) declares; the first declaration is used.
@@ -1252,6 +1270,12 @@ A `rewardKinds:` entry pins `target: { provider: <name> }` to a provider no acti
 
 Spec: [dsl 0.16.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.16.0.md)
 
+### E-PLUGIN-UNKNOWN-SHAPE
+
+A plugin's `stateTemplates` entry names a `shape` that no active plugin declares, so it opens no state slot.
+
+Spec: [plugin §6.3](/spec/)
+
 ### E-PLURAL-FORM
 
 A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.
@@ -1264,6 +1288,12 @@ A profile's `extends` chain loops back to itself.
 
 Spec: [dsl §11](/spec/)
 
+### E-PROFILE-PLUGIN-VALUE
+
+A `plugins:` entry of a profile or a scene is neither `true` nor a map of option values (`false`, `null`, a string, a number or a list); it activates nothing and there is no way to switch a plugin off, so remove the entry to leave the plugin out.
+
+Spec: [plugin §11](/spec/)
+
 ### E-PROFILE-UNKNOWN
 
 The project selects a profile name that `lute.project.yaml` never declares.
@@ -1273,6 +1303,12 @@ Spec: [dsl §11](/spec/)
 ### E-PROJECT-CONFIG
 
 The editor could not load the document's `lute.project.yaml` (a malformed or unreadable project manifest).
+
+### E-PROVIDER-ID-SHAPE
+
+A catalog lists an id that does not have the `idShape` its provider declares.
+
+Spec: [plugin §6.4](/spec/)
 
 ### E-QUEST-ID-DUP
 
@@ -1510,7 +1546,7 @@ A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references —
 
 ### E-RUN-OWNED-WRITE
 
-`lute run` received an execution IR whose commands write an engine-owned state path or assert/retract a reserved relation.
+`lute run` received an execution IR whose content `set` / `assert` / `retract` records write an engine-owned state path or a reserved relation; a directive's declared effects are the engine's own writes and are applied.
 
 Spec: [dsl 0.32.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.32.0.md)
 
@@ -1642,7 +1678,7 @@ Spec: [dsl §2](/spec/)
 
 ### E-STATE-MAYBE-UNAVAILABLE
 
-A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade).
+A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade). A new run clears `run.*` while `visited()` stays true, so an `after:` route keeps no `run.*` write: the read of a `run.*` path some route writes stays `E-MAYBE-UNSET` instead, unless `completed()` of a `tier="run"` quest guarantees it.
 
 Spec: [dsl §4.3](/spec/)
 
@@ -1838,9 +1874,21 @@ Spec: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-UNCLASSIFIED
 
-A body line is no Lute construct — not a content line, directive, `::set` or known block — or a block stands where it cannot, such as a `<quest>` inside a section.
+A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.
 
 Spec: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
+
+### E-UNCLOSED-BRACE
+
+A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.
+
+Spec: [dsl §2.3](/spec/)
+
+### E-UNCLOSED-QUOTE
+
+A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.
+
+Spec: [dsl §2.3](/spec/)
 
 ### E-UNCLOSED-TAG
 
@@ -2020,6 +2068,12 @@ Two documents of one project each declare a `<branch>` or `<hub>` with the same 
 
 Spec: [dsl 0.28.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md), [dsl 0.49.0 §7.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md)
 
+### W-BRIDGE-STALE-READ
+
+A bridge result is read after a `wait="false"` call, which does not block, so the read sees the slot's default or earlier value instead of the call's outcome.
+
+Spec: [plugin §9](/spec/)
+
 ### W-CAST-ABSENT
 
 A content line's speaker has a cast entry declaring a `present:` condition, but the line's enclosing guards do not imply that condition holds.
@@ -2184,7 +2238,7 @@ Spec: [dsl 0.4.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### W-OBJECTIVE-STRANDED
 
-Within the declared clock windows of its own document's beats, a required objective may be stranded because those windows can all close and it has no `until=`/`by=`; a quest that re-arms (run or season tier, `rearm=`) or an objective another document's beat can complete is not reported. No path search is performed.
+Only beats with closing clock windows can complete a required objective that has no `until=`/`by=`, so missing them leaves the quest stuck. Not reported for a quest that re-arms (run or season tier, `rearm=`), nor when something else can complete the objective: a write of a path its `done` reads outside those beats, an engine-owned path, a relational query or a visit of a node that is no beat. No path search is performed.
 
 Spec: [dsl 0.31.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.31.0.md), [dsl 0.41.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md)
 

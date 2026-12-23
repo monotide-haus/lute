@@ -86,7 +86,11 @@ describe("Director", () => {
                 yield* h.tick(5100);
               else if (view.story === "typing" || view.story === "shown")
                 yield* h.action({ type: "advance" });
-              else yield* flush;
+              else if (view.story === "ended" && pending.length > 0) {
+                // Past the ending the player asks for no input: the host sends it.
+                yield* h.director.send(pending.shift()!);
+                yield* flush;
+              } else yield* flush;
               if (
                 h.lines.length === lineIds.length &&
                 (yield* h.view).story === "idle" &&
@@ -164,6 +168,45 @@ describe("Director", () => {
         yield* h.action({ type: "toggleSkip" });
         expect(h.clears()).toBe(cleared + 1);
         expect((yield* h.view).story).toBe("choice");
+      }),
+    ),
+  );
+
+  it.effect("skips an unread line when the profile's skipMode is all at boot (#342)", () =>
+    withHarness(hubFixtureRoot, { settings: { skipMode: "all" } }, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        const cleared = h.clears();
+        yield* h.action({ type: "toggleSkip" });
+        expect(h.clears()).toBe(cleared + 1);
+        expect((yield* h.view).story).toBe("choice");
+      }),
+    ),
+  );
+
+  it.effect("the input that shows a hidden UI again reaches the presenter (#347)", () =>
+    Effect.gen(function* () {
+      for (const linePacing of ["director", "presenter"] as const)
+        yield* withHarness(hubFixtureRoot, { linePacing }, (h) =>
+          Effect.gen(function* () {
+            yield* h.action({ type: "newGame" });
+            yield* h.action({ type: "hideUI" });
+            yield* h.action({ type: "advance" });
+            expect(h.uiHidden).toEqual([true, false]);
+          }),
+        );
+    }),
+  );
+
+  it.effect("the open save screen lists a new save without being reopened (#394)", () =>
+    withHarness(hubFixtureRoot, {}, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        yield* h.action({ type: "openSave" });
+        yield* h.action({ type: "saveSlot", slot: 1 });
+        const screen = h.screens.at(-1);
+        const listed = screen?._tag === "SaveLoad" ? screen.slots.map(({ slot }) => slot) : [];
+        expect(listed).toContain(1);
       }),
     ),
   );

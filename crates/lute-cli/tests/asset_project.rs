@@ -6,7 +6,7 @@
 //! `E-ASSET-SEGMENT` and exits 1. Catalog `catalog/` auto-discovers under
 //! `--project`, so the valid gameId resolves Fresh and the bad one Absent.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

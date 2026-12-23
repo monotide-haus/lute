@@ -3,7 +3,7 @@
 //! path, so the envelopes the project analyses recompute from it change with
 //! it — `lute scenario envelope` (`lute-model` `scenario.rs`) and the whole-
 //! project `check` reconciliation (`reconcile.rs`), neither of which changed.
-//! On 0.50.0 both report `run.a` guaranteed downstream (checked on the
+//! On 0.50.0 both report `user.a` guaranteed downstream (checked on the
 //! 0.50.0 build).
 
 use std::path::Path;
@@ -30,8 +30,8 @@ fn stdout(out: &Output) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-/// Scene `a` setting `run.a` (behind a guarded jump that skips it when
-/// `skip`), and scene `b` after it, reading `run.a`.
+/// Scene `a` setting `user.a` (behind a guarded jump that skips it when
+/// `skip`), and scene `b` after it, reading `user.a`.
 fn project(tag: &str, skip: bool) -> lute_scratch::ScratchDir {
     let dir = lute_scratch::ScratchDir::named(tag);
     let jump = if skip {
@@ -43,17 +43,17 @@ fn project(tag: &str, skip: bool) -> lute_scratch::ScratchDir {
         &dir,
         "a.lute",
         &format!(
-            "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  run.a: {{ type: int \
+            "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  user.a: {{ type: int \
              }}\n  run.f: {{ type: bool, default: false }}\n---\n## Shot 1.\n{jump}\
-             ::set{{run.a = 1}}\n::label{{name=\"done\"}}\n@narrator: Done.\n"
+             ::set{{user.a = 1}}\n::label{{name=\"done\"}}\n@narrator: Done.\n"
         ),
     );
     write(
         &dir,
         "b.lute",
         "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\nafter: 'visited(\"a.s01ep01\")'\n\
-         state:\n  run.a: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n\
-         ::set{run.out = run.a}\n",
+         state:\n  user.a: { type: int }\n  user.out: { type: int }\n---\n## Shot 1.\n\
+         ::set{user.out = user.a}\n",
     );
     dir
 }
@@ -92,12 +92,12 @@ fn guaranteed(dir: &Path) -> String {
 
 #[test]
 fn a_skipped_set_leaves_the_downstream_scenario_envelope() {
-    assert!(guaranteed(&project("ej-scenario-set", false)).contains("run.a"));
+    assert!(guaranteed(&project("ej-scenario-set", false)).contains("user.a"));
     let skipped = guaranteed(&project("ej-scenario-skip", true));
-    assert!(!skipped.contains("run.a"), "{skipped}");
+    assert!(!skipped.contains("user.a"), "{skipped}");
 }
 
-/// The project reconciliation reclassifies `b`'s read of `run.a` against
+/// The project reconciliation reclassifies `b`'s read of `user.a` against
 /// the envelope: no longer guaranteed, it is a warning-grade read (possible,
 /// not guaranteed), which whole-project `check` suppresses by default and
 /// `lute scenario envelope` lists.
@@ -118,7 +118,7 @@ fn a_skipped_set_makes_the_downstream_read_warning_grade() {
     );
     let skipped = reads(&envelope(&project("ej-read-skip", true)));
     assert_eq!(skipped.len(), 1, "{skipped:?}");
-    assert!(skipped[0].contains("`run.a`"), "{skipped:?}");
+    assert!(skipped[0].contains("`user.a`"), "{skipped:?}");
     // Default whole-project `check` reports neither.
     for (tag, skip) in [("ej-check-set", false), ("ej-check-skip", true)] {
         let out = run(&project(tag, skip), &["check", "--project", "."]);

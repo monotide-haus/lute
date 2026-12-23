@@ -7,10 +7,10 @@
 //! lifted onto [`Clip::at`] (the "`at` outside a timeline" rule is a §7.5 schema
 //! check, deferred to the checker).
 
-use super::attrs::{take_cel, take_flag, take_str, take_str_spanned};
+use super::attrs::{scan_attr_list, take_cel, take_flag, take_str, take_str_spanned, ListEnd};
 use super::{
-    close_tag_name, open_tag_name, Parser, E_LOGIC_CONTENT, E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE,
-    E_TIMELINE_CONTENT, E_UNCLOSED_TAG,
+    close_tag_name, is_write_head, open_tag_name, Parser, E_LOGIC_CONTENT, E_NESTING_DEPTH,
+    E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT, E_UNCLOSED_TAG, MAX_NESTING_DEPTH,
 };
 use crate::ast::{
     Arm, Attr, AttrValue, Branch, BundleBeat, CelKind, CelSlot, Choice, Clip, ClipAt, ClipNode,
@@ -42,47 +42,41 @@ impl Parser<'_> {
     fn parse_open_tag(&mut self) -> OpenTag {
         let i = self.cursor;
         let (s, e) = self.lines[i];
-        let cstart = s + super::leading_ws(&self.body[s..e]);
-        let b = self.body.as_bytes();
-        let mut j = cstart + 1; // past '<'
-        while j < e && super::is_ident_byte(b[j]) {
-            j += 1;
-        }
-        let (attrs, after) = self.scan_attrs(j, b'>');
+        let (cstart, j) = self.opener_name(i);
+        let (attrs, after, stop) = self.scan_attrs(j, b'>');
         let start_o = self.orig(cstart);
         let end_o = self.orig(after);
         // dsl 0.5.0 §2.1/§2.3 `E-TAG-NOT-ONE-LINE`: `scan_attrs` hard-stops on
         // `\n` (it never reads past a physical line, so a wrapped attribute
-        // never gets misparsed as this line's content), so the terminator was
-        // reached on THIS line iff the last byte it consumed is the
-        // terminator itself AND that offset did not cross past this line's end
-        // (RC2: the `after <= e` guard) — true for both a plain `>` close and
-        // a self-closing `/>` (scan_attrs skips the lone `/` as an unparseable
-        // token, then finds `>` right after). The `after <= e` half matters
-        // even with the scanners stopping at `\n` (belt-and-suspenders): it
-        // guards against a terminator byte that happens to sit right past a
-        // multi-byte line boundary being misread as "on this line". When
-        // either check fails, the opener's `>`/`/>` was not reached on its
-        // own physical line — name it instead of leaving a misleading
+        // never gets misparsed as this line's content), so the opener's `>` or
+        // `/>` was reached on its own line iff the list closed. When it did
+        // not, name it instead of leaving a misleading
         // `E-UNCLOSED-TAG`/`E-UNCLASSIFIED` to fire from wherever the parser
         // resyncs. Do NOT attempt to consume the wrap — the one-physical-line
-        // model (§2.3) is retained, not relaxed.
-        let one_line = after <= e && self.body.as_bytes().get(after.wrapping_sub(1)) == Some(&b'>');
+        // model (§2.3) is retained, not relaxed. A line that reads as a closed
+        // tag but whose `>` sits inside a quote is the open quote's fault:
+        // `E-UNCLOSED-QUOTE`, or the `E-ATTR-QUOTE` already raised.
+        let one_line = stop == ListEnd::Closed;
         if !one_line {
-            self.emit_o(
-                E_TAG_NOT_ONE_LINE,
-                "a tag and all its attributes must be on one physical line; wrapping is not \
-                 supported (dsl §2.3)"
-                    .to_string(),
-                start_o,
-                self.orig(e),
-                Layer::Logic,
-            );
+            match stop {
+                ListEnd::OpenQuote(_) | ListEnd::OpenParen(_) | ListEnd::Misquoted
+                    if self.body[s..e].trim_end().ends_with('>') =>
+                {
+                    self.report_unclosed(cstart, stop);
+                }
+                _ => self.emit_o(
+                    E_TAG_NOT_ONE_LINE,
+                    "a tag and all its attributes must be on one physical line; wrapping is not \
+                     supported (dsl §2.3)"
+                        .to_string(),
+                    start_o,
+                    self.orig(e),
+                    Layer::Logic,
+                ),
+            }
         }
-        // dsl 0.2.0 §6.4 self-closing `<tag/>`: the `>` was preceded by `/`. The
-        // attr scanner tolerates the lone `/` (skips it as an unparseable token),
-        // so detect it from the raw byte just before the consumed terminator.
-        let self_closing = after >= 2 && self.body.as_bytes()[after - 2] == b'/';
+        let (self_closing, inline_closed) =
+            opener_form(&self.body, &self.body[cstart + 1..j], after, e, one_line);
         // dsl §2.3 `E-TAG-INLINE-BODY`: the opener is impeccable (it closed on
         // its own line) but text FOLLOWS its `>` — the author wrote the body,
         // and often the close too, on the opener's line. `parse_open_tag`
@@ -95,10 +89,6 @@ impl Parser<'_> {
         // mistake and would need a different message — one code, one meaning.
         let rest = if one_line { &self.body[after..e] } else { "" };
         let inline_body = !self_closing && !rest.trim().is_empty();
-        // The close on the SAME line means the element is complete there: the
-        // recovery below claims no following lines for it, which is what keeps
-        // the surrounding node stream (a `<match>`'s arms, say) intact.
-        let inline_closed = inline_body && holds_inline_close(rest, &self.body[cstart + 1..j]);
         if inline_body {
             let name = self.body[cstart + 1..j].to_string();
             self.emit_o(
@@ -128,6 +118,35 @@ impl Parser<'_> {
         }
     }
 
+    /// The `<name` opening line `i`: the offsets of its `<` and of the name's
+    /// end.
+    fn opener_name(&self, i: usize) -> (usize, usize) {
+        let (s, e) = self.lines[i];
+        let cstart = s + super::leading_ws(&self.body[s..e]);
+        let b = self.body.as_bytes();
+        let mut j = cstart + 1; // past '<'
+        while j < e && super::is_ident_byte(b[j]) {
+            j += 1;
+        }
+        (cstart, j)
+    }
+
+    /// Whether the opener on line `i` leaves its element open — the rule
+    /// [`Parser::parse_open_tag`] parses it by ([`opener_form`]).
+    fn opens_body(&self, i: usize) -> bool {
+        let (_, e) = self.lines[i];
+        let (cstart, j) = self.opener_name(i);
+        let list = scan_attr_list(&self.body, j, b'>');
+        let (self_closing, inline_closed) = opener_form(
+            &self.body,
+            &self.body[cstart + 1..j],
+            list.after,
+            e,
+            list.stop == ListEnd::Closed,
+        );
+        !self_closing && !inline_closed
+    }
+
     /// True if `cursor` is a `</name>` close line for `name`.
     fn at_close(&self, name: &str) -> bool {
         self.cursor < self.lines.len()
@@ -139,17 +158,14 @@ impl Parser<'_> {
     /// body — the close that did. Returns the original-text end offset of
     /// the block.
     fn consume_close(&mut self, name: &str, open: &OpenTag, last_end: usize) -> usize {
-        if open.inline_closed {
-            // dsl §2.3: the close WAS written — on the opener's own line, in
-            // the unsupported single-line form already reported as
-            // `E_TAG_INLINE_BODY`. Claiming the element "is never closed" on
-            // top of that is precisely the misdirection that code exists to
-            // remove; the author has one mistake, not two.
+        // A self-closing `<tag/>` has no close. An `inline_closed` one has its
+        // close on the opener's own line (dsl §2.3), the unsupported form
+        // already reported as `E_TAG_INLINE_BODY`: claiming it "is never
+        // closed" on top would be a second report for one mistake.
+        if open.self_closing || open.inline_closed {
             return open.end_o;
         }
-        if !open.self_closing {
-            self.open_blocks.pop();
-        }
+        self.open_blocks.pop();
         if self.at_close(name) {
             let end = self.orig(self.line_content_end(self.cursor));
             self.cursor += 1;
@@ -303,7 +319,7 @@ impl Parser<'_> {
                     self.cursor,
                     Layer::Logic,
                 );
-                self.skip_block(&open, "branch", tag, &trimmed);
+                self.skip_block(&open, "branch", tag);
             } else {
                 // §7.3: a <branch> body admits only <choice> children. Report the
                 // stray line (mirroring <track>/E-TIMELINE-CONTENT) before skipping
@@ -479,11 +495,7 @@ impl Parser<'_> {
         let outer = self.enter_top_block("beat", &id, &open);
         // dsl 0.27.0 §6: `<beat use="trainer" id="r3" who="joey"/>` is a
         // one-line beat with no body of its own.
-        let (body, end_o) = if open.self_closing {
-            (Vec::new(), open.end_o)
-        } else {
-            self.parse_block_body("beat", &open)
-        };
+        let (body, end_o) = self.parse_block_body("beat", &open);
         self.top_block = outer;
         BundleBeat {
             id,
@@ -598,11 +610,7 @@ impl Parser<'_> {
         let by = take_cel(&mut attrs, "by", CelKind::Condition);
         let target = take_str_spanned(&mut attrs, "target");
         let until = take_cel(&mut attrs, "until", CelKind::Condition);
-        let (body, rewards, end_o) = if open.self_closing {
-            (Vec::new(), Vec::new(), open.end_o)
-        } else {
-            self.parse_owner_body("objective", &open)
-        };
+        let (body, rewards, end_o) = self.parse_owner_body("objective", &open);
         Objective {
             id,
             id_span,
@@ -680,7 +688,7 @@ impl Parser<'_> {
                         self.cursor,
                         Layer::Logic,
                     );
-                    self.skip_block(&open, "hub", tag, &trimmed);
+                    self.skip_block(&open, "hub", tag);
                 }
                 _ => {
                     // §7.3.2: a <hub> body admits only <choice> children (and
@@ -712,11 +720,7 @@ impl Parser<'_> {
     fn parse_hub_return(&mut self) -> HubReturn {
         let open = self.parse_open_tag();
         let attrs = open.attrs.clone();
-        let (body, end_o) = if open.self_closing {
-            (Vec::new(), open.end_o)
-        } else {
-            self.parse_block_body("return", &open)
-        };
+        let (body, end_o) = self.parse_block_body("return", &open);
         HubReturn {
             attrs,
             body,
@@ -726,10 +730,10 @@ impl Parser<'_> {
 
     /// Skip a mistaken `<tag>` block inside `parent` whole — its open line,
     /// its body and its `</tag>` — after the caller reported it once.
-    fn skip_block(&mut self, parent: &OpenTag, parent_tag: &str, tag: &str, trimmed: &str) {
-        let one_line = trimmed.ends_with("/>") || trimmed.contains(&format!("</{tag}>"));
+    fn skip_block(&mut self, parent: &OpenTag, parent_tag: &str, tag: &str) {
+        let has_body = self.opens_body(self.cursor);
         self.skip_stray();
-        if !one_line {
+        if has_body {
             loop {
                 self.skip_blanks();
                 if self.block_body_done(parent) || self.at_close(parent_tag) {
@@ -816,7 +820,7 @@ impl Parser<'_> {
                         self.cursor,
                         Layer::Logic,
                     );
-                    self.skip_block(&open, "match", tag, &trimmed);
+                    self.skip_block(&open, "match", tag);
                 }
                 _ => {
                     // §7.3: a <match> body admits only <when>/<otherwise> arms.
@@ -957,7 +961,7 @@ impl Parser<'_> {
                 }
                 continue;
             }
-            if trimmed.starts_with("::set{") {
+            if is_write_head(&trimmed, "::set") {
                 let line = self.cursor;
                 if let Some(Node::Set(mut set)) = self.parse_set() {
                     // dsl 0.24.0 §1: a guarded write is logic, and a track
@@ -1194,17 +1198,70 @@ impl Parser<'_> {
         }
     }
 
-    /// True when the block opened by `open` claims no further physical lines,
-    /// for either of the two reasons every child scan above shares: the cursor
-    /// left this block's territory (EOF, or a `## ` shot heading — both hard
-    /// terminators), or the element was ALREADY closed on its own opener line
-    /// (dsl §2.3's unsupported single-line form, reported as
-    /// [`E_TAG_INLINE_BODY`]). The second is what stops the parser swallowing
-    /// the author's next well-formed sibling as this element's stray child and
-    /// misreporting it — with the arm/child stream left intact, the checker
-    /// also keeps a basis for the verdicts it draws from it.
-    fn block_body_done(&self, open: &OpenTag) -> bool {
-        open.inline_closed || self.cursor >= self.lines.len() || self.stop_at_heading()
+    /// True when the block opened by `open` claims no further physical lines:
+    /// it is self-closing, or the cursor left this block's territory (EOF, or
+    /// a `## ` shot heading — both hard terminators), or the element was
+    /// ALREADY closed on its own opener line (dsl §2.3's unsupported
+    /// single-line form, reported as [`E_TAG_INLINE_BODY`]). The last is what
+    /// stops the parser swallowing the author's next well-formed sibling as
+    /// this element's stray child and misreporting it — with the arm/child
+    /// stream left intact, the checker also keeps a basis for the verdicts it
+    /// draws from it.
+    ///
+    /// Every child scan asks this before it reads a child, so it is also where
+    /// a child past [`MAX_NESTING_DEPTH`] is passed over.
+    fn block_body_done(&mut self, open: &OpenTag) -> bool {
+        if open.self_closing || open.inline_closed {
+            return true;
+        }
+        self.skip_too_deep();
+        self.cursor >= self.lines.len() || self.stop_at_heading()
+    }
+
+    /// At the opener of a block one level past [`MAX_NESTING_DEPTH`]: report it
+    /// and move to the close of the block it is in, reading nothing between,
+    /// so nothing recurses and there is one report for that block.
+    fn skip_too_deep(&mut self) {
+        if self.open_blocks.len() < MAX_NESTING_DEPTH || self.cursor >= self.lines.len() {
+            return;
+        }
+        let trimmed = self.trimmed(self.cursor);
+        let Some(tag) = open_tag_name(&trimmed).filter(|t| is_block_tag(t)) else {
+            return;
+        };
+        let Some((parent, _)) = self.open_blocks.last() else {
+            return;
+        };
+        // A self-closing or one-line element holds nothing, and a sibling arm
+        // ends the arm that is open rather than nesting in it.
+        if !self.opens_body(self.cursor) || self.at_sibling_arm(parent) {
+            return;
+        }
+        let parent = parent.clone();
+        self.emit_line(
+            E_NESTING_DEPTH,
+            &format!(
+                "`<{tag}>` is nested too deeply: at most {MAX_NESTING_DEPTH} blocks may be open \
+                 at once, so nothing more of the `<{parent}>` it is in is read"
+            ),
+            self.cursor,
+            Layer::Logic,
+        );
+        let mut inner = 0usize;
+        while self.cursor < self.lines.len() && !self.stop_at_heading() {
+            let line = self.trimmed(self.cursor);
+            if close_tag_name(&line).as_deref() == Some(parent.as_str()) {
+                if inner == 0 {
+                    break;
+                }
+                inner -= 1;
+            } else if open_tag_name(&line).as_deref() == Some(parent.as_str())
+                && self.opens_body(self.cursor)
+            {
+                inner += 1;
+            }
+            self.cursor += 1;
+        }
     }
 
     /// True if `cursor` sits on a shot heading (`## `) — a hard block terminator.
@@ -1216,6 +1273,38 @@ impl Parser<'_> {
     fn skip_stray(&mut self) {
         self.cursor += 1;
     }
+}
+
+/// The tags whose body the parser reads by recursing.
+fn is_block_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "branch"
+            | "choice"
+            | "hub"
+            | "return"
+            | "match"
+            | "when"
+            | "otherwise"
+            | "on"
+            | "objective"
+            | "timeline"
+            | "track"
+            | "quest"
+            | "entry"
+            | "beat"
+    )
+}
+
+/// How the `<name …>` opener leaves its element, as `(self_closing,
+/// inline_closed)`: either one claims no following line. Its attribute list
+/// ended at `after` — at its `>` when `closed` — on the line ending at `end`.
+fn opener_form(body: &str, name: &str, after: usize, end: usize, closed: bool) -> (bool, bool) {
+    // dsl 0.2.0 §6.4: `<tag/>`, the `>` preceded by `/`. The attribute scan
+    // skips the lone `/`, so it is read from the byte before the terminator.
+    let self_closing = after >= 2 && body.as_bytes()[after - 2] == b'/';
+    let inline_closed = !self_closing && closed && holds_inline_close(&body[after..end], name);
+    (self_closing, inline_closed)
 }
 
 /// True if `rest` — the text following a `<tag …>` opener's `>` on the opener's

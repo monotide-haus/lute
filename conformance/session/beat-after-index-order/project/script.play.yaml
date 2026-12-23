@@ -1,0 +1,9 @@
+steps:
+  - occasion: visit
+    expect: { winner: b, state: { run.order: 2 } }
+  - occasion: visit
+    expect: { winner: a, state: { run.order: 21 } }
+  - occasion: visit
+    expect: { winner: c, state: { run.order: 213 } }
+expect:
+  end: complete

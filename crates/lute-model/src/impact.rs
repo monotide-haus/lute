@@ -37,6 +37,12 @@ pub enum ImpactTargetError {
         path: String,
         suggestion: Option<String>,
     },
+    /// An `occasion:` name no plugin declares and nothing in the project
+    /// names, with the nearest known name when one is close enough.
+    UnknownOccasion {
+        name: String,
+        suggestion: Option<String>,
+    },
 }
 
 impl std::fmt::Display for ImpactTargetError {
@@ -49,12 +55,20 @@ impl std::fmt::Display for ImpactTargetError {
             ImpactTargetError::MalformedState => f.write_str("malformed state target"),
             ImpactTargetError::UndeclaredState { path, suggestion } => {
                 write!(f, "`{path}` is not a declared state path in this project")?;
-                match suggestion {
-                    Some(near) => write!(f, " — did you mean `{near}`?"),
-                    None => Ok(()),
-                }
+                did_you_mean(f, suggestion.as_deref())
+            }
+            ImpactTargetError::UnknownOccasion { name, suggestion } => {
+                write!(f, "`{name}` is not an occasion of this project")?;
+                did_you_mean(f, suggestion.as_deref())
             }
         }
+    }
+}
+
+fn did_you_mean(f: &mut std::fmt::Formatter<'_>, near: Option<&str>) -> std::fmt::Result {
+    match near {
+        Some(near) => write!(f, " — did you mean `{near}`?"),
+        None => Ok(()),
     }
 }
 
@@ -213,15 +227,22 @@ fn state_paths(model: &ProjectModel, path: &str) -> Option<Vec<String>> {
     declared.then(|| covered.into_iter().collect())
 }
 
-/// Check that a `state:` target names a declared path or `per:` family.
+/// Check that a `state:` target names a declared path or `per:` family, and
+/// an `occasion:` target an occasion of the project.
 ///
 /// # Errors
 ///
-/// [`ImpactTargetError::UndeclaredState`] with the nearest declared path.
+/// [`ImpactTargetError::UndeclaredState`] with the nearest declared path, or
+/// [`ImpactTargetError::UnknownOccasion`] with the nearest known occasion.
 pub fn validate(model: &ProjectModel, target: &ImpactTarget) -> Result<(), ImpactTargetError> {
-    let (true, Some(path)) = (target.kind == "state", target.key.as_deref()) else {
-        return Ok(());
-    };
+    match (target.kind.as_str(), target.key.as_deref()) {
+        ("state", Some(path)) => validate_state(model, path),
+        ("occasion", Some(name)) => validate_occasion(model, name),
+        _ => Ok(()),
+    }
+}
+
+fn validate_state(model: &ProjectModel, path: &str) -> Result<(), ImpactTargetError> {
     if state_paths(model, path).is_some() {
         return Ok(());
     }
@@ -242,6 +263,65 @@ pub fn validate(model: &ProjectModel, target: &ImpactTarget) -> Result<(), Impac
         path: path.to_string(),
         suggestion,
     })
+}
+
+/// A plugin declares the occasion, or the project names it: a beat, an
+/// objective or a chapter chain.
+fn validate_occasion(model: &ProjectModel, name: &str) -> Result<(), ImpactTargetError> {
+    let graph = model.graph();
+    let declared = || {
+        model
+            .documents()
+            .iter()
+            .flat_map(|document| document.input.snapshot().occasions.keys())
+    };
+    if graph
+        .nodes
+        .contains_key(&NodeKey::new(NodeKind::Occasion, name))
+        || declared().any(|occasion| occasion == name)
+    {
+        return Ok(());
+    }
+    let candidates: BTreeSet<&str> = declared()
+        .map(String::as_str)
+        .chain(
+            graph
+                .nodes
+                .keys()
+                .filter(|key| key.kind == NodeKind::Occasion)
+                .map(|key| key.key.as_str()),
+        )
+        .collect();
+    let suggestion = lute_manifest::suggest::nearest(name, candidates, 3).map(str::to_string);
+    Err(ImpactTargetError::UnknownOccasion {
+        name: name.to_string(),
+        suggestion,
+    })
+}
+
+/// The graph's fact nodes of `relation`. Nodes are ordered by kind then key,
+/// so they are the run of `relation(` keys.
+fn facts_of<'g>(graph: &'g SemanticGraph, relation: &str) -> impl Iterator<Item = &'g NodeKey> {
+    let prefix = format!("{relation}(");
+    graph
+        .nodes
+        .range(NodeKey::new(NodeKind::Fact, prefix.as_str())..)
+        .map(|(key, _)| key)
+        .take_while(move |key| key.kind == NodeKind::Fact && key.key.starts_with(&prefix))
+}
+
+/// The fact nodes of `fact`'s relation whose arguments overlap its own,
+/// `fact` itself aside.
+fn overlapping_facts<'a>(
+    graph: &'a SemanticGraph,
+    fact: &'a NodeKey,
+) -> impl Iterator<Item = &'a NodeKey> {
+    let relation = fact
+        .key
+        .split_once('(')
+        .map_or("", |(relation, _)| relation);
+    facts_of(graph, relation)
+        .filter(move |key| *key != fact && fact_overlap(&key.key, &fact.key).is_some())
 }
 
 /// Build an impact report from the model's semantic graph. A `state:` target
@@ -280,15 +360,12 @@ fn walk(
         None => vec![root_node.clone()],
     };
     let mut starts = roots.clone();
-    if root_node.kind == NodeKind::Fact {
-        for key in graph.nodes.keys() {
-            if key.kind == NodeKind::Fact
-                && key != &root_node
-                && fact_overlap(&key.key, &root_node.key).is_some()
-            {
-                starts.push(key.clone());
-            }
-        }
+    // A `fact:` target stands for every overlapping fact, a `relation:` one
+    // for every fact of the relation.
+    match root_node.kind {
+        NodeKind::Fact => starts.extend(overlapping_facts(graph, &root_node).cloned()),
+        NodeKind::Relation => starts.extend(facts_of(graph, &root_node.key).cloned()),
+        _ => {}
     }
     let mut best: BTreeMap<NodeKey, (Evidence, usize, Vec<NodeKey>, Vec<usize>)> = BTreeMap::new();
     let mut queue = VecDeque::new();
@@ -298,10 +375,15 @@ fn walk(
     while let Some((node, ev, path, edges)) = queue.pop_front() {
         let mut path2 = path.clone();
         path2.push(node.clone());
-        let Some(adj) = graph.outgoing.get(&node) else {
-            continue;
-        };
-        for &idx in adj {
+        // A relation's closure holds every reader of a fact it reaches: a
+        // rule's `loyal(ada)` is read by `loyal(_)` too.
+        let alike = (root_node.kind == NodeKind::Relation && node.kind == NodeKind::Fact)
+            .then(|| overlapping_facts(graph, &node));
+        let adjacent = std::iter::once(&node)
+            .chain(alike.into_iter().flatten())
+            .filter_map(|source| graph.outgoing.get(source))
+            .flatten();
+        for &idx in adjacent {
             let edge = &graph.edges[idx];
             if edge.source.kind == NodeKind::Fact
                 && fact_overlap(&edge.source.key, &node.key).is_none()

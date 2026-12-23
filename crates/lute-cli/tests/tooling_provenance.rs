@@ -3,7 +3,7 @@
 //! export` and compile agree on every `lineId`, and `lute test` announces
 //! a project only when it discovered it.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

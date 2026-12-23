@@ -5,7 +5,7 @@
 //! omitted, and never the envelope, `timing` or provenance. Other records
 //! keep their shape.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

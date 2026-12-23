@@ -21,7 +21,8 @@ pub mod request;
 mod stage;
 
 use apply::{
-    attr_range, format_guard_holds, format_touched, span_valid, written_regions, TextEdit,
+    attr_edit, format_guard_holds, format_touched, span_valid, written_regions, AttrRefusal,
+    TextEdit,
 };
 use decode::{parse_node_key, safe_relative};
 use stage::{all_files, changed_files, make_stage, rel};
@@ -321,6 +322,12 @@ pub enum PatchRefusal {
     },
     Check(Vec<Diagnostic>),
     Preserve(Vec<(String, SemanticChange)>),
+    /// The manifest of the project before or after the edits does not load,
+    /// so its diff would compare a project built without its configuration.
+    Manifest {
+        side: &'static str,
+        diagnostic: Box<Diagnostic>,
+    },
     /// A region-formatted `.lute` file would break the format guarantee.
     Format {
         path: PathBuf,
@@ -347,6 +354,7 @@ impl PatchRefusal {
             Self::Edit { .. } => "E-PATCH-EDIT",
             Self::Check(_) => "E-PATCH-CHECK",
             Self::Preserve(_) => "E-PATCH-PRESERVE",
+            Self::Manifest { .. } => "E-DIFF-INPUT",
             Self::Format { .. } => "E-PATCH-FORMAT",
             Self::Io { .. } | Self::Commit { .. } => "",
         }
@@ -360,6 +368,13 @@ impl PatchRefusal {
             Self::Edit { index, reason } => format!("edit {index}: {reason}"),
             Self::Check(ds) => format!("staged model has {} check error(s)", ds.len()),
             Self::Preserve(changes) => format!("{} preserve violation(s)", changes.len()),
+            Self::Manifest { side, diagnostic } => format!(
+                "the {side} side's manifest does not load\nlute.project.yaml:{}:{}: error [{}] {}",
+                diagnostic.span.line,
+                diagnostic.span.column,
+                diagnostic.code,
+                diagnostic.text()
+            ),
             Self::Format { path } => format!(
                 "{}: formatting the patched regions would leave the file non-canonical",
                 path.display()
@@ -378,6 +393,17 @@ pub struct PatchReport {
     pub after: ProjectRevision,
     pub diff: crate::SemanticDiff,
     pub writes: Vec<PathBuf>,
+}
+
+/// Refuse `model` when its manifest does not load.
+fn manifest_loads(model: &ProjectModel, side: &'static str) -> Result<(), PatchRefusal> {
+    match model.manifest_error() {
+        Some(error) => Err(PatchRefusal::Manifest {
+            side,
+            diagnostic: Box::new(error.diagnostic.clone()),
+        }),
+        None => Ok(()),
+    }
 }
 
 fn errors(model: &ProjectModel) -> Vec<Diagnostic> {
@@ -459,6 +485,7 @@ pub fn apply_patch_to(
     dry_run: bool,
     opts: &ModelOptions,
 ) -> Result<PatchReport, PatchRefusal> {
+    manifest_loads(before_model, "before")?;
     let root = before_model.root();
     let before = before_model.revisions().clone();
     if !digest_equal(&patch.base.project, &before.sha256) {
@@ -600,17 +627,23 @@ pub fn apply_patch_to(
                         reason: "edit is outside declared target".into(),
                     });
                 }
-                let Some((start, end)) = attr_range(&source, span, attr) else {
-                    return Err(PatchRefusal::Edit {
-                        index,
-                        reason: format!("attribute `{attr}` not found"),
-                    });
-                };
-                let replacement = match source.as_bytes().get(start) {
-                    Some(b'"') => format!("\"{}\"", value.replace('"', "\\\"")),
-                    Some(b'\'') => format!("'{}'", value.replace('\'', "\\'")),
-                    _ => value.clone(),
-                };
+                let (start, end, replacement) = attr_edit(&source, node.kind, span, attr, value)
+                    .map_err(|refusal| match refusal {
+                        AttrRefusal::NotOneElement => PatchRefusal::Target {
+                            node: node.clone(),
+                            reason: "replaceAttr edits the attributes of one element, and \
+                                         this target is not one"
+                                .into(),
+                        },
+                        AttrRefusal::Count(count) => PatchRefusal::Edit {
+                            index,
+                            reason: if count == 0 {
+                                format!("attribute `{attr}` not found")
+                            } else {
+                                format!("attribute `{attr}` is written {count} times")
+                            },
+                        },
+                    })?;
                 edits.push(TextEdit {
                     file: path,
                     start,
@@ -806,6 +839,7 @@ pub fn apply_patch_to(
 
     let after_model =
         ProjectModel::build_single_root(&stage.root, opts).map_err(|e| unbuilt(&stage.root, &e))?;
+    manifest_loads(&after_model, "after")?;
     let before_errors = errors(before_model);
     let after_errors = errors(&after_model);
     let new_errors: Vec<_> = after_errors

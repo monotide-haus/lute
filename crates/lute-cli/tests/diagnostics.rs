@@ -2,7 +2,7 @@
 //! where it points — each test pins one observable wording or count a writer
 //! acts on.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

@@ -230,6 +230,7 @@ fn assembled_snapshot(directives: Vec<DirectiveDecl>, stamps: &[&str]) -> Capabi
         host_tokens: BTreeMap::new(),
         sites: Default::default(),
         invalid: Vec::new(),
+        docs: BTreeMap::new(),
     };
     let installed = InstalledPlugins {
         by_id: BTreeMap::from([("third.party".to_string(), InstalledPlugin { loaded: pkg })]),

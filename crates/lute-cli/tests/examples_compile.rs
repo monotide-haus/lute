@@ -17,7 +17,7 @@
 // the affected arm would compile to a bare `jump` and the corresponding
 // (speaker, text) pair would vanish from this list — reddening the test.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

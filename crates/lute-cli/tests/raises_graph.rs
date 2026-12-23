@@ -9,7 +9,7 @@
 //! lists `intro` and `chapter2` as one layer of unordered entry points) and
 //! no record carries `raises`.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -52,7 +52,7 @@ const KINDS: &str = "rewardKinds:\n  \
 const SCHEMA: &str = "entities:\n  cutsceneId: { members: [intro, chapter2, chapter3, epilogue] }\n  \
                       person: { members: [mira] }\nrelations:\n  met: { args: [person], tier: run }\n  \
                       seen: { args: [cutsceneId], tier: run }\nstate:\n  run.x: { type: int, \
-                      default: 0 }\n  run.y: { type: int }\n";
+                      default: 0 }\n  user.y: { type: int }\n";
 
 fn write(dir: &Path, rel: &str, text: &str) {
     let path = dir.join(rel);
@@ -610,7 +610,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let answerer = |head: &str| {
         chapter2(
             head,
-            "@narrator{when=\"holds('met', ['mira'])\"}: Hi {{run.y}}.\n\n<match>\n  \
+            "@narrator{when=\"holds('met', ['mira'])\"}: Hi {{user.y}}.\n\n<match>\n  \
              <when test=\"!holds('met', ['mira'])\">\n    @narrator: Not met.\n  </when>\n  \
              <otherwise>\n    @narrator: Met.\n  </otherwise>\n</match>",
         )
@@ -618,7 +618,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let intro = scene(
         "intro",
         "on: begin\n",
-        "@narrator: Intro.\n\n::set{run.y = 1}\n::assert{met(mira)}\n::playScene",
+        "@narrator: Intro.\n\n::set{user.y = 1}\n::assert{met(mira)}\n::playScene",
     );
     let dir = project(
         "raises-sound",
@@ -633,7 +633,16 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
         "{:?}",
         check(&dir)
     );
-    // The control: with `after:` both are guaranteed there.
+    // The control: with `after:` both are guaranteed there, `met` being a
+    // fact a new run keeps.
+    write(
+        &dir,
+        "schema/world.schema.yaml",
+        &SCHEMA.replace(
+            "met: { args: [person], tier: run }",
+            "met: { args: [person], tier: user }",
+        ),
+    );
     write(
         &dir,
         "scenes/chapter2.lute",
@@ -651,7 +660,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let quest = "---\nkind: quest\nid: first\n---\n\n<quest id=\"first\" title=\"First\" \
                  start=\"true\" follows=\"visited('intro')\">\n  <objective id=\"a\" title=\"A\" \
                  done=\"true\"/>\n  <reward kind=\"CUTSCENE\" target=\"chapter2\"/>\n  \
-                 <on event=\"questComplete\">\n    ::set{run.y = 1}\n    ::assert{met(mira)}\n  \
+                 <on event=\"questComplete\">\n    ::set{user.y = 1}\n    ::assert{met(mira)}\n  \
                  </on>\n</quest>\n";
     let dir = project(
         "raises-sound-reward",
@@ -1261,4 +1270,27 @@ fn a_declared_raise_removes_only_schedule_only_chapter_stalls() {
         )),
         "{lines:?}"
     );
+}
+
+/// #330: a bundle beat a declared raise anchors prints the anchor in the text
+/// report, as a scene does.
+#[test]
+fn reach_prints_a_bundle_beats_raise_anchor() {
+    let dir = project(
+        "raises-beat-reach",
+        &[
+            (
+                "scenes/intro.lute",
+                &scene("intro", "on: begin\n", "@narrator: Intro.\n\n::playScene"),
+            ),
+            (
+                "lore/cuts.lute",
+                "---\nkind: lore\nid: cuts\n---\n\n<beat id=\"two\" on=\"cutscene\" target=\"scene.chapter2\">\n  @narrator: Two.\n</beat>\n",
+            ),
+        ],
+    );
+    let reach = scenario(&dir, &["reach", "--node", "cuts.two"]);
+    assert!(reach.contains("    [raises] scene(intro)\n"), "{reach}");
+    assert!(!reach.contains("an entry node"), "{reach}");
+    assert!(reach.contains("  on: cutscene\n"), "{reach}");
 }

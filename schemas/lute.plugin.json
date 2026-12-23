@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/monotide-haus/lute/schemas/lute.plugin.json",
   "title": "Lute plugin manifest + export files",
-  "description": "STRUCTURE-only schema for `plugin.yaml` (PluginManifest, plugin §5) and every export file kind it can `exports:` (plugin §6-10, §14, lint-system §6): directives, state/{shapes,templates}, providers, bridge, defs (LIST form), frontmatter, enums, events, assetKinds, stampAttrs, rewardKinds, occasions, cast, lints, hostTokens. Mirrors `crates/lute-manifest/src/schema.rs` 1:1 (each definition below is named after its Rust struct). `additionalProperties` is left permissive everywhere EXCEPT `plugin.yaml` itself (closed, as the loader refuses unknown keys) and two shapes borrowed from lute.schema.json — the `type:` tagged-map forms, whose `singleton_map_recursive` genuinely requires a closed single-key shape, and the `enums:` long form, closed deliberately AGAINST serde's silent tolerance because an unknown key there (a typo'd `exit:`) loses vocabulary semantics with no diagnostic. Otherwise none of these structs derive `#[serde(deny_unknown_fields)]`. A document matches exactly ONE of the `oneOf` branches below, discriminated by its own required top-level key (`directives:`, `stateShapes:`, `id:`+`version:`+`kind:`+`exports:`, …).",
+  "description": "STRUCTURE-only schema for `plugin.yaml` (PluginManifest, plugin §5) and every YAML export file kind it can `exports:` (plugin §6-10, §14, lint-system §6): directives, state (`stateShapes:` and/or `stateTemplates:`), providers, bridge, defs (LIST form), frontmatter, enums, events, assetKinds, stampAttrs, rewardKinds, occasions, cast, lints, hostTokens (the `docs` export holds Markdown). Mirrors the deserializers in `crates/lute-manifest/src/schema/` (each definition below is named after its Rust type). A definition is closed (`additionalProperties: false`) where the loader refuses unknown keys; a `field`, a `params` entry and a `fromAttr` path segment stay open, as the loader ignores extra keys there. A document matches exactly ONE of the `oneOf` branches below, discriminated by its own top-level key (`directives:`, `stateShapes:`/`stateTemplates:`, `cast:`, `id:`+`version:`+`kind:`+`exports:`, …).",
   "oneOf": [
     {
       "$ref": "#/$defs/pluginManifest"
@@ -11,10 +11,7 @@
       "$ref": "#/$defs/directivesFile"
     },
     {
-      "$ref": "#/$defs/shapesFile"
-    },
-    {
-      "$ref": "#/$defs/templatesFile"
+      "$ref": "#/$defs/stateFile"
     },
     {
       "$ref": "#/$defs/providersFile"
@@ -51,6 +48,9 @@
     },
     {
       "$ref": "#/$defs/occasionsFile"
+    },
+    {
+      "$ref": "#/$defs/castFile"
     }
   ],
   "$defs": {
@@ -65,6 +65,9 @@
     },
     "enumDecl": {
       "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/enumDecl"
+    },
+    "castBody": {
+      "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/castBody"
     },
     "pluginManifest": {
       "description": "schema.rs::PluginManifest — plugin.yaml root. Closed: loader.rs refuses any other key (E-PLUGIN-KEY).",
@@ -170,6 +173,7 @@
     "directivesFile": {
       "description": "schema.rs::DirectivesFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "directives"
       ],
@@ -185,9 +189,9 @@
     "directiveDecl": {
       "description": "schema.rs::DirectiveDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
-        "name",
-        "attrs"
+        "name"
       ],
       "properties": {
         "name": {
@@ -227,6 +231,7 @@
     "directiveAttrDecl": {
       "description": "schema.rs::AttrDecl of a directive's own `attrs:` — the one place `type: text` is admitted (0.51.0 §5.1: localizable player-visible text, on a directive with no `lower:` and no `bridge:`, without `default:`; the loader judges those).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "type"
@@ -256,6 +261,7 @@
     "attrDecl": {
       "description": "schema.rs::AttrDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "type"
@@ -278,6 +284,7 @@
     "directiveState": {
       "description": "schema.rs::DirectiveState.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "declares"
       ],
@@ -293,6 +300,7 @@
     "slotDecl": {
       "description": "schema.rs::SlotDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "scope",
         "path",
@@ -350,6 +358,7 @@
     "directiveEffects": {
       "description": "schema.rs::DirectiveEffects. Every list is optional: `writes` (plugin §7.4), `asserts`/`retracts` (dsl 0.27.0 §4, fact patterns `relation(arg, …)`), `raises` (0.51.0 §4.1, the occasions the host raises after the call).",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "writes": {
           "type": "array",
@@ -398,6 +407,7 @@
     "writeDecl": {
       "description": "schema.rs::WriteDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "scope",
         "path",
@@ -419,10 +429,21 @@
       }
     },
     "writeValue": {
-      "description": "schema.rs::WriteValue — untagged: `{ fromBridgeResult }` | `{ op, by }` | Literal.",
+      "description": "schema.rs::WriteValue: a bool/number/string literal, `{ fromAttr }`, `{ fromBridgeResult }` or `{ op: increment|decrement, by: <number> | { fromAttr } }`. A list, a record or null is refused.",
       "anyOf": [
         {
+          "type": [
+            "boolean",
+            "number",
+            "string"
+          ]
+        },
+        {
+          "$ref": "#/$defs/fromAttrSource"
+        },
+        {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "fromBridgeResult"
           ],
@@ -434,27 +455,49 @@
         },
         {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "op",
             "by"
           ],
           "properties": {
             "op": {
-              "type": "string"
+              "enum": [
+                "increment",
+                "decrement"
+              ]
             },
             "by": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/fromAttrSource"
+                }
+              ]
             }
           }
-        },
-        {
-          "$ref": "#/$defs/literal"
         }
       ]
+    },
+    "fromAttrSource": {
+      "description": "schema.rs: the `{ fromAttr: <attr name> }` form of a write's `value:` or `by:` (the name alone, unlike a path segment's `fromAttr`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fromAttr"
+      ],
+      "properties": {
+        "fromAttr": {
+          "type": "string"
+        }
+      }
     },
     "bridgeRef": {
       "description": "schema.rs::BridgeRef.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "service",
         "operation"
@@ -469,10 +512,11 @@
       }
     },
     "lowering": {
-      "description": "schema.rs::Lowering — untagged: `{ record, fields }` | `{ kind, name }`.",
+      "description": "schema.rs::Lowering: `{ record, fields }` or `{ kind: builtin, name }`, never a mix.",
       "anyOf": [
         {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "record",
             "fields"
@@ -480,18 +524,20 @@
           "properties": {
             "record": {
               "type": "string"
-            }
+            },
+            "fields": true
           }
         },
         {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "kind",
             "name"
           ],
           "properties": {
             "kind": {
-              "type": "string"
+              "const": "builtin"
             },
             "name": {
               "type": "string"
@@ -500,11 +546,21 @@
         }
       ]
     },
-    "shapesFile": {
-      "description": "schema.rs::ShapesFile — state/*.yaml `stateShapes:` form.",
+    "stateFile": {
+      "description": "schema.rs::StateFile — a state/*.yaml file: `stateShapes:` and/or `stateTemplates:`, at least one.",
       "type": "object",
-      "required": [
-        "stateShapes"
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "stateShapes"
+          ]
+        },
+        {
+          "required": [
+            "stateTemplates"
+          ]
+        }
       ],
       "properties": {
         "stateShapes": {
@@ -512,12 +568,19 @@
           "items": {
             "$ref": "#/$defs/stateShape"
           }
+        },
+        "stateTemplates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stateTemplate"
+          }
         }
       }
     },
     "stateShape": {
       "description": "schema.rs::StateShape.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "fields"
@@ -534,24 +597,10 @@
         }
       }
     },
-    "templatesFile": {
-      "description": "schema.rs::TemplatesFile — state/*.yaml `stateTemplates:` form.",
-      "type": "object",
-      "required": [
-        "stateTemplates"
-      ],
-      "properties": {
-        "stateTemplates": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/stateTemplate"
-          }
-        }
-      }
-    },
     "stateTemplate": {
       "description": "schema.rs::StateTemplate.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "scope",
@@ -579,6 +628,7 @@
     "providersFile": {
       "description": "schema.rs::ProvidersFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "providers"
       ],
@@ -594,6 +644,7 @@
     "providerDecl": {
       "description": "schema.rs::ProviderDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "snapshot"
@@ -603,7 +654,10 @@
           "type": "string"
         },
         "idShape": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "Ident"
+          ]
         },
         "snapshot": {
           "type": "string"
@@ -613,6 +667,7 @@
     "bridgeFile": {
       "description": "schema.rs::BridgeFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "bridgeCapabilities"
       ],
@@ -628,6 +683,7 @@
     "bridgeCapability": {
       "description": "schema.rs::BridgeCapability.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "service",
         "operation"
@@ -653,6 +709,7 @@
     "defsFile": {
       "description": "schema.rs::DefsFile — defs/*.yaml `defs:` LIST form (each entry a full DefDecl, unlike a project doc's inline `defs:` MAP).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "defs"
       ],
@@ -668,6 +725,7 @@
     "defDecl": {
       "description": "schema.rs::DefDecl — `name`/`type`/`cel` have no serde default, so they are genuinely required.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "type",
@@ -707,6 +765,7 @@
     "frontmatterFile": {
       "description": "schema.rs::FrontmatterFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "frontmatter"
       ],
@@ -722,6 +781,7 @@
     "frontmatterDecl": {
       "description": "schema.rs::FrontmatterDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "key",
         "schema"
@@ -738,6 +798,7 @@
     "enumsFile": {
       "description": "schema.rs::EnumsFile — enums.yaml `enums:` (`BTreeMap<String, EnumDecl>`, the same shape as a project doc's `enums:`, so both routes share lute.schema.json's `enumDecl`). Each entry is either the bare `[member...]` sequence or the dsl 0.9.0 D-D long form `{ members:, default:, exits: }`; see that definition for why `default:`/`exits:` stay optional here and unknown keys do not.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "enums"
       ],
@@ -753,6 +814,7 @@
     "eventsFile": {
       "description": "schema.rs::EventsFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "events"
       ],
@@ -768,6 +830,7 @@
     "eventDecl": {
       "description": "schema.rs::EventDecl.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name"
       ],
@@ -780,6 +843,7 @@
     "stampAttrsFile": {
       "description": "schema.rs::StampAttrsFile (export `stampAttrs`, plugin §14.1, 0.50.0 §3.1). Each entry is a stampAttrEntry: an attrDecl plus an optional `on:` surface list. Without `on:` the entry is CROSS-CUTTING, admissible on every directive with a stamp carrier AND on content lines; with `on:` exactly on the named surfaces. A stamp lowers into the IR record's nested `stamps` object (0.49.0 §3.1) rather than its own fields. A name colliding with a key the core stamp owns (`at`/`duration`/`delay`/`wait`/`timeline`/`timing`/`provenance`/`source`) is an assembly-time E-PLUGIN-RESERVED-STAMP-ATTR; a `list`/`map`/`record` type, which no authored attribute value can satisfy, is E-PLUGIN-INVALID-DIRECTIVE (0.49.0 §3.2). An unauthored stamp is never default-injected; `required: true` needs `on:` (E-PLUGIN-PARSE).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "stampAttrs"
       ],
@@ -795,6 +859,7 @@
     "stampAttrEntry": {
       "description": "schema.rs::StampAttrEntry: the attrDecl fields plus `on:` (0.50.0 §3.1), a non-empty list of surface names: `line`, `branch`, `hub`, `choice`, or a directive of the resolved profile with a stamp carrier (not `jump`/`label`/`clear`). An unknown or unstamped surface is E-PLUGIN-STAMP-SURFACE at assembly; a scoped name its surface already owns is E-PLUGIN-RESERVED-STAMP-ATTR. Two entries of one name need disjoint `on:` surfaces (E-PLUGIN-DUP-ID / E-PLUGIN-DUP-ACROSS).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "type"
@@ -825,6 +890,7 @@
     "lintsFile": {
       "description": "schema.rs::LintsFile (export `lints/*.yaml`, lint-system design §6). A sequence of lintRuleDecl entries a plugin publishes. Excluded from `CapabilitySnapshot` and `capabilitySnapshot` by construction — lints are advisory and must never change artifact identity (design §1 non-goals).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "lints"
       ],
@@ -948,6 +1014,7 @@
     "rewardKindsFile": {
       "description": "schema.rs::RewardKindsFile (export `rewardKinds/*.yaml`, dsl 0.16.0 §4): a `rewardKinds:` mapping keyed by the reward kind id.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "rewardKinds"
       ],
@@ -963,6 +1030,7 @@
     "hostTokensFile": {
       "description": "schema/host_tokens.rs::HostTokensFile (export `hostTokens`, files `hosttokens/*.yaml`, 0.50.0 §4.1): a `hostTokens:` mapping keyed by the token name, an identifier (letters, digits and `_`, not starting with a digit) the engine substitutes for a bare `{{name}}`.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "hostTokens"
       ],
@@ -1124,6 +1192,7 @@
     "assetKindsFile": {
       "description": "schema.rs::AssetKindsFile.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "assetKinds"
       ],
@@ -1139,6 +1208,7 @@
     "assetKindDecl": {
       "description": "schema.rs::AssetKindDecl (camelCase). `sep` defaults \".\"; `resolve` defaults \"compose\".",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "kind"
       ],
@@ -1190,6 +1260,7 @@
     "assetSegment": {
       "description": "schema.rs::AssetSegment (camelCase).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name"
       ],
@@ -1208,6 +1279,7 @@
     "assetMatch": {
       "description": "schema.rs::AssetMatch (camelCase).",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "attr",
         "field"
@@ -1227,6 +1299,7 @@
     "occasionsFile": {
       "description": "schema.rs::OccasionsFile (export `occasions/*.yaml`, dsl 0.21.0 §2): an `occasions:` mapping keyed by the occasion name.",
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "occasions"
       ],
@@ -1258,6 +1331,7 @@
             },
             {
               "type": "object",
+              "additionalProperties": false,
               "required": [
                 "prefix",
                 "entity"
@@ -1301,6 +1375,22 @@
           "enum": [
             "declared"
           ]
+        }
+      }
+    },
+    "castFile": {
+      "description": "schema.rs::CastFile (export `cast/*.yaml`, dsl 0.23.0 §7): a `cast:` mapping keyed by the speaker id; each entry is lute.schema.json's `castBody`, the shape a project schema file's `cast:` takes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cast"
+      ],
+      "properties": {
+        "cast": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/castBody"
+          }
         }
       }
     }

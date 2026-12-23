@@ -381,6 +381,8 @@ pub(crate) fn reconcile_collected_with(
             Box::new(|| lute_check::connectivity::check_conn_episode_dup(&group)),
             // Two documents' menus answered by one `choose:` key a script writes.
             Box::new(|| lute_check::check_project_branch_ids(root, &group, &choose_keys)),
+            // dsl 0.3.0 §5: two documents' seeds on one `key:`.
+            Box::new(|| lute_check::seed_keys::check_project_seed_keys(&group, &beat_foldeds)),
             // dsl 0.28.0 §4: the manifest's `chapters:` names this root's scenes.
             Box::new(|| {
                 lute_check::chapters::check_project_chapters(root, &group, &beat_foldeds, &raises)
@@ -638,15 +640,15 @@ pub(crate) fn reconcile_collected_with(
         // schema in this root.
         let mut per_doc = envelope::PerDocEffects::default();
         let mut reads_per_scene: BTreeMap<String, Vec<(String, Span)>> = BTreeMap::new();
-        // Per non-tainted, in-scope, entry-dependent read site: the exact
-        // per-file `E-MAYBE-UNSET` diagnostic it would earn, keyed by
+        // Per non-tainted, in-scope, entry-dependent read site: its path and
+        // the exact per-file `E-MAYBE-UNSET` diagnostic it would earn, keyed by
         // canonical scene key. Built HERE (not after `propagate`) because
         // it needs `local_diags`, discarded everywhere else -- `reads[i]`
         // and the i-th `E-MAYBE-UNSET` in `local_diags` are pushed
         // TOGETHER, unconditionally, at the SAME `check_read` call site
         // (defassign.rs), so zipping them by position is exact, not a
         // heuristic.
-        let mut sites_per_scene: BTreeMap<String, Vec<(Span, String)>> = BTreeMap::new();
+        let mut sites_per_scene: BTreeMap<String, Vec<(String, Span, String)>> = BTreeMap::new();
         // `owner: engine` paths: an unavailable read of one is advised a
         // guard or a default, never an `after:` (no scene sets it). Both
         // unions read each shared base's summary once (spec 0.49.0 §9.2 R5).
@@ -661,6 +663,9 @@ pub(crate) fn reconcile_collected_with(
                     quest.id.clone(),
                     envelope::writes_on_complete(quest, &folded.env.state),
                 );
+                if let Some((tier, _)) = &quest.tier {
+                    per_doc.quest_tiers.insert(quest.id.clone(), tier.clone());
+                }
             }
         }
         let envelope_d = state_union.defaults();
@@ -717,12 +722,12 @@ pub(crate) fn reconcile_collected_with(
             );
             let paired: Vec<((String, Span), &str)> =
                 reads.into_iter().zip(maybe_unset_messages).collect();
-            let sites: Vec<(Span, String)> = paired
+            let sites: Vec<(String, Span, String)> = paired
                 .iter()
                 .filter(|((path, span), _)| {
                     envelope::in_envelope_scope(path) && !is_exhaustive_subject(span)
                 })
-                .map(|((_, span), msg)| (*span, (*msg).to_string()))
+                .map(|((path, span), msg)| (path.clone(), *span, (*msg).to_string()))
                 .collect();
             let reads: Vec<(String, Span)> = paired
                 .into_iter()
@@ -766,16 +771,24 @@ pub(crate) fn reconcile_collected_with(
             // it either), so dropping its per-file diagnostic here would
             // silently lose a genuine local maybe-unset error with nothing
             // to replace it.
-            if tainted.contains(&node_id) || !envs.contains_key(&node_id) {
+            if tainted.contains(&node_id) {
                 continue;
             }
+            let Some(env) = envs.get(&node_id) else {
+                continue;
+            };
             let Some((scene_path, _)) = occurrences.first() else {
                 continue;
             };
             let Some(sites) = sites_per_scene.get(key) else {
                 continue;
             };
-            for (span, message) in sites {
+            for (path, span, message) in sites {
+                // 0.50.0 §5.4: a route writes it and a new run clears it
+                // again — the per-file verdict stands.
+                if env.cleared_by_reset(path) && !envelope_d.contains(path) {
+                    continue;
+                }
                 reconciled_reads.push((scene_path.clone(), *span, message.clone()));
             }
         }

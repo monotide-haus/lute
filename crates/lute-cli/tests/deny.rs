@@ -8,7 +8,7 @@
 //! (`W-LUTE-VERSION-STALE`, spec §3): a warning-grade freshness signal that
 //! never flips a clean verdict on its own.
 
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 use std::process::Command;

@@ -119,6 +119,12 @@ pub struct CapabilitySnapshot {
     /// Active plugins that failed to load, by id, with their first error —
     /// the cause a document's unknown directive tags are attributed to.
     pub failed: BTreeMap<String, InvalidDecl>,
+    /// plugin §6.7: the active plugins' hover documentation, by declaration
+    /// kind (`directive`, `def`, `event`, `cast`, `hostToken`, `assetKind`)
+    /// then name — the `docs/<name>.md` the declaring plugin exports.
+    /// Non-normative: editors read it; it is never emitted and NOT folded
+    /// into [`capability_version`].
+    pub docs: BTreeMap<&'static str, BTreeMap<String, String>>,
 }
 
 /// A declaration the toolchain keeps by name although it does not parse
@@ -232,6 +238,12 @@ impl CapabilitySnapshot {
 
     pub fn event(&self, name: &str) -> Option<&EventDecl> {
         self.events.get(name)
+    }
+
+    /// The plugin documentation of the `kind` declaration `name`
+    /// ([`Self::docs`]).
+    pub fn doc(&self, kind: &str, name: &str) -> Option<&str> {
+        self.docs.get(kind)?.get(name).map(String::as_str)
     }
 
     pub fn directive_owner(&self, name: &str) -> Option<&str> {

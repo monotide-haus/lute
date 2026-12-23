@@ -7,7 +7,7 @@
 //! and a plugin's `lints/` export fires when its plugin is active in the
 //! project's default profile.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

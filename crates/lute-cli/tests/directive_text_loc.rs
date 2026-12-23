@@ -8,7 +8,7 @@
 //! On 0.50.0 `type: text` is an unknown type: the plugin fails to load, so
 //! no export row, bundle entry or record here exists.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::path::Path;

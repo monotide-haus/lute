@@ -5,7 +5,7 @@
 //! `date-minigame.lute` under NO `lute.project.yaml` still exits `1` (in place,
 //! `lute check` finds `arcia-project/`'s manifest since 0.21.1 T3-9).
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

@@ -83,15 +83,22 @@
         }
       }
     ],
-    "configurationDefaults": {
-      "yaml.schemas": {
-        "schemas/lute.schema.json": "**/*.schema.yaml",
-        "schemas/lute.plugin.json": "**/plugins/**/*.yaml"
+    "yamlValidation": [
+      {
+        "fileMatch": "**/*.schema.yaml",
+        "url": "./schemas/lute.schema.json"
+      },
+      {
+        "fileMatch": "**/plugins/**/*.yaml",
+        "url": "./schemas/lute.plugin.json"
       }
-    }
+    ]
   },
+  "extensionDependencies": [
+    "redhat.vscode-yaml"
+  ],
   "scripts": {
-    "vscode:prepublish": "echo \"lute: no build step (plain JS)\"",
+    "vscode:prepublish": "node copy-schemas.js",
     "package": "vsce package"
   },
   "dependencies": {

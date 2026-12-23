@@ -3,7 +3,7 @@
 //! This is the contract a game plugin uses to transform authored content into
 //! its existing engine data shape.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

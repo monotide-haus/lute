@@ -3,7 +3,7 @@
 //! request parser — every op, every preserve key, every node-key kind — so the
 //! description cannot drift from the parser.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

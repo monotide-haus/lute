@@ -78,7 +78,7 @@ describe("translated text over the compiled demo", () => {
   it(
     "switches to ko mid-run and keeps it on a new game",
     async () => {
-      const mounted = (player = await mountProject("demo"));
+      const mounted = (player = await mountProject("demo", { stage: "small" }));
       // Run 1 in the source locale up to a line of the opening batch, then Settings mid-batch.
       const before = await playReading(mounted, (reading) =>
         reading.lines.some((line) => shows(line, source.voyages)),

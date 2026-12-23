@@ -14,6 +14,7 @@ use lute_compile::index::{build_index, IndexInput};
 use lute_compile::{compile_mapped_parsed, ExecutionIr, SourceMap};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_ir::ProjectIndex;
+use lute_manifest::project::{ProjectLoadError, E_MANIFEST};
 use rayon::prelude::*;
 
 use crate::revision::{project_revision, ProjectRevision};
@@ -139,10 +140,67 @@ pub struct ReconciledOutputs {
     pub scenarios: BTreeMap<PathBuf, crate::scenario::RootScenario>,
 }
 
+/// A `lute.project.yaml` that exists and does not load. The model is built
+/// without it, so a command that answers from a model reports this and fails.
+#[derive(Clone, Debug)]
+pub struct ManifestError {
+    /// The line whole-project `check` prints for it.
+    pub line: String,
+    /// `E-MANIFEST` at the position of the manifest the load failed at.
+    pub diagnostic: Diagnostic,
+}
+
+impl ManifestError {
+    fn of(root: &Path, error: &ProjectLoadError) -> Self {
+        let (message, line, column) = match error {
+            ProjectLoadError::Io { .. } => (error.to_string(), 1, 1),
+            ProjectLoadError::Yaml {
+                line,
+                column,
+                message,
+                ..
+            }
+            | ProjectLoadError::Invalid {
+                line,
+                column,
+                reason: message,
+                ..
+            } => (message.clone(), *line, *column),
+        };
+        let text = std::fs::read_to_string(root.join("lute.project.yaml")).unwrap_or_default();
+        let offset = text
+            .split_inclusive('\n')
+            .take(line.saturating_sub(1))
+            .map(str::len)
+            .sum::<usize>();
+        let offset = text[offset..]
+            .char_indices()
+            .nth(column.saturating_sub(1))
+            .map_or(text.len(), |(i, _)| offset + i);
+        let index = lute_core_span::TextIndex::new(&text);
+        ManifestError {
+            line: error.to_string(),
+            diagnostic: Diagnostic {
+                code: E_MANIFEST.to_string(),
+                severity: Severity::Error,
+                message,
+                span: Span::from_bytes(&index, offset, offset),
+                layer: Layer::Logic,
+                fixits: Vec::new(),
+                provenance: None,
+                covered: Vec::new(),
+                related: Vec::new(),
+                evidence: None,
+            },
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct ProjectModel {
     root: PathBuf,
     manifest: Option<lute_manifest::project::ProjectConfig>,
+    manifest_error: Option<Box<ManifestError>>,
     documents: Vec<ModelDocument>,
     project_diagnostics: Vec<(PathBuf, Diagnostic)>,
     /// The project diagnostics a `compile: false` model reports, when they
@@ -194,12 +252,10 @@ impl ProjectModel {
             files
         };
         let cache = InputCache::default();
-        let manifest = cache
-            .project(&root)
-            .as_ref()
-            .as_ref()
-            .ok()
-            .and_then(std::clone::Clone::clone);
+        let (manifest, manifest_error) = match cache.project(&root).as_ref() {
+            Ok(manifest) => (manifest.clone(), None),
+            Err(error) => (None, Some(Box::new(ManifestError::of(&root, error)))),
+        };
         let providers = opts.providers.as_deref();
         let permission_profile = opts.permission_profile.as_deref();
         let mut documents: Vec<ModelDocument> = files
@@ -397,6 +453,9 @@ impl ProjectModel {
                                 lute_compile::index::IndexError::Conflict { .. } => {
                                     "E-USES-DUP-RELATION"
                                 }
+                                lute_compile::index::IndexError::SeedKeyConflict { .. } => {
+                                    lute_check::rel_schema::E_FACT_KEY_CONFLICT
+                                }
                             };
                             index_diags.push((
                                 root.join("lute.project.yaml"),
@@ -473,6 +532,7 @@ impl ProjectModel {
         let mut model = Self {
             root,
             manifest,
+            manifest_error,
             documents,
             project_diagnostics,
             analysis_diagnostics,
@@ -575,6 +635,11 @@ impl ProjectModel {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+    /// The root's manifest exists and does not load: [`Self::manifest`] is
+    /// `None` and every document resolved without it.
+    pub fn manifest_error(&self) -> Option<&ManifestError> {
+        self.manifest_error.as_deref()
     }
     pub fn manifest(&self) -> Option<&lute_manifest::project::ProjectConfig> {
         self.manifest.as_ref()
@@ -700,7 +765,7 @@ fn ledger_diagnostics(
     })
 }
 
-fn resolution_diagnostic(raw: &str) -> Diagnostic {
+pub(crate) fn resolution_diagnostic(raw: &str) -> Diagnostic {
     let (code, message) = raw.split_once(": ").unwrap_or(("E-PROJECT-CONFIG", raw));
     Diagnostic {
         code: code.to_string(),

@@ -5,7 +5,7 @@
 //! test` / `lute trace` judge a kind beat reading `occasion.target` as a
 //! fact argument and a family index from the mocked member.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

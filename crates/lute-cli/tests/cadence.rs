@@ -2,7 +2,7 @@
 //! `rearm`, and seasons — checked and played through the built `lute`
 //! binary over small temp projects.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

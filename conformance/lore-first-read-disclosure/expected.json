@@ -3,45 +3,53 @@
     {
       "eligible": true,
       "firstRead": true,
-      "id": "scientistLog1",
+      "id": "labLog",
       "kind": "entry",
       "position": "001-0100"
     },
     {
       "kind": "match",
       "position": "001-0200",
-      "result": "otherwise"
+      "result": "arm 1"
     },
     {
       "kind": "line",
-      "position": "001-0500",
-      "speaker": "scientist",
-      "text": "Day three. Subject E does not respond to light."
+      "position": "001-0300",
+      "speaker": "narrator",
+      "text": "The seal breaks as you open the log."
     },
     {
-      "fact": "knows(vesna, project_lumen)",
+      "kind": "match",
+      "position": "001-0700",
+      "result": "otherwise"
+    },
+    {
+      "fact": "knows(vesna, lumen)",
       "kind": "assert",
-      "position": "001-0700"
+      "position": "001-1100"
     },
     {
-      "kind": "set",
-      "path": "run.logsRead",
-      "position": "001-0800",
-      "value": 1
+      "kind": "match",
+      "position": "001-1200",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-1300",
+      "speaker": "narrator",
+      "text": "Vesna paid for Lumen and knew about it."
     }
   ],
   "exit": "complete",
   "facts": [
-    "knows(vesna, project_lumen)",
-    "seen(jon, key)"
+    "funded(vesna)",
+    "knows(vesna, lumen)",
+    "suspects(vesna)"
   ],
   "irVersion": "0.54",
   "kind": "lore",
   "quests": {},
   "state": {
-    "entry.scientistLog1.read": true,
-    "entry.scientistLog2.read": false,
-    "run.labBurned": false,
-    "run.logsRead": 1
+    "entry.labLog.read": true
   }
 }

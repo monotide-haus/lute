@@ -46,14 +46,17 @@ not name them, and this document does not invent them.
 What the DSL *does* pin, and the engine must honor:
 
 - **Monotonic tiers — `run.*` and `user.*`.** The connectivity envelope
-  algebra assumes writes to these tiers are monotonic — *"once set, stays
-  set"* — because only a full run/profile reset clears them, well outside one
-  run's traversal (connectivity design spec §4.3, and
+  algebra assumes writes to these tiers are monotonic within a run — *"once
+  set, stays set"* — because only a new run (`run.*`) or a profile reset
+  (`user.*`) clears them (connectivity design spec §4.3, and
   `crates/lute-check/src/envelope.rs::in_envelope_scope`, which scopes exactly
   the `run.*`/`user.*` tiers). An engine that
   cleared `run.*`/`user.*` mid-run would violate the reachability guarantees
   `check --project` proved. These are the two tiers whose reads the
-  `E-STATE-MAYBE-UNAVAILABLE` / envelope analysis reasons about.
+  `E-STATE-MAYBE-UNAVAILABLE` / envelope analysis reasons about. Across runs
+  a route guarantees a `run.*` write only where the new run that clears it
+  also undoes the route atom (dsl 0.50.0 §5.4): `completed()` of a
+  `tier="run"` quest keeps it, `visited()` keeps only `user.*`.
 
 - **`scene.*` resets at the scene boundary.** Scene scratch — including the
   implicit choice/visit records — is local to the scene that declared it.
@@ -114,7 +117,9 @@ Two families of `quest.<id>.*` paths are **engine-owned**, not author-written
   engine at the `unset → active` transition. This is the anchor `validAt(rel,
   t)` was missing. `validAt` asks whether the fact was valid *at* `t`
   (`established ≤ t < invalidated`, dsl 0.3.0 §3.2), so "since activation" is
-  `holds(R) && !validAt(R, quest.q1.activatedAt)`. Readable in CEL under the
+  `holds(R) && !validAt(R, quest.q1.activatedAt)` (the reference tools cannot
+  evaluate `validAt`, so this needs an engine that keeps narrative time).
+  Readable in CEL under the
   ordering-only comparison surface (`<`, `<=`, `==`, `>`, `>=`; `!=` stays
   rejected, 0.3.0 D8); never author-declarable (`E-QUEST-RESERVED-DECL`) and
   never author-writable (`E-QUEST-RESERVED-WRITE`).

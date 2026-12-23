@@ -1039,6 +1039,8 @@ fn resolve_imports_in(
     let mut pending: BTreeMap<&PathBuf, Vec<PendingFamily>> = BTreeMap::new();
     let mut pending_index = Vec::new();
     let mut pending_faults = Vec::new();
+    // A `per:` row whose kind was refused keeps its name.
+    let mut pending_refused = BTreeSet::new();
     for (canon, doc) in &parsed {
         for (p, origin) in &doc.per_pending {
             let (families, index, faults) = crate::meta::expand_per_pending(
@@ -1046,6 +1048,9 @@ fn resolve_imports_in(
                 &implied_kinds,
                 &mut shared_members,
             );
+            if families.is_empty() {
+                pending_refused.insert(p.path.clone());
+            }
             pending
                 .entry(canon)
                 .or_default()
@@ -1180,6 +1185,7 @@ fn resolve_imports_in(
         .flat_map(|d| d.faulty.iter().cloned())
         .collect();
     state.faulty.extend(clashing);
+    state.faulty.extend(pending_refused);
     state.clock_rejected = parsed.values().any(|d| d.clock_rejected);
     for d in parsed.values() {
         for (path, decl) in &d.invalid {

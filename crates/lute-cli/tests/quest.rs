@@ -4,7 +4,7 @@
 //! occasion `judge: before`, and `::accept{… at="nextRun"}` surviving the
 //! `newRun` reset.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

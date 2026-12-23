@@ -14,7 +14,10 @@
   opened standalone, are recognized by frontmatter shape (no false `E-KIND-MISSING`);
   `*.schema.yaml` declarations are validated transitively via `uses:`/`extends:`, and — when
   they live under a project's `schema/`/`catalog/` dir — get direct semantic lint in-editor
-  (LSP declaration claim) plus structural lint from the shipped JSON Schema (`yaml.schemas`).
+  (LSP declaration claim). The VS Code extension also lints the structure of every
+  `*.schema.yaml` against the shipped JSON Schema, which it registers through `yamlValidation`
+  for the Red Hat YAML extension; in another editor, map `schemas/lute.schema.json` to those
+  files with `yaml.schemas`.
 - Examples that use plugin directives resolve their plugins via the nearest `lute.project.yaml`.
 - [`connect-scenes/`](connect-scenes/) is the project the website's *Connect scenes into a story* page builds: scenes chained with one shape-only occasion (`on: chapter`), `after:`, descending `priority:` and `when:` endings, played by `plays/*.play.yaml` and pinned by `tests/`. [`episodes/`](episodes/) is the two-scene project of *Write your first scene*.
 - Worked-example spot picks: [`quest-grove.lute`](quest-grove.lute) (a lone quest with authored `fail=` and derived completion), [`quest-subquest.lute`](quest-subquest.lute) (a parent that names required + optional children via `<objective quest="…"/>`, spec: [`docs/superpowers/specs/2026-08-31-lute-subquest-design.md`](../superpowers/specs/2026-08-31-lute-subquest-design.md)), and [`capability-permissions/`](capability-permissions/) (absent versus explicit-empty permission fields, an authored reward accepted normally but denied by a trusted host profile, and a forbidden streamed write rejected before IR emission).

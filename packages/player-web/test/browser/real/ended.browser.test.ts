@@ -36,7 +36,7 @@ describe("ended screens over the compiled demo", () => {
   it.each(endings)(
     "draws the $member ending's mapped title",
     async ({ prefer, title, text }) => {
-      player = await mountProject("demo");
+      player = await mountProject("demo", { stage: "small" });
       await playUntil(player, (view) => view.flow === "ended", prefer);
       const overlay = player.pixi.layers.overlay;
       const drawn = await waitFor(() => {

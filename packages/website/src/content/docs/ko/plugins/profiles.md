@@ -11,7 +11,6 @@ description: 소스 프로필로 capability 플러그인을 선택하고, 타입
 profiles:
   global:                       # reserved name; inherited by every profile
     plugins: { lute.core: true }
-    lint: { unknownDirective: error }
   story:
     plugins: { arcia.vn: true }
   date:

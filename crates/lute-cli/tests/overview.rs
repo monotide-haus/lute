@@ -5,7 +5,7 @@
 //! the scenario graph's note on references it cannot draw, and the play
 //! transcript's `read` mark on an already-read entry beat.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

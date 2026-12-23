@@ -194,6 +194,18 @@ grant record the effect follows. These records carry no `position` and no
 attributes them with it. An `accept` for a quest already past `unset` is still
 emitted, and the record says it was ignored.
 
+An assert to a relation with `key:` supersedes the live fact on the same key.
+The runtime records that first, as a `retract` record per superseded fact with
+the same identifying keys as the `assert` and `"superseded": true`, so a host
+that mirrors facts from records applies them in order and needs no key logic.
+Like every `retract` of an input's `writes`, one for a superseded fact there
+also carries `held`.
+
+```json
+{"kind":"retract","pattern":"at(mira, harbor)","superseded":true}
+{"kind":"assert","fact":"at(mira, tower)"}
+```
+
 ```json
 {"kind":"grant","quest":"first","instance":1,"index":0,"reward":{"kind":"BADGE","target":"mira","amount":1}}
 {"kind":"assert","fact":"met(mira)","grant":{"quest":"first","instance":1,"index":0,"kind":"BADGE"}}

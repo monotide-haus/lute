@@ -139,7 +139,7 @@
     {
       "id": "cel-facts",
       "fixture": "`cel-facts`",
-      "contractSurfaceExercised": "list-form `holds`, `count`, `countDistinct`, `validAt`, `now`, and `visited`, including wildcards and `occasion.target`"
+      "contractSurfaceExercised": "list-form `holds`, `count` and `countDistinct` with `_` wildcards over a seeded fact and an asserted one"
     },
     {
       "id": "cel-presence",
@@ -333,32 +333,52 @@
     {
       "id": "quest-handler-snapshot",
       "fixture": "quest-handler-snapshot",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.quest.lifecycle/1`, `lute.quest.rewards/1`"
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.quest.lifecycle/1`"
     },
     {
-      "id": "clock-advance-settle",
-      "fixture": "clock-advance-settle",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`, `lute.time.clock/1`"
+      "id": "session-clock-advance-settle",
+      "fixture": "session/clock-advance-settle",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.clock/1`"
     },
     {
-      "id": "cadence-share-spentby",
-      "fixture": "cadence-share-spentBy",
+      "id": "session-cadence-share-spentby",
+      "fixture": "session/cadence-share-spentBy",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
+    },
+    {
+      "id": "session-season-opening-reset",
+      "fixture": "session/season-opening-reset",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`, `lute.time.seasons/1`"
+    },
+    {
+      "id": "session-rearm-instance-preserved",
+      "fixture": "session/rearm-instance-preserved",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.quest.lifecycle/1`, `lute.quest.rewards/1`, `lute.time.seasons/1`"
+    },
+    {
+      "id": "session-beat-after-index-order",
+      "fixture": "session/beat-after-index-order",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
+    },
+    {
+      "id": "session-occasion-priority-targets",
+      "fixture": "session/occasion-priority-targets",
       "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
     },
     {
-      "id": "season-opening-reset-rearm-instance-preserved",
-      "fixture": "season-opening-reset-rearm-instance-preserved",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.quest.lifecycle/1`, `lute.time.seasons/1`"
+      "id": "session-occasion-also-for-kind",
+      "fixture": "session/occasion-also-for-kind",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
     },
     {
-      "id": "occasion-priority-targets-occasion-also-for-kind",
-      "fixture": "occasion-priority-targets; occasion-also-for-kind; beat-after-index-order",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`"
+      "id": "session-occasion-raisedwhen-terminal",
+      "fixture": "session/occasion-raisedWhen-terminal",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.occasions.gates/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`, `lute.time.clock/1`"
     },
     {
-      "id": "occasion-raisedwhen-terminal-occasion-outside-ru",
-      "fixture": "occasion-raisedwhen-terminal-occasion-outside-ru",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.gates/1`, `lute.occasions.selection/1`, `lute.quest.lifecycle/1`, `lute.time.cadence/1`"
+      "id": "session-occasion-outside-run",
+      "fixture": "session/occasion-outside-run",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.occasions.gates/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
     },
     {
       "id": "knowledge-keyed-retract",
@@ -371,14 +391,19 @@
       "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.knowledge.rules/1`"
     },
     {
-      "id": "knowledge-validity-half-open-knowledge-validat-n",
-      "fixture": "knowledge-validity-half-open-knowledge-validat-n",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.knowledge.temporal/1`"
+      "id": "lore-first-read-disclosure",
+      "fixture": "lore-first-read-disclosure",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.knowledge.rules/1`, `lute.lore/1`"
     },
     {
-      "id": "lore-first-read-disclosure-lore-reread-state-lor",
-      "fixture": "lore-first-read-disclosure; lore-reread-state; lore-bundle-beat",
-      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`"
+      "id": "session-lore-reread-state",
+      "fixture": "session/lore-reread-state",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
+    },
+    {
+      "id": "lore-bundle-beat",
+      "fixture": "lore-bundle-beat",
+      "collectedSemanticIdsCompiledSource": "`lute.core/1`, `lute.knowledge.facts/1`, `lute.lore/1`, `lute.occasions.selection/1`, `lute.time.cadence/1`"
     },
     {
       "id": "reward-effects",

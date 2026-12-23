@@ -1,6 +1,7 @@
-import { Container, Graphics, Rectangle, Text } from "pixi.js";
+import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from "pixi.js";
 import type { Theme } from "../../engine/types.js";
 import { quadOut } from "../../engine/easing.js";
+import { takePointer } from "../../input/map.js";
 import { uiMotion } from "../../motion.js";
 
 interface Box {
@@ -129,6 +130,8 @@ export class FocusManager {
     const motion = uiMotion();
     const gliding =
       this.ring !== undefined &&
+      // A ring not yet seen has nowhere to glide from: it fades in where the focus is.
+      this.ring.alpha > 0 &&
       this.ring.parent === parent &&
       this.ringBox !== undefined &&
       motion.slide > 0;
@@ -138,6 +141,8 @@ export class FocusManager {
     if (this.ring === undefined || this.ring.parent !== parent) {
       this.ring?.removeFromParent();
       this.ring = new Graphics();
+      // The ring is drawn over the screen: it must not take the click of what it passes.
+      this.ring.eventMode = "none";
       parent.addChild(this.ring);
     }
     const ring = this.ring;
@@ -173,7 +178,6 @@ export class FocusManager {
 export abstract class Widget extends Container implements Focusable {
   readonly focusable = true;
   private hasFocus = false;
-  protected readonly hit: Graphics;
   protected theme: Theme;
   private enabled = true;
 
@@ -183,20 +187,18 @@ export abstract class Widget extends Container implements Focusable {
     this.eventMode = "static";
     this.hitArea = new Rectangle(0, 0, width, height);
     this.cursor = "pointer";
-    this.on("pointerdown", (event) => {
-      if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-      event.stopPropagation();
+    // The primary button is the widget's; the other buttons pass it by.
+    const take = (event: FederatedPointerEvent): void => {
+      if (event.button === 0) takePointer(event);
+    };
+    this.on("pointerdown", take);
+    this.on("pointerup", take);
+    this.on("pointertap", (event) => {
+      if (event.button === 0) this.tap(event);
     });
-    this.on("pointerup", (event) => {
-      if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-      event.stopPropagation();
-    });
-    this.hit = new Graphics().rect(0, 0, width, height).fill({ color: 0xffffff, alpha: 0.001 });
-    this.hit.eventMode = "static";
-    this.hit.cursor = "pointer";
-    this.addChild(this.hit);
-    this.hit.on("pointertap", () => this.activate());
     this.on("pointerout", () => this.setHover(false));
+    // The invisible footprint: the focus ring surrounds the widget's whole size.
+    this.addChild(new Graphics().rect(0, 0, width, height).fill({ color: 0xffffff, alpha: 0.001 }));
   }
 
   get focused(): boolean {
@@ -215,7 +217,6 @@ export abstract class Widget extends Container implements Focusable {
     this.enabled = enabled;
     this.alpha = enabled ? 1 : 0.45;
     this.eventMode = enabled ? "static" : "none";
-    this.hit.eventMode = enabled ? "static" : "none";
   }
 
   /** True when pointer and keyboard activation are accepted. */
@@ -225,6 +226,11 @@ export abstract class Widget extends Container implements Focusable {
 
   /** Implement visual activation. */
   abstract activate(): void;
+
+  /** What a primary click or tap on the widget does. */
+  protected tap(_event: FederatedPointerEvent): void {
+    this.activate();
+  }
 
   /** Apply hover visuals. */
   protected setHover(_hovered: boolean): void {}

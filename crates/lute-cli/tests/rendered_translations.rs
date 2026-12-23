@@ -5,7 +5,7 @@
 //! their values, and a marker the source does not have stays as written.
 //! `lute run --json` (the conformance record) leaves them out.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

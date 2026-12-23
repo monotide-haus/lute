@@ -140,7 +140,9 @@ Operations are `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`,
 `removeNode`, `createFile`, `moveFile`, and exact-revision `replaceText`.
 Targets must be span-bearing source nodes. Project/dependency-only nodes with
 no source anchor are refused with `PATCH_TARGET_INVALID`; schema state declarations
-expose YAML spans and are editable via `replaceText`. The patch stages all
+expose YAML spans and are editable via `replaceText`. `replaceAttr` changes an
+attribute of the node's own tag or line head; a match inside its body is not one.
+The patch stages all
 edits, formats touched regions, rebuilds/checks the model, computes semantic
 diff, enforces preserve, then writes all files or none. Every edit of a file is
 resolved against the original text and the file's touched regions are mapped
@@ -162,6 +164,7 @@ A refused patch exits 2 with its detail in `error["x-lute"]`:
 | `PATCH_RESULT_INVALID` | `diagnostics` |
 | `PATCH_PRESERVE_CONFLICT` | `changes` |
 | `PATCH_FORMAT_INVALID` | `path` |
+| `DOCUMENT_INVALID` | `diagnostic` (`E-DIFF-INPUT`: a manifest does not load), `diagnostics` |
 
 An unreadable project or patch file is a `PATH_*` refusal, and a result that
 cannot be written is `OUTPUT_FAILED` (exit 1).
@@ -184,7 +187,11 @@ as exact-profile canonical CEL ASTs (literal kind preserved); unparsable
 conditions produce `conditionUnparsable` and fail relevant preserve checks.
 Scheduling inputs and authored-content reward identity are compared as
 specified by the proposal. Spans and build-local command `position` do not make a
-semantic change.
+semantic change. A changed, added or removed directive is a `directives` change
+of the node whose body holds it; a choice reports `guard`, `choiceEffects` and
+`choiceText` separately. A side whose manifest or documents do not parse
+(`E-DIFF-INPUT`), or that does not compile (`E-DIFF-MODEL`), is refused with
+exit 2 and `DOCUMENT_INVALID`.
 
 Consumers MUST check the major of `meta.schemaVersion`, treat refusal as a
 failure rather than retrying with a new base, and retain the diff/diagnostics
@@ -233,6 +240,8 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
 For cursor-oriented inspection use `lute context <file> --project <dir> --at <file>:<line>:<column>
---max-items N [--script <FILE>] --json`. `--script` takes a script file or a directory of scripts (`--all-scripts` runs every script of the project); its
+--json`; the result is the complete completion set at the cursor. `--max-items`, `--script` and
+`--all-scripts` belong to the `--node` report. There `--script` takes a script file or a directory of
+scripts (`--all-scripts` runs every script of the project); its
 executed scripts are reported as `witnessed`, while omitted scripts are
 explicitly reported in `notIncluded`.

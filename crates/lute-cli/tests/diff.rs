@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;
@@ -247,4 +247,56 @@ fn a_revision_that_cannot_be_copied_out_is_output_failed() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let error = support::error(&output);
     assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}
+
+/// #312: a changed directive attribute is a semantic change of the node whose
+/// body holds it.
+#[test]
+fn a_changed_directive_attribute_is_a_change() {
+    let before = lute_scratch::ScratchDir::named("directive-before");
+    let after = lute_scratch::ScratchDir::named("directive-after");
+    for (dir, sound) in [(&before, "x"), (&after, "y")] {
+        std::fs::write(
+            dir.join("scene.lute"),
+            scene(&format!("Hello\n::sfx{{sound=\"{sound}\"}}")),
+        )
+        .unwrap();
+    }
+    let output = run(&before, &after);
+    assert!(output.status.success(), "{output:?}");
+    let report = support::data(&output);
+    let changes = report["changes"].as_array().unwrap();
+    assert_eq!(changes.len(), 1, "{report:#}");
+    assert_eq!(changes[0]["kind"], "directives", "{report:#}");
+    assert_eq!(changes[0]["node"], "shot:hall:Opening", "{report:#}");
+}
+
+/// #337: a side whose document or manifest does not parse is refused, not
+/// compared as a smaller project.
+#[test]
+fn a_side_that_does_not_parse_is_refused() {
+    let before = lute_scratch::ScratchDir::named("unparsed-before");
+    let after = lute_scratch::ScratchDir::named("unparsed-after");
+    std::fs::write(before.join("scene.lute"), scene("Hello")).unwrap();
+    for (name, text, file) in [
+        (
+            "scene.lute",
+            scene("Hello\n\n<match subject=\"1\">"),
+            "scene.lute",
+        ),
+        (
+            "lute.project.yaml",
+            "x: [\n".to_string(),
+            "lute.project.yaml",
+        ),
+    ] {
+        std::fs::write(after.join("scene.lute"), scene("Hello")).unwrap();
+        std::fs::write(after.join(name), text).unwrap();
+        let output = run(&before, &after);
+        assert_eq!(output.status.code(), Some(2), "{name}: {output:?}");
+        let error = support::error(&output);
+        assert_eq!(error["code"], "DOCUMENT_INVALID", "{error}");
+        assert_eq!(error["x-lute"]["diagnostic"], "E-DIFF-INPUT", "{error}");
+        assert_eq!(error["x-lute"]["diagnostics"][0]["file"], file, "{error}");
+    }
 }

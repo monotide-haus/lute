@@ -6,7 +6,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
-mod support;
+use crate::support;
 use support::BIN;
 
 fn write_at(dir: &Path, rel: &str, content: &str) -> PathBuf {

@@ -9,7 +9,7 @@
 //! issue's repro or the spec's §7.5 shape; the comment on each test names
 //! what v0.52.0 did instead.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

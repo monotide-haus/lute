@@ -1589,8 +1589,9 @@ fn new_quest(name: &str, dest: &Destination, start: bool) -> ExitCode {
         )
     } else {
         (
-            "// Accept-driven: inactive until a scene or lore entry runs\n\
-             // ::accept{quest=\"IDENT\"} — add that where the player takes the quest on.\n",
+            "// Accept-driven: inactive until a scene or a lore `<beat>` runs\n\
+             // ::accept{quest=\"IDENT\"} (a lore `<entry>` cannot) — add that where the\n\
+             // player takes the quest on.\n",
             "",
         )
     };

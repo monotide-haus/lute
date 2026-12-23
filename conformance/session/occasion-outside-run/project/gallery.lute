@@ -1,0 +1,10 @@
+---
+kind: scene
+id: gallery
+luteVersion: "0.54.0"
+title: gallery
+on: title
+once: false
+---
+## Gallery
+@narrator{code="0010"}: The gallery is open.

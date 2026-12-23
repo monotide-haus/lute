@@ -1,0 +1,7 @@
+{"seed":{"derive":true}}
+{"input":{"by":"slot","type":"advanceClock"}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.open","value":true}]}}}
+{"input":{"by":"slot","type":"advanceClock"}}
+{"input":{"by":"slot","type":"advanceClock"}}
+{"input":{"type":"newRun"}}
+{"input":{"by":"slot","type":"advanceClock"}}

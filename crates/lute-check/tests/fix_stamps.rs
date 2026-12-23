@@ -7,7 +7,7 @@
 
 use lute_check::{check, fix_document, CheckInput, FixRule, KeptReason, Mode, SchemaImports};
 use lute_manifest::provider::ProviderSet;
-use lute_manifest::schema::AttrDecl;
+use lute_manifest::schema::{AttrDecl, RewardKindDecl};
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::stamps::{StampAttrDecl, StampSurface};
 use lute_manifest::types::{Literal, Type};
@@ -236,4 +236,57 @@ fn without_a_stamp_the_old_spelling_is_reported() {
             .any(|d| d.message.contains("declared `default:` of `display`")),
         "{diags:?}"
     );
+}
+
+/// A `snake_case` key the profile declares, as a stamp or as the directive's
+/// own attribute, is not renamed to one it does not declare; an undeclared one
+/// on the same directive is.
+#[test]
+fn a_declared_snake_case_key_is_not_renamed() {
+    let named = |name: &str| AttrDecl {
+        name: name.to_string(),
+        ..action()
+    };
+    let mut snap = lute_manifest::core::load_core_snapshot();
+    snap.stamp_attrs
+        .insert(StampAttrDecl::cross_cutting("acme.stage", named("cue_no")))
+        .unwrap();
+    snap.directives
+        .get_mut("sfx")
+        .unwrap()
+        .attrs
+        .push(named("take_no"));
+    let src = format!("{HDR}::sfx{{asset_id=\"S\" take_no=\"2\" cue_no=\"9\"}}\n");
+    let out = fix_document(&src, Some(&snap));
+    assert_eq!(
+        out.text,
+        format!("{HDR}::sfx{{assetId=\"S\" take_no=\"2\" cue_no=\"9\"}}\n")
+    );
+    assert_eq!(out.rules.get(FixRule::AuthorCase), 1);
+}
+
+/// The same for an attribute its reward kind declares.
+#[test]
+fn a_declared_snake_case_reward_key_is_not_renamed() {
+    let mut snap = lute_manifest::core::load_core_snapshot();
+    snap.reward_kinds.insert(
+        "BONUS".to_string(),
+        RewardKindDecl {
+            name: "BONUS".to_string(),
+            target: None,
+            attrs: vec![AttrDecl {
+                name: "bonus_xp".to_string(),
+                ..action()
+            }],
+            credits: None,
+            effects: None,
+        },
+    );
+    let src = "---\nkind: quest\nid: errand\n---\n\
+               <quest id=\"errand\" title=\"Errand\" start=\"true\">\n  \
+               <reward kind=\"BONUS\" bonus_xp=\"1\" extra_note=\"n\"/>\n\
+               </quest>\n";
+    let out = fix_document(src, Some(&snap));
+    assert_eq!(out.text, src.replace("extra_note", "extraNote"));
+    assert_eq!(out.rules.get(FixRule::AuthorCase), 1);
 }

@@ -825,7 +825,7 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 An `<objective quest="childId"/>` names a child quest whose completion is the
 objective. `quest=` and `done=` are mutually exclusive on one objective
 (`E-OBJECTIVE-QUEST-DONE` — exactly one is required); every other objective
-attribute admits alongside `quest=` (`when=`, `optional`, `title=`, a
+attribute admits alongside `quest=` (`visibleWhen=`, `optional`, `title=`, a
 completion body), and the body still plays exactly once — when the objective
 first becomes `done`, i.e. when the child completes — which is the natural
 "child resolved" journal slot. The child is an ordinary `<quest>` in the same
@@ -1144,6 +1144,10 @@ is the conjunction "true now, and not yet true at activation" — a bare
 `validAt(R, …activatedAt)` asks the opposite question. Away from `validAt`, a narrative-time value
 admits only the ordering comparisons `<`, `<=`, `==`, `>`, `>=`; `!=` is `E-TEMPORAL-ARG`, as is any
 arithmetic on one. See [Facts & Datalog](/state/facts-and-datalog/) for the interval semantics.
+
+The reference tools cannot evaluate `validAt`: they keep no narrative time history, so `lute play`,
+`test`, `run` and `trace` read it as unknown, and `play` and `run` stop as incomplete when a gate
+depends on it. A gate like this one needs an engine that keeps narrative time.
 
 `activatedAt` is also exempt from `E-MAYBE-UNSET`, because a maybe-unset verdict on it would be
 undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and both

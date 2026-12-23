@@ -1,40 +1,50 @@
 name: Test
 
-# `rust` (the shared monotide-haus/ci Rust workflow: fmt, clippy, deny,
-# nextest, doctests) is the baseline Rust test gate — zero network, runs on
-# every PR touching Rust sources. Its sibling `gates` job owns the `schemas/**`
+# `rust` (fmt, clippy, deny, nextest and doctests, in the parallel jobs
+# `rust-*`) is the baseline Rust test gate — zero network. On a pull request it
+# checks the crates the change reaches; the push to main checks the whole
+# workspace. Its sibling `gates` job owns the `schemas/**`
 # drift gate: `tree-sitter-lute/test/json_schema.test.js` asserts that both
 # shipped JSON Schemas accept every shape the Rust deserializers in
 # `crates/lute-manifest/src/{schema.rs,types.rs,entities.rs}` accept, and
 # some of its cases scaffold real projects with `lute init`. That needs a
-# built `lute` AND bun; `gates` already builds the binary for the doc gates,
-# so the harness rides along instead of building it again. Drift originates
+# built `lute` AND bun, as the doc gates of that job do. `build` compiles that
+# binary and the schema checker once, `build-wasm` the runtime wasm, and
+# `gates`, `runtime-ts` and the player jobs download them. Drift originates
 # in the Rust source, which is why `crates/**` (and
 # therefore `crates/lute-manifest/**`) must stay in the trigger set below.
 # The same job also owns the nvim query mirror gate:
-# `scripts/check-nvim-query-sync.py` asserts that every
-# `(quest`/`(on`/`(objective`/`(entry` pattern the CANONICAL grammar queries
-# (`tree-sitter-lute/queries/*.scm`) match is also matched by the shipped
-# editor mirror (`editors/nvim/queries/lute/*.scm`), so a node added to one
-# and forgotten in the other cannot ship. It is stdlib python: it needs neither
-# cargo, `lute` nor bun. Its inputs are the script and the two query trees,
-# which is why all three are in the trigger set below; a filter on only one
-# side would let the mirror rot whenever the canonical side moved.
+# `scripts/check-nvim-query-sync.py` asserts that each shipped editor query
+# (`editors/nvim/queries/lute/*.scm`) is byte-for-byte the grammar query
+# (`tree-sitter-lute/queries/*.scm`) of the same name, and that every node
+# those name is in `tree-sitter-lute/src/node-types.json`. It is stdlib
+# python: it needs neither cargo, `lute` nor bun. Its inputs are the script,
+# the two query trees and `node-types.json`, which is why all four are in the
+# trigger set below; a filter on only one side would let the mirror rot
+# whenever the canonical side moved.
+# The same job runs the VS Code extension's own tests
+# (`editors/vscode/test`): bun and files of the checkout only, so no `npm ci`
+# and nothing `vscode:prepublish` writes. Besides the extension they read
+# `tree-sitter-lute/grammar.js`, the list of tags the TextMate grammar scopes.
 # `launcher-typecheck` compiles the `@lute-lang/lute` JS launcher
 # (packages/cli) under `tsc --noEmit` so a type regression in the
 # platform-detection / binary-resolution logic is caught without a native
 # build, then runs `packages/cli/test` (the built launcher under Node 26:
 # execve replacement and the child-process fallback).
-# `runtime-ts` builds the runtime binding (`crates/lute-runtime-wasm`) and
+# `runtime-ts` takes the runtime binding (`crates/lute-runtime-wasm`) and
 # runs the `@lute-lang/runtime` suite on Bun — contract drift check, replay
 # conformance over every `conformance/session` case — then one replay in
-# headless Chromium. Its inputs are the runtime crates (under `crates/**`),
+# headless Chromium. `player` runs the player packages' node suites,
+# `player-browser` the web player's Chromium suites (one job per suite named in
+# `packages/player-web/test/browser/suites.ts`) and `player-demo` plays the
+# demo end to end. Its inputs are the runtime crates (under `crates/**`),
 # `packages/runtime/**`, the generated `schemas/**` and the session cases.
 # `rust-checks` runs the Lute-specific clippy passes the shared `rust` job does
 # not: all features, libs and bins alone with `unwrap()` denied, and the wasm
 # binding for wasm32 (the toolchain is pinned by `rust-toolchain.toml`). It
 # also runs `scripts/check-visibility.py` (no `pub(super)`/`pub(in …)`), which
-# is why that script is in the trigger set.
+# is why that script is in the trigger set, and `scripts/check-test-roots.py`
+# (every integration test file is a module of its crate's one test binary).
 #
 # `gates` also owns the CRATES-SIDE half of the documentation contract. The
 # docs quote real CLI output — capability hashes, `lute context` transcripts,
@@ -46,7 +56,7 @@ name: Test
 # change. So the two doc checks, `lute test --project docs/examples` and the per-game
 # `check --project --deny-warnings` ride here, where
 # `crates/**` is already in the trigger set and `target/debug/lute` is already
-# built. This is not duplicated coverage: `docs.yml` fires when a DOC moves,
+# there. This is not duplicated coverage: `docs.yml` fires when a DOC moves,
 # this job fires when the BINARY the doc quotes — or runs — moves.
 #
 # The scenario gate needs both halves and for one commit had only the DOC one.
@@ -67,6 +77,11 @@ name: Test
 # which owns its trigger paths.
 
 on:
+  # On main: `rust` over the whole workspace, whatever changed, because a pull
+  # request may have run a part of it; the injected-error checks; and the two
+  # builds, whose caches only a run on main can share with pull requests.
+  push:
+    branches: [main]
   pull_request:
     paths:
       - "crates/**"
@@ -89,12 +104,19 @@ on:
       - "editors/nvim/queries/**"
       - "tree-sitter-lute/test/json_schema.test.js"
       - "scripts/check-nvim-query-sync.py"
+      - "tree-sitter-lute/src/node-types.json"
       - "tree-sitter-lute/package.json"
       - "tree-sitter-lute/bun.lock"
+      - "tree-sitter-lute/grammar.js"
+      - "editors/vscode/**"
       - ".github/workflows/test.yml"
+      - ".github/actions/prebuilt/**"
       - "scripts/check-public-api.py"
       - "scripts/check-visibility.py"
       - "scripts/check-clippy-config.py"
+      - "scripts/check-test-roots.py"
+      - "scripts/check-browser-suites.ts"
+      - "scripts/rust-tests.py"
       - "scripts/check-docs-consistency.py"
   workflow_dispatch:
 
@@ -107,35 +129,182 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # Line tables keep backtraces useful at a fraction of the link time and
-  # cache size of full debuginfo.
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # No debug info: less to compile, link and cache. A panic still names its
+  # file and line, a backtrace its functions.
+  CARGO_PROFILE_DEV_DEBUG: "none"
 
-# One in-flight run per ref; a new push cancels the previous run.
+# One in-flight run per ref; a new push cancels the previous run of a pull
+# request. On main the running one finishes: it is the full run of its tree.
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# `rust` (the Rust suites) and `gates` (the binary-driven doc and corpus
-# gates) are independent and run in parallel; each builds what it needs. The
-# suites run under cargo-nextest, which runs every test binary concurrently —
-# `cargo test` runs the ~260 binaries one after another, so a single slow
-# corpus test serialised the whole job behind it.
+# The Rust jobs and the builds start at once; what uses a build waits for it.
 permissions:
   contents: read
 
 jobs:
+  # The Rust checks: fmt, clippy, deny, nextest and doctests. The tests run in
+  # the parts of `scripts/rust-tests.py`, which build only their own crates,
+  # so no job compiles every test binary. On a pull request the script keeps
+  # the crates the change reaches.
+  rust-plan:
+    name: rust / plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      crates: ${{ steps.plan.outputs.crates }}
+      scope: ${{ steps.plan.outputs.scope }}
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
+      - name: Plan the test parts
+        id: plan
+        shell: bash # with pipefail, which the default lacks
+        run: python3 scripts/rust-tests.py plan --event "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+
+  rust-lint:
+    name: rust / lint
+    needs: rust-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Rust
+        run: rustup toolchain install --profile minimal
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-deny
+      - name: cargo fmt
+        run: cargo fmt --all --check
+      - name: cargo clippy
+        if: needs.rust-plan.outputs.crates != ''
+        env:
+          SCOPE: ${{ fromJSON(needs.rust-plan.outputs.scope || '""') }}
+        run: |
+          mapfile -t scope <<<"$SCOPE"
+          cargo clippy "${scope[@]}" --all-targets --locked -- -D warnings
+      - name: cargo deny
+        run: cargo deny --locked check
+
+  rust-tests:
+    name: rust / tests (${{ matrix.part }})
+    needs: rust-plan
+    if: needs.rust-plan.outputs.tests != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.rust-plan.outputs.tests) }}
+    env:
+      ARGS: ${{ matrix.args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Rust
+        run: rustup toolchain install --profile minimal
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.part }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-nextest
+      # Lists every test of the crates, each marked as run by this part or not.
+      - name: Build and list the tests
+        run: |
+          mapfile -t args <<<"$ARGS"
+          mkdir -p "$RUNNER_TEMP/rust-tests"
+          cargo nextest list "${args[@]}" --locked --message-format json >"$RUNNER_TEMP/rust-tests/${{ matrix.part }}.json"
+      - name: cargo nextest
+        run: |
+          mapfile -t args <<<"$ARGS"
+          cargo nextest run "${args[@]}" --locked --no-fail-fast --no-tests=pass
+      # nextest does not run doctests. This part has built these libraries.
+      - name: cargo test --doc
+        if: matrix.doc != ''
+        env:
+          DOC: ${{ matrix.doc }}
+        run: |
+          mapfile -t doc <<<"$DOC"
+          cargo test "${doc[@]}" --doc --locked
+      - name: Upload the test list
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: rust-tests-${{ matrix.part }}
+          path: ${{ runner.temp }}/rust-tests/
+          if-no-files-found: error
+          retention-days: 1
+
+  # The one check to require: every job above passed, and the parts together
+  # ran every test.
   rust:
-    permissions:
-      contents: read
-      actions: read
-    uses: monotide-haus/ci/.github/workflows/rust.yml@0a34021529d13af0a562d7862bfeb34c495e46ec # v1.3.1
-    with:
-      runs-on: '["ubuntu-latest"]'
-      cache: github
+    name: rust / rust
+    needs: [rust-plan, rust-lint, rust-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every Rust job passed
+        env:
+          PLAN: ${{ needs.rust-plan.result }}
+          LINT: ${{ needs.rust-lint.result }}
+          TESTS: ${{ needs.rust-tests.result }}
+          PARTS: ${{ needs.rust-plan.outputs.tests }}
+        run: |
+          echo "plan $PLAN, lint $LINT, tests $TESTS"
+          [ "$PLAN" = success ]
+          [ "$LINT" = success ]
+          [ "$TESTS" = success ] || { [ "$TESTS" = skipped ] && [ "$PARTS" = '[]' ]; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Get the test lists
+        if: needs.rust-plan.outputs.tests != '[]'
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: rust-tests-*
+          merge-multiple: true
+          path: rust-tests
+      - name: The parts ran every test once
+        env:
+          CRATES: ${{ needs.rust-plan.outputs.crates }}
+        run: |
+          mkdir -p rust-tests
+          python3 scripts/rust-tests.py verify rust-tests --event "$GITHUB_EVENT_NAME" --crates "$CRATES"
+
+  # Checks that break something on purpose, to prove that a checker notices.
+  # They run on main (the Rust ones as the `injected` part of `rust-tests`),
+  # not on a pull request.
+  injected-errors:
+    name: Checkers notice injected errors
+    if: github.event_name != 'pull_request'
+    needs: [build, build-wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
+      - name: Self-tests of the check scripts
+        run: |
+          for check in check-visibility check-clippy-config check-test-roots cli-snapshot rust-tests; do
+            python3 "scripts/$check.py" --self-test
+          done
+          python3 scripts/check-release-workflow-safety.py --self-test
+          python3 scripts/check-doc-snippets.py --lute ./target/debug/lute --self-test
 
   rust-checks:
     name: Lute-specific Rust checks
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -177,31 +346,120 @@ jobs:
 
       # Visibility is private, `pub(super)`/`pub(in …)` forbidden (rules note §3).
       - name: no pub(super) / pub(in …)
-        run: python3 scripts/check-visibility.py && python3 scripts/check-visibility.py --self-test
+        run: python3 scripts/check-visibility.py
 
       # Clippy reads the nearest `clippy.toml`: each crate file repeats the
       # workspace's entries and the crates add the same probes (rules note §1).
       - name: crate clippy.toml extends the workspace one
-        run: python3 scripts/check-clippy-config.py && python3 scripts/check-clippy-config.py --self-test
+        run: python3 scripts/check-clippy-config.py
 
-  gates:
-    name: JS harnesses + doc gates (offline)
+      # Cargo does not discover test files (`autotests = false`): one that its
+      # crate's `tests/integration.rs` does not name would never run.
+      - name: every integration test file is in its crate's test binary
+        run: python3 scripts/check-test-roots.py
+
+  # What the jobs below need, built once. Both jobs keep their output by a
+  # hash of the sources, so a push that touches no crate reuses it; the run on
+  # main also saves the compiled dependencies pull requests restore.
+  build:
+    name: Build lute
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Reuse a build of the same sources
+        id: built
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            target/debug/lute
+            target/debug/examples/json_schema_check
+          key: lute-dev-bin-${{ hashFiles('crates/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml') }}
       - name: Install Rust
+        if: steps.built.outputs.cache-hit != 'true'
         run: rustup toolchain install --profile minimal
       - name: Cache cargo
+        if: steps.built.outputs.cache-hit != 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-
-      # The harness resolves `lute` via `target/debug/lute` first
-      # (tree-sitter-lute/test/json_schema.test.js::luteBin), so build the
-      # dev-profile binary explicitly; every gate below reuses it.
+        with:
+          shared-key: lute-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build lute (dev profile)
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           cargo build --locked -q -p lute-cli
           cargo build --locked -q -p lute-manifest --example json_schema_check
+      - name: Upload the build
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lute-dev
+          path: |
+            target/debug/lute
+            target/debug/examples/json_schema_check
+          if-no-files-found: error
+          retention-days: 1
+
+  build-wasm:
+    name: Build the runtime wasm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Reuse a build of the same sources
+        id: built
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            packages/runtime/src/wasm/
+            packages/runtime/test/wasm-panic/
+          key: lute-dev-wasm-${{ hashFiles('crates/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'packages/runtime/scripts/wasm-*.ts') }}
+      - name: Install Rust
+        if: steps.built.outputs.cache-hit != 'true'
+        run: rustup toolchain install --profile minimal
+      - name: Cache cargo
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: lute-wasm
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The version `packages/runtime/scripts/wasm-bindgen.ts` asks for.
+      - name: Install wasm-bindgen CLI
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: wasm-bindgen@0.2.130
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - name: Build runtime wasm
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: packages/runtime
+        run: bun run wasm:build && bun run wasm:build:test-panic
+      - name: Upload the build
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lute-wasm
+          path: |
+            packages/runtime/src/wasm/
+            packages/runtime/test/wasm-panic/
+          if-no-files-found: error
+          retention-days: 1
+
+  gates:
+    name: JS harnesses + doc gates (offline)
+    needs: [build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The harness resolves `lute` via `target/debug/lute` first
+      # (tree-sitter-lute/test/json_schema.test.js::luteBin), and every gate
+      # below reuses it.
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -233,7 +491,11 @@ jobs:
       - name: nvim query mirror gate (editors/nvim vs tree-sitter-lute queries)
         run: python3 scripts/check-nvim-query-sync.py
 
-      # Reuses `target/debug/lute` built above. Verified to have teeth: adding
+      - name: VS Code extension tests (editors/vscode)
+        working-directory: editors/vscode
+        run: bun test test
+
+      # Reuses the `target/debug/lute` of `build`. Verified to have teeth: adding
       # one attribute to a `lute.core` staging directive moves
       # `capabilityVersion` and this step fails on all 8 hashes the docs pin.
       # Both doc trees are scanned, exactly as in `docs.yml`. It also pins the
@@ -249,7 +511,7 @@ jobs:
       # lives in `docs.yml`. Same root and same recursion: `lute test` picks up
       # docs/examples/haven (32), investigation (3), connect-scenes (4),
       # episodes (1) and the fourteen games/* (395), 435 total.
-      # Every assertion in them is produced by the binary built above — the
+      # Every assertion in them is produced by that same binary — the
       # trace walk, the state deltas, the transcript text — so `crates/**` is
       # the trigger set that uniquely moves what this step measures.
       #
@@ -284,6 +546,7 @@ jobs:
 
   public-api:
     name: public Rust API
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -327,6 +590,7 @@ jobs:
 
   launcher-typecheck:
     name: typecheck @lute-lang/lute launcher (tsc --noEmit)
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -375,34 +639,14 @@ jobs:
 
   runtime-ts:
     name: TypeScript runtime (Bun + browser)
+    needs: [build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install Rust
-        run: rustup toolchain install --profile minimal
-
-      - name: Cache cargo and wasm-bindgen
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            ~/.cargo/bin/
-            target/
-          key: lute-runtime-ts-cargo-${{ hashFiles('Cargo.lock') }}
-
-      - name: Install wasm-bindgen CLI
-        # The cargo cache may restore the binary without cargo's install
-        # metadata; reuse it when it is the pinned version.
-        run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
-          fi
-
-      - name: Build lute CLI
-        run: cargo build --locked -q -p lute-cli
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -412,17 +656,15 @@ jobs:
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build runtime wasm
-        working-directory: packages/runtime
-        run: bun run wasm:build
-
       - name: Typecheck runtime
         working-directory: packages/runtime
         run: bun run typecheck
 
+      # The TypeScript half of `contract:check`: `rust-checks` keeps `schemas/`
+      # equal to the Rust types, this keeps the generated code equal to it.
       - name: Check runtime contract
         working-directory: packages/runtime
-        run: bun run contract:check
+        run: bun scripts/contract-codegen.ts && git diff --exit-code -- src/generated ../player/src/bindings/schema.ts
 
       - name: Test runtime
         working-directory: packages/runtime
@@ -430,42 +672,22 @@ jobs:
 
       - name: Install Chromium
         working-directory: packages/runtime
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps --only-shell chromium
 
       - name: Test runtime in Chromium
         working-directory: packages/runtime
         run: bun run test:browser
 
   player:
-    name: Player (core + web, Bun + Chromium)
+    name: Player (core + web, Bun)
+    needs: [build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install Rust
-        run: rustup toolchain install --profile minimal
-
-      - name: Cache cargo and wasm-bindgen
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            ~/.cargo/bin/
-            target/
-          key: lute-player-cargo-${{ hashFiles('Cargo.lock') }}
-
-      - name: Install wasm-bindgen CLI
-        # The cargo cache may restore the binary without cargo's install
-        # metadata; reuse it when it is the pinned version.
-        run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
-            cargo install --locked --force wasm-bindgen-cli --version 0.2.130
-          fi
-
-      - name: Build lute CLI
-        run: cargo build --locked -q -p lute-cli
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -475,12 +697,11 @@ jobs:
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build runtime wasm
-        working-directory: packages/runtime
-        run: bun run wasm:build
-
       - name: Check the player demo project and bindings
         run: ./target/debug/lute check --project examples/player-demo && ./target/debug/lute test --project examples/player-demo
+
+      - name: Every browser suite runs, and every test is in one
+        run: bun scripts/check-browser-suites.ts
 
       - name: Typecheck player core
         working-directory: packages/player
@@ -506,17 +727,79 @@ jobs:
         working-directory: packages/player-web
         run: bun run test
 
-      - name: Install Chromium
-        working-directory: packages/player-web
-        run: bunx playwright install --with-deps chromium
-
-      - name: Test web player in Chromium
-        working-directory: packages/player-web
-        run: bun run test:browser
-
       - name: Build web player
         working-directory: packages/player-web
         run: bun run build
+
+  # The suites of `packages/player-web/test/browser/suites.ts`; `rest` is every
+  # file the named ones leave out.
+  player-browser:
+    name: Web player in Chromium (${{ matrix.suite }})
+    needs: [build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ending-dawn, ending-others, camera, input, lineage, saves, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: packages/player-web
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: Test web player in Chromium
+        working-directory: packages/player-web
+        env:
+          LUTE_BROWSER_SUITE: ${{ matrix.suite }}
+        run: bun run test:browser
+
+      # The page as each failed test left it.
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: player-browser-${{ matrix.suite }}
+          path: packages/player-web/.vitest/attachments/failure-screenshots/
+          # `.vitest` is a hidden directory, which the upload skips otherwise.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  player-demo:
+    name: Player demo end to end (Chromium)
+    needs: [build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Get lute and the runtime wasm
+        uses: ./.github/actions/prebuilt
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: packages/player-web
+        run: bunx playwright install --with-deps --only-shell chromium
 
       - name: Play the demo end to end in Chromium
         working-directory: packages/player-web

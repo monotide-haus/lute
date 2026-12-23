@@ -592,6 +592,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.25.0 §1"],
     },
     Code {
+        code: "E-FACT-KEY-CONFLICT",
+        summary: "Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.",
+        spec: &["dsl 0.3.0 §5"],
+    },
+    Code {
         code: "E-FACT-QUERY",
         summary: "A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.",
         spec: &["dsl 0.32.0 §2"],
@@ -862,6 +867,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.37.0 §3.4"],
     },
     Code {
+        code: "E-NESTING-DEPTH",
+        summary: "Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.",
+        spec: &["dsl §7.3"],
+    },
+    Code {
         code: "E-NONEXHAUSTIVE",
         summary: "A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms — the message names the missing values or the first uncovered gap.",
         spec: &["dsl 0.18.0 §4", "dsl §11.2"],
@@ -997,6 +1007,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &[],
     },
     Code {
+        code: "E-PLUGIN-BRIDGE-BINDING",
+        summary: "A plugin directive's `bridge:` names an operation no active plugin's bridge capability declares, or an `effects.writes` entry reads a `fromBridgeResult` field the capability does not list in `result:`, or writes it to a slot of another type; reported at the directive's declaration.",
+        spec: &["plugin §8"],
+    },
+    Code {
         code: "E-PLUGIN-DUP-ACROSS",
         summary: "Two active plugins declare the same directive, event, reward kind, occasion, cast id, or bridge operation, or `stampAttrs` entries of one name on overlapping surfaces (an entry without `on:` overlaps every entry; the message names the shared surfaces), or a plugin declares a host token another plugin or `lute.core` (`userName`) declares; the first declaration is used.",
         spec: &["dsl 0.50.0 §3.2", "dsl 0.50.0 §4.1"],
@@ -1087,6 +1102,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.16.0 §4"],
     },
     Code {
+        code: "E-PLUGIN-UNKNOWN-SHAPE",
+        summary: "A plugin's `stateTemplates` entry names a `shape` that no active plugin declares, so it opens no state slot.",
+        spec: &["plugin §6.3"],
+    },
+    Code {
         code: "E-PLURAL-FORM",
         summary: "A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.",
         spec: &["dsl 0.27.0 §7", "dsl 0.28.0 §5"],
@@ -1097,6 +1117,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl §11"],
     },
     Code {
+        code: "E-PROFILE-PLUGIN-VALUE",
+        summary: "A `plugins:` entry of a profile or a scene is neither `true` nor a map of option values (`false`, `null`, a string, a number or a list); it activates nothing and there is no way to switch a plugin off, so remove the entry to leave the plugin out.",
+        spec: &["plugin §11"],
+    },
+    Code {
         code: "E-PROFILE-UNKNOWN",
         summary: "The project selects a profile name that `lute.project.yaml` never declares.",
         spec: &["dsl §11"],
@@ -1105,6 +1130,11 @@ pub(crate) const CODES: &[Code] = &[
         code: "E-PROJECT-CONFIG",
         summary: "The editor could not load the document's `lute.project.yaml` (a malformed or unreadable project manifest).",
         spec: &[],
+    },
+    Code {
+        code: "E-PROVIDER-ID-SHAPE",
+        summary: "A catalog lists an id that does not have the `idShape` its provider declares.",
+        spec: &["plugin §6.4"],
     },
     Code {
         code: "E-QUEST-ID-DUP",
@@ -1308,7 +1338,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RUN-OWNED-WRITE",
-        summary: "`lute run` received an execution IR whose commands write an engine-owned state path or assert/retract a reserved relation.",
+        summary: "`lute run` received an execution IR whose content `set` / `assert` / `retract` records write an engine-owned state path or a reserved relation; a directive's declared effects are the engine's own writes and are applied.",
         spec: &["dsl 0.32.0 §5"],
     },
     Code {
@@ -1418,7 +1448,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-STATE-MAYBE-UNAVAILABLE",
-        summary: "A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade).",
+        summary: r#"A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade). A new run clears `run.*` while `visited()` stays true, so an `after:` route keeps no `run.*` write: the read of a `run.*` path some route writes stays `E-MAYBE-UNSET` instead, unless `completed()` of a `tier="run"` quest guarantees it."#,
         spec: &["dsl §4.3"],
     },
     Code {
@@ -1598,8 +1628,18 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-UNCLASSIFIED",
-        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block — or a block stands where it cannot, such as a `<quest>` inside a section.",
+        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.",
         spec: &["dsl 0.5.0 §2.1"],
+    },
+    Code {
+        code: "E-UNCLOSED-BRACE",
+        summary: "A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
+    },
+    Code {
+        code: "E-UNCLOSED-QUOTE",
+        summary: "A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.",
+        spec: &["dsl §2.3"],
     },
     Code {
         code: "E-UNCLOSED-TAG",
@@ -1762,6 +1802,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.28.0 §7", "dsl 0.49.0 §7.2"],
     },
     Code {
+        code: "W-BRIDGE-STALE-READ",
+        summary: "A bridge result is read after a `wait=\"false\"` call, which does not block, so the read sees the slot's default or earlier value instead of the call's outcome.",
+        spec: &["plugin §9"],
+    },
+    Code {
         code: "W-CAST-ABSENT",
         summary: "A content line's speaker has a cast entry declaring a `present:` condition, but the line's enclosing guards do not imply that condition holds.",
         spec: &["dsl 0.24.0 §4"],
@@ -1898,7 +1943,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-OBJECTIVE-STRANDED",
-        summary: "Within the declared clock windows of its own document's beats, a required objective may be stranded because those windows can all close and it has no `until=`/`by=`; a quest that re-arms (run or season tier, `rearm=`) or an objective another document's beat can complete is not reported. No path search is performed.",
+        summary: "Only beats with closing clock windows can complete a required objective that has no `until=`/`by=`, so missing them leaves the quest stuck. Not reported for a quest that re-arms (run or season tier, `rearm=`), nor when something else can complete the objective: a write of a path its `done` reads outside those beats, an engine-owned path, a relational query or a visit of a node that is no beat. No path search is performed.",
         spec: &["dsl 0.31.0 §3", "dsl 0.41.0 §3.4"],
     },
     Code {

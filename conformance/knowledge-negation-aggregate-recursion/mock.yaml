@@ -1,2 +1,4 @@
+# The attic starts locked, so three rooms are reachable. The scene then locks
+# the study, which cuts off the cellar and drops the count below three.
 facts:
-  - "seen(jon, key)"
+  - "locked(attic)"

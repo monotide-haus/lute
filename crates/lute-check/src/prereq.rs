@@ -34,6 +34,7 @@ use cel_parser::ast::Expr;
 use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::semantics::prereq::PrereqFormula;
+use lute_syntax::parser::{E_NESTING_DEPTH, MAX_NESTING_DEPTH};
 
 /// `E-CONN-PROFILE` (connectivity layer, Task 1): an `after` CEL formula used a
 /// construct outside the restricted prerequisite profile — anything other than
@@ -66,6 +67,18 @@ pub fn parse_prereq(raw: &str, span: Span) -> (Option<PrereqFormula>, Vec<Diagno
             "`after` value is empty or blank — not a valid prerequisite formula".to_string(),
             span,
         ));
+        return (None, diags);
+    }
+    if lute_cel::bracket_past_depth(raw).is_some() {
+        let mut d = diag(
+            format!(
+                "`after` is nested too deeply: at most {MAX_NESTING_DEPTH} brackets may be \
+                 open at once"
+            ),
+            span,
+        );
+        d.code = E_NESTING_DEPTH.to_string();
+        diags.push(d);
         return (None, diags);
     }
     let expr = match cel_parser::Parser::new().parse(raw) {

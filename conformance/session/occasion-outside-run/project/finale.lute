@@ -1,0 +1,10 @@
+---
+kind: scene
+id: finale
+luteVersion: "0.54.0"
+title: finale
+on: visit
+---
+## Finale
+::set{run.over = true}
+@narrator{code="0010"}: The story ends here.

@@ -181,7 +181,8 @@ fn queried(raw: &str) -> BTreeSet<Read> {
                             .elements
                             .iter()
                             .map(|a| match &a.expr {
-                                Expr::Literal(Val::String(s)) => Some(s.clone()),
+                                // dsl 0.32.0: `"_"` matches anything and is never a name.
+                                Expr::Literal(Val::String(s)) if s != "_" => Some(s.clone()),
                                 Expr::Literal(Val::Boolean(b)) => Some(b.to_string()),
                                 Expr::Ident(s) if s != "_" => Some(s.clone()),
                                 _ => None,
@@ -202,7 +203,7 @@ fn queried(raw: &str) -> BTreeSet<Read> {
                                 Expr::Ident(s) if s != "_" && !columns.contains(&s.as_str()) => {
                                     Some(s.clone())
                                 }
-                                Expr::Literal(Val::String(s)) => Some(s.clone()),
+                                Expr::Literal(Val::String(s)) if s != "_" => Some(s.clone()),
                                 Expr::Literal(Val::Boolean(b)) => Some(b.to_string()),
                                 _ => None,
                             })
@@ -915,6 +916,9 @@ fn joins(rule: &Rule, seed: Subst, k: &RootKnowledge) -> Option<Vec<Subst>> {
             }
         }
         out = next;
+    }
+    for s in &mut out {
+        lute_check::fact_env::bind_equalities(&rule.body, s);
     }
     out.retain(|s| {
         rule.body.iter().all(|lit| match lit {

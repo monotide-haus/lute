@@ -22,13 +22,13 @@
      warning              cadmium red, the fixed ground of a danger cell
      success              light: the pale green of a copied command;
                           dark: the rule above the playground's error panel
-     primary-foreground   the pale red of the playground's error text
      sidebar-primary, sidebar-primary-foreground
-                          the playground's error panel: ground and text
+                          the active item on the spine: paper, and green on it
    The other roles switch:
      background, foreground, muted, muted-foreground, border, input,
      card, popover, secondary, accent       the page, its inks and rules
      primary, now, ring, highlight          the green accent in four strengths
+     primary-foreground                     what is printed on the primary green
      destructive                            cadmium red in print, lifted red at night
      secondary-foreground                   the code frame's ground
      syntax-*                               the code inks (see styles/code/gamebook.mjs)
@@ -42,7 +42,7 @@
   --popover: oklch(0.963595 0.002651 106.449);
   --popover-foreground: oklch(0.304459 0.003527 106.6072);
   --primary: oklch(0.354951 0.082438 155.1737);
-  --primary-foreground: oklch(0.836242 0.091755 33.9986);
+  --primary-foreground: oklch(0.978851 0.001321 106.4235);
   --secondary: oklch(0.834473 0.00686 106.5473);
   --secondary-foreground: oklch(0.951293 0.003988 106.475);
   --muted: oklch(0.951293 0.003988 106.475);
@@ -59,8 +59,8 @@
   --sidebar-accent-foreground: oklch(0.872472 0.032763 158.2413);
   --sidebar-border: oklch(0.978851 0.001321 106.4235 / 0.28);
   --sidebar-ring: oklch(0.8038 0.043461 159.2068);
-  --sidebar-primary: oklch(0.222812 0.036296 20.3601);
-  --sidebar-primary-foreground: oklch(0.910061 0.047457 35.8536);
+  --sidebar-primary: oklch(0.978851 0.001321 106.4235);
+  --sidebar-primary-foreground: oklch(0.354951 0.082438 155.1737);
   --success: oklch(0.826183 0.073483 156.7641);
   --warning: oklch(0.495707 0.184026 30.7722);
   --now: oklch(0.412904 0.096665 155.1506);
@@ -82,7 +82,7 @@
   --popover: oklch(0.231738 0.006406 134.9655);
   --popover-foreground: oklch(0.818317 0.00964 106.6107);
   --primary: oklch(0.907797 0.053668 157.721);
-  --primary-foreground: oklch(0.836242 0.091755 33.9986);
+  --primary-foreground: oklch(0.183673 0.005114 145.3631);
   --secondary: oklch(0.35284 0.007309 128.6932);
   --secondary-foreground: oklch(0.214438 0.00653 134.9799);
   --muted: oklch(0.231738 0.006406 134.9655);
@@ -99,8 +99,8 @@
   --sidebar-accent-foreground: oklch(0.872472 0.032763 158.2413);
   --sidebar-border: oklch(0.978851 0.001321 106.4235 / 0.28);
   --sidebar-ring: oklch(0.8038 0.043461 159.2068);
-  --sidebar-primary: oklch(0.222812 0.036296 20.3601);
-  --sidebar-primary-foreground: oklch(0.910061 0.047457 35.8536);
+  --sidebar-primary: oklch(0.978851 0.001321 106.4235);
+  --sidebar-primary-foreground: oklch(0.354951 0.082438 155.1737);
   --success: oklch(0.826183 0.073483 156.7641);
   --warning: oklch(0.495707 0.184026 30.7722);
   --now: oklch(0.751701 0.111829 157.8207);

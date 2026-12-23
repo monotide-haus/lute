@@ -82,9 +82,9 @@ describe("CueScheduler", () => {
         timing: { delay: 2, duration: undefined, wait: true, timeline: undefined, at: undefined },
       });
       const fiber = yield* Effect.forkScoped(scheduler.play([delayed], ctx, mode, gate));
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("1900 millis");
       expect(events).toEqual([]);
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("100 millis");
       yield* Fiber.join(fiber);
       expect(events).toEqual(["sfx:execute"]);
     }),
@@ -96,13 +96,15 @@ describe("CueScheduler", () => {
       const first = cue("sfx", events, {
         timing: { delay: 0, duration: undefined, wait: false, timeline: undefined, at: undefined },
         execute: () =>
-          Effect.sleep(1).pipe(Effect.tap(() => Effect.sync(() => events.push("sfx:done")))),
+          Effect.sleep("1 second").pipe(
+            Effect.tap(() => Effect.sync(() => events.push("sfx:done"))),
+          ),
       });
       const second = cue("bookkeeping", events);
       const fiber = yield* Effect.forkScoped(scheduler.play([first, second], ctx, mode, gate));
       yield* Fiber.join(fiber);
       expect(events).toEqual(["bookkeeping:execute"]);
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("1 second");
       expect(events).toContain("sfx:done");
     }),
   );
@@ -124,15 +126,20 @@ describe("CueScheduler", () => {
       const { scheduler, mode } = yield* install;
       const events: string[] = [];
       const one = cue("sfx", events, {
-        timing: { delay: 0, duration: undefined, wait: false, timeline: 1, at: 1 },
+        timing: { delay: 0, duration: undefined, wait: false, timeline: 1, at: 0.5 },
       });
       const two = cue("vfx", events, {
-        timing: { delay: 0, duration: undefined, wait: false, timeline: 1, at: 2 },
+        timing: { delay: 0.5, duration: undefined, wait: false, timeline: 1, at: 1.5 },
       });
       const fiber = yield* Effect.forkScoped(scheduler.play([one, two], ctx, mode, gate));
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("400 millis");
+      expect(events).toEqual([]);
+      yield* TestClock.adjust("100 millis");
       expect(events).toEqual(["sfx:execute"]);
-      yield* TestClock.adjust(1);
+      // An offset and a delay add up: the second clip starts at two seconds.
+      yield* TestClock.adjust("1400 millis");
+      expect(events).toEqual(["sfx:execute"]);
+      yield* TestClock.adjust("100 millis");
       yield* Fiber.join(fiber);
       expect(events).toEqual(["sfx:execute", "vfx:execute"]);
     }),
@@ -145,7 +152,9 @@ describe("CueScheduler", () => {
         timing: { delay: 1, duration: undefined, wait: false, timeline: 1, at: 0 },
         stage: true,
         execute: () =>
-          Effect.sleep(1).pipe(Effect.tap(() => Effect.sync(() => events.push("slow:done")))),
+          Effect.sleep("1 second").pipe(
+            Effect.tap(() => Effect.sync(() => events.push("slow:done"))),
+          ),
       });
       const other = cue("sfx", events, {
         timing: { delay: 0, duration: undefined, wait: false, timeline: 2, at: 0 },
@@ -158,7 +167,7 @@ describe("CueScheduler", () => {
       );
       yield* TestClock.adjust(0);
       expect(events).toContain("sfx:execute");
-      yield* TestClock.adjust(2);
+      yield* TestClock.adjust("2 seconds");
       yield* Fiber.join(fiber);
       expect(events).toContain("slow:done");
     }),
@@ -171,15 +180,19 @@ describe("CueScheduler", () => {
         stage: true,
         timing: { delay: 1, duration: undefined, wait: false, timeline: undefined, at: undefined },
         execute: () =>
-          Effect.sleep(1).pipe(Effect.tap(() => Effect.sync(() => events.push("stage:done")))),
+          Effect.sleep("1 second").pipe(
+            Effect.tap(() => Effect.sync(() => events.push("stage:done"))),
+          ),
       });
       const shot = cue("sfx", events, {
         timing: { delay: 1, duration: undefined, wait: false, timeline: undefined, at: undefined },
         execute: () =>
-          Effect.sleep(10).pipe(Effect.tap(() => Effect.sync(() => events.push("shot:done")))),
+          Effect.sleep("10 seconds").pipe(
+            Effect.tap(() => Effect.sync(() => events.push("shot:done"))),
+          ),
       });
       const fiber = yield* Effect.forkScoped(scheduler.play([stage, shot], ctx, mode, gate));
-      yield* TestClock.adjust(2);
+      yield* TestClock.adjust("2 seconds");
       yield* Fiber.join(fiber);
       expect(events).toContain("stage:done");
       expect(events).not.toContain("shot:done");
@@ -445,10 +458,10 @@ describe("CueScheduler", () => {
             }),
           ),
         );
-        yield* TestClock.adjust(1);
+        yield* TestClock.adjust("1 second");
         expect(events).toEqual(["line:execute"]);
         expect(settled).toBe(false);
-        yield* TestClock.adjust(1);
+        yield* TestClock.adjust("1 second");
         yield* Fiber.join(fiber);
         expect(events).toEqual(["line:execute", "sfx:execute"]);
       }),

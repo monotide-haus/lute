@@ -7,12 +7,12 @@ use super::{
     check_use_speaker_args, collapse_same_root, component_def_reads, component_own_slots,
     component_use_sites, dedup_guarded_use_reports, dedup_rehomed, dedup_undeclared, fill_document,
     fold_env, fold_injections, for_each_cel_slot, normalize_spans, param_domain, params_from_yaml,
-    parse, parse_slot, suppress_dead_arm_overlaps, suppress_exhaustive_subject_reads,
-    suppress_unparsed_child_list_verdicts, suppress_unproven_absence, translate_cel_parse,
-    validate_components, walk_component_body, BodyScope, CelArena, CelKind, CelParseError, CelSlot,
-    CheckInput, CheckResult, Ctx, Diagnostic, Document, DomainHome, DomainInfo, DomainUse,
-    ExpectedType, Layer, Node, Resolved, SchemaImports, Severity, Span, StageState, TextIndex,
-    Type, Walker,
+    parse, parse_slot, suppress_cut_line_reports, suppress_dead_arm_overlaps,
+    suppress_exhaustive_subject_reads, suppress_unparsed_child_list_verdicts,
+    suppress_unproven_absence, translate_cel_parse, validate_components, walk_component_body,
+    BodyScope, CelArena, CelKind, CelParseError, CelSlot, CheckInput, CheckResult, Ctx, Diagnostic,
+    Document, DomainHome, DomainInfo, DomainUse, ExpectedType, Layer, Node, Resolved,
+    SchemaImports, Severity, Span, StageState, TextIndex, Type, Walker,
 };
 
 /// Translate every CEL parse failure `fill_document` reported into a
@@ -147,6 +147,10 @@ const STRUCTURAL_CODES: &[&str] = &[
     "E-UNCLOSED-TAG",
     "E-COMMENT-UNTERMINATED",
     "E-META-PARSE",
+    // A content line with an unclosed delimiter is dropped, and a tag with an
+    // open quote keeps only part of its attributes.
+    "E-UNCLOSED-BRACE",
+    "E-UNCLOSED-QUOTE",
     // dsl 0.5.0 §2.1: split off E-UNCLASSIFIED / E-UNCLOSED-TAG — each
     // corrupts the node stream the SAME way its parent code did (a dropped
     // line, or a tag whose attrs/close never resolve as intended).
@@ -160,6 +164,8 @@ const STRUCTURAL_CODES: &[&str] = &[
     // FL1 (dsl 0.5.0 §2.1/§2.2): split off E-UNCLASSIFIED — same drop-the-line
     // node-stream corruption as its former residual bucket.
     "E-LEGACY-CONTENT-SIGIL",
+    // Everything past the nesting limit is missing from the node stream.
+    "E-NESTING-DEPTH",
 ];
 
 /// Statically validate a `.lute` document and return its structured result.
@@ -188,6 +194,9 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
     // `questTier` default, the keys `chapters:` derives and beat
     // templates (dsl 0.27.0 §6): ordinary beats before any pass reads them.
     parse_diags.extend(crate::desugar_document(&mut doc, input));
+    // Before anything expands a `::use`: one that would nest past the limit
+    // is reported and removed.
+    crate::nesting::bound_document(&mut doc, &input.components.table, &mut parse_diags);
     // dsl 0.24.0 §4: each `::use` of an `effects: true` component performs
     // its body's writes HERE, in this document — splice them in (anchored at
     // the `::use`) so every pass below judges them against this document's
@@ -250,6 +259,7 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
             .chain(import_diags)
             .collect();
         normalize_spans(&idx, &input.text, &mut diags);
+        suppress_cut_line_reports(&mut diags);
         crate::evidence::annotate(&mut diags);
         super::postprocess::order_diagnostics(&mut diags);
         return CheckResult {
@@ -1059,6 +1069,7 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
     // leave them zeroed), then sort deterministically (carry-forward #3),
     // the cause first where several share a position.
     normalize_spans(&idx, &input.text, &mut diags);
+    suppress_cut_line_reports(&mut diags);
     super::postprocess::order_diagnostics(&mut diags);
 
     // C3 (dsl 0.4.0 §8.2/D12): a failed uses/extends/components import

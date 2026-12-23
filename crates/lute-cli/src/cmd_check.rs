@@ -694,14 +694,18 @@ fn check_document(
     if result.ok {
         merge_gate_diags(&mut result, compile_gate_diags(&input));
     }
-    if engine.is_some() && result.ok {
-        if let Ok((artifact, source_map)) =
-            lute_compile::compile_mapped(&input, check(&input), manifest.identity())
-        {
-            merge_gate_diags(
+    // Lowering refuses what no earlier pass computes (`E-WHEN-UNSET-SUBJECT`),
+    // so a clean document is compiled as `compile` and whole-project `check`
+    // compile it. A component has no standalone artifact.
+    let component = component_name_of(file);
+    if result.ok && component.is_none() {
+        match lute_compile::compile_mapped(&input, result.clone(), manifest.identity()) {
+            Ok((artifact, source_map)) if engine.is_some() => merge_gate_diags(
                 &mut result,
                 engine_semantic_diags(&input, &artifact, &source_map, matrix),
-            );
+            ),
+            Ok(_) => {}
+            Err(diags) => merge_gate_diags(&mut result, diags),
         }
     }
 
@@ -725,7 +729,7 @@ fn check_document(
     // means the tool could not look, "no document imports this" means it looked
     // and found nothing. The next step differs — supply a project, versus
     // discover the component is unused — so the verdict names which one it is.
-    if let Some((component, at)) = component_name_of(file) {
+    if let Some((component, at)) = component {
         match project
             .as_deref()
             .map(|root| (root, callers_of_component(root, &component)))

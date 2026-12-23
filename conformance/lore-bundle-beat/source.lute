@@ -1,23 +1,29 @@
 ---
 kind: lore
+id: shipRecords
 luteVersion: "0.54.0"
 uses: ./schema.yaml
 title: Ship's records
 ---
 
-<entry id="scientistLog1" target="item.torn_note_1" category="note" series="scientistLog" order="1" title="Research log, day 3">
-  <match subject="run.labBurned">
-    <when is="true">
-      @scientist: Day three. The page is scorched at the edges.
-    </when>
-    <otherwise>
-      @scientist: Day three. Subject E does not respond to light.
-    </otherwise>
-  </match>
-  ::assert{knows(vesna, project_lumen)}
-  ::set{run.logsRead += 1}
+<entry id="bridgeLog" target="item.bridge_log" category="note">
+  @narrator: The heading was changed eleven years ago.
 </entry>
 
-<entry id="scientistLog2" target="item.torn_note_2" category="note" series="scientistLog" order="2" when="entry.scientistLog1.read">
-  @scientist: Day four. The light was never the point.
-</entry>
+<beat id="tomaAtTheLog" on="examine" title="Toma at the log">
+  @toma: You found it too.
+  <branch id="heading">
+    <choice id="tell" text="Tell her what it says">
+      ::assert{knows(toma, heading)}
+      @toma: Then we are not going home.
+    </choice>
+    <choice id="hide" text="Say it is nothing">
+      @toma: Your hands say otherwise.
+    </choice>
+  </branch>
+  ::set{run.talks += 1}
+</beat>
+
+<beat id="later" on="examine" priority="-1">
+  @toma: Not tonight.
+</beat>

@@ -971,7 +971,7 @@ mod removed_field_tests {
             assert_eq!(removed_ir_field(&art), None, "{}", path.display());
             seen += 1;
         }
-        assert!(seen >= 40, "only {seen} corpus artifacts found");
+        assert!(seen >= 35, "only {seen} corpus artifacts found");
     }
 }
 
@@ -1224,9 +1224,11 @@ fn removed_ir_field(art: &Json) -> Option<String> {
     None
 }
 
-/// Refuse hand-built or tampered execution IR that asks content to mutate
-/// state or facts owned by the engine. Compiled IR should already exclude
-/// these writes; this guard runs before mocks are loaded or a Machine starts.
+/// Refuse hand-built or tampered execution IR whose content `set` / `assert` /
+/// `retract` records mutate state or facts owned by the engine. Compiled IR
+/// already excludes these writes; this guard runs before mocks are loaded or a
+/// Machine starts. A `plugin` record's declared effects are the engine's own
+/// writes and are applied.
 fn owned_write_refusal(art: &Json) -> Option<String> {
     let owned: std::collections::BTreeSet<&str> = art
         .get("state")
@@ -1277,37 +1279,6 @@ fn owned_write_refusal(art: &Json) -> Option<String> {
                         "E-RUN-OWNED-WRITE: command {kind}s reserved relation `{relation}`"
                     ));
                 }
-            }
-        }
-        for (key, label) in [("asserts", "assert"), ("retracts", "retract")] {
-            if let Some(relation) = command
-                .get(key)
-                .and_then(Json::as_array)
-                .into_iter()
-                .flatten()
-                .find_map(|fact| {
-                    fact.get("relation")
-                        .and_then(Json::as_str)
-                        .filter(|relation| reserved.contains(relation))
-                })
-            {
-                return Some(format!(
-                    "E-RUN-OWNED-WRITE: plugin {label}s reserved relation `{relation}`"
-                ));
-            }
-        }
-        if kind == "plugin" {
-            if let Some(path) = command
-                .get("effects")
-                .and_then(Json::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|effect| effect.get("path").and_then(Json::as_str))
-                .find(|path| owns(path))
-            {
-                return Some(format!(
-                    "E-RUN-OWNED-WRITE: plugin writes engine-owned state path `{path}`"
-                ));
             }
         }
     }

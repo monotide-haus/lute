@@ -112,6 +112,11 @@ pub struct ProjectConfig {
     /// (dsl 0.37.0 §2.2). The key is dropped, so the rest of the manifest
     /// still loads; the manifest is invalid.
     pub key_diags: Vec<ResolveDiag>,
+    /// `E-PROFILE-PLUGIN-VALUE` (plugin §11): each profile `plugins:` entry
+    /// that is neither `true` nor an option map, located; the entry activates
+    /// nothing. Replayed by [`resolve_document_snapshot`] like
+    /// `identity_diags`, so every command that reads a document reports it.
+    pub profile_diags: Vec<ResolveDiag>,
     /// Typed project-level constraints and declaration diagnostics.
     pub constraints: Vec<ConstraintDecl>,
     pub constraint_diags: Vec<ResolveDiag>,
@@ -151,7 +156,8 @@ pub struct ResolveDiag {
     pub message: String,
     /// The byte range in `lute.project.yaml` the diagnostic concerns — set
     /// only for a manifest-scoped diagnostic (`E-MANIFEST-KEY`,
-    /// `E-DEFAULTS-KEY`, `E-IDENTITY-TEMPLATE`), `None` for the rest.
+    /// `E-DEFAULTS-KEY`, `E-IDENTITY-TEMPLATE`, `E-PROFILE-PLUGIN-VALUE`),
+    /// `None` for the rest.
     pub span: Option<std::ops::Range<usize>>,
 }
 
@@ -160,12 +166,13 @@ impl ResolveDiag {
     /// against. A name declared twice — within one plugin package, across
     /// two plugins, or a domain two plugins declare — is resolved by keeping
     /// the first declaration, so documents still check against what their
-    /// plugins declare; the error still fails the run.
+    /// plugins declare; so does a catalog id outside its provider's
+    /// `idShape`. The error still fails the run.
     pub fn stops_checking(&self) -> bool {
         self.code.starts_with("E-")
             && !matches!(
                 self.code.as_str(),
-                "E-PLUGIN-DUP-ID" | "E-PLUGIN-DUP-ACROSS" | "E-DOMAIN-DUP"
+                "E-PLUGIN-DUP-ID" | "E-PLUGIN-DUP-ACROSS" | "E-DOMAIN-DUP" | E_PROVIDER_ID_SHAPE
             )
     }
 }
@@ -261,14 +268,35 @@ struct RawProfile {
     permissions: PermissionSet,
 }
 
-/// Normalize a single `profiles[..].plugins` entry value into an option map:
-/// `true` (or any non-mapping scalar) → empty map (plugin §11: presence
-/// activates); a mapping → `Literal::from_yaml` per value.
-fn plugin_options(value: &yaml_serde::Value) -> BTreeMap<String, Literal> {
-    match Literal::from_yaml(value) {
-        Some(Literal::Map(m)) => m,
-        _ => BTreeMap::new(),
+/// `plugins:` entry, of a profile or a scene, whose value is neither `true`
+/// nor an option map (plugin §11). It activates nothing.
+pub const E_PROFILE_PLUGIN_VALUE: &str = "E-PROFILE-PLUGIN-VALUE";
+
+/// A catalog id outside the `idShape` its provider declares (plugin §6.4).
+pub const E_PROVIDER_ID_SHAPE: &str = "E-PROVIDER-ID-SHAPE";
+
+/// The option map of one `plugins:` entry (plugin §11): empty for `true`,
+/// `None` for a value that is neither `true` nor a mapping
+/// ([`E_PROFILE_PLUGIN_VALUE`]).
+pub fn plugin_options(value: &yaml_serde::Value) -> Option<BTreeMap<String, Literal>> {
+    match value {
+        yaml_serde::Value::Bool(true) => Some(BTreeMap::new()),
+        yaml_serde::Value::Mapping(_) => Some(match Literal::from_yaml(value) {
+            Some(Literal::Map(m)) => m,
+            _ => BTreeMap::new(),
+        }),
+        _ => None,
     }
+}
+
+/// The [`E_PROFILE_PLUGIN_VALUE`] sentence for the entry written at `key`.
+pub fn plugin_value_message(key: &str, value: &yaml_serde::Value) -> String {
+    let written = yaml_serde::to_string(value).unwrap_or_default();
+    format!(
+        "`{key}` is `{}`; a `plugins:` entry is `true` or a map of option values, and no value \
+         switches a plugin off — remove the entry to leave the plugin out (plugin §11)",
+        written.trim().replace('\n', " ")
+    )
 }
 
 /// Diagnostic code for a malformed `identity:` template (0.8.0 §9).
@@ -1630,12 +1658,21 @@ pub fn load_project_in(
 
     let mut profiles = BTreeMap::new();
     let mut profile_permissions = BTreeMap::new();
+    let mut profile_diags = Vec::new();
     for (name, rp) in raw.profiles {
-        let plugins: ActivationMap = rp
-            .plugins
-            .iter()
-            .map(|(id, value)| (id.clone(), plugin_options(value)))
-            .collect();
+        let mut plugins = ActivationMap::new();
+        for (id, value) in &rp.plugins {
+            match plugin_options(value) {
+                Some(options) => {
+                    plugins.insert(id.clone(), options);
+                }
+                None => profile_diags.push(ResolveDiag {
+                    span: locate(&["profiles", &name, "plugins", id]),
+                    code: E_PROFILE_PLUGIN_VALUE.to_string(),
+                    message: plugin_value_message(&format!("profiles.{name}.plugins.{id}"), value),
+                }),
+            }
+        }
         profile_permissions.insert(name.clone(), rp.permissions);
         profiles.insert(
             name,
@@ -1692,6 +1729,7 @@ pub fn load_project_in(
         defaults_diags,
         chapter_diags,
         key_diags,
+        profile_diags,
         constraints,
         constraint_diags,
         diagnostics,
@@ -1790,6 +1828,7 @@ pub fn resolve_document_snapshot_in(
     };
     let mut diags = project.identity_diags.clone();
     diags.extend(project.identity_rename_diags.clone());
+    diags.extend(project.profile_diags.clone());
     // shared resolver remains the single reporting seam for both surfaces.
 
     // 1. Load every installed plugin package; surface load errors.
@@ -1817,10 +1856,12 @@ pub fn resolve_document_snapshot_in(
         }
     };
 
-    // 3. Convert scene-local `plugins:` frontmatter to an ActivationMap.
+    // 3. Convert scene-local `plugins:` frontmatter to an ActivationMap. An
+    //    entry that is neither `true` nor a map activates nothing; the
+    //    document's own check reports it at the entry.
     let scene_local: ActivationMap = scene_plugins
         .iter()
-        .map(|(id, value)| (id.clone(), plugin_options(value)))
+        .filter_map(|(id, value)| Some((id.clone(), plugin_options(value)?)))
         .collect();
 
     // 4. Resolve activation (§11.1 order + §11.2 merge).

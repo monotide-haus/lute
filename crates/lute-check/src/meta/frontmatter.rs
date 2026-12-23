@@ -70,12 +70,12 @@ fn lift_extra_block(
                 code: "E-META-VALUE".to_string(),
                 severity: Severity::Error,
                 message: format!(
-                    "`meta.{key}` must be a scalar (string/int/float/bool) or a flat list \
+                    "`extra.{key}` must be a scalar (string/int/float/bool) or a flat list \
                      of scalars; nested mappings and non-scalar list entries are not allowed \
                      (dsl 0.15.0 §3)"
                 ),
                 evidence: None,
-                span: meta_key_span(meta, key),
+                span: meta_path_span(meta, &["extra", key]),
                 layer: Layer::Content,
                 fixits: Vec::new(),
                 provenance: None,
@@ -559,6 +559,17 @@ pub fn parse_meta_kind_with_defaults(
     typed.uses = get_ref_list(map, "uses");
     typed.extends = get_ref_list(map, "extends");
     typed.plugins = get_sub_map(map, "plugins");
+    // plugin §11: a scene-local entry is `true` or an option map; the
+    // resolver activates nothing for any other value.
+    for (id, value) in &typed.plugins {
+        if lute_manifest::project::plugin_options(value).is_none() {
+            diags.push(err_at(
+                lute_manifest::project::E_PROFILE_PLUGIN_VALUE,
+                lute_manifest::project::plugin_value_message(&format!("plugins.{id}"), value),
+                meta_path_span(meta, &["plugins", id]),
+            ));
+        }
+    }
     typed.defs = get_sub_map(map, "defs");
     // Project-authored `enums:`/`entities:`/`relations:` (dsl data-catalog
     // foundation A3; 0.3.0 draft §3.1 kinds, §4 relations, 0.3.0 T4/T5): same

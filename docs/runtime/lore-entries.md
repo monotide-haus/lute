@@ -30,7 +30,11 @@ type EntryCmd = {
   body: Position;        // first record of the body segment
   on?: string;           // dsl 0.21.0: the occasion this entry answers (a beat)
   priority?: number;     // dsl 0.21.0: beat priority; absent → 0
-  once?: "run" | "user"; // dsl 0.22.0: beat repetition policy; absent → repeatable
+  once?: "run" | "user" | "day" | "slot" | "week" | `season:${string}`; // beat repetition policy; absent → repeatable
+  share?: string;        // dsl 0.25.0: shared-spend key
+  targetKind?: TargetKind; // dsl 0.26.0: `target="kind:<kind>"` (beats-and-occasions.md)
+  forKind?: ForKind;     // dsl 0.27.0: `for="kind:<kind>"`, once per member
+  spentBy?: CelPair;     // dsl 0.27.0: spent by this condition
 };
 ```
 
@@ -64,7 +68,9 @@ the engine raises that occasion, choosing among the eligible beats follows
 `ProjectIndex.beats` order — and presenting the winner follows the rules
 below. An entry beat's `once` (dsl 0.22.0 §7) adds to its eligibility there:
 `"run"` makes it ineligible while `entry.<id>.read` is true, `"user"` once
-`entry.<id>.everRead` is.
+`entry.<id>.everRead` is. A `spentBy` entry is the exception: reading it does
+not spend it, and its `once` is the period its condition stays latched
+([beats-and-occasions.md](./beats-and-occasions.md#spent-by-condition-spentby)).
 
 ## Presentation
 
@@ -78,6 +84,9 @@ selects an arm, `jump` continues.
 `entry.<id>.read` is `false`** — the entry's first presentation in a run. After
 that presentation completes, the engine sets `entry.<id>.read = true` and
 `entry.<id>.everRead = true`.
+
+A `for=` entry is read per member (dsl 0.28.0): each member's first read in a
+run applies the effects, and `entry.<id>.read` holds once any member was read.
 
 ```ts
 function present(entry: EntryCmd, state, facts) {
@@ -151,10 +160,16 @@ entry-specific at runtime.
 - `lute play` keeps both flags across a playthrough: a `newRun` step resets
   every `entry.<id>.read` and no `everRead`, and a script's top-level
   `entriesRead: { run, user }` starts from a save.
-- `check` warns `W-ENTRY-WRITE-REREAD` (dsl 0.26.0 §8) on an entry beat
-  (`on=`) without `once` whose body has a `set` or `retract` (an `assert` is exempt: the fact holds for the rest of the run anyway): every
-  raise may present it again in the run, but its writes apply on the first
-  read only. A write meant to repeat belongs in a `<beat once="false">`.
+- `check` warns `W-ENTRY-WRITE-REREAD` (dsl 0.26.0 §8, widened in 0.28.0) on
+  an entry that can be read again in a run and writes: a lookup entry (no
+  `on=`), an entry beat without `once`, one whose `once` is shorter than the
+  run (`day`, `slot`, `week`, `season:<n>`), a `spentBy` entry, or a `for=`
+  entry without `once: run|user` (whose writes apply on each member's first
+  read). The write is a `set`, a `retract`, or an effect-only directive that
+  declares `writes` or `retracts` (an `assert` is exempt: the fact holds for
+  the rest of the run anyway). A write guarded so it runs only while
+  `!entry.<id>.read` is intentional and not warned. A write meant to repeat
+  belongs in a `<beat>`, whose writes apply each time it is presented.
 - `lute lore --project <dir>` prints the project's world-narrative map: entries and
   beats by target (a bundle beat under its `<document id>.<beat id>`, a scene
   beat under its scene key, each labelled `beat`), entries by series, and

@@ -8,7 +8,7 @@
 //! plugin fails to load (`E-PLUGIN-MISSING-ACTIVE`), so every test below
 //! fails there: each asserts the project's exact diagnostics.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

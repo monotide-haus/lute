@@ -1,0 +1,15 @@
+steps:
+  - occasion: talk
+    target: npc.mira
+    expect: { winner: town.miraBig }
+  - occasion: talk
+    target: npc.mira
+    expect: { winner: town.anyone }
+  - occasion: talk
+    target: npc.mira
+    expect: { winner: town.miraSmall }
+  - occasion: talk
+    target: npc.jon
+    expect: { winner: town.jonUrgent }
+expect:
+  end: complete
