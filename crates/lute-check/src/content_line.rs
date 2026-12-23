@@ -308,7 +308,22 @@ pub fn check_content_line_attrs(
                         domains,
                         &mut scratch,
                     );
+                    // A quoted `{{@n}}` is literal text here, not the value of `@n`.
+                    let quoted_ref = match &attr.value {
+                        AttrValue::Str(s) => s
+                            .strip_prefix("{{")
+                            .and_then(|s| s.strip_suffix("}}"))
+                            .map(str::trim)
+                            .filter(|r| r.starts_with('@') && !r.contains("}}")),
+                        _ => None,
+                    };
                     for mut d in scratch {
+                        if let Some(r) = quoted_ref.filter(|_| d.code == "E-ATTR-TYPE") {
+                            d.message = format!(
+                                "{}; write `{}={r}`, without quotes or braces",
+                                d.message, attr.key
+                            );
+                        }
                         d.layer = Layer::Content;
                         diags.push(d);
                     }

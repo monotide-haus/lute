@@ -702,6 +702,12 @@ An `::assert{A(x)}` targets arguments where a fact of a mutually exclusive relat
 
 Spec: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md)
 
+### E-FACT-KEY-CONFLICT
+
+Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.
+
+Spec: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+
 ### E-FACT-QUERY
 
 A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.

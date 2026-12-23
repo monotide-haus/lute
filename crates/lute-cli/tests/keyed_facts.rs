@@ -98,3 +98,55 @@ expect:
         String::from_utf8_lossy(&out.stdout)
     );
 }
+
+#[test]
+fn two_seeds_on_one_key_are_refused() {
+    let dir = project("keyed-seeds");
+    // The first seed repeats the schema's, the second shares its key and
+    // differs, the third has a key of its own.
+    let scene = dir.write(
+        "clash.lute",
+        "---\nkind: scene\nid: s.clash\nuses: [world.schema.yaml]\nfacts:\n  \
+         - \"outcome(pr1, review, failed)\"\n  - \"outcome(pr1, merge, passed)\"\n  \
+         - \"outcome(pr2, merge, passed)\"\n---\n\n## Clash\n@narrator: Done.\n",
+    );
+    let out = run_cli([
+        "check".as_ref(),
+        scene.as_os_str(),
+        "--project".as_ref(),
+        dir.path().as_os_str(),
+    ]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    let conflicts: Vec<&str> = text
+        .lines()
+        .filter(|l| l.contains("[E-FACT-KEY-CONFLICT]"))
+        .collect();
+    assert_eq!(conflicts.len(), 1, "{text}");
+    assert!(
+        conflicts[0].contains("clash.lute:7:")
+            && conflicts[0].contains("outcome(pr1, merge, failed)` in `world.schema.yaml`"),
+        "{text}"
+    );
+}
+
+#[test]
+fn calendar_notes_a_fact_axis_that_another_replaces() {
+    let dir = project("keyed-calendar");
+    let out = run_cli([
+        "calendar".as_ref(),
+        "--project".as_ref(),
+        dir.path().as_os_str(),
+        "--axis".as_ref(),
+        "holds(outcome(pr2, merge, failed))=true".as_ref(),
+        "--axis".as_ref(),
+        "holds(outcome(pr2, merge, passed))=true".as_ref(),
+        "--json".as_ref(),
+    ]);
+    assert!(out.status.success(), "{out:?}");
+    let notes = support::data(&out)["cells"][0]["notes"].to_string();
+    assert!(
+        notes.contains("holds(outcome(pr2, merge, failed)) settled to false"),
+        "{notes}"
+    );
+}

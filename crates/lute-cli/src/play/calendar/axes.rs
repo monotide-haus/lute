@@ -514,7 +514,8 @@ pub(crate) fn tied_outside<'a>(axis: &Axis, axes: &'a [Axis], picks: &[usize]) -
 }
 
 /// Write one axis value into a cell's world; `paths` are the state paths
-/// it writes there ([`written_paths`]).
+/// it writes there ([`written_paths`]). Returns the facts a fact axis's
+/// assert replaced through its relation's `key:`.
 pub(crate) fn apply_axis(
     p: &ExecProject,
     w: &mut World,
@@ -522,7 +523,7 @@ pub(crate) fn apply_axis(
     text: &str,
     value: &Value,
     paths: &[String],
-) {
+) -> Vec<Fact> {
     match &axis.apply {
         Apply::State | Apply::Family { .. } | Apply::Tied { .. } => {
             for path in paths {
@@ -548,10 +549,9 @@ pub(crate) fn apply_axis(
         }
         Apply::Fact(f) => {
             if value == &Value::Bool(true) {
-                p.assert_fact(&mut w.facts, f.clone());
-            } else {
-                w.facts.remove(f);
+                return p.assert_fact(&mut w.facts, f.clone());
             }
+            w.facts.remove(f);
         }
         Apply::Visited(id) => {
             if value == &Value::Bool(true) {
@@ -574,6 +574,7 @@ pub(crate) fn apply_axis(
             refresh_clock(p, w);
         }
     }
+    Vec::new()
 }
 
 /// What the settle did to an axis value the cell was given — a quest

@@ -306,3 +306,30 @@ fn a_component_param_feeding_variant_must_be_an_integer() {
     let id = used("{ domain: emotion }", "neutral");
     assert!(id.contains(&"E-REF-TYPE".to_string()), "{id:?}");
 }
+
+/// A quoted `{{@n}}` is a string, not the int `@n` names: the error says how
+/// to pass the value.
+#[test]
+fn a_quoted_reference_in_an_int_attribute_names_the_bare_form() {
+    let text = "---\ncomponent: c\nparams:\n  n: int\n---\n## Scene 1.\n\
+                @marina{variant=\"{{@n}}\"}: hi\n";
+    let input = CheckInput::new(
+        text.to_string(),
+        "c".into(),
+        Mode::Author,
+        lute_check::InputSources::from_parts(
+            vocab_snapshot(),
+            ProviderSet::default(),
+            SchemaImports::default(),
+            ComponentSet::default(),
+            Default::default(),
+        ),
+    );
+    let diags = check(&input).diagnostics;
+    assert!(
+        diags
+            .iter()
+            .any(|d| d.code == "E-ATTR-TYPE" && d.message.contains("write `variant=@n`")),
+        "{diags:?}"
+    );
+}

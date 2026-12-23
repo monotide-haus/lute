@@ -545,9 +545,9 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         let mut w = base.clone();
         let mut at = Vec::with_capacity(resolved.len());
         let mut notes = Vec::new();
-        for (axis, &i) in resolved.iter().zip(&picks) {
+        for (n, (axis, &i)) in resolved.iter().zip(&picks).enumerate() {
             let (text, value) = &axis.values[i];
-            apply_axis(
+            let replaced = apply_axis(
                 &p,
                 &mut w,
                 axis,
@@ -555,6 +555,18 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                 value,
                 &written_paths(axis, &resolved, &picks),
             );
+            // Two fact axes on one `key:`: the cell is labelled with both
+            // facts, and only the later one holds.
+            for (earlier, &j) in resolved.iter().zip(&picks).take(n) {
+                if matches!(&earlier.apply, Apply::Fact(f) if replaced.contains(f))
+                    && earlier.values[j].1 == Value::Bool(true)
+                {
+                    notes.push(format!(
+                        "{} settled to false: `{}` replaces it on the same `key:`",
+                        earlier.path, axis.path
+                    ));
+                }
+            }
             match (tied_outside(axis, &resolved, &picks), axis.apply.family()) {
                 (Some(v), Some((family, _))) => {
                     notes.push(format!(

@@ -702,6 +702,12 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 명세: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md)
 
+### E-FACT-KEY-CONFLICT
+
+`key:`를 선언한 관계의 `facts:` 시드 두 개가 key 인자는 같고 다른 인자는 다르지만, 그 관계는 key마다 팩트를 하나만 가집니다.
+
+명세: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+
 ### E-FACT-QUERY
 
 팩트 조회 호출(`holds`, `count`, `countDistinct`, `validAt`)이 0.32에서 요구하는 목록 형식 `name('relation', ['arg', …])`을 사용하지 않았습니다.

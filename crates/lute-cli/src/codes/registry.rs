@@ -592,6 +592,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.25.0 §1"],
     },
     Code {
+        code: "E-FACT-KEY-CONFLICT",
+        summary: "Two `facts:` seeds of a relation with `key:` agree on the key arguments and differ in another, though the relation holds one fact per key.",
+        spec: &["dsl 0.3.0 §5"],
+    },
+    Code {
         code: "E-FACT-QUERY",
         summary: "A fact-query call (`holds`, `count`, `countDistinct`, or `validAt`) does not use the required 0.32 list form `name('relation', ['arg', …])`.",
         spec: &["dsl 0.32.0 §2"],

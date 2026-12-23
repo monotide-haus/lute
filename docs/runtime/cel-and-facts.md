@@ -76,7 +76,9 @@ when undeclared) keeps one live fact per key. Asserting a fact MUST first drop
 every live fact of the relation that has the same values at those positions and
 differs elsewhere (dsl 0.3.0 §5); asserting the live fact again changes
 nothing. This holds for every assert: an `assert` record, a plugin call's or
-reward's `asserts`, host writes, and seeded facts of a script or mock. The
+reward's `asserts`, host writes, and seeded facts of a script or mock, in list
+order. The project's own `facts:` seeds are never in conflict: the checker
+refuses two that differ on one key (`E-FACT-KEY-CONFLICT`). The
 reference runtime records each dropped fact as a `retract` before the `assert`
 (see [event-contract.md](./event-contract.md)). A snapshot holds the live facts
 only, so restoring it replaces nothing.

@@ -203,6 +203,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
                 evidence: lute_core_span::Evidence::Proven,
             },
         ),
+        ("E-FACT-KEY-CONFLICT", DiagnosticClass::SourceError),
         ("E-FACT-QUERY", DiagnosticClass::SourceError),
         ("E-FACT-TIER-WRITE", DiagnosticClass::SourceError),
         ("E-FLAG-VALUE", DiagnosticClass::SourceError),

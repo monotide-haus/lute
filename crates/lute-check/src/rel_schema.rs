@@ -12,6 +12,7 @@
 //! D1 applies throughout: every check here is a syntactic/graph property of
 //! the DECLARED schema — no evaluation, no fixpoint.
 
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
@@ -23,6 +24,7 @@ use lute_manifest::relations::{
 use lute_manifest::snapshot::Domain;
 use lute_syntax::ast::Meta;
 
+use crate::fact_env::GroundFact;
 use crate::meta::{meta_key_span, FactDecl, RuleDecl, TypedMeta};
 use crate::schema_import::{
     kind_shape_mismatch, missing_members, relation_sig_diff, SchemaImports,
@@ -358,6 +360,8 @@ pub const E_RELATION_DOMAIN: &str = "E-RELATION-DOMAIN"; // §4
 pub const E_RELATION_UNKNOWN: &str = "E-RELATION-UNKNOWN"; // §4
 pub const E_RELATION_ARITY: &str = "E-RELATION-ARITY"; // §4/§5/§7/§8
 pub const E_FACT_DOMAIN: &str = "E-FACT-DOMAIN"; // §3.1/§5
+/// Two `facts:` seeds of a `key:` relation on one key that differ elsewhere.
+pub const E_FACT_KEY_CONFLICT: &str = "E-FACT-KEY-CONFLICT"; // §5
 pub const E_DERIVE_TIER: &str = "E-DERIVE-TIER"; // §4/§7.1
 pub const E_RELATION_RESERVED_WRITE: &str = "E-RELATION-RESERVED-WRITE"; // §4/§5
 pub const E_RETRACT_WILDCARD_ASSERT: &str = "E-RETRACT-WILDCARD-ASSERT"; // §5
@@ -1211,12 +1215,24 @@ pub fn build_rel_vocab(
         effect_origins: BTreeMap::new(),
     };
 
-    // Merged check (d): every seed `facts:` entry is GROUND — checked as for
-    // `::assert` (spec §4), incl. D12: a `_` in a seed is
-    // E-RETRACT-WILDCARD-ASSERT with a seed-specific message override.
+    diags.extend(check_seeds(&vocab, domains));
+
+    (vocab, diags)
+}
+
+/// Merged check (d): every seed `facts:` entry is GROUND — checked as for
+/// `::assert` (spec §4), incl. D12: a `_` in a seed is
+/// E-RETRACT-WILDCARD-ASSERT with a seed-specific message override. A relation
+/// with `key:` holds one fact per key (dsl 0.3.0 §5), so a seed that agrees
+/// with an earlier one on the key and differs elsewhere is
+/// E-FACT-KEY-CONFLICT.
+fn check_seeds(vocab: &RelVocab, domains: &BTreeMap<String, Domain>) -> Vec<Diagnostic> {
+    let mut diags = Vec::new();
+    // The first seed of each (relation, key values).
+    let mut keyed: BTreeMap<(&str, Vec<String>), (GroundFact, &FactDecl)> = BTreeMap::new();
     for f in &vocab.facts {
         let mut fdiags = check_atom(
-            &vocab,
+            vocab,
             domains,
             &f.fact.relation,
             &f.fact.args,
@@ -1232,10 +1248,62 @@ pub fn build_rel_vocab(
             }
         }
         let origin = vocab.origins.facts.get(&f.raw);
+        let sound = fdiags.is_empty();
         diags.extend(fdiags.into_iter().map(|d| at_origin(d, origin)));
+        let Some(decl) = vocab.relations.get(&f.fact.relation) else {
+            continue;
+        };
+        if !sound || decl.key.is_empty() {
+            continue;
+        }
+        let Some(fact) = GroundFact::from_pattern(&f.fact) else {
+            continue;
+        };
+        // `None`: a `key:` index outside the arity, already E-RELATION-DOMAIN.
+        let Some(key) = decl
+            .key
+            .iter()
+            .map(|&i| {
+                usize::try_from(i)
+                    .ok()
+                    .and_then(|i| fact.args.get(i))
+                    .cloned()
+            })
+            .collect::<Option<Vec<_>>>()
+        else {
+            continue;
+        };
+        match keyed.entry((f.fact.relation.as_str(), key)) {
+            Entry::Vacant(slot) => {
+                slot.insert((fact, f));
+            }
+            Entry::Occupied(slot) => {
+                let (first, seed) = slot.get();
+                if *first == fact {
+                    continue;
+                }
+                let home = vocab
+                    .origins
+                    .facts
+                    .get(&seed.raw)
+                    .and_then(|o| o.file.file_name())
+                    .map(|file| format!(" in `{}`", file.to_string_lossy()))
+                    .unwrap_or_default();
+                let message = format!(
+                    "seed fact `{fact}` has the same `key:` ({}) as the earlier seed \
+                     `{first}`{home}, and relation `{}` holds one fact per key; remove one of \
+                     the two seeds (dsl 0.3.0 §5)",
+                    slot.key().1.join(", "),
+                    fact.relation,
+                );
+                diags.push(at_origin(
+                    diag(E_FACT_KEY_CONFLICT, message, f.span),
+                    origin,
+                ));
+            }
+        }
     }
-
-    (vocab, diags)
+    diags
 }
 
 /// The top of `kind`'s `subsetOf:` chain (itself when it has no parent).
