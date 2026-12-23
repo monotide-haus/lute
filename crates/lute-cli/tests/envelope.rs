@@ -688,23 +688,16 @@ fn cli_failure_04_a_path_that_cannot_be_read_is_named() {
             "DOCUMENT_INVALID",
             malformed,
         ),
-        (
-            &["patch", "--project", dir, ir],
-            "PATCH_EDIT_INVALID",
-            "invalid patch JSON",
-        ),
+        (&["patch", "--project", dir, ir], "PATCH_EDIT_INVALID", ir),
     ];
     for (args, code, named) in cases {
         let value = refused(&args.to_vec_json(), code);
         let message = value["error"]["message"].as_str().unwrap();
         assert!(message.contains(named), "{args:?}: {message}");
-        // A refused patch names no file.
-        if !code.starts_with("PATCH_") {
-            assert_eq!(
-                value["error"]["x-lute"]["path"], *named,
-                "{args:?}: {value}"
-            );
-        }
+        assert_eq!(
+            value["error"]["x-lute"]["path"], *named,
+            "{args:?}: {value}"
+        );
     }
 }
 
