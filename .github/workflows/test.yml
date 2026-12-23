@@ -606,18 +606,11 @@ jobs:
       - name: oxfmt --check (packages/*)
         run: bun run fmt:check
 
-      # Run from INSIDE the package, not from the repo root with `-p`. Neither
-      # `typescript` nor `@types/node` hoists to the root — `@types/node` because
-      # `packages/cli` wants `^20` while a website transitive wants `^24`, and
-      # bun nests both rather than picking — so a root `bunx tsc` finds no local
-      # compiler, silently DOWNLOADS one from npm (measured: 5.4.5, against the
-      # 5.9.3 the package declares), and then that compiler cannot see
-      # `packages/cli/node_modules/@types` either. The job had therefore never
-      # typechecked the launcher: it was red on the 0.10.0 release PR and on
-      # this one, both times reporting `TS2591 Cannot find name 'node:…'`, which
-      # is the missing type tree rather than a fault in the source. From the
-      # package directory both resolve to the declared versions and the launcher
-      # checks clean.
+      # Run from INSIDE the package, not from the repo root with `-p`: there
+      # `tsc` and `@types/node` are the versions the package declares, whatever
+      # bun hoists to the root. A `tsc` that is not installed where it is looked
+      # for is DOWNLOADED from npm without a word, in another version, and one
+      # that cannot see the types reports `TS2591 Cannot find name 'node:…'`.
       - name: Typecheck launcher
         working-directory: packages/cli
         run: bunx tsc --noEmit
