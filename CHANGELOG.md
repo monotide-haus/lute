@@ -171,6 +171,10 @@ Which axes moved substantively:
   empty card saves to its number, and Next and Previous turn the page. (#329,
   #348)
 - The mounted web player reads the first standard gamepad. (#346)
+- Going to the title, loading or rolling back from an open choice closes its
+  menu. It stayed up unseen and took the first Enter of the next game.
+- Unmounting one web player no longer breaks the drawing of another PixiJS
+  application on the page.
 
 ### Diagnostics
 
