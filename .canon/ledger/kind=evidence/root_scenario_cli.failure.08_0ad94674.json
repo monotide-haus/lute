@@ -1,0 +1,29 @@
+{
+  "activity": "verification",
+  "actor": {
+    "agent_id": "lute-owner-FIZZ",
+    "role": "implementer",
+    "session_id": "01a2a260-6f78-703e-9c0b-33c82ee7a8d9"
+  },
+  "at": "2026-12-23T10:37:33.738998381Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "code_tree": "eaaa7451ec14ecda9b7c459cb829db9eb2acde87",
+  "digest": "sha256:982482927a5d2097ed2cdb994b4017204b0bf8f28952ddda47fe5540cae20d9e",
+  "evidence": {
+    "kind": "test-run",
+    "ref": "https://github.com/monotide-haus/lute/actions/runs/51293095069/job/158477412014"
+  },
+  "evidence_note": {
+    "summary": "cli_failure_08_a_text_mode_refusal_is_on_stderr (envelope.rs): PASS in CI job 'rust / rust' at head 3df34155f, log line 4478"
+  },
+  "evidence_sha": "3df34155fbbe20b2e2f75f2add7d4286bfdc6b25",
+  "kind": "evidence",
+  "project_id": "root",
+  "proof": "package",
+  "run_seq": 7,
+  "scenario_id": "cli.failure.08",
+  "schema": 3,
+  "staging_id": "0db22326",
+  "verification": "faithful",
+  "worktree_dirty": false
+}
