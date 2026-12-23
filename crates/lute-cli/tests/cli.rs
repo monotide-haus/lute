@@ -1201,12 +1201,14 @@ fn doctor_reports_which_vocabulary_slots_resolve() {
     ];
     let dir = lute_scratch::ScratchDir::named("doctor-vocab");
     let proj = dir.join("proj");
-    assert!(Command::new(BIN)
-        .args(["init", proj.to_str().unwrap()])
-        .output()
-        .unwrap()
-        .status
-        .success());
+    assert!(
+        Command::new(BIN)
+            .args(["init", proj.to_str().unwrap()])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
 
     let out = Command::new(BIN)
         .args(["doctor", "--project", proj.to_str().unwrap()])

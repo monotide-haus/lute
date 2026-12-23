@@ -29,7 +29,7 @@ use lute_manifest::provider::{IdStatus, ProviderSet};
 use lute_manifest::schema::AttrDecl;
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::stamps::{StampAttrDecl, StampSurface};
-use lute_manifest::types::{type_accepts, Literal, Type};
+use lute_manifest::types::{Literal, Type, type_accepts};
 use lute_syntax::ast::{Attr, AttrValue, Directive};
 
 use crate::ctx::Ctx;
@@ -219,16 +219,14 @@ pub fn check_directive(
         // nothing.
         if matches!(attr.key.as_str(), "duration" | "delay")
             && !lute_manifest::core::UNSTAMPED_DIRECTIVES.contains(&dir.tag.as_str())
+            && let AttrValue::Str(raw) = &attr.value
+            && crate::time::parse_time_ms(raw) == crate::time::TimeParse::TooFine
         {
-            if let AttrValue::Str(raw) = &attr.value {
-                if crate::time::parse_time_ms(raw) == crate::time::TimeParse::TooFine {
-                    diags.push(crate::timeline::time_resolution_diag(
-                        &format!("`{}` of `::{}`", attr.key, dir.tag),
-                        raw,
-                        attr.value_span,
-                    ));
-                }
-            }
+            diags.push(crate::timeline::time_resolution_diag(
+                &format!("`{}` of `::{}`", attr.key, dir.tag),
+                raw,
+                attr.value_span,
+            ));
         }
         let Some(adecl) = decl.attrs.iter().find(|a| a.name == attr.key) else {
             // 0.51.0 §5.2: a directive with a `text` attribute takes the
@@ -1462,9 +1460,11 @@ mod tests {
             &empty_domains(),
             &ctx(),
         );
-        assert!(errs
-            .iter()
-            .any(|e| e.code == "E-UNKNOWN-DIRECTIVE" && e.layer == lute_core_span::Layer::Staging));
+        assert!(
+            errs.iter()
+                .any(|e| e.code == "E-UNKNOWN-DIRECTIVE"
+                    && e.layer == lute_core_span::Layer::Staging)
+        );
     }
 
     #[test]

@@ -9,13 +9,13 @@ pub mod discovery;
 pub mod input;
 pub mod manifest;
 
-pub use cache::{dropped_stats, InputCache, InputCacheStats};
+pub use cache::{InputCache, InputCacheStats, dropped_stats};
 pub use discovery::{
     find_lute_files, nearest_manifest_dir, normalize_span_from_text, parse_project_docs,
     project_root_for,
 };
 pub use input::{
-    assemble_input, assemble_input_with_mode, build_input, build_input_with, build_input_with_mode,
-    project_diag_line, read_document, BuiltInput, ReadError, SharedManifest,
+    BuiltInput, ReadError, SharedManifest, assemble_input, assemble_input_with_mode, build_input,
+    build_input_with, build_input_with_mode, project_diag_line, read_document,
 };
-pub use manifest::{manifest_context, resolve_snapshot, ManifestContext};
+pub use manifest::{ManifestContext, manifest_context, resolve_snapshot};

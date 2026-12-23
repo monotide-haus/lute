@@ -1,5 +1,5 @@
-use super::document::canonical_path_of;
 use super::Backend;
+use super::document::canonical_path_of;
 use crate::convert::{to_lsp_diagnostic, to_lsp_range};
 use lute_core_span::{Diagnostic, Severity, Span, TextIndex};
 use lute_manifest::diagnostic_levels::DiagnosticLevel;
@@ -122,10 +122,10 @@ impl Backend {
         let Some((mut diags, version)) = self.published.get(&uri).map(|e| e.value().clone()) else {
             return;
         };
-        if let Some(path) = canonical_path_of(&uri) {
-            if let Some(entries) = self.imported.get(&path) {
-                diags.extend(entries.iter().map(|(_, d)| d.clone()));
-            }
+        if let Some(path) = canonical_path_of(&uri)
+            && let Some(entries) = self.imported.get(&path)
+        {
+            diags.extend(entries.iter().map(|(_, d)| d.clone()));
         }
         self.client.publish_diagnostics(uri, diags, version).await;
     }

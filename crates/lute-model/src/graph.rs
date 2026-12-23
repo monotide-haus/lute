@@ -2,7 +2,7 @@
 use crate::{ModelDocument, ProjectModel};
 use lute_core_span::{Evidence, Span};
 use lute_manifest::fact::FactTerm;
-use lute_semantic::{fact_node, IdentityMetadata, NodeKey, NodeKind, SemanticGraph};
+use lute_semantic::{IdentityMetadata, NodeKey, NodeKind, SemanticGraph, fact_node};
 use lute_syntax::ast::{Arm, Node};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -262,20 +262,19 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         if let Some((occasion, span)) = &b.on {
             add_occasion_edge(g, occasion, &bk, &d.path, *span);
         }
-        if let Some((after, span)) = &b.after {
-            if let Some(prefix) = after.strip_prefix("visited('") {
-                if let Some(id) = prefix.strip_suffix("')") {
-                    g.edge(
-                        NodeKey::new(NodeKind::Scene, id),
-                        bk.clone(),
-                        "gates",
-                        after.clone(),
-                        Some(d.path.clone()),
-                        Some(*span),
-                        Evidence::Proven,
-                    );
-                }
-            }
+        if let Some((after, span)) = &b.after
+            && let Some(prefix) = after.strip_prefix("visited('")
+            && let Some(id) = prefix.strip_suffix("')")
+        {
+            g.edge(
+                NodeKey::new(NodeKind::Scene, id),
+                bk.clone(),
+                "gates",
+                after.clone(),
+                Some(d.path.clone()),
+                Some(*span),
+                Evidence::Proven,
+            );
         }
         owners.push((b.span, bk));
     }
@@ -293,42 +292,40 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         .into_iter()
         .flatten()
     {
-        if let lute_compile::Command::Line(line) = command {
-            if let Some(info) = d
+        if let lute_compile::Command::Line(line) = command
+            && let Some(info) = d
                 .source_map
                 .as_ref()
                 .and_then(|m| m.by_addr.get(&line.position))
-            {
-                let lk = NodeKey::new(NodeKind::Line, line.line_id.clone());
-                let expanded = line.stamp.source.is_some();
-                let host_span = if expanded {
-                    expansion_sites.get(&line.position).copied()
-                } else {
-                    Some(info.span)
-                };
-                g.node(lk.clone(), Some(d.path.clone()), host_span);
-                if let Some(node) = g.nodes.get_mut(&lk) {
-                    node.speaker = Some(line.speaker.clone());
-                    node.identity = if let Some(source) = &line.stamp.source {
-                        if source.stable {
-                            IdentityMetadata::authored("line", line.line_id.clone())
-                        } else {
-                            IdentityMetadata::fallback("line", line.line_id.clone())
-                        }
-                    } else if authored_line_spans
-                        .contains(&(info.span.byte_start, info.span.byte_end))
-                    {
+        {
+            let lk = NodeKey::new(NodeKind::Line, line.line_id.clone());
+            let expanded = line.stamp.source.is_some();
+            let host_span = if expanded {
+                expansion_sites.get(&line.position).copied()
+            } else {
+                Some(info.span)
+            };
+            g.node(lk.clone(), Some(d.path.clone()), host_span);
+            if let Some(node) = g.nodes.get_mut(&lk) {
+                node.speaker = Some(line.speaker.clone());
+                node.identity = if let Some(source) = &line.stamp.source {
+                    if source.stable {
                         IdentityMetadata::authored("line", line.line_id.clone())
                     } else {
                         IdentityMetadata::fallback("line", line.line_id.clone())
-                    };
-                }
-                if let Some(span) = host_span {
-                    line_nodes.push((span, lk.clone()));
-                }
-                if !expanded {
-                    owners.push((info.span, lk));
-                }
+                    }
+                } else if authored_line_spans.contains(&(info.span.byte_start, info.span.byte_end))
+                {
+                    IdentityMetadata::authored("line", line.line_id.clone())
+                } else {
+                    IdentityMetadata::fallback("line", line.line_id.clone())
+                };
+            }
+            if let Some(span) = host_span {
+                line_nodes.push((span, lk.clone()));
+            }
+            if !expanded {
+                owners.push((info.span, lk));
             }
         }
     }
@@ -351,18 +348,18 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                 Some(*span),
                 Evidence::Proven,
             );
-            if owner.kind == NodeKind::Shot {
-                if let Some(scene) = &scene_owner {
-                    g.edge(
-                        scene.clone(),
-                        line.clone(),
-                        "contains",
-                        "scene contains line",
-                        Some(d.path.clone()),
-                        Some(*span),
-                        Evidence::Proven,
-                    );
-                }
+            if owner.kind == NodeKind::Shot
+                && let Some(scene) = &scene_owner
+            {
+                g.edge(
+                    scene.clone(),
+                    line.clone(),
+                    "contains",
+                    "scene contains line",
+                    Some(d.path.clone()),
+                    Some(*span),
+                    Evidence::Proven,
+                );
             }
         }
     }
@@ -517,27 +514,27 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                 );
             }
         }
-        if let Some(decl) = d.folded.env.rel_vocab.effect_directives.get(&dir.tag) {
-            if let Some(effects) = &decl.effects {
-                for write in &effects.writes {
-                    let Some(path) = resolve_effect_path(write, dir) else {
-                        continue;
-                    };
-                    let state = NodeKey::new(NodeKind::State, path.clone());
-                    g.edge(
-                        owner.clone(),
-                        state,
-                        "writes",
-                        format!("::{} writes {path}", dir.tag),
-                        Some(d.path.clone()),
-                        Some(dir.span),
-                        if lute_check::cel_paths::is_engine_owned_path(&path) {
-                            Evidence::Unknown
-                        } else {
-                            Evidence::Proven
-                        },
-                    );
-                }
+        if let Some(decl) = d.folded.env.rel_vocab.effect_directives.get(&dir.tag)
+            && let Some(effects) = &decl.effects
+        {
+            for write in &effects.writes {
+                let Some(path) = resolve_effect_path(write, dir) else {
+                    continue;
+                };
+                let state = NodeKey::new(NodeKind::State, path.clone());
+                g.edge(
+                    owner.clone(),
+                    state,
+                    "writes",
+                    format!("::{} writes {path}", dir.tag),
+                    Some(d.path.clone()),
+                    Some(dir.span),
+                    if lute_check::cel_paths::is_engine_owned_path(&path) {
+                        Evidence::Unknown
+                    } else {
+                        Evidence::Proven
+                    },
+                );
             }
         }
     };
@@ -1062,15 +1059,15 @@ fn add_scenario_alternatives(g: &mut SemanticGraph, model: &ProjectModel) {
 /// `<document id>.<beat id>`; a quest and a lore entry by id. A repeated key
 /// keeps its first document, as connectivity anchors it.
 fn scenario_node_keys(model: &ProjectModel) -> BTreeMap<lute_check::connectivity::NodeId, NodeKey> {
-    use lute_check::connectivity::{bundle_id, scene_key, NodeId};
+    use lute_check::connectivity::{NodeId, bundle_id, scene_key};
     let mut keys = BTreeMap::new();
     for d in model.documents() {
         let doc_id = document_id(model, d);
-        if d.folded.doc_kind == lute_check::DocKind::Scene {
-            if let Some(key) = scene_key(&d.folded.typed) {
-                keys.entry(NodeId::Scene(key))
-                    .or_insert_with(|| NodeKey::new(NodeKind::Scene, doc_id.clone()));
-            }
+        if d.folded.doc_kind == lute_check::DocKind::Scene
+            && let Some(key) = scene_key(&d.folded.typed)
+        {
+            keys.entry(NodeId::Scene(key))
+                .or_insert_with(|| NodeKey::new(NodeKind::Scene, doc_id.clone()));
         }
         for q in &d.doc.quests {
             keys.entry(NodeId::Quest(q.id.clone()))

@@ -3,10 +3,10 @@
 use std::path::{Component, Path};
 use std::process::ExitCode;
 
-use lute_model::{apply_patch, ModelOptions, PatchRefusal, PatchReport, PatchRequest};
+use lute_model::{ModelOptions, PatchRefusal, PatchReport, PatchRequest, apply_patch};
 use serde::Serialize;
 
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 
 /// The JSON `data` of an accepted patch.
 #[derive(Serialize)]

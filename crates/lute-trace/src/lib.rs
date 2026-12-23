@@ -48,11 +48,12 @@ pub mod quest_refs;
 pub mod report;
 pub mod trace;
 pub use mock::{
-    content_read_paths, entry_local_id, merge, mock_subject, parse_bridges, parse_mock_surfaces,
-    parse_mock_yaml, state_key, validate, validate_bridges, yaml_span, BridgeSpans, BridgesError,
-    ChooseSpans, YamlStep, E_MOCK_SUBJECT, E_TRACE_ACCEPT, E_TRACE_BEAT, E_TRACE_CHOICE,
-    E_TRACE_ENTRY, E_TRACE_EVENT, E_TRACE_MOCK_FACT, E_TRACE_MOCK_PARSE, E_TRACE_MOCK_TYPE,
-    E_TRACE_MOCK_UNDECLARED, MOCK_TEXT, MOCK_TOP_KEYS, W_TRACE_MOCK_UNPRODUCIBLE,
+    BridgeSpans, BridgesError, ChooseSpans, E_MOCK_SUBJECT, E_TRACE_ACCEPT, E_TRACE_BEAT,
+    E_TRACE_CHOICE, E_TRACE_ENTRY, E_TRACE_EVENT, E_TRACE_MOCK_FACT, E_TRACE_MOCK_PARSE,
+    E_TRACE_MOCK_TYPE, E_TRACE_MOCK_UNDECLARED, MOCK_TEXT, MOCK_TOP_KEYS,
+    W_TRACE_MOCK_UNPRODUCIBLE, YamlStep, content_read_paths, entry_local_id, merge, mock_subject,
+    parse_bridges, parse_mock_surfaces, parse_mock_yaml, state_key, validate, validate_bridges,
+    yaml_span,
 };
 pub use quest_refs::collect_referenced_reserved_quest_paths;
 pub use report::{
@@ -60,6 +61,6 @@ pub use report::{
     GrantReward, JumpBound, NotRaised, Seeds, Step, TraceExit, TraceReport, UnresolvedEntry,
 };
 pub use trace::{
-    lowered, trace_beat, trace_beat_with_check, trace_document, trace_entries_with_check,
-    trace_entry, trace_entry_with_check, trace_with_check, NOTE_ACCEPT_SPENT, NOTE_BEAT_WHEN,
+    NOTE_ACCEPT_SPENT, NOTE_BEAT_WHEN, lowered, trace_beat, trace_beat_with_check, trace_document,
+    trace_entries_with_check, trace_entry, trace_entry_with_check, trace_with_check,
 };

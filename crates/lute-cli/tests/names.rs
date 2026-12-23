@@ -47,8 +47,26 @@ const RULE: &str = "letters, digits, `_` or `-`, not starting with `-`";
 /// One project writing every slot's name as `{name}`-shaped text: the slot
 /// table below substitutes a good or a bad spelling per slot.
 fn slot_project(names: &[&str; 18]) -> lute_scratch::ScratchDir {
-    let [scene, doc, share, entry_share, beat, entry, quest, objective, branch, choice, hub, mark, enum_name, member, kind, entity, relation, season] =
-        names;
+    let [
+        scene,
+        doc,
+        share,
+        entry_share,
+        beat,
+        entry,
+        quest,
+        objective,
+        branch,
+        choice,
+        hub,
+        mark,
+        enum_name,
+        member,
+        kind,
+        entity,
+        relation,
+        season,
+    ] = names;
     project(&[
         ("lute.project.yaml", MANIFEST),
         ("plugins/game.occasions/plugin.yaml", PLUGIN),
@@ -183,11 +201,15 @@ fn a_def_and_a_component_param_are_identifiers() {
             ("lute.project.yaml", BARE_MANIFEST),
             (
                 "world.schema.yaml",
-                &format!("state:\n  run.day: {{ type: int, default: 1 }}\ndefs:\n  \"{def}\": \"run.day == 2\"\n"),
+                &format!(
+                    "state:\n  run.day: {{ type: int, default: 1 }}\ndefs:\n  \"{def}\": \"run.day == 2\"\n"
+                ),
             ),
             (
                 "components/greet.component.lute",
-                &format!("---\ncomponent: greet\nparams:\n  \"{param}\": string\n---\n## Greet\n@narrator: Hello.\n"),
+                &format!(
+                    "---\ncomponent: greet\nparams:\n  \"{param}\": string\n---\n## Greet\n@narrator: Hello.\n"
+                ),
             ),
             (
                 "scenes/a.lute",

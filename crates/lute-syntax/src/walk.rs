@@ -700,7 +700,9 @@ mod tests {
         super::for_each_cel_slot(&doc, &mut |s| raws.push(s.raw.clone()));
         assert_eq!(
             raws,
-            vec!["run.s", "run.f", "run.d", "run.w", "run.rk", "run.g", "run.rq"]
+            vec![
+                "run.s", "run.f", "run.d", "run.w", "run.rk", "run.g", "run.rq"
+            ]
         );
     }
 

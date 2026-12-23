@@ -3,7 +3,7 @@
 //! defines are `$ref`s to that definition (`schemars(schema_with = …)`), so
 //! the generated index `$defs` never define a shape twice.
 
-use schemars::{json_schema, Schema, SchemaGenerator};
+use schemars::{Schema, SchemaGenerator, json_schema};
 
 fn hand(name: &str) -> Schema {
     json_schema!({ "$ref": format!("#/$defs/{name}") })

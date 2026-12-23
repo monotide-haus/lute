@@ -96,10 +96,12 @@ fn json_output_carries_structured_component_sub_diagnostics() {
     );
     let cd = &child["diagnostic"];
     assert_eq!(cd["code"], "E-UNCLASSIFIED");
-    assert!(cd["message"]
-        .as_str()
-        .unwrap_or("")
-        .contains("unrecognized line"));
+    assert!(
+        cd["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("unrecognized line")
+    );
     // The span is relative to the COMPONENT file, not the importing scene.
     assert!(cd["span"]["line"].is_number(), "got {cd:#?}");
     assert!(cd["span"]["column"].is_number(), "got {cd:#?}");

@@ -38,6 +38,6 @@ pub mod trivia;
 pub mod walk;
 
 pub use ast::scan_label_interps;
-pub use format::{format_source, format_yaml_source, FormatError, FormatOptions, FormatResult};
-pub use parser::{authored_attrs, parse, parse_inline_text, AuthoredAttr};
-pub use trivia::{source_stream, SourceStream, SourceToken, TokenKind};
+pub use format::{FormatError, FormatOptions, FormatResult, format_source, format_yaml_source};
+pub use parser::{AuthoredAttr, authored_attrs, parse, parse_inline_text};
+pub use trivia::{SourceStream, SourceToken, TokenKind, source_stream};

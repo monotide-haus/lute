@@ -3,8 +3,8 @@
 
 use lute_check::ctx::Env;
 use lute_check::{
-    classify_node, lower_node_with_snapshot, Ctx, InjectKind, InjectedCommand, StageFlow,
-    StageState,
+    Ctx, InjectKind, InjectedCommand, StageFlow, StageState, classify_node,
+    lower_node_with_snapshot,
 };
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -16,15 +16,15 @@ use lute_syntax::ast::{
 
 use crate::cfg::{Emitter, Label};
 use crate::ir::{
-    placeholder_from_interp, ActorCmd, BarrierCmd, BeatCmd, CelPairExt, ChoiceCmd, ChoiceOption,
-    Command, EntryCmd, ForKindExt, HubCmd, HubOption, JumpCmd, MatchArm, MatchCmd, ObjectiveEntry,
-    OnCmd, QuestCmd, RewardEntry, Source, Stamp, TargetKindExt,
+    ActorCmd, BarrierCmd, BeatCmd, CelPairExt, ChoiceCmd, ChoiceOption, Command, EntryCmd,
+    ForKindExt, HubCmd, HubOption, JumpCmd, MatchArm, MatchCmd, ObjectiveEntry, OnCmd, QuestCmd,
+    RewardEntry, Source, Stamp, TargetKindExt, placeholder_from_interp,
 };
 use crate::lower::{
     attr_bool, attr_string, element_stamps, fact_text, lower_assert, lower_directive, lower_line,
     lower_retract, lower_set,
 };
-use crate::normalize::{component_scope, is_body_split, COMPONENT_BEGIN, COMPONENT_END};
+use crate::normalize::{COMPONENT_BEGIN, COMPONENT_END, component_scope, is_body_split};
 use crate::schedule::schedule_timeline;
 use crate::source_map::{ArmSource, ComponentBoundary, ComponentUse, SourceInfo, SourceMarker};
 use lute_ir::{CelPair, ForKind, TargetKind};
@@ -192,11 +192,12 @@ pub fn walk_seq(
                 state = emit_primitive(em, node, state, &look, cx, None);
                 // dsl 0.52.0 §5.4: inside a hub body an unguarded `::end`
                 // ends the route (the body does not complete).
-                if let Node::Directive(d) = node {
-                    if cx.reached && cx.stage.ends(d) {
-                        cx.stage.diags.append(&mut state.diags);
-                        cx.reached = false;
-                    }
+                if let Node::Directive(d) = node
+                    && cx.reached
+                    && cx.stage.ends(d)
+                {
+                    cx.stage.diags.append(&mut state.diags);
+                    cx.reached = false;
                 }
             }
             Node::Branch(b) => {
@@ -1009,14 +1010,13 @@ fn apply_source(cmd: &mut Command, cx: &WalkCx<'_>) {
         scope,
         stable,
     }) = component_use(cx)
+        && let Some(stamp) = cmd.stamp_mut()
     {
-        if let Some(stamp) = cmd.stamp_mut() {
-            stamp.source = Some(Source {
-                component: name,
-                scope,
-                stable,
-            });
-        }
+        stamp.source = Some(Source {
+            component: name,
+            scope,
+            stable,
+        });
     }
 }
 
@@ -1053,10 +1053,10 @@ fn scope_jump_target(em: &mut Emitter, cx: &WalkCx<'_>) {
     if cx.components.is_empty() {
         return;
     }
-    if let Some(Command::Jump(jump)) = em.recs.last_mut().map(|r| &mut r.cmd) {
-        if let Some(id) = jump.target.strip_prefix('#') {
-            jump.target = format!("#{}", label_key(cx, id));
-        }
+    if let Some(Command::Jump(jump)) = em.recs.last_mut().map(|r| &mut r.cmd)
+        && let Some(id) = jump.target.strip_prefix('#')
+    {
+        jump.target = format!("#{}", label_key(cx, id));
     }
 }
 

@@ -1,10 +1,10 @@
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_manifest::types::Type;
 
 use crate::cel_expand::DefTable;
 use crate::match_check::DomainValue;
-use crate::solution::{disjoint, path_solution_set, SolutionSet};
+use crate::solution::{SolutionSet, disjoint, path_solution_set};
 
 use super::{comparison_set, comparison_set_polar};
 
@@ -142,14 +142,16 @@ fn collect_conjuncts(expr: &Expr, ctx: &ConjunctCtx<'_>, out: &mut Vec<(String, 
         if let Some(vocab) = ctx.vocab {
             out.extend(schedule_conjuncts(expr, vocab, ctx));
         }
-    } else if let Expr::Call(c) = expr {
-        if c.target.is_none() && c.func_name == op::LOGICAL_NOT && c.args.len() == 1 {
-            let inner = &c.args[0].expr;
-            if let Some(path) = bool_path(inner).or_else(|| holds_key(inner)) {
-                out.push(flag(path, false));
-            } else if let Some(hits) = membership_sets_polar(inner, ctx.schema, true) {
-                out.extend(hits);
-            }
+    } else if let Expr::Call(c) = expr
+        && c.target.is_none()
+        && c.func_name == op::LOGICAL_NOT
+        && c.args.len() == 1
+    {
+        let inner = &c.args[0].expr;
+        if let Some(path) = bool_path(inner).or_else(|| holds_key(inner)) {
+            out.push(flag(path, false));
+        } else if let Some(hits) = membership_sets_polar(inner, ctx.schema, true) {
+            out.extend(hits);
         }
     }
 }
@@ -398,40 +400,40 @@ pub(crate) fn when_dnf(
 /// [`DNF_LIMIT`]. An alternative whose own conjuncts are disjoint on a path
 /// can never hold and is dropped.
 fn dnf_of(expr: &Expr, negated: bool, ctx: &ConjunctCtx<'_>) -> Option<Vec<Disjunct>> {
-    if let Expr::Call(c) = expr {
-        if c.target.is_none() {
-            if c.func_name == op::LOGICAL_NOT && c.args.len() == 1 {
-                return dnf_of(&c.args[0].expr, !negated, ctx);
-            }
-            let and = c.func_name == op::LOGICAL_AND;
-            if (and || c.func_name == op::LOGICAL_OR) && c.args.len() == 2 {
-                let l = dnf_of(&c.args[0].expr, negated, ctx)?;
-                let r = dnf_of(&c.args[1].expr, negated, ctx)?;
-                // `!(a && b)` is `!a || !b`; `!(a || b)` is `!a && !b`.
-                if and != negated {
-                    if l.len() * r.len() > DNF_LIMIT {
-                        return None;
-                    }
-                    let mut out = Vec::new();
-                    for a in &l {
-                        for b in &r {
-                            if a.meets(b) {
-                                let mut conjuncts = a.conjuncts.clone();
-                                conjuncts.extend(b.conjuncts.iter().cloned());
-                                out.push(Disjunct {
-                                    conjuncts,
-                                    exact: a.exact && b.exact,
-                                });
-                            }
-                        }
-                    }
-                    return Some(out);
-                }
-                if l.len() + r.len() > DNF_LIMIT {
+    if let Expr::Call(c) = expr
+        && c.target.is_none()
+    {
+        if c.func_name == op::LOGICAL_NOT && c.args.len() == 1 {
+            return dnf_of(&c.args[0].expr, !negated, ctx);
+        }
+        let and = c.func_name == op::LOGICAL_AND;
+        if (and || c.func_name == op::LOGICAL_OR) && c.args.len() == 2 {
+            let l = dnf_of(&c.args[0].expr, negated, ctx)?;
+            let r = dnf_of(&c.args[1].expr, negated, ctx)?;
+            // `!(a && b)` is `!a || !b`; `!(a || b)` is `!a && !b`.
+            if and != negated {
+                if l.len() * r.len() > DNF_LIMIT {
                     return None;
                 }
-                return Some(l.into_iter().chain(r).collect());
+                let mut out = Vec::new();
+                for a in &l {
+                    for b in &r {
+                        if a.meets(b) {
+                            let mut conjuncts = a.conjuncts.clone();
+                            conjuncts.extend(b.conjuncts.iter().cloned());
+                            out.push(Disjunct {
+                                conjuncts,
+                                exact: a.exact && b.exact,
+                            });
+                        }
+                    }
+                }
+                return Some(out);
             }
+            if l.len() + r.len() > DNF_LIMIT {
+                return None;
+            }
+            return Some(l.into_iter().chain(r).collect());
         }
     }
     if let Expr::Literal(Val::Boolean(b)) = expr {
@@ -480,10 +482,8 @@ fn literal_conjuncts(
         path,
         SolutionSet::Values(std::iter::once(DomainValue::Bool(!negated)).collect()),
     ));
-    if !negated {
-        if let Some(vocab) = ctx.vocab {
-            out.extend(schedule_conjuncts(expr, vocab, ctx));
-        }
+    if !negated && let Some(vocab) = ctx.vocab {
+        out.extend(schedule_conjuncts(expr, vocab, ctx));
     }
     true
 }

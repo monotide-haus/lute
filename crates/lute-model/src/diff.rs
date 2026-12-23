@@ -521,11 +521,11 @@ fn command_object(index: &CommandIndex, graph: &SemanticGraph, key: &NodeKey) ->
         )
     }?;
     let mut found = hit_value(document, hit)?;
-    if key.kind == NodeKind::Quest {
-        if let SemanticValue::Object(map) = &mut found {
-            map.remove("objectives");
-            map.remove("rewards");
-        }
+    if key.kind == NodeKind::Quest
+        && let SemanticValue::Object(map) = &mut found
+    {
+        map.remove("objectives");
+        map.remove("rewards");
     }
     Some(found.to_value())
 }
@@ -875,36 +875,35 @@ fn edge_value(
         map.insert("edges".into(), Value::Array(edges));
     }
     if key.kind == NodeKind::Project {
-        if let Some(index) = model.index() {
-            if let Ok(index) = serde_json::to_value(index) {
-                map.insert("index".into(), index);
-            }
+        if let Some(index) = model.index()
+            && let Ok(index) = serde_json::to_value(index)
+        {
+            map.insert("index".into(), index);
         }
-    } else if key.kind != NodeKind::Choice {
-        if let Some(command) = command_value(model, index, graph, key) {
-            map.insert("command".into(), command);
-        }
+    } else if key.kind != NodeKind::Choice
+        && let Some(command) = command_value(model, index, graph, key)
+    {
+        map.insert("command".into(), command);
     }
     if let Some(node) = graph.nodes.get(key) {
         if let Some(speaker) = &node.speaker {
             map.insert("speaker".into(), Value::String(speaker.clone()));
         }
-        if key.kind == NodeKind::Choice {
-            if let Some(choice) = choice_value(index, node.file.as_ref(), node.span) {
-                map.insert("choice".into(), choice);
-            }
+        if key.kind == NodeKind::Choice
+            && let Some(choice) = choice_value(index, node.file.as_ref(), node.span)
+        {
+            map.insert("choice".into(), choice);
         }
     }
-    if let Some(node) = graph.nodes.get(key) {
-        if let (Some(file), Some(span)) = (&node.file, node.span) {
-            if index.parse_errors.get(file).is_some_and(|diagnostics| {
-                diagnostics.iter().any(|diagnostic| {
-                    diagnostic.byte_start < span.byte_end && span.byte_start < diagnostic.byte_end
-                })
-            }) {
-                map.insert("conditionUnparsable".into(), Value::Bool(true));
-            }
-        }
+    if let Some(node) = graph.nodes.get(key)
+        && let (Some(file), Some(span)) = (&node.file, node.span)
+        && index.parse_errors.get(file).is_some_and(|diagnostics| {
+            diagnostics.iter().any(|diagnostic| {
+                diagnostic.byte_start < span.byte_end && span.byte_start < diagnostic.byte_end
+            })
+        })
+    {
+        map.insert("conditionUnparsable".into(), Value::Bool(true));
     }
     Value::Object(map)
 }
@@ -1316,21 +1315,20 @@ pub fn diff_models(before: &ProjectModel, after: &ProjectModel) -> Result<Semant
         };
         let mut after_value = a.map(SemanticValue::to_value);
         let mut parse_locs = Vec::new();
-        if kinds == [ChangeKind::Removed] {
-            if let Some(file) = before_graph
+        if kinds == [ChangeKind::Removed]
+            && let Some(file) = before_graph
                 .nodes
                 .get(&key)
                 .and_then(|node| node.file.as_ref())
-            {
-                let relative = file
-                    .strip_prefix(before.root())
-                    .unwrap_or(file)
-                    .to_path_buf();
-                parse_locs = parse_error_locations(after, &relative);
-                if !parse_locs.is_empty() {
-                    kinds = vec![ChangeKind::ConditionUnparsable];
-                    after_value = Some(serde_json::json!({ "conditionUnparsable": true }));
-                }
+        {
+            let relative = file
+                .strip_prefix(before.root())
+                .unwrap_or(file)
+                .to_path_buf();
+            parse_locs = parse_error_locations(after, &relative);
+            if !parse_locs.is_empty() {
+                kinds = vec![ChangeKind::ConditionUnparsable];
+                after_value = Some(serde_json::json!({ "conditionUnparsable": true }));
             }
         }
         if !kinds.is_empty() {

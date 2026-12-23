@@ -14,7 +14,7 @@ use std::path::Path;
 
 use lute_check::{CheckInput, Mode};
 use lute_trace::mock::MockSet;
-use lute_trace::{trace_document, TraceExit};
+use lute_trace::{TraceExit, trace_document};
 
 /// Assemble a [`CheckInput`] for `text` exactly as `lute check`/`lute
 /// compile`/`lute trace` do (no `--project`; `base` resolves any `uses:`/

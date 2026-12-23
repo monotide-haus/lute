@@ -66,14 +66,14 @@ pub fn decompose(kind: &AssetKindDecl, id: &str) -> Result<Vec<Segment>, Decompo
 
     let mut segments = Vec::with_capacity(parts.len());
     for (seg, part) in kind.segments.iter().zip(parts.iter()) {
-        if let Some(c) = seg.r#const.as_deref() {
-            if *part != c {
-                return Err(DecomposeError::ConstMismatch {
-                    name: seg.name.clone(),
-                    expected: c.to_string(),
-                    found: part.to_string(),
-                });
-            }
+        if let Some(c) = seg.r#const.as_deref()
+            && *part != c
+        {
+            return Err(DecomposeError::ConstMismatch {
+                name: seg.name.clone(),
+                expected: c.to_string(),
+                found: part.to_string(),
+            });
         }
         segments.push(Segment {
             name: seg.name.clone(),

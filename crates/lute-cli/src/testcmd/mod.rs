@@ -82,8 +82,8 @@ use lute_load::nearest_manifest_dir;
 use lute_model::{ModelDocument, ModelError, ModelOptions, ProjectModel};
 use lute_semantic::{NodeKey, NodeKind};
 use lute_trace::{
-    parse_mock_surfaces, trace_beat_with_check, trace_entries_with_check, trace_with_check,
-    TraceExit, TraceReport, UnresolvedEntry,
+    TraceExit, TraceReport, UnresolvedEntry, parse_mock_surfaces, trace_beat_with_check,
+    trace_entries_with_check, trace_with_check,
 };
 use rayon::prelude::*;
 
@@ -166,13 +166,13 @@ mod runner;
 use coverage::{accumulate_coverage, arm_row_key, canonical_key, coverage_units, display_path};
 use discovery::{closed_key_violations, find_files_with_suffix, fold_parent_dirs};
 use render::{render_human, render_json};
-use runner::{yaml_atom_hint, yaml_atom_hints, IMPLICIT_ELIGIBLE, IMPLICIT_EXIT};
+use runner::{IMPLICIT_ELIGIBLE, IMPLICIT_EXIT, yaml_atom_hint, yaml_atom_hints};
 
 pub(crate) use discovery::static_context_references;
 
 #[cfg(test)]
 pub(crate) use runner::witness_record;
-pub use runner::{run_test, DiscoveryNote, TestOptions};
+pub use runner::{DiscoveryNote, TestOptions, run_test};
 pub(crate) use runner::{run_test_for_constraint, run_test_for_context};
 
 /// The complete legal top-level key set of a `*.test.yaml` (module docs).

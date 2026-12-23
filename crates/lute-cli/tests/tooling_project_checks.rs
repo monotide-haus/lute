@@ -257,7 +257,10 @@ fn asset_project(name: &str, lint: &str) -> lute_scratch::ScratchDir {
                 "manifestVersion: \"pending\"\nproviderVersion: \"1\"\nstale: false\nentries:\n  asset: [BG.hall, SP.mira.smile, VO.mira.001]\n",
             ),
             ("lute.lint.yaml", lint),
-            ("schema/world.schema.yaml", "cast:\n  mira: { name: Mira }\n"),
+            (
+                "schema/world.schema.yaml",
+                "cast:\n  mira: { name: Mira }\n",
+            ),
             (
                 "scenes/intro.lute",
                 "---\nkind: scene\nid: intro\n---\n\n## Hall {#hall}\n\n::bg{location=\"hall\" time=\"day\" assetId=\"BG.missing\"}\n@mira{assetId=\"SP.missing\" voiceAssetId=\"VO.missing\"}: Hello.\n@mira{assetId=\"SP.mira.smile\"}: Fine.\n::sfx{voiceAssetId=\"VO.gone\"}\n::sfx{voiceAssetId=\"none\"}\n",
@@ -320,7 +323,9 @@ fn asset_exists_skips_a_bare_flag_but_checks_a_quoted_true() {
     assert_eq!(code, 1, "{out}");
     assert_eq!(
         asset_lines(&out),
-        ["scenes/intro.lute:10:11: error [L-ASSET-EXISTS] asset id `true` not in provider `asset` (`@mira` attribute `vo`)"],
+        [
+            "scenes/intro.lute:10:11: error [L-ASSET-EXISTS] asset id `true` not in provider `asset` (`@mira` attribute `vo`)"
+        ],
         "{out}"
     );
 }

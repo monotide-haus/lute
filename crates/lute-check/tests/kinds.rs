@@ -65,9 +65,11 @@ fn area_schemas_add_members_to_a_kind_the_roster_declares() {
         ["lead", "oldNed", "grannyWren", "oldSalt"]
     );
     // The attr-layer domain carries the added members too.
-    assert!(imp.domains["person"]
-        .members
-        .contains(&"oldNed".to_string()));
+    assert!(
+        imp.domains["person"]
+            .members
+            .contains(&"oldNed".to_string())
+    );
 }
 
 #[test]

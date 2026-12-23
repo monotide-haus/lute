@@ -2,8 +2,8 @@ use super::diagnostic_helpers::yaml_key;
 pub(crate) use super::diagnostic_helpers::yaml_shape;
 pub use super::diagnostic_helpers::{ident_from_name, infer_meta_kind_from_shape};
 use super::{
-    lit_str, type_accepts, type_str, BTreeMap, Diagnostic, Layer, Literal, Meta, Severity, Span,
-    StateDecl, StateFamily, Type,
+    BTreeMap, Diagnostic, Layer, Literal, Meta, Severity, Span, StateDecl, StateFamily, Type,
+    lit_str, type_accepts, type_str,
 };
 /// `E-STATE-DECL`'s whole message (#21, T10.2): what is wrong with this
 /// declaration and what the legal shape is, written from the YAML the author
@@ -34,18 +34,18 @@ pub(crate) fn state_decl_message(path: &str, decl: &yaml_serde::Value) -> String
             yaml_shape(decl)
         );
     };
-    if let Some(owner) = map.get(yaml_key("owner")) {
-        if owner.as_str() != Some("engine") {
-            return format!(
-                "invalid state declaration for `{path}`: `owner:` is {}, but the only owner a \
+    if let Some(owner) = map.get(yaml_key("owner"))
+        && owner.as_str() != Some("engine")
+    {
+        return format!(
+            "invalid state declaration for `{path}`: `owner:` is {}, but the only owner a \
                  declaration can name is `engine` (`owner: engine` — the engine writes the \
                  path; content may only read it); omit `owner:` for content-written state \
                  (dsl 0.22.0 §1.2)",
-                owner
-                    .as_str()
-                    .map_or_else(|| yaml_shape(owner).to_string(), |s| format!("`{s}`"))
-            );
-        }
+            owner
+                .as_str()
+                .map_or_else(|| yaml_shape(owner).to_string(), |s| format!("`{s}`"))
+        );
     }
     let Some(ty) = map.get(yaml_key("type")) else {
         return format!(
@@ -146,10 +146,10 @@ pub fn meta_key_span(meta: &Meta, needle: &str) -> Span {
     let mut line_start = 0usize;
     for line in authored.split_inclusive('\n') {
         let indent = line.len() - line.trim_start().len();
-        if let Some(rest) = line.trim_start().strip_prefix(needle) {
-            if rest.trim_start().starts_with(':') {
-                return at(base + line_start + indent);
-            }
+        if let Some(rest) = line.trim_start().strip_prefix(needle)
+            && rest.trim_start().starts_with(':')
+        {
+            return at(base + line_start + indent);
         }
         line_start += line.len();
     }
@@ -288,10 +288,8 @@ pub(crate) fn yaml_parse_error(meta: &Meta, e: &yaml_serde::Error) -> (String, S
         let is_problem = loc
             .as_ref()
             .is_some_and(|l| Some(l.line()) == line && Some(l.column()) == col);
-        if !is_problem {
-            if let (Some(line), Some(col)) = (line, col) {
-                problem.push_str(&format!(" at line {} column {col}", line + line_offset));
-            }
+        if !is_problem && let (Some(line), Some(col)) = (line, col) {
+            problem.push_str(&format!(" at line {} column {col}", line + line_offset));
         }
         rest = after_col[cn..].to_string();
     }

@@ -213,10 +213,11 @@ fn substitute_params(body: &str, params: &[(String, Type)], args: &[String]) -> 
             // A member-access tail (`scene.n`) or a string-literal byte is not a
             // free parameter reference.
             let prev_ok = start == 0 || bytes[start - 1] != b'.';
-            if prev_ok && !mask[start] {
-                if let Some(arg) = binding.get(&body[start..i]) {
-                    edits.push((start, i, arg_text(arg)));
-                }
+            if prev_ok
+                && !mask[start]
+                && let Some(arg) = binding.get(&body[start..i])
+            {
+                edits.push((start, i, arg_text(arg)));
             }
         } else {
             i += 1;

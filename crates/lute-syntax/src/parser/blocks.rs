@@ -7,10 +7,10 @@
 //! lifted onto [`Clip::at`] (the "`at` outside a timeline" rule is a §7.5 schema
 //! check, deferred to the checker).
 
-use super::attrs::{scan_attr_list, take_cel, take_flag, take_str, take_str_spanned, ListEnd};
+use super::attrs::{ListEnd, scan_attr_list, take_cel, take_flag, take_str, take_str_spanned};
 use super::{
-    close_tag_name, is_write_head, open_tag_name, Parser, E_LOGIC_CONTENT, E_NESTING_DEPTH,
-    E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT, E_UNCLOSED_TAG, MAX_NESTING_DEPTH,
+    E_LOGIC_CONTENT, E_NESTING_DEPTH, E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT,
+    E_UNCLOSED_TAG, MAX_NESTING_DEPTH, Parser, close_tag_name, is_write_head, open_tag_name,
 };
 use crate::ast::{
     Arm, Attr, AttrValue, Branch, BundleBeat, CelKind, CelSlot, Choice, Clip, ClipAt, ClipNode,

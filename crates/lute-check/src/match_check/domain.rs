@@ -2,8 +2,8 @@
 //! the `state:` schema, a component param's type, or a whole-subject `@def`.
 
 use super::{
-    is_reserved_entry_read, is_reserved_quest_activated_at, is_reserved_quest_objective_done,
-    parse_expr, BTreeMap, Match, Namespace, Type, QUEST_STATES,
+    BTreeMap, Match, Namespace, QUEST_STATES, Type, is_reserved_entry_read,
+    is_reserved_quest_activated_at, is_reserved_quest_objective_done, parse_expr,
 };
 
 /// A concrete, statically-known value an arm can match against.

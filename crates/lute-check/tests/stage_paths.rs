@@ -5,7 +5,7 @@
 //! present after it (the fact must-set discipline). A `::bg` auto-hide records
 //! the hidden character as exited.
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;

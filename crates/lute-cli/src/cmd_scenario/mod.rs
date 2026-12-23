@@ -17,7 +17,7 @@ use crate::cmd_scenario::reach::run_scenario_reach;
 use crate::endings;
 use crate::envelope::{self, CliError, Outcome};
 use crate::knowledge;
-use crate::project::{project_models_in, RootModels};
+use crate::project::{RootModels, project_models_in};
 use lute_model::{ModelMemo, RootScenario};
 
 pub(crate) mod graph;

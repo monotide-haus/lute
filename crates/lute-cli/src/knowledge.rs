@@ -30,11 +30,11 @@ use lute_check::{GroundFact, MaySet, ProjectBeatKind, RelVocab};
 use lute_syntax::ast::{Arm, CelSlot, Choice, Document, Node, Objective, Reward};
 use lute_syntax::datalog::{BodyLiteral, Rule, RuleAtom, RuleTerm};
 use rayon::prelude::*;
-use serde_json::{json, Map, Value as Json};
+use serde_json::{Map, Value as Json, json};
 
 use crate::{
-    envelope::{self, CliError},
     ByRoot, DocGroup,
+    envelope::{self, CliError},
 };
 
 /// One fact-guarded element: what it is, where, its conditions and the
@@ -581,10 +581,10 @@ pub(crate) fn component_asserts(
                 for p in sites.into_iter().filter(|p| !p.relation.is_empty()) {
                     let mut p = p.into_owned();
                     for arg in &mut p.args {
-                        if let FactTerm::Param(param) = &arg.term {
-                            if let Some(v) = args.get(param) {
-                                arg.term = FactTerm::Ident(v.clone());
-                            }
+                        if let FactTerm::Param(param) = &arg.term
+                            && let Some(v) = args.get(param)
+                        {
+                            arg.term = FactTerm::Ident(v.clone());
                         }
                     }
                     out.push((name.to_string(), p));
@@ -1439,23 +1439,23 @@ fn select<'a>(
             (k, chosen)
         })
         .collect();
-    if let Some(n) = node {
-        if picked.iter().all(|(_, chosen)| chosen.is_empty()) {
-            let handles: BTreeSet<&str> = roots
-                .iter()
-                .flat_map(|k| {
-                    k.elements
-                        .iter()
-                        .flat_map(|g| g.handles.iter().map(String::as_str))
-                })
-                .collect();
-            let hint = lute_manifest::suggest::nearest(n, handles.iter().copied(), 3)
-                .map_or_default(|s| format!(" — did you mean `{s}`?"));
-            return Err(format!(
-                "`--node {n}` names no fact-guarded condition (a scene, bundle beat, entry, \
+    if let Some(n) = node
+        && picked.iter().all(|(_, chosen)| chosen.is_empty())
+    {
+        let handles: BTreeSet<&str> = roots
+            .iter()
+            .flat_map(|k| {
+                k.elements
+                    .iter()
+                    .flat_map(|g| g.handles.iter().map(String::as_str))
+            })
+            .collect();
+        let hint = lute_manifest::suggest::nearest(n, handles.iter().copied(), 3)
+            .map_or_default(|s| format!(" — did you mean `{s}`?"));
+        return Err(format!(
+            "`--node {n}` names no fact-guarded condition (a scene, bundle beat, entry, \
                  `quest:<id>`, `<quest>.<objective>` or `<scene>#<branch>.<choice>`){hint}"
-            ));
-        }
+        ));
     }
     Ok(picked)
 }
@@ -1804,11 +1804,10 @@ pub(crate) fn json(by_root: &ByRoot, node: Option<&str>) -> Result<Json, String>
                 }
                 for r in vocab.rules.iter().filter(|r| r.rule.head.relation == rel) {
                     for lit in &r.rule.body {
-                        if let BodyLiteral::Pos(a) | BodyLiteral::Neg(a) = lit {
-                            if !vocab.kinds.contains_key(&a.relation) {
+                        if let BodyLiteral::Pos(a) | BodyLiteral::Neg(a) = lit
+                            && !vocab.kinds.contains_key(&a.relation) {
                                 stack.push(a.relation.clone());
                             }
-                        }
                     }
                 }
             }

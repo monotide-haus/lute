@@ -2,7 +2,7 @@
 //! statically-known expected type is incompatible with the def's produced type
 //! (dsl §8). Fed through the assembled `check()` over inline `state:`/`defs:`
 //! frontmatter (mirrors `group_d.rs`'s harness).
-use lute_check::{check, CheckInput, Mode, Namespace, SchemaImports, StateDecl};
+use lute_check::{CheckInput, Mode, Namespace, SchemaImports, StateDecl, check};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::DefDecl;
 use lute_manifest::snapshot::CapabilitySnapshot;

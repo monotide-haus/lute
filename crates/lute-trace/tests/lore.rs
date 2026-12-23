@@ -9,7 +9,7 @@ use std::path::Path;
 
 use lute_check::{CheckInput, Mode};
 use lute_trace::mock::MockSet;
-use lute_trace::{trace_document, trace_entry, Step, TraceExit, E_TRACE_ENTRY};
+use lute_trace::{E_TRACE_ENTRY, Step, TraceExit, trace_document, trace_entry};
 
 fn input_for(text: &str) -> CheckInput {
     let (doc, parse_diags) = lute_syntax::parse(text);

@@ -1,26 +1,28 @@
 use super::graph_assembly::QuestDecls;
 use super::graph_nodes::{
-    atom_edge_kind, cycle_diag, ConnGraph, EdgeKind, FollowsDecl, NodeId, NodeInfo,
+    ConnGraph, EdgeKind, FollowsDecl, NodeId, NodeInfo, atom_edge_kind, cycle_diag,
 };
 use super::{bundle_id, scene_key};
 use crate::ProjectDoc;
 
-use crate::meta::{resolve_doc_kind, DocKind};
-use cel_parser::ast::{operators as op, Expr};
+use crate::meta::{DocKind, resolve_doc_kind};
+use cel_parser::ast::{Expr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::Diagnostic;
-use lute_manifest::semantics::prereq::{atoms, Atom};
+use lute_manifest::semantics::prereq::{Atom, atoms};
 use lute_syntax::ast::Node;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 pub(crate) fn top_conjuncts<'e>(e: &'e Expr, out: &mut Vec<&'e Expr>) {
-    if let Expr::Call(c) = e {
-        if c.func_name == op::LOGICAL_AND && c.target.is_none() && c.args.len() == 2 {
-            top_conjuncts(&c.args[0].expr, out);
-            top_conjuncts(&c.args[1].expr, out);
-            return;
-        }
+    if let Expr::Call(c) = e
+        && c.func_name == op::LOGICAL_AND
+        && c.target.is_none()
+        && c.args.len() == 2
+    {
+        top_conjuncts(&c.args[0].expr, out);
+        top_conjuncts(&c.args[1].expr, out);
+        return;
     }
     out.push(e);
 }
@@ -144,21 +146,21 @@ pub(crate) fn accept_sources<'a>(
                 });
             }
         }
-        if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Lore) {
-            if let Some(doc_id) = bundle_id(item.meta) {
-                for beat in doc
-                    .beats
-                    .iter()
-                    .filter(|b| lute_manifest::ident::is_name(&b.id))
-                {
-                    let source = NodeId::Beat(crate::bundles::bundle_beat_key(&doc_id, &beat.id));
-                    if nodes.contains_key(&source) {
-                        crate::accept::walk(&beat.body, &mut |d| {
-                            if let Some((id, _)) = d.accept_quest() {
-                                record_id(id, &source, None);
-                            }
-                        });
-                    }
+        if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Lore)
+            && let Some(doc_id) = bundle_id(item.meta)
+        {
+            for beat in doc
+                .beats
+                .iter()
+                .filter(|b| lute_manifest::ident::is_name(&b.id))
+            {
+                let source = NodeId::Beat(crate::bundles::bundle_beat_key(&doc_id, &beat.id));
+                if nodes.contains_key(&source) {
+                    crate::accept::walk(&beat.body, &mut |d| {
+                        if let Some((id, _)) = d.accept_quest() {
+                            record_id(id, &source, None);
+                        }
+                    });
                 }
             }
         }

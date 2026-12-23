@@ -3,7 +3,7 @@
 //! modifier names/attributes, and the lowerCamelCase core vocabulary.
 
 use lute_check::{
-    check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode, SchemaImports,
+    CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;

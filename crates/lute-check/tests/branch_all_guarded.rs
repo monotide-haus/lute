@@ -2,7 +2,7 @@
 //! UNGUARDED (`when`-less) `<choice>`; a branch whose every choice carries a
 //! `when` could present an empty menu. Fed through the assembled `check()` over
 //! inline `state:` frontmatter (mirrors `choice_persist.rs`'s harness).
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n";

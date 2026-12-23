@@ -1,7 +1,7 @@
 use super::{
-    call, cast_diag, conjoin, conjuncts, op, present_faults, read_paths, refuted, stated, BTreeSet,
-    DecideCtx, Expr, FactScope, Layer, Line, Pol, Presence, PresentConjuncts, Severity, Side, Span,
-    EXPAND_DEPTH, W_CAST_ABSENT,
+    BTreeSet, DecideCtx, EXPAND_DEPTH, Expr, FactScope, Layer, Line, Pol, Presence,
+    PresentConjuncts, Severity, Side, Span, W_CAST_ABSENT, call, cast_diag, conjoin, conjuncts, op,
+    present_faults, read_paths, refuted, stated,
 };
 
 impl Presence<'_> {
@@ -54,29 +54,29 @@ impl Presence<'_> {
         // A `present:` reading a state path this document does not declare
         // is no condition here — `W-CAST-ABSENT` would suggest a guard that
         // is itself `E-UNDECLARED`.
-        if faults.is_empty() {
-            if let Some((e, _)) = self.parse(&raw, None) {
-                let mut paths = Vec::new();
-                read_paths(&e, &mut paths);
-                paths.sort();
-                paths.dedup();
-                for p in paths.iter().filter(|p| {
-                    crate::meta::namespace_of(p).is_some()
-                        && !crate::defassign::is_declared(p, &self.folded.env.state)
-                        && !self.folded.env.state.is_faulty(p)
-                }) {
-                    faults.push(cast_diag(
-                        "E-UNDECLARED",
-                        Severity::Error,
-                        Layer::Cel,
-                        format!(
-                            "cast `{speaker}` `present: \"{raw}\"` reads `{p}`, which this \
+        if faults.is_empty()
+            && let Some((e, _)) = self.parse(&raw, None)
+        {
+            let mut paths = Vec::new();
+            read_paths(&e, &mut paths);
+            paths.sort();
+            paths.dedup();
+            for p in paths.iter().filter(|p| {
+                crate::meta::namespace_of(p).is_some()
+                    && !crate::defassign::is_declared(p, &self.folded.env.state)
+                    && !self.folded.env.state.is_faulty(p)
+            }) {
+                faults.push(cast_diag(
+                    "E-UNDECLARED",
+                    Severity::Error,
+                    Layer::Cel,
+                    format!(
+                        "cast `{speaker}` `present: \"{raw}\"` reads `{p}`, which this \
                              document's `state:` does not declare — declare it where every \
                              document the member speaks in imports it, or fix the condition"
-                        ),
-                        span,
-                    ));
-                }
+                    ),
+                    span,
+                ));
             }
         }
         if faults.is_empty() {

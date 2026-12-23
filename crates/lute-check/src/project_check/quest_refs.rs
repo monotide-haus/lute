@@ -61,10 +61,10 @@ pub(crate) fn defined_quests<'a>(
             }
             let objectives = out.entry(quest.id.as_str()).or_default();
             for node in &quest.body {
-                if let Node::Objective(o) = node {
-                    if !o.id.is_empty() {
-                        objectives.insert(o.id.as_str());
-                    }
+                if let Node::Objective(o) = node
+                    && !o.id.is_empty()
+                {
+                    objectives.insert(o.id.as_str());
                 }
             }
         }

@@ -3,10 +3,11 @@
 //! plugin directive result slots it folds into the schema.
 
 use super::{
-    check_branch, check_hub, check_param_literal_defaults, check_quest, check_quest_rewards,
-    merge_domains, use_speaker_lines, use_target, Arm, AttrValue, CapabilitySnapshot, CelArena,
-    CheckInput, ClipNode, ComponentSet, DefTable, Diagnostic, Directive, Document, Domain, Env,
-    FoldedEnv, Layer, Node, SchemaImports, Severity, SlotDecl, Span, StateShape, TextIndex, Type,
+    Arm, AttrValue, CapabilitySnapshot, CelArena, CheckInput, ClipNode, ComponentSet, DefTable,
+    Diagnostic, Directive, Document, Domain, Env, FoldedEnv, Layer, Node, SchemaImports, Severity,
+    SlotDecl, Span, StateShape, TextIndex, Type, check_branch, check_hub,
+    check_param_literal_defaults, check_quest, check_quest_rewards, merge_domains,
+    use_speaker_lines, use_target,
 };
 
 /// Extract ordered `(param name, Type)` pairs from an inline/imported def's raw
@@ -163,19 +164,18 @@ fn rel_stage(
     for (name, decl) in &vocab.kinds {
         if let (lute_manifest::relations::KindShape::Members(ms), Some(d)) =
             (&decl.shape, domains.get_mut(name))
+            && !snapshot.domains.contains_key(name)
         {
-            if !snapshot.domains.contains_key(name) {
-                if d.members.len() != ms.len() {
-                    d.members = ms.clone();
-                }
-                let labels: std::collections::BTreeMap<String, String> = decl
-                    .labels
-                    .iter()
-                    .map(|(m, l)| (m.clone(), l.text.clone()))
-                    .collect();
-                if d.labels != labels {
-                    d.labels = labels;
-                }
+            if d.members.len() != ms.len() {
+                d.members = ms.clone();
+            }
+            let labels: std::collections::BTreeMap<String, String> = decl
+                .labels
+                .iter()
+                .map(|(m, l)| (m.clone(), l.text.clone()))
+                .collect();
+            if d.labels != labels {
+                d.labels = labels;
             }
         }
     }
@@ -1855,11 +1855,11 @@ fn insert_shape_fields(
     }
     for f in &shape.fields {
         let path = format!("{base}.{}", f.name);
-        if let Some(nested_name) = &f.shape {
-            if let Some(nested) = snapshot.state_shapes.get(nested_name) {
-                insert_shape_fields(schema, &path, ns, nested, snapshot, visiting);
-                continue;
-            }
+        if let Some(nested_name) = &f.shape
+            && let Some(nested) = snapshot.state_shapes.get(nested_name)
+        {
+            insert_shape_fields(schema, &path, ns, nested, snapshot, visiting);
+            continue;
         }
         schema.decls.insert(
             path,

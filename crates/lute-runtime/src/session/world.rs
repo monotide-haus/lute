@@ -8,7 +8,7 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 
 use lute_ir::BeatKind;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::present::{share_of, spend_shared};
 use super::project::ExecProject;
@@ -563,11 +563,7 @@ pub fn seed_world<B, C>(
         }
     }
     w.derive = seed.derive.filter(|d| !d);
-    if errs.is_empty() {
-        Ok(w)
-    } else {
-        Err(errs)
-    }
+    if errs.is_empty() { Ok(w) } else { Err(errs) }
 }
 
 /// `rel(a, b)` — the runner's rendering of a ground fact.

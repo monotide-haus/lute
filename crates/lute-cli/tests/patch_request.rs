@@ -8,7 +8,7 @@ use crate::support;
 use std::process::Command;
 
 use lute_model::PatchRequest;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -219,7 +219,9 @@ fn every_described_field_is_exactly_what_the_parser_requires() {
         .collect();
     assert_eq!(
         untargetable,
-        ["project", "occasion", "relation", "state", "expanded", "fact", "engine"]
+        [
+            "project", "occasion", "relation", "state", "expanded", "fact", "engine"
+        ]
     );
 }
 

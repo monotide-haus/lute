@@ -1,4 +1,4 @@
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {
@@ -83,7 +83,9 @@ fn equality_binding_satisfies_safety() {
 
 #[test]
 fn kind_is_a_unary_domain_predicate() {
-    let c = codes(&scene_with(&format!("{VOCAB}rules:\n  - \"ally(A, B) :- faction(A), faction(B), not hostile(A, B), not hostile(B, A), A != B\"\n")));
+    let c = codes(&scene_with(&format!(
+        "{VOCAB}rules:\n  - \"ally(A, B) :- faction(A), faction(B), not hostile(A, B), not hostile(B, A), A != B\"\n"
+    )));
     assert!(
         !c.iter().any(|k| k.starts_with("E-")),
         "the spec §7 ally rule is clean: {c:?}"
@@ -112,7 +114,9 @@ fn head_const_is_domain_checked() {
 
 #[test]
 fn guard_with_fact_query_is_guard_fact() {
-    let front = format!("{VOCAB}state:\n  run.act: {{ type: int, default: 1 }}\nrules:\n  - \"ally(A, A) :- faction(A), cel(\\\"holds('hostile', ['harpers', 'absolute'])\\\")\"\n");
+    let front = format!(
+        "{VOCAB}state:\n  run.act: {{ type: int, default: 1 }}\nrules:\n  - \"ally(A, A) :- faction(A), cel(\\\"holds('hostile', ['harpers', 'absolute'])\\\")\"\n"
+    );
     let c = codes(&scene_with(&front));
     assert!(c.contains(&"E-DATALOG-GUARD-FACT".to_string()), "{c:?}");
 }
@@ -126,7 +130,9 @@ fn now_in_guard_is_guard_fact_and_clean_scalar_guard_is_fine() {
         now.contains(&"E-DATALOG-GUARD-FACT".to_string()),
         "D7: {now:?}"
     );
-    let ok = codes(&scene_with(&format!("{VOCAB}state:\n  run.act: {{ type: int, default: 1 }}\nrules:\n  - \"ally(A, A) :- faction(A), cel(\\\"run.act == 1\\\")\"\n")));
+    let ok = codes(&scene_with(&format!(
+        "{VOCAB}state:\n  run.act: {{ type: int, default: 1 }}\nrules:\n  - \"ally(A, A) :- faction(A), cel(\\\"run.act == 1\\\")\"\n"
+    )));
     assert!(
         !ok.iter()
             .any(|k| k == "E-DATALOG-GUARD-FACT" || k == "E-CEL-PROFILE"),

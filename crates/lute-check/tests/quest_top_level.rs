@@ -5,7 +5,7 @@
 //! clean (the `::assert`/`::retract` and `<match>` cases too, with the
 //! relation and `<otherwise>` declared as here).
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_core_span::Severity;
 use lute_manifest::provider::ProviderSet;
 
@@ -41,8 +41,7 @@ fn top(body: &str) -> String {
 const MATCH: &str = "  <match subject=\"run.d\">\n    <when is=\"true\">\n      @a: yes\n    \
                      </when>\n    <otherwise>\n      @a: no\n    </otherwise>\n  </match>\n";
 
-const BRANCH: &str =
-    "  <branch id=\"b\">\n    <choice id=\"c\" text=\"C\">\n      @a: picked\n    \
+const BRANCH: &str = "  <branch id=\"b\">\n    <choice id=\"c\" text=\"C\">\n      @a: picked\n    \
                       </choice>\n  </branch>\n";
 
 /// Each node kind of the rule, as `describe` names it, and its source.

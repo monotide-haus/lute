@@ -14,7 +14,7 @@
 //! for C1, `datalog.rs`'s/`components_use.rs`'s temp-dir resolver harness for
 //! C3), exactly like every other whole-`check()` test in this crate.
 
-use lute_check::{check, resolve_components, resolve_imports, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, resolve_components, resolve_imports};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;

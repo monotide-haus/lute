@@ -39,14 +39,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use lute_ir::{BeatKind, BeatOnce, IndexBeat, ProjectIndex};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
+use crate::Value;
 use crate::expr::Slot;
 use crate::session::{
-    ever_read_path, json_to_value, spend_group, value_to_json, Conds, ExecProject, QuestAdvance,
-    SessionEvalObserver, World,
+    Conds, ExecProject, QuestAdvance, SessionEvalObserver, World, ever_read_path, json_to_value,
+    spend_group, value_to_json,
 };
-use crate::Value;
 
 /// One declared season, resolved against the project.
 #[derive(Debug)]
@@ -604,19 +604,20 @@ pub fn observe(
     for (r, now) in plan.rearms.iter().zip(rearms) {
         let Some(now) = now else { continue };
         let before = w.cadence.rearm.insert(r.quest.clone(), now);
-        if before == Some(false) && now {
-            if let Some(was) = reset_quest(w, &r.quest, &r.objectives) {
-                push(
-                    &r.document,
-                    json!({
-                        "kind": "quest",
-                        "quest": r.quest,
-                        "state": "unset",
-                        "reset": "rearm",
-                        "was": was,
-                    }),
-                );
-            }
+        if before == Some(false)
+            && now
+            && let Some(was) = reset_quest(w, &r.quest, &r.objectives)
+        {
+            push(
+                &r.document,
+                json!({
+                    "kind": "quest",
+                    "quest": r.quest,
+                    "state": "unset",
+                    "reset": "rearm",
+                    "was": was,
+                }),
+            );
         }
     }
     out

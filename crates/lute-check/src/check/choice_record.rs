@@ -2,8 +2,8 @@
 //! `E-PERSIST-REMOVED` / `E-AS-REMOVED` migration fixits.
 
 use super::{
-    resolve_type, type_accepts, Attr, AttrValue, Choice, Ctx, Diagnostic, Fixit, Layer, Literal,
-    Node, Severity, Span, TextEdit, Type,
+    Attr, AttrValue, Choice, Ctx, Diagnostic, Fixit, Layer, Literal, Node, Severity, Span,
+    TextEdit, Type, resolve_type, type_accepts,
 };
 
 /// Diagnostic codes for the `<choice … into="run.<path>">` run-record sugar
@@ -155,18 +155,18 @@ fn check_into_value(
     let accepted = |v: &Attr| into_literal(ty, &v.value).is_some_and(|lit| type_accepts(ty, &lit));
     match ty {
         Type::Bool => {
-            if let Some(v) = value {
-                if !accepted(v) {
-                    diags.push(into_diag(
-                        E_INTO_VALUE,
-                        format!(
-                            "`value` for the bool path `{into_path}` must be a bool literal \
+            if let Some(v) = value
+                && !accepted(v)
+            {
+                diags.push(into_diag(
+                    E_INTO_VALUE,
+                    format!(
+                        "`value` for the bool path `{into_path}` must be a bool literal \
                              (`true`/`false`) (dsl 0.6.0 §2.2)"
-                        ),
-                        span,
-                        Severity::Error,
-                    ));
-                }
+                    ),
+                    span,
+                    Severity::Error,
+                ));
             }
         }
         _ => match value {

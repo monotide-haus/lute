@@ -37,8 +37,8 @@ use lute_manifest::fact::FactPattern;
 use lute_manifest::snapshot::Domain;
 use lute_syntax::ast::{Assert, Retract};
 
-use crate::rel_schema::{check_atom, RelVocab, E_RELATION_RESERVED_WRITE};
 use crate::Ctx;
+use crate::rel_schema::{E_RELATION_RESERVED_WRITE, RelVocab, check_atom};
 
 /// A `derive: true` relation asserted/retracted by content (§5 policy 1).
 pub const E_DERIVED_WRITE: &str = "E-DERIVED-WRITE";

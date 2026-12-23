@@ -27,10 +27,10 @@ use lute_syntax::ast::{
     Arm, Attr, AttrValue, ClipNode, Directive, Document, Interp, InterpKind, Node,
 };
 
-use crate::cel_expand::{expand_cel, DefTable, ExpandError};
+use crate::cel_expand::{DefTable, ExpandError, expand_cel};
 use crate::check::{CheckInput, FoldedEnv};
 use crate::component_import::ComponentSet;
-use crate::decide::{decide_slot, DecideCtx, Decided};
+use crate::decide::{DecideCtx, Decided, decide_slot};
 use crate::directives::AttrSite;
 use lute_manifest::stamps::StampSurface;
 

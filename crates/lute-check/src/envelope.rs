@@ -36,7 +36,7 @@ use lute_syntax::ast::{
 };
 
 use crate::connectivity::{ConnGraph, NodeId, PrereqState};
-use crate::defassign::{check_definite_assignment, Assigned};
+use crate::defassign::{Assigned, check_definite_assignment};
 use crate::meta::Namespace;
 use lute_manifest::semantics::prereq::PrereqFormula;
 
@@ -179,10 +179,10 @@ fn scan_timeline(tl: &Timeline, out: &mut BTreeSet<String>) {
 /// in 0.6.0); the tier filter is applied anyway for a malformed/unvalidated
 /// document.
 fn scan_choice_record(choice: &Choice, out: &mut BTreeSet<String>) {
-    if let Some(into) = choice.attrs.iter().find(|a| a.key == "into") {
-        if let AttrValue::Str(path) = &into.value {
-            insert_in_scope(out, path);
-        }
+    if let Some(into) = choice.attrs.iter().find(|a| a.key == "into")
+        && let AttrValue::Str(path) = &into.value
+    {
+        insert_in_scope(out, path);
     }
 }
 
@@ -818,7 +818,7 @@ pub fn check_envelope(
 mod tests {
     use super::*;
     use crate::connectivity::NodeInfo;
-    use lute_cel::{fill_document, CelArena};
+    use lute_cel::{CelArena, fill_document};
     use lute_syntax::parse;
 
     fn shot_nodes(src: &str) -> Vec<Node> {

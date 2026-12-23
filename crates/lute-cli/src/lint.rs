@@ -22,9 +22,9 @@
 //! including `E-LINT-CONFIG`/`E-LINT-EXPR`), `2` I/O, malformed YAML, or
 //! usage.
 
-use crate::envelope::{self, outputs, CliError, Outcome};
-use crate::output::{count_reported, suppressed_tail, Reported};
 use crate::SeverityPolicy;
+use crate::envelope::{self, CliError, Outcome, outputs};
+use crate::output::{Reported, count_reported, suppressed_tail};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -32,10 +32,10 @@ use std::sync::Arc;
 
 use lute_check::{CheckInput, Mode};
 use lute_core_span::{Diagnostic, Severity, Span, TextIndex};
-use lute_lint::{lint, parse_config, LintConfig, LintDocInput, LintScope};
+use lute_lint::{LintConfig, LintDocInput, LintScope, lint, parse_config};
 use lute_load::{
-    assemble_input_with_mode, find_lute_files, nearest_manifest_dir, project_root_for,
-    read_document, BuiltInput, InputCache, SharedManifest,
+    BuiltInput, InputCache, SharedManifest, assemble_input_with_mode, find_lute_files,
+    nearest_manifest_dir, project_root_for, read_document,
 };
 use lute_manifest::lint::namespace_active_lints;
 use lute_manifest::loader::load_plugins_dir;
@@ -762,7 +762,9 @@ mod tests {
         let profile = profile.map_or_else(String::new, |p| format!("profile: {p}\n"));
         write(
             &root.join(format!("scenes/{name}.lute")),
-            &format!("---\nkind: scene\nid: scene.{name}\n{profile}---\n## Shot 1.\n::bg{{location=\"a\"}}\n@alice: hi\n"),
+            &format!(
+                "---\nkind: scene\nid: scene.{name}\n{profile}---\n## Shot 1.\n::bg{{location=\"a\"}}\n@alice: hi\n"
+            ),
         );
     }
 

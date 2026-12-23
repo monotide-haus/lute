@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lute_check::{check, record_stage_labels, take_stage_labels, CheckInput, StageLabel, WalkKind};
+use lute_check::{CheckInput, StageLabel, WalkKind, check, record_stage_labels, take_stage_labels};
 use lute_model::{ModelOptions, ProjectModel};
 
 fn root() -> PathBuf {

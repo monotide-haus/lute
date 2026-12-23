@@ -12,7 +12,7 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// Render a `lute.core` directive's call shape from its snapshot
 /// declaration: required attrs bare, optional ones in brackets, and the
@@ -71,7 +71,11 @@ const BEAT_KEYS: &[(&str, &str, &str)] = &[
         "true",
         "scene and bundle beats, on a `select: first` occasion: presented after the winner too",
     ),
-    ("share", "<key>", "beats with one `share` key spend one `once` together"),
+    (
+        "share",
+        "<key>",
+        "beats with one `share` key spend one `once` together",
+    ),
     (
         "after",
         "<prerequisite>",
@@ -105,7 +109,11 @@ const QUEST_KEY_DOCS: &[(&str, &str, &str)] = &[
         "<condition>",
         "activates the quest when it holds; without it the quest is accept-driven",
     ),
-    ("fail", "<condition>", "fails the active quest when it holds"),
+    (
+        "fail",
+        "<condition>",
+        "fails the active quest when it holds",
+    ),
     (
         "follows",
         "<prerequisite>",
@@ -423,7 +431,7 @@ fn reserved_quest_paths(
     docs: &[(PathBuf, lute_syntax::ast::Document, lute_check::TypedMeta)],
     referenced: &std::collections::BTreeSet<String>,
 ) -> Value {
-    use lute_manifest::semantics::cel_paths::{reserved_path, RESERVED_PATHS};
+    use lute_manifest::semantics::cel_paths::{RESERVED_PATHS, reserved_path};
     let mut paths = referenced.clone();
     for q in docs.iter().flat_map(|(_, d, _)| &d.quests) {
         if q.id.is_empty() {
@@ -528,34 +536,34 @@ fn strs(v: &Value) -> Vec<&str> {
 
 /// Render the [`extend_surface`] keys in the human outline.
 pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
-    if let Some(defs) = surface["defs"].as_array() {
-        if !defs.is_empty() {
-            let _ = writeln!(out, "defs ({}):", defs.len());
-            for d in defs {
-                let params: Vec<String> = d["params"].as_array().map_or_default(|ps| {
-                    ps.iter()
-                        .map(|p| {
-                            format!(
-                                "{}: {}",
-                                p["name"].as_str().unwrap_or(""),
-                                p["type"].as_str().unwrap_or("")
-                            )
-                        })
-                        .collect()
-                });
-                let sig = if params.is_empty() {
-                    String::new()
-                } else {
-                    format!("({})", params.join(", "))
-                };
-                let ty = d["type"].as_str().map_or_default(|t| format!(": {t}"));
-                let _ = writeln!(
-                    out,
-                    "  @{}{sig}{ty} = {}",
-                    d["name"].as_str().unwrap_or(""),
-                    d["body"].as_str().unwrap_or("")
-                );
-            }
+    if let Some(defs) = surface["defs"].as_array()
+        && !defs.is_empty()
+    {
+        let _ = writeln!(out, "defs ({}):", defs.len());
+        for d in defs {
+            let params: Vec<String> = d["params"].as_array().map_or_default(|ps| {
+                ps.iter()
+                    .map(|p| {
+                        format!(
+                            "{}: {}",
+                            p["name"].as_str().unwrap_or(""),
+                            p["type"].as_str().unwrap_or("")
+                        )
+                    })
+                    .collect()
+            });
+            let sig = if params.is_empty() {
+                String::new()
+            } else {
+                format!("({})", params.join(", "))
+            };
+            let ty = d["type"].as_str().map_or_default(|t| format!(": {t}"));
+            let _ = writeln!(
+                out,
+                "  @{}{sig}{ty} = {}",
+                d["name"].as_str().unwrap_or(""),
+                d["body"].as_str().unwrap_or("")
+            );
         }
     }
     if let Some(builtins) = surface["builtinDirectives"].as_array() {

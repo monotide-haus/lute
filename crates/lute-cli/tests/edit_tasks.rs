@@ -1,6 +1,6 @@
 use crate::support;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
@@ -9,7 +9,7 @@ use std::{
 };
 
 use lute_model::{
-    apply_patch_to, project_revision, ModelOptions, PatchRefusal, PatchRequest, ProjectModel,
+    ModelOptions, PatchRefusal, PatchRequest, ProjectModel, apply_patch_to, project_revision,
 };
 
 fn workspace() -> PathBuf {
@@ -193,14 +193,13 @@ fn preserved(changes: &[Value], expected: &Value) -> Vec<String> {
         if expected["voiceKeys"] == true && kind.to_ascii_lowercase().contains("voice") {
             output.push(format!("{node}:{kind}"));
         }
-        if let Some(reachability) = expected["reachability"].as_array() {
-            if reachability
+        if let Some(reachability) = expected["reachability"].as_array()
+            && reachability
                 .iter()
                 .any(|value| value.as_str() == Some(node))
-                && kind == "reachability"
-            {
-                output.push(format!("{node}:{kind}"));
-            }
+            && kind == "reachability"
+        {
+            output.push(format!("{node}:{kind}"));
         }
     }
     output.sort();

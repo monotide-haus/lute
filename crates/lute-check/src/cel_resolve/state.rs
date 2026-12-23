@@ -1,6 +1,6 @@
 use super::{
-    is_reserved_entry_read, is_reserved_quest_path, CelKind, CelSlot, Ctx, Diagnostic,
-    ExpectedType, Layer, Severity, Span, Type,
+    CelKind, CelSlot, Ctx, Diagnostic, ExpectedType, Layer, Severity, Span, Type,
+    is_reserved_entry_read, is_reserved_quest_path,
 };
 /// as an exempt `@ref`. Its presence is therefore itself out of profile (§8.4).
 pub(crate) fn raw_uses_reserved_marker(raw: &str) -> bool {

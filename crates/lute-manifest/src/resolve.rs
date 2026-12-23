@@ -1,4 +1,4 @@
-use crate::types::{lit_str, type_accepts, type_str, Literal, Type};
+use crate::types::{Literal, Type, lit_str, type_accepts, type_str};
 use std::collections::BTreeMap;
 
 /// One installed plugin's fully loaded package (plugin §4). Carries the parsed
@@ -225,7 +225,7 @@ pub fn resolve_activation(
                     return Err(ResolveError::UnresolvedDepends {
                         plugin: id.clone(),
                         dep: dep.id.clone(),
-                    })
+                    });
                 }
                 Some(dep_inst) => {
                     if !range_satisfies(&dep.range, &dep_inst.manifest().version) {

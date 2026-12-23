@@ -24,15 +24,15 @@ mod arc_world {
         Ok(Arc::new(crate::session::World::deserialize(d)?))
     }
 }
+use crate::Machine;
 use crate::driver::{
     BridgeCall, BridgeReply, Driver, Forced, Menu, MenuKind, OnUnknown, Pick, UnknownSite, Verdict,
 };
 use crate::index::Bundle;
 use crate::session::{
-    clock_at, resolve_fact, resolve_state, ExecProject, Pick as SessionPick, PlayHalt,
-    ResolveError, SaveSeed, Session, StepBody, WalkDriver, Walked, World, WorldSeed, Write, Writes,
+    ExecProject, Pick as SessionPick, PlayHalt, ResolveError, SaveSeed, Session, StepBody,
+    WalkDriver, Walked, World, WorldSeed, Write, Writes, clock_at, resolve_fact, resolve_state,
 };
-use crate::Machine;
 
 /// The event contract version outputs and snapshots are stamped with.
 pub const EVENT_VERSION: &str = "0.54.1";
@@ -781,7 +781,7 @@ impl Runtime {
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
                         ),
-                    ))
+                    ));
                 }
                 (
                     Input::BridgeResult {
@@ -825,7 +825,7 @@ impl Runtime {
                     return Err((
                         unchanged.clone(),
                         reject("E-RUNTIME-BUSY", "an input is already suspended"),
-                    ))
+                    ));
                 }
             },
             None => {
@@ -1240,7 +1240,7 @@ fn def_args<'d>(
                     "parameter `{}` of def `{name}` has type `{}`, which a host cannot pass",
                     param.name,
                     serde_json::to_string(other).unwrap_or_default()
-                ))
+                ));
             }
         };
         bound.insert(param.name.as_str(), value);
@@ -1315,16 +1315,15 @@ impl From<ResolveError> for HostWriteError {
 /// `hostWrite`'s are; a write to the clock's `day` / `slot` path is refused
 /// (the clock cannot move inside a walk).
 pub fn resolve_bridge_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWriteError> {
-    if let Some(clock) = &p.index.clock {
-        if let Some(w) = raw
+    if let Some(clock) = &p.index.clock
+        && let Some(w) = raw
             .state
             .iter()
             .find(|w| w.path == clock.day || clock.slot.as_deref() == Some(w.path.as_str()))
-        {
-            return Err(HostWriteError::ClockPath {
-                path: w.path.clone(),
-            });
-        }
+    {
+        return Err(HostWriteError::ClockPath {
+            path: w.path.clone(),
+        });
     }
     resolve_writes(p, raw)
 }
@@ -1360,10 +1359,10 @@ fn resolve_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWrit
                         path: w.path.clone(),
                     })?,
                 )?;
-                if let crate::Value::Int(n) = value {
-                    if !(-INT_BOUND..=INT_BOUND).contains(&n) {
-                        return Err(out_of_bound(&n));
-                    }
+                if let crate::Value::Int(n) = value
+                    && !(-INT_BOUND..=INT_BOUND).contains(&n)
+                {
+                    return Err(out_of_bound(&n));
                 }
                 Write::Set(value)
             }
@@ -1384,7 +1383,7 @@ fn resolve_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWrit
             _ => {
                 return Err(HostWriteError::ValueOrAdd {
                     path: w.path.clone(),
-                })
+                });
             }
         };
         out.state.push((w.path.clone(), write));
@@ -1597,13 +1596,12 @@ struct ReplayDriver {
 }
 impl Driver for ReplayDriver {
     fn choose(&mut self, menu: &Menu<'_>) -> Pick {
-        if self.cursor < self.choices.len() {
-            if let Answer::Choice { id, option } = &self.choices[self.cursor] {
-                if id == menu.id {
-                    self.cursor += 1;
-                    return Pick::Option(option.clone());
-                }
-            }
+        if self.cursor < self.choices.len()
+            && let Answer::Choice { id, option } = &self.choices[self.cursor]
+            && id == menu.id
+        {
+            self.cursor += 1;
+            return Pick::Option(option.clone());
         }
         let open = menu
             .options
@@ -1659,20 +1657,19 @@ impl Driver for ReplayDriver {
         Forced::Refuse
     }
     fn bridge(&mut self, call: &BridgeCall<'_>) -> BridgeReply {
-        if self.cursor < self.choices.len() {
-            if let Answer::Bridge { tag, fields, .. } = &self.choices[self.cursor] {
-                if tag == call.tag {
-                    let writes = self.writes.get(self.cursor).cloned().unwrap_or_default();
-                    self.cursor += 1;
-                    return BridgeReply::Answer {
-                        fields: fields
-                            .iter()
-                            .filter_map(|(k, v)| scalar_text(Some(v)).map(|s| (k.clone(), s)))
-                            .collect(),
-                        writes,
-                    };
-                }
-            }
+        if self.cursor < self.choices.len()
+            && let Answer::Bridge { tag, fields, .. } = &self.choices[self.cursor]
+            && tag == call.tag
+        {
+            let writes = self.writes.get(self.cursor).cloned().unwrap_or_default();
+            self.cursor += 1;
+            return BridgeReply::Answer {
+                fields: fields
+                    .iter()
+                    .filter_map(|(k, v)| scalar_text(Some(v)).map(|s| (k.clone(), s)))
+                    .collect(),
+                writes,
+            };
         }
         // dsl 0.41.0 §5.5: each result field content reads, typed by the
         // capability's `result:` (index `bridgeResults`), else by the state

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use lute_manifest::project::{
-    load_project, project_providers, resolve_document_snapshot, ProjectConfig, ProjectLoadError,
+    ProjectConfig, ProjectLoadError, load_project, project_providers, resolve_document_snapshot,
 };
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;

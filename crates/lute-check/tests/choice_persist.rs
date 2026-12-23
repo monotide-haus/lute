@@ -5,7 +5,7 @@
 //! (the engine materializes the `::set`). Fed through the assembled `check()`
 //! over inline `state:` frontmatter (mirrors `ref_type.rs`'s
 //! `codes()`-over-inline-schema harness).
-use lute_check::{check, fix_document, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check, fix_document};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n";

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use crate::yaml_text::{yaml_span, YamlStep};
+use crate::yaml_text::{YamlStep, yaml_span};
 use yaml_serde::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -226,17 +226,17 @@ pub fn parse_constraints(
             ));
             continue;
         }
-        if let Some(n) = &node {
-            if !valid_node_ref(n) {
-                diags.push(err(
-                    format!("bad constraint node reference `{n}`"),
-                    fields
-                        .get("node")
-                        .cloned()
-                        .unwrap_or_else(|| decl_span.clone()),
-                ));
-                continue;
-            }
+        if let Some(n) = &node
+            && !valid_node_ref(n)
+        {
+            diags.push(err(
+                format!("bad constraint node reference `{n}`"),
+                fields
+                    .get("node")
+                    .cloned()
+                    .unwrap_or_else(|| decl_span.clone()),
+            ));
+            continue;
         }
         out.push(ConstraintDecl {
             id,

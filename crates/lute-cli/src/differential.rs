@@ -26,7 +26,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::runner::{bind_direct_occasion_target, RunDriver};
+use crate::runner::{RunDriver, bind_direct_occasion_target};
 use lute_check::{CheckInput, CheckResult};
 use lute_core_span::Severity;
 use lute_load::build_input;
@@ -165,7 +165,7 @@ pub(crate) fn observe_run(case: &Case) -> Observation {
             return Observation {
                 exit: format!("refused:{code}"),
                 ..Observation::default()
-            }
+            };
         }
     };
     let mut transcript: Vec<Json> = Vec::new();
@@ -1264,10 +1264,8 @@ fn presentation_cases(
                     .is_some_and(|p| declared.contains(p))
                 || ((path.starts_with("entry.") || is_quest_lifecycle_read(path))
                     && subject.input.text.contains(path.as_str()));
-            if seeded {
-                if let Some(text) = mock_literal(v) {
-                    mock.state.push((path.clone(), text, None));
-                }
+            if seeded && let Some(text) = mock_literal(v) {
+                mock.state.push((path.clone(), text, None));
             }
         }
         for (id, st) in &pr.quests_before {

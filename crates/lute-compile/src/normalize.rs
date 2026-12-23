@@ -13,20 +13,20 @@
 
 use std::collections::BTreeMap;
 
+use lute_check::ComponentSet;
 use lute_check::component_effects::{
     bind_component_body, cel_string_literal, display_args, fold_component_matches, use_args_for,
 };
 use lute_check::occasion_bind::OccasionScopes;
-use lute_check::ComponentSet;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::schema::CastMember;
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::types::Type;
 use lute_syntax::ast::{
-    classify_interp, interp_from_inner, Arm, Attr, AttrValue, CelKind, CelSlot, Choice, ClipNode,
-    Directive, Document, InlineNode, Interp, InterpKind, Line, Match, Node, Set,
+    Arm, Attr, AttrValue, CelKind, CelSlot, Choice, ClipNode, Directive, Document, InlineNode,
+    Interp, InterpKind, Line, Match, Node, Set, classify_interp, interp_from_inner,
 };
-use lute_syntax::line_text::{interp_markers, InterpSite};
+use lute_syntax::line_text::{InterpSite, interp_markers};
 
 pub const COMPONENT_BEGIN: &str = "__component-begin";
 pub const COMPONENT_END: &str = "__component-end";
@@ -105,10 +105,10 @@ fn backfill_component_codes(body: &mut [Node]) {
     visit_lines(body, &mut |l| {
         let cur = max.entry(l.speaker.clone()).or_insert(0);
         for a in l.attrs.iter().filter(|a| a.key == "code") {
-            if let AttrValue::Str(s) = &a.value {
-                if let Ok(n) = s.trim().parse::<u64>() {
-                    *cur = (*cur).max(n);
-                }
+            if let AttrValue::Str(s) = &a.value
+                && let Ok(n) = s.trim().parse::<u64>()
+            {
+                *cur = (*cur).max(n);
             }
         }
     });
@@ -158,10 +158,10 @@ fn backfill_component_directive_codes(body: &mut [Node], snapshot: &CapabilitySn
     let mut max: BTreeMap<&str, u64> = BTreeMap::new();
     for (_, tag, code) in &calls {
         let cur = max.entry(tag.as_str()).or_insert(0);
-        if let Some(AttrValue::Str(s)) = code {
-            if let Ok(n) = s.trim().parse::<u64>() {
-                *cur = (*cur).max(n);
-            }
+        if let Some(AttrValue::Str(s)) = code
+            && let Ok(n) = s.trim().parse::<u64>()
+        {
+            *cur = (*cur).max(n);
         }
     }
     let mut filled: BTreeMap<usize, String> = BTreeMap::new();
@@ -251,10 +251,10 @@ fn bind_text_attrs(
             if !decl.text_attrs().any(|t| t.name == a.key) {
                 continue;
             }
-            if let AttrValue::Str(s) = &a.value {
-                if s.contains("{{") {
-                    a.value = AttrValue::Str(bind_attr_text(s, a.value_span, args, names));
-                }
+            if let AttrValue::Str(s) = &a.value
+                && s.contains("{{")
+            {
+                a.value = AttrValue::Str(bind_attr_text(s, a.value_span, args, names));
             }
         }
     });
@@ -835,22 +835,22 @@ fn normalize_nodes(
                 // silently (spec-gap note 9). Requires `use lute_syntax::ast::ClipNode;`.
                 for track in &t.tracks {
                     for clip in &track.clips {
-                        if let ClipNode::Directive(cd) = &clip.node {
-                            if cd.tag == "use" {
-                                diags.push(Diagnostic {
-                                    code: "E-COMPILE-COMPONENT".to_string(),
-                                    severity: Severity::Error,
-                                    message: "`::use` is not allowed inside a <timeline> clip"
-                                        .to_string(),
-                                    evidence: None,
-                                    span: cd.span,
-                                    layer: Layer::Content,
-                                    fixits: Vec::new(),
-                                    provenance: None,
-                                    covered: Vec::new(),
-                                    related: Vec::new(),
-                                });
-                            }
+                        if let ClipNode::Directive(cd) = &clip.node
+                            && cd.tag == "use"
+                        {
+                            diags.push(Diagnostic {
+                                code: "E-COMPILE-COMPONENT".to_string(),
+                                severity: Severity::Error,
+                                message: "`::use` is not allowed inside a <timeline> clip"
+                                    .to_string(),
+                                evidence: None,
+                                span: cd.span,
+                                layer: Layer::Content,
+                                fixits: Vec::new(),
+                                provenance: None,
+                                covered: Vec::new(),
+                                related: Vec::new(),
+                            });
                         }
                     }
                 }
@@ -1758,9 +1758,10 @@ mod tests {
             "{ch:?}"
         );
         // No `::use` survives normalization (D8).
-        assert!(body
-            .iter()
-            .all(|n| !matches!(n, Node::Directive(d) if d.tag == "use")));
+        assert!(
+            body.iter()
+                .all(|n| !matches!(n, Node::Directive(d) if d.tag == "use"))
+        );
     }
 
     #[test]

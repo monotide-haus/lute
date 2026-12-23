@@ -1,7 +1,6 @@
 use super::{
-    affected, call, is_condition, literal_attr, op, pattern_args, subject_text, visit,
-    write_effects, Arm, ClipNode, Directive, Expr, FactPattern, Match, Node, Presence,
-    EXPAND_DEPTH,
+    Arm, ClipNode, Directive, EXPAND_DEPTH, Expr, FactPattern, Match, Node, Presence, affected,
+    call, is_condition, literal_attr, op, pattern_args, subject_text, visit, write_effects,
 };
 use crate::reward_effects::{GrantEffect, GrantPoint};
 

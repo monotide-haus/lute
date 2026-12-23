@@ -2,8 +2,8 @@
 //! dsl 0.18.0 §2) and conservatively-analyzed `test` guards.
 
 use super::{
-    classify_is_literal, is_alternatives, CelArena, Domain, DomainInfo, DomainValue, Expr,
-    Interval, IsLiteral, IsLiteralError, IsPattern, Span, Val,
+    CelArena, Domain, DomainInfo, DomainValue, Expr, Interval, IsLiteral, IsLiteralError,
+    IsPattern, Span, Val, classify_is_literal, is_alternatives,
 };
 
 /// What a single `<when>` arm provably matches.
@@ -428,10 +428,10 @@ fn push_literal(expr: &Expr, cov: &mut ArmCoverage) {
 /// True when `expr` is the match subject: the substituted `$` (`Ident("_")`) or a
 /// dotted chain equal to the subject path.
 fn is_subject(expr: &Expr, subject: Option<&str>) -> bool {
-    if let Expr::Ident(name) = expr {
-        if name == "_" {
-            return true;
-        }
+    if let Expr::Ident(name) = expr
+        && name == "_"
+    {
+        return true;
     }
     match (crate::cel_paths::select_path(expr), subject) {
         (Some(p), Some(s)) => p == s,

@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use lute_manifest::loader::{load_plugin_dir, LoadError};
+use lute_manifest::loader::{LoadError, load_plugin_dir};
 use lute_manifest::schema::{AcceptEffect, RewardKindDecl, RewardTarget};
 
 /// A plugin package exporting `rewardkinds/a.yaml` with `body`.
@@ -178,7 +178,9 @@ fn a_forbidden_target_reads_no_target() {
     ] {
         let got = faults(
             "effects-forbidden",
-            &format!("rewardKinds:\n  BADGE: {{ target: {{ forbidden: true }}, effects: {{ {effect} }} }}\n"),
+            &format!(
+                "rewardKinds:\n  BADGE: {{ target: {{ forbidden: true }}, effects: {{ {effect} }} }}\n"
+            ),
         );
         assert_eq!(got.len(), 1, "{effect}: {got:?}");
         assert_eq!(got[0].0, "E-PLUGIN-PARSE", "{effect}");

@@ -160,10 +160,10 @@ pub(crate) fn assign_addresses_into(
             });
             out.push(rec.cmd);
         }
-        if let Some(map) = map.as_deref_mut() {
-            if !shot.trailing_markers.is_empty() {
-                map.trailing.insert(shot.shot, shot.trailing_markers);
-            }
+        if let Some(map) = map.as_deref_mut()
+            && !shot.trailing_markers.is_empty()
+        {
+            map.trailing.insert(shot.shot, shot.trailing_markers);
         }
         segments.push((shot.prefix, count));
     }
@@ -301,14 +301,14 @@ fn assign_identity_scope(cmds: &mut [Command], prefix: &str, identity: &Identity
     }
     let mut max_code: BTreeMap<(String, String), u64> = BTreeMap::new();
     for cmd in cmds.iter() {
-        if let Command::Line(l) = cmd {
-            if let Some(n) = l.code.as_deref().and_then(|c| c.trim().parse::<u64>().ok()) {
-                let e = max_code
-                    .entry((scope_of(l).to_string(), l.speaker.clone()))
-                    .or_insert(0);
-                if n > *e {
-                    *e = n;
-                }
+        if let Command::Line(l) = cmd
+            && let Some(n) = l.code.as_deref().and_then(|c| c.trim().parse::<u64>().ok())
+        {
+            let e = max_code
+                .entry((scope_of(l).to_string(), l.speaker.clone()))
+                .or_insert(0);
+            if n > *e {
+                *e = n;
             }
         }
     }
@@ -515,15 +515,13 @@ mod tests {
                 origin: None,
             })
             .collect();
-        if converge {
-            if let Some(last) = recs.last_mut() {
-                last.cmd = Command::Jump(JumpCmd {
-                    position: String::new(),
-                    target: Label(0).sym(),
-                    max: None,
-                    leaves: None,
-                });
-            }
+        if converge && let Some(last) = recs.last_mut() {
+            last.cmd = Command::Jump(JumpCmd {
+                position: String::new(),
+                target: Label(0).sym(),
+                max: None,
+                leaves: None,
+            });
         }
         ShotRecords {
             shot,

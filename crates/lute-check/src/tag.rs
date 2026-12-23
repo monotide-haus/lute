@@ -179,12 +179,11 @@ fn tag_scope(lines: Vec<&Line>, bytes: &[u8], inserts: &mut Vec<(usize, String)>
     for line in &lines {
         let cur = max_code.entry(line.speaker.clone()).or_insert(0);
         for attr in &line.attrs {
-            if attr.key == "code" {
-                if let AttrValue::Str(s) = &attr.value {
-                    if let Ok(n) = s.trim().parse::<u64>() {
-                        *cur = (*cur).max(n);
-                    }
-                }
+            if attr.key == "code"
+                && let AttrValue::Str(s) = &attr.value
+                && let Ok(n) = s.trim().parse::<u64>()
+            {
+                *cur = (*cur).max(n);
             }
         }
     }
@@ -380,11 +379,11 @@ fn retag_scope(
     let mut counter: std::collections::BTreeMap<String, u64> = std::collections::BTreeMap::new();
     for line in lines {
         let code_attr = line.attrs.iter().find(|a| a.key == "code");
-        if let Some(attr) = code_attr {
-            if !matches!(attr.value, AttrValue::Str(_)) {
-                *skipped += 1;
-                continue;
-            }
+        if let Some(attr) = code_attr
+            && !matches!(attr.value, AttrValue::Str(_))
+        {
+            *skipped += 1;
+            continue;
         }
         let next = counter.entry(line.speaker.clone()).or_insert(0);
         let Some(nc) = next.checked_add(10) else {
@@ -557,10 +556,10 @@ fn tag_directive_scope(
     let mut max_code: BTreeMap<&str, u64> = BTreeMap::new();
     for d in directives {
         let max = max_code.entry(d.tag.as_str()).or_insert(0);
-        if let Some(AttrValue::Str(s)) = directive_code(d).map(|a| &a.value) {
-            if let Ok(n) = s.trim().parse::<u64>() {
-                *max = (*max).max(n);
-            }
+        if let Some(AttrValue::Str(s)) = directive_code(d).map(|a| &a.value)
+            && let Ok(n) = s.trim().parse::<u64>()
+        {
+            *max = (*max).max(n);
         }
     }
     for d in directives.iter().filter(|d| directive_code(d).is_none()) {
@@ -627,8 +626,7 @@ fn retag_directive_scope(
 mod tests {
     use super::*;
 
-    const NO_ATTRS: &str =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi there\n";
+    const NO_ATTRS: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi there\n";
     const WITH_ATTRS: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@fixer{mono}: hmm\n";
     const ALREADY: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@fixer{code=\"0010\"}: kept\n";
 
@@ -672,8 +670,7 @@ mod tests {
     #[test]
     fn merge_into_existing_attr_block_is_first() {
         // §7.1 merge path: `code` lands as the FIRST attr, right after `{`.
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@marina{emotion=\"x\"}: hi\n";
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@marina{emotion=\"x\"}: hi\n";
         let out = tag_document(src, &std::collections::BTreeSet::new());
         assert_eq!(out.added, 1);
         assert!(
@@ -805,16 +802,14 @@ mod tests {
     #[test]
     fn retag_lock_fails_closed_on_malformed_value() {
         // `codesLocked: "no"` is not `false` — a typo must never unlock.
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: \"no\"\n---\n\
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: \"no\"\n---\n\
                    ## Shot 1.\n@fixer{code=\"0050\"}: kept\n";
         assert_eq!(retag_document(src, &BTreeSet::new()), RetagOutcome::Locked);
     }
 
     #[test]
     fn retag_codes_locked_false_unlocks() {
-        let src =
-            "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: false\n---\n\
+        let src = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncodesLocked: false\n---\n\
                    ## Shot 1.\n@fixer{code=\"0050\"}: a\n";
         let (text, n, _) = renumbered(retag_document(src, &std::collections::BTreeSet::new()));
         assert_eq!(n, 1);

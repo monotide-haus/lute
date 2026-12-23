@@ -1,5 +1,5 @@
 use super::axes::split_top;
-use super::{clock_axis_at, Apply, Axis, BTreeSet};
+use super::{Apply, Axis, BTreeSet, clock_axis_at};
 
 /// One `--occasion`: its name and, after `@`, the axes it varies over
 /// (`path`) or is held at (`path=value`); every axis it does not name is
@@ -26,7 +26,7 @@ pub(crate) fn parse_occasion(raw: &str) -> Result<OccasionSpec<'_>, String> {
             _ => {
                 return Err(format!(
                     "`--occasion {raw}`: `{item}` has more than one `=`"
-                ))
+                ));
             }
         };
         if path.is_empty() || value == Some("") {
@@ -152,59 +152,57 @@ pub(crate) fn occasion_pins(
             )?),
         };
     }
-    if let (Some(ci), Some(clock)) = (clock_axis, clock) {
-        if day_part.is_some() || slot_part.is_some() {
-            let positions: Vec<lute_manifest::clock::ClockAt> = axes[ci]
-                .values
-                .iter()
-                .map(|(_, v)| clock_axis_at(clock, v))
-                .collect();
-            let first = positions[0];
-            let day = match day_part {
-                None => Some(first.day),
-                Some(None) => None,
-                Some(Some(v)) => Some(
-                    v.parse::<i64>()
-                        .ok()
-                        .filter(|d| positions.iter().any(|at| at.day == *d))
-                        .ok_or_else(|| {
-                            format!(
-                                "`--occasion {raw}`: `{}` is not a day of `--axis clock`",
-                                crate::envelope::shown(v, "<DAY>")
-                            )
-                        })?,
-                ),
-            };
-            let slot = match slot_part {
-                None if clock.raises().day_end.as_deref() == Some(spec.name) => {
-                    Some(clock.slot_count() - 1)
-                }
-                None => Some(first.slot),
-                Some(None) => None,
-                Some(Some(v)) => Some(clock.slot_index(v).ok_or_else(|| {
-                    format!(
-                        "`--occasion {raw}`: `{}` is not a slot of the clock ({})",
-                        crate::envelope::shown(v, "<SLOT>"),
-                        clock.slots.join(", ")
-                    )
-                })?),
-            };
-            let allowed = positions
-                .iter()
-                .enumerate()
-                .filter(|(_, at)| {
-                    day.is_none_or(|d| at.day == d) && slot.is_none_or(|s| at.slot == s)
-                })
-                .map(|(k, _)| k)
-                .collect();
-            pins[ci] = Pin::Clock {
-                allowed,
-                day,
-                slot: slot.and_then(|s| clock.slot_name(s)).map(str::to_string),
-                slotted: clock.slot.is_some(),
-                slot_named: matches!(slot_part, Some(Some(_))),
-            };
-        }
+    if let (Some(ci), Some(clock)) = (clock_axis, clock)
+        && (day_part.is_some() || slot_part.is_some())
+    {
+        let positions: Vec<lute_manifest::clock::ClockAt> = axes[ci]
+            .values
+            .iter()
+            .map(|(_, v)| clock_axis_at(clock, v))
+            .collect();
+        let first = positions[0];
+        let day = match day_part {
+            None => Some(first.day),
+            Some(None) => None,
+            Some(Some(v)) => Some(
+                v.parse::<i64>()
+                    .ok()
+                    .filter(|d| positions.iter().any(|at| at.day == *d))
+                    .ok_or_else(|| {
+                        format!(
+                            "`--occasion {raw}`: `{}` is not a day of `--axis clock`",
+                            crate::envelope::shown(v, "<DAY>")
+                        )
+                    })?,
+            ),
+        };
+        let slot = match slot_part {
+            None if clock.raises().day_end.as_deref() == Some(spec.name) => {
+                Some(clock.slot_count() - 1)
+            }
+            None => Some(first.slot),
+            Some(None) => None,
+            Some(Some(v)) => Some(clock.slot_index(v).ok_or_else(|| {
+                format!(
+                    "`--occasion {raw}`: `{}` is not a slot of the clock ({})",
+                    crate::envelope::shown(v, "<SLOT>"),
+                    clock.slots.join(", ")
+                )
+            })?),
+        };
+        let allowed = positions
+            .iter()
+            .enumerate()
+            .filter(|(_, at)| day.is_none_or(|d| at.day == d) && slot.is_none_or(|s| at.slot == s))
+            .map(|(k, _)| k)
+            .collect();
+        pins[ci] = Pin::Clock {
+            allowed,
+            day,
+            slot: slot.and_then(|s| clock.slot_name(s)).map(str::to_string),
+            slotted: clock.slot.is_some(),
+            slot_named: matches!(slot_part, Some(Some(_))),
+        };
     }
     Ok(Some(pins))
 }

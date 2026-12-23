@@ -34,19 +34,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use cel_parser::ast::{operators as op, EntryExpr, Expr, IdedExpr};
+use cel_parser::ast::{EntryExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::types::Literal;
 use lute_syntax::ast::{CelSlot, Document, Node, Quest};
 
+use crate::ProjectDoc;
 use crate::cast::{Atom, FactWrite, Pol};
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
-use crate::decide::{decide, decide_slot, DecideCtx, Decided};
+use crate::decide::{DecideCtx, Decided, decide, decide_slot};
 use crate::match_check::DomainInfo;
 use crate::meta::Namespace;
-use crate::ProjectDoc;
 
 /// `W-BEAT-SPENT-AT-START`: a beat's `spentBy` already holds at the start
 /// of play, so the beat is spent before it can ever be presented.
@@ -75,21 +75,21 @@ struct SpentBeat<'d> {
 fn spent_beats<'d>(doc: &'d Document, folded: &'d FoldedEnv) -> Vec<SpentBeat<'d>> {
     let doc_id = folded.typed.id.as_deref().unwrap_or("this document");
     let mut beats = Vec::new();
-    if let Some(b) = &folded.typed.beat {
-        if let Some(s) = &b.spent_by {
-            beats.push(SpentBeat {
-                name: format!("beat `{}`", crate::beats::scene_beat_name(folded)),
-                code: crate::beats::E_BEAT_UNREACHABLE,
-                when: b.when.as_ref(),
-                spent: s,
-                once_written: folded
-                    .typed
-                    .yaml()
-                    .and_then(yaml_serde::Value::as_mapping)
-                    .is_some_and(|m| m.contains_key(yaml_serde::Value::String("once".into()))),
-                at: s.span,
-            });
-        }
+    if let Some(b) = &folded.typed.beat
+        && let Some(s) = &b.spent_by
+    {
+        beats.push(SpentBeat {
+            name: format!("beat `{}`", crate::beats::scene_beat_name(folded)),
+            code: crate::beats::E_BEAT_UNREACHABLE,
+            when: b.when.as_ref(),
+            spent: s,
+            once_written: folded
+                .typed
+                .yaml()
+                .and_then(yaml_serde::Value::as_mapping)
+                .is_some_and(|m| m.contains_key(yaml_serde::Value::String("once".into()))),
+            at: s.span,
+        });
     }
     for e in &doc.entries {
         if let Some(s) = &e.spent_by {

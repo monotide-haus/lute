@@ -9,7 +9,7 @@ use crate::envelope::{self, CliError};
 
 use lute_compile::ExecutionIr;
 use lute_load::nearest_manifest_dir;
-use lute_model::{relocate_imported_diags, ModelMemo, ModelOptions, ProjectModel};
+use lute_model::{ModelMemo, ModelOptions, ProjectModel, relocate_imported_diags};
 use lute_runtime::session::ExecProject;
 use lute_trace::exec::record::NeedleVocab;
 

@@ -148,24 +148,24 @@ impl Pick {
         {
             return out;
         }
-        if let [only] = stays[..] {
-            if !only.id.is_empty() {
-                let because = PickWhy::Return(format!(
-                    "`{}` is its only option that is not `exit`, and `<return>` runs only after \
+        if let [only] = stays[..]
+            && !only.id.is_empty()
+        {
+            let because = PickWhy::Return(format!(
+                "`{}` is its only option that is not `exit`, and `<return>` runs only after \
                      one of those",
-                    only.id
-                ));
-                out.push(Pick {
-                    path: format!("scene.choices.{id}"),
-                    value: DomainValue::Str(only.id.clone()),
-                    because: because.clone(),
-                });
-                out.push(Pick {
-                    path: format!("scene.visited.{id}.{}", only.id),
-                    value: DomainValue::Bool(true),
-                    because,
-                });
-            }
+                only.id
+            ));
+            out.push(Pick {
+                path: format!("scene.choices.{id}"),
+                value: DomainValue::Str(only.id.clone()),
+                because: because.clone(),
+            });
+            out.push(Pick {
+                path: format!("scene.visited.{id}.{}", only.id),
+                value: DomainValue::Bool(true),
+                because,
+            });
         }
         if once && targets.is_empty() {
             for gone in hub
@@ -256,18 +256,18 @@ impl Pick {
 /// which picks were read in `used` (a `has()` test is left alone).
 fn pin_picks(e: &mut cel_parser::ast::IdedExpr, picks: &[Pick], used: &mut Vec<usize>) {
     use cel_parser::ast::EntryExpr;
-    if let Expr::Select(sel) = &e.expr {
-        if !sel.test {
-            let at = crate::cel_paths::select_path(&e.expr)
-                .and_then(|p| picks.iter().position(|pk| pk.path == p));
-            if let Some(i) = at {
-                e.expr = Expr::Literal(match &picks[i].value {
-                    DomainValue::Bool(b) => Val::Boolean(*b),
-                    DomainValue::Str(s) => Val::String(s.clone()),
-                });
-                used.push(i);
-                return;
-            }
+    if let Expr::Select(sel) = &e.expr
+        && !sel.test
+    {
+        let at = crate::cel_paths::select_path(&e.expr)
+            .and_then(|p| picks.iter().position(|pk| pk.path == p));
+        if let Some(i) = at {
+            e.expr = Expr::Literal(match &picks[i].value {
+                DomainValue::Bool(b) => Val::Boolean(*b),
+                DomainValue::Str(s) => Val::String(s.clone()),
+            });
+            used.push(i);
+            return;
         }
     }
     match &mut e.expr {

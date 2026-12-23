@@ -10,8 +10,8 @@ use crate::envelope::{self, CliError};
 use crate::manifests;
 use crate::mockcheck;
 use crate::output::{
-    count_reported, marker_str, print_human, severity_str, suppressed_tail, Reported,
-    SeverityPolicy,
+    Reported, SeverityPolicy, count_reported, marker_str, print_human, severity_str,
+    suppressed_tail,
 };
 use crate::project::{canonical_path, collect_project_inputs, normalize_span_from_text};
 use lute_check::CheckInput;

@@ -8,7 +8,7 @@
 //! extracted `when` attr never trips `E-UNKNOWN-ATTR`, and it composes with
 //! every other content-line attr check unchanged.
 
-use lute_check::{check, parse_meta, resolve_components, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, parse_meta, resolve_components};
 use lute_manifest::provider::ProviderSet;
 use std::path::Path;
 

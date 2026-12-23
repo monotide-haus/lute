@@ -6,7 +6,7 @@
 //! tagging never renames a lineId an untagged compile already shipped.
 use std::path::Path;
 
-use lute_check::{check, parse_meta, resolve_components, resolve_imports, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, parse_meta, resolve_components, resolve_imports};
 use lute_compile::compile;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;

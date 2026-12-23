@@ -42,7 +42,7 @@
 //! (Task 7c) and `tests/component_reachability.rs` (Task 7e).
 
 use lute_check::{
-    check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode, SchemaImports,
+    CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
@@ -53,8 +53,7 @@ const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n#
 
 /// The importing scene: nothing but a `::use` of the paramless component, so
 /// the ONLY diagnostics it can contribute are the component body's own.
-const USE_SCENE: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
+const USE_SCENE: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
 ## Shot 1.\n::use{component=\"c\"}\n";
 
 /// `::actor` whose explicit `anchor` EQUALS the `anchor` domain's declared
@@ -488,8 +487,7 @@ fn standalone_with_meta(meta: &str, body: &str) -> Vec<Diagnostic> {
 
 /// A `<match subject="@who">` — the shape the corpus's own component uses, and the
 /// one that produces `E-UNDECLARED-REF` when `@who` resolves against nothing.
-const MATCH_ON_WHO: &str =
-    "<match subject=\"@who\">\n<when is=\"a\">\n@marina: Hi.\n</when>\n<otherwise>\n@marina: Ho.\n</otherwise>\n</match>\n";
+const MATCH_ON_WHO: &str = "<match subject=\"@who\">\n<when is=\"a\">\n@marina: Hi.\n</when>\n<otherwise>\n@marina: Ho.\n</otherwise>\n</match>\n";
 
 /// 0.10.0 §9 rule 3: a malformed `params:` is `E-COMPONENT-PARSE` on the
 /// STANDALONE leg too, and it suppresses the `E-UNDECLARED-REF` it causes.
@@ -537,8 +535,7 @@ fn standalone_component_still_reports_a_genuinely_unknown_ref() {
 /// malformed `params:` says nothing about.
 #[test]
 fn an_importers_own_undeclared_ref_survives_a_components_parse_failure() {
-    let scene =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
+    let scene = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
 ## Shot 1.\n::use{component=\"c\"}\n<match subject=\"@mine\">\n<when is=\"a\">\n@marina: Hi.\n</when>\n\
 <otherwise>\n@marina: Ho.\n</otherwise>\n</match>\n";
     let diags = check_with_components(

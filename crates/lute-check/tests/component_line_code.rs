@@ -28,7 +28,7 @@
 //! the SAME resolver the CLI/LSP call — mirroring `tests/component_match.rs`
 //! and `tests/component_content_line.rs`.
 use lute_check::{
-    check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode, SchemaImports,
+    CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
@@ -39,8 +39,7 @@ const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n#
 
 /// The importing scene: nothing but a `::use` of the paramless component, so
 /// the ONLY diagnostics it can contribute are the component body's own.
-const USE_SCENE: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
+const USE_SCENE: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
 ## Shot 1.\n::use{component=\"c\"}\n";
 
 fn check_text(text: String, components: ComponentSet) -> Vec<Diagnostic> {

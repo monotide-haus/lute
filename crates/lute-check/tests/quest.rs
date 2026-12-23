@@ -5,7 +5,7 @@
 //! Replaces Plan A's transitional `E-QUEST-UNSUPPORTED` gate
 //! (`tests/quest_transitional.rs`, deleted here).
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {
@@ -68,7 +68,9 @@ fn quest_needs_no_scene_triad() {
 
 #[test]
 fn quest_rejects_scene_triad_key() {
-    let cs = codes("---\nkind: quest\ncharacter: x\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\ncharacter: x\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-META-UNKNOWN-KEY".to_string()), "{cs:?}");
 }
 
@@ -77,8 +79,10 @@ fn quest_rejects_scene_triad_key() {
 #[test]
 fn quest_scratch_path_is_a_declared_tier() {
     // declaring quest.q.count in state: and reading it must NOT be E-STATE-NAMESPACE / E-UNDECLARED.
-    let cs = codes("---\nkind: quest\nstate:\n  quest.q.count: { type: int, default: 0 }\n---\n\
-                    <quest id=\"q\">\n<objective id=\"o\" done=\"quest.q.count >= 1\"/>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\nstate:\n  quest.q.count: { type: int, default: 0 }\n---\n\
+                    <quest id=\"q\">\n<objective id=\"o\" done=\"quest.q.count >= 1\"/>\n</quest>\n",
+    );
     assert!(
         !cs.iter()
             .any(|c| c == "E-STATE-NAMESPACE" || c == "E-UNDECLARED"),
@@ -99,7 +103,9 @@ fn duplicate_quest_id_errors() {
 
 #[test]
 fn duplicate_objective_id_in_quest_errors() {
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n<objective id=\"o\" done=\"b\"/>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n<objective id=\"o\" done=\"b\"/>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-OBJECTIVE-ID-DUP".to_string()), "{cs:?}");
 }
 
@@ -203,8 +209,10 @@ fn scene_rejects_on_and_objective_and_quest() {
 
 #[test]
 fn quest_rejects_hub_timeline_and_headings() {
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
-                    <hub id=\"h\">\n<choice id=\"c\" text=\"L\" exit>\n@x: bye\n</choice>\n</hub>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
+                    <hub id=\"h\">\n<choice id=\"c\" text=\"L\" exit>\n@x: bye\n</choice>\n</hub>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-GRAMMAR-NOT-ADMITTED".to_string()), "{cs:?}");
 }
 
@@ -216,8 +224,10 @@ fn quest_doc_with_shot_heading_is_not_admitted() {
 
 #[test]
 fn nested_objective_inside_on_arm_not_admitted() {
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
-                    <on event=\"questActive\">\n<objective id=\"bad\" done=\"b\"/>\n</on>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
+                    <on event=\"questActive\">\n<objective id=\"bad\" done=\"b\"/>\n</on>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-GRAMMAR-NOT-ADMITTED".to_string()), "{cs:?}");
 }
 
@@ -237,15 +247,19 @@ fn quest_body_admits_objective_on_match_branch_set_content() {
 
 #[test]
 fn set_to_reserved_quest_state_errors() {
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"run.d\"/>\n\
-                    <on event=\"questActive\">\n::set{quest.q.state = \"complete\"}\n</on>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"run.d\"/>\n\
+                    <on event=\"questActive\">\n::set{quest.q.state = \"complete\"}\n</on>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-QUEST-RESERVED-WRITE".to_string()), "{cs:?}");
 }
 
 #[test]
 fn set_to_objective_done_errors() {
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"run.d\"/>\n\
-                    <on event=\"questActive\">\n::set{quest.q.objectives.o.done = true}\n</on>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"run.d\"/>\n\
+                    <on event=\"questActive\">\n::set{quest.q.objectives.o.done = true}\n</on>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-QUEST-RESERVED-WRITE".to_string()), "{cs:?}");
 }
 
@@ -262,8 +276,10 @@ fn no_more_quest_unsupported() {
 #[test]
 fn duplicate_line_code_within_a_quest_errors() {
     // two lines with the same speaker+code inside one quest -> E-DUP-LINE-CODE.
-    let cs = codes("---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
-                    <on event=\"questActive\">\n@x{code=\"0010\"}: one\n@x{code=\"0010\"}: two\n</on>\n</quest>\n");
+    let cs = codes(
+        "---\nkind: quest\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"a\"/>\n\
+                    <on event=\"questActive\">\n@x{code=\"0010\"}: one\n@x{code=\"0010\"}: two\n</on>\n</quest>\n",
+    );
     assert!(cs.contains(&"E-DUP-LINE-CODE".to_string()), "{cs:?}");
 }
 

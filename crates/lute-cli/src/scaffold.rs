@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, emit_report, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, emit_report, outputs};
 use lute_check::ident_from_name;
 use lute_load::{build_input, manifest_context};
 use lute_manifest::project::MetaDefaults;
@@ -986,14 +986,14 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
 
     for file in &files {
         let path = dir.join(file.rel);
-        if let Some(parent) = path.parent() {
-            if let Err(e) = fs::create_dir_all(parent) {
-                let e = lute_manifest::io_reason(&e);
-                return envelope::fail(CliError::output(
-                    parent,
-                    format!("lute init: cannot create `{}`: {e}", parent.display()),
-                ));
-            }
+        if let Some(parent) = path.parent()
+            && let Err(e) = fs::create_dir_all(parent)
+        {
+            let e = lute_manifest::io_reason(&e);
+            return envelope::fail(CliError::output(
+                parent,
+                format!("lute init: cannot create `{}`: {e}", parent.display()),
+            ));
         }
         if let Err(e) = fs::write(&path, &file.content) {
             let e = lute_manifest::io_reason(&e);
@@ -1233,14 +1233,14 @@ fn create(path: &Path, content: &str) -> Result<(), ExitCode> {
             ),
         )));
     }
-    if let Some(parent) = path.parent() {
-        if let Err(e) = fs::create_dir_all(parent) {
-            let e = lute_manifest::io_reason(&e);
-            return Err(envelope::fail(CliError::output(
-                parent,
-                format!("lute new: cannot create `{}`: {e}", parent.display()),
-            )));
-        }
+    if let Some(parent) = path.parent()
+        && let Err(e) = fs::create_dir_all(parent)
+    {
+        let e = lute_manifest::io_reason(&e);
+        return Err(envelope::fail(CliError::output(
+            parent,
+            format!("lute new: cannot create `{}`: {e}", parent.display()),
+        )));
     }
     if let Err(e) = fs::write(path, content) {
         let e = lute_manifest::io_reason(&e);
@@ -1490,10 +1490,10 @@ fn new_scene(name: &str, dest: &Destination, on: Option<&str>, target: Option<&s
     let path = id_path(&dest.root.join("scenes"), name, "scene");
     let id = to_id(name, "scene");
     let title = title_case(name);
-    if !path.exists() {
-        if let Err(code) = refuse_taken_id(dest, &id) {
-            return code;
-        }
+    if !path.exists()
+        && let Err(code) = refuse_taken_id(dest, &id)
+    {
+        return code;
     }
     let head = dest.head("scene", &id, &title);
     let chapter = on.filter(|on| dest.defaults.chapters().iter().any(|c| c.on == *on));
@@ -1594,10 +1594,10 @@ fn new_quest(name: &str, dest: &Destination, start: bool) -> ExitCode {
     };
     let lifecycle = lifecycle.replace("IDENT", &ident);
     let doc_id = to_id(name, "quest");
-    if !path.exists() {
-        if let Err(code) = refuse_taken_id(dest, &doc_id) {
-            return code;
-        }
+    if !path.exists()
+        && let Err(code) = refuse_taken_id(dest, &doc_id)
+    {
+        return code;
     }
     let mut content = dest.head("quest", &doc_id, &title);
     content.push_str(&dest.uses(1 + name.matches('/').count()));
@@ -1714,10 +1714,10 @@ fn new_lore(name: &str, dest: &Destination) -> ExitCode {
     let ident = ident_from_name(name, "entry");
     let title = title_case(name);
     let doc_id = to_id(name, "entry");
-    if !path.exists() {
-        if let Err(code) = refuse_taken_id(dest, &doc_id) {
-            return code;
-        }
+    if !path.exists()
+        && let Err(code) = refuse_taken_id(dest, &doc_id)
+    {
+        return code;
     }
     let mut content = dest.head("lore", &doc_id, &title);
     content.push_str(&format!(

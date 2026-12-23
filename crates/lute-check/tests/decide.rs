@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use lute_check::match_check::{Domain, DomainValue};
 use lute_check::meta::{Namespace, StateDecl, StateSchema};
-use lute_check::{decide_slot, DecideCtx, Decided, DefTable, DollarBinding, DomainInfo, StateView};
+use lute_check::{DecideCtx, Decided, DefTable, DollarBinding, DomainInfo, StateView, decide_slot};
 use lute_manifest::types::{Literal, Type};
 
 /// `run.rank: enum [fail, bronze, silver, gold]`, `run.flag: bool` (default
@@ -421,7 +421,9 @@ fn maybe_unset_paths_count_unset_as_a_value() {
     assert_eq!(d("run.m == 1 && run.m == 2"), f());
     // `run.rank` has no default: every `!=` holds on `unset`.
     assert_eq!(
-        d("run.rank != 'fail' && run.rank != 'bronze' && run.rank != 'silver' && run.rank != 'gold'"),
+        d(
+            "run.rank != 'fail' && run.rank != 'bronze' && run.rank != 'silver' && run.rank != 'gold'"
+        ),
         None
     );
     assert_eq!(d("!has(run.rank) && run.rank == 'gold'"), f());

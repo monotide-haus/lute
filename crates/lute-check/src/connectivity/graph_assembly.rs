@@ -1,16 +1,16 @@
 use super::graph_nodes::{
-    atom_edge_kind, scene_after, Anchor, ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId,
-    NodeInfo, PrereqState, SceneAfter,
+    Anchor, ConnGraph, EdgeKind, FollowsDecl, HostGate, NodeId, NodeInfo, PrereqState, SceneAfter,
+    atom_edge_kind, scene_after,
 };
 use super::{
     graph_sources::{accept_sources, detect_conn_cycles, start_sources, top_conjuncts, topo_sort},
     identity::{bundle_beat_after, bundle_beat_key_set},
 };
-use crate::raises::RaiseAnchors;
 use crate::ProjectDoc;
+use crate::raises::RaiseAnchors;
 
 use crate::meta::meta_key_span;
-use crate::prereq::{parse_prereq, E_CONN_PROFILE};
+use crate::prereq::{E_CONN_PROFILE, parse_prereq};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::semantics::prereq::atoms;
 use lute_syntax::ast::{Node, Quest};
@@ -422,12 +422,11 @@ impl<'a> QuestDecls<'a> {
             for quest in doc.quests.iter().filter(|q| !q.id.is_empty()) {
                 for node in &quest.body {
                     let Node::Objective(o) = node else { continue };
-                    if let Some(child) = o.quest.as_deref() {
-                        if let Some((&child, _)) = first.get_key_value(child) {
-                            if child != quest.id {
-                                parents.entry(child).or_insert(quest.id.as_str());
-                            }
-                        }
+                    if let Some(child) = o.quest.as_deref()
+                        && let Some((&child, _)) = first.get_key_value(child)
+                        && child != quest.id
+                    {
+                        parents.entry(child).or_insert(quest.id.as_str());
                     }
                 }
             }

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use lute_model::{
-    apply_patch, apply_patch_to, ModelOptions, PatchBase, PatchEdit, PatchRequest, ProjectModel,
+    ModelOptions, PatchBase, PatchEdit, PatchRequest, ProjectModel, apply_patch, apply_patch_to,
 };
 use lute_semantic::{NodeKey, NodeKind};
 
@@ -165,9 +165,11 @@ fn prebuilt_model_is_accepted_as_patch_before_snapshot() {
     let model = ProjectModel::build_single_root(&root, &ModelOptions::default()).unwrap();
     let report = apply_patch_to(&model, request(&root), true, &ModelOptions::default()).unwrap();
     assert_eq!(report.before, *model.revisions());
-    assert!(!std::fs::read_to_string(root.join("scene.lute"))
-        .unwrap()
-        .contains("Goodbye"));
+    assert!(
+        !std::fs::read_to_string(root.join("scene.lute"))
+            .unwrap()
+            .contains("Goodbye")
+    );
 }
 
 #[test]
@@ -249,10 +251,12 @@ fn target_and_edit_refusals_are_stable_and_atomic() {
         "E-PATCH-EDIT"
     );
     assert_eq!(std::fs::read(root.join(&file)).unwrap(), original);
-    assert!(std::fs::read_dir(&root)
-        .unwrap()
-        .flatten()
-        .all(|e| !e.file_name().to_string_lossy().contains("lute-patch-")));
+    assert!(
+        std::fs::read_dir(&root)
+            .unwrap()
+            .flatten()
+            .all(|e| !e.file_name().to_string_lossy().contains("lute-patch-"))
+    );
 }
 
 #[test]
@@ -323,11 +327,13 @@ fn create_and_move_preserve_identity_and_write_only_after_success() {
         preserve: vec![],
     };
     let report = apply_patch(&root, request, true, &ModelOptions::default()).unwrap();
-    assert!(report
-        .diff
-        .changes
-        .iter()
-        .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved)));
+    assert!(
+        report
+            .diff
+            .changes
+            .iter()
+            .any(|change| matches!(change.kind, lute_model::ChangeKind::Moved))
+    );
 }
 
 #[test]
@@ -420,7 +426,9 @@ fn acceptance_refusal_matrix_has_named_cases() {
     );
     cases.push(("unknown target", root, request, "E-PATCH-TARGET"));
 
-    let root = scene_project("## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n@hero: A\n</choice>\n<choice id=\"go\" text=\"Go again\">\n@hero: B\n</choice>\n</branch>");
+    let root = scene_project(
+        "## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n@hero: A\n</choice>\n<choice id=\"go\" text=\"Go again\">\n@hero: B\n</choice>\n</branch>",
+    );
     let ambiguous = node(&root, NodeKind::Choice, ".go");
     let request = patch(&root, vec![ambiguous], vec![], vec![]);
     cases.push(("ambiguous target", root, request, "E-PATCH-TARGET"));
@@ -591,7 +599,9 @@ fn acceptance_preserve_matrix_has_named_cases() {
         lute_model::Preserve::VoiceKeys,
     ));
 
-    let root = scene_project("## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n::set{run.flag = true}\n</choice>\n<choice id=\"stop\" text=\"Stop\">\n@hero: Stop\n</choice>\n</branch>");
+    let root = scene_project(
+        "## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n::set{run.flag = true}\n</choice>\n<choice id=\"stop\" text=\"Stop\">\n@hero: Stop\n</choice>\n</branch>",
+    );
     let choice = node(&root, NodeKind::Choice, ".go");
     cases.push((
         "choiceEffects",
@@ -717,10 +727,12 @@ fn atomicity_refused_multi_file_patch_preserves_bytes_and_leaves_no_temps() {
         std::fs::read(root.join("other.lute")).unwrap(),
         before_other
     );
-    assert!(std::fs::read_dir(&root)
-        .unwrap()
-        .flatten()
-        .all(|entry| !entry.file_name().to_string_lossy().contains("lute-patch-")));
+    assert!(
+        std::fs::read_dir(&root)
+            .unwrap()
+            .flatten()
+            .all(|entry| !entry.file_name().to_string_lossy().contains("lute-patch-"))
+    );
 }
 
 #[test]
@@ -822,7 +834,9 @@ fn acceptance_success_matrix_has_named_cases() {
         );
     }
 
-    let root = scene_project("## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n@hero: Hello\n</choice>\n</branch>");
+    let root = scene_project(
+        "## Opening\n\n<branch id=\"b\">\n<choice id=\"go\" text=\"Go\">\n@hero: Hello\n</choice>\n</branch>",
+    );
     let choice = node(&root, NodeKind::Choice, ".go");
     assert!(
         apply_patch(

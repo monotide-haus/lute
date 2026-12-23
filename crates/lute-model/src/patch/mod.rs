@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use serde_json::Value;
 
 mod apply;
@@ -21,8 +21,8 @@ pub mod request;
 mod stage;
 
 use apply::{
-    attr_edit, format_guard_holds, format_touched, span_valid, written_regions, AttrRefusal,
-    TextEdit,
+    AttrRefusal, TextEdit, attr_edit, format_guard_holds, format_touched, span_valid,
+    written_regions,
 };
 use decode::{parse_node_key, safe_relative};
 use stage::{all_files, changed_files, make_stage, rel};
@@ -32,7 +32,7 @@ fn digest_equal(expected: &str, actual: &str) -> bool {
         == actual.strip_prefix("sha256:").unwrap_or(actual)
 }
 
-use crate::{diff_models, ChangeKind, ModelOptions, ProjectModel, ProjectRevision, SemanticChange};
+use crate::{ChangeKind, ModelOptions, ProjectModel, ProjectRevision, SemanticChange, diff_models};
 use lute_semantic::{NodeKey, NodeKind};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -999,21 +999,21 @@ fn atomic_commit(root: &Path, stage: &Path, writes: &[PathBuf]) -> Result<(), (P
         }
     }
     for path in writes {
-        if !stage.join(path).exists() {
-            if let Err(error) = std::fs::remove_file(root.join(path)) {
-                for (restore, bytes) in &originals {
-                    let target = root.join(restore);
-                    match bytes {
-                        Some(bytes) => {
-                            let _ = std::fs::write(target, bytes);
-                        }
-                        None => {
-                            let _ = std::fs::remove_file(target);
-                        }
+        if !stage.join(path).exists()
+            && let Err(error) = std::fs::remove_file(root.join(path))
+        {
+            for (restore, bytes) in &originals {
+                let target = root.join(restore);
+                match bytes {
+                    Some(bytes) => {
+                        let _ = std::fs::write(target, bytes);
+                    }
+                    None => {
+                        let _ = std::fs::remove_file(target);
                     }
                 }
-                return Err((path.clone(), error.to_string()));
             }
+            return Err((path.clone(), error.to_string()));
         }
     }
     Ok(())
@@ -1231,22 +1231,23 @@ fn preserve_violations(
                             component_fingerprints(after),
                         )
                     });
-                    if let Some(fingerprint) = before_prints.get(node) {
-                        if after_prints
+                    if let Some(fingerprint) = before_prints.get(node)
+                        && after_prints
                             .values()
                             .filter(|candidate| *candidate == fingerprint)
                             .count()
                             > 1
-                        {
-                            out.push(SemanticChange {
-                                kind: ChangeKind::Field("componentAmbiguous".into()),
-                                node: target,
-                                before: Some(serde_json::json!({"fingerprint": fingerprint})),
-                                after: Some(serde_json::json!({"ambiguous": true, "fingerprint": fingerprint})),
-                                locations: vec![],
-                                unmapped_identity: false,
-                            });
-                        }
+                    {
+                        out.push(SemanticChange {
+                            kind: ChangeKind::Field("componentAmbiguous".into()),
+                            node: target,
+                            before: Some(serde_json::json!({"fingerprint": fingerprint})),
+                            after: Some(
+                                serde_json::json!({"ambiguous": true, "fingerprint": fingerprint}),
+                            ),
+                            locations: vec![],
+                            unmapped_identity: false,
+                        });
                     }
                 }
             }
@@ -1553,13 +1554,15 @@ mod tests {
                 .map(|scenario| scenario.reach.keys().collect::<Vec<_>>())
                 .collect::<Vec<_>>()
         );
-        assert!(!preserve_violations(
-            &[Preserve::Reachability(vec![node])],
-            &diff,
-            &before,
-            &after
-        )
-        .is_empty());
+        assert!(
+            !preserve_violations(
+                &[Preserve::Reachability(vec![node])],
+                &diff,
+                &before,
+                &after
+            )
+            .is_empty()
+        );
     }
     #[test]
     fn preserve_constraints_reports_a_verdict_that_gets_worse() {

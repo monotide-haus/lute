@@ -3,7 +3,7 @@
 
 use crate::support;
 
-use support::{run_cli, TempProject};
+use support::{TempProject, run_cli};
 
 /// `lute check --project` over `met(ada)` of `tier`, asserted by `s.wake` and
 /// by the entry `note`, and read by `s.close` behind `after: visited` and by

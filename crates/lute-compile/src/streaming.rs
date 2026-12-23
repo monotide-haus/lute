@@ -7,14 +7,14 @@
 
 use std::ops::Range;
 
-use lute_check::{check, CheckInput};
+use lute_check::{CheckInput, check};
 use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
 use lute_manifest::project::{IdentityRename, IdentityTemplates};
 use lute_syntax::incremental::{ContinuationUnit, IncrementalContinuationParser};
 
 pub use lute_syntax::incremental::NeedMoreInput;
 
-use crate::{compile_with_check, stamp_identity_renames, Command, ExecutionIr};
+use crate::{Command, ExecutionIr, compile_with_check, stamp_identity_renames};
 use lute_ir::DocKind;
 
 pub const E_STREAM_TEMPLATE: &str = "E-STREAM-TEMPLATE";

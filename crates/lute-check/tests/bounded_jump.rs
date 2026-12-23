@@ -7,7 +7,7 @@
 //! On 0.50.0 the retry repro is `E-JUMP-BACKWARD` plus `E-UNKNOWN-ATTR`
 //! ("`::jump` has no attribute `max`"), checked on the 0.50.0 build.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {
@@ -90,8 +90,7 @@ fn max_out_of_range_or_a_ref_is_e_jump_max_only() {
     }
     // A constant def folds to a literal in every other attribute; a loop bound
     // is still refused as an `@ref`.
-    let with_def =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ndefs:\n  tries: { type: \
+    let with_def = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ndefs:\n  tries: { type: \
                     int, cel: \"3\" }\n---\n## Shot 1.\n::label{name=\"a\"}\n@mira: hi\n\
                     ::jump{to=\"a\" max=@tries}\n@theo: after\n";
     only(with_def, "E-JUMP-MAX");
@@ -112,10 +111,12 @@ fn max_out_of_range_or_a_ref_is_e_jump_max_only() {
 /// through), unchanged after an unguarded forward jump.
 #[test]
 fn no_code_after_jump_warning_after_a_bounded_jump() {
-    assert!(codes(&scene(
-        "::label{name=\"a\"}\n@mira: hi\n::jump{to=\"a\" max=\"2\"}\n@theo: after\n"
-    ))
-    .is_empty());
+    assert!(
+        codes(&scene(
+            "::label{name=\"a\"}\n@mira: hi\n::jump{to=\"a\" max=\"2\"}\n@theo: after\n"
+        ))
+        .is_empty()
+    );
     only(
         &scene("::jump{to=\"b\"}\n@mira: skipped\n::label{name=\"b\"}\n@theo: after\n"),
         "W-CODE-AFTER-JUMP",
@@ -146,12 +147,14 @@ fn a_loop_may_not_leave_a_hub_option_or_return_body() {
     );
     assert!(ret.contains("outside the `<hub>` `<return>` body"), "{ret}");
     // Inside one option body: legal.
-    assert!(codes(&scene(
-        "<hub id=\"h\">\n  <choice id=\"go\" text=\"Go\">\n    ::label{name=\"attempt\"}\n    \
+    assert!(
+        codes(&scene(
+            "<hub id=\"h\">\n  <choice id=\"go\" text=\"Go\">\n    ::label{name=\"attempt\"}\n    \
          @a: try\n    ::jump{to=\"attempt\" max=\"2\"}\n  </choice>\n  <choice id=\"out\" \
          text=\"Out\" exit>\n    @a: bye\n  </choice>\n</hub>\n"
-    ))
-    .is_empty());
+        ))
+        .is_empty()
+    );
 }
 
 /// dsl 0.53.0 §9.2 (#231): the sections are one loop scope, so the loop

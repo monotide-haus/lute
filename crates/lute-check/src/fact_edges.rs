@@ -21,15 +21,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_syntax::datalog::{BodyLiteral, RuleTerm};
 
+use crate::ProjectDoc;
 use crate::cast::FactProducers;
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
 use crate::connectivity::{ConnGraph, NodeId};
 use crate::rel_schema::RelVocab;
-use crate::ProjectDoc;
 
 /// How many rules deep a derived gate is followed to the facts it needs.
 const RULE_DEPTH: u8 = 4;
@@ -152,15 +152,12 @@ fn gates(item: &ProjectDoc<'_>, folded: &FoldedEnv, graph: &ConnGraph) -> Vec<(N
     };
     let mut out = Vec::new();
     for (id, info) in &graph.nodes {
-        if let NodeId::Scene(_) = id {
-            if info.path == path {
-                if let Some(b) = item.meta.beat.as_ref() {
-                    out.extend(b.when.as_ref().map(|w| (id.clone(), w.raw.clone())));
-                    out.extend(
-                        occasion_gate(folded, &b.on, b.target.as_deref()).map(|g| (id.clone(), g)),
-                    );
-                }
-            }
+        if let NodeId::Scene(_) = id
+            && info.path == path
+            && let Some(b) = item.meta.beat.as_ref()
+        {
+            out.extend(b.when.as_ref().map(|w| (id.clone(), w.raw.clone())));
+            out.extend(occasion_gate(folded, &b.on, b.target.as_deref()).map(|g| (id.clone(), g)));
         }
     }
     for q in &doc.quests {

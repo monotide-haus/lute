@@ -35,7 +35,7 @@ use cel_parser::reference::Val;
 use lute_cel::CelArena;
 use lute_core_span::{Diagnostic, Fixit, Layer, Severity, Span, TextEdit};
 use lute_syntax::ast::{Arm, Document, Node};
-use lute_syntax::is_pattern::{classify_is_literal, is_alternatives, IsLiteral, NumRange};
+use lute_syntax::is_pattern::{IsLiteral, NumRange, classify_is_literal, is_alternatives};
 
 pub const W_WHEN_TEST_LITERAL: &str = "W-WHEN-TEST-LITERAL";
 

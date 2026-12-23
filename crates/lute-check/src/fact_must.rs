@@ -78,7 +78,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::ProjectDoc;
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
 use crate::connectivity::{ConnGraph, NodeId, PrereqState};
 use crate::fact_env::{
@@ -86,8 +87,7 @@ use crate::fact_env::{
 };
 use crate::rel_schema::RelVocab;
 use crate::reward_effects::{GrantEffect, GrantPoint, QuestGrants};
-use crate::ProjectDoc;
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_core_span::Span;
 use lute_manifest::fact::{FactPattern, FactTerm};
 use lute_manifest::semantics::prereq::PrereqFormula;
@@ -258,11 +258,12 @@ pub fn compute_must(
         }
     }
     for (key, info) in &graph.nodes {
-        if let NodeId::Scene(k) | NodeId::Beat(k) = key {
-            if !out.scene_entry.contains_key(k) && doc_ix.contains_key(info.path.as_path()) {
-                out.scene_entry
-                    .insert(k.clone(), with_derived(&closure, root.start()));
-            }
+        if let NodeId::Scene(k) | NodeId::Beat(k) = key
+            && !out.scene_entry.contains_key(k)
+            && doc_ix.contains_key(info.path.as_path())
+        {
+            out.scene_entry
+                .insert(k.clone(), with_derived(&closure, root.start()));
         }
     }
     out
@@ -1081,7 +1082,7 @@ impl<'a> Walk<'a> {
     /// writes, lasting guards, quest start facts) ran at the body's entry,
     /// outside every region, so no pass re-applies them.
     fn head(&mut self, id: &str, entry: Facts, region: crate::loop_walk::Region<'_>) -> Facts {
-        use crate::loop_walk::{head_fixpoint, WalkKind};
+        use crate::loop_walk::{WalkKind, head_fixpoint};
         let bound = entry.own.len() + 1;
         head_fixpoint(
             WalkKind::Facts,
@@ -1522,12 +1523,14 @@ impl<'a> Walk<'a> {
 
 /// The top-level `&&` conjuncts of `e`, in order.
 fn conjuncts<'e>(e: &'e Expr, out: &mut Vec<&'e Expr>) {
-    if let Expr::Call(c) = e {
-        if c.func_name == op::LOGICAL_AND && c.target.is_none() && c.args.len() == 2 {
-            conjuncts(&c.args[0].expr, out);
-            conjuncts(&c.args[1].expr, out);
-            return;
-        }
+    if let Expr::Call(c) = e
+        && c.func_name == op::LOGICAL_AND
+        && c.target.is_none()
+        && c.args.len() == 2
+    {
+        conjuncts(&c.args[0].expr, out);
+        conjuncts(&c.args[1].expr, out);
+        return;
     }
     out.push(e);
 }
@@ -1568,7 +1571,7 @@ fn entry_read(e: &Expr) -> Option<(String, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::loop_walk::{head_fixpoint, loop_walk_stats, reset_loop_walk_stats, WalkKind};
+    use crate::loop_walk::{WalkKind, head_fixpoint, loop_walk_stats, reset_loop_walk_stats};
 
     fn fact(i: usize) -> GroundFact {
         GroundFact {

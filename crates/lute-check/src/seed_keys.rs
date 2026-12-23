@@ -13,10 +13,10 @@ use lute_core_span::{Diagnostic, Span};
 use lute_manifest::deps::DependencySink;
 use lute_manifest::fact::FactPattern;
 
+use crate::FoldedEnv;
 use crate::fact_env::GroundFact;
 use crate::project_doc::ProjectDoc;
-use crate::rel_schema::{diag, origin_display, RelVocab, E_FACT_KEY_CONFLICT};
-use crate::FoldedEnv;
+use crate::rel_schema::{E_FACT_KEY_CONFLICT, RelVocab, diag, origin_display};
 
 /// The first seed of each (relation, key values), each with the `T` that says
 /// where it is written.

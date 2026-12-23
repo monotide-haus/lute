@@ -183,41 +183,41 @@ fn single_braces(text: &Text<'_>, ctx: &Ctx<'_>, diags: &mut Vec<Diagnostic>) {
                 InterpSite::Unterminated { .. } => break,
             }
         }
-        if b[j] == b'{' {
-            if let Some(rel) = s[j + 1..].find(['{', '}']) {
-                let close = j + 1 + rel;
-                if b[close] == b'}' {
-                    // `\{run.oil\}`: a backslash escapes nothing in line
-                    // text, so it ships beside the braces.
-                    let escaped = j > 0 && b[j - 1] == b'\\';
-                    let start = if escaped { j - 1 } else { j };
-                    let inner = &s[j + 1..close];
-                    let inner = if escaped {
-                        inner.strip_suffix('\\').unwrap_or(inner)
-                    } else {
-                        inner
-                    };
-                    if let Some(why) = brace_shape(inner, text.site, ctx) {
-                        let seen = if escaped {
-                            "a backslash does not escape a brace here, so the player sees the \
+        if b[j] == b'{'
+            && let Some(rel) = s[j + 1..].find(['{', '}'])
+        {
+            let close = j + 1 + rel;
+            if b[close] == b'}' {
+                // `\{run.oil\}`: a backslash escapes nothing in line
+                // text, so it ships beside the braces.
+                let escaped = j > 0 && b[j - 1] == b'\\';
+                let start = if escaped { j - 1 } else { j };
+                let inner = &s[j + 1..close];
+                let inner = if escaped {
+                    inner.strip_suffix('\\').unwrap_or(inner)
+                } else {
+                    inner
+                };
+                if let Some(why) = brace_shape(inner, text.site, ctx) {
+                    let seen = if escaped {
+                        "a backslash does not escape a brace here, so the player sees the \
                              braces and the backslashes"
-                        } else {
-                            "single braces are not read, so the player sees them"
-                        };
-                        diags.push(text.warn(
-                            W_TEXT_SINGLE_BRACE,
-                            format!(
-                                "`{}` is literal {}: {seen} — {why}",
-                                echo(&s[start..=close]),
-                                text.noun()
-                            ),
-                            start,
-                            close + 1,
-                        ));
-                    }
-                    j = close + 1;
-                    continue;
+                    } else {
+                        "single braces are not read, so the player sees them"
+                    };
+                    diags.push(text.warn(
+                        W_TEXT_SINGLE_BRACE,
+                        format!(
+                            "`{}` is literal {}: {seen} — {why}",
+                            echo(&s[start..=close]),
+                            text.noun()
+                        ),
+                        start,
+                        close + 1,
+                    ));
                 }
+                j = close + 1;
+                continue;
             }
         }
         j += 1;

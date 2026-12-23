@@ -29,8 +29,7 @@ fn fix(path: &Path) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-const MANIFEST: &str =
-    "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  uses: [vocabulary.schema.yaml]\n";
+const MANIFEST: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  uses: [vocabulary.schema.yaml]\n";
 const SCENE: &str = "---\nkind: scene\nid: start\non: start\n---\n## Start\n\
     ::music{playback=\"start\" mood=\"calm\" volume=\"down\"}\n@narrator: Quiet, then up.\n\
     ::music{playback=\"change\" volume=\"up\"}\n";
@@ -150,8 +149,7 @@ fn conflicting_declarations_are_untouched() {
         "fix-volume-042-conflict",
         "enums:\n  volume: [silent, down, normal, up, full]\n",
     );
-    let other =
-        "---\nkind: scene\nid: other\non: start\nenums:\n  volume: [low, high]\n---\n## Other\n\
+    let other = "---\nkind: scene\nid: other\non: start\nenums:\n  volume: [low, high]\n---\n## Other\n\
         ::music{playback=\"start\" volume=\"low\"}\n";
     write(&dir, "scenes/other.lute", other);
     let out = fix(&dir);
@@ -163,8 +161,7 @@ fn conflicting_declarations_are_untouched() {
 #[test]
 fn a_standalone_document_with_the_old_scale_is_migrated() {
     let dir = lute_scratch::ScratchDir::named("fix-volume-042-standalone");
-    let doc =
-        "---\nkind: scene\nid: s\nenums:\n  volume: [silent, down, normal, up, full]\n---\n## S\n\
+    let doc = "---\nkind: scene\nid: s\nenums:\n  volume: [silent, down, normal, up, full]\n---\n## S\n\
         ::music{playback=\"start\" volume=\"up\"}\n";
     write(&dir, "s.lute", doc);
     let out = fix(&dir.join("s.lute"));

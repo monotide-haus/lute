@@ -54,7 +54,9 @@ fn project(dir: &Path, occasions: &str, schema: &str, tail: &str) {
 
 /// A scene `id` with extra frontmatter `front` (each line `\n`-terminated).
 fn scene(id: &str, front: &str) -> String {
-    format!("---\nkind: scene\nid: {id}\ntitle: {id}\n{front}---\n\n## {id}\n\n@narrator: This is {id}.\n")
+    format!(
+        "---\nkind: scene\nid: {id}\ntitle: {id}\n{front}---\n\n## {id}\n\n@narrator: This is {id}.\n"
+    )
 }
 
 const CHAPTER: &str = "occasions:\n  chapter: { select: first, description: the next chapter }\n  \

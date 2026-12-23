@@ -1,14 +1,14 @@
 use super::{
-    accumulate_coverage, arm_row_key, canonical_key, captured, closed_key_violations,
-    coverage_units, display_path, find_files_with_suffix, fold_parent_dirs, nearest_manifest_dir,
-    parse_mock_surfaces, render_human, render_json, replay, stderr_line, trace_beat_with_check,
-    trace_entries_with_check, trace_with_check, ArmRow, BTreeMap, BTreeSet, CoverageAccum,
-    CoverageUnit, ExitCode, ExpectMiss, ExpectResult, IntoParallelRefIterator, ModelDocument,
-    ModelError, ModelOptions, NodeKey, NodeKind, ParallelIterator, Path, PathBuf, ProjectModel,
-    StderrLine, TestResult, TraceExit, TraceReport, UnresolvedEntry, QUEST_STATES,
-    TEST_EXPECT_KEYS,
+    ArmRow, BTreeMap, BTreeSet, CoverageAccum, CoverageUnit, ExitCode, ExpectMiss, ExpectResult,
+    IntoParallelRefIterator, ModelDocument, ModelError, ModelOptions, NodeKey, NodeKind,
+    ParallelIterator, Path, PathBuf, ProjectModel, QUEST_STATES, StderrLine, TEST_EXPECT_KEYS,
+    TestResult, TraceExit, TraceReport, UnresolvedEntry, accumulate_coverage, arm_row_key,
+    canonical_key, captured, closed_key_violations, coverage_units, display_path,
+    find_files_with_suffix, fold_parent_dirs, nearest_manifest_dir, parse_mock_surfaces,
+    render_human, render_json, replay, stderr_line, trace_beat_with_check,
+    trace_entries_with_check, trace_with_check,
 };
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::play::Stop;
 use lute_load::build_input_with;
 /// `lute test`'s flags (0.48.0 §3.14), resolved by the dispatcher.
@@ -836,18 +836,17 @@ fn run_one_test(
         ));
     }
     let resolve_with = discovered.as_deref();
-    if let Some(root) = resolve_with {
-        if let Some(faults) = shared
+    if let Some(root) = resolve_with
+        && let Some(faults) = shared
             .schema_faults(root)
             .filter(|faults| !faults.is_empty())
-        {
-            return Ok(TestResult::refused(
-                test_file,
-                display_path(root),
-                "invalid",
-                faults,
-            ));
-        }
+    {
+        return Ok(TestResult::refused(
+            test_file,
+            display_path(root),
+            "invalid",
+            faults,
+        ));
     }
 
     let model_doc = resolve_with.and_then(|_| shared.document(&lute_path));
@@ -1499,19 +1498,12 @@ fn run_one_test(
                     .cloned()
                     .collect();
                 let mut alone = None;
-                if matched.is_empty() {
-                    if let (Some(id), Some((mocks, checked))) = (id.as_deref(), &eligibility_mocks)
-                    {
-                        alone = eligibility_alone(
-                            doc,
-                            input,
-                            checked,
-                            mocks,
-                            id,
-                            project_asserts.as_ref(),
-                        );
-                        matched = alone.as_ref().map_or_default(presented_eligibility);
-                    }
+                if matched.is_empty()
+                    && let (Some(id), Some((mocks, checked))) = (id.as_deref(), &eligibility_mocks)
+                {
+                    alone =
+                        eligibility_alone(doc, input, checked, mocks, id, project_asserts.as_ref());
+                    matched = alone.as_ref().map_or_default(presented_eligibility);
                 }
                 // Round-5 T3-12: an `eligible: true` miss names the false
                 // premise, as the implicit miss does. OT-F-10: a key naming
@@ -1748,7 +1740,7 @@ fn scan_play(play_file: &Path) -> PlayScan {
             return PlayScan::Broken(format!(
                 "cannot read the play: {}",
                 lute_manifest::io_reason(&e)
-            ))
+            ));
         }
     };
     let top: yaml_serde::Value = match yaml_serde::from_str(&text) {
@@ -2120,10 +2112,10 @@ fn final_quests(
         if d.construct != "quest" {
             continue;
         }
-        if let Some(slot) = out.get_mut(&d.id) {
-            if matches!(d.outcome.as_str(), "active" | "complete" | "failed") {
-                *slot = d.outcome.clone();
-            }
+        if let Some(slot) = out.get_mut(&d.id)
+            && matches!(d.outcome.as_str(), "active" | "complete" | "failed")
+        {
+            *slot = d.outcome.clone();
         }
     }
     out

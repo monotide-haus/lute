@@ -60,7 +60,7 @@ impl BeatOnce {
                 return std::borrow::Cow::Owned(format!(
                     "{}{name}",
                     lute_manifest::season::SEASON_PREFIX
-                ))
+                ));
             }
         })
     }

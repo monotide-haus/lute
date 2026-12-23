@@ -4,19 +4,19 @@
 use std::collections::BTreeMap;
 
 use lute_manifest::schema::OccasionSelect;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::advance::{DayRaise, Played};
 use super::eligibility::{
-    candidates, deciding_unknown, kind_label, presented, rejudge, tied_with, Candidate, RaiseSeam,
-    Verdict,
+    Candidate, RaiseSeam, Verdict, candidates, deciding_unknown, kind_label, presented, rejudge,
+    tied_with,
 };
-use super::lifecycle::{advance_quests, raise, run_deferred_handlers, QuestAdvance, Raise};
-use super::present::{present_with_choose, Presented};
+use super::lifecycle::{QuestAdvance, Raise, advance_quests, raise, run_deferred_handlers};
+use super::present::{Presented, present_with_choose};
 use super::project::ExecProject;
-use super::resolve::{entry_flag, Write, Writes};
+use super::resolve::{Write, Writes, entry_flag};
 use super::walk::PlayHalt;
-use super::world::{json_to_value, render_fact, value_to_json, World};
+use super::world::{World, json_to_value, render_fact, value_to_json};
 use crate::Value;
 
 /// A `pick:` on a `select: all` occasion.
@@ -437,10 +437,10 @@ pub fn new_run(p: &ExecProject, w: &mut World, seed: &Writes) -> Result<NewRunRe
         .retain(|k, _| !run_tier(k) && !lute_manifest::semantics::cel_paths::is_prev_path(k));
     w.state.extend(ended);
     for (path, e) in &p.state_table {
-        if run_tier(path) {
-            if let Some(v) = e.get("default").and_then(json_to_value) {
-                w.state.insert(path.clone(), v);
-            }
+        if run_tier(path)
+            && let Some(v) = e.get("default").and_then(json_to_value)
+        {
+            w.state.insert(path.clone(), v);
         }
     }
     w.facts.retain(|(rel, _)| !p.run_relations.contains(rel));

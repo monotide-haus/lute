@@ -6,7 +6,7 @@
 //! The fix makes the bare string the legal SHORTHAND — `name: "<CEL>"`, its
 //! type inferred from the body — and every other malformed shape a `check`
 //! error, so a declared def always has a body.
-use lute_check::{check, fold_env, resolve_imports, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, fold_env, resolve_imports};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::types::Type;

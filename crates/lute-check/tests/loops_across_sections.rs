@@ -4,7 +4,7 @@
 //! other loop rules apply unchanged; `E-JUMP-INTO-LOOP` names a block one
 //! option alone reaches.
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::schema::{CastMember, OccasionDecl, OccasionSelect};
 

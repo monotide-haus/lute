@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use lute_manifest::schema::{
-    DirectiveDecl, Lowering, OpBy, WriteDecl, WriteValue, DIRECTIVE_TEXT_CODE_ATTR,
+    DIRECTIVE_TEXT_CODE_ATTR, DirectiveDecl, Lowering, OpBy, WriteDecl, WriteValue,
 };
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
 use lute_manifest::stamps::StampSurface;
@@ -14,10 +14,10 @@ use lute_manifest::types::{Literal, PathSegment, Type};
 use lute_syntax::ast::{Assert, Attr, AttrValue, Directive, InlineNode, Line, Retract, Set};
 
 use crate::ir::{
-    placeholder_from_interp, AcceptCmd, ActorCmd, AssertCmd, BgCmd, CameraCmd, CelPairExt, CgCmd,
-    Command, Effect, EffectSource, EndCmd, FactRecord, JumpCmd, LineCmd, LocalizedText, MusicCmd,
-    PluginCmd, RaiseRecord, RetractCmd, Role, Segment, SequenceCmd, SetCmd, SfxCmd, Stamp,
-    TextIdentity, Timing, VfxCmd, VideoCmd,
+    AcceptCmd, ActorCmd, AssertCmd, BgCmd, CameraCmd, CelPairExt, CgCmd, Command, Effect,
+    EffectSource, EndCmd, FactRecord, JumpCmd, LineCmd, LocalizedText, MusicCmd, PluginCmd,
+    RaiseRecord, RetractCmd, Role, Segment, SequenceCmd, SetCmd, SfxCmd, Stamp, TextIdentity,
+    Timing, VfxCmd, VideoCmd, placeholder_from_interp,
 };
 use crate::normalize::{COMPONENT_BEGIN, COMPONENT_END};
 use lute_ir::CelPair;
@@ -774,12 +774,11 @@ pub fn effective_wait(dir: &Directive, snapshot: &CapabilitySnapshot) -> Option<
     if let Some(b) = attr_bool(&dir.attrs, "wait") {
         return Some(b);
     }
-    if let Some(decl) = snapshot.directive(&dir.tag) {
-        if let Some(a) = decl.attrs.iter().find(|a| a.name == "wait") {
-            if let Some(Literal::Bool(b)) = &a.default {
-                return Some(*b);
-            }
-        }
+    if let Some(decl) = snapshot.directive(&dir.tag)
+        && let Some(a) = decl.attrs.iter().find(|a| a.name == "wait")
+        && let Some(Literal::Bool(b)) = &a.default
+    {
+        return Some(*b);
     }
     record_wait_default(&dir.tag)
 }
@@ -1082,8 +1081,9 @@ mod tests {
     use super::*;
 
     fn nodes(body: &str) -> Vec<Node> {
-        let src =
-            format!("---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n\n## Shot 1.\n\n{body}\n");
+        let src = format!(
+            "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\n---\n\n## Shot 1.\n\n{body}\n"
+        );
         let (doc, diags) = lute_syntax::parse(&src);
         assert!(
             diags.iter().all(|d| d.severity != Severity::Error),
@@ -1193,13 +1193,17 @@ mod tests {
             false
         );
         // Non-wait families (§4.4) carry NO `timing` key.
-        assert!(lower_first("::music{playback=\"start\"}")
-            .get("timing")
-            .is_none());
+        assert!(
+            lower_first("::music{playback=\"start\"}")
+                .get("timing")
+                .is_none()
+        );
         assert!(lower_first("::sfx{sound=\"ding\"}").get("timing").is_none());
-        assert!(lower_first("::vfx{type=\"whiteOut\"}")
-            .get("timing")
-            .is_none());
+        assert!(
+            lower_first("::vfx{type=\"whiteOut\"}")
+                .get("timing")
+                .is_none()
+        );
         assert!(
             lower_first("::actor{character=\"marina\" anchor=\"center\"}")
                 .get("timing")
@@ -1447,7 +1451,7 @@ mod tests {
         // authority) and this module's per-record construction MUST agree name
         // for name — bind every table field through a `fromAttr` and assert the
         // serialized record carries all of them.
-        use lute_manifest::validate::{lower_record_fields, lower_record_kinds, LowerFieldKind};
+        use lute_manifest::validate::{LowerFieldKind, lower_record_fields, lower_record_kinds};
         for record in lower_record_kinds() {
             let table = lower_record_fields(record).expect("table entry");
             let attrs: Vec<(&str, Type)> = table

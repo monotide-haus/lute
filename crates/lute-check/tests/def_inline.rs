@@ -3,7 +3,7 @@
 //! then validated as the literal it folds to; a `{{@def}}` must inline into
 //! one standalone expression (`E-INTERP-DEF`). A def arg reaching an attribute
 //! through a component param is held to the same rule.
-use lute_check::{check, parse_meta, resolve_components, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, parse_meta, resolve_components};
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;

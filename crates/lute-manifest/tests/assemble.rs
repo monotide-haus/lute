@@ -1,4 +1,4 @@
-use lute_manifest::assemble::{assemble_snapshot, AssembleError};
+use lute_manifest::assemble::{AssembleError, assemble_snapshot};
 use lute_manifest::loader::LoadedPlugin;
 use lute_manifest::resolve::{ActivePlugin, InstalledPlugin, InstalledPlugins};
 use lute_manifest::schema::{

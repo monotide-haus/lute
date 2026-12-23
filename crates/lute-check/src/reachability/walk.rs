@@ -4,13 +4,13 @@ use lute_core_span::{Diagnostic, Severity, Span};
 use lute_syntax::ast::{Arm, AttrValue, CelSlot, Match, Node};
 
 use crate::cel_expand::DefTable;
-use crate::decide::{analyze_literal_comparisons, decide_slot, DecideCtx, Decided, DollarBinding};
+use crate::decide::{DecideCtx, Decided, DollarBinding, analyze_literal_comparisons, decide_slot};
 use crate::match_check::{
-    is_pattern_literals, literal_is_foreign, quest_state_is_literal, subject_path, CoverItem,
-    Domain, DomainInfo, DomainValue, Interval, NumCoverage,
+    CoverItem, Domain, DomainInfo, DomainValue, Interval, NumCoverage, is_pattern_literals,
+    literal_is_foreign, quest_state_is_literal, subject_path,
 };
 
-use lute_syntax::is_pattern::{classify_is_literal, IsLiteral};
+use lute_syntax::is_pattern::{IsLiteral, classify_is_literal};
 
 use super::context::{Assumption, Reach};
 use super::diagnostics::{
@@ -165,42 +165,41 @@ pub(crate) fn walk_reach(
                 // (§5.2 rule 1): a guard that decides false makes the line
                 // provably dead. No subsumption/`is` pattern applies (a line
                 // guard has none), so only `decide_slot` matters here.
-                if let Some(when) = &l.when {
-                    if !when.raw.trim().is_empty() {
-                        // dsl 0.5.2 §2.1: independent lint, regardless of
-                        // `decide_slot`'s outcome.
-                        let analysis = analyze_literal_comparisons(&when.raw, defs, ctx);
-                        push_literal_cmp_diags(diags, &analysis.hits, Some(&when.raw), when.span);
-                        // §2.3: suppress `E-ARM-DEAD` only when the literal
-                        // comparison(s) are LOAD-BEARING for the
-                        // decided-false — an independently-dead guard (a
-                        // literal `false`, `@never`, …) must still flag it.
-                        let suppress_arm_dead = analysis.owns_dead_guard();
-                        if !suppress_arm_dead {
-                            if let Some(Decided::Bool(false)) = decide_slot(&when.raw, defs, ctx) {
-                                let mut message = "this gated line can never be shown: its \
+                if let Some(when) = &l.when
+                    && !when.raw.trim().is_empty()
+                {
+                    // dsl 0.5.2 §2.1: independent lint, regardless of
+                    // `decide_slot`'s outcome.
+                    let analysis = analyze_literal_comparisons(&when.raw, defs, ctx);
+                    push_literal_cmp_diags(diags, &analysis.hits, Some(&when.raw), when.span);
+                    // §2.3: suppress `E-ARM-DEAD` only when the literal
+                    // comparison(s) are LOAD-BEARING for the
+                    // decided-false — an independently-dead guard (a
+                    // literal `false`, `@never`, …) must still flag it.
+                    let suppress_arm_dead = analysis.owns_dead_guard();
+                    if !suppress_arm_dead {
+                        if let Some(Decided::Bool(false)) = decide_slot(&when.raw, defs, ctx) {
+                            let mut message = "this gated line can never be shown: its \
                                                    `when` guard is provably false (dsl 0.4 \
                                                    §7.2, §5.2)"
-                                    .to_string();
-                                if let Some(why) = crate::clock::false_reason(&when.raw, defs, ctx)
-                                {
-                                    message.push_str(&format!(" — {why}"));
-                                }
-                                diags.push(diag(E_ARM_DEAD, Severity::Error, message, when.span));
-                            } else if let Some(pick) =
-                                Pick::deciding_false(rx.picks, &when.raw, defs, ctx)
-                            {
-                                diags.push(diag(
-                                    E_ARM_DEAD,
-                                    Severity::Error,
-                                    format!(
-                                        "this gated line can never be shown: its `when` guard is \
-                                         provably false here — {}",
-                                        pick.why()
-                                    ),
-                                    when.span,
-                                ));
+                                .to_string();
+                            if let Some(why) = crate::clock::false_reason(&when.raw, defs, ctx) {
+                                message.push_str(&format!(" — {why}"));
                             }
+                            diags.push(diag(E_ARM_DEAD, Severity::Error, message, when.span));
+                        } else if let Some(pick) =
+                            Pick::deciding_false(rx.picks, &when.raw, defs, ctx)
+                        {
+                            diags.push(diag(
+                                E_ARM_DEAD,
+                                Severity::Error,
+                                format!(
+                                    "this gated line can never be shown: its `when` guard is \
+                                         provably false here — {}",
+                                    pick.why()
+                                ),
+                                when.span,
+                            ));
                         }
                     }
                 }
@@ -505,105 +504,100 @@ fn check_match_reach(
                 // pattern" — this runs even when the arm carries a (live or
                 // undecided) `test`, only short-circuited once cause 1
                 // already flagged this SAME arm (one E-ARM-DEAD per arm).
-                if !dead {
-                    if let Some(pat) = is {
-                        let residual: Vec<CoverItem> = is_pattern_literals(&pat.raw, pat.span)
-                            .into_iter()
-                            .filter_map(|(lit, _)| domain_valid_item(&lit, &dom, subject))
-                            .collect();
-                        // A fully-foreign residual (D4-rooted) is skipped —
-                        // `is_empty` covers both "no `is` literal survived
-                        // the foreign filter" and (implicitly) "no `is` at
-                        // all", since the `let Some(pat) = is` guard already
-                        // excludes the latter.
-                        if !residual.is_empty() {
-                            let mut covering: Option<&(Span, String)> = None;
-                            let mut joint = false;
-                            let mut fully_covered = true;
-                            let mut by_assumption = false;
-                            let mut by_clock = false;
-                            let mut by_pick: Option<&Pick> = None;
-                            for item in &residual {
-                                if unreached(item) {
-                                    by_clock = true;
-                                    continue;
-                                }
-                                if let Some(pk) = picked(item) {
-                                    by_pick = Some(pk);
-                                    continue;
-                                }
-                                if ruled_out(item) {
-                                    by_assumption = true;
-                                    continue;
-                                }
-                                match u.source(item) {
-                                    Some((src, item_joint)) => {
-                                        joint |=
-                                            item_joint || covering.is_some_and(|c| c.0 != src.0);
-                                        if covering
-                                            .is_none_or(|c| src.0.byte_start < c.0.byte_start)
-                                        {
-                                            covering = Some(src);
-                                        }
+                if !dead && let Some(pat) = is {
+                    let residual: Vec<CoverItem> = is_pattern_literals(&pat.raw, pat.span)
+                        .into_iter()
+                        .filter_map(|(lit, _)| domain_valid_item(&lit, &dom, subject))
+                        .collect();
+                    // A fully-foreign residual (D4-rooted) is skipped —
+                    // `is_empty` covers both "no `is` literal survived
+                    // the foreign filter" and (implicitly) "no `is` at
+                    // all", since the `let Some(pat) = is` guard already
+                    // excludes the latter.
+                    if !residual.is_empty() {
+                        let mut covering: Option<&(Span, String)> = None;
+                        let mut joint = false;
+                        let mut fully_covered = true;
+                        let mut by_assumption = false;
+                        let mut by_clock = false;
+                        let mut by_pick: Option<&Pick> = None;
+                        for item in &residual {
+                            if unreached(item) {
+                                by_clock = true;
+                                continue;
+                            }
+                            if let Some(pk) = picked(item) {
+                                by_pick = Some(pk);
+                                continue;
+                            }
+                            if ruled_out(item) {
+                                by_assumption = true;
+                                continue;
+                            }
+                            match u.source(item) {
+                                Some((src, item_joint)) => {
+                                    joint |= item_joint || covering.is_some_and(|c| c.0 != src.0);
+                                    if covering.is_none_or(|c| src.0.byte_start < c.0.byte_start) {
+                                        covering = Some(src);
                                     }
-                                    None => {
-                                        fully_covered = false;
-                                        break;
-                                    }
+                                }
+                                None => {
+                                    fully_covered = false;
+                                    break;
                                 }
                             }
-                            let assumed = assume.filter(|_| by_assumption);
-                            let clocked = clock_reason.as_deref().filter(|_| by_clock);
-                            let message = match (fully_covered, covering, assumed) {
-                                (false, _, _) => None,
-                                (true, Some((cov_span, cov_pattern)), assumed) => {
-                                    let mut msg = subsumption_message(
-                                        pat.raw.trim(),
-                                        *cov_span,
-                                        cov_pattern,
-                                        joint,
-                                    );
-                                    if let Some(a) = assumed {
-                                        msg.push_str(&format!(
-                                            "; the rest is ruled out by the body's `when` guard \
-                                             `{}`",
-                                            a.raw
-                                        ));
-                                    }
-                                    if let Some(why) = clocked {
-                                        msg.push_str(&format!("; the rest never comes: {why}"));
-                                    }
-                                    Some(msg)
-                                }
-                                (true, None, Some(a)) => {
-                                    let mut msg = assumed_dead_message(pat.raw.trim(), &a.raw);
-                                    if let Some(why) = clocked {
-                                        msg.push_str(&format!("; the rest never comes: {why}"));
-                                    }
-                                    Some(msg)
-                                }
-                                (true, None, None) => clocked.map(|why| {
-                                    format!(
-                                        "arm can never fire: its pattern `{}` never comes — {why}",
-                                        pat.raw.trim()
-                                    )
-                                }),
-                            };
-                            // dsl 0.28.0 (T1-23): the option's own pick record.
-                            let message = match (fully_covered, message, by_pick) {
-                                (true, Some(m), Some(pk)) => {
-                                    Some(format!("{m}; the rest is ruled out: {}", pk.why()))
-                                }
-                                (true, None, Some(pk)) => Some(format!(
-                                    "arm can never fire: its pattern `{}` never matches here — {}",
+                        }
+                        let assumed = assume.filter(|_| by_assumption);
+                        let clocked = clock_reason.as_deref().filter(|_| by_clock);
+                        let message = match (fully_covered, covering, assumed) {
+                            (false, _, _) => None,
+                            (true, Some((cov_span, cov_pattern)), assumed) => {
+                                let mut msg = subsumption_message(
                                     pat.raw.trim(),
-                                    pk.why()
-                                )),
-                                (_, m, _) => m,
-                            };
-                            if let Some(message) = message {
-                                diags.push(diag(E_ARM_DEAD, Severity::Error, message, *span));
+                                    *cov_span,
+                                    cov_pattern,
+                                    joint,
+                                );
+                                if let Some(a) = assumed {
+                                    msg.push_str(&format!(
+                                        "; the rest is ruled out by the body's `when` guard \
+                                             `{}`",
+                                        a.raw
+                                    ));
+                                }
+                                if let Some(why) = clocked {
+                                    msg.push_str(&format!("; the rest never comes: {why}"));
+                                }
+                                Some(msg)
                             }
+                            (true, None, Some(a)) => {
+                                let mut msg = assumed_dead_message(pat.raw.trim(), &a.raw);
+                                if let Some(why) = clocked {
+                                    msg.push_str(&format!("; the rest never comes: {why}"));
+                                }
+                                Some(msg)
+                            }
+                            (true, None, None) => clocked.map(|why| {
+                                format!(
+                                    "arm can never fire: its pattern `{}` never comes — {why}",
+                                    pat.raw.trim()
+                                )
+                            }),
+                        };
+                        // dsl 0.28.0 (T1-23): the option's own pick record.
+                        let message = match (fully_covered, message, by_pick) {
+                            (true, Some(m), Some(pk)) => {
+                                Some(format!("{m}; the rest is ruled out: {}", pk.why()))
+                            }
+                            (true, None, Some(pk)) => Some(format!(
+                                "arm can never fire: its pattern `{}` never matches here — {}",
+                                pat.raw.trim(),
+                                pk.why()
+                            )),
+                            (_, m, _) => m,
+                        };
+                        if let Some(message) = message {
+                            diags.push(diag(E_ARM_DEAD, Severity::Error, message, *span));
                         }
                     }
                 }
@@ -613,12 +607,12 @@ fn check_match_reach(
                 // regardless of whether this arm was itself just flagged (a
                 // subsumed arm's own domain-valid literals are already a
                 // subset of U, so re-adding them changes nothing).
-                if test.raw.trim().is_empty() {
-                    if let Some(pat) = is {
-                        for (lit, _) in is_pattern_literals(&pat.raw, pat.span) {
-                            if let Some(item) = domain_valid_item(&lit, &dom, subject) {
-                                u.add(item, *span, pat.raw.trim());
-                            }
+                if test.raw.trim().is_empty()
+                    && let Some(pat) = is
+                {
+                    for (lit, _) in is_pattern_literals(&pat.raw, pat.span) {
+                        if let Some(item) = domain_valid_item(&lit, &dom, subject) {
+                            u.add(item, *span, pat.raw.trim());
                         }
                     }
                 }
@@ -655,23 +649,23 @@ fn check_match_reach(
             Domain::IntNumber => u.num.covers_all(),
             Domain::Infinite => false,
         };
-    if let (Some(span), true) = (otherwise_span, domain_covered) {
-        if u.unset.is_some() || !dom.maybe_unset || covered_or_ruled_out(false, CoverItem::Unset) {
-            let whole = match assume.filter(|_| narrowed.get()) {
-                Some(a) => format!("the domain left by the body's `when` guard `{}`", a.raw),
-                None if narrowed.get() => "the values the subject can hold here".to_string(),
-                None => "the subject's whole domain".to_string(),
-            };
-            diags.push(diag(
-                W_OTHERWISE_DEAD,
-                Severity::Warning,
-                format!(
-                    "`<otherwise>` can never fire: earlier unguarded `is` arms already cover \
+    if let (Some(span), true) = (otherwise_span, domain_covered)
+        && (u.unset.is_some() || !dom.maybe_unset || covered_or_ruled_out(false, CoverItem::Unset))
+    {
+        let whole = match assume.filter(|_| narrowed.get()) {
+            Some(a) => format!("the domain left by the body's `when` guard `{}`", a.raw),
+            None if narrowed.get() => "the values the subject can hold here".to_string(),
+            None => "the subject's whole domain".to_string(),
+        };
+        diags.push(diag(
+            W_OTHERWISE_DEAD,
+            Severity::Warning,
+            format!(
+                "`<otherwise>` can never fire: earlier unguarded `is` arms already cover \
                      {whole} (dsl 0.4 §5.2)"
-                ),
-                span,
-            ));
-        }
+            ),
+            span,
+        ));
     }
 
     diags

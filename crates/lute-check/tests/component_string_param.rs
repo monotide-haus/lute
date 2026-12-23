@@ -4,7 +4,7 @@
 //! string-typed `{{@def}}` stays `E-REF-TYPE` (dsl §7.6), and so does a `::use`
 //! that binds an interpolated string param to a string `@def` (the rebound
 //! `{{@def}}` could not render).
-use lute_check::{check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode};
+use lute_check::{CheckInput, ComponentSet, Mode, check, parse_meta, resolve_components};
 use lute_core_span::Diagnostic;
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;

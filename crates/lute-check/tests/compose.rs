@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use lute_check::{
-    check, check_project_beats, fold_env, CheckInput, FoldedEnv, Mode, SchemaImports,
+    CheckInput, FoldedEnv, Mode, SchemaImports, check, check_project_beats, fold_env,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};

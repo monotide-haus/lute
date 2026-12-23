@@ -16,7 +16,7 @@ use lute_manifest::relations::KindShape;
 use lute_syntax::datalog::{BodyLiteral, RuleAtom, RuleTerm};
 
 use crate::{ModelDocument, ProjectModel};
-use lute_semantic::{fact_node, format_fact, NodeKey, NodeKind, SemanticGraph};
+use lute_semantic::{NodeKey, NodeKind, SemanticGraph, fact_node, format_fact};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Value {
@@ -351,10 +351,10 @@ fn rule_variables(rule: &lute_syntax::datalog::Rule) -> BTreeSet<String> {
         std::iter::once(&rule.head).chain(rule.body.iter().filter_map(|literal| literal.atom()))
     {
         for term in &a.terms {
-            if let RuleTerm::Var(name) = term {
-                if !lute_manifest::fact::is_anonymous_var(name) {
-                    out.insert(name.clone());
-                }
+            if let RuleTerm::Var(name) = term
+                && !lute_manifest::fact::is_anonymous_var(name)
+            {
+                out.insert(name.clone());
             }
         }
     }

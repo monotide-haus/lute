@@ -726,16 +726,14 @@ fn identity_rename_and_save_report_match_artifact() {
         for pair in ledger {
             let from = pair["from"].as_str().unwrap();
             let to = pair["to"].as_str().unwrap();
-            if let (Some(old), Some(new)) = (before.get(from), before.get(to)) {
-                if old != new {
-                    refused = true;
-                }
+            if let (Some(old), Some(new)) = (before.get(from), before.get(to))
+                && old != new
+            {
+                refused = true;
             }
-            if !refused {
-                if let Some(value) = before.get(from) {
-                    after.remove(from);
-                    after.insert(to.to_string(), value.clone());
-                }
+            if !refused && let Some(value) = before.get(from) {
+                after.remove(from);
+                after.insert(to.to_string(), value.clone());
             }
         }
         assert_eq!(

@@ -1,5 +1,5 @@
 use lute_core_span::Evidence;
-use lute_model::impact::{query_graph, ImpactTarget};
+use lute_model::impact::{ImpactTarget, query_graph};
 use lute_semantic::{NodeKey, NodeKind, SemanticGraph};
 
 fn graph_with(edges: &[(NodeKey, NodeKey, &str, Evidence)]) -> SemanticGraph {
@@ -84,11 +84,13 @@ fn reverse_closure_terminates_on_cycles_and_excludes_a_self_read() {
         &ImpactTarget::parse("state:a").unwrap(),
     );
     assert_eq!(item(&report, "state:b").evidence, Evidence::Proven);
-    assert!(report
-        .items
-        .values()
-        .flatten()
-        .all(|candidate| candidate.key != "state:a"));
+    assert!(
+        report
+            .items
+            .values()
+            .flatten()
+            .all(|candidate| candidate.key != "state:a")
+    );
 }
 
 #[test]
@@ -124,11 +126,13 @@ fn fact_overlap_accepts_wildcards_and_unbound_parameters_but_not_different_groun
         item(&report, "line:parameter").evidence,
         Evidence::Heuristic
     );
-    assert!(report
-        .items
-        .values()
-        .flatten()
-        .all(|candidate| candidate.key != "line:different"));
+    assert!(
+        report
+            .items
+            .values()
+            .flatten()
+            .all(|candidate| candidate.key != "line:different")
+    );
 }
 
 #[test]
@@ -429,11 +433,13 @@ fn objective_reward_when_attaches_to_reward_not_quest() {
         &ImpactTarget::parse("state:run.active").unwrap(),
     );
     assert_eq!(item(&report, "reward:q.o#0").evidence, Evidence::Proven);
-    assert!(report
-        .items
-        .values()
-        .flatten()
-        .all(|candidate| candidate.key != "quest:q"));
+    assert!(
+        report
+            .items
+            .values()
+            .flatten()
+            .all(|candidate| candidate.key != "quest:q")
+    );
 }
 
 #[test]

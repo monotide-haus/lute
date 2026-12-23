@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lute_runtime::session::{kind_label, parse_ground_fact, Played, Presented, StepBody};
+use lute_runtime::session::{Played, Presented, StepBody, kind_label, parse_ground_fact};
 use serde_json::Value as Json;
 
 use lute_runtime::datalog::Fact;
@@ -21,14 +21,13 @@ pub(crate) fn fact_origins(play: &Playthrough, initial: &BTreeSet<Fact>) -> BTre
         .collect();
     let mut take = |records: &[Json], who: String| {
         for rec in records {
-            if rec.get("kind").and_then(Json::as_str) == Some("assert") {
-                if let Some(f) = rec
+            if rec.get("kind").and_then(Json::as_str) == Some("assert")
+                && let Some(f) = rec
                     .get("fact")
                     .and_then(Json::as_str)
                     .and_then(parse_ground_fact)
-                {
-                    out.insert(f, who.clone());
-                }
+            {
+                out.insert(f, who.clone());
             }
         }
     };

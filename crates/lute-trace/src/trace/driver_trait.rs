@@ -1,7 +1,7 @@
 use super::{
-    choice_diag, guard_premise, mock, plugin_call, report, BridgeCall, BridgeReply, CoverageCount,
-    Driver, Forced, Head, Json, Menu, MenuKind, MenuSeen, OnUnknown, Pick, SiteKind, TraceDriver,
-    UnknownSite, UnresolvedEntry, Verdict,
+    BridgeCall, BridgeReply, CoverageCount, Driver, Forced, Head, Json, Menu, MenuKind, MenuSeen,
+    OnUnknown, Pick, SiteKind, TraceDriver, UnknownSite, UnresolvedEntry, Verdict, choice_diag,
+    guard_premise, mock, plugin_call, report,
 };
 impl Driver for TraceDriver<'_> {
     fn is_preview(&self) -> bool {
@@ -66,15 +66,15 @@ impl Driver for TraceDriver<'_> {
                 }
             },
         };
-        if let Pick::Option(id) = &pick {
-            if !menu.options.iter().any(|o| &o.id == id) {
-                let what = match menu.construct {
-                    MenuKind::Branch => "names no choice in this branch",
-                    MenuKind::Hub => "names no choice in this hub",
-                };
-                let span = self.span_at(menu.addr);
-                self.refused = Some(choice_diag(span, menu.id, id, what));
-            }
+        if let Pick::Option(id) = &pick
+            && !menu.options.iter().any(|o| &o.id == id)
+        {
+            let what = match menu.construct {
+                MenuKind::Branch => "names no choice in this branch",
+                MenuKind::Hub => "names no choice in this hub",
+            };
+            let span = self.span_at(menu.addr);
+            self.refused = Some(choice_diag(span, menu.id, id, what));
         }
         self.menu = Some(MenuSeen {
             addr: menu.addr.to_string(),

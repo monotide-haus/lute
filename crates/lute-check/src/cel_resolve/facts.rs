@@ -1,6 +1,6 @@
 use super::{
-    check_atom, CelArena, CelKind, CelSlot, Ctx, Diagnostic, Expr, FactArg, FactTerm, RelVocab,
-    Type, Val,
+    CelArena, CelKind, CelSlot, Ctx, Diagnostic, Expr, FactArg, FactTerm, RelVocab, Type, Val,
+    check_atom,
 };
 use super::{
     core::{E_CEL_TYPE, E_MATCH_RELATION_SUBJECT, E_VALIDAT_DERIVED},
@@ -20,10 +20,11 @@ pub(crate) fn check_fact_queries(
                 check_fact_query_call(c, slot, ctx, diags);
                 // `validAt`'s third argument is a genuine CEL expr (may itself
                 // nest another fact query, e.g. `validAt('rel', ['a'], now())`).
-                if c.func_name == "validAt" && is_profile_fact_query(c) {
-                    if let Some(t) = c.args.get(2) {
-                        check_fact_queries(&t.expr, slot, ctx, diags);
-                    }
+                if c.func_name == "validAt"
+                    && is_profile_fact_query(c)
+                    && let Some(t) = c.args.get(2)
+                {
+                    check_fact_queries(&t.expr, slot, ctx, diags);
                 }
                 return;
             }
@@ -228,18 +229,17 @@ pub(crate) fn check_fact_query_call(
             slot.span,
         ));
     }
-    if name == "validAt" && is_profile_fact_query(c) {
-        if let crate::set_type::Decision::Ty(ty) =
+    if name == "validAt"
+        && is_profile_fact_query(c)
+        && let crate::set_type::Decision::Ty(ty) =
             crate::set_type::decide(&c.args[2].expr, &ctx.env.state, &ctx.env.def_types)
-        {
-            if !matches!(ty, Type::Int | Type::NarrativeTime) {
-                diags.push(diag(
-                    E_CEL_TYPE,
-                    "validAt requires an int or narrative-time argument".to_string(),
-                    slot.span,
-                ));
-            }
-        }
+        && !matches!(ty, Type::Int | Type::NarrativeTime)
+    {
+        diags.push(diag(
+            E_CEL_TYPE,
+            "validAt requires an int or narrative-time argument".to_string(),
+            slot.span,
+        ));
     }
     let vocab: &RelVocab = &ctx.env.rel_vocab;
     // 0.3.0 T11 fix: `check_atom`'s `domains` parameter (the merged
@@ -264,20 +264,20 @@ pub(crate) fn check_fact_query_call(
     // a CEL guard in some feeding stratum is ill-defined — a guard makes
     // membership depend on a scalar read, and scalars keep no history.
     // `holds`/`count` stay fine on the SAME relation (they only read "now").
-    if name == "validAt" {
-        if let Some(decl) = vocab.relations.get(relation) {
-            if decl.derive && vocab.guard_tainted.contains(relation) {
-                diags.push(diag(
-                    E_VALIDAT_DERIVED,
-                    format!(
-                        "`validAt` over derived relation `{relation}` is ill-defined — \
+    if name == "validAt"
+        && let Some(decl) = vocab.relations.get(relation)
+        && decl.derive
+        && vocab.guard_tainted.contains(relation)
+    {
+        diags.push(diag(
+            E_VALIDAT_DERIVED,
+            format!(
+                "`validAt` over derived relation `{relation}` is ill-defined — \
                          its rule closure carries a CEL guard, and scalars keep no \
                          history (dsl 0.3.0 §6)"
-                    ),
-                    slot.span,
-                ));
-            }
-        }
+            ),
+            slot.span,
+        ));
     }
 }
 

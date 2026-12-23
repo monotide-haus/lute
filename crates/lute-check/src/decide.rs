@@ -22,17 +22,17 @@
 
 use std::collections::BTreeMap;
 
-use cel_parser::ast::{operators as op, CallExpr, EntryExpr, Expr, IdedExpr};
+use cel_parser::ast::{CallExpr, EntryExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_manifest::types::Type;
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::fact_env::{CountInterval, FactScope, GroundFact, HoldsVerdict, QueryPattern};
-use crate::match_check::{infer_domain, Domain, DomainInfo, DomainValue};
+use crate::match_check::{Domain, DomainInfo, DomainValue, infer_domain};
 use crate::rel_schema::RelVocab;
 use crate::solution::{
-    covers, domain_value, finite_set, holds_member, meet_spans, number_set, number_spans, Kind,
-    PathDomain, SolutionSet, Truth, REALS,
+    Kind, PathDomain, REALS, SolutionSet, Truth, covers, domain_value, finite_set, holds_member,
+    meet_spans, number_set, number_spans,
 };
 
 /// A §5.1-decided constant — provably the expression's value in EVERY
@@ -475,10 +475,10 @@ pub(crate) fn literal_truth(
         Expr::Call(c) if c.target.is_none() => match (c.func_name.as_str(), c.args.as_slice()) {
             (op::LOGICAL_NOT, [a]) => return literal_truth(&a.expr, !positive, ctx),
             (n @ (op::LOGICAL_AND | op::LOGICAL_OR), [_, _]) => {
-                return nested_truth(expr, connective(n, positive), positive, ctx)
+                return nested_truth(expr, connective(n, positive), positive, ctx);
             }
             (n, [a, b]) if flip_comparison(n).is_some() => {
-                return comparison_truth(n, &a.expr, &b.expr, positive, ctx)
+                return comparison_truth(n, &a.expr, &b.expr, positive, ctx);
             }
             (op::IN, [a, b]) => return in_truth(&a.expr, &b.expr, positive, ctx),
             (n, [a]) if n.eq_ignore_ascii_case("isSet") => {
@@ -769,18 +769,17 @@ fn path_domain(path: &str, schema: &crate::StateView) -> PathDomain {
 /// own. The pattern is shared with the fact envelope, so equivalent
 /// bare/quoted spellings use one key throughout decidability.
 fn ground_text(expr: &Expr, ctx: &DecideCtx<'_>) -> Option<String> {
-    if let Expr::Call(c) = expr {
-        if matches!(c.func_name.as_str(), "holds" | "count" | "countDistinct")
-            && crate::cel_resolve::is_profile_fact_query(c)
-        {
-            if c.func_name == "holds" {
-                return QueryPattern::from_call(c).map(|q| format!("holds{q}"));
-            }
-            return crate::fact_env::count_query(c).map(|(q, column)| match column {
-                None => format!("count{q}"),
-                Some(column) => format!("countDistinct{q}{column}"),
-            });
+    if let Expr::Call(c) = expr
+        && matches!(c.func_name.as_str(), "holds" | "count" | "countDistinct")
+        && crate::cel_resolve::is_profile_fact_query(c)
+    {
+        if c.func_name == "holds" {
+            return QueryPattern::from_call(c).map(|q| format!("holds{q}"));
         }
+        return crate::fact_env::count_query(c).map(|(q, column)| match column {
+            None => format!("count{q}"),
+            Some(column) => format!("countDistinct{q}{column}"),
+        });
     }
     match expr {
         Expr::Ident(name) if name == "_" && ctx.dollar.is_some() => None,
@@ -1452,26 +1451,27 @@ fn collect_literal_cmp(ided: &IdedExpr, ctx: &DecideCtx<'_>, out: &mut Vec<Liter
                     });
                 }
             }
-            if c.func_name == op::IN && c.args.len() == 2 {
-                if let Expr::List(list) = &c.args[1].expr {
-                    for el in &list.elements {
-                        if let Some((subject, literal, members)) =
-                            foreign_member_operand(&c.args[0].expr, &el.expr, ctx)
-                        {
-                            out.push(LiteralCmpHit {
-                                subject,
-                                kind: LiteralCmpKind::ForeignMember { literal, members },
-                                id: ided.id,
-                                via: None,
-                            });
-                        } else if type_mismatch_operand(&c.args[0].expr, &el.expr, ctx) {
-                            out.push(LiteralCmpHit {
-                                subject: subject_display(&c.args[0].expr).unwrap_or_default(),
-                                kind: LiteralCmpKind::TypeMismatch,
-                                id: ided.id,
-                                via: None,
-                            });
-                        }
+            if c.func_name == op::IN
+                && c.args.len() == 2
+                && let Expr::List(list) = &c.args[1].expr
+            {
+                for el in &list.elements {
+                    if let Some((subject, literal, members)) =
+                        foreign_member_operand(&c.args[0].expr, &el.expr, ctx)
+                    {
+                        out.push(LiteralCmpHit {
+                            subject,
+                            kind: LiteralCmpKind::ForeignMember { literal, members },
+                            id: ided.id,
+                            via: None,
+                        });
+                    } else if type_mismatch_operand(&c.args[0].expr, &el.expr, ctx) {
+                        out.push(LiteralCmpHit {
+                            subject: subject_display(&c.args[0].expr).unwrap_or_default(),
+                            kind: LiteralCmpKind::TypeMismatch,
+                            id: ided.id,
+                            via: None,
+                        });
                     }
                 }
             }

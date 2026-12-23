@@ -1,4 +1,4 @@
-use super::{bare_decision, mock, Json, Span, TraceDriver, NOTE_ACCEPT_SPENT};
+use super::{Json, NOTE_ACCEPT_SPENT, Span, TraceDriver, bare_decision, mock};
 impl<'a> TraceDriver<'a> {
     pub(crate) fn observation(&mut self, rec: Json) {
         let str_of = |k: &str| rec.get(k).and_then(Json::as_str).unwrap_or("").to_string();

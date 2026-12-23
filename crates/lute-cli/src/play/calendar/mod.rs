@@ -49,24 +49,24 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError};
+use crate::envelope::{self, CliError, outputs};
 use lute_ir::IndexBeat;
 use lute_manifest::relations::KindShape;
 use lute_manifest::schema::OccasionSelect;
 use lute_runtime::datalog::Fact;
 use lute_runtime::{BridgeQueues, Value};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use lute_runtime::session::{
-    advance_quests, clock_at, deciding_unknown, describe_atoms, eligible_at, presented,
-    quest_state_id, refresh_clock, render_fact, seed_quest, seed_world, unknown_id, Candidate,
-    Session, WorldSeed, QUEST_STATES,
+    Candidate, QUEST_STATES, Session, WorldSeed, advance_quests, clock_at, deciding_unknown,
+    describe_atoms, eligible_at, presented, quest_state_id, refresh_clock, render_fact, seed_quest,
+    seed_world, unknown_id,
 };
 
 use super::{
-    compile_project, domain_members, entry_flag, execute, is_candidate, kind_label,
-    parse_script_with, plan_steps, resolve_fact, resolve_state, value_to_json, ExecProject,
-    PlayScript, ScriptStep, Verdict, World,
+    ExecProject, PlayScript, ScriptStep, Verdict, World, compile_project, domain_members,
+    entry_flag, execute, is_candidate, kind_label, parse_script_with, plan_steps, resolve_fact,
+    resolve_state, value_to_json,
 };
 
 mod axes;
@@ -77,12 +77,12 @@ mod run;
 
 pub(crate) use axes::parse_axis_flag;
 use axes::{
-    apply_axis, clock_axis_at, resolve_axis, settled_away, tied_outside, written_paths, Apply,
-    Axis, MAX_CELLS,
+    Apply, Axis, MAX_CELLS, apply_axis, clock_axis_at, resolve_axis, settled_away, tied_outside,
+    written_paths,
 };
 use cells::{cell_facts, columns, evaluate};
 use occasions::{
-    describe_positions, occasion_pins, parse_occasion, OccasionSpec, Outcome, Pin, RaiseRule,
+    OccasionSpec, Outcome, Pin, RaiseRule, describe_positions, occasion_pins, parse_occasion,
 };
 use render::{render_csv, render_json, render_text, undecided_why};
 use run::{holds_at, start_world};
@@ -335,21 +335,19 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
     if let (Some(clock), true) = (
         &p.index.clock,
         resolved.iter().any(|a| matches!(a.apply, Apply::Clock)),
-    ) {
-        if let Some(a) = resolved
-            .iter()
-            .find(|a| a.path == clock.day || clock.slot.as_ref() == Some(&a.path))
-        {
-            let paths = match &clock.slot {
-                Some(slot) => format!("`{}` and `{slot}`", clock.day),
-                None => format!("`{}`", clock.day),
-            };
-            return usage(format!(
-                "`--axis {}` and `--axis clock` both set the clock — the clock axis already \
+    ) && let Some(a) = resolved
+        .iter()
+        .find(|a| a.path == clock.day || clock.slot.as_ref() == Some(&a.path))
+    {
+        let paths = match &clock.slot {
+            Some(slot) => format!("`{}` and `{slot}`", clock.day),
+            None => format!("`{}`", clock.day),
+        };
+        return usage(format!(
+            "`--axis {}` and `--axis clock` both set the clock — the clock axis already \
                  varies {paths}; vary one part per occasion with `--occasion-axes O={}` (or `O=clock.day`)",
-                a.path, clock.day
-            ));
-        }
+            a.path, clock.day
+        ));
     }
     let cell_count = resolved
         .iter()

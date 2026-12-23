@@ -12,8 +12,8 @@
 use std::collections::BTreeSet;
 
 use cel_parser::ast::{EntryExpr, Expr};
-use lute_cel::path::static_path_string as expr_path;
 use lute_cel::CelArena;
+use lute_cel::path::static_path_string as expr_path;
 use lute_syntax::ast::Document;
 
 use lute_runtime::eval::is_reserved_quest_path;
@@ -104,10 +104,10 @@ pub(crate) fn collect_prereq_quest_paths(after: &str, out: &mut BTreeSet<String>
 fn collect_paths(expr: &Expr, keep: fn(&str) -> bool, out: &mut BTreeSet<String>) {
     match expr {
         Expr::Ident(_) => {
-            if let Some(path) = expr_path(expr) {
-                if keep(&path) {
-                    out.insert(path);
-                }
+            if let Some(path) = expr_path(expr)
+                && keep(&path)
+            {
+                out.insert(path);
             }
         }
         Expr::Select(sel) => {

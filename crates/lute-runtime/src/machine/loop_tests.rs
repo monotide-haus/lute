@@ -1,7 +1,7 @@
 //! dsl 0.51.0 §3.7: bounded backward jumps on hand-built command streams —
 //! counters, reset by position, the shared head and the runaway guard.
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use crate::driver::{
     BridgeCall, BridgeReply, Driver, Forced, Menu, OnUnknown, Pick, UnknownSite, Verdict,

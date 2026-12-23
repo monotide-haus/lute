@@ -6,8 +6,8 @@
 use std::path::{Path, PathBuf};
 
 use lute_check::connectivity::{quest_id_set, resolve_nodes, scene_key, scene_key_set};
-use lute_check::meta::{parse_meta_kind_with_defaults, MetaKind, TypedMeta};
-use lute_check::{ProjectDoc, ProjectDocs, EMPTY_SNAPSHOT};
+use lute_check::meta::{MetaKind, TypedMeta, parse_meta_kind_with_defaults};
+use lute_check::{EMPTY_SNAPSHOT, ProjectDoc, ProjectDocs};
 use lute_manifest::project::MetaDefaults;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::Document;
@@ -71,7 +71,9 @@ fn a_malformed_authored_id_gives_no_scene_key() {
 
 #[test]
 fn a_quest_document_id_is_not_a_scene_key() {
-    let doc = parse("---\nkind: quest\nid: errands\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"true\"/>\n</quest>\n");
+    let doc = parse(
+        "---\nkind: quest\nid: errands\n---\n<quest id=\"q\">\n<objective id=\"o\" done=\"true\"/>\n</quest>\n",
+    );
     let docs = ProjectDocs::parse(vec![(PathBuf::from("q.lute"), doc)], &EMPTY_SNAPSHOT);
     let views = docs.views();
     assert_eq!(scene_key(views[0].meta), None);

@@ -3,7 +3,7 @@
 //! a season name (`season.<name>.*` state, `once: season:<name>`,
 //! `tier="season:<name>"`) against the declared ones, and `once="week"` on
 //! entries and bundle beats against the clock's `week:`.
-use lute_check::{check, resolve_imports, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, resolve_imports};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
 

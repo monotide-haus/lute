@@ -1,4 +1,4 @@
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {
@@ -88,7 +88,9 @@ fn function_term_in_rule_is_datalog_function() {
 
 #[test]
 fn spaced_relation_name_is_path_ident() {
-    let c = codes(&scene_with("relations:\n  in party: { args: [character], tier: run }\nentities:\n  character: { members: [ana] }\n"));
+    let c = codes(&scene_with(
+        "relations:\n  in party: { args: [character], tier: run }\nentities:\n  character: { members: [ana] }\n",
+    ));
     assert!(c.contains(&"E-PATH-IDENT".to_string()), "{c:?}");
 }
 

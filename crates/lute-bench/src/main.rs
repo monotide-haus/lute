@@ -271,16 +271,16 @@ fn parse_args(args: Vec<String>) -> Result<Config, String> {
         "play-replay" => vec![Phase::PlayReplay],
         other => return Err(format!("invalid phase `{other}`")),
     };
-    if tier == VOCAB_TIER.0 && phase != "all" {
-        if let Some(phase) = phases
+    if tier == VOCAB_TIER.0
+        && phase != "all"
+        && let Some(phase) = phases
             .iter()
             .find(|phase| !measures(tier.as_str(), **phase))
-        {
-            return Err(format!(
-                "phase `{}` is not measured on tier `vocab`",
-                phase.name()
-            ));
-        }
+    {
+        return Err(format!(
+            "phase `{}` is not measured on tier `vocab`",
+            phase.name()
+        ));
     }
     Ok(Config {
         root,
@@ -836,10 +836,10 @@ fn revision_for(root: &Path) -> String {
 }
 
 fn commit_for(root: &Path) -> String {
-    if let Ok(commit) = std::env::var("LUTE_BENCH_COMMIT") {
-        if !commit.is_empty() {
-            return commit;
-        }
+    if let Ok(commit) = std::env::var("LUTE_BENCH_COMMIT")
+        && !commit.is_empty()
+    {
+        return commit;
     }
     let git = root.join(".git");
     let git_dir = if git.is_dir() {

@@ -12,11 +12,11 @@
 //! second time.
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use lute_manifest::reserved::{refusal, Slot};
+use lute_manifest::reserved::{Slot, refusal};
 use lute_syntax::ast::{Arm, AttrValue, Document, Meta, Node};
 use yaml_serde::Value;
 
-use crate::meta::{meta_path_span, TypedMeta};
+use crate::meta::{TypedMeta, meta_path_span};
 
 pub const E_RESERVED_NAME: &str = "E-RESERVED-NAME";
 

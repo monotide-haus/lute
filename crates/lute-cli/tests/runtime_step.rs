@@ -7,8 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use lute_cli::events::{self, DriveEnd, ScriptRun};
-use lute_runtime::runtime::{Await, Event, Input, Output, Seed, State};
 use lute_runtime::Runtime;
+use lute_runtime::runtime::{Await, Event, Input, Output, Seed, State};
 use serde_json::Value;
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

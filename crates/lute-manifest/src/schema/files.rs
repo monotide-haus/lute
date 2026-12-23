@@ -1,8 +1,8 @@
+use super::SchemaError;
 use super::directives::{AttrDecl, DirectiveDecl};
 use super::vocabulary::{
     BridgeCapability, DefDecl, EventDecl, ProviderDecl, StateShape, StateTemplate,
 };
-use super::SchemaError;
 use crate::types::{Literal, Type};
 use serde::Deserialize;
 // Every struct below that a plugin export file deserializes into denies

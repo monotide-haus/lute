@@ -19,7 +19,7 @@
 //! Harness: temp-dir component files resolved through `resolve_components` —
 //! the SAME resolver the CLI/LSP call — mirroring `tests/component_match.rs`.
 use lute_check::{
-    check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode, SchemaImports,
+    CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -30,8 +30,7 @@ const HDR: &str =
 
 /// The importing scene: nothing but a `::use` of the paramless component, so
 /// the ONLY diagnostics it can contribute are the component body's own.
-const USE_SCENE: &str =
-    "---\nkind: scene\ncharacter: x\npov: marina\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
+const USE_SCENE: &str = "---\nkind: scene\ncharacter: x\npov: marina\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
 ## Shot 1.\n::use{component=\"c\"}\n";
 
 /// One `check()` run over `text`, with `components` already resolved. The three

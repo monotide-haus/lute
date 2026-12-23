@@ -9,7 +9,7 @@
     reason = "a test reads the fixtures it wrote; no cache is involved"
 )]
 
-use lute_check::{check, CheckInput, Mode, ProjectDocs, SchemaImports, EMPTY_SNAPSHOT};
+use lute_check::{CheckInput, EMPTY_SNAPSHOT, Mode, ProjectDocs, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn permissive_providers() -> ProviderSet {
@@ -321,10 +321,12 @@ fn lore_document_ids_collide_and_unauthored_bundles_do_not() {
     // nothing.
     let scene = "---\nkind: scene\nid: log1\n---\n## Shot 1.\n@a: hi\n";
     let unauthored = lore("", "log1");
-    assert!(lute_check::connectivity::check_conn_episode_dup(
-        &docs_for(&[("a.lute", scene), ("b.lute", &unauthored),]).views()
-    )
-    .is_empty());
+    assert!(
+        lute_check::connectivity::check_conn_episode_dup(
+            &docs_for(&[("a.lute", scene), ("b.lute", &unauthored),]).views()
+        )
+        .is_empty()
+    );
 }
 
 #[test]
@@ -367,7 +369,7 @@ fn unknown_visited_suggestion_includes_authored_id() {
 
 // --- Task 5: topological-precedence DAG + `E-CONN-CYCLE` (typed `NodeId`) ---
 
-use lute_check::connectivity::{assemble_graph, EdgeKind, NodeId, PrereqState};
+use lute_check::connectivity::{EdgeKind, NodeId, PrereqState, assemble_graph};
 
 #[test]
 fn two_node_cycle_is_flagged() {
@@ -834,7 +836,7 @@ fn quest_admitted_regardless_of_stale_quest_ids_set() {
 // --- Task 6: `E-CONN-UNREACHABLE` structural reachability + `E-CONN-FORMULA-TOO-COMPLEX` ---
 
 use lute_check::connectivity::{
-    ambiguous_quest_ids, check_reachability, unreachable_quest_ids, Reachability,
+    Reachability, ambiguous_quest_ids, check_reachability, unreachable_quest_ids,
 };
 use std::collections::BTreeSet;
 
@@ -869,8 +871,7 @@ fn node_behind_unreachable_completed_quest_is_unreachable() {
     // `deadQ` is NOT declared anywhere here -- since it is still consulted
     // via `unreachable_quests` directly, wire it into `quest_ids` too (T6
     // review's step-1 "undeclared" precedence would otherwise shadow it).
-    let text_a =
-        "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@a: hi\n";
+    let text_a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@a: hi\n";
     let docs = docs_for(&[("a.lute", text_a)]);
     let key_set = scene_key_set(&docs.views());
     let quest_ids: BTreeSet<String> = ["deadQ".to_string()].into_iter().collect();
@@ -902,10 +903,8 @@ fn node_behind_unreachable_completed_quest_is_unreachable() {
 fn transitive_unreachability_propagates() {
     // `a` gates on the dead quest; `b` gates on `visited(a)`. Both must
     // resolve Unreachable -- the taint propagates one memoized hop.
-    let text_a =
-        "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@a: hi\n";
-    let text_b =
-        "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\nafter: 'visited(\"a.s01ep01\")'\n---\n## Shot 1.\n@b: hi\n";
+    let text_a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@a: hi\n";
+    let text_b = "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\nafter: 'visited(\"a.s01ep01\")'\n---\n## Shot 1.\n@b: hi\n";
     let docs = docs_for(&[("a.lute", text_a), ("b.lute", text_b)]);
     let key_set = scene_key_set(&docs.views());
     let quest_ids: BTreeSet<String> = ["deadQ".to_string()].into_iter().collect();
@@ -971,8 +970,7 @@ fn or_arm_still_reachable_keeps_node_reachable() {
 fn invalid_formula_is_unknown_not_flagged() {
     // Out-of-profile `after` (negation) resolves to PrereqState::Invalid --
     // must be Unknown, never guessed reachable/unreachable.
-    let text_a =
-        "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: '!visited(\"x\")'\n---\n## Shot 1.\n@a: hi\n";
+    let text_a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nafter: '!visited(\"x\")'\n---\n## Shot 1.\n@a: hi\n";
     let docs = docs_for(&[("a.lute", text_a)]);
     let key_set = scene_key_set(&docs.views());
     let quest_ids = quest_id_set(&docs.views());
@@ -1382,7 +1380,7 @@ fn duplicate_quest_id_graph_dead_completed_is_unknown() {
 // depending on the `lute-cli` binary.
 // ---------------------------------------------------------------------
 
-use lute_check::{fold_env, resolve_components, resolve_imports, CheckResult};
+use lute_check::{CheckResult, fold_env, resolve_components, resolve_imports};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::project::{load_project, project_providers, resolve_document_snapshot};
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -2375,8 +2373,7 @@ fn route_class_diagnostics_carry_declared_routes_qualifier_except_conn_unreachab
 
     // (3) E-CONN-UNREACHABLE: a node gated on a provably-dead quest --
     // §4.1, the SOLE hedge exception.
-    let text_a =
-        "---\nkind: scene\ncharacter: wa\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@narrator: hi\n";
+    let text_a = "---\nkind: scene\ncharacter: wa\nseason: 1\nepisode: 1\nafter: 'completed(\"deadQ\")'\n---\n## Shot 1.\n@narrator: hi\n";
     let docs = docs_for(&[("wa.lute", text_a)]);
     let key_set = scene_key_set(&docs.views());
     let quest_ids: BTreeSet<String> = ["deadQ".to_string()].into_iter().collect();
@@ -2575,7 +2572,7 @@ fn active_and_completed_on_one_target_record_both_edge_kinds() {
 #[test]
 fn active_envelope_is_strictly_weaker_than_completed() {
     use lute_check::connectivity::NodeInfo;
-    use lute_check::envelope::{propagate, PerDocEffects};
+    use lute_check::envelope::{PerDocEffects, propagate};
     use lute_manifest::semantics::prereq::PrereqFormula;
 
     fn quest_node(id: &str, f: PrereqFormula) -> NodeInfo {
@@ -2718,8 +2715,7 @@ fn an_unreadable_frontmatter_does_not_cascade_unknown_node_into_other_files() {
 /// `E-DOMAIN-UNKNOWN`/`E-UNDECLARED` consequences of the one real error.
 #[test]
 fn meta_parse_failure_stops_semantic_checks() {
-    let text =
-        "---\nkind: scene\nid: probe.bad\nwhen: 'run.day == 4 && run.slot == 'night''\n---\n\
+    let text = "---\nkind: scene\nid: probe.bad\nwhen: 'run.day == 4 && run.slot == 'night''\n---\n\
                 ## Shot 1.\n@ann{emotion=\"nonsense\"}: hi.\n::set{run.n = 1}\n";
     let codes: Vec<String> = check(&input_for(text))
         .diagnostics
@@ -2816,7 +2812,9 @@ const CAMP_TALKS: &str = "---\nkind: lore\nid: camp.talks\n---\n\
     <beat id=\"corvinScheme\" on=\"talk\">\n@corvin: Listen.\n</beat>\n";
 
 fn accepting_scene(id: &str, after: &str, quest: &str) -> String {
-    format!("---\nkind: scene\nid: {id}\n{after}---\n## Shot 1.\n::accept{{quest=\"{quest}\"}}\n@a: hi\n")
+    format!(
+        "---\nkind: scene\nid: {id}\n{after}---\n## Shot 1.\n::accept{{quest=\"{quest}\"}}\n@a: hi\n"
+    )
 }
 
 fn graph_of(docs: &[lute_check::ProjectDoc<'_>]) -> lute_check::connectivity::ConnGraph {
@@ -3044,8 +3042,7 @@ fn an_accept_anchor_that_would_close_a_cycle_is_not_drawn() {
 
 #[test]
 fn an_unresolvable_quest_after_suggests_dropping_after_not_when() {
-    let quest =
-        "---\nkind: quest\n---\n<quest id=\"scheme\" follows=\"visited('camp.talks.nope')\">\n\
+    let quest = "---\nkind: quest\n---\n<quest id=\"scheme\" follows=\"visited('camp.talks.nope')\">\n\
         <objective id=\"o\" done=\"run.d\"/>\n</quest>\n";
     let docs = docs_for(&[("camp.lute", CAMP_TALKS), ("q.lute", quest)]);
     let res = resolve_nodes(

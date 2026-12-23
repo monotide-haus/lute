@@ -3,7 +3,7 @@
 //! the hub's entry state. Each test that names v0.51.0 was run on its build
 //! (`$SNAP/lute-0.51.0 check`), where it reports nothing.
 
-use lute_check::{check, loop_walk_stats, reset_loop_walk_stats, CheckInput, Mode, WalkKind};
+use lute_check::{CheckInput, Mode, WalkKind, check, loop_walk_stats, reset_loop_walk_stats};
 use lute_core_span::Diagnostic;
 
 fn scene(body: &str) -> String {

@@ -2,7 +2,7 @@
 //! validation + expansion-cycle detection (dsl §13). Scenes + component files are
 //! written to a temp dir, resolved via `resolve_components` (the SAME resolver the
 //! CLI/LSP call), and validated through the assembled `check()`.
-use lute_check::{check, parse_meta, resolve_components, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, parse_meta, resolve_components};
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;

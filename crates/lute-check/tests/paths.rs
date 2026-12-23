@@ -1,7 +1,7 @@
 //! dsl 0.30.0 §2: a name is written bare when it is an identifier and quoted
 //! as an index otherwise; the two spellings are one path. A name that is not
 //! an identifier after a `.` is one `E-PATH-IDENT` naming the quoted form.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
 

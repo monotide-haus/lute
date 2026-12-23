@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use lute_check::{CheckInput, Mode};
 use lute_compile::compile;
-use lute_manifest::snapshot::{capability_version, CapabilitySnapshot, Domain};
+use lute_manifest::snapshot::{CapabilitySnapshot, Domain, capability_version};
 use serde_json::Value;
 
 /// The shared test vocabulary plus the project domains the 0.37 staging
@@ -363,16 +363,27 @@ fn a_matching_translation_merges_texts_and_locale_segments() {
 #[test]
 fn a_translation_with_other_modifiers_is_refused() {
     for (i, text) in [
-        (0, ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.25}!"),
-        (0, ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.25}:pause{s=0.5}:emphasis[!]"),
-        (0, ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.5}:pause{s=0.5}!"),
+        (
+            0,
+            ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.25}!",
+        ),
+        (
+            0,
+            ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.25}:pause{s=0.5}:emphasis[!]",
+        ),
+        (
+            0,
+            ":speed[やあ :emphasis[大きな :whisper[世界]] {{userName}}]{rate=1.5}:pause{s=0.5}!",
+        ),
         (1, ":emphasis[ふつう]"),
         (1, "ふつう :emphasis[壊れた"),
     ] {
         let (art, diags) = merged(&[(i, text)]);
         assert!(
-            diags.iter().any(|d| d.code == "E-L10N-MODIFIERS"
-                && d.severity == lute_core_span::Severity::Error),
+            diags
+                .iter()
+                .any(|d| d.code == "E-L10N-MODIFIERS"
+                    && d.severity == lute_core_span::Severity::Error),
             "{text}: {diags:#?}"
         );
         let line = lines(&art)[i];
@@ -385,7 +396,9 @@ fn a_translation_with_other_modifiers_is_refused() {
 #[test]
 fn voice_key_collision_compares_plain_text() {
     let doc = |line: &str| {
-        format!("---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\npov: marina\n---\n\n## A\n\n@marina{{code=\"0010\"}}: {line}\n")
+        format!(
+            "---\nkind: scene\ncharacter: marina\nseason: 1\nepisode: 2\npov: marina\n---\n\n## A\n\n@marina{{code=\"0010\"}}: {line}\n"
+        )
     };
     let plain = compile_ir(&doc("Hello world."));
     let marked = compile_ir(&doc("Hello :emphasis[world]:pause{s=1}."));
@@ -395,11 +408,13 @@ fn voice_key_collision_compares_plain_text() {
         artifact_path: format!("{path}.json"),
         artifact: ir,
     };
-    assert!(lute_compile::index::voice_key_collisions(&[
-        input("a.lute", &plain),
-        input("b.lute", &marked),
-    ])
-    .is_empty());
+    assert!(
+        lute_compile::index::voice_key_collisions(&[
+            input("a.lute", &plain),
+            input("b.lute", &marked),
+        ])
+        .is_empty()
+    );
     let hit = lute_compile::index::voice_key_collisions(&[
         input("a.lute", &marked),
         input("c.lute", &other),

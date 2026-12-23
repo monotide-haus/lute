@@ -110,10 +110,10 @@ fn walk<'a>(
             }
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|t| &t.clips) {
-                    if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node {
-                        if d.tag == "use" {
-                            uses(d);
-                        }
+                    if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node
+                        && d.tag == "use"
+                    {
+                        uses(d);
                     }
                 }
             }
@@ -245,10 +245,10 @@ pub(crate) fn check_mono(
         walk(
             body,
             &mut |l| {
-                if let Some(span) = mono_flag(l) {
-                    if let Some((code, message)) = ctx.verdict(&l.speaker) {
-                        out.push(diag(code, message, span));
-                    }
+                if let Some(span) = mono_flag(l)
+                    && let Some((code, message)) = ctx.verdict(&l.speaker)
+                {
+                    out.push(diag(code, message, span));
                 }
             },
             &mut |d| sites.push(d),

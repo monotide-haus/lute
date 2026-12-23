@@ -72,40 +72,40 @@ pub(crate) fn closed_key_violations(
             ));
             continue;
         }
-        if key == "expect" {
-            if let Some(em) = v.as_mapping() {
-                for (ek, ev) in em {
-                    match ek.as_str() {
-                        // How the walk ended: one of play's `expect.end`
-                        // values — a misspelt one could never hold.
-                        Some("end") => {
-                            let ends = crate::play_expect::ENDS;
-                            match ev.as_str() {
-                                Some(e) if ends.contains(&e) => {}
-                                got => out.push(format!(
-                                    "{}error [E-TEST-KEY] `expect.end: {}` names no way a walk \
+        if key == "expect"
+            && let Some(em) = v.as_mapping()
+        {
+            for (ek, ev) in em {
+                match ek.as_str() {
+                    // How the walk ended: one of play's `expect.end`
+                    // values — a misspelt one could never hold.
+                    Some("end") => {
+                        let ends = crate::play_expect::ENDS;
+                        match ev.as_str() {
+                            Some(e) if ends.contains(&e) => {}
+                            got => out.push(format!(
+                                "{}error [E-TEST-KEY] `expect.end: {}` names no way a walk \
                                      ends{} (one of: {})",
-                                    at(&[Key("expect"), Key("end"), Value]),
-                                    got.unwrap_or("?"),
-                                    got.map_or_default(|g| lute_manifest::suggest::did_you_mean(
-                                        g,
-                                        ends.iter().copied()
-                                    )),
-                                    ends.join(", ")
+                                at(&[Key("expect"), Key("end"), Value]),
+                                got.unwrap_or("?"),
+                                got.map_or_default(|g| lute_manifest::suggest::did_you_mean(
+                                    g,
+                                    ends.iter().copied()
                                 )),
-                            }
+                                ends.join(", ")
+                            )),
                         }
-                        Some(ekey) if TEST_EXPECT_KEYS.contains(&ekey) => {}
-                        Some(ekey) => out.push(format!(
-                            "{}{}",
-                            at(&[Key("expect"), Key(ekey)]),
-                            unknown_key_line("`expect:`", ekey, TEST_EXPECT_KEYS)
-                        )),
-                        None => out.push(format!(
-                            "{}error [E-TEST-KEY] an `expect:` key must be a string",
-                            at(&[Key("expect")])
-                        )),
                     }
+                    Some(ekey) if TEST_EXPECT_KEYS.contains(&ekey) => {}
+                    Some(ekey) => out.push(format!(
+                        "{}{}",
+                        at(&[Key("expect"), Key(ekey)]),
+                        unknown_key_line("`expect:`", ekey, TEST_EXPECT_KEYS)
+                    )),
+                    None => out.push(format!(
+                        "{}error [E-TEST-KEY] an `expect:` key must be a string",
+                        at(&[Key("expect")])
+                    )),
                 }
             }
         }

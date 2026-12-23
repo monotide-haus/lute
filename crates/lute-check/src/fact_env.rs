@@ -43,8 +43,8 @@ use lute_manifest::relations::{KindShape, RelationDecl};
 use lute_manifest::snapshot::Domain;
 use lute_syntax::datalog::{BodyLiteral, Rule, RuleAtom, RuleTerm};
 
-use crate::rel_schema::RelVocab;
 use crate::ProjectDoc;
+use crate::rel_schema::RelVocab;
 
 /// A relation applied to members of its argument domains (§2):
 /// `knows(vesna, manifest)`. A `bool` argument is stored as `true`/`false`.

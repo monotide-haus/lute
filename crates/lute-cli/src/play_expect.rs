@@ -1037,10 +1037,10 @@ fn check_end(outcome: &PlayOutcome, top: &Yaml, misses: &mut Vec<ExpectMiss>) {
             actual,
         });
     };
-    if let Some(want) = m.get("end").and_then(scalar_text) {
-        if want != outcome.ended {
-            miss("end".into(), want, outcome.ended.to_string());
-        }
+    if let Some(want) = m.get("end").and_then(scalar_text)
+        && want != outcome.ended
+    {
+        miss("end".into(), want, outcome.ended.to_string());
     }
     check_world(&outcome.end, m, &mut miss);
     for (key, want_present) in [("transcriptContains", true), ("transcriptLacks", false)] {
@@ -1163,7 +1163,9 @@ mod tests {
             (
                 1,
                 None,
-                y("{winner: hub.welcome, offered: [hub.idle, hub.welcome], notOffered: [hub.trophy]}"),
+                y(
+                    "{winner: hub.welcome, offered: [hub.idle, hub.welcome], notOffered: [hub.trophy]}",
+                ),
             ),
             (3, None, y("{winner: none, notOffered: [hub.welcome]}")),
         ];
@@ -1430,7 +1432,13 @@ transcriptLacks: ["Welcome"]
         // The end world (`complete`) is not what a step judges.
         let misses = check(
             &o,
-            &[(1, Some("night one".into()), y("{quests: {caseClosed: complete}, state: {run.accused: a}, notFacts: [slew(warden)]}"))],
+            &[(
+                1,
+                Some("night one".into()),
+                y(
+                    "{quests: {caseClosed: complete}, state: {run.accused: a}, notFacts: [slew(warden)]}",
+                ),
+            )],
             None,
         );
         let lines: Vec<String> = misses.iter().map(ToString::to_string).collect();

@@ -15,11 +15,11 @@ use lute_manifest::provider::ProviderSet;
 use lute_syntax::ast::Document;
 
 use crate::config::LintConfig;
-use crate::metrics::{compute_doc_tables, compute_project_row, AttrRow, DocTables};
+use crate::metrics::{AttrRow, DocTables, compute_doc_tables, compute_project_row};
 use crate::model::{LintRuleDecl, LintTarget};
 use crate::nodes::NodeWalkStats;
 use crate::rules::{
-    active_group_bys, evaluate_node_rules, evaluate_rule, resolve_rules, DocContext, ResolvedRule,
+    DocContext, ResolvedRule, active_group_bys, evaluate_node_rules, evaluate_rule, resolve_rules,
 };
 
 /// One parsed input document + the source text that produced it.
@@ -148,7 +148,7 @@ pub fn lint(
     let scene_words: Vec<u32> = per_doc
         .iter()
         .zip(scene_mask.iter())
-        .filter(|(_, &is_scene)| is_scene)
+        .filter(|&(_, &is_scene)| is_scene)
         .map(|(d, _)| d.tables.scene.as_ref().map_or(0, |s| s.words))
         .collect();
     let project = compute_project_row(&scene_words);

@@ -65,8 +65,8 @@ async fn analyze_declaration_yaml_flags_undeclared_cel_path() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_decl_dirty");
@@ -136,8 +136,8 @@ async fn analyze_declaration_yaml_clean_publishes_no_diagnostics() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_decl_clean");
@@ -192,8 +192,8 @@ async fn a_yaml_is_never_walked_as_a_lute_document() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_yaml");
@@ -255,8 +255,8 @@ async fn open_cel_parse_fixture(text: &str) -> (Vec<serde_json::Value>, lute_scr
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root = lute_scratch::ScratchDir::named("lsp-decl-cel-parse");
     fs::create_dir_all(root.join("schema")).unwrap();
@@ -452,8 +452,8 @@ async fn analyze_declaration_cel_parse_error_escaped_scalar_whole_span_no_fixit(
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let text = "state:\n  run.act: { type: number, default: 0 }\ndefs:\n  x: { type: bool, cel: \"run.act = \\\"x\\\"\" }\n";
     let needle = "\"run.act = \\\"x\\\"\"";
@@ -641,8 +641,8 @@ async fn analyze_declaration_reports_a_failed_default_import_at_the_document() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_decl_missing_default");

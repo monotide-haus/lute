@@ -5,7 +5,7 @@ use lute_compile::ir::Command;
 use lute_core_span::{Diagnostic, Layer, Severity, Span, TextIndex};
 use lute_manifest::bindings::{Bindings, Idle};
 use lute_manifest::relations::EntityKindDecl;
-use lute_manifest::yaml_text::{yaml_span, YamlStep};
+use lute_manifest::yaml_text::{YamlStep, yaml_span};
 use lute_model::ProjectModel;
 
 pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
@@ -29,7 +29,7 @@ pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
                         utf16_range: (0, 0),
                     },
                 ),
-            )]
+            )];
         }
     };
     if let Some(message) = effect_shape_error(&text) {
@@ -195,17 +195,17 @@ pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
             &mut out,
         );
         for (costume, sprite) in &character.costumes {
-            if let Some(members) = domains.get("costume") {
-                if !members.contains(costume) {
-                    out.push((
-                        path.clone(),
-                        diag(
-                            "E-BINDING-KEY",
-                            unknown_key("costume", costume, members),
-                            anchor(costume),
-                        ),
-                    ));
-                }
+            if let Some(members) = domains.get("costume")
+                && !members.contains(costume)
+            {
+                out.push((
+                    path.clone(),
+                    diag(
+                        "E-BINDING-KEY",
+                        unknown_key("costume", costume, members),
+                        anchor(costume),
+                    ),
+                ));
             }
             check_domain_keys(
                 &sprite.emotions,
@@ -226,10 +226,10 @@ pub(crate) fn check_model(model: &ProjectModel) -> Vec<(PathBuf, Diagnostic)> {
     }
     if let Some(ended) = &bindings.ui.ended {
         for screen in ended.screens.values() {
-            if let Some(reference) = &screen.background {
-                if bindings.assets.contains_key(reference.as_str()) {
-                    used.assets.insert(reference.clone());
-                }
+            if let Some(reference) = &screen.background
+                && bindings.assets.contains_key(reference.as_str())
+            {
+                used.assets.insert(reference.clone());
             }
         }
     }
@@ -750,10 +750,10 @@ fn files_check(
     }
     if let Some(ended) = &b.ui.ended {
         for screen in ended.screens.values() {
-            if let Some(background) = &screen.background {
-                if !b.assets.contains_key(background) {
-                    files.push(background);
-                }
+            if let Some(background) = &screen.background
+                && !b.assets.contains_key(background)
+            {
+                files.push(background);
             }
         }
     }

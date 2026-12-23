@@ -34,7 +34,9 @@ fn plugin_bg_and_actor_follow_lowered_records_in_artifact() {
         .collect();
     assert_eq!(
         authored_kinds,
-        ["actor", "actor", "line", "bg", "line", "actor", "line", "line", "actor", "line"]
+        [
+            "actor", "actor", "line", "bg", "line", "actor", "line", "line", "actor", "line"
+        ]
     );
     let bg = commands
         .iter()
@@ -50,9 +52,11 @@ fn plugin_bg_and_actor_follow_lowered_records_in_artifact() {
     assert_eq!(commands[bg - 1]["provenance"]["by"], "stage-bookkeeping");
     assert_eq!(commands[bg - 1]["kind"], "actor");
     assert_eq!(commands[bg - 1]["exit"], true);
-    assert!(!commands[bg + 1..=after_bg_line]
-        .iter()
-        .any(|command| command["provenance"]["by"] == "auto-pose-reset"));
+    assert!(
+        !commands[bg + 1..=after_bg_line]
+            .iter()
+            .any(|command| command["provenance"]["by"] == "auto-pose-reset")
+    );
     // The plugin re-show after the scene change is an entrance: its anchor
     // and first-emotion preload follow it directly.
     let reshow = commands

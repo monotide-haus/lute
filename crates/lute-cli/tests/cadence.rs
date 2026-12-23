@@ -625,7 +625,11 @@ fn test_eligible_honours_spent_by() {
         &[
             (
                 "scenes/valves.lute",
-                &scene("ward.valves", "spentBy: \"holds('solved', ['valves'])\"\n", "The valves hiss."),
+                &scene(
+                    "ward.valves",
+                    "spentBy: \"holds('solved', ['valves'])\"\n",
+                    "The valves hiss.",
+                ),
             ),
             (
                 "tests/open.test.yaml",

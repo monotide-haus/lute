@@ -15,15 +15,15 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::constraints::{parse_constraints, ConstraintDecl};
+use crate::constraints::{ConstraintDecl, parse_constraints};
 use crate::core::load_core_snapshot;
 use crate::deps::{DependencySink, ListFilter};
 use crate::diagnostic_levels::DiagnosticLevels;
 use crate::loader::load_plugins_dir_in;
 use crate::permissions::{PermissionSet, Permissions};
 use crate::resolve::{
-    resolve_activation, validate_activation_options, ActivationMap, Profile, ProfileGraph,
-    ResolveError,
+    ActivationMap, Profile, ProfileGraph, ResolveError, resolve_activation,
+    validate_activation_options,
 };
 use crate::snapshot::CapabilitySnapshot;
 use crate::types::Literal;
@@ -937,18 +937,18 @@ fn validate_template(template: &str, field: &str, diags: &mut Vec<ResolveDiag>) 
     let mut tilde = false;
     scan_template(template, |lit, token| {
         tilde |= lit.contains('~');
-        if let Some(name) = token {
-            if !IDENTITY_TOKENS.contains(&name) {
-                ok = false;
-                diags.push(ResolveDiag {
-                    span: None,
-                    code: E_IDENTITY_TEMPLATE.to_string(),
-                    message: format!(
-                        "unknown token `{{{name}}}` in identity template `{field}`; \
+        if let Some(name) = token
+            && !IDENTITY_TOKENS.contains(&name)
+        {
+            ok = false;
+            diags.push(ResolveDiag {
+                span: None,
+                code: E_IDENTITY_TEMPLATE.to_string(),
+                message: format!(
+                    "unknown token `{{{name}}}` in identity template `{field}`; \
                          valid tokens are {{prefix}}, {{speaker}}, {{code}}"
-                    ),
-                });
-            }
+                ),
+            });
         }
     });
     // 0.51.0 §5.3: `~` separates a directive text identity
@@ -1151,7 +1151,7 @@ fn canonicalise_entry(
                 manifest_dir,
                 s,
                 sink,
-            )?))
+            )?));
         }
         yaml_serde::Value::String(s) => vec![s.as_str()],
         yaml_serde::Value::Sequence(items) => {
@@ -1407,8 +1407,8 @@ fn chapter_origins(
         .canonicalize(path)
         .unwrap_or_else(|_| path.to_path_buf());
     use crate::yaml_text::{
-        yaml_span,
         YamlStep::{Item, Key, Value},
+        yaml_span,
     };
     items
         .iter()
@@ -1538,7 +1538,7 @@ pub fn load_project_in(
             return Err(ProjectLoadError::Io {
                 path: path.clone(),
                 source: e,
-            })
+            });
         }
     };
     let fail = |offset: usize, message: &str| {
@@ -1572,7 +1572,7 @@ pub fn load_project_in(
                 0,
                 "lute.project.yaml must be a mapping of keys, starting with \
                  `defaultProfile:` and `profiles:`",
-            ))
+            ));
         }
     };
     let locate = |at: &[&str]| crate::yaml_text::key_span(&text, at);
@@ -1705,13 +1705,13 @@ pub fn load_project_in(
         crate::diagnostic_levels::resolve_diagnostics(raw.diagnostics.as_ref(), &locate);
     let (defaults, defaults_diags) = resolve_defaults(project_dir, raw.defaults, &locate, sink);
     let mut defaults = defaults.with_chapters(chapters);
-    if defaults.get("questTier").is_some() {
-        if let Some(r) = locate(&["defaults", "questTier"]) {
-            let idx = lute_core_span::TextIndex::new(&text);
-            let file = sink.canonicalize(&path).unwrap_or_else(|_| path.clone());
-            defaults.quest_tier_home =
-                Some((file, lute_core_span::Span::from_bytes(&idx, r.start, r.end)));
-        }
+    if defaults.get("questTier").is_some()
+        && let Some(r) = locate(&["defaults", "questTier"])
+    {
+        let idx = lute_core_span::TextIndex::new(&text);
+        let file = sink.canonicalize(&path).unwrap_or_else(|_| path.clone());
+        defaults.quest_tier_home =
+            Some((file, lute_core_span::Span::from_bytes(&idx, r.start, r.end)));
     }
     Ok(Some(ProjectConfig {
         graph,

@@ -15,7 +15,7 @@ use lute_runtime::runtime::{
     StateWrite, StreamLine, WritesInput,
 };
 use lute_runtime::session::{
-    render_fact, value_to_json, ExecProject, Session, World, Write, Writes,
+    ExecProject, Session, World, Write, Writes, render_fact, value_to_json,
 };
 use lute_runtime::{BridgeAnswer, Runtime};
 use serde_json::Value;
@@ -366,23 +366,23 @@ pub fn run_events(run: &ScriptRun) -> (String, u8, Option<String>) {
         }) => {
             let mut next = 0;
             for (input, line) in observed {
-                if let Some(input) = &input {
-                    if let Some(found) = (next..run.inputs.len()).find(|index| {
+                if let Some(input) = &input
+                    && let Some(found) = (next..run.inputs.len()).find(|index| {
                         serde_json::to_value(input).ok()
                             == serde_json::to_value(&run.inputs[*index]).ok()
-                    }) {
-                        for index in next..=found {
-                            for (_, rejected_input, rejected) in
-                                refusals.iter().filter(|(at, _, _)| *at == index)
-                            {
-                                out.push_str(&json_line(&StreamLine::InputRejected {
-                                    input: rejected_input.clone(),
-                                    rejected: rejected.clone(),
-                                }));
-                            }
+                    })
+                {
+                    for index in next..=found {
+                        for (_, rejected_input, rejected) in
+                            refusals.iter().filter(|(at, _, _)| *at == index)
+                        {
+                            out.push_str(&json_line(&StreamLine::InputRejected {
+                                input: rejected_input.clone(),
+                                rejected: rejected.clone(),
+                            }));
                         }
-                        next = found + 1;
                     }
+                    next = found + 1;
                 }
                 out.push_str(&line);
             }

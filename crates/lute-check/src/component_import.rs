@@ -29,7 +29,7 @@ use lute_syntax::ast::{AttrValue, Document};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
-use crate::meta::{parse_meta_kind, MetaKind};
+use crate::meta::{MetaKind, parse_meta_kind};
 
 /// One resolved component (dsl §13): its ordered params (the `::use` named-arg
 /// namespace, source order), its parsed presentational body document, and the

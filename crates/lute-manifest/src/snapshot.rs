@@ -1006,10 +1006,10 @@ mod tests {
 
         let after_first = snapshot.version.clone();
         let unrestricted = Permissions {
-            layers: vec![yaml_serde::from_str(
-                "directives: ['*']\nstateWrites: ['*']\nrewards: true\n",
-            )
-            .unwrap()],
+            layers: vec![
+                yaml_serde::from_str("directives: ['*']\nstateWrites: ['*']\nrewards: true\n")
+                    .unwrap(),
+            ],
         };
         snapshot.restrict_permissions(&unrestricted);
         assert_eq!(snapshot.version, after_first);
@@ -1029,7 +1029,7 @@ mod tests {
     /// changes the stamp.
     #[test]
     fn only_plugin_host_tokens_fold_into_the_version() {
-        use crate::schema::{HostTokenType, CORE_PLUGIN};
+        use crate::schema::{CORE_PLUGIN, HostTokenType};
         let token = |ty: HostTokenType, plugin: &str| HostTokenDecl {
             ty,
             plugin: plugin.to_string(),

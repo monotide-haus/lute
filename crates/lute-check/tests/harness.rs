@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use lute_check::{
-    check, check_project_beats, check_project_entry_refs, check_project_quest_handlers, fold_env,
-    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports,
+    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports, check, check_project_beats,
+    check_project_entry_refs, check_project_quest_handlers, fold_env,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
@@ -104,8 +104,7 @@ fn anchored<'s>(src: &'s str, d: &Diagnostic) -> &'s str {
     &src[d.span.byte_start..d.span.byte_end]
 }
 
-const VOCAB: &str =
-    "entities:\n  person: { members: [maud, oskar] }\n  location: { open: true }\n  \
+const VOCAB: &str = "entities:\n  person: { members: [maud, oskar] }\n  location: { open: true }\n  \
                      foe: { members: [gatekeeper, warden, cinderhound] }\n";
 
 /// A scene document with frontmatter lines `fm` and body `body`.
@@ -220,15 +219,17 @@ fn a_beat_target_outside_its_domain_is_beat_attr_with_did_you_mean() {
     );
 
     // In-domain, and a wrong prefix.
-    assert!(with_code(
-        &diags(&scene(
-            "a.ok",
-            "on: talk\ntarget: npc.oskar\n",
-            "@narrator: Hi.\n"
-        )),
-        "E-BEAT-ATTR"
-    )
-    .is_empty());
+    assert!(
+        with_code(
+            &diags(&scene(
+                "a.ok",
+                "on: talk\ntarget: npc.oskar\n",
+                "@narrator: Hi.\n"
+            )),
+            "E-BEAT-ATTR"
+        )
+        .is_empty()
+    );
     let wrong = diags(&scene(
         "a.bad",
         "on: talk\ntarget: place.maud\n",
@@ -323,16 +324,20 @@ fn occasion_target_ok_is_shared_with_play() {
     );
     let talk = &snap.occasions["talk"];
     lute_check::occasion_target_ok(talk, "npc.maud", &kinds).unwrap();
-    assert!(lute_check::occasion_target_ok(talk, "npc.mud", &kinds)
-        .unwrap_err()
-        .to_string()
-        .contains("did you mean `npc.maud`?"));
+    assert!(
+        lute_check::occasion_target_ok(talk, "npc.mud", &kinds)
+            .unwrap_err()
+            .to_string()
+            .contains("did you mean `npc.maud`?")
+    );
     // Unknown entity kind.
     let visit = &snap.occasions["visit"];
-    assert!(lute_check::occasion_target_ok(visit, "place.x", &kinds)
-        .unwrap_err()
-        .to_string()
-        .contains("does not declare"));
+    assert!(
+        lute_check::occasion_target_ok(visit, "place.x", &kinds)
+            .unwrap_err()
+            .to_string()
+            .contains("does not declare")
+    );
     // Shape-only occasions accept anything.
     lute_check::occasion_target_ok(&snap.occasions["examine"], "x.y", &kinds).unwrap();
 }

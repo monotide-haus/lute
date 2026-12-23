@@ -16,7 +16,7 @@ use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::schema::OccasionDecl;
 use lute_syntax::ast::{AttrValue, BundleBeat};
 
-use crate::beats::{parse_beat_priority, E_BEAT_ATTR};
+use crate::beats::{E_BEAT_ATTR, parse_beat_priority};
 use crate::lore::is_beat_target;
 use lute_ir::BeatOnce;
 use lute_manifest::ident::is_name;
@@ -283,15 +283,16 @@ fn check_shape(beat: &BundleBeat, diags: &mut Vec<Diagnostic>) {
     if let Some((after, span)) = &beat.after {
         diags.extend(value_faults("after", after, *span));
     }
-    if let Some((_, span)) = &beat.advances {
-        if beat.on.is_none() && !residual.contains("on") {
-            diags.push(beat_attr(
-                "`<beat>` `advances` requires `on`; it moves the clock when a beat is presented \
+    if let Some((_, span)) = &beat.advances
+        && beat.on.is_none()
+        && !residual.contains("on")
+    {
+        diags.push(beat_attr(
+            "`<beat>` `advances` requires `on`; it moves the clock when a beat is presented \
                  (dsl 0.31.0 §1)"
-                    .to_string(),
-                *span,
-            ));
-        }
+                .to_string(),
+            *span,
+        ));
     }
 }
 

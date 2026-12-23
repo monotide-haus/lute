@@ -1,10 +1,10 @@
 use super::bundle_beat_key_set;
 use crate::ProjectDoc;
 
-use crate::meta::{meta_key_span, resolve_doc_kind, DocKind};
+use crate::meta::{DocKind, meta_key_span, resolve_doc_kind};
 use crate::prereq::parse_prereq;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use lute_manifest::semantics::prereq::{atoms, Atom, PrereqFormula};
+use lute_manifest::semantics::prereq::{Atom, PrereqFormula, atoms};
 use lute_syntax::ast::{CelKind, Document};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -137,8 +137,7 @@ pub(crate) fn check_formula_atoms(
 /// The tail of an unresolvable `<quest follows=…>` miss (dsl 0.24.0 §2): a
 /// quest has no `when`, and an accept-driven quest needs no `follows=` to be
 /// drawn — it is anchored at every `::accept` of it.
-pub(crate) const QUEST_AFTER_HINT: &str =
-    "; if the quest is taken on by `::accept`, drop `follows=` — an \
+pub(crate) const QUEST_AFTER_HINT: &str = "; if the quest is taken on by `::accept`, drop `follows=` — an \
      accept-driven quest is anchored at every document that accepts it (dsl 0.24.0 §2)";
 
 /// One `visited(K)` target against the project's scene and bundle beat keys
@@ -261,12 +260,11 @@ pub(crate) fn check_visited_calls(
             check_raw(&slot.raw, slot.span, out);
         }
     });
-    if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Scene) {
-        if let Some(when) = scene_frontmatter_str(meta, "when") {
-            if when.contains(crate::cel_resolve::VISITED_FN) {
-                check_raw(&when, crate::beats::top_value_span(&doc.meta, "when"), out);
-            }
-        }
+    if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Scene)
+        && let Some(when) = scene_frontmatter_str(meta, "when")
+        && when.contains(crate::cel_resolve::VISITED_FN)
+    {
+        check_raw(&when, crate::beats::top_value_span(&doc.meta, "when"), out);
     }
 }
 
@@ -312,15 +310,14 @@ pub fn resolve_nodes(
         // manifest, never this scene's.
         if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Scene)
             && !crate::chapters::derived(&doc.meta, "after")
+            && let SceneAfter::String(after) = scene_after(item.meta)
         {
-            if let SceneAfter::String(after) = scene_after(item.meta) {
-                let after_span = meta_key_span(&doc.meta, "after");
-                let (formula, _) = parse_prereq(&after, after_span);
-                if let Some(formula) = formula {
-                    check_formula_atoms(
-                        &formula, after_span, path, key_set, quest_ids, false, &mut out,
-                    );
-                }
+            let after_span = meta_key_span(&doc.meta, "after");
+            let (formula, _) = parse_prereq(&after, after_span);
+            if let Some(formula) = formula {
+                check_formula_atoms(
+                    &formula, after_span, path, key_set, quest_ids, false, &mut out,
+                );
             }
         }
         for quest in &doc.quests {

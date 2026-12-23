@@ -31,10 +31,9 @@ fn spans(v: &serde_json::Value, out: &mut Vec<(String, u64, u64)>) {
         serde_json::Value::Object(m) => {
             if let (Some(code), Some(span)) =
                 (m.get("code").and_then(|c| c.as_str()), m.get("span"))
+                && let (Some(l), Some(c)) = (span["line"].as_u64(), span["column"].as_u64())
             {
-                if let (Some(l), Some(c)) = (span["line"].as_u64(), span["column"].as_u64()) {
-                    out.push((code.to_string(), l, c));
-                }
+                out.push((code.to_string(), l, c));
             }
             for x in m.values() {
                 spans(x, out);

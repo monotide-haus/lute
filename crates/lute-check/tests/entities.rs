@@ -2,7 +2,7 @@
 //! (`per:`), read by a rule variable in a rule `cel()` guard
 //! (`run.approval[P]`).
 
-use lute_check::{check, fold_env, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, fold_env};
 use lute_manifest::provider::ProviderSet;
 
 fn input(text: &str) -> CheckInput {

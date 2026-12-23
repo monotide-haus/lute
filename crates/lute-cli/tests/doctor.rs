@@ -230,7 +230,9 @@ fn doctor_flags_a_running_lute_lsp_of_another_build() {
     let dir = lute_scratch::ScratchDir::named("running-lsp");
     let exe = dir.join("lute-lsp");
     let script = |version: &str| {
-        format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'lute-lsp {version}'; exit 0; fi\necho ready\nsleep 30\n")
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'lute-lsp {version}'; exit 0; fi\necho ready\nsleep 30\n"
+        )
     };
     std::fs::write(&exe, script(ours)).unwrap();
     std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();

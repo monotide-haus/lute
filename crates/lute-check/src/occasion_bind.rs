@@ -10,7 +10,7 @@
 //! member when it evaluates the slot. Any other read (`occasion.target == 'x'`,
 //! `{{occasion.target}}`) is an ordinary read of the bound value.
 
-use lute_manifest::semantics::occasion_bind::{occurrences, Position, OCCASION_PAYLOAD};
+use lute_manifest::semantics::occasion_bind::{OCCASION_PAYLOAD, Position, occurrences};
 
 /// Whether `cel` reads `occasion.target` where only a ground member is
 /// legal — a fact-query pattern argument or a family index — so it must be
@@ -589,10 +589,10 @@ pub fn occasion_scopes(
         v.as_ref().map(|(s, _)| s.as_str())
     }
     let mut scopes = Vec::new();
-    if let Some(b) = beat {
-        if let Some(ms) = members(&b.on, b.target.as_deref(), text(&b.for_kind)) {
-            scopes.push((0, usize::MAX, ms));
-        }
+    if let Some(b) = beat
+        && let Some(ms) = members(&b.on, b.target.as_deref(), text(&b.for_kind))
+    {
+        scopes.push((0, usize::MAX, ms));
     }
     for e in &doc.entries {
         let Some((on, _)) = &e.on else { continue };

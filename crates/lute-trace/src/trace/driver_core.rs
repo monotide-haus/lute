@@ -1,7 +1,7 @@
 use super::{
-    exec, logic_diag, mock, render_atom, ArmSource, BTreeMap, BTreeSet, Decision, Diagnostic,
-    GuardRead, Json, Menu, SourceInfo, Span, Step, TraceContext, TraceDriver, UnresolvedAtom,
-    UnresolvedEntry, Verdict,
+    ArmSource, BTreeMap, BTreeSet, Decision, Diagnostic, GuardRead, Json, Menu, SourceInfo, Span,
+    Step, TraceContext, TraceDriver, UnresolvedAtom, UnresolvedEntry, Verdict, exec, logic_diag,
+    mock, render_atom,
 };
 impl<'a> TraceDriver<'a> {
     pub(crate) fn new(cx: TraceContext<'a>) -> Self {
@@ -214,10 +214,11 @@ impl<'a> TraceDriver<'a> {
             list.join(","),
             open.join("|")
         );
-        if let Some(entry) = self.unresolved.last_mut() {
-            if entry.id == menu.id && entry.atoms.is_empty() {
-                entry.atoms.push(hint);
-            }
+        if let Some(entry) = self.unresolved.last_mut()
+            && entry.id == menu.id
+            && entry.atoms.is_empty()
+        {
+            entry.atoms.push(hint);
         }
     }
 

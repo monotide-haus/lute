@@ -8,9 +8,9 @@ use lute_manifest::fact::{FactArg, FactTerm};
 use lute_syntax::ast::{CelKind, CelSlot};
 use lute_syntax::datalog::BodyLiteral;
 
-use crate::ctx::ExpectedType;
-use crate::rel_schema::{check_atom, RelVocab};
 use crate::Ctx;
+use crate::ctx::ExpectedType;
+use crate::rel_schema::{RelVocab, check_atom};
 use lute_manifest::semantics::cel_paths::{is_reserved_entry_read, is_reserved_quest_path};
 use lute_manifest::types::Type;
 
@@ -21,13 +21,13 @@ mod rules;
 mod state;
 
 pub use core::{
-    check_cel_slot, E_CEL_PROFILE, E_CEL_TYPE, E_DATALOG_GUARD_FACT, E_MATCH_RELATION_SUBJECT,
-    E_VALIDAT_DERIVED,
+    E_CEL_PROFILE, E_CEL_TYPE, E_DATALOG_GUARD_FACT, E_MATCH_RELATION_SUBJECT, E_VALIDAT_DERIVED,
+    check_cel_slot,
 };
-pub use profile::{visited_call_target, visited_targets, VISITED_FN};
+pub use profile::{VISITED_FN, visited_call_target, visited_targets};
 pub use rules::{
-    check_rule_guards, expand_rule_guard, expand_rule_guards, RuleGuardError, E_RULE_GUARD_DEF,
-    W_QUEST_STATE_HAS,
+    E_RULE_GUARD_DEF, RuleGuardError, W_QUEST_STATE_HAS, check_rule_guards, expand_rule_guard,
+    expand_rule_guards,
 };
 
 pub(crate) use core::group_per_member;

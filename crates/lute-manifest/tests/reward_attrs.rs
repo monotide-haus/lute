@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use lute_manifest::assemble::assemble_snapshot;
-use lute_manifest::loader::{load_plugin_dir, load_plugins_dir, LoadError};
+use lute_manifest::loader::{LoadError, load_plugin_dir, load_plugins_dir};
 use lute_manifest::resolve::ActivePlugin;
 
 /// A plugin package exporting `rewardkinds/a.yaml` with `body`.

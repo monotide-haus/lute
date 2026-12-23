@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::play::{run_play_for_test, PlayProject};
+use crate::play::{PlayProject, run_play_for_test};
 
 /// A project compiled for play, as `lute test` compiles it once per run.
 #[derive(Debug)]

@@ -274,10 +274,10 @@ impl Drop for Request<'_> {
         let open = self.doc.as_ref().is_some_and(|d| inner.open.contains(d));
         // A document that moved to another root (a manifest created or
         // removed) leaves its old root.
-        if let (true, Some(doc)) = (open && self.config.is_some(), &self.doc) {
-            if inner.doc_root.get(doc).is_some_and(|r| *r != self.root) {
-                inner.release(doc);
-            }
+        if let (true, Some(doc)) = (open && self.config.is_some(), &self.doc)
+            && inner.doc_root.get(doc).is_some_and(|r| *r != self.root)
+        {
+            inner.release(doc);
         }
         let Some(entry) = inner.roots.get_mut(&self.root) else {
             return;
@@ -289,10 +289,10 @@ impl Drop for Request<'_> {
         let mut live_doc = None;
         if let (true, Some(doc), Some(config)) = (open, &self.doc, &self.config) {
             entry.superseded.retain(|c| c != config);
-            if let Some(old) = entry.live.insert(doc.clone(), config.clone()) {
-                if old != *config {
-                    entry.supersede(old);
-                }
+            if let Some(old) = entry.live.insert(doc.clone(), config.clone())
+                && old != *config
+            {
+                entry.supersede(old);
             }
             live_doc = Some(doc.clone());
         }

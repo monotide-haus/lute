@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use crate::project::model_cli_error_with_message;
-use lute_model::{diff, ModelOptions, ProjectModel};
+use lute_model::{ModelOptions, ProjectModel, diff};
 struct Materialized {
     /// The project root the model is built from.
     root: PathBuf,

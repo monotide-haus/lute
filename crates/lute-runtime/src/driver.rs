@@ -419,13 +419,13 @@ impl<A: Clone> BridgeQueues<A> {
     /// level's.
     pub fn next(&mut self, tag: &str) -> Option<A> {
         for tier in [&mut self.step, &mut self.top] {
-            if let Some(q) = tier.get_mut(tag) {
-                if let Some(a) = q.pop_front() {
-                    if q.is_empty() {
-                        tier.remove(tag);
-                    }
-                    return Some(a);
+            if let Some(q) = tier.get_mut(tag)
+                && let Some(a) = q.pop_front()
+            {
+                if q.is_empty() {
+                    tier.remove(tag);
                 }
+                return Some(a);
             }
         }
         None

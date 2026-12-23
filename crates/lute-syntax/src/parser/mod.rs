@@ -14,18 +14,18 @@
 //!    via a per-block loop that matches the JSX self-naming close by tag name.
 
 use crate::ast::{
-    interp_from_inner, Assert, BundleBeat, CelKind, CelSlot, Directive, Document, Entry,
-    InlineAttr, InlineModifier, InlineNode, Interp, Line, Meta, Node, Quest, Retract, Section, Set,
+    Assert, BundleBeat, CelKind, CelSlot, Directive, Document, Entry, InlineAttr, InlineModifier,
+    InlineNode, Interp, Line, Meta, Node, Quest, Retract, Section, Set, interp_from_inner,
 };
 use crate::lex::{
-    line_text_start_blanked, peel_frontmatter, strip_comments, strip_comments_checked,
-    text_start_for_line, unclosed_frontmatter_end, CommentError,
+    CommentError, line_text_start_blanked, peel_frontmatter, strip_comments,
+    strip_comments_checked, text_start_for_line, unclosed_frontmatter_end,
 };
 use lute_core_span::{Diagnostic, Fixit, Layer, Severity, Span, TextEdit, TextIndex};
-use lute_manifest::fact::{parse_fact, DatalogError, FactPattern};
+use lute_manifest::fact::{DatalogError, FactPattern, parse_fact};
 
 mod attrs;
-pub use attrs::{authored_attrs, AuthoredAttr};
+pub use attrs::{AuthoredAttr, authored_attrs};
 mod blocks;
 mod foreign;
 mod framing;
@@ -1030,22 +1030,24 @@ impl Parser<'_> {
         if inner[j..].starts_with(TARGET_INDEX) {
             canon.push_str(TARGET_INDEX);
             j += TARGET_INDEX.len();
-        } else if j > path_start && ib.get(j) == Some(&b'[') && ib.get(j + 1) != Some(&b'@') {
-            if let Some(close) = inner[j..].find(']') {
-                let key = inner[j + 1..j + close].trim();
-                let member = (!key.is_empty()
-                    && key
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
-                .then(|| {
-                    (
-                        format!("{canon}.{key}"),
-                        format!("{}[\"{key}\"]", &inner[path_start..j]),
-                    )
-                });
-                literal_index = Some((inner[path_start..j + close + 1].to_string(), member));
-                j += close + 1;
-            }
+        } else if j > path_start
+            && ib.get(j) == Some(&b'[')
+            && ib.get(j + 1) != Some(&b'@')
+            && let Some(close) = inner[j..].find(']')
+        {
+            let key = inner[j + 1..j + close].trim();
+            let member = (!key.is_empty()
+                && key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
+            .then(|| {
+                (
+                    format!("{canon}.{key}"),
+                    format!("{}[\"{key}\"]", &inner[path_start..j]),
+                )
+            });
+            literal_index = Some((inner[path_start..j + close + 1].to_string(), member));
+            j += close + 1;
         }
         // `run.aff.@who` — a param as a dotted segment. Only `run.aff[@who]`
         // indexes a family; recover as that path so the error does not

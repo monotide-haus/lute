@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use lute_check::{
-    check, check_project_accepts, check_project_never_accepted, check_project_quest_refs,
-    CheckInput, Mode, ProjectDocs, SchemaImports,
+    CheckInput, Mode, ProjectDocs, SchemaImports, check, check_project_accepts,
+    check_project_never_accepted, check_project_quest_refs,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{EventDecl, OccasionDecl, OccasionSelect, OccasionTarget};
@@ -134,12 +134,14 @@ fn quest_activate_and_complete_take_their_listed_values() {
     assert_eq!(hits.len(), 2, "{ds:?}");
     let spots: BTreeSet<&str> = hits.iter().map(|d| anchored(&bad, d)).collect();
     assert_eq!(spots, BTreeSet::from(["later", "some"]));
-    assert!(hits
-        .iter()
-        .any(|d| d.message.contains("`activate`") && d.message.contains("\"accept\"")));
-    assert!(hits
-        .iter()
-        .any(|d| d.message.contains("`complete`") && d.message.contains("\"any\"")));
+    assert!(
+        hits.iter()
+            .any(|d| d.message.contains("`activate`") && d.message.contains("\"accept\""))
+    );
+    assert!(
+        hits.iter()
+            .any(|d| d.message.contains("`complete`") && d.message.contains("\"any\""))
+    );
 }
 
 #[test]

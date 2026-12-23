@@ -969,10 +969,10 @@ fn unify(terms: &[Term], args: &[String], binding: &Binding) -> Option<Binding> 
     }
     let mut out = binding.clone();
     for (term, arg) in terms.iter().zip(args) {
-        if let Term::Var(var) = term {
-            if !out.contains_key(var) {
-                out.insert(var.clone(), arg.clone());
-            }
+        if let Term::Var(var) = term
+            && !out.contains_key(var)
+        {
+            out.insert(var.clone(), arg.clone());
         }
     }
     Some(out)

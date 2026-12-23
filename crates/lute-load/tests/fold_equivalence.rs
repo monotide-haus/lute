@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use lute_check::{fold_env, fold_env_full_merge};
-use lute_load::{assemble_input, InputCache};
+use lute_load::{InputCache, assemble_input};
 
 /// Fold `file` both ways and fail on the first difference.
 fn assert_equivalent(cache: &InputCache, file: &Path, project: Option<&Path>) {

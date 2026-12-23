@@ -3,7 +3,7 @@
 //! a reserved CEL name, `_` is an anonymous rule variable, `countDistinct`
 //! joins the profile, and a schema's own problems are reported at the
 //! schema's line, once, without cascading.
-use lute_check::{check, fold_env, resolve_imports, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check, fold_env, resolve_imports};
 use lute_core_span::{Diagnostic, Span};
 use lute_manifest::provider::ProviderSet;
 use lute_syntax::datalog::BodyLiteral;
@@ -59,7 +59,9 @@ const LIT: &str = "relations:\n  lit: { args: [item], derive: true }\n";
 #[test]
 fn a_def_in_a_rule_guard_is_expanded_and_checks_clean() {
     let text = scene(
-        &format!("{LIT}rules:\n  - \"lit(lamp) :- cel(\\\"@first\\\")\"\ndefs:\n  first: \"scene.n == 0\"\n"),
+        &format!(
+            "{LIT}rules:\n  - \"lit(lamp) :- cel(\\\"@first\\\")\"\ndefs:\n  first: \"scene.n == 0\"\n"
+        ),
         "holds('lit', ['lamp'])",
     );
     let ds = diags(&text);

@@ -1,6 +1,6 @@
 //! Duplicate `(speaker, code)` line addressing (`E-DUP-LINE-CODE`, dsl §12).
 
-use super::{diag, Arm, AttrValue, BTreeSet, Diagnostic, Document, Line, Node, Severity};
+use super::{Arm, AttrValue, BTreeSet, Diagnostic, Document, Line, Node, Severity, diag};
 
 /// dsl §12 (scene) / dsl 0.2.0 §7 (quest): every content `:line`'s `lineId`
 /// (`{prefix}.{speaker}_{code}`) and `voiceKey` (`{prefix}.{speaker}-{code}`) derive
@@ -135,10 +135,10 @@ pub(crate) fn collect_text_directives<'a>(
             Node::Timeline(t) => {
                 for track in &t.tracks {
                     for clip in &track.clips {
-                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node {
-                            if has_text_d(d) {
-                                out.push(d);
-                            }
+                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node
+                            && has_text_d(d)
+                        {
+                            out.push(d);
                         }
                     }
                 }

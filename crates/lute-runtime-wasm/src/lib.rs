@@ -79,7 +79,7 @@ impl Program {
                 return LoadResult::failure(rejection(
                     "E-RUNTIME-IR-VERSION",
                     format!("invalid project.index.json: {error}"),
-                ))
+                ));
             }
         };
         let artifacts = match serde_json::from_str::<BTreeMap<String, Value>>(artifacts) {
@@ -88,7 +88,7 @@ impl Program {
                 return LoadResult::failure(rejection(
                     "E-RUNTIME-IR-VERSION",
                     format!("invalid artifacts object: {error}"),
-                ))
+                ));
             }
         };
         match Runtime::load(Bundle::new(artifacts, index)) {
@@ -199,7 +199,7 @@ impl Program {
                 return QueryResult::of(Err::<(), _>(rejection(
                     "E-RUNTIME-INPUT",
                     format!("invalid def arguments JSON (an array of scalars): {error}"),
-                )))
+                )));
             }
         };
         QueryResult::of(self.runtime.def(&state.inner, name, &args))

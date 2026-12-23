@@ -1272,10 +1272,11 @@ fn inline_escapes_and_non_modifying_colons_are_plain_text() {
         panic!()
     };
     assert_eq!(line.plain_text(), ": [x] {y} \\ http://host:8080");
-    assert!(line
-        .inline
-        .iter()
-        .all(|n| !matches!(n, InlineNode::Modifier(_))));
+    assert!(
+        line.inline
+            .iter()
+            .all(|n| !matches!(n, InlineNode::Modifier(_)))
+    );
 }
 
 #[test]

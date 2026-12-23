@@ -86,7 +86,7 @@ impl Fingerprint {
     pub fn of(path: &Path) -> io::Result<Self> {
         use std::os::windows::io::AsRawHandle;
         use windows_sys::Win32::Storage::FileSystem::{
-            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+            BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
         };
         let file = std::fs::File::open(path)?;
         let mut info = BY_HANDLE_FILE_INFORMATION::default();

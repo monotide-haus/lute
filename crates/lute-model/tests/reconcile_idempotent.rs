@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use lute_check::CheckResult;
 use lute_core_span::Diagnostic;
-use lute_model::{reconcile_collected, ByRoot, ModelOptions, ProjectModel};
+use lute_model::{ByRoot, ModelOptions, ProjectModel, reconcile_collected};
 
 fn write(dir: &Path, rel: &str, text: &str) {
     std::fs::write(dir.join(rel), text).unwrap();
@@ -70,11 +70,13 @@ fn check_project_reports_a_shadow_found_after_reclassification() {
     assert_eq!(shadows.len(), 1, "{shadows:?}");
     assert!(shadows[0].0.ends_with("x.lute"));
     // The read the envelope settles is not reported per file.
-    assert!(model
-        .reconciled()
-        .checks
-        .iter()
-        .all(|(_, r)| r.diagnostics.iter().all(|d| d.code != "E-MAYBE-UNSET")));
+    assert!(
+        model
+            .reconciled()
+            .checks
+            .iter()
+            .all(|(_, r)| r.diagnostics.iter().all(|d| d.code != "E-MAYBE-UNSET"))
+    );
 }
 
 #[test]

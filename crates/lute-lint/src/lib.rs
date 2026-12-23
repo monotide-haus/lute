@@ -41,6 +41,6 @@ pub mod nodes;
 pub mod pair;
 pub mod rules;
 
-pub use config::{parse_config, LintConfig, RuleOverride};
-pub use engine::{lint, LintDocInput, LintOutcome, LintScope};
+pub use config::{LintConfig, RuleOverride, parse_config};
+pub use engine::{LintDocInput, LintOutcome, LintScope, lint};
 pub use model::{LintLevel, LintRuleBody, LintRuleDecl, LintTarget, PairScope, PairSpec};

@@ -9,7 +9,7 @@ use lute_check::envelope;
 use lute_core_span::{Severity, Span};
 
 use crate::cmd_scenario::{
-    node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref, NodeRef, RootScenario,
+    NodeRef, RootScenario, node_ref_to_id, primary_node_ambiguity_note, resolve_node_ref,
 };
 use crate::envelope::{self as cli_envelope, CliError};
 use crate::knowledge;

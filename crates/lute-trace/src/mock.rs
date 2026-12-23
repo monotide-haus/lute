@@ -22,11 +22,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lute_check::{check_atom, FoldedEnv};
+use lute_check::{FoldedEnv, check_atom};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::fact::parse_fact;
-use lute_manifest::types::{type_accepts, Literal, Type};
-pub use lute_manifest::yaml_text::{yaml_span, YamlStep};
+use lute_manifest::types::{Literal, Type, type_accepts};
+pub use lute_manifest::yaml_text::{YamlStep, yaml_span};
 use lute_syntax::ast::{Arm, AttrValue, Document, Hub, Node};
 
 /// Runtime mock data with trace-local YAML source metadata.
@@ -568,7 +568,7 @@ fn parse_mock_document(text: &str, legal: Option<&[&str]>) -> Result<MockSet, Di
                         E_TRACE_MOCK_PARSE,
                         format!("`choose.{id}` must be a choice id or a list of choice ids"),
                         span,
-                    ))
+                    ));
                 }
             };
             mocks.choose.insert(id.to_string(), ids);
@@ -1623,10 +1623,10 @@ pub fn content_read_paths(text: &str, def_bodies: &BTreeMap<String, String>) -> 
             }
             let chain = &text[start..i];
             if start > 0 && b[start - 1] == b'@' {
-                if let Some(body) = def_bodies.get(chain) {
-                    if seen.insert(chain) {
-                        todo.push(body);
-                    }
+                if let Some(body) = def_bodies.get(chain)
+                    && seen.insert(chain)
+                {
+                    todo.push(body);
                 }
             } else if chain.contains('.') {
                 paths.insert(chain.to_string());

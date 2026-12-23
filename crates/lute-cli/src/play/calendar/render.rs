@@ -247,9 +247,11 @@ pub(crate) fn render_text(dir: &Path, r: &Report<'_>) -> String {
     for (ri, rel) in r.rels.iter().enumerate() {
         let _ = writeln!(out, "\nfacts {}({}):", rel.name, rel.args.join(", "));
         let first = rel.args.first().unwrap_or(&rel.name).clone();
-        let mut rows = vec![std::iter::once(first)
-            .chain(cells.iter().map(cell_short))
-            .collect::<Vec<_>>()];
+        let mut rows = vec![
+            std::iter::once(first)
+                .chain(cells.iter().map(cell_short))
+                .collect::<Vec<_>>(),
+        ];
         rows.extend(
             fact_rows(ri, rel, cells)
                 .into_iter()

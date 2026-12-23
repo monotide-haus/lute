@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use crate::schema::{DirectiveDecl, WriteDecl, WriteValue};
 use crate::snapshot::{CapabilitySnapshot, Domain};
-use crate::types::{type_str, PathSegment, Type};
+use crate::types::{PathSegment, Type, type_str};
 
 /// Why `d`'s bridge binding does not hold against `snap`: one clause per
 /// fault, read after the directive's name.

@@ -5,7 +5,7 @@
 //! the same three codes lives in `lute_check::next_labels`'s own tests;
 //! this file exercises them via the real `CheckInput` entry point instead).
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {
@@ -181,7 +181,8 @@ fn malformed_when_cel_is_reported() {
     let text = format!("{HDR}::jump{{to=\"x\" when=\"(\"}}\n::label{{name=\"x\"}}\n");
     let out = codes(&text);
     assert!(
-        out.iter().any(|c| c.starts_with("E-CEL") || c == "E-UNCLASSIFIED"),
+        out.iter()
+            .any(|c| c.starts_with("E-CEL") || c == "E-UNCLASSIFIED"),
         "a malformed guard must be reported through the SAME CEL validation path a line `when=` uses: {out:?}"
     );
 }

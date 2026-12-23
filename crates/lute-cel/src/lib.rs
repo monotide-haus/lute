@@ -27,7 +27,7 @@ pub mod fill;
 pub use fill::fill_document;
 pub mod path;
 pub mod walk;
-pub use walk::{walk, Flow, Node};
+pub use walk::{Flow, Node, walk};
 
 /// Owns every parsed CEL AST and hands out opaque [`CelAstHandle`]s indexing into it.
 #[derive(Debug, Default)]
@@ -973,12 +973,13 @@ mod tests {
     #[test]
     fn scan_refs_bare_ref_has_no_call() {
         let refs = scan_refs("@fond");
-        assert!(refs
-            .iter()
-            .find(|r| r.name == "fond")
-            .unwrap()
-            .call
-            .is_none());
+        assert!(
+            refs.iter()
+                .find(|r| r.name == "fond")
+                .unwrap()
+                .call
+                .is_none()
+        );
     }
 
     #[test]

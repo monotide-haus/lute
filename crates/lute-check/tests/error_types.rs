@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use lute_check::cel_resolve::{expand_rule_guard, RuleGuardError};
-use lute_check::{inline_interp_ref, DefTable, ExpandError, InterpRefError};
+use lute_check::cel_resolve::{RuleGuardError, expand_rule_guard};
+use lute_check::{DefTable, ExpandError, InterpRefError, inline_interp_ref};
 use lute_manifest::types::Type;
 
 type Tables = (

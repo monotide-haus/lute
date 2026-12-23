@@ -1339,10 +1339,12 @@ fn text(target: &str) -> String {
 
 fn check(target: &str, expected: &[E]) {
     let root = report(target);
-    assert!(root["root"]
-        .as_str()
-        .unwrap()
-        .ends_with("/docs/examples/games/drowned-crown"));
+    assert!(
+        root["root"]
+            .as_str()
+            .unwrap()
+            .ends_with("/docs/examples/games/drowned-crown")
+    );
     let items = root["items"].as_object().expect("items object");
     let mut got = Vec::new();
     for (g, rows) in items {

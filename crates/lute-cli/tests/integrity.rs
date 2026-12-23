@@ -269,8 +269,7 @@ fn a_state_path_two_imports_declare_is_reported_at_the_later_import() {
         "a.schema.yaml",
         "state:\n  run.fossil: { type: { enum: [none, dome, helix] }, default: none }\n",
     );
-    let body =
-        "<match subject=\"run.fossil\">\n  <when is=\"none\">\n    @narrator: none.\n  </when>\n  \
+    let body = "<match subject=\"run.fossil\">\n  <when is=\"none\">\n    @narrator: none.\n  </when>\n  \
                 <when is=\"dome\">\n    @narrator: dome.\n  </when>\n</match>\n";
     write(&dir, "scenes/a.lute", &scene("a", "", body));
     let out = run(&dir, &["check", "--project", "."]);
@@ -487,10 +486,10 @@ fn collect_quest_tiers(v: &serde_json::Value, out: &mut Vec<(String, String)>) {
             if let (Some(id), Some(tier)) = (
                 m.get("id").and_then(|x| x.as_str()),
                 m.get("tier").and_then(|x| x.as_str()),
-            ) {
-                if ["plain", "pinned"].contains(&id) && !out.iter().any(|(i, _)| i == id) {
-                    out.push((id.to_string(), tier.to_string()));
-                }
+            ) && ["plain", "pinned"].contains(&id)
+                && !out.iter().any(|(i, _)| i == id)
+            {
+                out.push((id.to_string(), tier.to_string()));
             }
             for x in m.values() {
                 collect_quest_tiers(x, out);
@@ -598,7 +597,11 @@ fn refs_project(tag: &str) -> lute_scratch::ScratchDir {
     write(
         &dir,
         "scenes/east.lute",
-        &scene("east", "", "::give{item=\"goodRod\"}\n<branch id=\"b\">\n  <choice id=\"c\" text=\"C\">\n    ::give{item=\"potion\"}\n  </choice>\n</branch>\n"),
+        &scene(
+            "east",
+            "",
+            "::give{item=\"goodRod\"}\n<branch id=\"b\">\n  <choice id=\"c\" text=\"C\">\n    ::give{item=\"potion\"}\n  </choice>\n</branch>\n",
+        ),
     );
     write(
         &dir,
@@ -633,7 +636,12 @@ fn refs_lists_every_value_with_the_documents_using_it() {
     let s = text(&out);
     assert_eq!(out.status.code(), Some(0), "{s}");
     assert!(s.contains("::give.item: 2 value(s)"), "{s}");
-    assert!(s.contains("`goodRod` — 2 use(s) in 2 document(s)\n    scenes/east.lute:9\n    scenes/mid.lute:9\n"), "{s}");
+    assert!(
+        s.contains(
+            "`goodRod` — 2 use(s) in 2 document(s)\n    scenes/east.lute:9\n    scenes/mid.lute:9\n"
+        ),
+        "{s}"
+    );
     assert!(
         s.contains("`potion` — 1 use(s) in 1 document(s)\n    scenes/east.lute:12\n"),
         "nested bodies count: {s}"
@@ -696,22 +704,30 @@ fn names_project(tag: &str) -> lute_scratch::ScratchDir {
         "components/battle.component.lute",
         "---\ncomponent: battle\nparams:\n  who: string\n  name: string\n---\n\n## Battle\n\n@trainer{as=@name}: Fight!\n",
     );
-    write(&dir, "scenes/south.lute", &scene(
-        "south",
-        "",
-        "@oldNed: Hello.\n::use{component=\"battle\" who=\"r3Gus\" name=\"Hiker Gus\"}\n::use{component=\"battle\" who=\"r3Gus\" name=\"Hiker Gus\"}\n",
-    ));
+    write(
+        &dir,
+        "scenes/south.lute",
+        &scene(
+            "south",
+            "",
+            "@oldNed: Hello.\n::use{component=\"battle\" who=\"r3Gus\" name=\"Hiker Gus\"}\n::use{component=\"battle\" who=\"r3Gus\" name=\"Hiker Gus\"}\n",
+        ),
+    );
     dir
 }
 
 #[test]
 fn equal_display_names_of_different_speakers_warn_once() {
     let dir = names_project("names");
-    write(&dir, "scenes/north.lute", &scene(
-        "north",
-        "",
-        "@fisherNed: Hi.\n::use{component=\"battle\" who=\"r16Gus\" name=\"Hiker Gus\"}\n::use{component=\"battle\" who=\"r16Keeper\" name=\"Keeper Sol\"}\n",
-    ));
+    write(
+        &dir,
+        "scenes/north.lute",
+        &scene(
+            "north",
+            "",
+            "@fisherNed: Hi.\n::use{component=\"battle\" who=\"r16Gus\" name=\"Hiker Gus\"}\n::use{component=\"battle\" who=\"r16Keeper\" name=\"Keeper Sol\"}\n",
+        ),
+    );
     let out = run(&dir, &["check", "--project", "."]);
     let s = text(&out);
     assert_eq!(out.status.code(), Some(0), "advisory: {s}");
@@ -1037,8 +1053,14 @@ fn ineligible_scene_failure_names_the_false_premise() {
     let dir = demo(
         "n3",
         &[
-            ("world.schema.yaml", "state:\n  run.fish: { type: int, default: 0 }\n"),
-            ("a.lute", "---\nkind: scene\nid: a\n---\n## A\n\n@narrator: A.\n"),
+            (
+                "world.schema.yaml",
+                "state:\n  run.fish: { type: int, default: 0 }\n",
+            ),
+            (
+                "a.lute",
+                "---\nkind: scene\nid: a\n---\n## A\n\n@narrator: A.\n",
+            ),
             (
                 "b.lute",
                 "---\nkind: scene\nid: b\non: talk\nafter: 'visited(\"a\")'\nwhen: \"run.fish == 0\"\n---\n## B\n\n@narrator: B.\n",
@@ -1047,8 +1069,14 @@ fn ineligible_scene_failure_names_the_false_premise() {
                 "c.lute",
                 "---\nkind: scene\nid: c\non: talk\nwhen: \"run.fish == 1\"\n---\n## C\n\n@narrator: C.\n",
             ),
-            ("tests/b.test.yaml", "file: ../b.lute\nexpect:\n  end: complete\n"),
-            ("tests/c.test.yaml", "file: ../c.lute\nexpect:\n  end: complete\n"),
+            (
+                "tests/b.test.yaml",
+                "file: ../b.lute\nexpect:\n  end: complete\n",
+            ),
+            (
+                "tests/c.test.yaml",
+                "file: ../c.lute\nexpect:\n  end: complete\n",
+            ),
         ],
         "world.schema.yaml",
     );
@@ -1076,8 +1104,14 @@ fn eligible_true_miss_names_the_false_premise() {
     let dir = demo(
         "t3-12",
         &[
-            ("world.schema.yaml", "state:\n  run.fish: { type: int, default: 0 }\n"),
-            ("a.lute", "---\nkind: scene\nid: a\n---\n## A\n\n@narrator: A.\n"),
+            (
+                "world.schema.yaml",
+                "state:\n  run.fish: { type: int, default: 0 }\n",
+            ),
+            (
+                "a.lute",
+                "---\nkind: scene\nid: a\n---\n## A\n\n@narrator: A.\n",
+            ),
             (
                 "talk.lute",
                 "---\nkind: lore\nid: talk\n---\n\n\
@@ -1264,7 +1298,10 @@ fn shared_name_cast_entries_are_not_display_name_dups() {
                 "world.schema.yaml",
                 "state:\n  run.fish: { type: int, default: 0 }\ncast:\n  g1: { name: Eclipse Grunt, sharedName: true }\n  g2: { name: Eclipse Grunt, sharedName: true }\n  gus: { name: Hiker Gus }\n  gus2: { name: Hiker Gus }\n",
             ),
-            ("one.lute", "---\nkind: scene\nid: one\n---\n## S\n\n@g1: a.\n@g2: b.\n@gus: c.\n@gus2: d.\n"),
+            (
+                "one.lute",
+                "---\nkind: scene\nid: one\n---\n## S\n\n@g1: a.\n@g2: b.\n@gus: c.\n@gus2: d.\n",
+            ),
         ],
         "world.schema.yaml",
     );

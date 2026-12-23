@@ -26,9 +26,9 @@ use std::sync::Arc;
 
 use lute_check::{FixKept, FixRule, LineRenumber, RuleCounts};
 use lute_core_span::Diagnostic;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::envelope::{self, outputs, CliError};
+use crate::envelope::{self, CliError, outputs};
 
 /// How one file fared. Ordered by severity so a tree's exit code is the max.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1468,11 +1468,11 @@ fn top_level_scalar_span(yaml: &str, key: &str) -> Option<(usize, usize)> {
     let mut offset = 0;
     for line in yaml.split_inclusive('\n') {
         let body = line.strip_suffix('\n').unwrap_or(line);
-        if let Some((0, end, value)) = yaml_key_value(body) {
-            if yaml_key_is(&body[..end], key) {
-                let (s, e) = yaml_scalar_span(body, value)?;
-                return Some((offset + s, offset + e));
-            }
+        if let Some((0, end, value)) = yaml_key_value(body)
+            && yaml_key_is(&body[..end], key)
+        {
+            let (s, e) = yaml_scalar_span(body, value)?;
+            return Some((offset + s, offset + e));
         }
         offset += line.len();
     }
@@ -1550,11 +1550,12 @@ fn manifest_stamp_span(text: &str) -> Option<(usize, usize)> {
         if *child_indent.get_or_insert(indent) != indent {
             continue;
         }
-        if let Some((start, end, value)) = yaml_key_value(body) {
-            if start == indent && yaml_key_is(&body[start..end], "luteVersion") {
-                let (s, e) = yaml_scalar_span(body, value)?;
-                return Some((offset + s, offset + e));
-            }
+        if let Some((start, end, value)) = yaml_key_value(body)
+            && start == indent
+            && yaml_key_is(&body[start..end], "luteVersion")
+        {
+            let (s, e) = yaml_scalar_span(body, value)?;
+            return Some((offset + s, offset + e));
         }
     }
     None
@@ -1577,7 +1578,11 @@ fn yaml_scalar_span(line: &str, start: usize) -> Option<(usize, usize)> {
     let raw = line.get(start..end)?.trim_end();
     match raw.as_bytes() {
         [q @ (b'"' | b'\''), .., last] if last == q => Some((start + 1, start + raw.len() - 1)),
-        [] | [b'"' | b'\'' | b'{' | b'[' | b'|' | b'>' | b'&' | b'*' | b'!', ..] => None,
+        []
+        | [
+            b'"' | b'\'' | b'{' | b'[' | b'|' | b'>' | b'&' | b'*' | b'!',
+            ..,
+        ] => None,
         _ => Some((start, start + raw.len())),
     }
 }
@@ -1913,17 +1918,15 @@ fn rewrite_yaml_cel(text: &str) -> Rewrite {
         } else if in_defs_indent.is_some_and(|base| indent <= base) && !trimmed.is_empty() {
             in_defs_indent = None;
         }
-        if trimmed.contains("present:")
+        if (trimmed.contains("present:")
             || trimmed.contains("assume:")
-            || trimmed.contains("raisedWhen:")
+            || trimmed.contains("raisedWhen:"))
+            && let Some(replacement) = rewrite_yaml_quoted_segments(body)
+            && replacement != body
         {
-            if let Some(replacement) = rewrite_yaml_quoted_segments(body) {
-                if replacement != body {
-                    edits.push((offset, offset + body.len(), replacement));
-                    offset += line.len();
-                    continue;
-                }
-            }
+            edits.push((offset, offset + body.len(), replacement));
+            offset += line.len();
+            continue;
         }
         if let Some((key_start, key_end, value_start)) = yaml_key_value(body) {
             let key = &body[key_start..key_end];
@@ -1949,32 +1952,29 @@ fn rewrite_yaml_cel(text: &str) -> Rewrite {
                     | "assume"
             ) || in_defs_indent.is_some_and(|base| indent > base && !key.is_empty());
             let value_end = yaml_value_end(body, value_start);
-            if key_cel && !body[value_start..value_end].starts_with(['"', '\'']) {
-                if let Some(replacement) = rewrite_yaml_quoted_segments(body) {
-                    if replacement != body {
-                        edits.push((offset, offset + body.len(), replacement));
-                        offset += line.len();
-                        continue;
-                    }
-                }
+            if key_cel
+                && !body[value_start..value_end].starts_with(['"', '\''])
+                && let Some(replacement) = rewrite_yaml_quoted_segments(body)
+                && replacement != body
+            {
+                edits.push((offset, offset + body.len(), replacement));
+                offset += line.len();
+                continue;
             }
             if value_start < value_end
                 && (key_cel || body[value_start..value_end].contains("cel(\""))
-            {
-                if let Some(replacement) =
+                && let Some(replacement) =
                     rewrite_yaml_scalar(&body[value_start..value_end], key_cel)
-                {
-                    if replacement != body[value_start..value_end] {
-                        edits.push((offset + value_start, offset + value_end, replacement));
-                    }
-                }
+                && replacement != body[value_start..value_end]
+            {
+                edits.push((offset + value_start, offset + value_end, replacement));
             }
         } else if trimmed.contains("cel(\"") {
             // Sequence entries such as `- 'rel(x) :- cel("run.day > 0")'`.
-            if let Some(replacement) = rewrite_yaml_quoted_segments(body) {
-                if replacement != body {
-                    edits.push((offset, offset + body.len(), replacement));
-                }
+            if let Some(replacement) = rewrite_yaml_quoted_segments(body)
+                && replacement != body
+            {
+                edits.push((offset, offset + body.len(), replacement));
             }
         }
         offset += line.len();
@@ -2111,12 +2111,11 @@ fn rewrite_yaml_domains(text: &str) -> DomainRewrite {
                             matches!(c, b' ' | b'\t' | b',' | b'}' | b']' | b'#' | b'\r')
                         }),
                     };
-                    if closes {
-                        if let Some(renamed) =
+                    if closes
+                        && let Some(renamed) =
                             RENAMED_DOMAINS.iter().find(|r| r.old == &body[start..end])
-                        {
-                            edits.push((offset + start, offset + end, renamed.new.to_string()));
-                        }
+                    {
+                        edits.push((offset + start, offset + end, renamed.new.to_string()));
                     }
                     j = end + usize::from(quoted.is_some() && closes);
                     continue;
@@ -2451,9 +2450,10 @@ mod tests {
     fn rewrites_yaml_scalars_without_comments() {
         let source = "defs:\n  ready: \"holds(rel(a, b))\" # keep this comment\n";
         let out = rewrite_yaml_cel(source);
-        assert!(out
-            .text
-            .contains(r#"ready: "holds('rel', ['a', 'b'])" # keep this comment"#));
+        assert!(
+            out.text
+                .contains(r#"ready: "holds('rel', ['a', 'b'])" # keep this comment"#)
+        );
         assert_eq!(rewrite_yaml_cel(&out.text).text, out.text);
     }
     #[test]
@@ -2477,15 +2477,19 @@ mod tests {
         let yaml = r#"occasions:
   talk: { raisedWhen: "holds(fell(occasion.target))" }
 "#;
-        assert!(rewrite_yaml_cel(yaml)
-            .text
-            .contains(r#"raisedWhen: "holds('fell', [occasion.target])""#));
+        assert!(
+            rewrite_yaml_cel(yaml)
+                .text
+                .contains(r#"raisedWhen: "holds('fell', [occasion.target])""#)
+        );
         let lute = r#"<beat id="x" only="holds(fell(occasion.target))">
 </beat>
 "#;
-        assert!(rewrite_lute_cel(lute)
-            .text
-            .contains(r#"only="holds('fell', [occasion.target])""#));
+        assert!(
+            rewrite_lute_cel(lute)
+                .text
+                .contains(r#"only="holds('fell', [occasion.target])""#)
+        );
     }
 
     #[test]

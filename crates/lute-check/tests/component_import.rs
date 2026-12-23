@@ -4,8 +4,8 @@
 //! missing `component:` name are `E-COMPONENT-PARSE`, a cross-file duplicate name
 //! is `E-COMPONENT-DUP`, and a `components:` import cycle is `E-COMPONENT-CYCLE`.
 //! Mirrors `uses_import.rs`'s temp-dir resolver tests.
-use lute_check::resolve_components;
 use lute_check::ComponentSet;
+use lute_check::resolve_components;
 use lute_core_span::Span;
 use lute_manifest::types::Type;
 use std::path::Path;

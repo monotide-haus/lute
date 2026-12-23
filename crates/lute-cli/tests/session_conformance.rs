@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use lute_runtime::Runtime;
 use lute_runtime::index::Bundle;
 use lute_runtime::runtime::{Input, Seed};
-use lute_runtime::Runtime;
 use serde_json::Value;
 
 fn cases() -> Vec<PathBuf> {

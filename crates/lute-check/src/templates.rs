@@ -121,12 +121,12 @@ pub fn check_param_names(meta: &Meta, params: &[DefParam], template: bool) -> Ve
                 _ => "part",
             };
             (
-                    "component, when, at, instance",
-                    format!(
-                        "it is a `<beat>` header key: `<beat use=… {name}=…>` sets the beat's own `{name}`"
-                    ),
-                    instead,
-                )
+                "component, when, at, instance",
+                format!(
+                    "it is a `<beat>` header key: `<beat use=… {name}=…>` sets the beat's own `{name}`"
+                ),
+                instead,
+            )
         };
         out.push(diag(
             format!(
@@ -1183,10 +1183,10 @@ fn collect_nested<'a>(nodes: &'a [Node], out: &mut Vec<&'a Directive>) {
 /// Every `::body` directive in `nodes`, at any depth.
 fn collect_all<'a>(nodes: &'a [Node], out: &mut Vec<&'a Directive>) {
     for node in nodes {
-        if let Node::Directive(d) = node {
-            if d.tag == BODY_DIRECTIVE {
-                out.push(d);
-            }
+        if let Node::Directive(d) = node
+            && d.tag == BODY_DIRECTIVE
+        {
+            out.push(d);
         }
     }
     collect_nested(nodes, out);

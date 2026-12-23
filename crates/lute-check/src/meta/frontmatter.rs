@@ -1,11 +1,11 @@
 use super::diagnostic_helpers::unrepresentable_yaml;
 use super::{
-    datalog, default_key_legal_on, get_i64, get_params, get_ref_list, get_str, get_sub_map,
-    ident_from_name, kind_keys, lit_str, meta_key_span, meta_path_span, sanitize_dup_block_keys,
-    scan_block_dup_names, type_accepts, type_str, unknown_key_hint, yaml_key, yaml_parse_error,
-    yaml_shape, BTreeMap, BTreeSet, CapabilitySnapshot, Diagnostic, FrontmatterPath,
-    FrontmatterRef, FrontmatterStep, Layer, Literal, Meta, MetaKind, Severity, Span, Type,
-    TypedMeta, COMPONENT_ONLY_KEYS, E_PATH_IDENT, REQUIRED_KEYS, UNIVERSAL_KEYS,
+    BTreeMap, BTreeSet, COMPONENT_ONLY_KEYS, CapabilitySnapshot, Diagnostic, E_PATH_IDENT,
+    FrontmatterPath, FrontmatterRef, FrontmatterStep, Layer, Literal, Meta, MetaKind,
+    REQUIRED_KEYS, Severity, Span, Type, TypedMeta, UNIVERSAL_KEYS, datalog, default_key_legal_on,
+    get_i64, get_params, get_ref_list, get_str, get_sub_map, ident_from_name, kind_keys, lit_str,
+    meta_key_span, meta_path_span, sanitize_dup_block_keys, scan_block_dup_names, type_accepts,
+    type_str, unknown_key_hint, yaml_key, yaml_parse_error, yaml_shape,
 };
 
 /// dsl 0.15.0 §3: lift one authored `extra:` YAML value into the JSON-ready
@@ -255,14 +255,15 @@ pub fn parse_meta_kind_with_defaults(
     // 0.41.0 §3.2: an invalid state row is kept by name only (`faulty` +
     // `invalid` below), never installed with a guessed type.
     for (site, _) in &numbers {
-        if let [lute_manifest::types::YamlKey::Key(section), lute_manifest::types::YamlKey::Key(path), ..] =
-            site.path.as_slice()
+        if let [
+            lute_manifest::types::YamlKey::Key(section),
+            lute_manifest::types::YamlKey::Key(path),
+            ..,
+        ] = site.path.as_slice()
+            && section == "state"
+            && let Some(rows) = value.get_mut("state").and_then(|s| s.as_mapping_mut())
         {
-            if section == "state" {
-                if let Some(rows) = value.get_mut("state").and_then(|s| s.as_mapping_mut()) {
-                    rows.remove(path.as_str());
-                }
-            }
+            rows.remove(path.as_str());
         }
     }
 
@@ -471,18 +472,18 @@ pub fn parse_meta_kind_with_defaults(
     // stays unlifted (a rejected id must never fall through as a valid key).
     // A `Schema`/`Component` id: was already rejected as
     // `E-META-UNKNOWN-KEY` above and is not lifted.
-    if kind_keys(kind).contains(&"id") {
-        if let Some(raw) = get_str(map, "id") {
-            let what = if kind == MetaKind::Scene {
-                "scene `id:`"
-            } else {
-                "document `id:`"
-            };
-            match lute_manifest::ident::dotted_name_fault(what, &raw) {
-                None => typed.id = Some(raw),
-                Some(message) => {
-                    diags.push(err_at("E-META-ID", message, meta_key_span(meta, "id")));
-                }
+    if kind_keys(kind).contains(&"id")
+        && let Some(raw) = get_str(map, "id")
+    {
+        let what = if kind == MetaKind::Scene {
+            "scene `id:`"
+        } else {
+            "document `id:`"
+        };
+        match lute_manifest::ident::dotted_name_fault(what, &raw) {
+            None => typed.id = Some(raw),
+            Some(message) => {
+                diags.push(err_at("E-META-ID", message, meta_key_span(meta, "id")));
             }
         }
     }
@@ -492,24 +493,25 @@ pub fn parse_meta_kind_with_defaults(
     // (the `<entry series=…>` shape); anything else is `E-META-VALUE` — the
     // frontmatter value-shape code — and stays unlifted, so no entry
     // resolves into a malformed series.
-    if kind == MetaKind::Lore {
-        if let Some(value) = map.get(yaml_key("series")) {
-            match value.as_str() {
-                Some(series) if lute_manifest::ident::is_name(series) => {
-                    typed.series = Some(series.to_string());
-                }
-                found => diags.push(err_at(
-                    "E-META-VALUE",
-                    match found {
-                        Some(series) => lute_manifest::ident::name_fault("`series:`", series)
-                            .unwrap_or_default(),
-                        None => "`series:` must be a name, got a non-string value; it \
-                                 names the series this document's entries form"
-                            .to_string(),
-                    },
-                    meta_key_span(meta, "series"),
-                )),
+    if kind == MetaKind::Lore
+        && let Some(value) = map.get(yaml_key("series"))
+    {
+        match value.as_str() {
+            Some(series) if lute_manifest::ident::is_name(series) => {
+                typed.series = Some(series.to_string());
             }
+            found => diags.push(err_at(
+                "E-META-VALUE",
+                match found {
+                    Some(series) => {
+                        lute_manifest::ident::name_fault("`series:`", series).unwrap_or_default()
+                    }
+                    None => "`series:` must be a name, got a non-string value; it \
+                                 names the series this document's entries form"
+                        .to_string(),
+                },
+                meta_key_span(meta, "series"),
+            )),
         }
     }
 
@@ -525,10 +527,10 @@ pub fn parse_meta_kind_with_defaults(
     // Quest roots (both artifact meta kinds carry it); on Schema/Component
     // documents the top-level unknown-key loop above already rejected it, so
     // the lift silently drops it there.
-    if kind.is_root() {
-        if let Some(meta_value) = map.get(yaml_key("extra")) {
-            lift_extra_block(meta, meta_value, &mut typed.extra_block, &mut diags);
-        }
+    if kind.is_root()
+        && let Some(meta_value) = map.get(yaml_key("extra"))
+    {
+        lift_extra_block(meta, meta_value, &mut typed.extra_block, &mut diags);
     }
 
     // dsl 0.15.0 §4/D-C: per-key `W-META-LEGACY` for each authored legacy
@@ -617,36 +619,36 @@ pub fn parse_meta_kind_with_defaults(
     // elsewhere the key was already `E-META-UNKNOWN-KEY` above). dsl 0.24.0
     // §4: an entry may add `present: "<condition>"` and `emotions: [...]`,
     // each checked here at the entry's key.
-    if kind == MetaKind::Schema {
-        if let Some(v) = map.get(yaml_key("cast")) {
-            match yaml_serde::from_value::<
-                std::collections::BTreeMap<String, lute_manifest::schema::CastBody>,
-            >(v.clone())
-            {
-                Ok(m) => {
-                    typed.cast = m
-                        .into_iter()
-                        .map(|(id, b)| {
-                            let mut member = b.into_member(id);
-                            let span = meta_key_span(meta, &member.id);
-                            diags.extend(crate::cast::validate_member(
-                                &mut member,
-                                span,
-                                &typed.domains,
-                            ));
-                            member
-                        })
-                        .collect();
-                }
-                Err(e) => diags.push(err_at(
-                    "E-META-VALUE",
-                    format!(
-                        "`cast:` must map each speaker id to `{{ name: \"…\", present: \"…\", \
-                         emotions: [...] }}` (dsl 0.23.0 §7, 0.24.0 §4): {e}"
-                    ),
-                    meta_key_span(meta, "cast"),
-                )),
+    if kind == MetaKind::Schema
+        && let Some(v) = map.get(yaml_key("cast"))
+    {
+        match yaml_serde::from_value::<
+            std::collections::BTreeMap<String, lute_manifest::schema::CastBody>,
+        >(v.clone())
+        {
+            Ok(m) => {
+                typed.cast = m
+                    .into_iter()
+                    .map(|(id, b)| {
+                        let mut member = b.into_member(id);
+                        let span = meta_key_span(meta, &member.id);
+                        diags.extend(crate::cast::validate_member(
+                            &mut member,
+                            span,
+                            &typed.domains,
+                        ));
+                        member
+                    })
+                    .collect();
             }
+            Err(e) => diags.push(err_at(
+                "E-META-VALUE",
+                format!(
+                    "`cast:` must map each speaker id to `{{ name: \"…\", present: \"…\", \
+                         emotions: [...] }}` (dsl 0.23.0 §7, 0.24.0 §4): {e}"
+                ),
+                meta_key_span(meta, "cast"),
+            )),
         }
     }
     // dsl 0.24.0 §1: `clock:` (schema documents only, like `cast:`).
@@ -697,10 +699,10 @@ pub fn parse_meta_kind_with_defaults(
         } else {
             lute_manifest::ident::name_fault(what, name)
         };
-        if let Some(message) = fault {
-            if reported.insert(name.to_string()) {
-                diags.push(err_at(E_PATH_IDENT, message, meta_key_span(meta, name)));
-            }
+        if let Some(message) = fault
+            && reported.insert(name.to_string())
+        {
+            diags.push(err_at(E_PATH_IDENT, message, meta_key_span(meta, name)));
         }
     };
     for (name, decl) in &typed.rel_kinds.kinds {
@@ -842,8 +844,11 @@ pub fn parse_meta_kind_with_defaults(
     // 0.41.0 §3.2: a state row typed `number` is kept by name, invalid, and
     // nothing downstream is judged against it.
     for (site, line) in &numbers {
-        let [lute_manifest::types::YamlKey::Key(section), lute_manifest::types::YamlKey::Key(path), ..] =
-            site.path.as_slice()
+        let [
+            lute_manifest::types::YamlKey::Key(section),
+            lute_manifest::types::YamlKey::Key(path),
+            ..,
+        ] = site.path.as_slice()
         else {
             continue;
         };

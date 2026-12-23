@@ -3,10 +3,10 @@
 //! enum arguments, and the `speaker`-param line binding.
 
 use super::{
-    at_context, bare_param_ref, compatible, into_literal, is_renderable, scan_refs, type_accepts,
-    use_target, Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, ClipNode, ComponentSet, Ctx,
-    Diagnostic, Directive, Document, Domain, DomainInfo, ExpectedType, InterpKind, Layer, Node,
-    ProviderSet, Severity, Span, Type,
+    Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, ClipNode, ComponentSet, Ctx, Diagnostic,
+    Directive, Document, Domain, DomainInfo, ExpectedType, InterpKind, Layer, Node, ProviderSet,
+    Severity, Span, Type, at_context, bare_param_ref, compatible, into_literal, is_renderable,
+    scan_refs, type_accepts, use_target,
 };
 
 /// Component-invocation / body diagnostic codes (dsl §13).
@@ -135,22 +135,22 @@ pub(crate) fn check_instance_scope(nodes: &[Node], diags: &mut Vec<Diagnostic>) 
                             _ => None,
                         }
                     });
-                    if let (Some(component), Some(instance)) = (component, instance) {
-                        if !seen.insert((component.clone(), instance.clone())) {
-                            let span = d
-                                .attrs
-                                .iter()
-                                .find(|a| a.key == "instance")
-                                .map_or(d.span, |a| a.span);
-                            diags.push(use_diag(
-                                E_COMPONENT_INSTANCE_DUPLICATE,
-                                format!(
-                                    "component `{component}` instance `{instance}` is duplicated \
+                    if let (Some(component), Some(instance)) = (component, instance)
+                        && !seen.insert((component.clone(), instance.clone()))
+                    {
+                        let span = d
+                            .attrs
+                            .iter()
+                            .find(|a| a.key == "instance")
+                            .map_or(d.span, |a| a.span);
+                        diags.push(use_diag(
+                            E_COMPONENT_INSTANCE_DUPLICATE,
+                            format!(
+                                "component `{component}` instance `{instance}` is duplicated \
                                      in one expansion owner"
-                                ),
-                                span,
-                            ));
-                        }
+                            ),
+                            span,
+                        ));
                     }
                 }
                 Node::Branch(branch) => {
@@ -382,22 +382,21 @@ pub(crate) fn check_use(
                 ),
                 dir.span,
             ));
-        } else if let (AttrValue::Ref(slot), false) = (&value, def.speakers.contains(p)) {
-            if let Some(produced) = ref_produced_type(&slot.raw, ctx)
+        } else if let (AttrValue::Ref(slot), false) = (&value, def.speakers.contains(p))
+            && let Some(produced) = ref_produced_type(&slot.raw, ctx)
                 .filter(|t| !compatible(t, &ExpectedType::Ty(pty.clone())))
-            {
-                diags.push(use_diag(
-                    E_COMPONENT_ARG,
-                    format!(
-                        "component `{name}` param `{p}` is {} but its default `{shown}` is {} \
+        {
+            diags.push(use_diag(
+                E_COMPONENT_ARG,
+                format!(
+                    "component `{name}` param `{p}` is {} but its default `{shown}` is {} \
                          here — pass `{p}=…` at this `::use`, or default it to a def of the \
                          param's type (dsl 0.26.0 §3.3)",
-                        param_ty_label(pty),
-                        param_ty_label(produced),
-                    ),
-                    dir.span,
-                ));
-            }
+                    param_ty_label(pty),
+                    param_ty_label(produced),
+                ),
+                dir.span,
+            ));
         }
         defaulted.push(Attr {
             key: p.clone(),
@@ -957,18 +956,18 @@ fn typed_param_sinks(
                     return;
                 };
                 for a in d.attrs.iter().filter(|a| passes(a)) {
-                    if let Some((p, ty)) = inner_def.params.iter().find(|(p, _)| p == &a.key) {
-                        if is_member_typed(ty) {
-                            out.push((
-                                owner(&format!("::use{{component=\"{inner}\"}}"), p),
-                                lute_manifest::schema::AttrDecl {
-                                    name: p.clone(),
-                                    required: false,
-                                    ty: ty.clone(),
-                                    default: None,
-                                },
-                            ));
-                        }
+                    if let Some((p, ty)) = inner_def.params.iter().find(|(p, _)| p == &a.key)
+                        && is_member_typed(ty)
+                    {
+                        out.push((
+                            owner(&format!("::use{{component=\"{inner}\"}}"), p),
+                            lute_manifest::schema::AttrDecl {
+                                name: p.clone(),
+                                required: false,
+                                ty: ty.clone(),
+                                default: None,
+                            },
+                        ));
                     }
                     typed_param_sinks(components, snapshot, inner, &a.key, arg, seen, out);
                 }
@@ -1220,10 +1219,10 @@ pub(crate) fn collect_use_directives<'a>(nodes: &'a [Node], out: &mut Vec<&'a Di
             Node::Timeline(t) => {
                 for track in &t.tracks {
                     for clip in &track.clips {
-                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node {
-                            if d.tag == "use" {
-                                out.push(d);
-                            }
+                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node
+                            && d.tag == "use"
+                        {
+                            out.push(d);
                         }
                     }
                 }

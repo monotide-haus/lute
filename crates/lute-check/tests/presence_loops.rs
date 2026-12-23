@@ -3,7 +3,7 @@
 //! head — the treatment a `<hub>` gets for its bodies. A write inside the
 //! region kills a guard read at the head; no iteration is involved.
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::schema::{CastMember, OccasionDecl, OccasionSelect};
 

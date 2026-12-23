@@ -7,8 +7,8 @@
 use std::path::PathBuf;
 
 use lute_check::{
-    check, check_project_entry_ids, check_project_entry_refs, colliding_entry_occurrences,
-    fix_document, CheckInput, CheckResult, Mode, ProjectDocs, SchemaImports,
+    CheckInput, CheckResult, Mode, ProjectDocs, SchemaImports, check, check_project_entry_ids,
+    check_project_entry_refs, colliding_entry_occurrences, fix_document,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
@@ -777,7 +777,10 @@ fn a_repeatable_entry_beat_that_writes_warns_at_its_first_write() {
         "<entry id=\"clue\" on=\"visit\">\n@n: A clue.\n::assert{knows(vesna, project_lumen)}\n</entry>\n",
     ] {
         let ds = diags(&lore(clean));
-        assert!(with_code(&ds, "W-ENTRY-WRITE-REREAD").is_empty(), "{clean}\n{ds:#?}");
+        assert!(
+            with_code(&ds, "W-ENTRY-WRITE-REREAD").is_empty(),
+            "{clean}\n{ds:#?}"
+        );
     }
 }
 
@@ -828,6 +831,9 @@ fn every_rereadable_entry_that_writes_warns_with_a_working_remedy() {
          ::set{run.labBurned = true}\n</when>\n<otherwise>\n@n: again\n</otherwise>\n</match>\n</entry>\n",
     ] {
         let ds = diags(&lore(clean));
-        assert!(with_code(&ds, "W-ENTRY-WRITE-REREAD").is_empty(), "{clean}\n{ds:#?}");
+        assert!(
+            with_code(&ds, "W-ENTRY-WRITE-REREAD").is_empty(),
+            "{clean}\n{ds:#?}"
+        );
     }
 }

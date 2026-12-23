@@ -21,17 +21,17 @@ use cel_parser::ast::IdedExpr;
 use lute_core_span::{Diagnostic, Layer, RelatedDiagnostic, Severity, Span};
 use lute_syntax::ast::Document;
 
-use crate::config::{deep_merge, LintConfig, RuleOverride};
-use crate::eval::{eval, render_message, Env, Value};
+use crate::config::{LintConfig, RuleOverride, deep_merge};
+use crate::eval::{Env, Value, eval, render_message};
 use crate::metrics::{
     AttrOwner, AttrRow, AxisStats, DocTables, GroupRow, LineRow, ProjectRow, SceneRow, SectionRow,
     SpeakerRow, TopStats,
 };
 use crate::model::{
-    diagnostic_code, level_severity, LintLevel, LintRuleBody, LintRuleDecl, LintTarget, PairSpec,
-    E_LINT_CONFIG, E_LINT_EXPR,
+    E_LINT_CONFIG, E_LINT_EXPR, LintLevel, LintRuleBody, LintRuleDecl, LintTarget, PairSpec,
+    diagnostic_code, level_severity,
 };
-use crate::nodes::{walk_nodes_with, NodeRow, NodeVisitor, NodeWalkStats};
+use crate::nodes::{NodeRow, NodeVisitor, NodeWalkStats, walk_nodes_with};
 use crate::pair::{Frame, PairRule};
 
 /// Embedded core data-rule YAML (spec §7). Kept as one const per rule so a
@@ -185,14 +185,13 @@ fn core_entries() -> Vec<CoreEntry> {
 pub fn active_group_bys(rules: &[ResolvedRule]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for r in rules {
-        if let RuleKind::Rust(RustRuleId::VariantComposition) = &r.kind {
-            if let Some(gb) = r
+        if let RuleKind::Rust(RustRuleId::VariantComposition) = &r.kind
+            && let Some(gb) = r
                 .options
                 .get(yaml_serde::Value::from("groupBy"))
                 .and_then(|v| v.as_str())
-            {
-                out.insert(gb.to_string());
-            }
+        {
+            out.insert(gb.to_string());
         }
     }
     out
@@ -348,11 +347,11 @@ fn resolve_core(
         }
         None => default_options,
     };
-    if let CoreKind::Rust(RustRuleId::AssetExists, _) = entry.kind {
-        if let Err(msg) = check_asset_selectors(entry.id, &options) {
-            diags.push(config_diag(msg, config_span));
-            return None;
-        }
+    if let CoreKind::Rust(RustRuleId::AssetExists, _) = entry.kind
+        && let Err(msg) = check_asset_selectors(entry.id, &options)
+    {
+        diags.push(config_diag(msg, config_span));
+        return None;
     }
     let kind = match entry.kind {
         CoreKind::Data(_) => RuleKind::Data { when, message },
@@ -1020,22 +1019,22 @@ fn eval_variant_composition(
 
     // Group-based check (spec §7 "With `groupBy`: groups with `count <
     // minPerGroup` fire.").
-    if let Some(gb) = &group_by {
-        if let Some(rows) = ctx.tables.groups.get(gb) {
-            for g in rows {
-                if g.count < min_per_group {
-                    out.push(Finding {
-                        code: code.clone(),
-                        severity,
-                        message: format!(
-                            "group `{}`={}: only {} line(s) (need {})",
-                            g.attr, g.key, g.count, min_per_group
-                        ),
-                        span: g.first_line_span,
-                        related: Vec::new(),
-                        layer: None,
-                    });
-                }
+    if let Some(gb) = &group_by
+        && let Some(rows) = ctx.tables.groups.get(gb)
+    {
+        for g in rows {
+            if g.count < min_per_group {
+                out.push(Finding {
+                    code: code.clone(),
+                    severity,
+                    message: format!(
+                        "group `{}`={}: only {} line(s) (need {})",
+                        g.attr, g.key, g.count, min_per_group
+                    ),
+                    span: g.first_line_span,
+                    related: Vec::new(),
+                    layer: None,
+                });
             }
         }
     }

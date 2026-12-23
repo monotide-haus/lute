@@ -7,18 +7,18 @@ use std::process::ExitCode;
 
 use lute_check::check;
 use lute_core_span::{Diagnostic, Severity};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::cmd_check::{component_name_of, component_root_diag};
 use crate::compile_all;
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::loc;
 use crate::output::{
-    diagnostics_json, insert_suppressed, marker_str, render_diagnostics, severity_str,
-    suppressed_tail, SeverityPolicy,
+    SeverityPolicy, diagnostics_json, insert_suppressed, marker_str, render_diagnostics,
+    severity_str, suppressed_tail,
 };
 use crate::project::resolve_project;
-use lute_load::{build_input, BuiltInput};
+use lute_load::{BuiltInput, build_input};
 use lute_model::project_gate_result;
 use lute_model::{ModelError, ModelOptions, ProjectModel};
 
@@ -53,7 +53,7 @@ pub(crate) fn emit_diagnostics<'a>(
             Err(error) => {
                 return envelope::fail(CliError::internal(format!(
                     "lute: failed to serialize diagnostics: {error}"
-                )))
+                )));
             }
         };
         if with_path {
@@ -302,7 +302,7 @@ fn run_compile(
                 Err(error) => {
                     return envelope::fail(CliError::internal(format!(
                         "lute: failed to serialize execution IR: {error}"
-                    )))
+                    )));
                 }
             };
             s.push('\n');

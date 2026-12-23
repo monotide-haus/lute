@@ -1033,8 +1033,7 @@ fn an_end_ends_only_its_presentation_and_the_play_goes_on() {
 #[test]
 fn an_end_step_ends_the_playthrough_and_lists_the_steps_it_skips() {
     let dir = stage_project("end-step");
-    let script =
-        "steps:\n  - occasion: talk\n  - end: true\n  - label: never\n    occasion: close\n\
+    let script = "steps:\n  - occasion: talk\n  - end: true\n  - label: never\n    occasion: close\n\
                   choose:\n  ask: notYet\n";
     let v = play_project_json(&dir, "end-step", script);
     assert_eq!(v["exit"], "complete");
@@ -1743,7 +1742,10 @@ fn events_and_occasions_are_distinct_vocabularies_with_a_pointer_between_them() 
             "`storm` is a world event; fire it with `event: storm`",
         ),
         ("steps:\n  - event: gale\n", "(declared: storm)"),
-        ("steps:\n  - event: questFailed\n", "is a quest lifecycle event"),
+        (
+            "steps:\n  - event: questFailed\n",
+            "is a quest lifecycle event",
+        ),
     ] {
         let out = play_in(&dir, "event-usage", script, false);
         assert_eq!(out.status.code(), Some(2), "{script}\n{}", stderr(&out));
@@ -2014,7 +2016,9 @@ fn derive_false_leaves_derived_facts_out_of_the_end_of_play() {
     );
     harness_text(
         "derive-off",
-        &format!("derive: false\n{steps}expect:\n  facts: [slew(warden)]\n  notFacts: [feared(warden)]\n"),
+        &format!(
+            "derive: false\n{steps}expect:\n  facts: [slew(warden)]\n  notFacts: [feared(warden)]\n"
+        ),
         0,
     );
 }
@@ -2059,7 +2063,9 @@ fn compose_project(tag: &str) -> lute_scratch::ScratchDir {
         write(
             &dir,
             rel,
-            &format!("---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\n{fm}---\n\n## {id}\n\n{body}"),
+            &format!(
+                "---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\n{fm}---\n\n## {id}\n\n{body}"
+            ),
         );
     };
     scene(

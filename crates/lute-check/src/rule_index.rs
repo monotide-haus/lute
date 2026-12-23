@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
-use lute_manifest::relations::{kind_within, KindShape};
+use lute_manifest::relations::{KindShape, kind_within};
 use lute_syntax::datalog::{BodyLiteral, Rule, RuleAtom, RuleTerm};
 
 use crate::meta::RuleDecl;

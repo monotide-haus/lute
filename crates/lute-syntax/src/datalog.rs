@@ -28,8 +28,8 @@
 //! ```
 
 use lute_manifest::fact::{
-    check_function_or_op, eat_str, is_anonymous_var, parse_arg_list, quoted_term, CountOp, Cur,
-    DatalogError,
+    CountOp, Cur, DatalogError, check_function_or_op, eat_str, is_anonymous_var, parse_arg_list,
+    quoted_term,
 };
 
 /// One Horn clause: `Head :- Body` (spec §7.1).
@@ -223,7 +223,7 @@ fn parse_cel_guard(c: &mut Cur, lit_start: usize) -> Result<BodyLiteral, Datalog
                 return Err(DatalogError::Malformed {
                     at: c.i,
                     msg: "unterminated CEL string in `cel(...)` guard".to_string(),
-                })
+                });
             }
             Some(b'"') => {
                 c.i += 1;
@@ -240,7 +240,7 @@ fn parse_cel_guard(c: &mut Cur, lit_start: usize) -> Result<BodyLiteral, Datalog
                         return Err(DatalogError::Malformed {
                             at: c.i,
                             msg: "unterminated escape in CEL string".to_string(),
-                        })
+                        });
                     }
                 }
             }
@@ -378,7 +378,7 @@ fn parse_count(c: &mut Cur, distinct: bool, lit_start: usize) -> Result<BodyLite
                     msg: "`countDistinct(<atom>, V…)` counts the distinct values of the atom's \
                           variables `V` — expected a capitalised variable"
                         .to_string(),
-                })
+                });
             }
         }
         c.ws();
@@ -436,7 +436,7 @@ fn parse_count(c: &mut Cur, distinct: bool, lit_start: usize) -> Result<BodyLite
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lute_manifest::fact::{parse_fact, FactTerm};
+    use lute_manifest::fact::{FactTerm, parse_fact};
 
     #[test]
     fn parses_recursive_rule() {

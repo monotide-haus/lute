@@ -34,7 +34,7 @@ use cel_parser::ast::{CallExpr, Expr};
 use cel_parser::reference::Val;
 use lute_cel::CelArena;
 use lute_ir::{ExprNode, LitVal};
-use lute_syntax::is_pattern::{classify_is_literal, is_alternatives, IsLiteral, NumRange};
+use lute_syntax::is_pattern::{IsLiteral, NumRange, classify_is_literal, is_alternatives};
 
 /// Parse a raw CEL fragment and lower it to a portable [`ExprNode`].
 ///

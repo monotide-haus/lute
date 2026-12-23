@@ -2,7 +2,7 @@
 //! attribute sets, emitting `E-UNKNOWN-ATTR` at the offending attribute's own
 //! span. Driven through the assembled `check()` over inline `state:`
 //! frontmatter, mirroring `tests/reachability.rs`'s harness.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {

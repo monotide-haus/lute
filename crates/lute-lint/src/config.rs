@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 
-use crate::model::{LintLevel, LintRuleDecl, E_LINT_CONFIG};
+use crate::model::{E_LINT_CONFIG, LintLevel, LintRuleDecl};
 
 /// A resolved level + option override for one rule (spec §3).
 #[derive(Clone, Debug, Default, PartialEq)]

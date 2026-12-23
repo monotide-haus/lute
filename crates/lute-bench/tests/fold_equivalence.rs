@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use lute_check::{fold_env, fold_env_full_merge};
-use lute_load::{assemble_input, InputCache};
+use lute_load::{InputCache, assemble_input};
 
 fn lute_files(dir: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();

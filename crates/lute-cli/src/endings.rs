@@ -36,12 +36,12 @@ use lute_load::resolve_snapshot;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::PathSegment;
 use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Reward};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use crate::{
+    ByRoot, DocGroup,
     envelope::{self, CliError, Outcome},
     project::RootModels,
-    ByRoot, DocGroup,
 };
 
 /// The verdict words of one row, and the summary bucket they fall in.
@@ -640,15 +640,15 @@ fn read_paths(expanded: &str) -> BTreeSet<String> {
         }
     }
     fn walk(e: &Expr, out: &mut BTreeSet<String>) {
-        if let Some(p) = path_of(e) {
-            if p.contains('.') {
-                out.insert(p);
-                if let Expr::Call(c) = e {
-                    // A computed index reads its key too.
-                    walk(&c.args[1].expr, out);
-                }
-                return;
+        if let Some(p) = path_of(e)
+            && p.contains('.')
+        {
+            out.insert(p);
+            if let Expr::Call(c) = e {
+                // A computed index reads its key too.
+                walk(&c.args[1].expr, out);
             }
+            return;
         }
         match e {
             Expr::Call(c) => {

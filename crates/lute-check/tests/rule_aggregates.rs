@@ -3,7 +3,7 @@
 //! stratified and checks clean; a count inside the head's own recursion is
 //! `E-RULE-AGGREGATE-CYCLE`; a `countDistinct` variable the counted atom
 //! does not name, or another literal binds, is `E-DATALOG-UNSAFE`.
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::ProviderSet;
 
@@ -16,7 +16,9 @@ facts:\n  - \"listed(ann)\"\n  - \"toured(ann, t1)\"\n";
 /// A scene whose `rules:` are `rules`, one line guarded on `traveled(ann)`.
 fn scene(rules: &[&str]) -> String {
     let rules: String = rules.iter().map(|r| format!("  - \"{r}\"\n")).collect();
-    format!("{HDR}rules:\n{rules}---\n## Shot 1.\n@narrator{{when=\"holds('traveled', ['ann'])\"}}: a\n")
+    format!(
+        "{HDR}rules:\n{rules}---\n## Shot 1.\n@narrator{{when=\"holds('traveled', ['ann'])\"}}: a\n"
+    )
 }
 
 fn diags(text: &str) -> Vec<Diagnostic> {

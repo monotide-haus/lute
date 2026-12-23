@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use lute_core_span::{Diagnostic, Span, TextIndex};
 /// (`PathBuf`'s `Ord` is byte-lexicographic) for deterministic output
 /// regardless of the OS's directory-iteration order. Symlinked directories
@@ -494,7 +494,11 @@ pub(crate) fn discover_project(file: &Path, project: Option<&Path>) -> Option<Pa
         let shown = crate::output::cwd_relative(&dir.display().to_string());
         eprintln!(
             "lute: note: using project {} (nearest lute.project.yaml); pass --project to choose another",
-            if shown.is_empty() { "." } else { shown.as_str() }
+            if shown.is_empty() {
+                "."
+            } else {
+                shown.as_str()
+            }
         );
     }
     Some(dir)

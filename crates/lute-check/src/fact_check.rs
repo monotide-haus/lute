@@ -31,24 +31,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_syntax::ast::{Arm, CelSlot, Document, Node, Objective, Quest};
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::check::FoldedEnv;
 use crate::decide::{
-    analyze_literal_comparisons, and_chain_holds, decide, exclusive_pairs, DecideCtx, Decided,
-    DollarBinding,
+    DecideCtx, Decided, DollarBinding, analyze_literal_comparisons, and_chain_holds, decide,
+    exclusive_pairs,
 };
 use crate::fact_env::{
     CountInterval, FactEnv, FactScope, GroundFact, HoldsVerdict, MustFact, Provenance, QueryPattern,
 };
-use crate::match_check::{infer_domain, subject_path, CoverItem, DomainInfo, DomainValue};
+use crate::match_check::{CoverItem, DomainInfo, DomainValue, infer_domain, subject_path};
 pub use crate::reachability::E_ENTRY_UNREACHABLE;
 use crate::reachability::{
-    arm_has_foreign_literal, E_ARM_DEAD, E_OBJECTIVE_UNSATISFIABLE, E_QUEST_UNREACHABLE,
-    REQUIRED_QUEST_NOTE, W_OBJECTIVE_HIDDEN,
+    E_ARM_DEAD, E_OBJECTIVE_UNSATISFIABLE, E_QUEST_UNREACHABLE, REQUIRED_QUEST_NOTE,
+    W_OBJECTIVE_HIDDEN, arm_has_foreign_literal,
 };
 use crate::rel_schema::RelVocab;
 
@@ -141,30 +141,30 @@ pub fn check_fact_guards(
     for entry in &doc.entries {
         // dsl 0.28.0: over the entry's own environment.
         let g = g.over(&folded.env_at(entry.span).state);
-        if let Some(when) = &entry.when {
-            if let Some(v) = g.eval(when, None) {
-                let per_member = g.members_never(when, members_at(entry.span));
-                let dead = if v.newly_false() {
-                    Some((v.dead_reasons(), &v))
-                } else {
-                    per_member.unreachable()
-                };
-                if let Some((why, graded)) = dead {
-                    out.push(graded.grade(diag(
-                        E_ENTRY_UNREACHABLE,
-                        Severity::Error,
-                        format!(
-                            "entry `{}` is never eligible: its `when` guard `{}` is provably false \
+        if let Some(when) = &entry.when
+            && let Some(v) = g.eval(when, None)
+        {
+            let per_member = g.members_never(when, members_at(entry.span));
+            let dead = if v.newly_false() {
+                Some((v.dead_reasons(), &v))
+            } else {
+                per_member.unreachable()
+            };
+            if let Some((why, graded)) = dead {
+                out.push(graded.grade(diag(
+                    E_ENTRY_UNREACHABLE,
+                    Severity::Error,
+                    format!(
+                        "entry `{}` is never eligible: its `when` guard `{}` is provably false \
                              — {why} (dsl 0.20.0 §5)",
-                            entry.id,
-                            when.raw.trim(),
-                        ),
-                        when.span,
-                    )));
-                } else {
-                    g.push_guaranteed(&v, "`when` guard", when, &mut out);
-                    member_arms.extend(g.member_arms(doc, &entry.body, when, &per_member));
-                }
+                        entry.id,
+                        when.raw.trim(),
+                    ),
+                    when.span,
+                )));
+            } else {
+                g.push_guaranteed(&v, "`when` guard", when, &mut out);
+                member_arms.extend(g.member_arms(doc, &entry.body, when, &per_member));
             }
         }
         g.walk(&entry.body, &mut out);
@@ -173,37 +173,37 @@ pub fn check_fact_guards(
     let doc_id = folded.typed.id.as_deref().unwrap_or("this document");
     for beat in &doc.beats {
         let g = g.over(&folded.env_at(beat.span).state);
-        if let Some(when) = &beat.when {
-            if let Some(v) = g.eval(when, None) {
-                let per_member = g.members_never(when, members_at(beat.span));
-                if let Some((why, graded)) = per_member.unreachable() {
-                    out.push(graded.grade(diag(
-                        crate::beats::E_BEAT_UNREACHABLE,
-                        Severity::Error,
-                        crate::beats::beat_unreachable_message(
-                            &crate::bundles::bundle_beat_key(doc_id, &beat.id),
-                            when.raw.trim(),
-                            Some(&why),
-                        ),
-                        when.span,
-                    )));
-                } else if v.newly_false() {
-                    out.push(v.grade(diag(
-                        crate::beats::E_BEAT_UNREACHABLE,
-                        Severity::Error,
-                        crate::beats::beat_unreachable_message(
-                            &crate::bundles::bundle_beat_key(doc_id, &beat.id),
-                            when.raw.trim(),
-                            Some(&v.dead_reasons()),
-                        ),
-                        when.span,
-                    )));
-                } else {
-                    if members_at(beat.span).is_none() {
-                        g.push_guaranteed(&v, "`when` guard", when, &mut out);
-                    }
-                    member_arms.extend(g.member_arms(doc, &beat.body, when, &per_member));
+        if let Some(when) = &beat.when
+            && let Some(v) = g.eval(when, None)
+        {
+            let per_member = g.members_never(when, members_at(beat.span));
+            if let Some((why, graded)) = per_member.unreachable() {
+                out.push(graded.grade(diag(
+                    crate::beats::E_BEAT_UNREACHABLE,
+                    Severity::Error,
+                    crate::beats::beat_unreachable_message(
+                        &crate::bundles::bundle_beat_key(doc_id, &beat.id),
+                        when.raw.trim(),
+                        Some(&why),
+                    ),
+                    when.span,
+                )));
+            } else if v.newly_false() {
+                out.push(v.grade(diag(
+                    crate::beats::E_BEAT_UNREACHABLE,
+                    Severity::Error,
+                    crate::beats::beat_unreachable_message(
+                        &crate::bundles::bundle_beat_key(doc_id, &beat.id),
+                        when.raw.trim(),
+                        Some(&v.dead_reasons()),
+                    ),
+                    when.span,
+                )));
+            } else {
+                if members_at(beat.span).is_none() {
+                    g.push_guaranteed(&v, "`when` guard", when, &mut out);
                 }
+                member_arms.extend(g.member_arms(doc, &beat.body, when, &per_member));
             }
         }
         g.walk(&beat.body, &mut out);
@@ -1088,47 +1088,46 @@ impl<'a> Guards<'a> {
     }
 
     fn objective(&self, o: &Objective, out: &mut Vec<Diagnostic>) {
-        if let Some(v) = self.eval(&o.done, None) {
-            if v.newly_false() {
-                let mut msg = format!(
-                    "`done` predicate `{}` is provably false — {}: the objective can never \
+        if let Some(v) = self.eval(&o.done, None)
+            && v.newly_false()
+        {
+            let mut msg = format!(
+                "`done` predicate `{}` is provably false — {}: the objective can never \
                      complete on any run",
-                    o.done.raw.trim(),
-                    v.dead_reasons()
-                );
-                if o.optional {
-                    msg.push_str(" (dsl 0.20.0 §5)");
-                } else {
-                    msg.push_str(REQUIRED_QUEST_NOTE);
-                }
-                out.push(v.grade(diag(
-                    E_OBJECTIVE_UNSATISFIABLE,
-                    Severity::Error,
-                    msg,
-                    o.span,
-                )));
+                o.done.raw.trim(),
+                v.dead_reasons()
+            );
+            if o.optional {
+                msg.push_str(" (dsl 0.20.0 §5)");
+            } else {
+                msg.push_str(REQUIRED_QUEST_NOTE);
             }
+            out.push(v.grade(diag(
+                E_OBJECTIVE_UNSATISFIABLE,
+                Severity::Error,
+                msg,
+                o.span,
+            )));
         }
         if o.optional {
             return;
         }
-        if let Some(when) = &o.visible_when {
-            if let Some(v) = self.eval(when, None) {
-                if v.newly_false() {
-                    out.push(diag(
-                        W_OBJECTIVE_HIDDEN,
-                        Severity::Warning,
-                        format!(
-                            "objective's `visibleWhen` `{}` is provably false — {}: it is never visible \
+        if let Some(when) = &o.visible_when
+            && let Some(v) = self.eval(when, None)
+            && v.newly_false()
+        {
+            out.push(diag(
+                W_OBJECTIVE_HIDDEN,
+                Severity::Warning,
+                format!(
+                    "objective's `visibleWhen` `{}` is provably false — {}: it is never visible \
                              or tracked, yet still gates completion (dsl 0.20.0 §5) — mark it \
                              `optional` or fix the gate (0.2 §6.3)",
-                            when.raw.trim(),
-                            v.dead_reasons()
-                        ),
-                        o.span,
-                    ));
-                }
-            }
+                    when.raw.trim(),
+                    v.dead_reasons()
+                ),
+                o.span,
+            ));
         }
     }
 
@@ -1431,43 +1430,41 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
         Expr::Call(c) => {
             if crate::cel_resolve::is_profile_fact_query(c) {
                 if c.func_name == "holds" {
-                    if let Some(scope) = &ctx.facts {
-                        if let Some(pattern) = QueryPattern::from_call(c) {
-                            let verdict = match scope.holds(&pattern) {
-                                HoldsVerdict::Impossible => HoldsOutcome::Impossible(
-                                    scope
-                                        .defeat(&pattern)
-                                        .map(|(head, denied)| {
-                                            format!(
-                                                "`{head}` can only come from a rule that needs \
+                    if let Some(scope) = &ctx.facts
+                        && let Some(pattern) = QueryPattern::from_call(c)
+                    {
+                        let verdict = match scope.holds(&pattern) {
+                            HoldsVerdict::Impossible => HoldsOutcome::Impossible(
+                                scope
+                                    .defeat(&pattern)
+                                    .map(|(head, denied)| {
+                                        format!(
+                                            "`{head}` can only come from a rule that needs \
                                                  `not {denied}`, and `{denied}` holds throughout \
                                                  every run (a seed nothing removes, or derived \
                                                  from such seeds)"
-                                            )
-                                        })
-                                        .or_else(|| {
-                                            starved_reason(&pattern, &scope.starved(&pattern))
-                                        }),
-                                ),
-                                HoldsVerdict::Guaranteed(m) => {
-                                    HoldsOutcome::Guaranteed(guaranteed_reason(m))
-                                }
-                                HoldsVerdict::Excluded(m) => {
-                                    HoldsOutcome::Excluded(excluded_reason(&pattern, m))
-                                }
-                                HoldsVerdict::Possible => HoldsOutcome::Possible,
-                            };
-                            out.push(Atom::Holds {
-                                pattern,
-                                verdict,
-                                negated,
-                            });
-                        }
+                                        )
+                                    })
+                                    .or_else(|| starved_reason(&pattern, &scope.starved(&pattern))),
+                            ),
+                            HoldsVerdict::Guaranteed(m) => {
+                                HoldsOutcome::Guaranteed(guaranteed_reason(m))
+                            }
+                            HoldsVerdict::Excluded(m) => {
+                                HoldsOutcome::Excluded(excluded_reason(&pattern, m))
+                            }
+                            HoldsVerdict::Possible => HoldsOutcome::Possible,
+                        };
+                        out.push(Atom::Holds {
+                            pattern,
+                            verdict,
+                            negated,
+                        });
                     }
-                } else if c.func_name == "validAt" {
-                    if let Some(t) = c.args.get(2) {
-                        collect_atoms(&t.expr, ctx, negated, out);
-                    }
+                } else if c.func_name == "validAt"
+                    && let Some(t) = c.args.get(2)
+                {
+                    collect_atoms(&t.expr, ctx, negated, out);
                 }
                 return;
             }
@@ -1480,11 +1477,12 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
                 op::NOT_EQUALS,
             ]
             .contains(&c.func_name.as_str());
-            if is_cmp && c.args.len() == 2 {
-                if let Some(atom) = count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx) {
-                    out.push(atom);
-                    return;
-                }
+            if is_cmp
+                && c.args.len() == 2
+                && let Some(atom) = count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx)
+            {
+                out.push(atom);
+                return;
             }
             if let Some(t) = &c.target {
                 collect_atoms(&t.expr, ctx, negated, out);

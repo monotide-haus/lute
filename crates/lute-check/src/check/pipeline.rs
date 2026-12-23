@@ -2,7 +2,10 @@
 //! the document-level passes, and the final suppress/dedup/sort.
 
 use super::{
-    check_beat_when, check_cel_slot, check_definite_assignment, check_lute_version_stale,
+    BodyScope, CelArena, CelKind, CelParseError, CelSlot, CheckInput, CheckResult, Ctx, Diagnostic,
+    Document, DomainHome, DomainInfo, DomainUse, ExpectedType, Layer, Node, Resolved,
+    SchemaImports, Severity, Span, StageState, TextIndex, Type, Walker, check_beat_when,
+    check_cel_slot, check_definite_assignment, check_lute_version_stale,
     check_quest_guard_defassign, check_reachability, check_rule_guards, check_use_def_enum_args,
     check_use_speaker_args, collapse_same_root, component_def_reads, component_own_slots,
     component_use_sites, dedup_guarded_use_reports, dedup_rehomed, dedup_undeclared, fill_document,
@@ -10,9 +13,6 @@ use super::{
     parse, parse_slot, suppress_cut_line_reports, suppress_dead_arm_overlaps,
     suppress_exhaustive_subject_reads, suppress_unparsed_child_list_verdicts,
     suppress_unproven_absence, translate_cel_parse, validate_components, walk_component_body,
-    BodyScope, CelArena, CelKind, CelParseError, CelSlot, CheckInput, CheckResult, Ctx, Diagnostic,
-    Document, DomainHome, DomainInfo, DomainUse, ExpectedType, Layer, Node, Resolved,
-    SchemaImports, Severity, Span, StageState, TextIndex, Type, Walker,
 };
 
 /// Translate every CEL parse failure `fill_document` reported into a
@@ -933,21 +933,20 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
     // doc's `after:` key still reaches the ordinary unknown-meta-key check;
     // only the prereq-grammar validation is gated to `DocKind::Scene` here,
     // so it is never fed a surface the spec doesn't define as a prerequisite.
-    if folded.doc_kind == crate::meta::DocKind::Scene {
-        if let Some(after) = &folded.typed.after {
-            if !after.is_empty() {
-                let after_span = crate::meta::meta_key_span(&doc.meta, "after");
-                let (_, after_diags) = crate::prereq::parse_prereq(after, after_span);
-                diags.extend(after_diags);
-            }
-        }
+    if folded.doc_kind == crate::meta::DocKind::Scene
+        && let Some(after) = &folded.typed.after
+        && !after.is_empty()
+    {
+        let after_span = crate::meta::meta_key_span(&doc.meta, "after");
+        let (_, after_diags) = crate::prereq::parse_prereq(after, after_span);
+        diags.extend(after_diags);
     }
     for quest in &doc.quests {
-        if let Some(after) = &quest.follows {
-            if !after.is_empty() {
-                let (_, after_diags) = crate::prereq::parse_prereq(after, quest.follows_span);
-                diags.extend(after_diags);
-            }
+        if let Some(after) = &quest.follows
+            && !after.is_empty()
+        {
+            let (_, after_diags) = crate::prereq::parse_prereq(after, quest.follows_span);
+            diags.extend(after_diags);
         }
     }
     // dsl 0.6.1 §3: frontmatter `luteVersion` freshness signal (a stale copied

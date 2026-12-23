@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::core::load_core_snapshot;
 use crate::resolve::{ActivePlugin, InstalledPlugins};
 use crate::schema::StateShape;
-use crate::snapshot::{capability_version, CapabilitySnapshot, ResolvedPlugin};
+use crate::snapshot::{CapabilitySnapshot, ResolvedPlugin, capability_version};
 use crate::stamps::{DeclaredStampAttr, StampAttrDecl, StampSurface, SurfaceError};
 use crate::types::Type;
 
@@ -814,15 +814,15 @@ pub fn assemble_snapshot(
     // `E-REWARD-KIND` closure would otherwise silently accept any target
     // for it, defeating the point of pinning one.
     for (plugin, rk) in rk_pending {
-        if let Some(provider) = rk.target.as_ref().and_then(|t| t.provider.as_ref()) {
-            if !snap.providers.contains_key(provider) {
-                errs.push(AssembleError::UnknownRewardKindTarget {
-                    plugin,
-                    kind: rk.name.clone(),
-                    provider: provider.clone(),
-                });
-                continue;
-            }
+        if let Some(provider) = rk.target.as_ref().and_then(|t| t.provider.as_ref())
+            && !snap.providers.contains_key(provider)
+        {
+            errs.push(AssembleError::UnknownRewardKindTarget {
+                plugin,
+                kind: rk.name.clone(),
+                provider: provider.clone(),
+            });
+            continue;
         }
         snap.reward_kinds.insert(rk.name.clone(), rk);
     }
@@ -904,14 +904,14 @@ pub(crate) fn option_defaults(
 fn validate_asset_kind_refs(snap: &CapabilitySnapshot, errs: &mut Vec<AssembleError>) {
     for decl in snap.directives.values() {
         for attr in &decl.attrs {
-            if let Type::AssetKind(name) = &attr.ty {
-                if !snap.asset_kinds.contains_key(name) {
-                    errs.push(AssembleError::UnknownAssetKind {
-                        directive: decl.name.clone(),
-                        attr: attr.name.clone(),
-                        kind: name.clone(),
-                    });
-                }
+            if let Type::AssetKind(name) = &attr.ty
+                && !snap.asset_kinds.contains_key(name)
+            {
+                errs.push(AssembleError::UnknownAssetKind {
+                    directive: decl.name.clone(),
+                    attr: attr.name.clone(),
+                    kind: name.clone(),
+                });
             }
         }
     }

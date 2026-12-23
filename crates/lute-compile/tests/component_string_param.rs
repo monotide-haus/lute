@@ -5,9 +5,9 @@
 //! (0.22.0 §11) — so each sentence is its own translation unit.
 use std::path::Path;
 
-use lute_check::{check, parse_meta, resolve_components, resolve_imports, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check, parse_meta, resolve_components, resolve_imports};
 use lute_compile::compile;
-use lute_compile::locale::{merge_locales, LocaleBundle};
+use lute_compile::locale::{LocaleBundle, merge_locales};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_test_vocab::vocab_snapshot;

@@ -1,6 +1,6 @@
 use super::{
     facts::check_fact_queries,
-    profile::{check_cel_profile, check_modulo_operands, check_quest_state_isset, ProfileScope},
+    profile::{ProfileScope, check_cel_profile, check_modulo_operands, check_quest_state_isset},
     state::{
         check_state_path, compatible, diag, expected_desc, map_span, raw_uses_reserved_marker,
         resolve_arg_type, ty_desc,
@@ -30,9 +30,9 @@ use lute_cel::CelArena;
 use lute_core_span::{Diagnostic, Span};
 use lute_syntax::ast::{CelKind, CelSlot};
 
+use crate::Ctx;
 use crate::cel_paths::collect_path_uses_in;
 use crate::ctx::ExpectedType;
-use crate::Ctx;
 use lute_manifest::types::Type;
 
 /// A CEL construct outside the closed Lute-CEL profile (dsl §8.4): any function
@@ -183,16 +183,17 @@ pub fn check_cel_slot(
                 r.call.as_ref(),
                 ctx.env.def_params.get(&r.name),
                 ctx.env.def_types.contains_key(&r.name),
-            ) {
-                if call.args.len() == params.len() {
-                    for (arg_span, (_pname, pty)) in call.args.iter().zip(params.iter()) {
-                        // `arg_span` byte offsets are relative to `slot.raw` (what
-                        // `scan_refs` runs on) — index it directly; `map_span`
-                        // offsets into the document like the `@ref` span.
-                        let raw = &slot.raw[arg_span.byte_start..arg_span.byte_end];
-                        if let Some(at) = resolve_arg_type(raw, ctx) {
-                            if !compatible(&at, &ExpectedType::Ty(pty.clone())) {
-                                diags.push(diag(
+            ) && call.args.len() == params.len()
+            {
+                for (arg_span, (_pname, pty)) in call.args.iter().zip(params.iter()) {
+                    // `arg_span` byte offsets are relative to `slot.raw` (what
+                    // `scan_refs` runs on) — index it directly; `map_span`
+                    // offsets into the document like the `@ref` span.
+                    let raw = &slot.raw[arg_span.byte_start..arg_span.byte_end];
+                    if let Some(at) = resolve_arg_type(raw, ctx)
+                        && !compatible(&at, &ExpectedType::Ty(pty.clone()))
+                    {
+                        diags.push(diag(
                                     "E-REF-ARG-TYPE",
                                     format!(
                                         "argument to `@{}` produces {} but the parameter expects {} (dsl §8.1)",
@@ -202,8 +203,6 @@ pub fn check_cel_slot(
                                     ),
                                     map_span(slot, *arg_span),
                                 ));
-                            }
-                        }
                     }
                 }
             }
@@ -220,26 +219,26 @@ pub fn check_cel_slot(
                 seg.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
                     && seg.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             });
-        if let Some(decl) = ctx.env.state.get(path).filter(|_| bare) {
-            if !compatible(&decl.ty, &ExpectedType::Bool) {
-                let example = match &decl.ty {
-                    Type::Int | Type::Double => format!("{path} > 0"),
-                    Type::Str => format!("{path} != ''"),
-                    Type::Enum(members) if !members.is_empty() => {
-                        format!("{path} == '{}'", members[0])
-                    }
-                    _ => format!("{path} == '…'"),
-                };
-                diags.push(diag(
-                    "E-REF-TYPE",
-                    format!(
-                        "`{path}` is {} but this position expects a bool — compare it (for \
+        if let Some(decl) = ctx.env.state.get(path).filter(|_| bare)
+            && !compatible(&decl.ty, &ExpectedType::Bool)
+        {
+            let example = match &decl.ty {
+                Type::Int | Type::Double => format!("{path} > 0"),
+                Type::Str => format!("{path} != ''"),
+                Type::Enum(members) if !members.is_empty() => {
+                    format!("{path} == '{}'", members[0])
+                }
+                _ => format!("{path} == '…'"),
+            };
+            diags.push(diag(
+                "E-REF-TYPE",
+                format!(
+                    "`{path}` is {} but this position expects a bool — compare it (for \
                          example `{example}`) (dsl §8)",
-                        ty_desc(&decl.ty)
-                    ),
-                    slot.span,
-                ));
-            }
+                    ty_desc(&decl.ty)
+                ),
+                slot.span,
+            ));
         }
     }
 
@@ -270,10 +269,10 @@ pub fn check_cel_slot(
 
     // Pass 2: state-path reads from the shared AST. Skip when the slot did not
     // parse (already reported in Phase 3) so no cascade/duplicate errors fire.
-    if let Some(handle) = slot.ast.clone() {
-        if let Some(root) = arena.get(handle) {
-            check_parsed_slot(&root.expr, slot, ctx, &mut diags);
-        }
+    if let Some(handle) = slot.ast.clone()
+        && let Some(root) = arena.get(handle)
+    {
+        check_parsed_slot(&root.expr, slot, ctx, &mut diags);
     }
 
     diags
@@ -335,37 +334,37 @@ pub(crate) fn check_parsed_slot(
         ));
     }
     let mut marked = CelArena::default();
-    if let Some(mh) = lute_cel::parse_slot_marked_refs(&mut marked, &slot.raw) {
-        if let Some(mroot) = marked.get(mh) {
-            check_cel_profile(&mroot.expr, slot, &ProfileScope::of(ctx), diags);
-            // Vocabulary-aware fact-query pass (dsl 0.3.0 §6/§8, T11):
-            // `holds`/`count`/`validAt` patterns against `RelVocab`
-            // (E-RELATION-UNKNOWN/-ARITY/E-FACT-DOMAIN), the
-            // guard-tainted-derived `validAt` restriction
-            // (E-VALIDAT-DERIVED), and the match-subject firewall
-            // (E-MATCH-RELATION-SUBJECT). Runs on the SAME marker
-            // re-parse as the profile gate above — gated on `slot.ast`
-            // by the same outer `if`, so malformed CEL never cascades.
-            check_fact_queries(&mroot.expr, slot, ctx, diags);
-            // Narrative-time ordering pass (dsl 0.3.0 §6, T12): a
-            // third INDEPENDENT pass over the SAME marker re-parse —
-            // `now()`/an engine-declared narrative-time anchor path
-            // may appear only as one side of an admitted ordering
-            // comparison against another narrative-time value, or as
-            // `validAt`'s second argument (`E-TEMPORAL-ARG`).
-            crate::temporal::check_temporal(&mroot.expr, slot, ctx, diags);
-            check_quest_state_isset(&mroot.expr, slot.span, diags);
-            check_modulo_operands(&mroot.expr, slot.span, &ctx.env.state, diags);
-            // dsl 0.28.0 §1 (T1-4): comparisons, logical operands and the
-            // condition itself are typed.
-            crate::cel_types::check_types(
-                &mroot.expr,
-                slot.span,
-                slot.kind == CelKind::Condition,
-                &crate::cel_types::Typing::of(ctx, slot.kind != CelKind::SetExpr),
-                diags,
-            );
-        }
+    if let Some(mh) = lute_cel::parse_slot_marked_refs(&mut marked, &slot.raw)
+        && let Some(mroot) = marked.get(mh)
+    {
+        check_cel_profile(&mroot.expr, slot, &ProfileScope::of(ctx), diags);
+        // Vocabulary-aware fact-query pass (dsl 0.3.0 §6/§8, T11):
+        // `holds`/`count`/`validAt` patterns against `RelVocab`
+        // (E-RELATION-UNKNOWN/-ARITY/E-FACT-DOMAIN), the
+        // guard-tainted-derived `validAt` restriction
+        // (E-VALIDAT-DERIVED), and the match-subject firewall
+        // (E-MATCH-RELATION-SUBJECT). Runs on the SAME marker
+        // re-parse as the profile gate above — gated on `slot.ast`
+        // by the same outer `if`, so malformed CEL never cascades.
+        check_fact_queries(&mroot.expr, slot, ctx, diags);
+        // Narrative-time ordering pass (dsl 0.3.0 §6, T12): a
+        // third INDEPENDENT pass over the SAME marker re-parse —
+        // `now()`/an engine-declared narrative-time anchor path
+        // may appear only as one side of an admitted ordering
+        // comparison against another narrative-time value, or as
+        // `validAt`'s second argument (`E-TEMPORAL-ARG`).
+        crate::temporal::check_temporal(&mroot.expr, slot, ctx, diags);
+        check_quest_state_isset(&mroot.expr, slot.span, diags);
+        check_modulo_operands(&mroot.expr, slot.span, &ctx.env.state, diags);
+        // dsl 0.28.0 §1 (T1-4): comparisons, logical operands and the
+        // condition itself are typed.
+        crate::cel_types::check_types(
+            &mroot.expr,
+            slot.span,
+            slot.kind == CelKind::Condition,
+            &crate::cel_types::Typing::of(ctx, slot.kind != CelKind::SetExpr),
+            diags,
+        );
     }
 }
 
@@ -387,10 +386,10 @@ pub(crate) fn check_per_member(
         let inst = CelSlot::raw(slot.kind, raw, slot.span);
         let mut arena = CelArena::default();
         let mut ds = Vec::new();
-        if let Ok(h) = lute_cel::parse_slot(&mut arena, &inst.raw, 0) {
-            if let Some(root) = arena.get(h) {
-                check_parsed_slot(&root.expr, &inst, ctx, &mut ds);
-            }
+        if let Ok(h) = lute_cel::parse_slot(&mut arena, &inst.raw, 0)
+            && let Some(root) = arena.get(h)
+        {
+            check_parsed_slot(&root.expr, &inst, ctx, &mut ds);
         }
         ds
     })

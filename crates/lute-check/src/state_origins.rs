@@ -21,7 +21,7 @@ use lute_core_span::TextIndex;
 use lute_syntax::ast::Meta;
 
 use crate::meta::StateDecls;
-use crate::rel_schema::{state_key_span, DeclOrigin};
+use crate::rel_schema::{DeclOrigin, state_key_span};
 
 /// The imported `state:` paths, path → [`DeclOrigin`]. A path several
 /// files declare keeps the first file merged ([`Self::merge_first`]).

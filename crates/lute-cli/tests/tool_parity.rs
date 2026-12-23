@@ -33,8 +33,7 @@ fn run(dir: &Path, args: &[&str]) -> (Option<i32>, String) {
     )
 }
 
-const PROJECT: &str =
-    "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { g.x: true }\n\
+const PROJECT: &str = "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { g.x: true }\n\
                        defaults:\n  uses: [world.schema.yaml]\n";
 
 fn plugin(dir: &Path, directive: &str) {
@@ -58,7 +57,9 @@ fn plugin(dir: &Path, directive: &str) {
     write(
         dir,
         "plugins/g.x/directives/d.yaml",
-        &format!("directives:\n  - name: ping\n    attrs:\n      - {{ name: {directive}, type: string }}\n"),
+        &format!(
+            "directives:\n  - name: ping\n    attrs:\n      - {{ name: {directive}, type: string }}\n"
+        ),
     );
     write(
         dir,
@@ -112,7 +113,9 @@ fn a_spent_once_user_entry_is_mocked_by_entries_read() {
         write(
             &dir,
             "a.test.yaml",
-            &format!("file: gate.lute\nentry: gateNote\nentriesRead: {{ user: [gateNote] }}\nexpect:\n  {expect}\n"),
+            &format!(
+                "file: gate.lute\nentry: gateNote\nentriesRead: {{ user: [gateNote] }}\nexpect:\n  {expect}\n"
+            ),
         );
         run(&dir, &["test", "--project", "."])
     };
@@ -153,7 +156,9 @@ fn an_imported_aggregate_cycle_is_reported_once_at_the_schema() {
         write(
             &dir,
             &format!("scenes/{s}.lute"),
-            &format!("---\nkind: scene\nid: {s}\n---\n\n## One\n\n@narrator: Hi.\n::assert{{knock(earth)}}\n"),
+            &format!(
+                "---\nkind: scene\nid: {s}\n---\n\n## One\n\n@narrator: Hi.\n::assert{{knock(earth)}}\n"
+            ),
         );
     }
     let (code, t) = run(&dir, &["check", "--project", "."]);

@@ -105,8 +105,7 @@ const CHORE: &str = "---\nkind: quest\nid: qs\n---\n\n\
      <quest id=\"chore\" title=\"Do the chore\" start=\"true\">\n  \
      <objective id=\"it\" title=\"Do it\" done=\"run.done\"/>\n</quest>\n";
 
-const CHORE_BEAT: &str =
-    "<beat id=\"chore\" on=\"visit\" spentBy=\"quest.chore.state != 'active'\">\n  \
+const CHORE_BEAT: &str = "<beat id=\"chore\" on=\"visit\" spentBy=\"quest.chore.state != 'active'\">\n  \
      ::set{run.done = true}\n  @narrator: You do the chore.\n</beat>\n\
      <beat id=\"idle\" on=\"visit\" priority=\"-10\">\n  @narrator: Nothing to do.\n</beat>\n";
 

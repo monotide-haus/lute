@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::project::ExecProject;
-use super::walk::{absorb, play_machine, walk_stop, PlayHalt};
+use super::walk::{PlayHalt, absorb, play_machine, walk_stop};
 use super::world::World;
 use crate::input::str_of;
 use crate::machine::Seed;

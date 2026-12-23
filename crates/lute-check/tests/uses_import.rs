@@ -4,7 +4,7 @@
 use lute_check::meta::{Namespace, StateDecl, StateSchema};
 use lute_check::resolve_imports;
 use lute_check::schema_import::SchemaImports;
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Span;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::types::{Literal, Type};
@@ -31,8 +31,7 @@ fn check_codes(text: &str, imports: SchemaImports) -> Vec<String> {
 }
 
 // Minimal valid scene reading an imported run path via <match>.
-const SCENE_READS_RUN: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n\
+const SCENE_READS_RUN: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n\
 <match subject=\"run.choseHelp\">\n<when test=\"$ == true\">@x: a\n</when>\n\
 <otherwise>@x: b\n</otherwise>\n</match>\n";
 // Same but the scene ALSO inline-declares run.x which the import owns.

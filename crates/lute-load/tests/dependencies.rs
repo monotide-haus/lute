@@ -10,7 +10,7 @@ use std::path::Path;
 
 use lute_check::Mode;
 use lute_load::cache::Dependency;
-use lute_load::{assemble_input_with_mode, InputCache};
+use lute_load::{InputCache, assemble_input_with_mode};
 use lute_manifest::deps::{Content, ListFilter, Outcome};
 
 fn write(path: &Path, text: &str) {

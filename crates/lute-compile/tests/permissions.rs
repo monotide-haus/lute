@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_compile::{compile, compile_with_check};
 use lute_manifest::permissions::{PermissionSet, Permissions};
 use lute_manifest::project::IdentityTemplates;

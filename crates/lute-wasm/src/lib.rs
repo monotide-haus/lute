@@ -23,10 +23,10 @@
 //! `console_error_panic_hook` so such a trap surfaces a readable JS console
 //! error rather than an opaque `unreachable`.
 
-use lute_check::{check, CheckInput, Mode};
-use lute_compile::{compile, LUTE_IR_VERSION, LUTE_LANG_VERSION};
+use lute_check::{CheckInput, Mode, check};
+use lute_compile::{LUTE_IR_VERSION, LUTE_LANG_VERSION, compile};
 use lute_manifest::core::load_core_snapshot;
-use lute_trace::{parse_mock_yaml, trace_document, TraceExit};
+use lute_trace::{TraceExit, parse_mock_yaml, trace_document};
 use wasm_bindgen::prelude::*;
 
 /// Install the panic hook once, automatically on module init (wasm-bindgen

@@ -2,12 +2,12 @@
 //! one-past-end converges), lineId/voiceKey derivation, per-speaker code
 //! back-fill mirroring `lute tag`.
 
-use lute_check::ctx::Env;
 use lute_check::StageState;
-use lute_compile::address::{assign_addresses, ShotRecords};
-use lute_compile::cfg::Emitter;
-use lute_compile::stage::{walk_seq, WalkCx};
+use lute_check::ctx::Env;
 use lute_compile::Command;
+use lute_compile::address::{ShotRecords, assign_addresses};
+use lute_compile::cfg::Emitter;
+use lute_compile::stage::{WalkCx, walk_seq};
 use lute_core_span::Severity;
 
 /// Walk every shot of `src` and address the result — the same wiring

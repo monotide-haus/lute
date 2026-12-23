@@ -3,7 +3,7 @@
 //! its per-body scoping, and the `<track>`-clip rejection. Mirrors
 //! `tests/reachability.rs`'s `run()`/`codes()` harness.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {

@@ -2,7 +2,7 @@
 //! `::use` bodies in document position.
 
 use super::{
-    attr_str, lower_node_with_snapshot, Arm, Directive, InjectedCommand, Node, StageState,
+    Arm, Directive, InjectedCommand, Node, StageState, attr_str, lower_node_with_snapshot,
 };
 use crate::inject::{Sections, StageFlow};
 
@@ -40,11 +40,11 @@ pub(crate) fn fold_injections(
             *state = flow.label(id, &nodes[i + 1..], state.take());
             continue;
         }
-        if let Node::Directive(d) = node {
-            if d.tag == lute_manifest::core::JUMP_DIRECTIVE {
-                flow.jump(d, state);
-                continue;
-            }
+        if let Node::Directive(d) = node
+            && d.tag == lute_manifest::core::JUMP_DIRECTIVE
+        {
+            flow.jump(d, state);
+            continue;
         }
         if let Node::Hub(h) = node {
             fold_hub(h, state, out, flow);
@@ -57,12 +57,11 @@ pub(crate) fn fold_injections(
             *state = Some(next);
             out.extend(emit);
         }
-        if let Node::Directive(d) = node {
-            if flow.ends(d) {
-                if let Some(mut ended) = state.take() {
-                    flow.diags.append(&mut ended.diags);
-                }
-            }
+        if let Node::Directive(d) = node
+            && flow.ends(d)
+            && let Some(mut ended) = state.take()
+        {
+            flow.diags.append(&mut ended.diags);
         }
         let arms: Vec<&[Node]> = match node {
             Node::Branch(b) => b.choices.iter().map(|c| c.body.as_slice()).collect(),

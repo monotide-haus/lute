@@ -18,7 +18,7 @@ use std::process::ExitCode;
 use lute_syntax::ast::{Arm, AttrValue, ClipNode, Directive, Document, Node, Reward};
 use serde::Serialize;
 
-use crate::envelope::{self, outputs, CliError, Outcome};
+use crate::envelope::{self, CliError, Outcome, outputs};
 
 /// One `--attr` / `--reward` query and what it found.
 #[derive(Serialize)]
@@ -407,10 +407,10 @@ fn attr_values(nodes: &[Node], sink: &Sink<'_>, record: &mut RecordLiteral<'_>) 
                 },
                 None => comp.defaults.get(param).map(|s| (s.as_str(), d.span.line)),
             };
-            if let Some((value, line)) = bound {
-                if sink.reached(name, param, &mut Vec::new()) {
-                    record(Some(value.to_string()), line, Some(name));
-                }
+            if let Some((value, line)) = bound
+                && sink.reached(name, param, &mut Vec::new())
+            {
+                record(Some(value.to_string()), line, Some(name));
             }
         }
     });

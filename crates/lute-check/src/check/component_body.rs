@@ -3,15 +3,15 @@
 
 use super::use_site::ref_produced_type;
 use super::{
-    brace_opened_diag, cel_parse_diagnostics, check_cel_slot, check_directive,
-    check_directive_when, check_guard, check_interp_format, check_interp_referent,
-    check_param_match, check_speaker_args, check_use, check_use_typed_args, collect_use_directives,
-    directive_when_refused, fill_document, fold_directive_slots, for_each_cel_slot,
-    interp_grammar_diag, is_bare_ref, param_domain, scan_refs, text_looks_like_ref, use_diag, Arm,
-    Attr, AttrValue, CapabilitySnapshot, CelArena, CelSlot, ClipNode, ComponentSet, Ctx, DecideCtx,
-    DefTable, Diagnostic, Directive, Document, Domain, DomainInfo, Env, ExpectedType, Interp,
-    InterpKind, Mode, Node, PathBuf, ProviderSet, Span, Type, E_COMPONENT_ARG, E_COMPONENT_BODY,
-    E_COMPONENT_CYCLE, E_COMPONENT_STATE,
+    Arm, Attr, AttrValue, CapabilitySnapshot, CelArena, CelSlot, ClipNode, ComponentSet, Ctx,
+    DecideCtx, DefTable, Diagnostic, Directive, Document, Domain, DomainInfo, E_COMPONENT_ARG,
+    E_COMPONENT_BODY, E_COMPONENT_CYCLE, E_COMPONENT_STATE, Env, ExpectedType, Interp, InterpKind,
+    Mode, Node, PathBuf, ProviderSet, Span, Type, brace_opened_diag, cel_parse_diagnostics,
+    check_cel_slot, check_directive, check_directive_when, check_guard, check_interp_format,
+    check_interp_referent, check_param_match, check_speaker_args, check_use, check_use_typed_args,
+    collect_use_directives, directive_when_refused, fill_document, fold_directive_slots,
+    for_each_cel_slot, interp_grammar_diag, is_bare_ref, param_domain, scan_refs,
+    text_looks_like_ref, use_diag,
 };
 use crate::cel_resolve::{is_id_type, ty_desc};
 use crate::directives::AttrSite;
@@ -444,13 +444,14 @@ fn component_slot_state_scan(
     own: &std::collections::BTreeSet<String>,
     diags: &mut Vec<Diagnostic>,
 ) {
-    if let Some(handle) = slot.ast.clone() {
-        if let Some(root) = arena.get(handle) {
-            for use_ in crate::cel_paths::collect_path_uses(&root.expr) {
-                if own.contains(&use_.path) {
-                    continue;
-                }
-                diags.push(use_diag(
+    if let Some(handle) = slot.ast.clone()
+        && let Some(root) = arena.get(handle)
+    {
+        for use_ in crate::cel_paths::collect_path_uses(&root.expr) {
+            if own.contains(&use_.path) {
+                continue;
+            }
+            diags.push(use_diag(
                     E_COMPONENT_STATE,
                     format!(
                         "`{}` reads ambient state — a component body may not depend on it; bind it through a param (dsl 0.4 §6.2)",
@@ -458,14 +459,13 @@ fn component_slot_state_scan(
                     ),
                     slot.span,
                 ));
-            }
         }
     }
     let mut marked = CelArena::default();
-    if let Some(mh) = lute_cel::parse_slot_marked_refs(&mut marked, &slot.raw) {
-        if let Some(mroot) = marked.get(mh) {
-            scan_fact_queries(&mroot.expr, slot, diags);
-        }
+    if let Some(mh) = lute_cel::parse_slot_marked_refs(&mut marked, &slot.raw)
+        && let Some(mroot) = marked.get(mh)
+    {
+        scan_fact_queries(&mroot.expr, slot, diags);
     }
 }
 
@@ -489,10 +489,10 @@ fn scan_fact_queries(expr: &cel_parser::ast::Expr, slot: &CelSlot, diags: &mut V
                     )
                 };
                 diags.push(use_diag(E_COMPONENT_STATE, message, slot.span));
-                if c.func_name == "validAt" {
-                    if let Some(t) = c.args.get(1) {
-                        scan_fact_queries(&t.expr, slot, diags);
-                    }
+                if c.func_name == "validAt"
+                    && let Some(t) = c.args.get(1)
+                {
+                    scan_fact_queries(&t.expr, slot, diags);
                 }
                 return;
             }
@@ -850,8 +850,8 @@ pub(crate) fn walk_component_body(
                 super::literal_text::line_text(l, ctx, None, diags);
                 // dsl 0.26.0 §3.2: `@@p:` speaks as the member the `speaker`
                 // param `p` names at each `::use`.
-                if let Some(p) = l.speaker.strip_prefix('@') {
-                    if !scope.speakers.iter().any(|s| s == p) {
+                if let Some(p) = l.speaker.strip_prefix('@')
+                    && !scope.speakers.iter().any(|s| s == p) {
                         let why = if ctx.env.defs.contains(p) {
                             format!("`{p}` is not a `speaker` param — declare `{p}: speaker`")
                         } else {
@@ -866,7 +866,6 @@ pub(crate) fn walk_component_body(
                             l.span,
                         ));
                     }
-                }
                 // dsl 0.4.0 §7.2/§6.2: a content-line `when=` guard gets BOTH
                 // the positive ambient-state scan (D6: the AUTHORITATIVE
                 // `E-COMPONENT-STATE` diagnosis for a bare-param guard vs. an
@@ -1245,10 +1244,10 @@ fn collect_use_targets(nodes: &[Node], out: &mut Vec<String>) {
             Node::Timeline(tl) => {
                 for tr in &tl.tracks {
                     for clip in &tr.clips {
-                        if let ClipNode::Directive(d) = &clip.node {
-                            if let Some(t) = use_target(d) {
-                                out.push(t.to_string());
-                            }
+                        if let ClipNode::Directive(d) = &clip.node
+                            && let Some(t) = use_target(d)
+                        {
+                            out.push(t.to_string());
                         }
                     }
                 }

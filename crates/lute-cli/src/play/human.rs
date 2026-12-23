@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use lute_manifest::schema::OccasionSelect;
 use lute_runtime::seam::{Closed, ClosedRaise};
 use lute_runtime::session::{
-    kind_label, value_to_json, Candidate, ClockRaise, ExecProject, Pick, Played, Presented,
-    StepBody, Verdict,
+    Candidate, ClockRaise, ExecProject, Pick, Played, Presented, StepBody, Verdict, kind_label,
+    value_to_json,
 };
 pub(crate) use lute_runtime::str_of;
 use lute_trace::exec::record::{line_head, render_attrs, said_line};
@@ -89,7 +89,7 @@ impl<'a> DocCmds<'a> {
 
     /// The authored commands from `addr` on, in stream order — the
     /// compiler's injected staging bookkeeping skipped.
-    fn authored_from(&self, addr: &str) -> impl Iterator<Item = &'a Json> {
+    fn authored_from(&self, addr: &str) -> impl Iterator<Item = &'a Json> + use<'a> {
         let list = self.list;
         let start = self.at.get(addr).copied().unwrap_or(list.len());
         list[start..].iter().filter(|c| !is_injected(c))

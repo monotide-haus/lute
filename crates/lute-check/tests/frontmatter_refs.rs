@@ -6,7 +6,7 @@
 //! was checked: every reference below a `record` or `map` was silent, and a
 //! `providerRef` field or an entity-keyed `map` was `E-FRONTMATTER-SCHEMA`.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::{ProviderSet, ProviderSnapshot};
 use lute_manifest::snapshot::CapabilitySnapshot;

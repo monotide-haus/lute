@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 
 use lute_check::{
-    check, check_project_beats, check_project_entry_refs, check_project_quest_refs, fold_env,
-    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports,
+    CheckInput, FoldedEnv, Mode, ProjectDocs, SchemaImports, check, check_project_beats,
+    check_project_entry_refs, check_project_quest_refs, fold_env,
 };
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
@@ -60,8 +60,7 @@ fn input(text: &str) -> CheckInput {
 const VOCAB: &str = "entities:\n  person: { members: [maud, oskar] }\n  \
                      location: { members: [radio, deck] }\n  zone: { open: true }\n";
 
-const STATE: &str =
-    "state:\n  run.slot: { type: { enum: [morning, afternoon, night] }, default: morning }\n  \
+const STATE: &str = "state:\n  run.slot: { type: { enum: [morning, afternoon, night] }, default: morning }\n  \
                      user.bond: { type: int, default: 0 }\n";
 
 fn scene(id: &str, fm: &str) -> String {
@@ -216,11 +215,15 @@ fn a_pure_schedule_atom_contributes_its_rule_guards_to_exclusivity() {
         project_beats(&[
             &scene(
                 "sol.first",
-                &format!("on: visit\ntarget: place.radio\nwhen: \"holds('at', ['maud', 'radio'])\"\n{fm}"),
+                &format!(
+                    "on: visit\ntarget: place.radio\nwhen: \"holds('at', ['maud', 'radio'])\"\n{fm}"
+                ),
             ),
             &scene(
                 "ines.forecast",
-                &format!("on: visit\ntarget: place.radio\nwhen: \"holds('at', ['oskar', 'radio'])\"\n{fm}"),
+                &format!(
+                    "on: visit\ntarget: place.radio\nwhen: \"holds('at', ['oskar', 'radio'])\"\n{fm}"
+                ),
             ),
         ])
     };

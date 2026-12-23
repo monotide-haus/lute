@@ -2,7 +2,7 @@
 //! fact-query validation (dsl 0.3.0 §6/§8, Task 11). Mirrors
 //! `tests/fact_write.rs`'s harness helpers.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn codes(text: &str) -> Vec<String> {

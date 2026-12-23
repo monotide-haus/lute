@@ -5,7 +5,7 @@
 //! v0.51.0 `prompt="You have {{run.gould}} gold."` and `title="Pay
 //! {{run.gold}} gold"` both check clean.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
 

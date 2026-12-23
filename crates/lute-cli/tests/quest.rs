@@ -130,7 +130,9 @@ fn project(tag: &str) -> lute_scratch::ScratchDir {
         write(
             &dir,
             rel,
-            &format!("---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\n{fm}---\n\n## {id}\n\n{body}"),
+            &format!(
+                "---\nkind: scene\nid: {id}\nuses: ../world.schema.yaml\n{fm}---\n\n## {id}\n\n{body}"
+            ),
         );
     };
     scene(

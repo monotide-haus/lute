@@ -16,12 +16,12 @@ use lute_check::ctx::{Ctx, Env};
 use lute_check::directives::check_directive;
 use lute_check::resolve_imports;
 use lute_check::schema_import::merge_domains;
-use lute_check::{check, CheckInput, Mode};
+use lute_check::{CheckInput, Mode, check};
 use lute_core_span::Span;
 use lute_manifest::core::load_core_snapshot;
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{AttrDecl, DirectiveDecl, Lowering, ProviderDecl};
-use lute_manifest::snapshot::{capability_version, CapabilitySnapshot, Domain};
+use lute_manifest::snapshot::{CapabilitySnapshot, Domain, capability_version};
 use lute_manifest::types::Type;
 use lute_syntax::ast::{Attr, AttrValue, Directive};
 use std::collections::BTreeMap;
@@ -362,9 +362,11 @@ fn unknown_domain_ref_errors() {
 fn domain_member_ok_nonmember_errors() {
     // { domain: mood } — `mood` is a closed enum-style domain the test
     // vocabulary (`lute_test_vocab`) declares in the baseline snapshot.
-    assert!(!codes_with_domain_attr("{ domain: mood }", "peaceful")
-        .iter()
-        .any(|c| c == "E-BAD-ENUM"));
+    assert!(
+        !codes_with_domain_attr("{ domain: mood }", "peaceful")
+            .iter()
+            .any(|c| c == "E-BAD-ENUM")
+    );
     assert!(codes_with_domain_attr("{ domain: mood }", "zzz").contains(&"E-BAD-ENUM".into()));
 }
 

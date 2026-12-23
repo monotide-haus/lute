@@ -4,7 +4,7 @@
 //! guard proves the reads its own short-circuit protects; `prev.run.*` is one
 //! snapshot; a `<match subject="@def">` takes the def's domain.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::schema::{OccasionDecl, OccasionSelect};
 use lute_manifest::snapshot::CapabilitySnapshot;

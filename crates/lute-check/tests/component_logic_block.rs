@@ -21,14 +21,13 @@
 //! deliberately diverges. What must hold is that the two COMPONENT legs agree:
 //! standalone and `::use` classify the same body identically.
 use lute_check::{
-    check, parse_meta, resolve_components, CheckInput, ComponentSet, Mode, SchemaImports,
+    CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_test_vocab::vocab_snapshot;
 
-const USE_SCENE: &str =
-    "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
+const USE_SCENE: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\ncomponents: [c.lute]\n---\n\
 ## Shot 1.\n::use{component=\"c\"}\n";
 
 fn check_codes(

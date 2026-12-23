@@ -4,9 +4,9 @@
 
 use lute_check::ctx::Env;
 use lute_check::{SpriteState, StageState};
-use lute_compile::cfg::{Emitter, Rec};
-use lute_compile::stage::{walk_seq, WalkCx};
 use lute_compile::Command;
+use lute_compile::cfg::{Emitter, Rec};
+use lute_compile::stage::{WalkCx, walk_seq};
 use lute_core_span::Severity;
 
 fn walk(body: &str) -> (Vec<Rec>, StageState) {

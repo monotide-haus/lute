@@ -146,7 +146,9 @@ fn context_json_lists_defs_ownership_tiers_builtins_and_ids() {
         .collect();
     assert_eq!(
         builtins,
-        ["set", "assert", "retract", "accept", "use", "body", "jump", "label", "end", "clear"]
+        [
+            "set", "assert", "retract", "accept", "use", "body", "jump", "label", "end", "clear"
+        ]
     );
     let jump = v["builtinDirectives"]
         .as_array()
@@ -623,11 +625,13 @@ fn position_context_resolves_imported_state_type() {
     let value = support::data(&output);
     assert_eq!(value["expectedType"], "int");
     assert_eq!(value["cursor"]["kind"], "state-path");
-    assert!(value["visibleSymbols"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|symbol| symbol["name"] == "user.bond" && symbol["type"] == "int"));
+    assert!(
+        value["visibleSymbols"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|symbol| symbol["name"] == "user.bond" && symbol["type"] == "int")
+    );
 }
 
 #[test]

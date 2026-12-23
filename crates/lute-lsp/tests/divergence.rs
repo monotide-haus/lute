@@ -25,7 +25,7 @@
 //! is NON-EMPTY, so a future refactor that makes `check()` silently emit nothing
 //! can't turn the equality into a vacuous pass.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::{Diagnostic, Severity, TextIndex};
 use lute_manifest::provider::ProviderSet;
 // v0.23 of `tower-lsp-server` re-exports the LSP type crate as `ls_types` (backed

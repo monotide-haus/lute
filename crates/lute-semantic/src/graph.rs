@@ -114,7 +114,7 @@ impl<'de> Deserialize<'de> for NodeKey {
             _ => {
                 return Err(serde::de::Error::custom(format!(
                     "unknown node kind `{kind}`"
-                )))
+                )));
             }
         };
         if key.is_empty() {

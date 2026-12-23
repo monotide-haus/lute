@@ -92,13 +92,13 @@ use lute_manifest::types::{Literal, Type};
 use lute_syntax::ast::{
     Arm, Attr, AttrValue, Branch, Document, Hub, IsPattern, Line, Match, Node, Quest, Reward,
 };
-use lute_syntax::is_pattern::{classify_is_literal, is_alternatives, IsLiteral, IsLiteralError};
+use lute_syntax::is_pattern::{IsLiteral, IsLiteralError, classify_is_literal, is_alternatives};
 
-use crate::cel_paths::{is_reserved_quest_activated_at, E_PATH_IDENT};
-use crate::meta::{Namespace, StateDecl};
 use crate::Ctx;
+use crate::cel_paths::{E_PATH_IDENT, is_reserved_quest_activated_at};
+use crate::meta::{Namespace, StateDecl};
 use lute_manifest::semantics::cel_paths::{
-    is_reserved_entry_read, is_reserved_quest_objective_done, QUEST_STATES,
+    QUEST_STATES, is_reserved_entry_read, is_reserved_quest_objective_done,
 };
 
 mod domain;
@@ -109,15 +109,15 @@ mod pattern;
 mod records;
 mod rewards;
 
-pub(crate) use domain::{infer_domain, param_domain, resolve_subject, subject_path};
 pub use domain::{Domain, DomainInfo, DomainValue};
-pub use exhaustive::{
-    check_match, is_exhaustive, SubjectScope, E_MATCH_NO_SUBJECT, E_WHEN_LITERAL_DOMAIN,
-    E_WHEN_PATTERN, E_WHEN_RANGE,
-};
+pub(crate) use domain::{infer_domain, param_domain, resolve_subject, subject_path};
 pub(crate) use exhaustive::{
-    check_match_has_subject, check_match_with_domain, check_param_match, handles_unset_resolved,
-    is_exhaustive_resolved, CoverItem,
+    CoverItem, check_match_has_subject, check_match_with_domain, check_param_match,
+    handles_unset_resolved, is_exhaustive_resolved,
+};
+pub use exhaustive::{
+    E_MATCH_NO_SUBJECT, E_WHEN_LITERAL_DOMAIN, E_WHEN_PATTERN, E_WHEN_RANGE, SubjectScope,
+    check_match, is_exhaustive,
 };
 pub(crate) use interval::{Interval, NumCoverage};
 pub use line_codes::check_line_codes;
@@ -131,13 +131,12 @@ pub(crate) use pattern::{
     arm_takes_unset, is_pattern_proves_set, literal_is_foreign, quest_state_is_literal,
 };
 pub use records::{
-    check_branch, check_hub, check_quest, BranchRecord, HubRecord, QuestRecord,
-    E_BRANCH_ALL_GUARDED, E_HUB_NO_EXIT, E_OBJECTIVE_QUEST_DONE, E_QUEST_START_SELF,
-    E_QUEST_TREE_CYCLE,
+    BranchRecord, E_BRANCH_ALL_GUARDED, E_HUB_NO_EXIT, E_OBJECTIVE_QUEST_DONE, E_QUEST_START_SELF,
+    E_QUEST_TREE_CYCLE, HubRecord, QuestRecord, check_branch, check_hub, check_quest,
 };
 pub use rewards::{
-    check_quest_rewards, E_REWARD_ATTR, E_REWARD_DUP, E_REWARD_KIND, E_REWARD_TARGET,
-    W_REWARD_DOUBLE_CREDIT,
+    E_REWARD_ATTR, E_REWARD_DUP, E_REWARD_KIND, E_REWARD_TARGET, W_REWARD_DOUBLE_CREDIT,
+    check_quest_rewards,
 };
 
 /// Build a `Layer::Logic` diagnostic (a §9/§11 logic check).

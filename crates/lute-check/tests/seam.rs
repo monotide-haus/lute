@@ -3,7 +3,7 @@
 //! occasion's gate and `!terminal`, and both conditions are checked like any
 //! condition slot.
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget};
 
 fn input(text: &str, gates: &[(&str, bool, &str)], terminal: Option<&str>) -> CheckInput {

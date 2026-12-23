@@ -52,17 +52,17 @@ pub fn order_diagnostics(diags: &mut Vec<Diagnostic>) {
                 .take_while(|d| d.span.line == line)
                 .count();
         let group = &diags[start..end];
-        if let Some(last) = group.iter().rposition(cause) {
-            if group[..last].iter().any(consequence) {
-                let (moved, kept): (Vec<_>, Vec<_>) =
-                    group[..=last].iter().cloned().partition(|d| consequence(d));
-                let reordered: Vec<Diagnostic> = kept
-                    .into_iter()
-                    .chain(moved)
-                    .chain(group[last + 1..].iter().cloned())
-                    .collect();
-                diags.splice(start..end, reordered);
-            }
+        if let Some(last) = group.iter().rposition(cause)
+            && group[..last].iter().any(consequence)
+        {
+            let (moved, kept): (Vec<_>, Vec<_>) =
+                group[..=last].iter().cloned().partition(|d| consequence(d));
+            let reordered: Vec<Diagnostic> = kept
+                .into_iter()
+                .chain(moved)
+                .chain(group[last + 1..].iter().cloned())
+                .collect();
+            diags.splice(start..end, reordered);
         }
         start = end;
     }

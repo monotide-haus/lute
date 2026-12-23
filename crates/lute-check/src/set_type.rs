@@ -29,7 +29,7 @@
 //! stop declaring the type. The decidable set MAY grow in a later release; it
 //! MUST never be widened by inference that can be wrong.
 
-use cel_parser::ast::{operators as op, CallExpr, Expr, SelectExpr};
+use cel_parser::ast::{CallExpr, Expr, SelectExpr, operators as op};
 use cel_parser::reference::Val;
 use lute_cel::CelArena;
 use lute_core_span::{Diagnostic, Layer, Severity, Span};

@@ -175,8 +175,8 @@ fn cli_at_and_lsp_position_use_the_same_resolution_fixture() {
 async fn did_close_publishes_empty_diagnostics() {
     use futures::StreamExt;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let (mut service, mut socket) = LspService::new(Backend::new);
     let uri_str = "file:///t.lute";
@@ -271,8 +271,8 @@ async fn analyze_publishes_project_resolver_diagnostics() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     // Temp project with a plugin dependency cycle: a.x -> a.dep -> a.x.
     let root_scratch = lute_scratch::ScratchDir::new();
@@ -366,8 +366,8 @@ async fn analyze_names_the_quest_references_it_cannot_judge() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_175");
@@ -431,8 +431,8 @@ async fn analyze_names_a_quest_read_in_a_reference_interpolation_argument() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_175_ref_args");
@@ -528,8 +528,8 @@ async fn published_on_open(
 async fn analyze_publishes_with_the_project_diagnostic_levels() {
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_levels");
@@ -579,8 +579,8 @@ async fn analyze_publishes_with_the_project_diagnostic_levels() {
 async fn analyze_runs_node_lints_over_the_buffer_text() {
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_node_lints");
@@ -626,8 +626,8 @@ async fn analyze_relates_a_pair_lint_to_its_open_row_in_the_buffer() {
     use futures::StreamExt;
     use std::fs;
     use tower::{Service, ServiceExt};
-    use tower_lsp_server::jsonrpc::Request as RpcRequest;
     use tower_lsp_server::LspService;
+    use tower_lsp_server::jsonrpc::Request as RpcRequest;
 
     let root_scratch = lute_scratch::ScratchDir::new();
     let root = root_scratch.join("lute_lsp_pair_lints");

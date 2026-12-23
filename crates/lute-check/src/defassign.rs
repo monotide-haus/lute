@@ -99,10 +99,10 @@ use lute_syntax::ast::{
     Objective, On, Set, Timeline,
 };
 
-use crate::cel_expand::{expand_cel, DefTable};
+use crate::cel_expand::{DefTable, expand_cel};
 use crate::cel_paths::{
-    collect_path_uses_in, is_reserved_quest_activated_at, is_reserved_quest_state, is_state_path,
-    PathRole,
+    PathRole, collect_path_uses_in, is_reserved_quest_activated_at, is_reserved_quest_state,
+    is_state_path,
 };
 use lute_manifest::semantics::cel_paths::{
     is_reserved_entry_read, is_reserved_quest_objective_done, is_reserved_quest_path,
@@ -702,7 +702,7 @@ impl Walk<'_, '_> {
     /// region adds to the may-set `stale`, which takes a second. Top: all
     /// sets empty.
     fn head(&mut self, id: &str, entry: Flow, region: crate::loop_walk::Region<'_>) -> Flow {
-        use crate::loop_walk::{head_fixpoint, WalkKind};
+        use crate::loop_walk::{WalkKind, head_fixpoint};
         let bound = entry.available.len() + entry.writes.len() + 2;
         head_fixpoint(
             WalkKind::Assign,
@@ -1115,10 +1115,10 @@ impl Walk<'_, '_> {
         }
         if has_unconditional && !arm_finals.is_empty() {
             *flow = join_flows(arm_finals);
-            if let (Some(f), false) = (flow.as_mut(), had_record) {
-                if branch.attrs.iter().any(|a| a.key == "timeout") {
-                    f.available.remove(&record);
-                }
+            if let (Some(f), false) = (flow.as_mut(), had_record)
+                && branch.attrs.iter().any(|a| a.key == "timeout")
+            {
+                f.available.remove(&record);
             }
         } else {
             // A guarded-only branch may fall through.
@@ -1466,10 +1466,10 @@ impl Walk<'_, '_> {
         let (resolved, mut info) = resolve_subject(m, cx);
         // dsl 0.28.0 (T3-61): a subject set on this path (a branch's pick
         // record after it) needs no `unset` arm to make the match exhaustive.
-        if let (Some(p), Some(f)) = (resolved.as_deref(), flow.as_ref()) {
-            if proven(p, &f.available, &[], cx.schema) {
-                info.maybe_unset = false;
-            }
+        if let (Some(p), Some(f)) = (resolved.as_deref(), flow.as_ref())
+            && proven(p, &f.available, &[], cx.schema)
+        {
+            info.maybe_unset = false;
         }
         let exhaustive =
             crate::match_check::is_exhaustive_resolved(m, resolved.as_deref(), &info, cx.schema);
@@ -1481,12 +1481,11 @@ impl Walk<'_, '_> {
             match arm {
                 Arm::When { is, test, body, .. } => {
                     if let Some(b) = branch.as_mut() {
-                        if let Some(p) = &subject {
-                            if unset_taken
-                                || crate::match_check::is_pattern_proves_set(is.as_ref(), Some(p))
-                            {
-                                b.available.insert(p.clone());
-                            }
+                        if let Some(p) = &subject
+                            && (unset_taken
+                                || crate::match_check::is_pattern_proves_set(is.as_ref(), Some(p)))
+                        {
+                            b.available.insert(p.clone());
                         }
                         apply_condition(
                             test,

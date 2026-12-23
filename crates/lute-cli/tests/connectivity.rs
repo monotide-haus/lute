@@ -14,8 +14,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
 const SCHEMA: &str =
     "state:\n  run.flag: { type: bool, default: false }\ncast:\n  mira: { name: Mira }\n";
-const PROFILES: &str =
-    "profiles:\n  game:\n    plugins: {}\ndefaults:\n  contentLang: en\n  uses: [schema/world.schema.yaml]\n";
+const PROFILES: &str = "profiles:\n  game:\n    plugins: {}\ndefaults:\n  contentLang: en\n  uses: [schema/world.schema.yaml]\n";
 
 fn quest(id: &str, start: &str) -> String {
     format!(
@@ -324,12 +323,17 @@ fn constraints_on_an_invalid_manifest_fails_with_the_manifest_error() {
     for (rel, text) in [
         (
             "lute.project.yaml",
-            format!("{PROFILES}constraints:\n  - id: first-reachable\n    kind: reachable\n    node: quest:first\n"),
+            format!(
+                "{PROFILES}constraints:\n  - id: first-reachable\n    kind: reachable\n    node: quest:first\n"
+            ),
         ),
         ("schema/world.schema.yaml", SCHEMA.to_string()),
         (
             "quests/q.lute",
-            format!("---\nkind: quest\nid: acme.quests\n---\n\n{}", quest("first", "true")),
+            format!(
+                "---\nkind: quest\nid: acme.quests\n---\n\n{}",
+                quest("first", "true")
+            ),
         ),
     ] {
         let path = dir.join(rel);

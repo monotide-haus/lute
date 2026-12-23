@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use lute_check::{check_definite_assignment, defassign, envelope, ProjectDoc};
+use lute_check::{ProjectDoc, check_definite_assignment, defassign, envelope};
 use lute_core_span::Span;
 
-use crate::{compute_conn_fixpoint, ByRoot, DocGroup};
+use crate::{ByRoot, DocGroup, compute_conn_fixpoint};
 
 /// The project views of `group`'s documents: borrowed, built per call, never
 /// stored (a [`RootScenario`] lives inside the model that owns the documents).

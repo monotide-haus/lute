@@ -38,8 +38,7 @@ const DIRECTIVES: &str = concat!(
 
 /// Two defs the host also reads (`host: true`), so a test that does not use
 /// them draws no `W-DEF-UNUSED`.
-const SCHEMA: &str =
-    "state:\n  run.gold: { type: int, default: 0 }\n  run.name: { type: string }\n\
+const SCHEMA: &str = "state:\n  run.gold: { type: int, default: 0 }\n  run.name: { type: string }\n\
                       defs:\n  count: { cel: \"run.gold + 1\", host: true }\n  flag: { cel: \
                       \"run.gold > 1\", host: true }\n";
 

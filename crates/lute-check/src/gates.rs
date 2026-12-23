@@ -190,7 +190,9 @@ pub(crate) fn parse_terminal(
         Some(other) => {
             let s = shown(other);
             fault(
-                format!("`terminal:`'s `when: {s}` is not a condition string — quote it: `when: \"{s}\"`"),
+                format!(
+                    "`terminal:`'s `when: {s}` is not a condition string — quote it: `when: \"{s}\"`"
+                ),
                 crate::beats::nested_value_span(meta, &["terminal", "when"]),
             );
             return (None, diags);
@@ -468,7 +470,7 @@ pub fn provably_false(
     folded: &crate::check::FoldedEnv,
     facts: Option<(&crate::FactEnv, &std::path::Path, Span)>,
 ) -> bool {
-    use crate::decide::{decide_slot, DecideCtx, Decided};
+    use crate::decide::{DecideCtx, Decided, decide_slot};
     let params = BTreeMap::new();
     let defs = crate::cel_expand::DefTable {
         bodies: &folded.def_bodies,
@@ -945,7 +947,7 @@ pub(crate) fn check_condition(raw: &str, at: Span, ctx: &crate::ctx::Ctx<'_>) ->
                 provenance: None,
                 covered: Vec::new(),
                 related: Vec::new(),
-            }]
+            }];
         }
     }
     let mut diags = crate::cel_resolve::check_cel_slot(
@@ -1073,7 +1075,7 @@ pub(crate) fn seam_reachability(
     defs: &crate::cel_expand::DefTable<'_>,
     ctx: &crate::decide::DecideCtx<'_>,
 ) -> Vec<Diagnostic> {
-    use crate::decide::{decide_slot, DecideCtx, Decided};
+    use crate::decide::{DecideCtx, Decided, decide_slot};
     let mut out = Vec::new();
     for b in seam_beats(doc, folded) {
         let Some(seam) = b.seam(folded) else {

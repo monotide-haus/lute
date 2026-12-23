@@ -1,10 +1,10 @@
+use super::{CelKind, CelSlot, Ctx, Diagnostic, Expr, Severity, Span, Val};
 use super::{
     core::{E_CEL_PROFILE, E_CEL_TYPE, E_DATALOG_GUARD_FACT, GUARD_FIREWALL_CALLS},
     facts::is_profile_ident_root,
     rules::W_QUEST_STATE_HAS,
     state::diag,
 };
-use super::{CelKind, CelSlot, Ctx, Diagnostic, Expr, Severity, Span, Val};
 pub(crate) fn check_quest_state_isset(expr: &Expr, span: Span, diags: &mut Vec<Diagnostic>) {
     lute_cel::walk(expr, &mut |node| {
         let lute_cel::Node::Expr(expr) = node else {
@@ -138,10 +138,11 @@ pub(crate) fn check_cel_profile(
             {
                 if visited {
                 } else if is_fact_query_name(c) {
-                    if c.func_name == "validAt" && is_profile_fact_query(c) {
-                        if let Some(t) = c.args.get(2) {
-                            check_cel_profile(&t.expr, slot, scope, diags);
-                        }
+                    if c.func_name == "validAt"
+                        && is_profile_fact_query(c)
+                        && let Some(t) = c.args.get(2)
+                    {
+                        check_cel_profile(&t.expr, slot, scope, diags);
                     }
                 } else if is_profile_conversion(c) {
                     for a in &c.args {
@@ -286,10 +287,10 @@ pub(crate) fn call_hint(c: &cel_parser::ast::CallExpr, scope: &ProfileScope<'_>)
     if name.eq_ignore_ascii_case("isSet") {
         return isset_hint(c);
     }
-    if matches!(name, "holds" | "count" | "countDistinct" | "validAt") {
-        if let Some(hint) = legacy_fact_hint(c) {
-            return hint;
-        }
+    if matches!(name, "holds" | "count" | "countDistinct" | "validAt")
+        && let Some(hint) = legacy_fact_hint(c)
+    {
+        return hint;
     }
     if c.target.is_none() && scope.relations.is_some_and(|r| r.contains_key(name)) {
         let args = legacy_atom_args(c);
@@ -342,13 +343,14 @@ pub(crate) fn isset_hint(c: &cel_parser::ast::CallExpr) -> String {
     };
     if let Expr::Call(index) = arg {
         use cel_parser::ast::operators as op;
-        if index.func_name == op::INDEX && index.args.len() == 2 {
-            if let (Some(path), Expr::Literal(Val::String(key))) = (
+        if index.func_name == op::INDEX
+            && index.args.len() == 2
+            && let (Some(path), Expr::Literal(Val::String(key))) = (
                 crate::cel_paths::select_path(&index.args[0].expr),
                 &index.args[1].expr,
-            ) {
-                return format!(" — `isSet` was removed; use `'{key}' in {path}`");
-            }
+            )
+        {
+            return format!(" — `isSet` was removed; use `'{key}' in {path}`");
         }
     }
     let path = crate::cel_paths::select_path(arg).unwrap_or_else(|| "a.b".to_string());

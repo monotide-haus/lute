@@ -2,7 +2,7 @@
 //! stamp carrier (#157), `wait` on a content line (#174), and the
 //! reference-typed plugin frontmatter keys (#178).
 
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Diagnostic;
 use lute_manifest::provider::{ProviderSet, ProviderSnapshot};
 use lute_manifest::schema::AttrDecl;
@@ -200,7 +200,10 @@ fn clear_refuses_a_plugin_stamp() {
 /// refused attribute, not also as a time-resolution error.
 #[test]
 fn a_refused_timing_key_is_not_also_a_resolution_error() {
-    let text = scene("", "@narrator: a\n::jump{to=\"end\" duration=\"1.0005s\"}\n@narrator: b\n::label{name=\"end\"}\n");
+    let text = scene(
+        "",
+        "@narrator: a\n::jump{to=\"end\" duration=\"1.0005s\"}\n@narrator: b\n::label{name=\"end\"}\n",
+    );
     let ds = diagnostics(&text);
     assert_eq!(errors(&ds).len(), 1, "{ds:#?}");
     assert_eq!(coded(&ds, "E-UNKNOWN-ATTR").len(), 1, "{ds:#?}");

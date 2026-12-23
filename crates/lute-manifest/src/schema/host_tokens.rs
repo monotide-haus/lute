@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::SchemaError;
-use crate::types::{type_str, Type};
+use crate::types::{Type, type_str};
 
 /// A `hosttokens/*.yaml` file: a `hostTokens:` mapping keyed by the token
 /// name.

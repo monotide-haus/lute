@@ -1,6 +1,6 @@
 use super::{
-    is_anonymous_var, op, BTreeMap, BodyLiteral, Expr, FactTerm, Guard, KindShape, RelVocab,
-    RuleTerm, Val,
+    BTreeMap, BodyLiteral, Expr, FactTerm, Guard, KindShape, RelVocab, RuleTerm, Val,
+    is_anonymous_var, op,
 };
 
 /// A `start` conjunct that stays true once it held — `entry.<id>.everRead`

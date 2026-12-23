@@ -7,7 +7,7 @@
 //!
 //! Fed through the assembled `check()` over inline `state:` frontmatter so the
 //! parser's `at`-stripping (track context) and the walker are both exercised.
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 const HDR: &str = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n";

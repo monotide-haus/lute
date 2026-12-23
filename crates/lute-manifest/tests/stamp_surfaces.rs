@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use lute_manifest::assemble::{assemble_snapshot, AssembleError};
-use lute_manifest::loader::{load_plugins_dir, LoadError};
+use lute_manifest::assemble::{AssembleError, assemble_snapshot};
+use lute_manifest::loader::{LoadError, load_plugins_dir};
 use lute_manifest::resolve::ActivePlugin;
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::stamps::StampSurface;
@@ -182,10 +182,11 @@ fn one_name_on_disjoint_surfaces_keeps_each_type() {
         snap.stamp_attrs.get(&actor, "assetName").unwrap().ty,
         Type::Int
     );
-    assert!(snap
-        .stamp_attrs
-        .get(&StampSurface::Line, "assetName")
-        .is_none());
+    assert!(
+        snap.stamp_attrs
+            .get(&StampSurface::Line, "assetName")
+            .is_none()
+    );
 }
 
 #[test]
@@ -264,14 +265,16 @@ fn overlap_across_plugins_names_both_plugins_and_the_shared_surfaces() {
     );
     // The refused entry is dropped; the sibling lands.
     assert_eq!(snap.stamp_attrs.get(&bg(), "tag").unwrap().ty, Type::Str);
-    assert!(snap
-        .stamp_attrs
-        .get(&StampSurface::Directive("sfx".into()), "tag")
-        .is_none());
-    assert!(snap
-        .stamp_attrs
-        .get(&StampSurface::Choice, "mood")
-        .is_some());
+    assert!(
+        snap.stamp_attrs
+            .get(&StampSurface::Directive("sfx".into()), "tag")
+            .is_none()
+    );
+    assert!(
+        snap.stamp_attrs
+            .get(&StampSurface::Choice, "mood")
+            .is_some()
+    );
     // Disjoint entries from two plugins are legal.
     let (snap, load, errs) = assemble(
         &[

@@ -1,10 +1,10 @@
-use cel_parser::ast::{operators as op, Expr};
+use cel_parser::ast::{Expr, operators as op};
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_syntax::ast::{Node, Objective, Quest};
 
 use crate::cel_expand::DefTable;
-use crate::decide::{analyze_literal_comparisons, decide_slot, DecideCtx, Decided};
-use crate::solution::{disjoint, SolutionSet};
+use crate::decide::{DecideCtx, Decided, analyze_literal_comparisons, decide_slot};
+use crate::solution::{SolutionSet, disjoint};
 
 use super::diagnostics::{diag, push_literal_cmp_diags};
 use super::{
@@ -267,35 +267,34 @@ pub(crate) fn check_objective_reach(
             o.span,
         ));
     }
-    if !o.optional {
-        if let Some(when) = &o.visible_when {
-            if let Some(Decided::Bool(false)) = decide_slot(&when.raw, defs, ctx) {
-                diags.push(diag(
-                    W_OBJECTIVE_HIDDEN,
-                    Severity::Warning,
-                    objective_hidden_message(),
-                    o.span,
-                ));
-            }
-        }
+    if !o.optional
+        && let Some(when) = &o.visible_when
+        && let Some(Decided::Bool(false)) = decide_slot(&when.raw, defs, ctx)
+    {
+        diags.push(diag(
+            W_OBJECTIVE_HIDDEN,
+            Severity::Warning,
+            objective_hidden_message(),
+            o.span,
+        ));
     }
     // HW27-05: a `by` that can never hold never fails the objective — most
     // often a deadline past the end of a clock that ends.
-    if let Some(by) = o.by.as_ref().filter(|b| !b.raw.trim().is_empty()) {
-        if decide_slot(&by.raw, defs, ctx) == Some(Decided::Bool(false)) {
-            let (id, deadline) = (&o.id, by.raw.trim());
-            let message = match crate::clock::false_reason(&by.raw, defs, ctx) {
-                Some(why) => format!(
-                    "objective `{id}` never fails: its deadline `by: {deadline}` can never hold \
+    if let Some(by) = o.by.as_ref().filter(|b| !b.raw.trim().is_empty())
+        && decide_slot(&by.raw, defs, ctx) == Some(Decided::Bool(false))
+    {
+        let (id, deadline) = (&o.id, by.raw.trim());
+        let message = match crate::clock::false_reason(&by.raw, defs, ctx) {
+            Some(why) => format!(
+                "objective `{id}` never fails: its deadline `by: {deadline}` can never hold \
                      ({why}) — write a deadline the clock can reach, or drop it (dsl 0.24.0 §2.1)"
-                ),
-                None => format!(
-                    "objective `{id}` never fails: its deadline `by: {deadline}` can never hold — \
+            ),
+            None => format!(
+                "objective `{id}` never fails: its deadline `by: {deadline}` can never hold — \
                      write a deadline the clock can reach, or drop it (dsl 0.24.0 §2.1)"
-                ),
-            };
-            diags.push(diag(W_DEADLINE_NEVER, Severity::Warning, message, by.span));
-        }
+            ),
+        };
+        diags.push(diag(W_DEADLINE_NEVER, Severity::Warning, message, by.span));
     }
     // dsl 0.24.0 §2.1: `done ⇒ by` on an `on=` objective — proven as
     // "`done && !by` decides false"; undecided stays silent.

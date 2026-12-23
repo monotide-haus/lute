@@ -72,13 +72,13 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::rc::Rc;
 
-use lute_runtime::session::{
-    domain_members, entry_flag, is_candidate, json_to_value, kind_label, resolve_fact,
-    resolve_state, value_to_json, ExecProject, PlayHalt, Played, Presented, Session,
-    SessionEvalObserver, StepBody, Verdict, World,
-};
 use lute_runtime::BridgeQueues;
-use serde_json::{json, Value as Json};
+use lute_runtime::session::{
+    ExecProject, PlayHalt, Played, Presented, Session, SessionEvalObserver, StepBody, Verdict,
+    World, domain_members, entry_flag, is_candidate, json_to_value, kind_label, resolve_fact,
+    resolve_state, value_to_json,
+};
+use serde_json::{Value as Json, json};
 
 use crate::play_expect::ExpectMiss;
 
@@ -94,19 +94,19 @@ mod project;
 mod provenance;
 mod run;
 mod script;
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use driver::PlayDriverState;
-use human::{render_human, View, RULE};
+use human::{RULE, View, render_human};
 use json::render_json;
-use outcome::{judge, play_outcome, played_choices, PlayedChoice};
-use plan::{bridge_queues, locate_step_error, plan_script, plan_steps, Step};
+use outcome::{PlayedChoice, judge, play_outcome, played_choices};
+use plan::{Step, bridge_queues, locate_step_error, plan_script, plan_steps};
+pub(crate) use project::{Build, Stop, model_options};
 #[cfg(test)]
-pub(crate) use project::{assemble_project_from_model, build_project_model, manifest_gate, PLAY};
+pub(crate) use project::{PLAY, assemble_project_from_model, build_project_model, manifest_gate};
 use project::{compile_bundle, compile_project, require_directory};
-pub(crate) use project::{model_options, Build, Stop};
 use provenance::fact_origins;
 use run::execute;
-use script::{parse_script, parse_script_with, PlayScript, ScriptStep};
+use script::{PlayScript, ScriptStep, parse_script, parse_script_with};
 pub(crate) use script::{SCRIPT_KEYS, STEP_KEYS};
 
 /// Return the authored node ids named by a validated play script. Parsing
@@ -927,10 +927,9 @@ fn completed_quests(transcript: &[Json]) -> BTreeSet<String> {
             Json::Object(map) => {
                 if map.get("kind").and_then(Json::as_str) == Some("quest")
                     && map.get("state").and_then(Json::as_str) == Some("complete")
+                    && let Some(id) = map.get("quest").and_then(Json::as_str)
                 {
-                    if let Some(id) = map.get("quest").and_then(Json::as_str) {
-                        out.insert(id.to_string());
-                    }
+                    out.insert(id.to_string());
                 }
                 if let Some(quests) = map.get("quests").and_then(Json::as_object) {
                     for (id, state) in quests {

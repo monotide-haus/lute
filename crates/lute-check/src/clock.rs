@@ -398,14 +398,14 @@ pub fn clock_problems(
                 ));
             }
             // dsl 0.28.0 (T3-44): the clock counts from day 1.
-            if let Some(Literal::Int(d)) = &decl.default {
-                if *d < 1 {
-                    out.push(format!(
-                        "`day: {}` starts at {d} (its default) — the clock counts whole days \
+            if let Some(Literal::Int(d)) = &decl.default
+                && *d < 1
+            {
+                out.push(format!(
+                    "`day: {}` starts at {d} (its default) — the clock counts whole days \
                          from day 1; give it `default: 1`",
-                        clock.day
-                    ));
-                }
+                    clock.day
+                ));
             }
         }
     }

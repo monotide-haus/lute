@@ -3,7 +3,7 @@ use lute_compile::streaming::{
     ContinuationCompiler, E_STREAM_BODY, E_STREAM_CLOSED, E_STREAM_PREFIX_CHANGED,
     E_STREAM_TEMPLATE,
 };
-use lute_compile::{compile_with_check, Command};
+use lute_compile::{Command, compile_with_check};
 use lute_manifest::project::IdentityTemplates;
 
 fn input(text: impl Into<String>) -> CheckInput {
@@ -49,10 +49,12 @@ fn cumulative_reanalysis_carries_state_between_units() {
 
     let first = compiler.push("::set{run.value = 7}\n");
     assert_eq!(first.updates.len(), 1);
-    assert!(first
-        .diagnostics
-        .iter()
-        .all(|d| d.severity != lute_core_span::Severity::Error));
+    assert!(
+        first
+            .diagnostics
+            .iter()
+            .all(|d| d.severity != lute_core_span::Severity::Error)
+    );
 
     let second = compiler.push("::set{run.result = run.value}\n");
     assert_eq!(
@@ -60,10 +62,12 @@ fn cumulative_reanalysis_carries_state_between_units() {
         1,
         "earlier write must satisfy later read"
     );
-    assert!(second
-        .diagnostics
-        .iter()
-        .all(|d| d.severity != lute_core_span::Severity::Error));
+    assert!(
+        second
+            .diagnostics
+            .iter()
+            .all(|d| d.severity != lute_core_span::Severity::Error)
+    );
     assert_eq!(
         second.updates[0].append_from,
         first.updates[0].artifact.commands.len()
@@ -104,14 +108,18 @@ fn branch_state_and_auto_injection_use_ordinary_compiler() {
                 .as_ref()
                 .is_some_and(|domain| domain.iter().any(|v| v == "unset"))
     }));
-    assert!(final_artifact
-        .commands
-        .iter()
-        .any(|command| matches!(command, Command::Actor(_))));
-    assert!(final_artifact
-        .commands
-        .iter()
-        .any(|command| matches!(command, Command::Choice(_))));
+    assert!(
+        final_artifact
+            .commands
+            .iter()
+            .any(|command| matches!(command, Command::Actor(_)))
+    );
+    assert!(
+        final_artifact
+            .commands
+            .iter()
+            .any(|command| matches!(command, Command::Choice(_)))
+    );
     assert_eq!(
         artifact_json(final_artifact),
         artifact_json(&batch(&format!("{prefix}{body}")))
@@ -178,10 +186,12 @@ fn body_scaffolding_and_invalid_state_are_terminal_without_exposing_ir() {
         1,
         "accepted earlier unit is retained"
     );
-    assert!(rejected
-        .diagnostics
-        .iter()
-        .any(|d| d.code == "E-UNDECLARED"));
+    assert!(
+        rejected
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E-UNDECLARED")
+    );
     assert_eq!(state.artifact().commands.len(), 1);
     let closed = state.push("@narrator: ignored\n");
     assert!(closed.finished && closed.updates.is_empty());
@@ -201,10 +211,11 @@ fn incomplete_eof_is_terminal_and_keeps_last_artifact() {
 
     let mut leaf = ContinuationCompiler::new(input(&prefix), IdentityTemplates::default())
         .expect("valid scene template");
-    assert!(leaf
-        .push("@narrator{code=\"0010\"}: eof leaf")
-        .updates
-        .is_empty());
+    assert!(
+        leaf.push("@narrator{code=\"0010\"}: eof leaf")
+            .updates
+            .is_empty()
+    );
     let completed = leaf.finish();
     assert!(completed.finished && completed.diagnostics.is_empty());
     assert_eq!(completed.updates.len(), 1, "EOF delimits a complete leaf");
@@ -214,10 +225,12 @@ fn incomplete_eof_is_terminal_and_keeps_last_artifact() {
             "{prefix}@narrator{{code=\"0010\"}}: eof leaf"
         )))
     );
-    assert!(finished
-        .diagnostics
-        .iter()
-        .any(|d| d.code == "E-UNCLOSED-TAG"));
+    assert!(
+        finished
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E-UNCLOSED-TAG")
+    );
     assert!(compiler.artifact().commands.is_empty());
 }
 
@@ -255,10 +268,12 @@ fn retroactive_identity_change_is_rejected() {
 
     let rejected = compiler.push("@marina{code=\"9000\"}: later authored code\n");
     assert!(rejected.finished && rejected.updates.is_empty());
-    assert!(rejected
-        .diagnostics
-        .iter()
-        .any(|d| d.code == E_STREAM_PREFIX_CHANGED));
+    assert!(
+        rejected
+            .diagnostics
+            .iter()
+            .any(|d| d.code == E_STREAM_PREFIX_CHANGED)
+    );
     assert_eq!(artifact_json(compiler.artifact()), before);
 }
 

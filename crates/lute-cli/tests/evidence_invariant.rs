@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use lute_check::evidence::{classification, DiagnosticClass};
+use lute_check::evidence::{DiagnosticClass, classification};
 use lute_core_span::{Diagnostic, Evidence};
 use lute_model::{ModelOptions, ProjectModel};
 

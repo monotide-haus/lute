@@ -31,15 +31,15 @@
 use lute_check::meta::meta_key_span;
 use lute_check::rel_schema::DeclOrigin;
 use lute_check::state_origins::StateOrigin;
-use lute_check::{parse_meta, ComponentSet, SchemaImports};
+use lute_check::{ComponentSet, SchemaImports, parse_meta};
 use lute_core_span::Span;
-use lute_manifest::relations::{imply_sub_kind_members, KindShape};
+use lute_manifest::relations::{KindShape, imply_sub_kind_members};
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_syntax::ast::{Document, InterpKind};
 
 use lute_resolve::cursor::{
-    branch_span, byte_span, choice_id, def_decl_span, interp_path, interp_ref_name, is_state_path,
-    path_at, path_uses, ref_at, ref_uses, resolve, span_contains, state_decl_span, Cursor,
+    Cursor, branch_span, byte_span, choice_id, def_decl_span, interp_path, interp_ref_name,
+    is_state_path, path_at, path_uses, ref_at, ref_uses, resolve, span_contains, state_decl_span,
 };
 
 /// The declaration site, in this document, of the symbol at byte offset `off`.
@@ -125,10 +125,10 @@ fn path_definition(
     imports: &SchemaImports,
     path: &str,
 ) -> Option<Span> {
-    if let Some(id) = choice_id(path) {
-        if let Some(sp) = branch_span(doc, id) {
-            return Some(sp);
-        }
+    if let Some(id) = choice_id(path)
+        && let Some(sp) = branch_span(doc, id)
+    {
+        return Some(sp);
     }
     if !is_state_path(path) {
         return None;
@@ -252,12 +252,11 @@ pub fn references_at(
             None => Vec::new(),
         }
     };
-    if include_declaration {
-        if let Some(decl) = definition_at(doc, snapshot, imports, off) {
-            if !uses.contains(&decl) {
-                uses.push(decl);
-            }
-        }
+    if include_declaration
+        && let Some(decl) = definition_at(doc, snapshot, imports, off)
+        && !uses.contains(&decl)
+    {
+        uses.push(decl);
     }
     uses
 }

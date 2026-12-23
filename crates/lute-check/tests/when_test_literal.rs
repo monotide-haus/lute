@@ -3,7 +3,7 @@
 //! `test="…"` attribute to the equivalent `is="…"` pattern — the same rewrite
 //! `lute fix` applies unprompted. Driven through the assembled `check()` and
 //! `fix_document` over inline `state:` frontmatter.
-use lute_check::{check, fix_document, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check, fix_document};
 use lute_core_span::{Diagnostic, Severity};
 use lute_manifest::provider::ProviderSet;
 

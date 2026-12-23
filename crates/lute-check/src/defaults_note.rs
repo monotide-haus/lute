@@ -15,8 +15,8 @@ use lute_syntax::ast::Document;
 // record (spec 0.53.0 §3.5).
 use lute_manifest::deps::DependencySink;
 
-use crate::rel_schema::origin_display;
 use crate::CheckInput;
+use crate::rel_schema::origin_display;
 
 /// The manifest's `defaults.<key>` entries (canonical paths) when the
 /// document writes `key:` itself — the list its own one replaced. `None`

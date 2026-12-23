@@ -5,15 +5,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_manifest::schema::{OccasionDecl, OccasionTarget};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 use super::commands::texts_json;
 use super::format::value_to_json;
-use super::{addr, fold_op, Machine, Site};
+use super::{Machine, Site, addr, fold_op};
+use crate::Value;
 use crate::driver::{BridgeCall, BridgeReply, Driver, SiteKind};
 use crate::eval::Read;
 use crate::store::{json_arg_to_string, json_to_value, render_fact};
-use crate::Value;
 
 /// dsl 0.25.0 §7: what content reads of the plugin calls' bridge results,
 /// over a set of compiled artifacts ([`BridgeReads::of`]). A result field
@@ -57,13 +57,13 @@ impl BridgeReads {
                 {
                     let field = e.pointer("/from/bridgeResult").and_then(Json::as_str);
                     let path = e.get("path").and_then(Json::as_str);
-                    if let (Some(field), Some(path)) = (field, path) {
-                        if paths.contains(path) {
-                            fields
-                                .entry(tag.to_string())
-                                .or_default()
-                                .insert(field.to_string());
-                        }
+                    if let (Some(field), Some(path)) = (field, path)
+                        && paths.contains(path)
+                    {
+                        fields
+                            .entry(tag.to_string())
+                            .or_default()
+                            .insert(field.to_string());
                     }
                 }
             }
@@ -611,10 +611,10 @@ fn ir_read_paths(v: &Json, in_expr: bool, out: &mut BTreeSet<String>) {
                     }
                     ("placeholders" | "promptPlaceholders", Json::Array(items)) => {
                         for ph in items {
-                            if ph.get("kind").and_then(Json::as_str) == Some("path") {
-                                if let Some(p) = ph.get("path").and_then(Json::as_str) {
-                                    out.insert(p.to_string());
-                                }
+                            if ph.get("kind").and_then(Json::as_str) == Some("path")
+                                && let Some(p) = ph.get("path").and_then(Json::as_str)
+                            {
+                                out.insert(p.to_string());
                             }
                             ir_read_paths(ph, in_expr, out);
                         }

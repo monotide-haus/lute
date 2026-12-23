@@ -38,9 +38,9 @@ use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::types::Type;
 use lute_syntax::ast::Set;
 
-use crate::cel_paths::is_entry_path;
-use crate::meta::{namespace_of, Namespace};
 use crate::Ctx;
+use crate::cel_paths::is_entry_path;
+use crate::meta::{Namespace, namespace_of};
 use lute_manifest::semantics::cel_paths::is_reserved_quest_path;
 
 /// A content `::set` of a path declared `owner: engine` (dsl 0.22.0 §1.2).
@@ -198,7 +198,7 @@ pub(crate) fn write_fault(
                     "{writer} cannot write `{path}`: the `app.*` namespace is read-only to \
                      content (dsl §9.5); the engine/settings layer owns these writes"
                 ),
-            ))
+            ));
         }
         WriteOwner::QuestReserved => {
             return Some((
@@ -207,7 +207,7 @@ pub(crate) fn write_fault(
                     "{writer} cannot write `{path}`: it is a reserved quest path, \
                      engine-populated and author-unwritable (dsl 0.2.0 §5.2, §5.4)"
                 ),
-            ))
+            ));
         }
         WriteOwner::EntryReserved => {
             return Some((
@@ -217,7 +217,7 @@ pub(crate) fn write_fault(
                      `entry.<id>.read` is engine-written when an entry is first presented \
                      (dsl 0.19.0 §5)"
                 ),
-            ))
+            ));
         }
         WriteOwner::PrevReserved => {
             let message = if path.starts_with("prev.season.") {
@@ -243,7 +243,7 @@ pub(crate) fn write_fault(
                      clock's `day` and `slot` paths and is read-only; the engine moves the \
                      clock (in `lute play`, move it with an `advance:` step)"
                 ),
-            ))
+            ));
         }
         owner @ (WriteOwner::SceneRecord | WriteOwner::OccasionReserved | WriteOwner::Engine) => {
             let (code, why) = reserved_write_why(&owner, path, schema);
@@ -410,9 +410,9 @@ fn diag(code: &str, message: String, span: Span) -> Diagnostic {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::StateView;
     use crate::ctx::Env;
     use crate::meta::{StateDecl, StateSchema};
-    use crate::StateView;
     use lute_syntax::ast::{CelKind, CelSlot};
     use std::sync::LazyLock;
 

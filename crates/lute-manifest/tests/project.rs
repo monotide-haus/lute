@@ -4,7 +4,7 @@
 )]
 
 use lute_manifest::project::{
-    load_project, project_providers, resolve_document_snapshot, IdentityTemplates,
+    IdentityTemplates, load_project, project_providers, resolve_document_snapshot,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -371,14 +371,16 @@ fn defaults_value_shape_is_checked_at_the_manifest() {
         "{:?}",
         proj.defaults_diags
     );
-    assert!(proj
-        .defaults_diags
-        .iter()
-        .any(|d| d.message.contains("season")));
-    assert!(proj
-        .defaults_diags
-        .iter()
-        .any(|d| d.message.contains("kind")));
+    assert!(
+        proj.defaults_diags
+            .iter()
+            .any(|d| d.message.contains("season"))
+    );
+    assert!(
+        proj.defaults_diags
+            .iter()
+            .any(|d| d.message.contains("kind"))
+    );
     assert!(
         proj.defaults.get("season").is_none(),
         "an ill-shaped default is not applied"
@@ -863,9 +865,11 @@ fn defaults_quest_tier_takes_any_quest_tier() {
     );
     let proj = lute_manifest::project::load_project(&bad).unwrap().unwrap();
     assert_eq!(proj.defaults_diags.len(), 1, "{:?}", proj.defaults_diags);
-    assert!(proj.defaults_diags[0]
-        .message
-        .contains("`run`, `user` or `season:<name>`"));
+    assert!(
+        proj.defaults_diags[0]
+            .message
+            .contains("`run`, `user` or `season:<name>`")
+    );
 }
 
 /// A refused `defaults:` value says what it most likely meant: a quest

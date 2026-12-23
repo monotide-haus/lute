@@ -84,7 +84,9 @@ fn project(tag: &str, extra_rules: &str) -> lute_scratch::ScratchDir {
     write(
         &dir,
         "scenes/gym.lute",
-        &format!("---\nkind: scene\nid: gym\non: gym\nonce: false\n---\n\n## Gym\n\n@narrator: A badge.\n{asserts}"),
+        &format!(
+            "---\nkind: scene\nid: gym\non: gym\nonce: false\n---\n\n## Gym\n\n@narrator: A badge.\n{asserts}"
+        ),
     );
     write(
         &dir,

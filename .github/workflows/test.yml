@@ -660,9 +660,11 @@ jobs:
         working-directory: packages/runtime
         run: bun run test
 
+      # Without `--with-deps`: the runner has every library Chromium needs, and
+      # what that flag adds is fonts, which a slow mirror served for 5 minutes.
       - name: Install Chromium
         working-directory: packages/runtime
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
 
       - name: Test runtime in Chromium
         working-directory: packages/runtime
@@ -748,7 +750,7 @@ jobs:
 
       - name: Install Chromium
         working-directory: packages/player-web
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
 
       - name: Test web player in Chromium
         working-directory: packages/player-web
@@ -789,7 +791,7 @@ jobs:
 
       - name: Install Chromium
         working-directory: packages/player-web
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
 
       - name: Play the demo end to end in Chromium
         working-directory: packages/player-web

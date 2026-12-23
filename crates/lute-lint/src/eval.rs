@@ -27,7 +27,7 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
-use cel_parser::ast::{operators as op, CallExpr, Expr, IdedExpr};
+use cel_parser::ast::{CallExpr, Expr, IdedExpr, operators as op};
 use cel_parser::reference::Val;
 
 /// A ground value the evaluator produces or consumes. Distinct from
@@ -296,7 +296,7 @@ fn literal_value(v: &Val) -> Result<Value, EvalError> {
         Val::Bytes(_) => {
             return Err(EvalError::new(
                 "bytes literals are not supported in lint fragment",
-            ))
+            ));
         }
     })
 }
@@ -373,7 +373,7 @@ fn eval_call<'e>(c: &CallExpr, env: &'e Env<'_>) -> Result<Ref<'e>, EvalError> {
                         return Err(EvalError::new(format!(
                             "`in` right side is {} (need list or map)",
                             h.type_name()
-                        )))
+                        )));
                     }
                 },
             };
@@ -418,10 +418,9 @@ fn eval_call<'e>(c: &CallExpr, env: &'e Env<'_>) -> Result<Ref<'e>, EvalError> {
             let (av, bv) = (av.as_value(), bv.as_value());
             if let (op::EQUALS | op::NOT_EQUALS, Value::Str(s), Value::Str(t)) =
                 (name, av.as_ref(), bv.as_ref())
+                && s.len() == t.len()
             {
-                if s.len() == t.len() {
-                    env.scan(s);
-                }
+                env.scan(s);
             }
             apply_scalar(name, &[&av, &bv]).map(Ref::Owned)
         }
@@ -453,7 +452,7 @@ fn member_call(
             return Err(EvalError::new(format!(
                 "unsupported member call `.{name}` with {} args",
                 args.len()
-            )))
+            )));
         }
     };
     let s = resolve(&target.expr, env)?;
@@ -546,10 +545,10 @@ fn index_value<'e>(base: Ref<'e>, key: &Value) -> Result<Ref<'e>, EvalError> {
             key.type_name()
         ))
     };
-    if let Value::Str(k) = key {
-        if matches!(base, Ref::Record(_)) || matches!(base.value(), Some(Value::Map(_))) {
-            return select_field(base, k);
-        }
+    if let Value::Str(k) = key
+        && (matches!(base, Ref::Record(_)) || matches!(base.value(), Some(Value::Map(_))))
+    {
+        return select_field(base, k);
     }
     let Some(Value::List(list)) = base.value() else {
         return Err(mismatch(&base));
@@ -609,18 +608,20 @@ pub fn render_message(template: &str, env: &Env<'_>) -> String {
     let mut out = String::with_capacity(template.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'{' && i + 1 < bytes.len() && bytes[i + 1] != b'{' {
-            if let Some(end) = template[i + 1..].find('}') {
-                let inner = &template[i + 1..i + 1 + end];
-                let (path, format) = match inner.rsplit_once(':') {
-                    Some((p, f)) => (p, Some(f)),
-                    None => (inner, None),
-                };
-                let rendered = render_path(path.trim(), format, env);
-                out.push_str(&rendered);
-                i = i + 1 + end + 1;
-                continue;
-            }
+        if bytes[i] == b'{'
+            && i + 1 < bytes.len()
+            && bytes[i + 1] != b'{'
+            && let Some(end) = template[i + 1..].find('}')
+        {
+            let inner = &template[i + 1..i + 1 + end];
+            let (path, format) = match inner.rsplit_once(':') {
+                Some((p, f)) => (p, Some(f)),
+                None => (inner, None),
+            };
+            let rendered = render_path(path.trim(), format, env);
+            out.push_str(&rendered);
+            i = i + 1 + end + 1;
+            continue;
         }
         // Literal char (multi-byte-safe: read a char boundary).
         let ch_end = next_char_boundary(bytes, i);

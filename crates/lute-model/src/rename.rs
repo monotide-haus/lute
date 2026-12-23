@@ -424,8 +424,10 @@ mod tests {
             span: None,
         };
         let errors = resolve_ledger(&[entry], &graph).expect_err("stale descendant");
-        assert!(errors
-            .iter()
-            .any(|error| error.code == "E-RENAME-LEDGER-STALE"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.code == "E-RENAME-LEDGER-STALE")
+        );
     }
 }

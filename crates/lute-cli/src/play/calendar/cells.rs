@@ -2,8 +2,8 @@
 //! at a cell, and the `--relation` relations that hold there.
 
 use super::{
-    deciding_unknown, eligible_at, is_candidate, presented, undecided_why, BTreeMap, BTreeSet,
-    Candidate, Column, ExecProject, Fact, FactsRel, OccasionSelect, Outcome, Seen, Verdict, World,
+    BTreeMap, BTreeSet, Candidate, Column, ExecProject, Fact, FactsRel, OccasionSelect, Outcome,
+    Seen, Verdict, World, deciding_unknown, eligible_at, is_candidate, presented, undecided_why,
 };
 
 /// Per `--relation` relation, the facts of it that hold over the settled

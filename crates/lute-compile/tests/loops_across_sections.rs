@@ -6,8 +6,7 @@
 use lute_check::{CheckInput, Mode};
 use serde_json::Value;
 
-const FRONT: &str =
-    "---\nkind: scene\nid: flow\nenums:\n  action:\n    members: [show, hide]\n    \
+const FRONT: &str = "---\nkind: scene\nid: flow\nenums:\n  action:\n    members: [show, hide]\n    \
                      exits: [hide]\n  anchor:\n    members: [left, center, right]\n    \
                      default: center\n---\n";
 

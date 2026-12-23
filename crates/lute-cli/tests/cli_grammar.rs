@@ -316,10 +316,10 @@ fn violations(
             if single_dash && name != "-o" {
                 out.push((7, format!("{}: short option `{name}`", cmd.id)));
             }
-            if let Some(short) = &opt.short {
-                if short != "-o" {
-                    out.push((7, format!("{}: `{name}` has short alias `{short}`", cmd.id)));
-                }
+            if let Some(short) = &opt.short
+                && short != "-o"
+            {
+                out.push((7, format!("{}: `{name}` has short alias `{short}`", cmd.id)));
             }
             if single_dash {
                 continue;

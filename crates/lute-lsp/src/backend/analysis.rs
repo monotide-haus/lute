@@ -3,9 +3,9 @@ use super::document::{claimed_declaration_yaml, find_project_root, is_yaml, uri_
 use super::retention::ProjectInputs;
 use super::{Backend, DocumentSnapshot};
 use crate::convert::to_lsp_diagnostic;
-use lute_check::{check, Mode};
+use lute_check::{Mode, check};
 use lute_core_span::Diagnostic;
-use lute_load::{assemble_input_with_mode, BuiltInput, InputCache};
+use lute_load::{BuiltInput, InputCache, assemble_input_with_mode};
 use lute_manifest::project::ResolveDiag;
 use std::path::Path;
 use tower_lsp_server::ls_types::{Diagnostic as LspDiagnostic, Uri};

@@ -61,15 +61,15 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use crate::engine_matrix::EngineMatrixError;
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 
 use lute_runtime::{
-    render_fact, value_to_json, value_to_string, BridgeCall, BridgeQueues, BridgeReply, Driver,
-    Forced, Machine, Menu, OnUnknown, Pick, ScriptedChoices, Seed, UnknownSite, Verdict,
-    LINE_DELIVERY_KEYS, MENU_MARK_KEYS, PLUGIN_DELIVERY_KEYS,
+    BridgeCall, BridgeQueues, BridgeReply, Driver, Forced, LINE_DELIVERY_KEYS, MENU_MARK_KEYS,
+    Machine, Menu, OnUnknown, PLUGIN_DELIVERY_KEYS, Pick, ScriptedChoices, Seed, UnknownSite,
+    Verdict, render_fact, value_to_json, value_to_string,
 };
 use serde::Serialize;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 /// The IR major.minor line this reference runner implements, derived from
 /// [`lute_compile::LUTE_IR_VERSION`] so it follows the compiler's IR
@@ -340,20 +340,20 @@ pub fn run_artifact(
     // The walk is finished: a dump that cannot be written fails the run, and
     // the transcript is still its report.
     let mut failure = None;
-    if let Some((path, lines)) = dump {
-        if let Err(e) = std::fs::write(path, &*lines.borrow()) {
-            envelope::write_failed(
-                &mut failure,
-                CliError::output(
-                    path,
-                    format!(
-                        "lute run: cannot write conditions-output file {}: {e}",
-                        path.display()
-                    ),
+    if let Some((path, lines)) = dump
+        && let Err(e) = std::fs::write(path, &*lines.borrow())
+    {
+        envelope::write_failed(
+            &mut failure,
+            CliError::output(
+                path,
+                format!(
+                    "lute run: cannot write conditions-output file {}: {e}",
+                    path.display()
                 ),
-            );
-            outcome = Outcome::Failed;
-        }
+            ),
+        );
+        outcome = Outcome::Failed;
     }
     if json_out {
         return envelope::emit_report_failing(
@@ -520,25 +520,23 @@ pub(crate) fn condition_scope(expr: &Json) -> (BTreeSet<String>, BTreeSet<String
             .get("path")
             .and_then(Json::as_str)
             .or_else(|| map.get("has").and_then(Json::as_str))
+            && let Some(root) = path.split('.').next()
         {
-            if let Some(root) = path.split('.').next() {
-                roots.insert(root.to_string());
-            }
+            roots.insert(root.to_string());
         }
         if let Some(call) = map.get("call").and_then(Json::as_str) {
             if call == "visited" {
                 *visited = true;
             }
-            if matches!(call, "holds" | "count" | "countDistinct" | "validAt") {
-                if let Some(rel) = map
+            if matches!(call, "holds" | "count" | "countDistinct" | "validAt")
+                && let Some(rel) = map
                     .get("args")
                     .and_then(Json::as_array)
                     .and_then(|a| a.first())
                     .and_then(|v| v.get("string"))
                     .and_then(Json::as_str)
-                {
-                    relations.insert(rel.to_string());
-                }
+            {
+                relations.insert(rel.to_string());
             }
         }
         for child in map.values() {
@@ -734,11 +732,13 @@ mod dump_tests {
         };
         let mut machine = run_machine(&art, &mock, None, Some("catch.land"));
         machine.run().unwrap();
-        assert!(machine
-            .driver()
-            .transcript
-            .iter()
-            .any(|record| record["text"] == "You land a cod."));
+        assert!(
+            machine
+                .driver()
+                .transcript
+                .iter()
+                .any(|record| record["text"] == "You land a cod.")
+        );
         let mut unraised = run_machine(
             &art,
             &lute_runtime::MockSet::<(), ()>::default(),
@@ -746,11 +746,13 @@ mod dump_tests {
             Some("catch.land"),
         );
         unraised.run().unwrap();
-        assert!(unraised
-            .driver()
-            .transcript
-            .iter()
-            .any(|record| record["text"] == "You land a kind:fish."));
+        assert!(
+            unraised
+                .driver()
+                .transcript
+                .iter()
+                .any(|record| record["text"] == "You land a kind:fish.")
+        );
     }
 }
 
@@ -1263,23 +1265,21 @@ fn owned_write_refusal(art: &Json) -> Option<String> {
         .flatten()
     {
         let kind = command.get("kind").and_then(Json::as_str).unwrap_or("");
-        if kind == "set" {
-            if let Some(path) = command.get("path").and_then(Json::as_str) {
-                if owns(path) {
-                    return Some(format!(
-                        "E-RUN-OWNED-WRITE: command writes engine-owned state path `{path}`"
-                    ));
-                }
-            }
+        if kind == "set"
+            && let Some(path) = command.get("path").and_then(Json::as_str)
+            && owns(path)
+        {
+            return Some(format!(
+                "E-RUN-OWNED-WRITE: command writes engine-owned state path `{path}`"
+            ));
         }
-        if matches!(kind, "assert" | "retract") {
-            if let Some(relation) = command.get("relation").and_then(Json::as_str) {
-                if reserved.contains(relation) {
-                    return Some(format!(
-                        "E-RUN-OWNED-WRITE: command {kind}s reserved relation `{relation}`"
-                    ));
-                }
-            }
+        if matches!(kind, "assert" | "retract")
+            && let Some(relation) = command.get("relation").and_then(Json::as_str)
+            && reserved.contains(relation)
+        {
+            return Some(format!(
+                "E-RUN-OWNED-WRITE: command {kind}s reserved relation `{relation}`"
+            ));
         }
     }
     None
@@ -1347,7 +1347,7 @@ fn direct_occasion_member<B, C>(
             return target_kind
                 .get("kind")
                 .and_then(Json::as_str)
-                .map(|k| format!("kind:{k}"))
+                .map(|k| format!("kind:{k}"));
         }
     };
     members.contains(&candidate).then(|| candidate.to_string())
@@ -1366,10 +1366,9 @@ pub(crate) fn bind_direct_occasion_target<D: Driver, B, C>(
         .state
         .iter()
         .any(|(path, _, _)| path == lute_manifest::semantics::beats::OCCASION_TARGET)
+        && let Some(member) = direct_occasion_member(art, mock, entry, beat)
     {
-        if let Some(member) = direct_occasion_member(art, mock, entry, beat) {
-            m.bind_occasion_target(Some(&member));
-        }
+        m.bind_occasion_target(Some(&member));
     }
 }
 
@@ -1483,7 +1482,7 @@ impl Driver for RunDriver {
 fn reported_state<'m>(
     m: &'m Machine<RunDriver>,
     art: &Json,
-) -> impl Iterator<Item = (&'m String, &'m lute_runtime::Value)> {
+) -> impl Iterator<Item = (&'m String, &'m lute_runtime::Value)> + use<'m> {
     let declared: std::collections::BTreeSet<String> = art
         .get("state")
         .and_then(Json::as_array)

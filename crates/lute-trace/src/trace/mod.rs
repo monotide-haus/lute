@@ -25,8 +25,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use lute_check::cel_expand::DefTable;
 use lute_check::{CheckInput, CheckResult, FoldedEnv};
-use lute_compile::source_map::{ArmSource, SourceInfo, SourceMarker};
 use lute_compile::SourceMap;
+use lute_compile::source_map::{ArmSource, SourceInfo, SourceMarker};
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::fact::FactTerm;
 use lute_syntax::ast::{Arm, AttrValue, Document, Line, Node};
@@ -38,14 +38,14 @@ use crate::report::{
     GrantReward, Seeds, Step, TraceExit, TraceReport, UnresolvedEntry,
 };
 use lute_ir::BeatKind;
+use lute_runtime::BridgeAnswer;
 use lute_runtime::session::{
     ExecProject, Premise, Verdict as SessionVerdict, World as SessionWorld,
 };
 use lute_runtime::value::{UnresolvedAtom, Value};
-use lute_runtime::BridgeAnswer;
 use lute_runtime::{
-    self as exec, guard_premise, BridgeCall, BridgeReply, Driver, Forced, GuardRead, Machine, Menu,
-    MenuKind, OnUnknown, Pick, Seed, SiteKind, UnknownSite, Verdict,
+    self as exec, BridgeCall, BridgeReply, Driver, Forced, GuardRead, Machine, Menu, MenuKind,
+    OnUnknown, Pick, Seed, SiteKind, UnknownSite, Verdict, guard_premise,
 };
 
 mod ast;
@@ -60,7 +60,7 @@ mod pipeline;
 mod walk;
 mod world;
 
-use ast::{key, AstIndex, Head, MenuSeen, TraceContext};
+use ast::{AstIndex, Head, MenuSeen, TraceContext, key};
 use driver_helpers::{bare_decision, json_text, plugin_call};
 use judge::{authored_when, eligible_of, judge, judging_project, note_premise, premise_text};
 use notes::{
@@ -68,8 +68,8 @@ use notes::{
     occasion_notes, prereq_condition, render_atom, reserved_quest_notes, seed_fact_notes,
     seeds_summary, unmatched_event_notes,
 };
-use walk::{carried, present_beat, present_entry, raised_member, run_walk, Walked};
-use world::{choice_diag, finish, is_true, logic_diag, terminal_at, Finish, World};
+use walk::{Walked, carried, present_beat, present_entry, raised_member, run_walk};
+use world::{Finish, World, choice_diag, finish, is_true, logic_diag, terminal_at};
 
 pub(crate) use ast::TraceDriver;
 pub(crate) use notes::unverified_quest_note_head;

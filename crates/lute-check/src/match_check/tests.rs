@@ -1,7 +1,7 @@
 use super::*;
+use crate::StateView;
 use crate::ctx::Env;
 use crate::meta::StateSchema;
-use crate::StateView;
 use lute_core_span::StableId;
 use lute_syntax::ast::{CelKind, CelSlot};
 use std::sync::LazyLock;

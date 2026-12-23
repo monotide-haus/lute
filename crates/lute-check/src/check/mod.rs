@@ -57,12 +57,12 @@
 
 use std::path::PathBuf;
 
-use lute_cel::{fill_document, parse_slot, scan_refs, CelArena, CelParseError};
+use lute_cel::{CelArena, CelParseError, fill_document, parse_slot, scan_refs};
 use lute_core_span::{Diagnostic, Fixit, Layer, Severity, Span, TextEdit, TextIndex};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::{SlotDecl, StateShape};
 use lute_manifest::snapshot::{CapabilitySnapshot, Domain};
-use lute_manifest::types::{type_accepts, Literal, Type};
+use lute_manifest::types::{Literal, Type, type_accepts};
 use lute_syntax::ast::{
     Arm, Attr, AttrValue, CelKind, CelSlot, Choice, ClipNode, Directive, Document, Interp,
     InterpKind, Node,
@@ -82,15 +82,15 @@ use crate::component_import::ComponentSet;
 use crate::ctx::{Ctx, Env, ExpectedType, Mode};
 use crate::decide::DecideCtx;
 use crate::directives::{at_context, check_directive};
-use crate::inject::{lower_node_with_snapshot, InjectedCommand, StageState};
+use crate::inject::{InjectedCommand, StageState, lower_node_with_snapshot};
 use crate::match_check::{check_param_match, param_domain};
 use crate::reachability::check_reachability;
-use crate::schema_import::{merge_domains, SchemaImports};
+use crate::schema_import::{SchemaImports, merge_domains};
 use crate::set_op::resolve_type;
-use crate::timeline::{resolve_timeline, ResolvedTimeline};
+use crate::timeline::{ResolvedTimeline, resolve_timeline};
 use crate::{
-    check_branch, check_cel_slot, check_definite_assignment, check_hub, check_quest,
-    check_quest_guard_defassign, check_quest_rewards, check_set, DomainInfo,
+    DomainInfo, check_branch, check_cel_slot, check_definite_assignment, check_hub, check_quest,
+    check_quest_guard_defassign, check_quest_rewards, check_set,
 };
 
 mod author_case;
@@ -111,27 +111,27 @@ mod version;
 mod walker;
 
 pub(crate) use author_case::for_each_head;
-pub use author_case::{lower_camel, E_AUTHOR_CASE};
+pub use author_case::{E_AUTHOR_CASE, lower_camel};
 pub use mono::{E_MONO_NO_POV, E_MONO_POV};
 pub use section_ids::E_SECTION_DUP;
 
 use choice_record::{check_choice_record, into_literal};
 pub use component_body::component_use_sites;
-pub(crate) use component_body::{bare_param_ref, directive_writes_state};
 use component_body::{
-    component_def_reads, component_own_slots, use_target, validate_components, walk_component_body,
-    BodyScope,
+    BodyScope, component_def_reads, component_own_slots, use_target, validate_components,
+    walk_component_body,
 };
+pub(crate) use component_body::{bare_param_ref, directive_writes_state};
 pub(crate) use fold::base_fold;
 pub(crate) use fold::resolve_kinds;
 use fold::{attr_str, fold_directive_slots};
 pub use fold::{fold_env, fold_env_full_merge, params_from_yaml};
 pub(crate) use guard::directive_when_refused;
 use guard::{check_beat_when, check_directive_when, check_guard};
-pub use host::{check_host_condition, HostCondition};
+pub use host::{HostCondition, check_host_condition};
 use injections::fold_injections;
-pub(crate) use interp::is_bare_ref;
 pub use interp::W_TEXT_LOOKS_LIKE_REF;
+pub(crate) use interp::is_bare_ref;
 use interp::{
     brace_opened_diag, check_interp_format, check_interp_referent, check_interps,
     interp_grammar_diag, is_renderable, text_looks_like_ref,
@@ -146,13 +146,14 @@ use postprocess::{
 pub use postprocess::{diagnostic_order, order_diagnostics};
 pub use use_site::use_speaker_lines;
 use use_site::{
+    E_COMPONENT_ARG, E_COMPONENT_BODY, E_COMPONENT_CYCLE, E_COMPONENT_STATE,
     check_param_literal_defaults, check_speaker_args, check_use, check_use_def_enum_args,
     check_use_interp_args, check_use_speaker_args, check_use_typed_args, dedup_guarded_use_reports,
-    use_diag, E_COMPONENT_ARG, E_COMPONENT_BODY, E_COMPONENT_CYCLE, E_COMPONENT_STATE,
+    use_diag,
 };
 pub(crate) use use_site::{collect_use_directives, literal_arg_ok};
 use version::check_lute_version_stale;
-pub use version::{version_triple, INHERITED_LUTE_VERSION, W_LUTE_VERSION_STALE};
+pub use version::{INHERITED_LUTE_VERSION, W_LUTE_VERSION_STALE, version_triple};
 use walker::Walker;
 
 /// The input to one `check()` invocation — the document text plus the resolved

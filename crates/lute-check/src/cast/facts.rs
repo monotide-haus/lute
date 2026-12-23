@@ -1,6 +1,6 @@
 use super::{
-    doc_bodies, visit, BTreeMap, BTreeSet, BeatOnce, FactPattern, FactTerm, FoldedEnv, Node, Path,
-    Span,
+    BTreeMap, BTreeSet, BeatOnce, FactPattern, FactTerm, FoldedEnv, Node, Path, Span, doc_bodies,
+    visit,
 };
 
 pub fn occasions_before(
@@ -114,7 +114,7 @@ impl FactProducers {
     pub(crate) fn sites(
         &self,
         relation: &str,
-    ) -> impl Iterator<Item = &(std::path::PathBuf, usize, Vec<Option<String>>)> {
+    ) -> impl Iterator<Item = &(std::path::PathBuf, usize, Vec<Option<String>>)> + use<'_> {
         self.0.get(relation).into_iter().flatten()
     }
 }

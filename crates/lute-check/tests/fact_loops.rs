@@ -13,8 +13,9 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::{
-    check, check_fact_guards, compute_must, fold_env, loop_walk_stats, reset_loop_walk_stats,
-    stable_seeds, CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDocs, RootVocab, WalkKind,
+    CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDocs, RootVocab, WalkKind, check,
+    check_fact_guards, compute_must, fold_env, loop_walk_stats, reset_loop_walk_stats,
+    stable_seeds,
 };
 use lute_core_span::Diagnostic;
 
@@ -94,7 +95,9 @@ fn codes(ds: &[Diagnostic]) -> Vec<&str> {
 
 /// A `<match>` whose arm tests `test`.
 fn guard(test: &str) -> String {
-    format!("<match>\n<when test=\"{test}\">\n@mira: Yes.\n</when>\n<otherwise>\n@mira: No.\n</otherwise>\n</match>")
+    format!(
+        "<match>\n<when test=\"{test}\">\n@mira: Yes.\n</when>\n<otherwise>\n@mira: No.\n</otherwise>\n</match>"
+    )
 }
 
 const HOLDS: &str = "holds('met', ['mira'])";

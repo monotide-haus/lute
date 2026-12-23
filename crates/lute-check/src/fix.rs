@@ -495,11 +495,11 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
         if !c.attrs.iter().any(|a| a.key == "into" || a.key == "as") {
             continue;
         }
-        if let Some(p) = c.attrs.iter().find(|a| a.key == "persist") {
-            if matches!(&p.value, AttrValue::Str(s) if s == "run") {
-                let (start, end) = widen_removed_attr(bytes1, p.span.byte_start, p.span.byte_end);
-                edits2.push(FixRule::ChoicePersist, (start, end, String::new()));
-            }
+        if let Some(p) = c.attrs.iter().find(|a| a.key == "persist")
+            && matches!(&p.value, AttrValue::Str(s) if s == "run")
+        {
+            let (start, end) = widen_removed_attr(bytes1, p.span.byte_start, p.span.byte_end);
+            edits2.push(FixRule::ChoicePersist, (start, end, String::new()));
         }
     }
 
@@ -1084,7 +1084,7 @@ fn shot_prefix_delete(bytes: &[u8], line_start: usize) -> Option<(usize, usize)>
         return None;
     }
     i += 1; // consume `.`
-            // Separating whitespace, then a non-empty title up to end of line.
+    // Separating whitespace, then a non-empty title up to end of line.
     let ws1 = i;
     while matches!(byte(i), Some(b' ' | b'\t')) {
         i += 1;
@@ -1143,9 +1143,12 @@ mod tests {
 
     #[test]
     fn migrates_branch_choice_as_to_into() {
-        let out = fix_document(&wrap(
-            "<branch id=\"b\">\n<choice id=\"c\" text=\"L\" as=\"run.flag\">\n:marina: hi\n</choice>\n</branch>\n",
-        ), None);
+        let out = fix_document(
+            &wrap(
+                "<branch id=\"b\">\n<choice id=\"c\" text=\"L\" as=\"run.flag\">\n:marina: hi\n</choice>\n</branch>\n",
+            ),
+            None,
+        );
         assert_eq!(out.changed, 2, "got:\n{}", out.text);
         assert!(
             out.text
@@ -1162,9 +1165,12 @@ mod tests {
 
     #[test]
     fn migrates_hub_choice_as_to_into() {
-        let out = fix_document(&wrap(
-            "<hub id=\"h\">\n<choice id=\"c\" text=\"L\" as=\"run.flag\">\n:marina: hi\n</choice>\n</hub>\n",
-        ), None);
+        let out = fix_document(
+            &wrap(
+                "<hub id=\"h\">\n<choice id=\"c\" text=\"L\" as=\"run.flag\">\n:marina: hi\n</choice>\n</hub>\n",
+            ),
+            None,
+        );
         assert_eq!(out.changed, 2, "got:\n{}", out.text);
         assert!(
             out.text
@@ -1348,7 +1354,10 @@ mod tests {
         // `spoken` removal among sibling attrs must not orphan them or leave
         // a stray double space — only the `delivery=` attr (plus exactly one
         // adjacent separator) is dropped, whichever side it sits on.
-        let out = fix_document("## Shot 1.\n@z{emotion=\"x\" delivery=\"spoken\"}: c\n@w{delivery=\"spoken\" emotion=\"x\"}: d\n", None);
+        let out = fix_document(
+            "## Shot 1.\n@z{emotion=\"x\" delivery=\"spoken\"}: c\n@w{delivery=\"spoken\" emotion=\"x\"}: d\n",
+            None,
+        );
         assert!(!out.text.contains("delivery="), "got:\n{}", out.text);
         assert!(
             out.text.contains("@z{emotion=\"x\"}: c"),
@@ -1380,9 +1389,12 @@ mod tests {
     /// its lines and choices take the same migrations as a shot's.
     #[test]
     fn migrates_bundle_beat_body() {
-        let out = fix_document("---\nid: ship.records\nkind: lore\n---\n<beat id=\"b\" on=\"talk\">\n\
+        let out = fix_document(
+            "---\nid: ship.records\nkind: lore\n---\n<beat id=\"b\" on=\"talk\">\n\
          @x{delivery=\"thought\"}: a\n<branch id=\"k\">\n<choice id=\"c\" text=\"L\" as=\"run.x\">\n\
-         @y: b\n</choice>\n</branch>\n</beat>\n", None);
+         @y: b\n</choice>\n</branch>\n</beat>\n",
+            None,
+        );
         assert_eq!(out.changed, 2, "{}", out.text);
         assert!(out.text.contains("@x{mono}: a"), "{}", out.text);
         assert!(out.text.contains("into=\"run.x\""), "{}", out.text);
@@ -1393,9 +1405,12 @@ mod tests {
         // dsl 0.6.0 §2.3: a `persist="run"` on an `into=`-carrying choice is
         // meaning-preserving to delete (the pair recorded before; `into=`
         // records now) — `lute fix` applies the `"migrate"` deletion.
-        let out = fix_document(&wrap(
-            "<branch id=\"b\">\n<choice id=\"c\" text=\"L\" persist=\"run\" into=\"run.x\">\n@marina: hi\n</choice>\n</branch>\n",
-        ), None);
+        let out = fix_document(
+            &wrap(
+                "<branch id=\"b\">\n<choice id=\"c\" text=\"L\" persist=\"run\" into=\"run.x\">\n@marina: hi\n</choice>\n</branch>\n",
+            ),
+            None,
+        );
         assert_eq!(
             out.changed, 1,
             "only the persist attr is deleted; got:\n{}",
@@ -1421,9 +1436,12 @@ mod tests {
 
     #[test]
     fn migrates_hub_choice_persist_run_with_into_deletes_persist() {
-        let out = fix_document(&wrap(
-            "<hub id=\"h\">\n<choice id=\"c\" text=\"L\" persist=\"run\" into=\"run.x\" exit>\n@marina: hi\n</choice>\n</hub>\n",
-        ), None);
+        let out = fix_document(
+            &wrap(
+                "<hub id=\"h\">\n<choice id=\"c\" text=\"L\" persist=\"run\" into=\"run.x\" exit>\n@marina: hi\n</choice>\n</hub>\n",
+            ),
+            None,
+        );
         assert_eq!(out.changed, 1, "got:\n{}", out.text);
         assert!(
             out.text

@@ -240,8 +240,9 @@ fn pair_rule_runs_on_the_open_buffer() {
     // The related open row is located in this document by canonical path,
     // which the publish boundary reads from the buffer.
     let canonical = std::fs::canonicalize(&scene).unwrap().display().to_string();
-    assert!(out
-        .iter()
-        .flat_map(|d| &d.related)
-        .all(|r| r.file == canonical));
+    assert!(
+        out.iter()
+            .flat_map(|d| &d.related)
+            .all(|r| r.file == canonical)
+    );
 }

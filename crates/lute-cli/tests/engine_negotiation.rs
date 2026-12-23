@@ -138,11 +138,13 @@ fn run_engine_refuses_before_playback_and_accepts_all_required_ids() {
         String::from_utf8_lossy(&played.stdout)
     );
     let transcript = support::data(&played);
-    assert!(transcript["commands"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|c| c["kind"] == "line"));
+    assert!(
+        transcript["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["kind"] == "line")
+    );
 }
 
 #[test]
@@ -362,16 +364,20 @@ fn check_project_reports_each_contributing_document_and_clean_supports_all() {
         .collect();
     assert_eq!(findings.len(), 2, "{report}");
     assert!(findings.iter().all(|d| d["span"]["line"] == 12));
-    assert!(report["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|f| f["path"].as_str().unwrap().ends_with("a.lute")));
-    assert!(report["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|f| f["path"].as_str().unwrap().ends_with("b.lute")));
+    assert!(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["path"].as_str().unwrap().ends_with("a.lute"))
+    );
+    assert!(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["path"].as_str().unwrap().ends_with("b.lute"))
+    );
 
     let all = matrix_file(&dir, "all.yaml", "project-reference", ir, ALL_IDS, "");
     let clean = run_str(&[
@@ -389,12 +395,14 @@ fn check_project_reports_each_contributing_document_and_clean_supports_all() {
         String::from_utf8_lossy(&clean.stdout)
     );
     let clean_report = support::data(&clean);
-    assert!(!clean_report["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|f| f["diagnostics"].as_array().unwrap())
-        .any(|d| d["code"] == "E-CHECK-ENGINE-SEMANTICS"));
+    assert!(
+        !clean_report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|f| f["diagnostics"].as_array().unwrap())
+            .any(|d| d["code"] == "E-CHECK-ENGINE-SEMANTICS")
+    );
     let _ = (a, b);
 }
 
@@ -486,11 +494,13 @@ fn built_in_reference_plays_a_staging_corpus_game() {
         String::from_utf8_lossy(&played.stdout)
     );
     let transcript = support::data(&played);
-    assert!(transcript["commands"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|c| c["kind"] == "line"));
+    assert!(
+        transcript["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["kind"] == "line")
+    );
 }
 
 #[test]
@@ -499,7 +509,11 @@ fn play_engine_refuses_staging_before_presenting_and_full_matrix_plays() {
     let dir = lute_scratch::ScratchDir::named("play-project");
     copy_tree(&fixture, &dir);
     let scene = dir.join("scenes/hub/staging.lute");
-    write(&dir, "scenes/hub/staging.lute", "---\nkind: scene\nid: hub.staging\nuses: ../../world.schema.yaml\non: hubVisit\npriority: 30\n---\n\n## Staged\n\n::bg{location=\"room\" time=\"day\"}\n@narrator: Staged line.\n");
+    write(
+        &dir,
+        "scenes/hub/staging.lute",
+        "---\nkind: scene\nid: hub.staging\nuses: ../../world.schema.yaml\non: hubVisit\npriority: 30\n---\n\n## Staged\n\n::bg{location=\"room\" time=\"day\"}\n@narrator: Staged line.\n",
+    );
     let script = write(
         &dir,
         "staging.play.yaml",

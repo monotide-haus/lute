@@ -11,7 +11,7 @@ use crate::support;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 

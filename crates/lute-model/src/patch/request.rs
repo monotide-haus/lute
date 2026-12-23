@@ -3,7 +3,7 @@
 //! describes the request from here, so the two cannot drift.
 
 use lute_semantic::NodeKind;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// One field of the request, its `base`, or an edit op.
 #[derive(Clone, Copy, Debug)]

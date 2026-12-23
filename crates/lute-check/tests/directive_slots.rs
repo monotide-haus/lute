@@ -1,6 +1,6 @@
 //! Directive-slot expansion: an active directive's state.declares[] opens
 //! concrete StateSchema slots at each use site (plugin §8/§9).
-use lute_check::{check, CheckInput, Mode, SchemaImports};
+use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::schema::*;
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -244,8 +244,7 @@ fn unknown_tag_from_inactive_plugin_gets_fixit() {
     let mut snap = lute_manifest::core::load_core_snapshot();
     snap.inactive
         .insert("minigame".into(), "arcia.minigame".into());
-    let text =
-        "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n::minigame{kind=\"rhythm\"}\n";
+    let text = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\n---\n## Shot 1.\n::minigame{kind=\"rhythm\"}\n";
     let input = CheckInput::new(
         text.into(),
         "t".into(),

@@ -17,7 +17,7 @@
 //! through a plugin `state_shapes` expansion — that surface is untouched
 //! here; only the AUTHOR `state:` block narrows.
 
-use lute_check::{check, CheckInput, CheckResult, Mode, SchemaImports};
+use lute_check::{CheckInput, CheckResult, Mode, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
 
 fn run(text: &str) -> CheckResult {
