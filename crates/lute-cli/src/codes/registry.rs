@@ -1448,7 +1448,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-STATE-MAYBE-UNAVAILABLE",
-        summary: "A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade).",
+        summary: r#"A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade). A new run clears `run.*` while `visited()` stays true, so an `after:` route keeps no `run.*` write: the read of a `run.*` path some route writes stays `E-MAYBE-UNSET` instead, unless `completed()` of a `tier="run"` quest guarantees it."#,
         spec: &["dsl §4.3"],
     },
     Code {

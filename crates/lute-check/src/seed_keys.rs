@@ -20,6 +20,7 @@ use crate::FoldedEnv;
 
 /// The first seed of each (relation, key values), each with the `T` that says
 /// where it is written.
+#[derive(Debug)]
 pub struct SeedKeys<T>(BTreeMap<(String, Vec<String>), (Vec<String>, T)>);
 
 impl<T> Default for SeedKeys<T> {

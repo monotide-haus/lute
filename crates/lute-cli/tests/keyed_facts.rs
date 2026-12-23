@@ -216,6 +216,12 @@ fn compile_project_refuses_two_documents_seeding_one_key() {
 #[test]
 fn calendar_notes_a_fact_axis_the_settle_replaces() {
     let dir = project("keyed-settle");
+    // Something has to produce the failed merge, or the check refuses the quest.
+    dir.write(
+        "retry.lute",
+        "---\nkind: scene\nid: s.retry\non: wrapup\nuses: [world.schema.yaml]\n---\n\n## Retry\n\
+         ::assert{ outcome(pr2, merge, failed) }\n@narrator: Again.\n",
+    );
     // Holding the failed merge completes the quest, which records it passed.
     dir.write(
         "redo.lute",
