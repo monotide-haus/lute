@@ -119,14 +119,16 @@ wildcard_imports = "warn"
 opt-level = 1
 debug = "none"
 
-# The binaries people install: half the size of the default profile, and as fast
-# (`lute check` of the largest example: 911 ms, before 908; opt-level 3: 833 ms
-# but 27 MB instead of 17). Linking takes about 0.6 GB more memory than the
-# default, so daily work stays on the dev profile. `panic = "abort"` is not set:
-# the CLI answers a panic as `INTERNAL`, and a parser panic on malformed CEL is
-# caught (`catch_unwind`).
+# The binaries people install. With "s" they are a third smaller again (`lute`
+# 17 MB instead of 25), but writing JSON takes twice as long: serde_json's code is
+# compiled in the crate that calls it, so a package override of serde_json alone
+# does not help. At 2 every phase of the A/B benchmark is as fast as in the
+# default profile or faster, at 3 up to 3% faster still for 1.5 MB more. Linking
+# takes more memory than the default, so daily work stays on the dev profile.
+# `panic = "abort"` is not set: the CLI answers a panic as `INTERNAL`, and a
+# parser panic on malformed CEL is caught (`catch_unwind`).
 [profile.release]
-opt-level = "s"
+opt-level = 2
 lto = true
 codegen-units = 1
 strip = true

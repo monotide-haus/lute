@@ -8,8 +8,9 @@ cd "$(dirname "$0")/../.."
 target=${CARGO_TARGET_DIR:-target}
 out=packages/website/public/playground/pkg
 # Stripping drops the section that names the features wasm-bindgen reads, so the
-# function names, half of the file, are removed by wasm-bindgen instead.
-CARGO_PROFILE_RELEASE_STRIP=none \
+# function names, half of the file, are removed by wasm-bindgen instead. Built for
+# size, since every visitor of the page downloads it.
+CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_OPT_LEVEL=s \
   cargo build --locked --release -p lute-wasm --target wasm32-unknown-unknown
 rm -rf "$out"
 wasm-bindgen "$target/wasm32-unknown-unknown/release/lute_wasm.wasm" --target web --remove-name-section \

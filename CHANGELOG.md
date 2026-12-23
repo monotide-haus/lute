@@ -271,7 +271,8 @@ Which axes moved substantively:
   so a build and test run peaks lower in memory and leaves a target directory a
   quarter of the size. `CARGO_BUILD_JOBS`, `--test-threads` and
   `CARGO_PROFILE_DEV_DEBUG=full` change that.
-- The released `lute` and `lute-lsp` are about half the size and as fast.
+- The released `lute` and `lute-lsp` are a fifth smaller, and `check` and
+  `compile` take about 6% less time.
 
 ## [0.54.0] - 2026-12-23
 
