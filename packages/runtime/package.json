@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/journeyWorker/lute.git",
+    "url": "git+https://github.com/monotide-haus/lute.git",
     "directory": "packages/runtime"
   },
   "exports": {
