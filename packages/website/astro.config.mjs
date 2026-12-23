@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import { pageReveal } from "./src/lib/page-reveal.mjs";
@@ -41,6 +42,10 @@ function stripDiagnosticMarkers() {
 // https://astro.build/config
 export default defineConfig({
   site: "https://lute-lang.vercel.app",
+  // Our styles count on component styles without added specificity, and our
+  // templates on the space a line break leaves between two inline elements.
+  scopedStyleStrategy: "where",
+  compressHTML: true,
   // The dev toolbar paints over the page bottom in every review capture.
   devToolbar: { enabled: false },
   integrations: [
@@ -267,6 +272,6 @@ export default defineConfig({
     // (emphasis closing before a Hangul particle) and print the asterisks;
     // remark-cjk-friendly relaxes them for CJK so Korean pages read like
     // English ones.
-    remarkPlugins: [stripDiagnosticMarkers, remarkCjkFriendly],
+    processor: unified({ remarkPlugins: [stripDiagnosticMarkers, remarkCjkFriendly] }),
   },
 });
