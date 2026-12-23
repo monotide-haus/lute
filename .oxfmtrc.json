@@ -7,6 +7,7 @@
     "**/*.json",
     "**/*.css",
     "**/*.html",
+    "**/*.astro",
     "**/*.yaml",
     "**/*.yml",
     "packages/runtime/src/generated/**",
