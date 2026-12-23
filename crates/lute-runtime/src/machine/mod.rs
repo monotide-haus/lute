@@ -469,21 +469,21 @@ impl Code {
             while open.last().is_some_and(|&(_, e)| e < head) {
                 open.pop();
             }
-            if let Some(&(_, outer_end)) = open.last() {
-                if end > outer_end {
-                    let at = |i: usize| {
-                        self.commands[i]
-                            .get("position")
-                            .and_then(Json::as_str)
-                            .unwrap_or("?")
-                    };
-                    return Err(format!(
-                        "malformed `jump` records at {} and {}: their loops overlap without \
+            if let Some(&(_, outer_end)) = open.last()
+                && end > outer_end
+            {
+                let at = |i: usize| {
+                    self.commands[i]
+                        .get("position")
+                        .and_then(Json::as_str)
+                        .unwrap_or("?")
+                };
+                return Err(format!(
+                    "malformed `jump` records at {} and {}: their loops overlap without \
                          nesting",
-                        at(outer_end),
-                        at(end)
-                    ));
-                }
+                    at(outer_end),
+                    at(end)
+                ));
             }
             open.push((head, end));
         }

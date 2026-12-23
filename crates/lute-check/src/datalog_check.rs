@@ -157,24 +157,24 @@ fn check_body_atom(
     span: Span,
     out: &mut Vec<Diagnostic>,
 ) {
-    if !vocab.relations.contains_key(&atom.relation) {
-        if let Some(kind) = vocab.kinds.get(&atom.relation) {
-            if atom.terms.len() != 1 {
-                out.push(diag(
-                    E_RELATION_ARITY,
-                    format!(
-                        "entity kind `{0}` is a unary domain predicate `{0}(X)`; expected 1 \
+    if !vocab.relations.contains_key(&atom.relation)
+        && let Some(kind) = vocab.kinds.get(&atom.relation)
+    {
+        if atom.terms.len() != 1 {
+            out.push(diag(
+                E_RELATION_ARITY,
+                format!(
+                    "entity kind `{0}` is a unary domain predicate `{0}(X)`; expected 1 \
                          argument, got {1} (dsl 0.3.0 §3.1)",
-                        atom.relation,
-                        atom.terms.len()
-                    ),
-                    span,
-                ));
-                return;
-            }
-            check_kind_predicate_arg(vocab, kind, &atom.relation, &atom.terms[0], span, out);
+                    atom.relation,
+                    atom.terms.len()
+                ),
+                span,
+            ));
             return;
         }
+        check_kind_predicate_arg(vocab, kind, &atom.relation, &atom.terms[0], span, out);
+        return;
     }
     out.extend(check_atom(
         vocab,
@@ -335,18 +335,18 @@ fn check_rule_safety(rule: &Rule, span: Span, out: &mut Vec<Diagnostic>) {
     }
 
     for term in &rule.head.terms {
-        if let RuleTerm::Var(v) = term {
-            if !bound.contains(v.as_str()) {
-                out.push(diag(
-                    E_DATALOG_UNSAFE,
-                    format!(
-                        "variable `{v}` in the head of rule `{}` is unsafe: it is not bound by a \
+        if let RuleTerm::Var(v) = term
+            && !bound.contains(v.as_str())
+        {
+            out.push(diag(
+                E_DATALOG_UNSAFE,
+                format!(
+                    "variable `{v}` in the head of rule `{}` is unsafe: it is not bound by a \
                          positive body atom or equality (dsl 0.3.0 §7.2)",
-                        rule.head.relation
-                    ),
-                    span,
-                ));
-            }
+                    rule.head.relation
+                ),
+                span,
+            ));
         }
     }
 
@@ -356,20 +356,20 @@ fn check_rule_safety(rule: &Rule, span: Span, out: &mut Vec<Diagnostic>) {
                 for term in &atom.terms {
                     // A `_` (dsl 0.24 T3-9) is existential under negation —
                     // `not seen(W, _)`: no `seen(W, …)` tuple at all.
-                    if let RuleTerm::Var(v) = term {
-                        if !bound.contains(v.as_str()) && !lute_manifest::fact::is_anonymous_var(v)
-                        {
-                            out.push(diag(
-                                E_DATALOG_UNSAFE,
-                                format!(
-                                    "variable `{v}` in negated atom `{}` is unsafe: negation binds \
+                    if let RuleTerm::Var(v) = term
+                        && !bound.contains(v.as_str())
+                        && !lute_manifest::fact::is_anonymous_var(v)
+                    {
+                        out.push(diag(
+                            E_DATALOG_UNSAFE,
+                            format!(
+                                "variable `{v}` in negated atom `{}` is unsafe: negation binds \
                                      nothing, and the variable is not bound by any positive body \
                                      atom or equality (dsl 0.3.0 §7.2)",
-                                    atom.relation
-                                ),
-                                span,
-                            ));
-                        }
+                                atom.relation
+                            ),
+                            span,
+                        ));
                     }
                 }
             }
@@ -380,18 +380,18 @@ fn check_rule_safety(rule: &Rule, span: Span, out: &mut Vec<Diagnostic>) {
                 ..
             } => {
                 for t in [lhs, rhs] {
-                    if let RuleTerm::Var(v) = t {
-                        if !bound.contains(v.as_str()) {
-                            out.push(diag(
-                                E_DATALOG_UNSAFE,
-                                format!(
-                                    "variable `{v}` in a `!=` comparison is unsafe: `!=` never \
+                    if let RuleTerm::Var(v) = t
+                        && !bound.contains(v.as_str())
+                    {
+                        out.push(diag(
+                            E_DATALOG_UNSAFE,
+                            format!(
+                                "variable `{v}` in a `!=` comparison is unsafe: `!=` never \
                                      binds, and the variable is not bound by any positive body \
                                      atom or equality (dsl 0.3.0 §7.2)"
-                                ),
-                                span,
-                            ));
-                        }
+                            ),
+                            span,
+                        ));
                     }
                 }
             }

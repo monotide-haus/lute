@@ -49,10 +49,10 @@ pub fn walk(expr: &Expr, visit: &mut impl FnMut(Node<'_>) -> Flow) -> Flow {
     match expr {
         Expr::Unspecified | Expr::Ident(_) | Expr::Literal(_) => Flow::Continue,
         Expr::Call(call) => {
-            if let Some(target) = &call.target {
-                if walk(&target.expr, visit) == Flow::Stop {
-                    return Flow::Stop;
-                }
+            if let Some(target) = &call.target
+                && walk(&target.expr, visit) == Flow::Stop
+            {
+                return Flow::Stop;
             }
             for arg in &call.args {
                 if walk(&arg.expr, visit) == Flow::Stop {

@@ -536,34 +536,34 @@ fn strs(v: &Value) -> Vec<&str> {
 
 /// Render the [`extend_surface`] keys in the human outline.
 pub(crate) fn outline_extras(out: &mut String, surface: &Value) {
-    if let Some(defs) = surface["defs"].as_array() {
-        if !defs.is_empty() {
-            let _ = writeln!(out, "defs ({}):", defs.len());
-            for d in defs {
-                let params: Vec<String> = d["params"].as_array().map_or_default(|ps| {
-                    ps.iter()
-                        .map(|p| {
-                            format!(
-                                "{}: {}",
-                                p["name"].as_str().unwrap_or(""),
-                                p["type"].as_str().unwrap_or("")
-                            )
-                        })
-                        .collect()
-                });
-                let sig = if params.is_empty() {
-                    String::new()
-                } else {
-                    format!("({})", params.join(", "))
-                };
-                let ty = d["type"].as_str().map_or_default(|t| format!(": {t}"));
-                let _ = writeln!(
-                    out,
-                    "  @{}{sig}{ty} = {}",
-                    d["name"].as_str().unwrap_or(""),
-                    d["body"].as_str().unwrap_or("")
-                );
-            }
+    if let Some(defs) = surface["defs"].as_array()
+        && !defs.is_empty()
+    {
+        let _ = writeln!(out, "defs ({}):", defs.len());
+        for d in defs {
+            let params: Vec<String> = d["params"].as_array().map_or_default(|ps| {
+                ps.iter()
+                    .map(|p| {
+                        format!(
+                            "{}: {}",
+                            p["name"].as_str().unwrap_or(""),
+                            p["type"].as_str().unwrap_or("")
+                        )
+                    })
+                    .collect()
+            });
+            let sig = if params.is_empty() {
+                String::new()
+            } else {
+                format!("({})", params.join(", "))
+            };
+            let ty = d["type"].as_str().map_or_default(|t| format!(": {t}"));
+            let _ = writeln!(
+                out,
+                "  @{}{sig}{ty} = {}",
+                d["name"].as_str().unwrap_or(""),
+                d["body"].as_str().unwrap_or("")
+            );
         }
     }
     if let Some(builtins) = surface["builtinDirectives"].as_array() {

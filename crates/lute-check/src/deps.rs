@@ -151,17 +151,16 @@ fn walk_nodes(nodes: &[Node], out: &mut DependencyFeed) {
             }
             Node::Directive(d) => {
                 scan_slot(d.when.as_ref(), out);
-                if d.tag == "use" {
-                    if let Some((name, span)) =
+                if d.tag == "use"
+                    && let Some((name, span)) =
                         d.attrs.iter().find_map(|a| match (&*a.key, &a.value) {
                             ("component" | "name", AttrValue::Str(s)) => {
                                 Some((s.clone(), a.value_span))
                             }
                             _ => None,
                         })
-                    {
-                        out.components.push(ComponentUse { name, span });
-                    }
+                {
+                    out.components.push(ComponentUse { name, span });
                 }
                 scan_attrs(&d.attrs, out);
             }
@@ -353,34 +352,32 @@ fn walk_expr(expr: &Expr, raw: &str, span: Span, negated: bool, out: &mut Depend
                     c.func_name.as_str(),
                     "holds" | "count" | "countDistinct" | "validAt"
                 )
+                && let Some(pattern) = query_pattern(c)
             {
-                if let Some(pattern) = query_pattern(c) {
-                    out.queries.push(FactUse {
-                        pattern,
-                        span,
-                        negated,
-                        form: c.func_name.clone(),
-                        reason: raw.trim().to_string(),
-                    });
-                    if c.func_name == "validAt" {
-                        if let Some(time) = c.args.get(2) {
-                            walk_expr(&time.expr, raw, span, negated, out);
-                        }
-                    }
-                    return;
+                out.queries.push(FactUse {
+                    pattern,
+                    span,
+                    negated,
+                    form: c.func_name.clone(),
+                    reason: raw.trim().to_string(),
+                });
+                if c.func_name == "validAt"
+                    && let Some(time) = c.args.get(2)
+                {
+                    walk_expr(&time.expr, raw, span, negated, out);
                 }
+                return;
             }
             if matches!(c.func_name.as_str(), "visited" | "completed" | "active")
                 && c.target.is_none()
                 && c.args.len() == 1
+                && let Expr::Literal(Val::String(target)) = &c.args[0].expr
             {
-                if let Expr::Literal(Val::String(target)) = &c.args[0].expr {
-                    out.gates.push(GateUse {
-                        target: target.clone(),
-                        span,
-                        reason: raw.trim().to_string(),
-                    });
-                }
+                out.gates.push(GateUse {
+                    target: target.clone(),
+                    span,
+                    reason: raw.trim().to_string(),
+                });
             }
             if let Some(target) = &c.target {
                 walk_expr(&target.expr, raw, span, negated, out);

@@ -75,21 +75,21 @@ struct SpentBeat<'d> {
 fn spent_beats<'d>(doc: &'d Document, folded: &'d FoldedEnv) -> Vec<SpentBeat<'d>> {
     let doc_id = folded.typed.id.as_deref().unwrap_or("this document");
     let mut beats = Vec::new();
-    if let Some(b) = &folded.typed.beat {
-        if let Some(s) = &b.spent_by {
-            beats.push(SpentBeat {
-                name: format!("beat `{}`", crate::beats::scene_beat_name(folded)),
-                code: crate::beats::E_BEAT_UNREACHABLE,
-                when: b.when.as_ref(),
-                spent: s,
-                once_written: folded
-                    .typed
-                    .yaml()
-                    .and_then(yaml_serde::Value::as_mapping)
-                    .is_some_and(|m| m.contains_key(yaml_serde::Value::String("once".into()))),
-                at: s.span,
-            });
-        }
+    if let Some(b) = &folded.typed.beat
+        && let Some(s) = &b.spent_by
+    {
+        beats.push(SpentBeat {
+            name: format!("beat `{}`", crate::beats::scene_beat_name(folded)),
+            code: crate::beats::E_BEAT_UNREACHABLE,
+            when: b.when.as_ref(),
+            spent: s,
+            once_written: folded
+                .typed
+                .yaml()
+                .and_then(yaml_serde::Value::as_mapping)
+                .is_some_and(|m| m.contains_key(yaml_serde::Value::String("once".into()))),
+            at: s.span,
+        });
     }
     for e in &doc.entries {
         if let Some(s) = &e.spent_by {

@@ -379,22 +379,22 @@ fn check_one_reward(
     // A malformed `amount=` was preserved in `attrs` by the parser so the
     // checker can anchor `E-REWARD-ATTR` at the value span exactly. `N > M`
     // is one of the shapes `parse_reward_amount` rejects.
-    if r.amount.is_none() {
-        if let Some(a) = r.attrs.iter().find(|a| a.key == "amount") {
-            let raw = match &a.value {
-                AttrValue::Str(s) => s.as_str(),
-                _ => "",
-            };
-            diags.push(diag(
-                E_REWARD_ATTR,
-                Severity::Error,
-                format!(
-                    "`<reward amount=\"{raw}\">` is not a valid literal; use a signed integer or \
+    if r.amount.is_none()
+        && let Some(a) = r.attrs.iter().find(|a| a.key == "amount")
+    {
+        let raw = match &a.value {
+            AttrValue::Str(s) => s.as_str(),
+            _ => "",
+        };
+        diags.push(diag(
+            E_REWARD_ATTR,
+            Severity::Error,
+            format!(
+                "`<reward amount=\"{raw}\">` is not a valid literal; use a signed integer or \
                      an inclusive `N..M` range with `N <= M` (dsl 0.16.0 §2)"
-                ),
-                a.value_span,
-            ));
-        }
+            ),
+            a.value_span,
+        ));
     }
     // `outcome=` enum: `"failed"` is the only legal value (dsl 0.16.0 §2),
     // and ONLY on a quest-level reward — an objective reward fires at first

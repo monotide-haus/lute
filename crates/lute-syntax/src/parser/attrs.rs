@@ -159,12 +159,11 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     // the next physical line looking for the closing quote.
                     break;
                 }
-                if curly_close.is_none() {
-                    if let Some(q @ ('\u{201C}' | '\u{201D}')) = curly_quote_at(b, j) {
-                        if closes_value(b, j + 3, term) {
-                            curly_close = Some((j, q));
-                        }
-                    }
+                if curly_close.is_none()
+                    && let Some(q @ ('\u{201C}' | '\u{201D}')) = curly_quote_at(b, j)
+                    && closes_value(b, j + 3, term)
+                {
+                    curly_close = Some((j, q));
                 }
                 j += 1;
             }

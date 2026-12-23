@@ -836,18 +836,17 @@ fn run_one_test(
         ));
     }
     let resolve_with = discovered.as_deref();
-    if let Some(root) = resolve_with {
-        if let Some(faults) = shared
+    if let Some(root) = resolve_with
+        && let Some(faults) = shared
             .schema_faults(root)
             .filter(|faults| !faults.is_empty())
-        {
-            return Ok(TestResult::refused(
-                test_file,
-                display_path(root),
-                "invalid",
-                faults,
-            ));
-        }
+    {
+        return Ok(TestResult::refused(
+            test_file,
+            display_path(root),
+            "invalid",
+            faults,
+        ));
     }
 
     let model_doc = resolve_with.and_then(|_| shared.document(&lute_path));
@@ -1499,19 +1498,12 @@ fn run_one_test(
                     .cloned()
                     .collect();
                 let mut alone = None;
-                if matched.is_empty() {
-                    if let (Some(id), Some((mocks, checked))) = (id.as_deref(), &eligibility_mocks)
-                    {
-                        alone = eligibility_alone(
-                            doc,
-                            input,
-                            checked,
-                            mocks,
-                            id,
-                            project_asserts.as_ref(),
-                        );
-                        matched = alone.as_ref().map_or_default(presented_eligibility);
-                    }
+                if matched.is_empty()
+                    && let (Some(id), Some((mocks, checked))) = (id.as_deref(), &eligibility_mocks)
+                {
+                    alone =
+                        eligibility_alone(doc, input, checked, mocks, id, project_asserts.as_ref());
+                    matched = alone.as_ref().map_or_default(presented_eligibility);
                 }
                 // Round-5 T3-12: an `eligible: true` miss names the false
                 // premise, as the implicit miss does. OT-F-10: a key naming
@@ -2120,10 +2112,10 @@ fn final_quests(
         if d.construct != "quest" {
             continue;
         }
-        if let Some(slot) = out.get_mut(&d.id) {
-            if matches!(d.outcome.as_str(), "active" | "complete" | "failed") {
-                *slot = d.outcome.clone();
-            }
+        if let Some(slot) = out.get_mut(&d.id)
+            && matches!(d.outcome.as_str(), "active" | "complete" | "failed")
+        {
+            *slot = d.outcome.clone();
         }
     }
     out

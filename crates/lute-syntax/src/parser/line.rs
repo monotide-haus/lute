@@ -43,18 +43,16 @@ impl Parser<'_> {
                 i,
                 Layer::Content,
             );
-            if has_close {
-                if let Some(d) = self.diags.last_mut() {
-                    d.fixits.push(Fixit {
-                        title: "Migrate `:line[speaker]` to `@speaker`".to_string(),
-                        kind: "migrate".to_string(),
-                        edit: vec![TextEdit {
-                            span: edit_span,
-                            new_text: format!("@{inner}"),
-                        }],
-                        confidence: 100,
-                    });
-                }
+            if has_close && let Some(d) = self.diags.last_mut() {
+                d.fixits.push(Fixit {
+                    title: "Migrate `:line[speaker]` to `@speaker`".to_string(),
+                    kind: "migrate".to_string(),
+                    edit: vec![TextEdit {
+                        span: edit_span,
+                        new_text: format!("@{inner}"),
+                    }],
+                    confidence: 100,
+                });
             }
             self.cursor += 1;
             return None;
@@ -301,17 +299,17 @@ impl Parser<'_> {
         flush(self, &mut nodes, &mut plain_start, j);
         // 0.52.0 §3.1: the whole text's nodes, once (a modifier's own call
         // has a terminator and sees only its span).
-        if terminator.is_none() {
-            if let Some((marker, n)) = crate::line_text::brace_before_marker(&nodes) {
-                let source = format!("{{{{{}}}}}", marker.source);
-                self.emit_o(
-                    E_INTERP_BRACE,
-                    interp_brace_message(n, &source),
-                    marker.span.byte_start,
-                    marker.span.byte_end,
-                    Layer::Content,
-                );
-            }
+        if terminator.is_none()
+            && let Some((marker, n)) = crate::line_text::brace_before_marker(&nodes)
+        {
+            let source = format!("{{{{{}}}}}", marker.source);
+            self.emit_o(
+                E_INTERP_BRACE,
+                interp_brace_message(n, &source),
+                marker.span.byte_start,
+                marker.span.byte_end,
+                Layer::Content,
+            );
         }
         Some((nodes, j))
     }

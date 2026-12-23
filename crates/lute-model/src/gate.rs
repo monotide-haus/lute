@@ -307,28 +307,28 @@ pub fn gate_for_doc(
         .diagnostics
         .iter()
         .any(|d| d.code == lute_check::connectivity::E_CONN_CYCLE);
-    if !already_cyclic {
-        if let Some((id, span)) = reconciled.nodes_by_path.get(path).and_then(|hosted| {
+    if !already_cyclic
+        && let Some((id, span)) = reconciled.nodes_by_path.get(path).and_then(|hosted| {
             hosted
                 .iter()
                 .find(|(id, _)| reconciled.cycle_degraded.contains(id))
-        }) {
-            // Normalize line/col from the target's own text (mirrors
-            // `reconcile_collected`'s project-diag normalization) — the raw
-            // `character:`-key node span carries zeroed line/col otherwise.
-            let text = std::fs::read_to_string(path).unwrap_or_default();
-            let span = normalize_span_from_text(&text, *span);
-            result
-                .diagnostics
-                .push(lute_check::connectivity::cycle_diag(
-                    format!(
-                        "prerequisite cycle: this document hosts `{id}`, which is on or downstream \
+        })
+    {
+        // Normalize line/col from the target's own text (mirrors
+        // `reconcile_collected`'s project-diag normalization) — the raw
+        // `character:`-key node span carries zeroed line/col otherwise.
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        let span = normalize_span_from_text(&text, *span);
+        result
+            .diagnostics
+            .push(lute_check::connectivity::cycle_diag(
+                format!(
+                    "prerequisite cycle: this document hosts `{id}`, which is on or downstream \
                      of an `after`-precedence cycle (E-CONN-CYCLE); no evaluation order can \
                      satisfy every `after` (dsl §2.4/§4.1 §A)"
-                    ),
-                    span,
-                ));
-        }
+                ),
+                span,
+            ));
     }
     result.ok = !result
         .diagnostics

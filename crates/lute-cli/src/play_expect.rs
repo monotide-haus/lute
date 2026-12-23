@@ -1037,10 +1037,10 @@ fn check_end(outcome: &PlayOutcome, top: &Yaml, misses: &mut Vec<ExpectMiss>) {
             actual,
         });
     };
-    if let Some(want) = m.get("end").and_then(scalar_text) {
-        if want != outcome.ended {
-            miss("end".into(), want, outcome.ended.to_string());
-        }
+    if let Some(want) = m.get("end").and_then(scalar_text)
+        && want != outcome.ended
+    {
+        miss("end".into(), want, outcome.ended.to_string());
     }
     check_world(&outcome.end, m, &mut miss);
     for (key, want_present) in [("transcriptContains", true), ("transcriptLacks", false)] {

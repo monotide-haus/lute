@@ -210,10 +210,11 @@ pub fn line_at(doc: &Document, off: usize) -> Option<&Line> {
     let mut found = None;
     for body in root_bodies(doc) {
         walk_nodes(body, &mut |node| {
-            if let Node::Line(l) = node {
-                if found.is_none() && span_contains(l.span, off) {
-                    found = Some(l);
-                }
+            if let Node::Line(l) = node
+                && found.is_none()
+                && span_contains(l.span, off)
+            {
+                found = Some(l);
             }
         });
     }
@@ -266,10 +267,11 @@ pub fn label_name_at(doc: &Document, off: usize) -> Option<&str> {
             LABEL_DIRECTIVE => LABEL_NAME_ATTR,
             _ => return,
         };
-        if let Some((name, span)) = str_attr(d, key) {
-            if found.is_none() && span_contains(span, off) {
-                found = Some(name);
-            }
+        if let Some((name, span)) = str_attr(d, key)
+            && found.is_none()
+            && span_contains(span, off)
+        {
+            found = Some(name);
         }
     });
     found

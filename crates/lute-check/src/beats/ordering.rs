@@ -441,42 +441,41 @@ pub fn check_project_beats(
         // at EVERY member, an earlier always-eligible never-spent beat for
         // that member wins (the per-target ladders of `lute beats`). dsl
         // 0.26.0 §5: so is a kind beat at every member of its kind.
-        if b.target.is_none() || b.cells().is_kind() {
-            if let Some(shadowers) = shadowed_on_every_target(b, &beats[..j]) {
-                let listed: Vec<String> = shadowers
-                    .iter()
-                    .map(|(t, a)| format!("`{t}`: {}", a.name))
-                    .collect();
-                out.push((
-                    b.path.to_path_buf(),
-                    beat_diag(
-                        W_BEAT_SHADOWED,
-                        Severity::Warning,
-                        format!(
-                            "{} can never win occasion `{}`: it answers every {}, but on \
+        if (b.target.is_none() || b.cells().is_kind())
+            && let Some(shadowers) = shadowed_on_every_target(b, &beats[..j])
+        {
+            let listed: Vec<String> = shadowers
+                .iter()
+                .map(|(t, a)| format!("`{t}`: {}", a.name))
+                .collect();
+            out.push((
+                b.path.to_path_buf(),
+                beat_diag(
+                    W_BEAT_SHADOWED,
+                    Severity::Warning,
+                    format!(
+                        "{} can never win occasion `{}`: it answers every {}, but on \
                              every {} an earlier beat for that \
                              target is always eligible (no `after:`, and its `when` is absent \
                              or always true) and never spent, so it wins every time — {} \
                              (dsl 0.21.0 §5)",
-                            b.name,
-                            b.on,
-                            b.target.filter(|_| b.cells().is_kind()).map_or_else(
-                                || "target".to_string(),
-                                |t| format!("member of `{t}`")
-                            ),
-                            if b.cells().is_kind() {
-                                "one of them"
-                            } else {
-                                "target of the occasion's domain"
-                            },
-                            listed.join(", ")
-                        ),
-                        b.anchor,
-                        Layer::Logic,
+                        b.name,
+                        b.on,
+                        b.target
+                            .filter(|_| b.cells().is_kind())
+                            .map_or_else(|| "target".to_string(), |t| format!("member of `{t}`")),
+                        if b.cells().is_kind() {
+                            "one of them"
+                        } else {
+                            "target of the occasion's domain"
+                        },
+                        listed.join(", ")
                     ),
-                ));
-                continue;
-            }
+                    b.anchor,
+                    Layer::Logic,
+                ),
+            ));
+            continue;
         }
         for (i, a) in beats[..j].iter().enumerate() {
             if !a.also

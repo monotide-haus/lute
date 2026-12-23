@@ -1077,10 +1077,10 @@ fn print_human(dir: &Path, checks: &[Check]) {
             None => "•",
         };
         println!("  {mark} {}: {}", c.label, c.detail);
-        if c.ok == Some(false) {
-            if let Some(hint) = &c.hint {
-                println!("      → {hint}");
-            }
+        if c.ok == Some(false)
+            && let Some(hint) = &c.hint
+        {
+            println!("      → {hint}");
         }
     }
 }

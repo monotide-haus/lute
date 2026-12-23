@@ -589,10 +589,10 @@ pub fn occasion_scopes(
         v.as_ref().map(|(s, _)| s.as_str())
     }
     let mut scopes = Vec::new();
-    if let Some(b) = beat {
-        if let Some(ms) = members(&b.on, b.target.as_deref(), text(&b.for_kind)) {
-            scopes.push((0, usize::MAX, ms));
-        }
+    if let Some(b) = beat
+        && let Some(ms) = members(&b.on, b.target.as_deref(), text(&b.for_kind))
+    {
+        scopes.push((0, usize::MAX, ms));
     }
     for e in &doc.entries {
         let Some((on, _)) = &e.on else { continue };

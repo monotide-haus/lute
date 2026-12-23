@@ -66,15 +66,15 @@ impl Driver for TraceDriver<'_> {
                 }
             },
         };
-        if let Pick::Option(id) = &pick {
-            if !menu.options.iter().any(|o| &o.id == id) {
-                let what = match menu.construct {
-                    MenuKind::Branch => "names no choice in this branch",
-                    MenuKind::Hub => "names no choice in this hub",
-                };
-                let span = self.span_at(menu.addr);
-                self.refused = Some(choice_diag(span, menu.id, id, what));
-            }
+        if let Pick::Option(id) = &pick
+            && !menu.options.iter().any(|o| &o.id == id)
+        {
+            let what = match menu.construct {
+                MenuKind::Branch => "names no choice in this branch",
+                MenuKind::Hub => "names no choice in this hub",
+            };
+            let span = self.span_at(menu.addr);
+            self.refused = Some(choice_diag(span, menu.id, id, what));
         }
         self.menu = Some(MenuSeen {
             addr: menu.addr.to_string(),

@@ -282,10 +282,10 @@ pub fn check_uses(
     defaults: &lute_manifest::project::MetaDefaults,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    if let Some(name) = beat.and_then(|b| b.once.season()) {
-        if let Some(msg) = undeclared(name, "`once:`", seasons) {
-            out.push(diag(msg, crate::beats::top_value_span(&doc.meta, "once")));
-        }
+    if let Some(name) = beat.and_then(|b| b.once.season())
+        && let Some(msg) = undeclared(name, "`once:`", seasons)
+    {
+        out.push(diag(msg, crate::beats::top_value_span(&doc.meta, "once")));
     }
     let onces = doc
         .entries
@@ -293,10 +293,10 @@ pub fn check_uses(
         .filter_map(|e| e.once.as_ref())
         .chain(doc.beats.iter().filter_map(|b| b.once.as_ref()));
     for (raw, span) in onces {
-        if let Some(name) = season_ref(raw) {
-            if let Some(msg) = undeclared(name, &format!("`once=\"{raw}\"`"), seasons) {
-                out.push(diag(msg, *span));
-            }
+        if let Some(name) = season_ref(raw)
+            && let Some(msg) = undeclared(name, &format!("`once=\"{raw}\"`"), seasons)
+        {
+            out.push(diag(msg, *span));
         }
     }
     let mut default_reported = false;
@@ -583,20 +583,20 @@ pub(crate) fn check_ungated(
     };
     // (what, season, its condition's parts, the slot a fix edits, span)
     let mut units: Vec<(String, &str, Vec<&str>, Gate, Span)> = Vec::new();
-    if let Some(b) = &folded.typed.beat {
-        if let Some(name) = b.once.season() {
-            units.push((
-                format!("beat `{}`", crate::beats::scene_beat_name(folded)),
-                name,
-                b.when
-                    .iter()
-                    .map(|w| w.raw.as_str())
-                    .chain(gate(&b.on))
-                    .collect(),
-                Gate::Frontmatter,
-                crate::beats::top_value_span(&doc.meta, "once"),
-            ));
-        }
+    if let Some(b) = &folded.typed.beat
+        && let Some(name) = b.once.season()
+    {
+        units.push((
+            format!("beat `{}`", crate::beats::scene_beat_name(folded)),
+            name,
+            b.when
+                .iter()
+                .map(|w| w.raw.as_str())
+                .chain(gate(&b.on))
+                .collect(),
+            Gate::Frontmatter,
+            crate::beats::top_value_span(&doc.meta, "once"),
+        ));
     }
     for e in &doc.entries {
         let (Some((on, _)), Some((once, span))) = (&e.on, &e.once) else {

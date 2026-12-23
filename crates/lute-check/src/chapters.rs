@@ -280,10 +280,10 @@ fn chain_ranges(text: &str, body: usize, end: usize) -> Vec<(usize, usize)> {
                 }
                 '}' => {
                     depth = depth.saturating_sub(1);
-                    if depth == 1 {
-                        if let Some(s) = start.take() {
-                            out.push((s, at + 1));
-                        }
+                    if depth == 1
+                        && let Some(s) = start.take()
+                    {
+                        out.push((s, at + 1));
                     }
                 }
                 '[' => depth += 1,

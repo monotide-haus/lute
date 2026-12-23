@@ -150,30 +150,30 @@ pub(crate) fn check_interp_referent(
     // `E-UNDECLARED-REF` above (its name is absent from `def_types`, so this
     // never double-reports).
     let mut type_flagged = false;
-    if interp.kind == InterpKind::Ref {
-        if let Some(name) = scan_refs(referent)
+    if interp.kind == InterpKind::Ref
+        && let Some(name) = scan_refs(referent)
             .into_iter()
             .find(|r| !r.is_dollar)
             .map(|r| r.name)
-        {
-            if let Some(ty) = interp_ctx.env.def_types.get(&name) {
-                // dsl 0.27.0 §7: a `{ entity: K }` / `{ domain: K }` param
-                // splices the same way, as its kind's label for the id.
-                let string_param = component_body
-                    && matches!(ty, Type::Str | Type::Domain(_) | Type::Entity(_))
-                    && bare_param_ref(referent).as_deref() == Some(name.as_str());
-                if !is_renderable(ty) && !string_param {
-                    type_flagged = true;
-                    // A string def is the usual way to pick a text; the way
-                    // that shows is one line per case (ledger LG28-2).
-                    let advice = if matches!(ty, Type::Str) {
-                        " — a string def is not shown: show a string state path itself \
+        && let Some(ty) = interp_ctx.env.def_types.get(&name)
+    {
+        // dsl 0.27.0 §7: a `{ entity: K }` / `{ domain: K }` param
+        // splices the same way, as its kind's label for the id.
+        let string_param = component_body
+            && matches!(ty, Type::Str | Type::Domain(_) | Type::Entity(_))
+            && bare_param_ref(referent).as_deref() == Some(name.as_str());
+        if !is_renderable(ty) && !string_param {
+            type_flagged = true;
+            // A string def is the usual way to pick a text; the way
+            // that shows is one line per case (ledger LG28-2).
+            let advice = if matches!(ty, Type::Str) {
+                " — a string def is not shown: show a string state path itself \
                          (`{{run.name}}`), and write text chosen by a condition as one line \
                          per case, each with its own `when` (`@who{when=\"…\"}: …`)"
-                    } else {
-                        ""
-                    };
-                    diags.push(Diagnostic {
+            } else {
+                ""
+            };
+            diags.push(Diagnostic {
                         code: "E-REF-TYPE".to_string(),
                         severity: Severity::Error,
                         message: format!(
@@ -187,8 +187,6 @@ pub(crate) fn check_interp_referent(
                         covered: Vec::new(),
                         related: Vec::new(),
                     });
-                }
-            }
         }
     }
     check_interp_format(interp, interp_ctx.env, type_flagged, diags);

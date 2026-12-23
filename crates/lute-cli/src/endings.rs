@@ -640,15 +640,15 @@ fn read_paths(expanded: &str) -> BTreeSet<String> {
         }
     }
     fn walk(e: &Expr, out: &mut BTreeSet<String>) {
-        if let Some(p) = path_of(e) {
-            if p.contains('.') {
-                out.insert(p);
-                if let Expr::Call(c) = e {
-                    // A computed index reads its key too.
-                    walk(&c.args[1].expr, out);
-                }
-                return;
+        if let Some(p) = path_of(e)
+            && p.contains('.')
+        {
+            out.insert(p);
+            if let Expr::Call(c) = e {
+                // A computed index reads its key too.
+                walk(&c.args[1].expr, out);
             }
+            return;
         }
         match e {
             Expr::Call(c) => {

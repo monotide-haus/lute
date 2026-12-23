@@ -152,15 +152,12 @@ fn gates(item: &ProjectDoc<'_>, folded: &FoldedEnv, graph: &ConnGraph) -> Vec<(N
     };
     let mut out = Vec::new();
     for (id, info) in &graph.nodes {
-        if let NodeId::Scene(_) = id {
-            if info.path == path {
-                if let Some(b) = item.meta.beat.as_ref() {
-                    out.extend(b.when.as_ref().map(|w| (id.clone(), w.raw.clone())));
-                    out.extend(
-                        occasion_gate(folded, &b.on, b.target.as_deref()).map(|g| (id.clone(), g)),
-                    );
-                }
-            }
+        if let NodeId::Scene(_) = id
+            && info.path == path
+            && let Some(b) = item.meta.beat.as_ref()
+        {
+            out.extend(b.when.as_ref().map(|w| (id.clone(), w.raw.clone())));
+            out.extend(occasion_gate(folded, &b.on, b.target.as_deref()).map(|g| (id.clone(), g)));
         }
     }
     for q in &doc.quests {

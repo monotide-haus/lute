@@ -502,10 +502,10 @@ pub(crate) fn check_entry_beat_attrs(entry: &Entry, diags: &mut Vec<Diagnostic>)
             attr.span,
         );
     }
-    if let Some((on, span)) = &entry.on {
-        if !is_name(on) {
-            push(occasion_malformed("`<entry>`", on), *span);
-        }
+    if let Some((on, span)) = &entry.on
+        && !is_name(on)
+    {
+        push(occasion_malformed("`<entry>`", on), *span);
     }
     if let Some((raw, span)) = &entry.priority {
         if parse_beat_priority(raw).is_none() {

@@ -422,12 +422,11 @@ impl<'a> QuestDecls<'a> {
             for quest in doc.quests.iter().filter(|q| !q.id.is_empty()) {
                 for node in &quest.body {
                     let Node::Objective(o) = node else { continue };
-                    if let Some(child) = o.quest.as_deref() {
-                        if let Some((&child, _)) = first.get_key_value(child) {
-                            if child != quest.id {
-                                parents.entry(child).or_insert(quest.id.as_str());
-                            }
-                        }
+                    if let Some(child) = o.quest.as_deref()
+                        && let Some((&child, _)) = first.get_key_value(child)
+                        && child != quest.id
+                    {
+                        parents.entry(child).or_insert(quest.id.as_str());
                     }
                 }
             }

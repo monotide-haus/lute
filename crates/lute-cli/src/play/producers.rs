@@ -191,13 +191,12 @@ impl Producers {
             if !labels.contains(&label) {
                 labels.push(label);
             }
-            if let Some(c) = &s.choice {
-                if !choices
+            if let Some(c) = &s.choice
+                && !choices
                     .iter()
                     .any(|k| k.document == c.document && k.addr == c.addr)
-                {
-                    choices.push(c);
-                }
+            {
+                choices.push(c);
             }
         }
         // The last decision at each choice holding a producer.

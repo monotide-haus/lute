@@ -122,21 +122,21 @@ pub(crate) fn check_types(
     t: &Typing<'_>,
     diags: &mut Vec<Diagnostic>,
 ) {
-    if want_bool && !is_whole_ref_or_path(expr) {
-        if let Some(ty) = t.ty(expr) {
-            if matches!(family(&ty), Some(Family::Number | Family::Text)) {
-                diags.push(diag(
-                    format!(
-                        "`{}` is {}, not a bool, so it never holds as a condition — compare it \
+    if want_bool
+        && !is_whole_ref_or_path(expr)
+        && let Some(ty) = t.ty(expr)
+        && matches!(family(&ty), Some(Family::Number | Family::Text))
+    {
+        diags.push(diag(
+            format!(
+                "`{}` is {}, not a bool, so it never holds as a condition — compare it \
                          ({}) (dsl 0.28.0 §1)",
-                        show(expr),
-                        describe(&ty),
-                        compare_example(&show(expr), &ty)
-                    ),
-                    span,
-                ));
-            }
-        }
+                show(expr),
+                describe(&ty),
+                compare_example(&show(expr), &ty)
+            ),
+            span,
+        ));
     }
     lute_cel::walk(expr, &mut |node| {
         let lute_cel::Node::Expr(expr) = node else {
@@ -213,20 +213,19 @@ fn check_call(whole: &Expr, c: &CallExpr, span: Span, t: &Typing<'_>, diags: &mu
             ));
         }
         (op::LESS | op::LESS_EQUALS | op::GREATER | op::GREATER_EQUALS, [a, b]) => {
-            if let (Some(ta), Some(tb)) = (t.ty(&a.expr), t.ty(&b.expr)) {
-                if family(&ta) == Some(Family::Number)
-                    && family(&tb) == Some(Family::Number)
-                    && ta != tb
-                {
-                    diags.push(diag(
-                        format!(
-                            "`{}` compares int with double, which cannot be mixed (dsl 0.28.0 §1)",
-                            show(whole)
-                        ),
-                        span,
-                    ));
-                    return;
-                }
+            if let (Some(ta), Some(tb)) = (t.ty(&a.expr), t.ty(&b.expr))
+                && family(&ta) == Some(Family::Number)
+                && family(&tb) == Some(Family::Number)
+                && ta != tb
+            {
+                diags.push(diag(
+                    format!(
+                        "`{}` compares int with double, which cannot be mixed (dsl 0.28.0 §1)",
+                        show(whole)
+                    ),
+                    span,
+                ));
+                return;
             }
             let sides = [(&a.expr, &b.expr), (&b.expr, &a.expr)];
             let Some((bad, other, ty)) = sides.into_iter().find_map(|(x, y)| {
@@ -287,36 +286,36 @@ fn check_call(whole: &Expr, c: &CallExpr, span: Span, t: &Typing<'_>, diags: &mu
         (op::LOGICAL_AND | op::LOGICAL_OR, [_, _]) | (op::LOGICAL_NOT, [_]) => {
             let sym = op_symbol(name).unwrap_or(name);
             for a in &c.args {
-                if let Some(ty) = t.ty(&a.expr) {
-                    if matches!(family(&ty), Some(Family::Number | Family::Text)) {
-                        diags.push(diag(
-                            format!(
-                                "`{sym}` takes conditions, and `{}` is {}, not a bool — compare \
-                                 it ({}) (dsl 0.28.0 §1)",
-                                show(&a.expr),
-                                describe(&ty),
-                                compare_example(&show(&a.expr), &ty)
-                            ),
-                            span,
-                        ));
-                    }
-                }
-            }
-        }
-        (op::CONDITIONAL, [cond, _, _]) => {
-            if let Some(ty) = t.ty(&cond.expr) {
-                if matches!(family(&ty), Some(Family::Number | Family::Text)) {
+                if let Some(ty) = t.ty(&a.expr)
+                    && matches!(family(&ty), Some(Family::Number | Family::Text))
+                {
                     diags.push(diag(
                         format!(
-                            "`?:` takes a condition before `?`, and `{}` is {}, not a bool — \
-                             compare it ({}) (dsl 0.28.0 §1)",
-                            show(&cond.expr),
+                            "`{sym}` takes conditions, and `{}` is {}, not a bool — compare \
+                                 it ({}) (dsl 0.28.0 §1)",
+                            show(&a.expr),
                             describe(&ty),
-                            compare_example(&show(&cond.expr), &ty)
+                            compare_example(&show(&a.expr), &ty)
                         ),
                         span,
                     ));
                 }
+            }
+        }
+        (op::CONDITIONAL, [cond, _, _]) => {
+            if let Some(ty) = t.ty(&cond.expr)
+                && matches!(family(&ty), Some(Family::Number | Family::Text))
+            {
+                diags.push(diag(
+                    format!(
+                        "`?:` takes a condition before `?`, and `{}` is {}, not a bool — \
+                             compare it ({}) (dsl 0.28.0 §1)",
+                        show(&cond.expr),
+                        describe(&ty),
+                        compare_example(&show(&cond.expr), &ty)
+                    ),
+                    span,
+                ));
             }
         }
         (op::ADD | op::SUBSTRACT | op::MULTIPLY | op::DIVIDE | op::NEGATE, _) if t.arithmetic => {
@@ -401,16 +400,15 @@ fn equality_hint(x: &Expr, tx: &Type, y: &Expr, name: &str, t: &Typing<'_>) -> O
                     ));
                 }
             }
-            if s.trim().parse::<f64>().is_ok() {
-                if let Some(p) = path
+            if s.trim().parse::<f64>().is_ok()
+                && let Some(p) = path
                     .as_deref()
                     .map(lute_manifest::text::bracket_spelling_of)
-                {
-                    return Some(format!(
-                        " — write the number without quotes: `{p} {sym} {}`",
-                        s.trim()
-                    ));
-                }
+            {
+                return Some(format!(
+                    " — write the number without quotes: `{p} {sym} {}`",
+                    s.trim()
+                ));
             }
             None
         }

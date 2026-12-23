@@ -489,16 +489,16 @@ pub fn needle_problem(needle: &str, vocab: &NeedleVocab) -> Option<String> {
                  {instead}"
             ));
         }
-        if let (Some(who), Some(speakers)) = (head_speaker(line), &vocab.speakers) {
-            if !speakers.contains(who) {
-                let known: Vec<&str> = speakers.iter().map(String::as_str).collect();
-                return Some(format!(
-                    "needle {needle:?}: `@{who}` is not a speaker of this project{} (speakers: \
+        if let (Some(who), Some(speakers)) = (head_speaker(line), &vocab.speakers)
+            && !speakers.contains(who)
+        {
+            let known: Vec<&str> = speakers.iter().map(String::as_str).collect();
+            return Some(format!(
+                "needle {needle:?}: `@{who}` is not a speaker of this project{} (speakers: \
                      {})",
-                    near(who, &known),
-                    known.join(", ")
-                ));
-            }
+                near(who, &known),
+                known.join(", ")
+            ));
         }
         let (_, Some(attrs)) = split(line) else {
             continue;

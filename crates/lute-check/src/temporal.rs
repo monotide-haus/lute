@@ -94,10 +94,12 @@ pub fn check_temporal(expr: &Expr, slot: &CelSlot, ctx: &Ctx<'_>, diags: &mut Ve
 /// independently flags it as (plain `E-UNDECLARED`, dsl 0.3.0 D11's reuse
 /// note).
 fn is_nt(expr: &Expr, ctx: &Ctx<'_>) -> bool {
-    if let Expr::Call(c) = expr {
-        if c.func_name == "now" && c.target.is_none() && c.args.is_empty() {
-            return true;
-        }
+    if let Expr::Call(c) = expr
+        && c.func_name == "now"
+        && c.target.is_none()
+        && c.args.is_empty()
+    {
+        return true;
     }
     match crate::cel_paths::select_path(expr) {
         Some(path) => {

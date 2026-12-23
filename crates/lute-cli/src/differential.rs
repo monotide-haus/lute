@@ -1264,10 +1264,8 @@ fn presentation_cases(
                     .is_some_and(|p| declared.contains(p))
                 || ((path.starts_with("entry.") || is_quest_lifecycle_read(path))
                     && subject.input.text.contains(path.as_str()));
-            if seeded {
-                if let Some(text) = mock_literal(v) {
-                    mock.state.push((path.clone(), text, None));
-                }
+            if seeded && let Some(text) = mock_literal(v) {
+                mock.state.push((path.clone(), text, None));
             }
         }
         for (id, st) in &pr.quests_before {

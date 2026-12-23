@@ -803,16 +803,16 @@ pub fn build_rel_vocab(
     // vocabulary, and an inline decl always plays the "child" role over it).
     let mut kinds = imports.rel.kinds.clone();
     for (name, decl) in &typed.rel_kinds.kinds {
-        if let Some(base) = kinds.get(name) {
-            if let Some(msg) = kind_shape_mismatch(&decl.shape, &base.shape) {
-                diags.push(diag(
+        if let Some(base) = kinds.get(name)
+            && let Some(msg) = kind_shape_mismatch(&decl.shape, &base.shape)
+        {
+            diags.push(diag(
                     E_EXTENDS_RELATION_SIG,
                     format!(
                         "entity kind `{name}` {msg}; an inline re-declaration must re-declare a superset of the imported base's members (dsl 0.3.0 §4.1)"
                     ),
                     span_of(name),
                 ));
-            }
         }
         kinds.insert(name.clone(), decl.clone());
     }
@@ -1053,11 +1053,11 @@ pub fn build_rel_vocab(
                 .map_or_else(|| span_of(kind), |(_, s)| s);
             return (None, meta_position(meta, span), false);
         }
-        if let Some(add) = inline_adds.iter().find(|a| a.kind == kind) {
-            if let Some(i) = add.members.iter().position(|m| m == id) {
-                let span = add.member_spans.get(i).copied().flatten();
-                return (None, span.unwrap_or(add.span), true);
-            }
+        if let Some(add) = inline_adds.iter().find(|a| a.kind == kind)
+            && let Some(i) = add.members.iter().position(|m| m == id)
+        {
+            let span = add.member_spans.get(i).copied().flatten();
+            return (None, span.unwrap_or(add.span), true);
         }
         if let Some(o) = origins.added.get(&key) {
             return (Some(o.clone()), o.span, true);

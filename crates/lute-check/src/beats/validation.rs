@@ -70,18 +70,18 @@ pub(crate) fn check_objective_occasions(
         };
         // dsl 0.24.0 §2.1: `until` is the place-bound deadline — judged only
         // when the objective's occasion is raised, so it needs one.
-        if let (Some(until), None) = (&o.until, &o.on) {
-            if !o.attrs.iter().any(|a| a.key == "on") {
-                diags.push(beat_diag(
-                    E_BEAT_ATTR,
-                    Severity::Error,
-                    "`<objective>` `until` requires `on`; it is judged only when that occasion \
+        if let (Some(until), None) = (&o.until, &o.on)
+            && !o.attrs.iter().any(|a| a.key == "on")
+        {
+            diags.push(beat_diag(
+                E_BEAT_ATTR,
+                Severity::Error,
+                "`<objective>` `until` requires `on`; it is judged only when that occasion \
                      is raised — a deadline that holds everywhere is `by=` (dsl 0.24.0 §2.1)"
-                        .to_string(),
-                    until.span,
-                    Layer::Logic,
-                ));
-            }
+                    .to_string(),
+                until.span,
+                Layer::Logic,
+            ));
         }
         let Some((on, span)) = &o.on else { continue };
         if !is_name(on) {
@@ -257,16 +257,16 @@ pub fn occasion_target_ok(
         KindShape::Members(ms) => Some(ms),
         KindShape::Open | KindShape::Invalid => None,
     };
-    if let (Some(subset), Some(ms)) = (subset, kind_members) {
-        if let Some(stray) = subset.iter().find(|m| !ms.contains(m)) {
-            return Err(BeatTargetError::StrayMember {
-                on: on.clone(),
-                stray: stray.clone(),
-                entity: entity.clone(),
-                near: lute_manifest::suggest::nearest(stray, ms.iter().map(String::as_str), 2)
-                    .map(str::to_string),
-            });
-        }
+    if let (Some(subset), Some(ms)) = (subset, kind_members)
+        && let Some(stray) = subset.iter().find(|m| !ms.contains(m))
+    {
+        return Err(BeatTargetError::StrayMember {
+            on: on.clone(),
+            stray: stray.clone(),
+            entity: entity.clone(),
+            near: lute_manifest::suggest::nearest(stray, ms.iter().map(String::as_str), 2)
+                .map(str::to_string),
+        });
     }
     let member = target
         .strip_prefix(prefix.as_str())

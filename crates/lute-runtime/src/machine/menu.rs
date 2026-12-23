@@ -479,22 +479,20 @@ impl<D: Driver> Machine<D> {
         // refuse only a DECIDED false — an unknown guard read something with
         // no mock surface (`now()`/`validAt(...)`, a bridgeResult), and
         // refusing on that would refuse a legal replay.
-        if !auto {
-            if let Some(when) = self.option_when(opt) {
-                let verdict = self.picked_verdict(&when);
-                if verdict != Verdict::Open {
-                    match self.driver.forced(&menu, &forced, &verdict) {
-                        Forced::Take => {}
-                        Forced::Refuse => {
-                            let msg = self.refusal("branch", &branch, &forced, &when.raw, &verdict);
-                            self.refuse(msg);
-                            return Step::Halt;
-                        }
-                        Forced::Skip => {
-                            self.incomplete = true;
-                            self.driver.emit(incomplete_rec(NOTE_SKIPPED));
-                            return Step::Halt;
-                        }
+        if !auto && let Some(when) = self.option_when(opt) {
+            let verdict = self.picked_verdict(&when);
+            if verdict != Verdict::Open {
+                match self.driver.forced(&menu, &forced, &verdict) {
+                    Forced::Take => {}
+                    Forced::Refuse => {
+                        let msg = self.refusal("branch", &branch, &forced, &when.raw, &verdict);
+                        self.refuse(msg);
+                        return Step::Halt;
+                    }
+                    Forced::Skip => {
+                        self.incomplete = true;
+                        self.driver.emit(incomplete_rec(NOTE_SKIPPED));
+                        return Step::Halt;
                     }
                 }
             }
@@ -814,31 +812,31 @@ impl<D: Driver> Machine<D> {
                 Some(t) => self.eval_atoms(t),
                 None => (Value::Unknown, Vec::new()),
             };
-            if self.probe_arms {
-                if let Some(expr) = test_slot.and_then(|t| t.get("expr")) {
-                    let mut paths = BTreeSet::new();
-                    expr_paths(expr, &mut paths);
-                    let reads: serde_json::Map<String, Json> = paths
-                        .into_iter()
-                        .map(|p| {
-                            let v = match self.store.read(&p) {
-                                Read::Value(Value::Unknown) => json!({ "unknown": true }),
-                                Read::Value(v) => value_to_json(&v),
-                                Read::Unset => Json::Null,
-                            };
-                            (p, v)
-                        })
-                        .collect();
-                    let held = match &v {
-                        Value::Bool(b) => Json::Bool(*b),
-                        Value::Error(_) => Json::Bool(false),
-                        _ => Json::Null,
-                    };
-                    self.driver.observe(json!({
-                        "kind": "armExpr", "position": addr(cmd), "arm": i, "expr": expr,
-                        "held": held, "reads": reads,
-                    }));
-                }
+            if self.probe_arms
+                && let Some(expr) = test_slot.and_then(|t| t.get("expr"))
+            {
+                let mut paths = BTreeSet::new();
+                expr_paths(expr, &mut paths);
+                let reads: serde_json::Map<String, Json> = paths
+                    .into_iter()
+                    .map(|p| {
+                        let v = match self.store.read(&p) {
+                            Read::Value(Value::Unknown) => json!({ "unknown": true }),
+                            Read::Value(v) => value_to_json(&v),
+                            Read::Unset => Json::Null,
+                        };
+                        (p, v)
+                    })
+                    .collect();
+                let held = match &v {
+                    Value::Bool(b) => Json::Bool(*b),
+                    Value::Error(_) => Json::Bool(false),
+                    _ => Json::Null,
+                };
+                self.driver.observe(json!({
+                    "kind": "armExpr", "position": addr(cmd), "arm": i, "expr": expr,
+                    "held": held, "reads": reads,
+                }));
             }
             let matched = match v {
                 Value::Bool(b) => b,

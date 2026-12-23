@@ -351,10 +351,10 @@ fn rule_variables(rule: &lute_syntax::datalog::Rule) -> BTreeSet<String> {
         std::iter::once(&rule.head).chain(rule.body.iter().filter_map(|literal| literal.atom()))
     {
         for term in &a.terms {
-            if let RuleTerm::Var(name) = term {
-                if !lute_manifest::fact::is_anonymous_var(name) {
-                    out.insert(name.clone());
-                }
+            if let RuleTerm::Var(name) = term
+                && !lute_manifest::fact::is_anonymous_var(name)
+            {
+                out.insert(name.clone());
             }
         }
     }

@@ -204,10 +204,10 @@ fn path_type(raw: &str, decls: &lute_check::meta::StateDecls) -> Option<Type> {
 fn find_set_for_slot(doc: &Document, slot: &CelSlot) -> Option<(Span, String)> {
     let mut answer = None;
     visit_nodes(doc, &mut |node| {
-        if let Node::Set(set) = node {
-            if std::ptr::eq(&set.expr, slot) {
-                answer = Some((set.span, set.path.clone()));
-            }
+        if let Node::Set(set) = node
+            && std::ptr::eq(&set.expr, slot)
+        {
+            answer = Some((set.span, set.path.clone()));
         }
     });
     answer
@@ -228,10 +228,10 @@ fn find_attr_for_slot(doc: &Document, slot: &CelSlot) -> Option<(String, String)
         };
         if let Some((tag, attrs)) = attrs {
             for attr in attrs {
-                if let AttrValue::Ref(ref value) = attr.value {
-                    if std::ptr::eq(value, slot) {
-                        answer = Some((tag.to_string(), attr.key.clone()));
-                    }
+                if let AttrValue::Ref(ref value) = attr.value
+                    && std::ptr::eq(value, slot)
+                {
+                    answer = Some((tag.to_string(), attr.key.clone()));
                 }
             }
         }
@@ -302,10 +302,11 @@ fn visit_nodes(doc: &Document, f: &mut impl FnMut(&Node)) {
 fn find_set_path(doc: &Document, off: usize) -> Option<(Span, String)> {
     let mut out = None;
     visit_nodes(doc, &mut |n| {
-        if let Node::Set(s) = n {
-            if s.path_span.byte_start <= off && off <= s.path_span.byte_end {
-                out = Some((s.path_span, s.path.clone()));
-            }
+        if let Node::Set(s) = n
+            && s.path_span.byte_start <= off
+            && off <= s.path_span.byte_end
+        {
+            out = Some((s.path_span, s.path.clone()));
         }
     });
     out

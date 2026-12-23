@@ -258,11 +258,12 @@ pub fn compute_must(
         }
     }
     for (key, info) in &graph.nodes {
-        if let NodeId::Scene(k) | NodeId::Beat(k) = key {
-            if !out.scene_entry.contains_key(k) && doc_ix.contains_key(info.path.as_path()) {
-                out.scene_entry
-                    .insert(k.clone(), with_derived(&closure, root.start()));
-            }
+        if let NodeId::Scene(k) | NodeId::Beat(k) = key
+            && !out.scene_entry.contains_key(k)
+            && doc_ix.contains_key(info.path.as_path())
+        {
+            out.scene_entry
+                .insert(k.clone(), with_derived(&closure, root.start()));
         }
     }
     out
@@ -1522,12 +1523,14 @@ impl<'a> Walk<'a> {
 
 /// The top-level `&&` conjuncts of `e`, in order.
 fn conjuncts<'e>(e: &'e Expr, out: &mut Vec<&'e Expr>) {
-    if let Expr::Call(c) = e {
-        if c.func_name == op::LOGICAL_AND && c.target.is_none() && c.args.len() == 2 {
-            conjuncts(&c.args[0].expr, out);
-            conjuncts(&c.args[1].expr, out);
-            return;
-        }
+    if let Expr::Call(c) = e
+        && c.func_name == op::LOGICAL_AND
+        && c.target.is_none()
+        && c.args.len() == 2
+    {
+        conjuncts(&c.args[0].expr, out);
+        conjuncts(&c.args[1].expr, out);
+        return;
     }
     out.push(e);
 }

@@ -1115,10 +1115,10 @@ impl Walk<'_, '_> {
         }
         if has_unconditional && !arm_finals.is_empty() {
             *flow = join_flows(arm_finals);
-            if let (Some(f), false) = (flow.as_mut(), had_record) {
-                if branch.attrs.iter().any(|a| a.key == "timeout") {
-                    f.available.remove(&record);
-                }
+            if let (Some(f), false) = (flow.as_mut(), had_record)
+                && branch.attrs.iter().any(|a| a.key == "timeout")
+            {
+                f.available.remove(&record);
             }
         } else {
             // A guarded-only branch may fall through.
@@ -1466,10 +1466,10 @@ impl Walk<'_, '_> {
         let (resolved, mut info) = resolve_subject(m, cx);
         // dsl 0.28.0 (T3-61): a subject set on this path (a branch's pick
         // record after it) needs no `unset` arm to make the match exhaustive.
-        if let (Some(p), Some(f)) = (resolved.as_deref(), flow.as_ref()) {
-            if proven(p, &f.available, &[], cx.schema) {
-                info.maybe_unset = false;
-            }
+        if let (Some(p), Some(f)) = (resolved.as_deref(), flow.as_ref())
+            && proven(p, &f.available, &[], cx.schema)
+        {
+            info.maybe_unset = false;
         }
         let exhaustive =
             crate::match_check::is_exhaustive_resolved(m, resolved.as_deref(), &info, cx.schema);
@@ -1481,12 +1481,11 @@ impl Walk<'_, '_> {
             match arm {
                 Arm::When { is, test, body, .. } => {
                     if let Some(b) = branch.as_mut() {
-                        if let Some(p) = &subject {
-                            if unset_taken
-                                || crate::match_check::is_pattern_proves_set(is.as_ref(), Some(p))
-                            {
-                                b.available.insert(p.clone());
-                            }
+                        if let Some(p) = &subject
+                            && (unset_taken
+                                || crate::match_check::is_pattern_proves_set(is.as_ref(), Some(p)))
+                        {
+                            b.available.insert(p.clone());
                         }
                         apply_condition(
                             test,

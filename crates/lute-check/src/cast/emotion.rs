@@ -223,10 +223,10 @@ pub fn check_emotions(
             }
             Node::Timeline(t) => {
                 for clip in t.tracks.iter().flat_map(|tr| &tr.clips) {
-                    if let ClipNode::Directive(d) = &clip.node {
-                        if let Some((who, _)) = literal_attr(&d.attrs, "character") {
-                            check(who, &d.attrs);
-                        }
+                    if let ClipNode::Directive(d) = &clip.node
+                        && let Some((who, _)) = literal_attr(&d.attrs, "character")
+                    {
+                        check(who, &d.attrs);
                     }
                 }
             }

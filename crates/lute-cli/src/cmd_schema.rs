@@ -215,15 +215,16 @@ fn argument(arg: &Arg) -> Value {
     map.insert("required".into(), Value::Bool(arg.is_required_set()));
     map.insert("repeatable".into(), Value::Bool(repeatable));
     map.insert("takesValue".into(), Value::Bool(takes_value));
-    if let (false, Some(short)) = (arg.is_positional(), arg.get_short()) {
-        if arg.get_long().is_some() {
-            map.insert("short".into(), Value::String(format!("-{short}")));
-        }
+    if let (false, Some(short)) = (arg.is_positional(), arg.get_short())
+        && arg.get_long().is_some()
+    {
+        map.insert("short".into(), Value::String(format!("-{short}")));
     }
-    if takes_value && !arg.is_positional() {
-        if let Some(first) = value_names.first() {
-            map.insert("valueName".into(), Value::String(first.clone()));
-        }
+    if takes_value
+        && !arg.is_positional()
+        && let Some(first) = value_names.first()
+    {
+        map.insert("valueName".into(), Value::String(first.clone()));
     }
     // `--endings[=<OCCASION>]`: the value may be omitted (0.48.0 §6 arity).
     if takes_value

@@ -959,10 +959,10 @@ fn expand_includes(
     for (index, item) in steps.iter().enumerate() {
         let Some(target) = item.get("include") else {
             let mut item = item.clone();
-            if let (Some(label), yaml_serde::Value::Mapping(m)) = (&from.label, &mut item) {
-                if !m.contains_key("label") {
-                    m.insert("label".into(), label.as_str().into());
-                }
+            if let (Some(label), yaml_serde::Value::Mapping(m)) = (&from.label, &mut item)
+                && !m.contains_key("label")
+            {
+                m.insert("label".into(), label.as_str().into());
             }
             out.push((item, from.source(index), from.segments.clone()));
             continue;
@@ -1396,13 +1396,11 @@ fn parse_step_keys(
             ));
         }
     }
-    if !raises {
-        if let Some(key) = expect.as_ref().and_then(crate::play_expect::occasion_key) {
-            return Err(format!(
-                "step {n}: `expect.{key}` applies only to an `occasion` or `advance` step, not \
+    if !raises && let Some(key) = expect.as_ref().and_then(crate::play_expect::occasion_key) {
+        return Err(format!(
+            "step {n}: `expect.{key}` applies only to an `occasion` or `advance` step, not \
                  `{action}` (a `{action}` step may expect quests, state, facts, notFacts)"
-            ));
-        }
+        ));
     }
     if expect.as_ref().is_some_and(|e| e.get("refused").is_some()) {
         if action != "occasion" {

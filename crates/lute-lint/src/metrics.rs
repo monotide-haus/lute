@@ -417,10 +417,10 @@ impl Walker {
                 Node::Directive(d) => {
                     if is_staging_tag(&d.tag) {
                         self.directives += 1;
-                        if let Some(shot) = self.current_section.as_mut() {
-                            if shot.firstStagingTag.is_empty() {
-                                shot.firstStagingTag = d.tag.clone();
-                            }
+                        if let Some(shot) = self.current_section.as_mut()
+                            && shot.firstStagingTag.is_empty()
+                        {
+                            shot.firstStagingTag = d.tag.clone();
                         }
                     }
                     self.lift_attrs(AttrOwner::Directive(d.tag.clone()), &d.attrs);

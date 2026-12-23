@@ -214,10 +214,11 @@ impl<'a> TraceDriver<'a> {
             list.join(","),
             open.join("|")
         );
-        if let Some(entry) = self.unresolved.last_mut() {
-            if entry.id == menu.id && entry.atoms.is_empty() {
-                entry.atoms.push(hint);
-            }
+        if let Some(entry) = self.unresolved.last_mut()
+            && entry.id == menu.id
+            && entry.atoms.is_empty()
+        {
+            entry.atoms.push(hint);
         }
     }
 

@@ -125,10 +125,10 @@ fn path_definition(
     imports: &SchemaImports,
     path: &str,
 ) -> Option<Span> {
-    if let Some(id) = choice_id(path) {
-        if let Some(sp) = branch_span(doc, id) {
-            return Some(sp);
-        }
+    if let Some(id) = choice_id(path)
+        && let Some(sp) = branch_span(doc, id)
+    {
+        return Some(sp);
     }
     if !is_state_path(path) {
         return None;
@@ -252,12 +252,11 @@ pub fn references_at(
             None => Vec::new(),
         }
     };
-    if include_declaration {
-        if let Some(decl) = definition_at(doc, snapshot, imports, off) {
-            if !uses.contains(&decl) {
-                uses.push(decl);
-            }
-        }
+    if include_declaration
+        && let Some(decl) = definition_at(doc, snapshot, imports, off)
+        && !uses.contains(&decl)
+    {
+        uses.push(decl);
     }
     uses
 }

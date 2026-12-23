@@ -407,13 +407,12 @@ pub(crate) fn plan_steps(p: &ExecProject, steps: &[ScriptStep]) -> Result<Vec<St
                     }
                     // Shape-only vocabulary: an occasion no beat answers
                     // and no objective is judged at is raised to nobody.
-                    if !p.occasions.is_empty()
+                    if (!p.occasions.is_empty()
                         || answered.contains(occasion.as_str())
-                        || pick.is_some()
+                        || pick.is_some())
+                        && let Err(e) = plan_occasion(p, &answered, n, occasion, None, pick)
                     {
-                        if let Err(e) = plan_occasion(p, &answered, n, occasion, None, pick) {
-                            errs.push(e);
-                        }
+                        errs.push(e);
                     }
                 }
                 match (writes, by) {
@@ -585,13 +584,13 @@ fn plan_occasion(
     };
     // T3-42: `o@target` is the joined spelling trace's `--occasion` and a
     // test's `occasions:` take; a step has a `target:` of its own.
-    if let Some((name, t)) = occasion.split_once('@') {
-        if p.occasions.contains_key(name) || answered.contains(name) {
-            return Err(format!(
-                "step {n}: occasion `{occasion}`: give the target on its own — `occasion: \
+    if let Some((name, t)) = occasion.split_once('@')
+        && (p.occasions.contains_key(name) || answered.contains(name))
+    {
+        return Err(format!(
+            "step {n}: occasion `{occasion}`: give the target on its own — `occasion: \
                  {name}` + `target: {t}`"
-            ));
-        }
+        ));
     }
     if p.occasions.is_empty() {
         if !answered.contains(occasion) {

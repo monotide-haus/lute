@@ -1364,16 +1364,14 @@ fn lower_line(
     // `exit` record. That gap is the whole finding. Silent when the author
     // already wrote the two-event form, which is remedy 1 (see
     // [`exit_is_written_next`]).
-    if let Some(a) = line.attrs.iter().find(|a| a.key == "action") {
-        if let Some(action) = attr_value_str(&a.value) {
-            if is_declared_exit(&action, domains)
-                && !exit_is_written_next(speaker, lookahead, domains, snapshot)
-            {
-                state
-                    .diags
-                    .push(exit_inert_diag(speaker, &action, a.value_span));
-            }
-        }
+    if let Some(a) = line.attrs.iter().find(|a| a.key == "action")
+        && let Some(action) = attr_value_str(&a.value)
+        && is_declared_exit(&action, domains)
+        && !exit_is_written_next(speaker, lookahead, domains, snapshot)
+    {
+        state
+            .diags
+            .push(exit_inert_diag(speaker, &action, a.value_span));
     }
 
     // §11.2 position 1 (**D-X**): a spoken line whose speaker was taken off
@@ -1629,10 +1627,10 @@ fn exit_is_written_next(
                 }
             }
             _ => {
-                if let Node::Line(line) = node {
-                    if line.speaker == speaker {
-                        return false;
-                    }
+                if let Node::Line(line) = node
+                    && line.speaker == speaker
+                {
+                    return false;
                 }
             }
         }

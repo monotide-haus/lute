@@ -91,10 +91,10 @@ pub fn scene_initial_state(
         let Some(path) = e.get("path").and_then(Json::as_str) else {
             continue;
         };
-        if path.starts_with("scene.") {
-            if let Some(v) = e.get("default").and_then(json_to_value) {
-                state.insert(path.to_string(), v);
-            }
+        if path.starts_with("scene.")
+            && let Some(v) = e.get("default").and_then(json_to_value)
+        {
+            state.insert(path.to_string(), v);
         }
     }
     for (k, v) in live {
@@ -265,95 +265,95 @@ pub fn present<B, C, F: super::WalkDriver>(
     let mut advance = None;
     // dsl 0.31.0 §1: a declared beat advance is the same clock movement as
     // an explicit `advance:` step.
-    if stop.is_none() {
-        if let Some(spec) = beat.advances {
-            if w.advance_cascade_depth >= MAX_ADVANCE_CASCADE {
-                stop = Some(PlayHalt::Error(format!(
-                    "E-ADVANCE-CASCADE: beat `{}` exceeded the maximum nested \
+    if stop.is_none()
+        && let Some(spec) = beat.advances
+    {
+        if w.advance_cascade_depth >= MAX_ADVANCE_CASCADE {
+            stop = Some(PlayHalt::Error(format!(
+                "E-ADVANCE-CASCADE: beat `{}` exceeded the maximum nested \
                      `advances:` cascade depth ({MAX_ADVANCE_CASCADE}); the clock raise \
                      likely loops back to this beat",
-                    beat.id
-                )));
-            } else if let Some(clock) = p.index.clock.as_ref() {
-                let by = match spec {
-                    AdvanceSpec::Slot => Advance::Slots(1),
-                    AdvanceSpec::Day => Advance::Day,
-                    AdvanceSpec::Slots(n) => Advance::Slots(n),
-                };
-                let raise = clock
-                    .raise
-                    .as_ref()
-                    .map_or_else(Default::default, lute_manifest::clock::ClockRaise::moments);
-                let clock_before = clock_at(p, w);
-                w.advance_cascade_depth += 1;
-                let (advance_body, _, raised_stop) = super::advance::run_advance(
-                    p,
-                    w,
-                    0,
-                    by,
-                    &Default::default(),
-                    &raise,
-                    &None,
-                    &BTreeMap::new(),
-                    factory,
-                );
-                w.advance_cascade_depth -= 1;
-                if let (Some(from), Some(to)) = (clock_before, clock_at(p, w)) {
-                    if from != to {
-                        factory.event(crate::runtime::Event::Clock {
-                            from: serde_json::json!({ "day": from.day, "slot": from.slot }),
-                            to: serde_json::json!({ "day": to.day, "slot": to.slot }),
-                            passed: None,
-                        });
+                beat.id
+            )));
+        } else if let Some(clock) = p.index.clock.as_ref() {
+            let by = match spec {
+                AdvanceSpec::Slot => Advance::Slots(1),
+                AdvanceSpec::Day => Advance::Day,
+                AdvanceSpec::Slots(n) => Advance::Slots(n),
+            };
+            let raise = clock
+                .raise
+                .as_ref()
+                .map_or_else(Default::default, lute_manifest::clock::ClockRaise::moments);
+            let clock_before = clock_at(p, w);
+            w.advance_cascade_depth += 1;
+            let (advance_body, _, raised_stop) = super::advance::run_advance(
+                p,
+                w,
+                0,
+                by,
+                &Default::default(),
+                &raise,
+                &None,
+                &BTreeMap::new(),
+                factory,
+            );
+            w.advance_cascade_depth -= 1;
+            if let (Some(from), Some(to)) = (clock_before, clock_at(p, w))
+                && from != to
+            {
+                factory.event(crate::runtime::Event::Clock {
+                    from: serde_json::json!({ "day": from.day, "slot": from.slot }),
+                    to: serde_json::json!({ "day": to.day, "slot": to.slot }),
+                    passed: None,
+                });
+            }
+            if let StepBody::Advance {
+                by: by_text,
+                from: from_text,
+                to: to_text,
+                days,
+                raised: slot,
+                closed,
+                ..
+            } = advance_body
+            {
+                // 0.41.1 §4.2: the midnight raises and the closed
+                // ones, merged in raise order.
+                let mut raises = Vec::new();
+                let mut closed = closed.into_iter();
+                let mut taken = 0;
+                for day in days {
+                    raises.extend(
+                        closed
+                            .by_ref()
+                            .take(day.closed_before - taken)
+                            .map(ClockRaise::Closed),
+                    );
+                    taken = day.closed_before;
+                    if let StepBody::Occasion { presented, .. } = *day.occasion {
+                        raises.extend(
+                            presented
+                                .into_iter()
+                                .map(|b| ClockRaise::Raised(Box::new(b))),
+                        );
                     }
                 }
-                if let StepBody::Advance {
+                raises.extend(closed.map(ClockRaise::Closed));
+                advance = Some(BeatAdvance {
                     by: by_text,
                     from: from_text,
                     to: to_text,
-                    days,
-                    raised: slot,
-                    closed,
-                    ..
-                } = advance_body
+                    raises,
+                });
+                if let Some(occasion) = slot
+                    && let StepBody::Occasion { presented, .. } = *occasion
                 {
-                    // 0.41.1 §4.2: the midnight raises and the closed
-                    // ones, merged in raise order.
-                    let mut raises = Vec::new();
-                    let mut closed = closed.into_iter();
-                    let mut taken = 0;
-                    for day in days {
-                        raises.extend(
-                            closed
-                                .by_ref()
-                                .take(day.closed_before - taken)
-                                .map(ClockRaise::Closed),
-                        );
-                        taken = day.closed_before;
-                        if let StepBody::Occasion { presented, .. } = *day.occasion {
-                            raises.extend(
-                                presented
-                                    .into_iter()
-                                    .map(|b| ClockRaise::Raised(Box::new(b))),
-                            );
-                        }
-                    }
-                    raises.extend(closed.map(ClockRaise::Closed));
-                    advance = Some(BeatAdvance {
-                        by: by_text,
-                        from: from_text,
-                        to: to_text,
-                        raises,
-                    });
-                    if let Some(occasion) = slot {
-                        if let StepBody::Occasion { presented, .. } = *occasion {
-                            raised = presented;
-                        }
-                    }
+                    raised = presented;
                 }
-                w.clock_advanced_by_beat = true;
-                stop = raised_stop;
             }
+            w.clock_advanced_by_beat = true;
+            stop = raised_stop;
         }
     }
     let presented = Presented {

@@ -278,24 +278,24 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
     // AFTER the gate above, so a component carrying real check errors still
     // reports them first — the kind refusal is what replaces the bare `ok`
     // path, not the diagnostic path.
-    if gate.ok {
-        if let Some((component, at)) = component_name_of(file) {
-            let diag = component_root_diag(&component, at);
-            if json {
-                let payload = serde_json::json!({ "diagnostics": [&diag] });
-                return envelope::emit_report(&outputs::TRACE, Outcome::Failed, &payload);
-            }
-            print_diagnostics(
-                file,
-                std::slice::from_ref(&diag),
-                &SeverityPolicy::default(),
-            );
-            println!(
-                "trace refused: {} is a component — trace a document that `::use`s it",
-                file.display()
-            );
-            return ExitCode::from(1);
+    if gate.ok
+        && let Some((component, at)) = component_name_of(file)
+    {
+        let diag = component_root_diag(&component, at);
+        if json {
+            let payload = serde_json::json!({ "diagnostics": [&diag] });
+            return envelope::emit_report(&outputs::TRACE, Outcome::Failed, &payload);
         }
+        print_diagnostics(
+            file,
+            std::slice::from_ref(&diag),
+            &SeverityPolicy::default(),
+        );
+        println!(
+            "trace refused: {} is a component — trace a document that `::use`s it",
+            file.display()
+        );
+        return ExitCode::from(1);
     }
 
     // T1-14: judge mocked facts against the project's producers, not this
@@ -320,12 +320,11 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
     };
     // T3-15: the project knows every quest — settle the
     // "existence is unverified" notes instead of repeating them.
-    if !report.foreign_quests.is_empty() {
-        if let Some(declared) =
+    if !report.foreign_quests.is_empty()
+        && let Some(declared) =
             resolved.and_then(|dir| project_quest_ids_in(&memo, dir, providers, permission_profile))
-        {
-            report.verify_quests(&declared);
-        }
+    {
+        report.verify_quests(&declared);
     }
     // A component's file prints the way the traced file does: relative to
     // the current directory, not as the canonical path the import resolved.

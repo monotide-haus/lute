@@ -135,10 +135,10 @@ pub(crate) fn collect_text_directives<'a>(
             Node::Timeline(t) => {
                 for track in &t.tracks {
                     for clip in &track.clips {
-                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node {
-                            if has_text_d(d) {
-                                out.push(d);
-                            }
+                        if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node
+                            && has_text_d(d)
+                        {
+                            out.push(d);
                         }
                     }
                 }

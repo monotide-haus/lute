@@ -66,12 +66,10 @@ pub(crate) fn judge(
     {
         if let lute_manifest::semantics::prereq::Atom::Completed(q)
         | lute_manifest::semantics::prereq::Atom::Active(q) = atom
-        {
-            if let lute_runtime::eval::Read::Value(Value::Str(s)) =
+            && let lute_runtime::eval::Read::Value(Value::Str(s)) =
                 m.read(&format!("quest.{q}.state"))
-            {
-                w.quests.insert(q, s);
-            }
+        {
+            w.quests.insert(q, s);
         }
     }
     let member = match m.read(lute_manifest::semantics::beats::OCCASION_TARGET) {

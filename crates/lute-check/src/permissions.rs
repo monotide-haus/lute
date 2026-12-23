@@ -268,12 +268,12 @@ impl PermissionChecker<'_> {
         let Some(decl) = self.snapshot.directive(&directive.tag).cloned() else {
             return;
         };
-        if let Some(bridge) = &decl.bridge {
-            if !self
+        if let Some(bridge) = &decl.bridge
+            && !self
                 .permissions
                 .allows_bridge(&bridge.service, &bridge.operation)
-            {
-                self.diagnostics.push(permission_diag(
+        {
+            self.diagnostics.push(permission_diag(
                     E_PERMISSION_BRIDGE,
                     format!(
                         "bridge `{}/{}` used by `::{}` is forbidden by the effective `bridges` permission ceiling",
@@ -281,7 +281,6 @@ impl PermissionChecker<'_> {
                     ),
                     directive.span,
                 ));
-            }
         }
         if let Some(effects) = &decl.effects {
             for write in &effects.writes {

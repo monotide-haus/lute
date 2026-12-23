@@ -169,10 +169,10 @@ impl Answer {
         meta.insert("toolVersion".into(), env!("CARGO_PKG_VERSION").into());
         if let Some(operation) = operation {
             meta.insert("operation".into(), argv::operation_id(operation).into());
-            if let Some((output, _)) = &self.data {
-                if outputs::enveloped(operation).nth(1).is_some() {
-                    meta.insert("output".into(), output.name.into());
-                }
+            if let Some((output, _)) = &self.data
+                && outputs::enveloped(operation).nth(1).is_some()
+            {
+                meta.insert("output".into(), output.name.into());
             }
         }
         if !notes.is_empty() {

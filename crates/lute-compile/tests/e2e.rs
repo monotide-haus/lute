@@ -27,18 +27,17 @@ fn input_for(path: &str, project_dir: Option<&str>) -> CheckInput {
     let base = file.parent().unwrap_or_else(|| Path::new("."));
     let defaults = project.as_ref().map_or_default(|p| p.defaults.clone());
     let mut uses = meta0.uses.clone();
-    if uses.is_empty() {
-        if let Some(values) = defaults
+    if uses.is_empty()
+        && let Some(values) = defaults
             .get("uses")
             .and_then(yaml_serde::Value::as_sequence)
-        {
-            uses.extend(
-                values
-                    .iter()
-                    .filter_map(yaml_serde::Value::as_str)
-                    .map(str::to_owned),
-            );
-        }
+    {
+        uses.extend(
+            values
+                .iter()
+                .filter_map(yaml_serde::Value::as_str)
+                .map(str::to_owned),
+        );
     }
     let imports = lute_check::resolve_imports(base, &uses, &meta0.extends, doc.meta.span);
     let components = lute_check::resolve_components(base, &meta0.components, doc.meta.span);

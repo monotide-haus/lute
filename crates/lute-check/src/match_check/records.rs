@@ -392,21 +392,21 @@ pub fn check_quest(quest: &Quest, seen_quests: &mut BTreeSet<String>) -> QuestRe
     let id = quest.id.as_str();
     let mut diags = Vec::new();
     crate::logic_attrs::check_quest_attrs(quest, &mut diags);
-    if let Some(start) = quest.start.as_ref().filter(|_| !id.is_empty()) {
-        if let Some(path) = start_self_read(id, &start.raw) {
-            diags.push(diag(
-                E_QUEST_START_SELF,
-                Severity::Error,
-                format!(
-                    "`start` of quest `{id}` reads its own state (`{path}`), which has no value \
+    if let Some(start) = quest.start.as_ref().filter(|_| !id.is_empty())
+        && let Some(path) = start_self_read(id, &start.raw)
+    {
+        diags.push(diag(
+            E_QUEST_START_SELF,
+            Severity::Error,
+            format!(
+                "`start` of quest `{id}` reads its own state (`{path}`), which has no value \
                      before the quest starts, so this condition can never start it as intended; \
                      a quest that only the host grants is written `accept=\"external\"` without \
                      a `start`; if the host grants it only once other scenes or quests are done, \
                      write those as `follows=\"…\"`, which the host applies and analysis reads"
-                ),
-                start.span,
-            ));
-        }
+            ),
+            start.span,
+        ));
     }
 
     if id.is_empty() {

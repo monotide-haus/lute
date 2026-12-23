@@ -292,13 +292,13 @@ pub fn check_function_or_op(c: &mut Cur, at: usize, name: &str) -> Option<Datalo
             name: name.to_string(),
         });
     }
-    if let Some(op) = c.peek() {
-        if matches!(op, b'+' | b'-' | b'*' | b'/') {
-            return Some(DatalogError::FunctionTerm {
-                at,
-                name: (op as char).to_string(),
-            });
-        }
+    if let Some(op) = c.peek()
+        && matches!(op, b'+' | b'-' | b'*' | b'/')
+    {
+        return Some(DatalogError::FunctionTerm {
+            at,
+            name: (op as char).to_string(),
+        });
     }
     None
 }

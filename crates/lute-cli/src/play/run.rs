@@ -257,16 +257,15 @@ pub(crate) fn execute(
                 .chain(closed_raise_notes(&body))
                 .chain(passed_raise_note(&s, &body))
                 .collect();
-            if refusal_held {
-                if let StepBody::Occasion {
+            if refusal_held
+                && let StepBody::Occasion {
                     not_raised: Some(why),
                     ..
                 } = &body
-                {
-                    notes.push(format!(
-                        "the raise was refused with E-OCCASION-GATE — not raised: {why}"
-                    ));
-                }
+            {
+                notes.push(format!(
+                    "the raise was refused with E-OCCASION-GATE — not raised: {why}"
+                ));
             }
             // dsl 0.27.0 §4: the step that ended the game says so; a new run
             // that did not reopen it says so too.

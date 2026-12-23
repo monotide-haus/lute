@@ -304,14 +304,14 @@ impl<'p, 'd, F: WalkDriver> Session<'p, 'd, F> {
             self.driver,
         );
         let to = clock_at(self.project, &self.world);
-        if let (Some(from), Some(to)) = (from, to) {
-            if from != to {
-                self.driver.event(crate::runtime::Event::Clock {
-                    from: json!({ "day": from.day, "slot": from.slot }),
-                    to: json!({ "day": to.day, "slot": to.slot }),
-                    passed: None,
-                });
-            }
+        if let (Some(from), Some(to)) = (from, to)
+            && from != to
+        {
+            self.driver.event(crate::runtime::Event::Clock {
+                from: json!({ "day": from.day, "slot": from.slot }),
+                to: json!({ "day": to.day, "slot": to.slot }),
+                passed: None,
+            });
         }
         out
     }
@@ -372,19 +372,18 @@ impl<'p, 'd, F: WalkDriver> Session<'p, 'd, F> {
                 refresh_clock(p, w);
                 if let (Some(clock), Some(from), Some(to)) =
                     (&p.index.clock, before, clock_at(p, w))
+                    && to < from
                 {
-                    if to < from {
-                        let halt = PlayHalt::Fatal(format!(
-                            "step {n}: `engine:` moves the clock backward, from {} to {} \
+                    let halt = PlayHalt::Fatal(format!(
+                        "step {n}: `engine:` moves the clock backward, from {} to {} \
                              (clock.index {} → {}) — the clock only moves forward; \
                              `advance:` moves it, a `newRun` starts it over",
-                            clock.describe(from),
-                            clock.describe(to),
-                            clock.index(from),
-                            clock.index(to)
-                        ));
-                        return (StepBody::Engine { writes }, Vec::new(), Some(halt));
-                    }
+                        clock.describe(from),
+                        clock.describe(to),
+                        clock.index(from),
+                        clock.index(to)
+                    ));
+                    return (StepBody::Engine { writes }, Vec::new(), Some(halt));
                 }
                 let (quests, stop) = advance_quests(p, w, self.driver);
                 (StepBody::Engine { writes }, quests, stop)

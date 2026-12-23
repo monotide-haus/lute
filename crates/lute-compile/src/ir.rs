@@ -504,10 +504,10 @@ impl CelNames {
                         self.roots.insert(root.to_string());
                     }
                 }
-                if let Some(name) = obj.get("call").and_then(|v| v.as_str()) {
-                    if !matches!(name, "int" | "double") {
-                        self.funcs.insert(name.to_string());
-                    }
+                if let Some(name) = obj.get("call").and_then(|v| v.as_str())
+                    && !matches!(name, "int" | "double")
+                {
+                    self.funcs.insert(name.to_string());
                 }
             }
             for (key, child) in obj {

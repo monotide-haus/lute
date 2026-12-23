@@ -412,10 +412,10 @@ fn asset_segment_hover(kind: &AssetKindDecl, doc: &Document, off: usize) -> Opti
     } else if let Some(ty) = &seg.ty {
         s.push_str(&format!(" — {}", type_label(ty)));
     }
-    if let Ok(segs) = asset::decompose(kind, value) {
-        if let Some(cur) = segs.get(idx) {
-            s.push_str(&format!("\n\nvalue: `{}`", cur.value));
-        }
+    if let Ok(segs) = asset::decompose(kind, value)
+        && let Some(cur) = segs.get(idx)
+    {
+        s.push_str(&format!("\n\nvalue: `{}`", cur.value));
     }
     Some(s)
 }

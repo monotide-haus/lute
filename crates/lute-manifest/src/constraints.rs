@@ -226,17 +226,17 @@ pub fn parse_constraints(
             ));
             continue;
         }
-        if let Some(n) = &node {
-            if !valid_node_ref(n) {
-                diags.push(err(
-                    format!("bad constraint node reference `{n}`"),
-                    fields
-                        .get("node")
-                        .cloned()
-                        .unwrap_or_else(|| decl_span.clone()),
-                ));
-                continue;
-            }
+        if let Some(n) = &node
+            && !valid_node_ref(n)
+        {
+            diags.push(err(
+                format!("bad constraint node reference `{n}`"),
+                fields
+                    .get("node")
+                    .cloned()
+                    .unwrap_or_else(|| decl_span.clone()),
+            ));
+            continue;
         }
         out.push(ConstraintDecl {
             id,

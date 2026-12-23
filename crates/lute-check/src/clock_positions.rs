@@ -132,44 +132,42 @@ fn value_at(clock: &ClockDecl, at: ClockAt, key: &str) -> Option<Decided> {
 }
 
 fn build(expr: &Expr, ctx: &DecideCtx<'_>, clock: &ClockDecl, reads: &Reads<'_>) -> Formula {
-    if let Expr::Call(c) = expr {
-        if c.target.is_none() {
-            match (c.func_name.as_str(), c.args.as_slice()) {
-                (op::LOGICAL_NOT, [a]) => {
-                    return Formula::Not(Box::new(build(&a.expr, ctx, clock, reads)));
-                }
-                (op::LOGICAL_AND, [a, b]) => {
-                    return Formula::And(vec![
-                        build(&a.expr, ctx, clock, reads),
-                        build(&b.expr, ctx, clock, reads),
-                    ]);
-                }
-                (op::LOGICAL_OR, [a, b]) => {
-                    return Formula::Or(vec![
-                        build(&a.expr, ctx, clock, reads),
-                        build(&b.expr, ctx, clock, reads),
-                    ]);
-                }
-                ("holds", [_, _]) if crate::cel_resolve::is_profile_fact_query(c) => {
-                    if let Some(f) = reads
-                        .schedule
-                        .and_then(|(vocab, defs)| schedule(c, vocab, defs, ctx, clock))
-                    {
-                        return f;
-                    }
-                }
-                (crate::cel_resolve::VISITED_FN, [a]) => {
-                    if let (Some(resolve), Expr::Literal(Val::String(id))) =
-                        (reads.visited, &a.expr)
-                    {
-                        return match resolve(id) {
-                            Some(at) => Formula::Visited(at),
-                            None => Formula::Const(None),
-                        };
-                    }
-                }
-                _ => {}
+    if let Expr::Call(c) = expr
+        && c.target.is_none()
+    {
+        match (c.func_name.as_str(), c.args.as_slice()) {
+            (op::LOGICAL_NOT, [a]) => {
+                return Formula::Not(Box::new(build(&a.expr, ctx, clock, reads)));
             }
+            (op::LOGICAL_AND, [a, b]) => {
+                return Formula::And(vec![
+                    build(&a.expr, ctx, clock, reads),
+                    build(&b.expr, ctx, clock, reads),
+                ]);
+            }
+            (op::LOGICAL_OR, [a, b]) => {
+                return Formula::Or(vec![
+                    build(&a.expr, ctx, clock, reads),
+                    build(&b.expr, ctx, clock, reads),
+                ]);
+            }
+            ("holds", [_, _]) if crate::cel_resolve::is_profile_fact_query(c) => {
+                if let Some(f) = reads
+                    .schedule
+                    .and_then(|(vocab, defs)| schedule(c, vocab, defs, ctx, clock))
+                {
+                    return f;
+                }
+            }
+            (crate::cel_resolve::VISITED_FN, [a]) => {
+                if let (Some(resolve), Expr::Literal(Val::String(id))) = (reads.visited, &a.expr) {
+                    return match resolve(id) {
+                        Some(at) => Formula::Visited(at),
+                        None => Formula::Const(None),
+                    };
+                }
+            }
+            _ => {}
         }
     }
     if reads.ended
@@ -178,14 +176,16 @@ fn build(expr: &Expr, ctx: &DecideCtx<'_>, clock: &ClockDecl, reads: &Reads<'_>)
     {
         return Formula::Ended;
     }
-    if let Some((key, dom, truth)) = literal_truth(expr, true, ctx) {
-        if is_clock_key(clock, &key) && !dom.maybe_unset && !ctx.schema.is_faulty(&key) {
-            return Formula::Clock {
-                key,
-                truth,
-                text: render(expr),
-            };
-        }
+    if let Some((key, dom, truth)) = literal_truth(expr, true, ctx)
+        && is_clock_key(clock, &key)
+        && !dom.maybe_unset
+        && !ctx.schema.is_faulty(&key)
+    {
+        return Formula::Clock {
+            key,
+            truth,
+            text: render(expr),
+        };
     }
     Formula::Const(match decide(expr, ctx) {
         Some(Decided::Bool(b)) => Some(b),
@@ -491,10 +491,10 @@ pub fn position_reason(raw: &str, defs: &DefTable<'_>, ctx: &DecideCtx<'_>) -> O
                 .any(|at| f.eval(clock, *at, Settle::Within) != Some(false))
         })
     });
-    if let (Some(last), true) = (ends, listed) {
-        if let Some(why) = last_day_slots(clock, ctx.schema, last, &conjuncts) {
-            return Some(why);
-        }
+    if let (Some(last), true) = (ends, listed)
+        && let Some(why) = last_day_slots(clock, ctx.schema, last, &conjuncts)
+    {
+        return Some(why);
     }
     let what = match (
         listed,
@@ -998,21 +998,22 @@ impl<'c> RaiseModel<'c> {
         }
         let first = *self.all.iter().find(|at| self.may(**at))?;
         let last = self.clock.last_at();
-        if let (Some(t), Some(l)) = (&self.closed_end, last) {
-            if rule.ending(self.clock, l) && self.may(l) {
-                return Some(Unraised {
-                    why: format!(
-                        "it can hold at {}, where only the advance that ends the clock raises \
+        if let (Some(t), Some(l)) = (&self.closed_end, last)
+            && rule.ending(self.clock, l)
+            && self.may(l)
+        {
+            return Some(Unraised {
+                why: format!(
+                    "it can hold at {}, where only the advance that ends the clock raises \
                          `{occasion}`: after `clock.ended` turns true, when `terminal: {t}` \
                          already holds and the game is over",
-                        self.clock.describe(l)
-                    ),
-                    fix: "raise it before the clock ends, or write `terminal:` so it holds only \
+                    self.clock.describe(l)
+                ),
+                fix: "raise it before the clock ends, or write `terminal:` so it holds only \
                           once this has played"
-                        .to_string(),
-                    at_start: false,
-                });
-            }
+                    .to_string(),
+                at_start: false,
+            });
         }
         // Where the run starts the clock raises nothing, but the engine may
         // raise the slot occasion or `dayStart` there itself.
@@ -1631,10 +1632,10 @@ pub fn check_project_objective_clock_windows(
         let doc = item.doc;
         for q in &doc.quests {
             for node in &q.body {
-                if let Node::Objective(o) = node {
-                    if let Some(child) = &o.quest {
-                        parents.entry(child.clone()).or_insert_with(|| q.id.clone());
-                    }
+                if let Node::Objective(o) = node
+                    && let Some(child) = &o.quest
+                {
+                    parents.entry(child.clone()).or_insert_with(|| q.id.clone());
                 }
             }
         }

@@ -552,15 +552,15 @@ fn not_admitted_message(
     nk: NodeKind,
     parent: Option<NodeKind>,
 ) -> String {
-    if let GrammarContext::QuestBody { quest } = ctx {
-        if !matches!(nk, NodeKind::Hub | NodeKind::Timeline) {
-            return format!(
-                "{} at the top level of `<quest id=\"{quest}\">` never runs — a quest runs only \
+    if let GrammarContext::QuestBody { quest } = ctx
+        && !matches!(nk, NodeKind::Hub | NodeKind::Timeline)
+    {
+        return format!(
+            "{} at the top level of `<quest id=\"{quest}\">` never runs — a quest runs only \
                  its `<on>` handlers and `<objective>` bodies: move it into the `<on event=…>` \
                  or `<objective>` whose moment it belongs to (dsl 0.2.0 §6.7)",
-                describe(nk)
-            );
-        }
+            describe(nk)
+        );
     }
     match (doc, nk, parent) {
         (DocKind::Quest, NodeKind::On | NodeKind::Objective, Some(p)) if p == nk => {

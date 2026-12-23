@@ -118,31 +118,31 @@ pub enum QuestConstruct {
 /// frontmatter).
 pub fn resolve(doc: &Document, off: usize) -> Option<Cursor<'_>> {
     for shot in &doc.sections {
-        if span_contains(shot.span, off) {
-            if let Some(c) = resolve_nodes(&shot.body, off) {
-                return Some(c);
-            }
+        if span_contains(shot.span, off)
+            && let Some(c) = resolve_nodes(&shot.body, off)
+        {
+            return Some(c);
         }
     }
     for quest in &doc.quests {
-        if span_contains(quest.span, off) {
-            if let Some(c) = resolve_quest(quest, off) {
-                return Some(c);
-            }
+        if span_contains(quest.span, off)
+            && let Some(c) = resolve_quest(quest, off)
+        {
+            return Some(c);
         }
     }
     for entry in &doc.entries {
-        if span_contains(entry.span, off) {
-            if let Some(c) = resolve_entry(entry, off) {
-                return Some(c);
-            }
+        if span_contains(entry.span, off)
+            && let Some(c) = resolve_entry(entry, off)
+        {
+            return Some(c);
         }
     }
     for beat in &doc.beats {
-        if span_contains(beat.span, off) {
-            if let Some(c) = resolve_bundle_beat(beat, off) {
-                return Some(c);
-            }
+        if span_contains(beat.span, off)
+            && let Some(c) = resolve_bundle_beat(beat, off)
+        {
+            return Some(c);
         }
     }
     None
@@ -224,13 +224,13 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
         Node::Branch(b) => {
             for choice in &b.choices {
                 if span_contains(choice.span, off) {
-                    if let Some(when) = &choice.when {
-                        if span_contains(when.span, off) {
-                            return Some(Cursor::Cel {
-                                slot: when,
-                                in_match_subject: false,
-                            });
-                        }
+                    if let Some(when) = &choice.when
+                        && span_contains(when.span, off)
+                    {
+                        return Some(Cursor::Cel {
+                            slot: when,
+                            in_match_subject: false,
+                        });
                     }
                     if let Some(c) = resolve_attrs(&choice.attrs, None, off) {
                         return Some(c);
@@ -261,12 +261,12 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
                         // blocks.rs), which would otherwise swallow the `is=`
                         // cursor. The `is=` value is a literal pattern over the
                         // subject's finite domain (dsl §7.3.1), NOT CEL.
-                        if let Some(pat) = is {
-                            if span_contains(pat.span, off) {
-                                return Some(Cursor::IsPattern {
-                                    subject_path: m.subject.raw.as_str(),
-                                });
-                            }
+                        if let Some(pat) = is
+                            && span_contains(pat.span, off)
+                        {
+                            return Some(Cursor::IsPattern {
+                                subject_path: m.subject.raw.as_str(),
+                            });
                         }
                         if span_contains(test.span, off) {
                             return Some(Cursor::Cel {
@@ -285,13 +285,13 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
             None
         }
         Node::Timeline(t) => {
-            if let Some(dur) = &t.duration {
-                if span_contains(dur.span, off) {
-                    return Some(Cursor::Cel {
-                        slot: dur,
-                        in_match_subject: false,
-                    });
-                }
+            if let Some(dur) = &t.duration
+                && span_contains(dur.span, off)
+            {
+                return Some(Cursor::Cel {
+                    slot: dur,
+                    in_match_subject: false,
+                });
             }
             for track in &t.tracks {
                 if span_contains(track.span, off) {
@@ -310,13 +310,13 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
         Node::Hub(h) => {
             for choice in &h.choices {
                 if span_contains(choice.span, off) {
-                    if let Some(when) = &choice.when {
-                        if span_contains(when.span, off) {
-                            return Some(Cursor::Cel {
-                                slot: when,
-                                in_match_subject: false,
-                            });
-                        }
+                    if let Some(when) = &choice.when
+                        && span_contains(when.span, off)
+                    {
+                        return Some(Cursor::Cel {
+                            slot: when,
+                            in_match_subject: false,
+                        });
                     }
                     if let Some(c) = resolve_attrs(&choice.attrs, None, off) {
                         return Some(c);
@@ -435,13 +435,13 @@ fn resolve_line(l: &Line, off: usize) -> Option<Cursor<'_>> {
     // `l.attrs` at parse time — resolve it FIRST (mirrors the canonical
     // pre-order, `lute_syntax::walk`'s `Node::Line` -> `when` then `attrs`),
     // the same `choice.when` precedent (`resolve_node`'s `Node::Branch` arm).
-    if let Some(when) = &l.when {
-        if span_contains(when.span, off) {
-            return Some(Cursor::Cel {
-                slot: when,
-                in_match_subject: false,
-            });
-        }
+    if let Some(when) = &l.when
+        && span_contains(when.span, off)
+    {
+        return Some(Cursor::Cel {
+            slot: when,
+            in_match_subject: false,
+        });
     }
     // The `@speaker{attrs}` head resolves first (attrs never overlap the text).
     if let Some(c) = resolve_attrs(&l.attrs, None, off) {
@@ -495,13 +495,13 @@ fn resolve_attrs<'a>(
         if !span_contains(attr.span, off) {
             continue;
         }
-        if let AttrValue::Ref(slot) = &attr.value {
-            if span_contains(slot.span, off) {
-                return Some(Cursor::Cel {
-                    slot,
-                    in_match_subject: false,
-                });
-            }
+        if let AttrValue::Ref(slot) = &attr.value
+            && span_contains(slot.span, off)
+        {
+            return Some(Cursor::Cel {
+                slot,
+                in_match_subject: false,
+            });
         }
         if span_contains(attr.value_span, off) {
             return Some(Cursor::AttrValue {
@@ -776,10 +776,10 @@ pub fn attr_at(doc: &Document, off: usize) -> Option<&Attr> {
                     for track in &t.tracks {
                         if span_contains(track.span, off) {
                             for clip in &track.clips {
-                                if span_contains(clip.span, off) {
-                                    if let ClipNode::Directive(d) = &clip.node {
-                                        return in_attrs(&d.attrs, off);
-                                    }
+                                if span_contains(clip.span, off)
+                                    && let ClipNode::Directive(d) = &clip.node
+                                {
+                                    return in_attrs(&d.attrs, off);
                                 }
                             }
                         }
@@ -808,10 +808,10 @@ pub fn attr_at(doc: &Document, off: usize) -> Option<&Attr> {
         None
     }
     for shot in &doc.sections {
-        if span_contains(shot.span, off) {
-            if let Some(a) = scan(&shot.body, off) {
-                return Some(a);
-            }
+        if span_contains(shot.span, off)
+            && let Some(a) = scan(&shot.body, off)
+        {
+            return Some(a);
         }
     }
     for quest in &doc.quests {
@@ -989,11 +989,11 @@ pub fn subject_domain(
     // Case 1: `scene.choices.<id>` -> the branch/hub's choice ids ∪ `unset` when a
     // `<branch>`/`<hub>` declares `id`. `scene.choices.*` cannot be declared in
     // `state:` (`E-STATE-NAMESPACE`), so no other source gives it a domain.
-    if let Some(id) = path.strip_prefix("scene.choices.") {
-        if let Some(mut members) = branch_choice_ids(doc, id) {
-            members.push("unset".to_string());
-            return Some(members);
-        }
+    if let Some(id) = path.strip_prefix("scene.choices.")
+        && let Some(mut members) = branch_choice_ids(doc, id)
+    {
+        members.push("unset".to_string());
+        return Some(members);
     }
     // Case 2: `scene.visited.<hubId>.<choiceId>` -> the folded bool ∪ `unset`.
     if is_visited_bool(doc, path) {
@@ -1321,10 +1321,10 @@ fn collect_set_paths(nodes: &[Node], path: &str, out: &mut Vec<Span>) {
             Node::Timeline(t) => {
                 for track in &t.tracks {
                     for clip in &track.clips {
-                        if let ClipNode::Set(s) = &clip.node {
-                            if s.path == path {
-                                out.push(s.path_span);
-                            }
+                        if let ClipNode::Set(s) = &clip.node
+                            && s.path == path
+                        {
+                            out.push(s.path_span);
                         }
                     }
                 }

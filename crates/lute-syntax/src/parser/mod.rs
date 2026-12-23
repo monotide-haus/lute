@@ -1030,22 +1030,24 @@ impl Parser<'_> {
         if inner[j..].starts_with(TARGET_INDEX) {
             canon.push_str(TARGET_INDEX);
             j += TARGET_INDEX.len();
-        } else if j > path_start && ib.get(j) == Some(&b'[') && ib.get(j + 1) != Some(&b'@') {
-            if let Some(close) = inner[j..].find(']') {
-                let key = inner[j + 1..j + close].trim();
-                let member = (!key.is_empty()
-                    && key
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
-                .then(|| {
-                    (
-                        format!("{canon}.{key}"),
-                        format!("{}[\"{key}\"]", &inner[path_start..j]),
-                    )
-                });
-                literal_index = Some((inner[path_start..j + close + 1].to_string(), member));
-                j += close + 1;
-            }
+        } else if j > path_start
+            && ib.get(j) == Some(&b'[')
+            && ib.get(j + 1) != Some(&b'@')
+            && let Some(close) = inner[j..].find(']')
+        {
+            let key = inner[j + 1..j + close].trim();
+            let member = (!key.is_empty()
+                && key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
+            .then(|| {
+                (
+                    format!("{canon}.{key}"),
+                    format!("{}[\"{key}\"]", &inner[path_start..j]),
+                )
+            });
+            literal_index = Some((inner[path_start..j + close + 1].to_string(), member));
+            j += close + 1;
         }
         // `run.aff.@who` — a param as a dotted segment. Only `run.aff[@who]`
         // indexes a family; recover as that path so the error does not

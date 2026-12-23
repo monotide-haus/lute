@@ -401,10 +401,10 @@ fn collect_persistent(
                 [Expr::Lit(Value::Str(_)), Expr::List(_), ..]
             ) =>
         {
-            if let [Expr::Lit(Value::Str(rel)), ..] = args.as_slice() {
-                if relation_kept(rel) == Some(true) {
-                    keep(out, show(expr));
-                }
+            if let [Expr::Lit(Value::Str(rel)), ..] = args.as_slice()
+                && relation_kept(rel) == Some(true)
+            {
+                keep(out, show(expr));
             }
         }
         Expr::Call(_, items) | Expr::List(items) => {

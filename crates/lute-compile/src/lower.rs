@@ -774,12 +774,11 @@ pub fn effective_wait(dir: &Directive, snapshot: &CapabilitySnapshot) -> Option<
     if let Some(b) = attr_bool(&dir.attrs, "wait") {
         return Some(b);
     }
-    if let Some(decl) = snapshot.directive(&dir.tag) {
-        if let Some(a) = decl.attrs.iter().find(|a| a.name == "wait") {
-            if let Some(Literal::Bool(b)) = &a.default {
-                return Some(*b);
-            }
-        }
+    if let Some(decl) = snapshot.directive(&dir.tag)
+        && let Some(a) = decl.attrs.iter().find(|a| a.name == "wait")
+        && let Some(Literal::Bool(b)) = &a.default
+    {
+        return Some(*b);
     }
     record_wait_default(&dir.tag)
 }

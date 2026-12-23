@@ -391,14 +391,14 @@ pub fn run(
             }
         };
         s.push('\n');
-        if let Some(parent) = c.out_path.parent() {
-            if let Err(e) = std::fs::create_dir_all(parent) {
-                let e = lute_manifest::io_reason(&e);
-                return envelope::fail(CliError::output(
-                    parent,
-                    format!("lute: cannot create {}: {e}", parent.display()),
-                ));
-            }
+        if let Some(parent) = c.out_path.parent()
+            && let Err(e) = std::fs::create_dir_all(parent)
+        {
+            let e = lute_manifest::io_reason(&e);
+            return envelope::fail(CliError::output(
+                parent,
+                format!("lute: cannot create {}: {e}", parent.display()),
+            ));
         }
         if let Err(e) = std::fs::write(&c.out_path, &s) {
             let e = lute_manifest::io_reason(&e);

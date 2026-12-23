@@ -293,8 +293,8 @@ fn run_task_context(
         .and_then(|source: String| node.span.map(|span| excerpt(&source, span)));
     let identity = {
         let mut value = serde_json::to_value(&node.identity).unwrap_or_default();
-        if key.kind == NodeKind::Line {
-            if let Some(scope) = model
+        if key.kind == NodeKind::Line
+            && let Some(scope) = model
                 .documents()
                 .iter()
                 .filter_map(|document| document.artifact.as_ref())
@@ -307,11 +307,9 @@ fn run_task_context(
                         .map(|source| source.scope.clone()),
                     _ => None,
                 })
-            {
-                if let serde_json::Value::Object(map) = &mut value {
-                    map.insert("componentScope".into(), serde_json::Value::String(scope));
-                }
-            }
+            && let serde_json::Value::Object(map) = &mut value
+        {
+            map.insert("componentScope".into(), serde_json::Value::String(scope));
         }
         value
     };
@@ -1758,22 +1756,22 @@ single quotes are required inside double-quoted attributes\n",
     }
     // Every reserved path of every declared (or read) quest, typed by the
     // checker's reserved-path table — never part of `stateSchema`.
-    if let Some(reserved) = surface["reservedQuestPaths"].as_array() {
-        if !reserved.is_empty() {
-            let _ = writeln!(
-                out,
-                "reservedQuestPaths ({}; engine-owned, read-only):",
-                reserved.len()
-            );
-            for s in reserved {
-                let path = crate::output::spelled_path(s["path"].as_str().unwrap_or(""));
-                let ty = s["type"].as_str().unwrap_or("");
-                let dom = s["domain"].as_array().map_or_default(|d| {
-                    let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
-                    format!(" [{}]", members.join(", "))
-                });
-                let _ = writeln!(out, "  {path}: {ty}{dom}");
-            }
+    if let Some(reserved) = surface["reservedQuestPaths"].as_array()
+        && !reserved.is_empty()
+    {
+        let _ = writeln!(
+            out,
+            "reservedQuestPaths ({}; engine-owned, read-only):",
+            reserved.len()
+        );
+        for s in reserved {
+            let path = crate::output::spelled_path(s["path"].as_str().unwrap_or(""));
+            let ty = s["type"].as_str().unwrap_or("");
+            let dom = s["domain"].as_array().map_or_default(|d| {
+                let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
+                format!(" [{}]", members.join(", "))
+            });
+            let _ = writeln!(out, "  {path}: {ty}{dom}");
         }
     }
     // dsl 0.5.1 §3: the fixed `{mono}`/`{os}`/`{vo}` delivery-flag
@@ -1822,140 +1820,140 @@ single quotes are required inside double-quoted attributes\n",
     // relations (name/arity/domains/derive), seed facts, rules, and the
     // project-level `enums:` — kept separate from the plugin/core `enums`
     // block above.
-    if let Some(entities) = surface["entities"].as_array() {
-        if !entities.is_empty() {
-            let _ = writeln!(out, "entities ({}):", entities.len());
-            for e in entities {
-                let name = e["name"].as_str().unwrap_or("");
-                let shape = e["shape"].as_str().unwrap_or("");
-                if shape == "members" {
-                    // dsl 0.27.0 §7: a labelled member shows its display text.
-                    let members: Vec<String> = e["members"].as_array().map_or_default(|a| {
-                        a.iter()
-                            .filter_map(|x| x.as_str())
-                            .map(|m| match e["labels"][m].as_str() {
-                                Some(label) => format!("{m} ({label:?})"),
-                                None => m.to_string(),
-                            })
-                            .collect()
-                    });
-                    let _ = writeln!(out, "  {name}: {}", members.join(", "));
-                } else {
-                    let _ = writeln!(out, "  {name}: {shape}");
-                }
-            }
-        }
-    }
-    if let Some(relations) = surface["relations"].as_array() {
-        if !relations.is_empty() {
-            let _ = writeln!(out, "relations ({}):", relations.len());
-            for r in relations {
-                let name = r["name"].as_str().unwrap_or("");
-                let arity = r["arity"].as_u64().unwrap_or(0);
-                let args: Vec<&str> = r["args"]
-                    .as_array()
-                    .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
-                // `[derive]`, or the write tier plus `reserved` (engine-asserted).
-                let tag = if r["derive"].as_bool().unwrap_or(false) {
-                    " [derive]".to_string()
-                } else {
-                    let tier = r["tier"].as_str().unwrap_or("run");
-                    if r["reserved"].as_bool().unwrap_or(false) {
-                        format!(" [{tier}, reserved]")
-                    } else {
-                        format!(" [{tier}]")
-                    }
-                };
-                let _ = writeln!(out, "  {name}/{arity}({}){tag}", args.join(", "));
-            }
-        }
-    }
-    if let Some(facts) = surface["facts"].as_array() {
-        if !facts.is_empty() {
-            let _ = writeln!(out, "facts ({}):", facts.len());
-            for f in facts {
-                let _ = writeln!(out, "  {}", f.as_str().unwrap_or(""));
-            }
-        }
-    }
-    if let Some(rules) = surface["rules"].as_array() {
-        if !rules.is_empty() {
-            let _ = writeln!(out, "rules ({}):", rules.len());
-            for r in rules {
-                let _ = writeln!(out, "  {}", r.as_str().unwrap_or(""));
-            }
-        }
-    }
-    if let Some(penums) = surface["projectEnums"].as_object() {
-        if !penums.is_empty() {
-            let _ = writeln!(out, "projectEnums ({}):", penums.len());
-            for (name, members) in penums {
-                let member_strs: Vec<&str> = members
-                    .as_array()
-                    .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
-                let _ = writeln!(out, "  {name}: {}", member_strs.join(", "));
-            }
-        }
-    }
-    if let Some(comps) = surface["components"].as_array() {
-        if !comps.is_empty() {
-            // Signatures, not just names: `::use` binds these by name.
-            let _ = writeln!(out, "components ({}):", comps.len());
-            for c in comps {
-                let params: Vec<String> = c["params"].as_array().map_or_default(|ps| {
-                    ps.iter()
-                        .map(|p| {
-                            let dom = p["domain"].as_array().map_or_default(|d| {
-                                let m: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
-                                format!("[{}]", m.join(", "))
-                            });
-                            // `= <default>`: a string default quoted,
-                            // anything else (enum member, number, `@def`)
-                            // as written.
-                            let default = match p["default"].as_str() {
-                                Some(d) if p["type"] == "string" && !d.starts_with('@') => {
-                                    format!(" = {d:?}")
-                                }
-                                Some(d) => format!(" = {d}"),
-                                None => String::new(),
-                            };
-                            format!(
-                                "{}: {}{dom}{default}",
-                                p["name"].as_str().unwrap_or(""),
-                                p["type"].as_str().unwrap_or("")
-                            )
+    if let Some(entities) = surface["entities"].as_array()
+        && !entities.is_empty()
+    {
+        let _ = writeln!(out, "entities ({}):", entities.len());
+        for e in entities {
+            let name = e["name"].as_str().unwrap_or("");
+            let shape = e["shape"].as_str().unwrap_or("");
+            if shape == "members" {
+                // dsl 0.27.0 §7: a labelled member shows its display text.
+                let members: Vec<String> = e["members"].as_array().map_or_default(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str())
+                        .map(|m| match e["labels"][m].as_str() {
+                            Some(label) => format!("{m} ({label:?})"),
+                            None => m.to_string(),
                         })
                         .collect()
                 });
-                let mut tags = Vec::new();
-                if c["template"].as_bool() == Some(true) {
-                    tags.push(format!(
-                        "template: <beat use=\"{}\">",
-                        c["name"].as_str().unwrap_or("")
-                    ));
-                }
-                if c["effects"].as_bool() == Some(true) {
-                    tags.push("effects: its body may write state".to_string());
-                }
-                let tags = if tags.is_empty() {
-                    String::new()
+                let _ = writeln!(out, "  {name}: {}", members.join(", "));
+            } else {
+                let _ = writeln!(out, "  {name}: {shape}");
+            }
+        }
+    }
+    if let Some(relations) = surface["relations"].as_array()
+        && !relations.is_empty()
+    {
+        let _ = writeln!(out, "relations ({}):", relations.len());
+        for r in relations {
+            let name = r["name"].as_str().unwrap_or("");
+            let arity = r["arity"].as_u64().unwrap_or(0);
+            let args: Vec<&str> = r["args"]
+                .as_array()
+                .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
+            // `[derive]`, or the write tier plus `reserved` (engine-asserted).
+            let tag = if r["derive"].as_bool().unwrap_or(false) {
+                " [derive]".to_string()
+            } else {
+                let tier = r["tier"].as_str().unwrap_or("run");
+                if r["reserved"].as_bool().unwrap_or(false) {
+                    format!(" [{tier}, reserved]")
                 } else {
-                    format!("   [{}]", tags.join("; "))
-                };
-                let _ = writeln!(
-                    out,
-                    "  {}({}){tags}",
-                    c["name"].as_str().unwrap_or(""),
-                    params.join(", ")
-                );
-                // dsl 0.27.0 §6: a beat template's header, for `<beat use>`.
-                if let Some(header) = c["beat"].as_object() {
-                    let keys: Vec<String> = header
-                        .iter()
-                        .map(|(k, v)| format!("{k}: {}", v.as_str().unwrap_or("")))
-                        .collect();
-                    let _ = writeln!(out, "    beat: {}", keys.join(", "));
+                    format!(" [{tier}]")
                 }
+            };
+            let _ = writeln!(out, "  {name}/{arity}({}){tag}", args.join(", "));
+        }
+    }
+    if let Some(facts) = surface["facts"].as_array()
+        && !facts.is_empty()
+    {
+        let _ = writeln!(out, "facts ({}):", facts.len());
+        for f in facts {
+            let _ = writeln!(out, "  {}", f.as_str().unwrap_or(""));
+        }
+    }
+    if let Some(rules) = surface["rules"].as_array()
+        && !rules.is_empty()
+    {
+        let _ = writeln!(out, "rules ({}):", rules.len());
+        for r in rules {
+            let _ = writeln!(out, "  {}", r.as_str().unwrap_or(""));
+        }
+    }
+    if let Some(penums) = surface["projectEnums"].as_object()
+        && !penums.is_empty()
+    {
+        let _ = writeln!(out, "projectEnums ({}):", penums.len());
+        for (name, members) in penums {
+            let member_strs: Vec<&str> = members
+                .as_array()
+                .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
+            let _ = writeln!(out, "  {name}: {}", member_strs.join(", "));
+        }
+    }
+    if let Some(comps) = surface["components"].as_array()
+        && !comps.is_empty()
+    {
+        // Signatures, not just names: `::use` binds these by name.
+        let _ = writeln!(out, "components ({}):", comps.len());
+        for c in comps {
+            let params: Vec<String> = c["params"].as_array().map_or_default(|ps| {
+                ps.iter()
+                    .map(|p| {
+                        let dom = p["domain"].as_array().map_or_default(|d| {
+                            let m: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
+                            format!("[{}]", m.join(", "))
+                        });
+                        // `= <default>`: a string default quoted,
+                        // anything else (enum member, number, `@def`)
+                        // as written.
+                        let default = match p["default"].as_str() {
+                            Some(d) if p["type"] == "string" && !d.starts_with('@') => {
+                                format!(" = {d:?}")
+                            }
+                            Some(d) => format!(" = {d}"),
+                            None => String::new(),
+                        };
+                        format!(
+                            "{}: {}{dom}{default}",
+                            p["name"].as_str().unwrap_or(""),
+                            p["type"].as_str().unwrap_or("")
+                        )
+                    })
+                    .collect()
+            });
+            let mut tags = Vec::new();
+            if c["template"].as_bool() == Some(true) {
+                tags.push(format!(
+                    "template: <beat use=\"{}\">",
+                    c["name"].as_str().unwrap_or("")
+                ));
+            }
+            if c["effects"].as_bool() == Some(true) {
+                tags.push("effects: its body may write state".to_string());
+            }
+            let tags = if tags.is_empty() {
+                String::new()
+            } else {
+                format!("   [{}]", tags.join("; "))
+            };
+            let _ = writeln!(
+                out,
+                "  {}({}){tags}",
+                c["name"].as_str().unwrap_or(""),
+                params.join(", ")
+            );
+            // dsl 0.27.0 §6: a beat template's header, for `<beat use>`.
+            if let Some(header) = c["beat"].as_object() {
+                let keys: Vec<String> = header
+                    .iter()
+                    .map(|(k, v)| format!("{k}: {}", v.as_str().unwrap_or("")))
+                    .collect();
+                let _ = writeln!(out, "    beat: {}", keys.join(", "));
             }
         }
     }

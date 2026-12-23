@@ -495,11 +495,11 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
         if !c.attrs.iter().any(|a| a.key == "into" || a.key == "as") {
             continue;
         }
-        if let Some(p) = c.attrs.iter().find(|a| a.key == "persist") {
-            if matches!(&p.value, AttrValue::Str(s) if s == "run") {
-                let (start, end) = widen_removed_attr(bytes1, p.span.byte_start, p.span.byte_end);
-                edits2.push(FixRule::ChoicePersist, (start, end, String::new()));
-            }
+        if let Some(p) = c.attrs.iter().find(|a| a.key == "persist")
+            && matches!(&p.value, AttrValue::Str(s) if s == "run")
+        {
+            let (start, end) = widen_removed_attr(bytes1, p.span.byte_start, p.span.byte_end);
+            edits2.push(FixRule::ChoicePersist, (start, end, String::new()));
         }
     }
 

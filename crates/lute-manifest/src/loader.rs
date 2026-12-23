@@ -1425,15 +1425,15 @@ fn segment_type_admitted(ty: &Type) -> bool {
 fn check_asset_segment_types(kinds: &[AssetKindDecl], file: &str, errs: &mut Vec<LoadError>) {
     for kind in kinds {
         for seg in &kind.segments {
-            if let Some(ty) = &seg.ty {
-                if !segment_type_admitted(ty) {
-                    errs.push(LoadError::AssetSegmentType {
-                        file: file.to_string(),
-                        kind: kind.kind.clone(),
-                        segment: seg.name.clone(),
-                        found: type_str(ty),
-                    });
-                }
+            if let Some(ty) = &seg.ty
+                && !segment_type_admitted(ty)
+            {
+                errs.push(LoadError::AssetSegmentType {
+                    file: file.to_string(),
+                    kind: kind.kind.clone(),
+                    segment: seg.name.clone(),
+                    found: type_str(ty),
+                });
             }
         }
     }
@@ -2109,15 +2109,15 @@ fn plain_data_error(path: Option<&str>, detail: &str) -> String {
             plain_expected(expected)
         ));
     }
-    if let Some(rest) = detail.strip_prefix("unknown variant `") {
-        if let Some((value, tail)) = rest.split_once('`') {
-            let legal: Vec<&str> = tail.split('`').skip(1).step_by(2).collect();
-            return at(format!(
-                "is `{value}`, which is not one of {}{}",
-                legal.join(", "),
-                crate::suggest::did_you_mean(value, legal.iter().copied())
-            ));
-        }
+    if let Some(rest) = detail.strip_prefix("unknown variant `")
+        && let Some((value, tail)) = rest.split_once('`')
+    {
+        let legal: Vec<&str> = tail.split('`').skip(1).step_by(2).collect();
+        return at(format!(
+            "is `{value}`, which is not one of {}{}",
+            legal.join(", "),
+            crate::suggest::did_you_mean(value, legal.iter().copied())
+        ));
     }
     if let Some(field) = detail
         .strip_prefix("missing field `")

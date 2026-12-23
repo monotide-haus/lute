@@ -15,17 +15,17 @@ pub(crate) fn find_key_span(text: &str, key: &str) -> Option<Span> {
     let mut line_start = 0usize;
     for line in text.split_inclusive('\n') {
         let indent = line.len() - line.trim_start().len();
-        if let Some(rest) = line.trim_start().strip_prefix(key) {
-            if rest.trim_start().starts_with(':') {
-                let start = line_start + indent;
-                return Some(Span {
-                    byte_start: start,
-                    byte_end: start + key.len(),
-                    line: 0,
-                    column: 0,
-                    utf16_range: (0, 0),
-                });
-            }
+        if let Some(rest) = line.trim_start().strip_prefix(key)
+            && rest.trim_start().starts_with(':')
+        {
+            let start = line_start + indent;
+            return Some(Span {
+                byte_start: start,
+                byte_end: start + key.len(),
+                line: 0,
+                column: 0,
+                utf16_range: (0, 0),
+            });
         }
         line_start += line.len();
     }
@@ -90,14 +90,14 @@ fn find_scoped_child_key(
         let trimmed = content.trim_end();
         if !trimmed.is_empty() && !trimmed.starts_with('#') {
             let target_indent = *child_indent.get_or_insert(line_indent);
-            if line_indent == target_indent {
-                if let Some(rest) = trimmed.strip_prefix(key) {
-                    let rest_trimmed = rest.trim_start();
-                    if rest_trimmed.starts_with(':') {
-                        let key_start = pos + line_indent;
-                        let colon_off = key_start + key.len() + (rest.len() - rest_trimmed.len());
-                        return Some((key_start, colon_off, line_indent));
-                    }
+            if line_indent == target_indent
+                && let Some(rest) = trimmed.strip_prefix(key)
+            {
+                let rest_trimmed = rest.trim_start();
+                if rest_trimmed.starts_with(':') {
+                    let key_start = pos + line_indent;
+                    let colon_off = key_start + key.len() + (rest.len() - rest_trimmed.len());
+                    return Some((key_start, colon_off, line_indent));
                 }
             }
         }

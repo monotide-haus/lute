@@ -179,10 +179,10 @@ fn scan_timeline(tl: &Timeline, out: &mut BTreeSet<String>) {
 /// in 0.6.0); the tier filter is applied anyway for a malformed/unvalidated
 /// document.
 fn scan_choice_record(choice: &Choice, out: &mut BTreeSet<String>) {
-    if let Some(into) = choice.attrs.iter().find(|a| a.key == "into") {
-        if let AttrValue::Str(path) = &into.value {
-            insert_in_scope(out, path);
-        }
+    if let Some(into) = choice.attrs.iter().find(|a| a.key == "into")
+        && let AttrValue::Str(path) = &into.value
+    {
+        insert_in_scope(out, path);
     }
 }
 

@@ -428,10 +428,10 @@ fn push_literal(expr: &Expr, cov: &mut ArmCoverage) {
 /// True when `expr` is the match subject: the substituted `$` (`Ident("_")`) or a
 /// dotted chain equal to the subject path.
 fn is_subject(expr: &Expr, subject: Option<&str>) -> bool {
-    if let Expr::Ident(name) = expr {
-        if name == "_" {
-            return true;
-        }
+    if let Expr::Ident(name) = expr
+        && name == "_"
+    {
+        return true;
     }
     match (crate::cel_paths::select_path(expr), subject) {
         (Some(p), Some(s)) => p == s,

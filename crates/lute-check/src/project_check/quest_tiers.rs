@@ -460,23 +460,21 @@ fn reads_seasons(
     use cel_parser::ast::Expr;
     match expr {
         Expr::Select(_) | Expr::Ident(_) => {
-            if let Some(p) = crate::cel_paths::select_path(expr) {
-                if let Some(s) = lute_manifest::season::season_of_path(&p) {
-                    out.insert(s.to_string());
-                }
+            if let Some(p) = crate::cel_paths::select_path(expr)
+                && let Some(s) = lute_manifest::season::season_of_path(&p)
+            {
+                out.insert(s.to_string());
             }
         }
         Expr::Call(c) => {
-            if matches!(c.func_name.as_str(), "holds" | "count" | "countDistinct") {
-                if let Some(query) = crate::fact_env::QueryPattern::from_call(c) {
-                    if let Some(s) = relations
-                        .get(&query.relation)
-                        .and_then(|r| r.tier.as_deref())
-                        .and_then(lute_manifest::season::season_ref)
-                    {
-                        out.insert(s.to_string());
-                    }
-                }
+            if matches!(c.func_name.as_str(), "holds" | "count" | "countDistinct")
+                && let Some(query) = crate::fact_env::QueryPattern::from_call(c)
+                && let Some(s) = relations
+                    .get(&query.relation)
+                    .and_then(|r| r.tier.as_deref())
+                    .and_then(lute_manifest::season::season_ref)
+            {
+                out.insert(s.to_string());
             }
             for e in c
                 .target

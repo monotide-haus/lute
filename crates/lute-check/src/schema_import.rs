@@ -782,10 +782,10 @@ fn resolve_imports_in(
     while let Some((d, canon)) = dq.pop_front() {
         // Skip a stale entry (a shallower depth was finalized after this push) or
         // a file already processed at its minimum depth.
-        if let Some(&best) = dist.get(&canon) {
-            if best < d {
-                continue;
-            }
+        if let Some(&best) = dist.get(&canon)
+            && best < d
+        {
+            continue;
         }
         if parsed.contains_key(&canon) {
             continue;
@@ -984,16 +984,16 @@ fn resolve_imports_in(
         // missing base member or a `members:`/`open:` shape flip is
         // `E-EXTENDS-RELATION-SIG`. The merged entry is the child's (winner's).
         for (_, depth, decl) in &entries {
-            if *depth > winner_depth {
-                if let Some(msg) = kind_shape_mismatch(&winner.shape, &decl.shape) {
-                    kind_diags.push(uses_diag(
+            if *depth > winner_depth
+                && let Some(msg) = kind_shape_mismatch(&winner.shape, &decl.shape)
+            {
+                kind_diags.push(uses_diag(
                         "E-EXTENDS-RELATION-SIG",
                         format!(
                             "entity kind `{name}` {msg}; an `extends` child must re-declare a superset of the base's members (dsl 0.3.0 §4.1)"
                         ),
                         at,
                     ));
-                }
             }
         }
         rel_kinds.insert(name, winner);

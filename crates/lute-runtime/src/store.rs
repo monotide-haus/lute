@@ -174,16 +174,16 @@ impl Store {
             }
             let ty = e.get("type").and_then(Json::as_str).unwrap_or("string");
             types.insert(path.to_string(), ty.to_string());
-            if ty == "enum" {
-                if let Some(members) = e.get("domain").and_then(Json::as_array) {
-                    enum_members.insert(
-                        path.to_string(),
-                        members
-                            .iter()
-                            .filter_map(|m| Some(m.as_str()?.to_string()))
-                            .collect(),
-                    );
-                }
+            if ty == "enum"
+                && let Some(members) = e.get("domain").and_then(Json::as_array)
+            {
+                enum_members.insert(
+                    path.to_string(),
+                    members
+                        .iter()
+                        .filter_map(|m| Some(m.as_str()?.to_string()))
+                        .collect(),
+                );
             }
             if let Some(map) = e.get("labels").and_then(Json::as_object) {
                 labels.insert(

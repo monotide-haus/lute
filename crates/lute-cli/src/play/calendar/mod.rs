@@ -335,21 +335,19 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
     if let (Some(clock), true) = (
         &p.index.clock,
         resolved.iter().any(|a| matches!(a.apply, Apply::Clock)),
-    ) {
-        if let Some(a) = resolved
-            .iter()
-            .find(|a| a.path == clock.day || clock.slot.as_ref() == Some(&a.path))
-        {
-            let paths = match &clock.slot {
-                Some(slot) => format!("`{}` and `{slot}`", clock.day),
-                None => format!("`{}`", clock.day),
-            };
-            return usage(format!(
-                "`--axis {}` and `--axis clock` both set the clock — the clock axis already \
+    ) && let Some(a) = resolved
+        .iter()
+        .find(|a| a.path == clock.day || clock.slot.as_ref() == Some(&a.path))
+    {
+        let paths = match &clock.slot {
+            Some(slot) => format!("`{}` and `{slot}`", clock.day),
+            None => format!("`{}`", clock.day),
+        };
+        return usage(format!(
+            "`--axis {}` and `--axis clock` both set the clock — the clock axis already \
                  varies {paths}; vary one part per occasion with `--occasion-axes O={}` (or `O=clock.day`)",
-                a.path, clock.day
-            ));
-        }
+            a.path, clock.day
+        ));
     }
     let cell_count = resolved
         .iter()

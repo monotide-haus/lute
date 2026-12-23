@@ -604,19 +604,20 @@ pub fn observe(
     for (r, now) in plan.rearms.iter().zip(rearms) {
         let Some(now) = now else { continue };
         let before = w.cadence.rearm.insert(r.quest.clone(), now);
-        if before == Some(false) && now {
-            if let Some(was) = reset_quest(w, &r.quest, &r.objectives) {
-                push(
-                    &r.document,
-                    json!({
-                        "kind": "quest",
-                        "quest": r.quest,
-                        "state": "unset",
-                        "reset": "rearm",
-                        "was": was,
-                    }),
-                );
-            }
+        if before == Some(false)
+            && now
+            && let Some(was) = reset_quest(w, &r.quest, &r.objectives)
+        {
+            push(
+                &r.document,
+                json!({
+                    "kind": "quest",
+                    "quest": r.quest,
+                    "state": "unset",
+                    "reset": "rearm",
+                    "was": was,
+                }),
+            );
         }
     }
     out

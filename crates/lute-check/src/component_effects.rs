@@ -174,11 +174,11 @@ pub fn bind_attrs(
         let AttrValue::Ref(slot) = &mut a.value else {
             continue;
         };
-        if let Some(name) = slot.raw.trim().strip_prefix('@') {
-            if let Some(arg) = args.get(name) {
-                a.value = arg.clone();
-                continue;
-            }
+        if let Some(name) = slot.raw.trim().strip_prefix('@')
+            && let Some(arg) = args.get(name)
+        {
+            a.value = arg.clone();
+            continue;
         }
         bind_slot_raw(slot, args, params);
     }
@@ -1039,14 +1039,14 @@ fn expand_nested(
 ) {
     let mut i = 0;
     while i < nodes.len() {
-        if let Node::Directive(d) = &nodes[i] {
-            if d.tag == "use" {
-                let inner = use_writes(d, components, snapshot, stack);
-                let n = inner.len();
-                nodes.splice(i..=i, inner);
-                i += n;
-                continue;
-            }
+        if let Node::Directive(d) = &nodes[i]
+            && d.tag == "use"
+        {
+            let inner = use_writes(d, components, snapshot, stack);
+            let n = inner.len();
+            nodes.splice(i..=i, inner);
+            i += n;
+            continue;
         }
         if let Node::Match(m) = &mut nodes[i] {
             for arm in &mut m.arms {

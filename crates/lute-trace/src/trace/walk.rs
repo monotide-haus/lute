@@ -118,18 +118,12 @@ pub(crate) fn present_beat(
         return run_presented(m);
     };
     let (cand, w) = judge(p, m, mocks, &row);
-    if let Some((after, span)) = beat.after.as_ref().filter(|(a, _)| !a.trim().is_empty()) {
-        if let Some(f) = lute_check::parse_prereq(after, *span).0 {
-            if let Err(atoms) = exec::session::eval_prereq(p, &f, &w) {
-                m.driver_mut().record_unresolved(
-                    "beat",
-                    canonical,
-                    *span,
-                    prereq_condition(&f),
-                    &atoms,
-                );
-            }
-        }
+    if let Some((after, span)) = beat.after.as_ref().filter(|(a, _)| !a.trim().is_empty())
+        && let Some(f) = lute_check::parse_prereq(after, *span).0
+        && let Err(atoms) = exec::session::eval_prereq(p, &f, &w)
+    {
+        m.driver_mut()
+            .record_unresolved("beat", canonical, *span, prereq_condition(&f), &atoms);
     }
     let eligible = eligible_of(&cand.verdict);
     let after_unmet = matches!(

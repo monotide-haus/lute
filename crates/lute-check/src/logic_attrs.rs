@@ -732,21 +732,21 @@ pub(crate) fn check_objective_attrs(o: &Objective, diags: &mut Vec<Diagnostic>) 
     );
     // A flag value the parser could not read stays residual.
     check_flags(&o.attrs, "objective", &["optional"], diags);
-    if let Some((title, span)) = &o.title {
-        if let Some(message) = objective_title_message(&o.id, title) {
-            diags.push(Diagnostic {
-                code: E_OBJECTIVE_TITLE_INTERP.to_string(),
-                severity: Severity::Error,
-                message,
-                evidence: None,
-                span: *span,
-                layer: Layer::Content,
-                fixits: Vec::new(),
-                provenance: None,
-                covered: Vec::new(),
-                related: Vec::new(),
-            });
-        }
+    if let Some((title, span)) = &o.title
+        && let Some(message) = objective_title_message(&o.id, title)
+    {
+        diags.push(Diagnostic {
+            code: E_OBJECTIVE_TITLE_INTERP.to_string(),
+            severity: Severity::Error,
+            message,
+            evidence: None,
+            span: *span,
+            layer: Layer::Content,
+            fixits: Vec::new(),
+            provenance: None,
+            covered: Vec::new(),
+            related: Vec::new(),
+        });
     }
 }
 

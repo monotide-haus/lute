@@ -301,15 +301,16 @@ pub fn resolve_timeline(
                 continue;
             }
             // Half-open interval overlap, in milliseconds.
-            if a.at_ms < b.end_ms && b.at_ms < a.end_ms {
-                if let Some(target) = targets_overlap(&a.targets, &b.targets) {
-                    diags.push(diag(
-                        "E-WRITE-CONFLICT",
-                        Severity::Error,
-                        format!("cross-track write conflict on `{target}` at overlapping times"),
-                        b.span,
-                    ));
-                }
+            if a.at_ms < b.end_ms
+                && b.at_ms < a.end_ms
+                && let Some(target) = targets_overlap(&a.targets, &b.targets)
+            {
+                diags.push(diag(
+                    "E-WRITE-CONFLICT",
+                    Severity::Error,
+                    format!("cross-track write conflict on `{target}` at overlapping times"),
+                    b.span,
+                ));
             }
         }
     }
@@ -317,14 +318,14 @@ pub fn resolve_timeline(
     // dsl 0.10.0 §10.1: the timeline's own `duration` is a time value like any
     // other. Diagnosed here rather than at the `check_cel_slot` call in
     // `check.rs`, so all four surfaces share `time_resolution_diag`.
-    if let Some(slot) = tl.duration.as_ref() {
-        if parse_time_ms(&slot.raw) == TimeParse::TooFine {
-            diags.push(time_resolution_diag(
-                "`<timeline duration>`",
-                &slot.raw,
-                slot.span,
-            ));
-        }
+    if let Some(slot) = tl.duration.as_ref()
+        && parse_time_ms(&slot.raw) == TimeParse::TooFine
+    {
+        diags.push(time_resolution_diag(
+            "`<timeline duration>`",
+            &slot.raw,
+            slot.span,
+        ));
     }
 
     // Final barrier: explicit `duration` if parseable, else max clip end. An

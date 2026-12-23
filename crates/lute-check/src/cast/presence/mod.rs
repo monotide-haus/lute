@@ -226,34 +226,34 @@ pub(crate) enum Side {
 /// `e`'s disjunctive normal form (of `!e` when `neg`) as literal
 /// conjunctions; `None` past [`DNF_CAP`] terms.
 pub(crate) fn dnf(e: &Expr, neg: bool) -> Option<Vec<Vec<Expr>>> {
-    if let Expr::Call(c) = e {
-        if c.target.is_none() {
-            match (c.func_name.as_str(), c.args.as_slice()) {
-                (n, [a]) if n == op::LOGICAL_NOT => return dnf(&a.expr, !neg),
-                (n, [a, b]) if n == op::LOGICAL_AND || n == op::LOGICAL_OR => {
-                    let l = dnf(&a.expr, neg)?;
-                    let r = dnf(&b.expr, neg)?;
-                    if (n == op::LOGICAL_AND) != neg {
-                        if l.len() * r.len() > DNF_CAP {
-                            return None;
-                        }
-                        return Some(
-                            l.iter()
-                                .flat_map(|x| {
-                                    r.iter().map(move |y| x.iter().chain(y).cloned().collect())
-                                })
-                                .collect(),
-                        );
-                    }
-                    if l.len() + r.len() > DNF_CAP {
+    if let Expr::Call(c) = e
+        && c.target.is_none()
+    {
+        match (c.func_name.as_str(), c.args.as_slice()) {
+            (n, [a]) if n == op::LOGICAL_NOT => return dnf(&a.expr, !neg),
+            (n, [a, b]) if n == op::LOGICAL_AND || n == op::LOGICAL_OR => {
+                let l = dnf(&a.expr, neg)?;
+                let r = dnf(&b.expr, neg)?;
+                if (n == op::LOGICAL_AND) != neg {
+                    if l.len() * r.len() > DNF_CAP {
                         return None;
                     }
-                    let mut out = l;
-                    out.extend(r);
-                    return Some(out);
+                    return Some(
+                        l.iter()
+                            .flat_map(|x| {
+                                r.iter().map(move |y| x.iter().chain(y).cloned().collect())
+                            })
+                            .collect(),
+                    );
                 }
-                _ => {}
+                if l.len() + r.len() > DNF_CAP {
+                    return None;
+                }
+                let mut out = l;
+                out.extend(r);
+                return Some(out);
             }
+            _ => {}
         }
     }
     if let Expr::Literal(Val::Boolean(b)) = e {
@@ -352,12 +352,14 @@ pub(crate) struct Presence<'a> {
 
 /// The top-level `&&` conjuncts of `e`.
 pub(crate) fn conjuncts(e: &Expr, out: &mut Vec<Expr>) {
-    if let Expr::Call(c) = e {
-        if c.func_name == op::LOGICAL_AND && c.target.is_none() && c.args.len() == 2 {
-            conjuncts(&c.args[0].expr, out);
-            conjuncts(&c.args[1].expr, out);
-            return;
-        }
+    if let Expr::Call(c) = e
+        && c.func_name == op::LOGICAL_AND
+        && c.target.is_none()
+        && c.args.len() == 2
+    {
+        conjuncts(&c.args[0].expr, out);
+        conjuncts(&c.args[1].expr, out);
+        return;
     }
     out.push(e.clone());
 }
@@ -419,12 +421,11 @@ impl<'a> Presence<'a> {
         let mut jumps = BTreeSet::new();
         for body in doc_bodies(doc) {
             visit(body, &mut |node| {
-                if let Node::Directive(d) = node {
-                    if d.tag == lute_manifest::core::JUMP_DIRECTIVE {
-                        if let Some((to, _)) = literal_attr(&d.attrs, "to") {
-                            jumps.insert(to.to_string());
-                        }
-                    }
+                if let Node::Directive(d) = node
+                    && d.tag == lute_manifest::core::JUMP_DIRECTIVE
+                    && let Some((to, _)) = literal_attr(&d.attrs, "to")
+                {
+                    jumps.insert(to.to_string());
                 }
             });
         }

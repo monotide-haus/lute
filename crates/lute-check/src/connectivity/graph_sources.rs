@@ -15,12 +15,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 pub(crate) fn top_conjuncts<'e>(e: &'e Expr, out: &mut Vec<&'e Expr>) {
-    if let Expr::Call(c) = e {
-        if c.func_name == op::LOGICAL_AND && c.target.is_none() && c.args.len() == 2 {
-            top_conjuncts(&c.args[0].expr, out);
-            top_conjuncts(&c.args[1].expr, out);
-            return;
-        }
+    if let Expr::Call(c) = e
+        && c.func_name == op::LOGICAL_AND
+        && c.target.is_none()
+        && c.args.len() == 2
+    {
+        top_conjuncts(&c.args[0].expr, out);
+        top_conjuncts(&c.args[1].expr, out);
+        return;
     }
     out.push(e);
 }
@@ -144,21 +146,21 @@ pub(crate) fn accept_sources<'a>(
                 });
             }
         }
-        if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Lore) {
-            if let Some(doc_id) = bundle_id(item.meta) {
-                for beat in doc
-                    .beats
-                    .iter()
-                    .filter(|b| lute_manifest::ident::is_name(&b.id))
-                {
-                    let source = NodeId::Beat(crate::bundles::bundle_beat_key(&doc_id, &beat.id));
-                    if nodes.contains_key(&source) {
-                        crate::accept::walk(&beat.body, &mut |d| {
-                            if let Some((id, _)) = d.accept_quest() {
-                                record_id(id, &source, None);
-                            }
-                        });
-                    }
+        if resolve_doc_kind(&doc.meta).0 == Some(DocKind::Lore)
+            && let Some(doc_id) = bundle_id(item.meta)
+        {
+            for beat in doc
+                .beats
+                .iter()
+                .filter(|b| lute_manifest::ident::is_name(&b.id))
+            {
+                let source = NodeId::Beat(crate::bundles::bundle_beat_key(&doc_id, &beat.id));
+                if nodes.contains_key(&source) {
+                    crate::accept::walk(&beat.body, &mut |d| {
+                        if let Some((id, _)) = d.accept_quest() {
+                            record_id(id, &source, None);
+                        }
+                    });
                 }
             }
         }

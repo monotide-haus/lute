@@ -548,10 +548,10 @@ fn check_entry_shape(entry: &Entry, doc_series: Option<&str>, diags: &mut Vec<Di
             ));
         }
     }
-    if let Some((v, span)) = &entry.category {
-        if let Some(fault) = lute_manifest::ident::name_fault("`<entry>` `category`", v) {
-            diags.push(attr_diag(fault, *span));
-        }
+    if let Some((v, span)) = &entry.category
+        && let Some(fault) = lute_manifest::ident::name_fault("`<entry>` `category`", v)
+    {
+        diags.push(attr_diag(fault, *span));
     }
     if let Some(doc_series) = doc_series {
         for (key, value) in [("series", &entry.series), ("order", &entry.order)] {
@@ -568,10 +568,10 @@ fn check_entry_shape(entry: &Entry, doc_series: Option<&str>, diags: &mut Vec<Di
         }
         return;
     }
-    if let Some((v, span)) = &entry.series {
-        if let Some(fault) = lute_manifest::ident::name_fault("`<entry>` `series`", v) {
-            diags.push(attr_diag(fault, *span));
-        }
+    if let Some((v, span)) = &entry.series
+        && let Some(fault) = lute_manifest::ident::name_fault("`<entry>` `series`", v)
+    {
+        diags.push(attr_diag(fault, *span));
     }
     if let Some((raw, span)) = &entry.order {
         if parse_entry_order(raw).is_none() {

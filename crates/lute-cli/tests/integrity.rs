@@ -486,10 +486,10 @@ fn collect_quest_tiers(v: &serde_json::Value, out: &mut Vec<(String, String)>) {
             if let (Some(id), Some(tier)) = (
                 m.get("id").and_then(|x| x.as_str()),
                 m.get("tier").and_then(|x| x.as_str()),
-            ) {
-                if ["plain", "pinned"].contains(&id) && !out.iter().any(|(i, _)| i == id) {
-                    out.push((id.to_string(), tier.to_string()));
-                }
+            ) && ["plain", "pinned"].contains(&id)
+                && !out.iter().any(|(i, _)| i == id)
+            {
+                out.push((id.to_string(), tier.to_string()));
             }
             for x in m.values() {
                 collect_quest_tiers(x, out);

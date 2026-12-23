@@ -57,13 +57,13 @@ impl BridgeReads {
                 {
                     let field = e.pointer("/from/bridgeResult").and_then(Json::as_str);
                     let path = e.get("path").and_then(Json::as_str);
-                    if let (Some(field), Some(path)) = (field, path) {
-                        if paths.contains(path) {
-                            fields
-                                .entry(tag.to_string())
-                                .or_default()
-                                .insert(field.to_string());
-                        }
+                    if let (Some(field), Some(path)) = (field, path)
+                        && paths.contains(path)
+                    {
+                        fields
+                            .entry(tag.to_string())
+                            .or_default()
+                            .insert(field.to_string());
                     }
                 }
             }
@@ -611,10 +611,10 @@ fn ir_read_paths(v: &Json, in_expr: bool, out: &mut BTreeSet<String>) {
                     }
                     ("placeholders" | "promptPlaceholders", Json::Array(items)) => {
                         for ph in items {
-                            if ph.get("kind").and_then(Json::as_str) == Some("path") {
-                                if let Some(p) = ph.get("path").and_then(Json::as_str) {
-                                    out.insert(p.to_string());
-                                }
+                            if ph.get("kind").and_then(Json::as_str) == Some("path")
+                                && let Some(p) = ph.get("path").and_then(Json::as_str)
+                            {
+                                out.insert(p.to_string());
                             }
                             ir_read_paths(ph, in_expr, out);
                         }

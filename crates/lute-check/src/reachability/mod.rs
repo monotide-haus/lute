@@ -173,19 +173,19 @@ pub(crate) fn check_reachability(
     {
         let analysis = analyze_literal_comparisons(&when.raw, &defs, &base_ctx);
         push_literal_cmp_diags(&mut diags, &analysis.hits, Some(&when.raw), when.span);
-        if !analysis.owns_dead_guard() {
-            if let Some(why) = never_holds(&when.raw, members_at(when.span), &defs, &base_ctx) {
-                diags.push(diag(
-                    crate::beats::E_BEAT_UNREACHABLE,
-                    Severity::Error,
-                    crate::beats::beat_unreachable_message(
-                        &crate::beats::scene_beat_name(folded),
-                        when.raw.trim(),
-                        why.as_deref(),
-                    ),
-                    when.span,
-                ));
-            }
+        if !analysis.owns_dead_guard()
+            && let Some(why) = never_holds(&when.raw, members_at(when.span), &defs, &base_ctx)
+        {
+            diags.push(diag(
+                crate::beats::E_BEAT_UNREACHABLE,
+                Severity::Error,
+                crate::beats::beat_unreachable_message(
+                    &crate::beats::scene_beat_name(folded),
+                    when.raw.trim(),
+                    why.as_deref(),
+                ),
+                when.span,
+            ));
         }
     }
     // dsl 0.23.0 §4: a bundle beat's `when` gets the scene beat's treatment.

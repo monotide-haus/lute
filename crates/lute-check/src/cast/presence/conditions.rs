@@ -206,10 +206,10 @@ impl Presence<'_> {
     pub(crate) fn completion(&self, quest: &lute_syntax::ast::Quest) -> Option<(Expr, String)> {
         let mut alts = Vec::new();
         for node in &quest.body {
-            if let Node::Objective(o) = node {
-                if !o.optional {
-                    alts.push(format!("({})", self.parse(&o.done.raw, None)?.1));
-                }
+            if let Node::Objective(o) = node
+                && !o.optional
+            {
+                alts.push(format!("({})", self.parse(&o.done.raw, None)?.1));
             }
         }
         if alts.is_empty() {

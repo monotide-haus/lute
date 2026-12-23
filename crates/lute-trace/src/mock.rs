@@ -1623,10 +1623,10 @@ pub fn content_read_paths(text: &str, def_bodies: &BTreeMap<String, String>) -> 
             }
             let chain = &text[start..i];
             if start > 0 && b[start - 1] == b'@' {
-                if let Some(body) = def_bodies.get(chain) {
-                    if seen.insert(chain) {
-                        todo.push(body);
-                    }
+                if let Some(body) = def_bodies.get(chain)
+                    && seen.insert(chain)
+                {
+                    todo.push(body);
                 }
             } else if chain.contains('.') {
                 paths.insert(chain.to_string());

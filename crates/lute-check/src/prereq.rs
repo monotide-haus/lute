@@ -109,31 +109,31 @@ pub fn parse_prereq(raw: &str, span: Span) -> (Option<PrereqFormula>, Vec<Diagno
 fn walk(expr: &Expr, span: Span, diags: &mut Vec<Diagnostic>) -> Option<PrereqFormula> {
     use cel_parser::ast::operators as op;
 
-    if let Expr::Call(c) = expr {
-        if c.target.is_none() {
-            match c.func_name.as_str() {
-                name @ (op::LOGICAL_AND | op::LOGICAL_OR) if c.args.len() == 2 => {
-                    let lhs = walk(&c.args[0].expr, span, diags);
-                    let rhs = walk(&c.args[1].expr, span, diags);
-                    return match (lhs, rhs) {
-                        (Some(l), Some(r)) if name == op::LOGICAL_AND => {
-                            Some(PrereqFormula::And(Box::new(l), Box::new(r)))
-                        }
-                        (Some(l), Some(r)) => Some(PrereqFormula::Or(Box::new(l), Box::new(r))),
-                        _ => None,
-                    };
-                }
-                name @ ("visited" | "completed" | "active") if c.args.len() == 1 => {
-                    if let Expr::Literal(Val::String(s)) = &c.args[0].expr {
-                        return Some(match name {
-                            "visited" => PrereqFormula::Visited(s.clone()),
-                            "completed" => PrereqFormula::Completed(s.clone()),
-                            _ => PrereqFormula::Active(s.clone()),
-                        });
+    if let Expr::Call(c) = expr
+        && c.target.is_none()
+    {
+        match c.func_name.as_str() {
+            name @ (op::LOGICAL_AND | op::LOGICAL_OR) if c.args.len() == 2 => {
+                let lhs = walk(&c.args[0].expr, span, diags);
+                let rhs = walk(&c.args[1].expr, span, diags);
+                return match (lhs, rhs) {
+                    (Some(l), Some(r)) if name == op::LOGICAL_AND => {
+                        Some(PrereqFormula::And(Box::new(l), Box::new(r)))
                     }
-                }
-                _ => {}
+                    (Some(l), Some(r)) => Some(PrereqFormula::Or(Box::new(l), Box::new(r))),
+                    _ => None,
+                };
             }
+            name @ ("visited" | "completed" | "active") if c.args.len() == 1 => {
+                if let Expr::Literal(Val::String(s)) = &c.args[0].expr {
+                    return Some(match name {
+                        "visited" => PrereqFormula::Visited(s.clone()),
+                        "completed" => PrereqFormula::Completed(s.clone()),
+                        _ => PrereqFormula::Active(s.clone()),
+                    });
+                }
+            }
+            _ => {}
         }
     }
 

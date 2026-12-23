@@ -775,10 +775,10 @@ pub(crate) fn bare_span(byte_start: usize, byte_end: usize) -> Span {
 pub(crate) fn top_key_line<'m>(meta: &'m Meta, key: &str) -> Option<(usize, &'m str)> {
     let mut line_start = 0usize;
     for line in crate::chapters::authored_yaml(&meta.raw_yaml).split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix(key) {
-            if let Some(after) = rest.trim_start_matches([' ', '\t']).strip_prefix(':') {
-                return Some((line_start, after));
-            }
+        if let Some(rest) = line.strip_prefix(key)
+            && let Some(after) = rest.trim_start_matches([' ', '\t']).strip_prefix(':')
+        {
+            return Some((line_start, after));
         }
         line_start += line.len();
     }

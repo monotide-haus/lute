@@ -927,10 +927,9 @@ fn completed_quests(transcript: &[Json]) -> BTreeSet<String> {
             Json::Object(map) => {
                 if map.get("kind").and_then(Json::as_str) == Some("quest")
                     && map.get("state").and_then(Json::as_str) == Some("complete")
+                    && let Some(id) = map.get("quest").and_then(Json::as_str)
                 {
-                    if let Some(id) = map.get("quest").and_then(Json::as_str) {
-                        out.insert(id.to_string());
-                    }
+                    out.insert(id.to_string());
                 }
                 if let Some(quests) = map.get("quests").and_then(Json::as_object) {
                     for (id, state) in quests {

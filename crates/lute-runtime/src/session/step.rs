@@ -437,10 +437,10 @@ pub fn new_run(p: &ExecProject, w: &mut World, seed: &Writes) -> Result<NewRunRe
         .retain(|k, _| !run_tier(k) && !lute_manifest::semantics::cel_paths::is_prev_path(k));
     w.state.extend(ended);
     for (path, e) in &p.state_table {
-        if run_tier(path) {
-            if let Some(v) = e.get("default").and_then(json_to_value) {
-                w.state.insert(path.clone(), v);
-            }
+        if run_tier(path)
+            && let Some(v) = e.get("default").and_then(json_to_value)
+        {
+            w.state.insert(path.clone(), v);
         }
     }
     w.facts.retain(|(rel, _)| !p.run_relations.contains(rel));

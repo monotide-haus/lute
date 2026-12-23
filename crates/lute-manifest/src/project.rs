@@ -937,18 +937,18 @@ fn validate_template(template: &str, field: &str, diags: &mut Vec<ResolveDiag>) 
     let mut tilde = false;
     scan_template(template, |lit, token| {
         tilde |= lit.contains('~');
-        if let Some(name) = token {
-            if !IDENTITY_TOKENS.contains(&name) {
-                ok = false;
-                diags.push(ResolveDiag {
-                    span: None,
-                    code: E_IDENTITY_TEMPLATE.to_string(),
-                    message: format!(
-                        "unknown token `{{{name}}}` in identity template `{field}`; \
+        if let Some(name) = token
+            && !IDENTITY_TOKENS.contains(&name)
+        {
+            ok = false;
+            diags.push(ResolveDiag {
+                span: None,
+                code: E_IDENTITY_TEMPLATE.to_string(),
+                message: format!(
+                    "unknown token `{{{name}}}` in identity template `{field}`; \
                          valid tokens are {{prefix}}, {{speaker}}, {{code}}"
-                    ),
-                });
-            }
+                ),
+            });
         }
     });
     // 0.51.0 §5.3: `~` separates a directive text identity
@@ -1705,13 +1705,13 @@ pub fn load_project_in(
         crate::diagnostic_levels::resolve_diagnostics(raw.diagnostics.as_ref(), &locate);
     let (defaults, defaults_diags) = resolve_defaults(project_dir, raw.defaults, &locate, sink);
     let mut defaults = defaults.with_chapters(chapters);
-    if defaults.get("questTier").is_some() {
-        if let Some(r) = locate(&["defaults", "questTier"]) {
-            let idx = lute_core_span::TextIndex::new(&text);
-            let file = sink.canonicalize(&path).unwrap_or_else(|_| path.clone());
-            defaults.quest_tier_home =
-                Some((file, lute_core_span::Span::from_bytes(&idx, r.start, r.end)));
-        }
+    if defaults.get("questTier").is_some()
+        && let Some(r) = locate(&["defaults", "questTier"])
+    {
+        let idx = lute_core_span::TextIndex::new(&text);
+        let file = sink.canonicalize(&path).unwrap_or_else(|_| path.clone());
+        defaults.quest_tier_home =
+            Some((file, lute_core_span::Span::from_bytes(&idx, r.start, r.end)));
     }
     Ok(Some(ProjectConfig {
         graph,

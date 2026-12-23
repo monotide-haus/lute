@@ -219,16 +219,14 @@ pub fn check_directive(
         // nothing.
         if matches!(attr.key.as_str(), "duration" | "delay")
             && !lute_manifest::core::UNSTAMPED_DIRECTIVES.contains(&dir.tag.as_str())
+            && let AttrValue::Str(raw) = &attr.value
+            && crate::time::parse_time_ms(raw) == crate::time::TimeParse::TooFine
         {
-            if let AttrValue::Str(raw) = &attr.value {
-                if crate::time::parse_time_ms(raw) == crate::time::TimeParse::TooFine {
-                    diags.push(crate::timeline::time_resolution_diag(
-                        &format!("`{}` of `::{}`", attr.key, dir.tag),
-                        raw,
-                        attr.value_span,
-                    ));
-                }
-            }
+            diags.push(crate::timeline::time_resolution_diag(
+                &format!("`{}` of `::{}`", attr.key, dir.tag),
+                raw,
+                attr.value_span,
+            ));
         }
         let Some(adecl) = decl.attrs.iter().find(|a| a.name == attr.key) else {
             // 0.51.0 §5.2: a directive with a `text` attribute takes the

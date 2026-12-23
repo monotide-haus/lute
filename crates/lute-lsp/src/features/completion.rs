@@ -126,10 +126,8 @@ pub fn complete_at(
         }
         _ => false,
     };
-    if tag_key_position {
-        if let Some((tag, inner)) = open_tag_at(doc, src, off) {
-            return open_tag_items(tag, inner);
-        }
+    if tag_key_position && let Some((tag, inner)) = open_tag_at(doc, src, off) {
+        return open_tag_items(tag, inner);
     }
     let Some(cursor) = cursor else {
         return match super::line_at(doc, off) {
@@ -502,10 +500,10 @@ fn branch_default_items(doc: &Document, off: usize) -> Vec<CompletionItem> {
             match node {
                 Node::Branch(branch) => {
                     for choice in &branch.choices {
-                        if span_contains(choice.span, off) {
-                            if let Some(ids) = find(&choice.body, off) {
-                                return Some(ids);
-                            }
+                        if span_contains(choice.span, off)
+                            && let Some(ids) = find(&choice.body, off)
+                        {
+                            return Some(ids);
                         }
                     }
                     return Some(
@@ -518,16 +516,16 @@ fn branch_default_items(doc: &Document, off: usize) -> Vec<CompletionItem> {
                 }
                 Node::Hub(hub) => {
                     for choice in &hub.choices {
-                        if span_contains(choice.span, off) {
-                            if let Some(ids) = find(&choice.body, off) {
-                                return Some(ids);
-                            }
-                        }
-                    }
-                    if let Some(return_block) = &hub.on_return {
-                        if let Some(ids) = find(&return_block.body, off) {
+                        if span_contains(choice.span, off)
+                            && let Some(ids) = find(&choice.body, off)
+                        {
                             return Some(ids);
                         }
+                    }
+                    if let Some(return_block) = &hub.on_return
+                        && let Some(ids) = find(&return_block.body, off)
+                    {
+                        return Some(ids);
                     }
                 }
                 Node::Match(m) => {
@@ -1230,14 +1228,12 @@ fn host_items(raw: &str, local: usize, doc: &Document) -> Option<Vec<CompletionI
         let mut names = Vec::new();
         if let Ok(yaml_serde::Value::Mapping(map)) =
             yaml_serde::from_str::<yaml_serde::Value>(&doc.meta.raw_yaml)
-        {
-            if let Some(yaml_serde::Value::Sequence(relations)) =
+            && let Some(yaml_serde::Value::Sequence(relations)) =
                 map.get(yaml_serde::Value::String("relations".into()))
-            {
-                for relation in relations {
-                    if let Some(n) = relation.get("name").and_then(|v| v.as_str()) {
-                        names.push(n.to_string());
-                    }
+        {
+            for relation in relations {
+                if let Some(n) = relation.get("name").and_then(|v| v.as_str()) {
+                    names.push(n.to_string());
                 }
             }
         }
@@ -1344,10 +1340,10 @@ fn collect_branch_ids(nodes: &[Node], out: &mut Vec<String>) {
                         AttrValue::Str(s) => Some(s.as_str()),
                         _ => None,
                     });
-                if let Some(id) = id {
-                    if !id.is_empty() {
-                        out.push(id.to_string());
-                    }
+                if let Some(id) = id
+                    && !id.is_empty()
+                {
+                    out.push(id.to_string());
                 }
                 for b in h.bodies() {
                     collect_branch_ids(b, out);
@@ -1401,10 +1397,10 @@ fn present_attr_keys(doc: &Document, off: usize) -> Vec<String> {
                 Node::Timeline(t) if span_contains(t.span, off) => {
                     for track in &t.tracks {
                         for clip in &track.clips {
-                            if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node {
-                                if span_contains(d.span, off) {
-                                    out.extend(d.attrs.iter().map(|a| a.key.clone()));
-                                }
+                            if let lute_syntax::ast::ClipNode::Directive(d) = &clip.node
+                                && span_contains(d.span, off)
+                            {
+                                out.extend(d.attrs.iter().map(|a| a.key.clone()));
                             }
                         }
                     }
