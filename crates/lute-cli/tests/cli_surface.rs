@@ -835,7 +835,7 @@ fn calendar_refusals_name_the_new_options() {
     let out = run(&["--occasion", "dayStart@run.day"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
     assert!(
-        stderr(&out).contains("`--occasion dayStart@run.day` is not an occasion of this project"),
+        stderr(&out).contains("--occasion-axes dayStart=run.day"),
         "{}",
         stderr(&out)
     );
