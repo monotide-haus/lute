@@ -39,7 +39,7 @@ See [Decisions](../rust-coding-rules/rust-coding-rules.gen.md#decision-lints) in
   turns the warnings into failures. This follows *Design Patterns*
   "`#![deny(warnings)]`": the deny lives in CI, not in source. No
   crate-level `#![deny]` is added.
-- The lint names were checked on the pinned toolchain 1.96.1, the same one
+- The lint names are checked on the toolchain `rust-toolchain.toml` pins, the same one
   the `clippy` job in `.github/workflows/test.yml` uses. When that pin is
   bumped, these lists are re-checked in the same change.
 - A local exception is written as `#[expect(lint, reason = "…")]`, never

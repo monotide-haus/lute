@@ -5,7 +5,9 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.54.1"
 edition = "2021"
-rust-version = "1.85"
+# The toolchain of rust-toolchain.toml: the one CI builds and tests with. No
+# crate is published, so this only tells who builds from source what works.
+rust-version = "1.100.1"
 license = "MIT"
 publish = false
 
