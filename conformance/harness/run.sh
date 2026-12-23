@@ -83,14 +83,16 @@ for f in "${dumps[@]}"; do
 done
 js_status=0
 go_status=0
-"$node" "$root/conformance/harness/js/check.mjs" "${dumps[@]}" || js_status=$?
+# The two engines run side by side; Go's output is printed after JavaScript's.
 (
   cd "$root/conformance/harness/go"
   go build -o "$tmp/conformance-go" .
-) || go_status=$?
-if [[ "$go_status" -eq 0 ]]; then
-  "$tmp/conformance-go" "${dumps[@]}" || go_status=$?
-fi
+  "$tmp/conformance-go" "${dumps[@]}"
+) >"$tmp/go.log" 2>&1 &
+go_pid=$!
+"$node" "$root/conformance/harness/js/check.mjs" "${dumps[@]}" || js_status=$?
+wait "$go_pid" || go_status=$?
+cat "$tmp/go.log"
 if [[ "$js_status" -ne 0 || "$go_status" -ne 0 ]]; then
   echo "conformance harness: JS exit $js_status; Go exit $go_status" >&2
   exit 1
