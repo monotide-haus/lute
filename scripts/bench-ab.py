@@ -48,6 +48,14 @@ def positive_int(value: str) -> int:
     return number
 
 
+def part(value: str) -> tuple[int, int]:
+    """`INDEX/TOTAL`, the index counted from 0."""
+    index, _, total = value.partition("/")
+    if not (index.isdecimal() and total.isdecimal() and int(index) < int(total)):
+        raise argparse.ArgumentTypeError("must be INDEX/TOTAL with 0 <= INDEX < TOTAL")
+    return int(index), int(total)
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--base", required=True, type=Path, help="base lute-bench binary")
@@ -55,6 +63,13 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--head", required=True, type=Path, help="head lute-bench binary")
     result.add_argument("--head-root", required=True, type=Path, help="head checkout root")
     result.add_argument("--samples", required=True, type=positive_int)
+    result.add_argument(
+        "--part",
+        type=part,
+        default=(0, 1),
+        metavar="INDEX/TOTAL",
+        help="measure every TOTAL-th tier/phase cell from INDEX on; the parts together measure all",
+    )
     result.add_argument("--out", required=True, type=Path, help="directory for base.json and head.json")
     return result
 
@@ -208,26 +223,28 @@ def main(arguments: list[str]) -> int:
         else:
             print(f"bench-ab: base predates tier {tier}; skipped")
 
-    for tier, project, phases in tiers:
-        for phase in phases:
-            for sample in range(options.samples):
-                order = ("base", "head") if sample % 2 == 0 else ("head", "base")
-                for label in order:
-                    if label == "base" and phase not in base_phases:
-                        continue
-                    binary, root = binaries[label]
-                    report = run_sample(label, binary, root, tier, project, phase)
-                    reports[label].append(report)
-                    observed_runner = report.get("runner")
-                    if not isinstance(observed_runner, dict):
-                        error(f"{label} {tier}/{phase} report has no runner")
-                    if runner is None:
-                        runner = observed_runner
-                    elif observed_runner != runner:
-                        error(f"runner mismatch in {label} {tier}/{phase}")
-                    row = copy.deepcopy(report["samples"][0])
-                    row["sample"] = sample
-                    merged_samples[label].append(row)
+    # A cell's base and head samples always share a part, and so a machine.
+    index, total = options.part
+    cells = [(tier, project, phase) for tier, project, phases in tiers for phase in phases][index::total]
+    for tier, project, phase in cells:
+        for sample in range(options.samples):
+            order = ("base", "head") if sample % 2 == 0 else ("head", "base")
+            for label in order:
+                if label == "base" and phase not in base_phases:
+                    continue
+                binary, root = binaries[label]
+                report = run_sample(label, binary, root, tier, project, phase)
+                reports[label].append(report)
+                observed_runner = report.get("runner")
+                if not isinstance(observed_runner, dict):
+                    error(f"{label} {tier}/{phase} report has no runner")
+                if runner is None:
+                    runner = observed_runner
+                elif observed_runner != runner:
+                    error(f"runner mismatch in {label} {tier}/{phase}")
+                row = copy.deepcopy(report["samples"][0])
+                row["sample"] = sample
+                merged_samples[label].append(row)
 
     if runner is None:
         error("no benchmark samples were collected")
@@ -239,7 +256,7 @@ def main(arguments: list[str]) -> int:
         )
     print(
         f"bench-ab: collected {options.samples} samples for "
-        f"{len(tiers)} tiers x up to {len(PHASES)} phases (runner={runner})"
+        f"{len(cells)} tier/phase cells, part {index + 1} of {total} (runner={runner})"
     )
     return 0
 
