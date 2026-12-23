@@ -92,7 +92,7 @@ fn renumber_commit_is_the_old_force() {
 }
 
 #[test]
-fn force_is_removed_and_names_the_replacement() {
+fn force_is_an_unknown_argument() {
     let dir = lute_lib_scratch("force-removed");
     write(&dir, "d.lute", DRAFT);
     let out = lute_in(&dir, &["tag", "--force", "d.lute", "--json"]);
@@ -101,13 +101,6 @@ fn force_is_removed_and_names_the_replacement() {
     assert_eq!(error["code"], "INPUT_INVALID", "{error}");
     assert_eq!(error["reason"], "UNKNOWN_ARGUMENT", "{error}");
     assert_eq!(error["field"], "/force", "{error}");
-    assert!(
-        error["message"]
-            .as_str()
-            .unwrap()
-            .contains("--renumber --commit"),
-        "{error}"
-    );
     assert_eq!(read(&dir.join("d.lute")), DRAFT);
 }
 

@@ -1,7 +1,6 @@
 //! 0.48.0 §2.1, §3.1, §3.2, §5: project discovery, `check` (documents and
 //! whole project, one report), `compile` (document, whole
-//! project, `--stream`) and the removed spellings that answer with their
-//! replacement. Every test fails on 0.47.2 (`check-project`, `compile --all`,
+//! project, `--stream`) and the removed commands. Every test fails on 0.47.2 (`check-project`, `compile --all`,
 //! `compile-stream`, no discovery gate).
 
 use std::path::{Path, PathBuf};
@@ -606,29 +605,15 @@ fn stream_refuses_the_gate_options() {
 // --- removed spellings (§5) -----------------------------------------------------
 
 #[test]
-fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
+fn removed_commands_are_unknown_commands() {
     let dir = project("removed-commands");
     let state = lute_scratch::ScratchDir::named("removed-telemetry");
-    for (args, rewritten) in [
-        (
-            vec!["check-project", "docs/x", "--json"],
-            "lute check --project <DIR> --json",
-        ),
-        (
-            vec!["check-project", "--wip", "--json"],
-            "lute check --project <DIR> --wip --json",
-        ),
-        (
-            vec!["check-project", "--wip", "d", "--deny", "W-WIP", "--json"],
-            "lute check --project <DIR> --wip --deny <CODE> --json",
-        ),
-        (
-            vec!["compile-stream", "s.lute", "--providers", "p", "--json"],
-            "lute compile --stream <FILE> --providers <DIR>",
-        ),
+    for args in [
+        ["check-project", "docs/x", "--json"],
+        ["compile-stream", "s.lute", "--json"],
     ] {
         let out = Command::new(BIN)
-            .args(&args)
+            .args(args)
             .current_dir(&dir)
             .env("LUTE_TELEMETRY", "1")
             .env_remove("DO_NOT_TRACK")
@@ -638,66 +623,10 @@ fn removed_commands_answer_with_the_rewritten_command_and_no_command_id() {
         assert_eq!(out.status.code(), Some(2), "{args:?}");
         let answer = support::answer(&out);
         assert!(answer["meta"].get("operation").is_none(), "{answer}");
-        let error = &answer["error"];
-        assert_eq!(error["code"], "OPERATION_NOT_FOUND", "{answer}");
-        assert_eq!(error["hint"]["text"], rewritten);
-        assert_eq!(
-            error["message"],
-            format!("lute {} is now `{rewritten}`", args[0])
-        );
+        assert_eq!(answer["error"]["code"], "OPERATION_NOT_FOUND", "{answer}");
     }
     // A refusal leaves no telemetry record.
     assert!(!state.join("lute/telemetry.jsonl").exists());
-}
-
-#[test]
-fn removed_compile_options_answer_with_the_replacement() {
-    let dir = project("removed-compile");
-    for (args, field, rewritten) in [
-        (
-            vec!["compile", "--all", "proj", "-o", "out", "--json"],
-            "/all",
-            "lute compile --project <DIR> -o <PATH> --json",
-        ),
-        (
-            vec![
-                "compile",
-                "--all",
-                "--project",
-                "proj",
-                "-o",
-                "out",
-                "--json",
-            ],
-            "/all",
-            "lute compile --project <DIR> -o <PATH> --json",
-        ),
-        (
-            vec!["compile", "scene.lute", "--out", "x.json", "--json"],
-            "/out",
-            "lute compile <FILE> --output <PATH> --json",
-        ),
-        (
-            vec!["compile", "scene.lute", "--locales=b.json", "--json"],
-            "/locales",
-            "lute compile <FILE> --locale-bundle=<FILE> --json",
-        ),
-    ] {
-        let out = lute_in(&dir, &args);
-        assert_eq!(out.status.code(), Some(2), "{args:?}");
-        let answer = support::answer(&out);
-        assert_eq!(answer["meta"]["operation"], "compile", "{args:?}");
-        let error = &answer["error"];
-        assert_eq!(error["code"], "INPUT_INVALID", "{answer}");
-        assert_eq!(error["reason"], "UNKNOWN_ARGUMENT", "{answer}");
-        assert_eq!(error["field"], field, "{args:?}");
-        assert_eq!(error["hint"]["text"], rewritten, "{args:?}");
-        assert!(
-            error["message"].as_str().unwrap().contains(rewritten),
-            "{answer}"
-        );
-    }
-    assert!(!dir.join("out").exists());
 }
 
 #[test]

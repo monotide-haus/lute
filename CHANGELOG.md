@@ -40,7 +40,7 @@ table.
 **Patch on the 0.54 line: documented rules enforced, answers of the commands,
 web player input** (spec
 [`0.54.1.md`](docs/proposals/scenario-dsl/0.54.1.md)). An audit compared every
-page and proposal with what the tools do; this release closes 71 of its issues.
+page and proposal with what the tools do; this release closes 75 of its issues.
 No keyword, element or syntax is added, and the IR, Event and snapshot shapes do
 not change.
 
@@ -123,6 +123,13 @@ Which axes moved substantively:
   and reserved relations (#338).
 - `lute new quest`: the template no longer suggests `::accept` in a lore entry.
   (#379)
+- `--providers <DIR>` and the `--project` of `catalog refresh` are refused when
+  the directory does not exist, exit 2; they were ignored or created. (#413)
+- The spellings 0.48 removed are refused as any unknown spelling is. The hint
+  that named the replacement was for one minor release (#365), and could name
+  `--project` twice (#412). The [CLI page] keeps the table.
+
+[CLI page]: https://lute-lang.vercel.app/tooling/cli/#removed-in-048
 
 ### Runtime
 
@@ -211,7 +218,7 @@ Which axes moved substantively:
   contradictory (`E-ARM-DEAD`); they are separate now. (#363)
 - Very deeply nested input aborted `check`, `fmt`, `compile` and `trace` with a
   stack overflow; nesting past 100 levels is now `E-NESTING-DEPTH`. Flatten the
-  blocks. (#404)
+  blocks. (#404) Chained operators and `? :` count too. (#405)
 - `variant="{{@n}}"` (and `wait`) is `E-ATTR-TYPE` and says to write
   `variant=@n`. (#351)
 - Two `facts:` seeds that differ on one `key:` stayed live together; now

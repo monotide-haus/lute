@@ -1702,7 +1702,7 @@ With `--at`, `data` is the position result: the expected type, the cursor kind a
 
 ## Removed in 0.48
 
-Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`, with placeholders for the values (`lute check --project <DIR> --json`). A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
+Every spelling below was valid in 0.47.2 and is gone. The releases 0.48 to 0.54.0 named the replacement in the refusal; since 0.54.1 each is refused (exit **2**) as any unknown spelling is, so use this table. A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
 
 | Removed | Replacement |
 |---|---|

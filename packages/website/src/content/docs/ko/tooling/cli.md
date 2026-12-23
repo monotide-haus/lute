@@ -1522,7 +1522,7 @@ $ lute version [--json]
 
 ## 0.48에서 제거된 철자
 
-0.48.0은 CLI 문법을 한 번에 바꿨습니다. 제거된 철자는 모두 거부되며(종료 **2**), 메시지는 대체 철자를, 나머지 명령줄이 허락하는 경우에는 다시 쓴 전체 명령을 알려 줍니다(``lute check-project docs/x`` → ``lute check-project is now `lute check --project docs/x` ``). JSON 모드에서는 다시 쓴 명령이 `error.hint.text`이며, 값 자리에는 자리표시자가 들어갑니다(`lute check --project <DIR> --json`). 제거된 철자는 `INPUT_INVALID`입니다. 옵션이면 reason이 `UNKNOWN_ARGUMENT`이고, 남아 있는 옵션의 값이면 `INVALID_VALUE`이며, 둘 다 `error.field`가 그 옵션을 가리킵니다. 피연산자이면 `SYNTAX`입니다. 제거된 명령은 명령이 아니므로 `OPERATION_NOT_FOUND`이고 `meta`에 `operation`이 없습니다.
+0.48.0은 CLI 문법을 한 번에 바꿨습니다. 0.48부터 0.54.0까지는 거부하면서 대체 철자를 알려 주었습니다. 0.54.1부터는 다른 알 수 없는 철자와 똑같이 거부하므로(종료 **2**) 이 표를 보세요. 제거된 철자는 `INPUT_INVALID`입니다. 옵션이면 reason이 `UNKNOWN_ARGUMENT`이고, 남아 있는 옵션의 값이면 `INVALID_VALUE`이며, 둘 다 `error.field`가 그 옵션을 가리킵니다. 피연산자이면 `SYNTAX`입니다. 제거된 명령은 명령이 아니므로 `OPERATION_NOT_FOUND`이고 `meta`에 `operation`이 없습니다.
 
 | 제거된 철자 | 대체 |
 |---|---|

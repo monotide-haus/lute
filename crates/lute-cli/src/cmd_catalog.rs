@@ -32,6 +32,9 @@ pub(crate) fn run_refresh(
     // `catalogDir`. With neither there is nothing to refresh. The manifest is
     // read once, on its own: no document is read (spec 0.53.0 §3.4), so the
     // `catalogDir` holds whenever the manifest loads.
+    if let Some(error) = project.and_then(crate::unreadable_dir) {
+        return envelope::fail(error);
+    }
     let project = project
         .map(Path::to_path_buf)
         .or_else(crate::project::discover_project_from_cwd);

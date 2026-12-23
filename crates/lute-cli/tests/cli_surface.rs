@@ -2,8 +2,7 @@
 //! the grammar cutover renamed or re-homed (`impact`, `constraints`,
 //! `context`, `trace`, `expr`, `patch`, `play`, `test`, `run`, `calendar`,
 //! `scenario`, `loc`, `new`, `catalog refresh`, …): every removed spelling
-//! answers with its replacement, each new spelling does what the old one did,
-//! and each option the cutover threaded into a command (`--providers`,
+//! is refused, each new spelling does what the old one did, and each option the cutover threaded into a command (`--providers`,
 //! `--permission-profile`, `--deny*`) changes that command's result. Every
 //! test fails on 0.47.2 (the spelling does not parse, the option is not
 //! known, or — for the `none found` rule — the command ran on the current
@@ -188,339 +187,79 @@ fn town(tag: &str) -> lute_scratch::ScratchDir {
 
 // --- removed spellings (§5) -------------------------------------------------
 
+/// The replacement was named for one minor release; a removed spelling is now
+/// refused as any unknown one is.
 #[test]
-fn removed_spellings_answer_with_the_replacement_in_text_and_envelope() {
-    // (command line, its command, `error.field`, the rewritten command's
-    // words in text, and in the JSON message and hint, which name the values)
-    type Row<'a> = (&'a [&'a str], &'a str, &'a str, &'a str, &'a [&'a str]);
-    let rows: &[Row<'_>] = &[
-        (
-            &["impact", "d", "scene:x"],
-            "impact",
-            "",
-            "impact --project d --node scene:x",
-            &["impact --project <DIR> --node <NODE>"],
-        ),
-        (
-            &["constraints", "d", "--run"],
-            "constraints",
-            "/run",
-            "constraints --project d --all-scripts",
-            &["--project <DIR>", "--all-scripts"],
-        ),
-        (
-            &["constraints", "d"],
-            "constraints",
-            "",
-            "constraints --project d",
-            &["constraints --project <DIR>"],
-        ),
+fn removed_spellings_are_plain_refusals() {
+    let dir = lute_scratch::ScratchDir::named("removed-r2");
+    for (args, reason, field) in [
+        (&["constraints", "d"][..], "SYNTAX", ""),
+        (&["catalog", "refresh", "d"], "SYNTAX", ""),
         (
             &["context", "f.lute", "--target", "x"],
-            "context",
+            "UNKNOWN_ARGUMENT",
             "/target",
-            "--node x",
-            &["--node <NODE>"],
-        ),
-        (
-            &["context", "f.lute", "--run", "s.play.yaml"],
-            "context",
-            "/run",
-            "--script s.play.yaml",
-            &["--script <FILE>"],
-        ),
-        (
-            &["scenario", "d", "reach", "foo"],
-            "scenario reach",
-            "",
-            "scenario reach --project d --node foo",
-            &["scenario reach --project <DIR>", "--node <NODE>"],
-        ),
-        (
-            &["scenario", "d", "envelope", "foo"],
-            "scenario envelope",
-            "",
-            "scenario envelope --project d --node foo",
-            &["scenario envelope --project <DIR>", "--node <NODE>"],
-        ),
-        (
-            &["scenario", "d", "knowledge", "--for", "foo"],
-            "scenario knowledge",
-            "/for",
-            "--node foo",
-            &["--node <NODE>"],
-        ),
-        (
-            &["scenario", "d", "--format", "json"],
-            "scenario",
-            "/format",
-            "scenario --project d --json",
-            &["scenario --project <DIR> --json"],
-        ),
-        (
-            &["play", "d", "--script", "s", "--explain", "a(b)"],
-            "play",
-            "/explain",
-            "--derivation 'a(b)'",
-            &["--derivation <ATOM>", "--project <DIR>"],
-        ),
-        (
-            &["play", "d", "--script", "s", "--dump-conditions", "f"],
-            "play",
-            "/dumpConditions",
-            "--conditions-output f",
-            &["--conditions-output <FILE>"],
-        ),
-        (
-            &["run", "ir.json", "--dump-conditions", "f"],
-            "run",
-            "/dumpConditions",
-            "run --conditions-output f",
-            &["run --conditions-output <FILE>"],
         ),
         (
             &["trace", "f.lute", "--choose", "a=b"],
-            "trace",
+            "UNKNOWN_ARGUMENT",
             "/choose",
-            "--choice a=b",
-            &["--choice <BRANCH=CHOICE>"],
+        ),
+        (&["calendar", "--csv"], "UNKNOWN_ARGUMENT", "/csv"),
+        (
+            &["compile", "f.lute", "--out", "x"],
+            "UNKNOWN_ARGUMENT",
+            "/out",
         ),
         (
-            &["trace", "f.lute", "--accept", "q"],
-            "trace",
-            "/accept",
-            "--accepted-quest q",
-            &["--accepted-quest <QUEST>"],
-        ),
-        (
-            &["calendar", "d", "--facts", "r"],
-            "calendar",
-            "/facts",
-            "--relation r",
-            &["--relation <RELATION>", "--project <DIR>"],
-        ),
-        (
-            &["calendar", "d", "--csv"],
-            "calendar",
-            "/csv",
-            "--format csv",
-            &["--format csv"],
-        ),
-        (
-            &["calendar", "d", "--occasion", "dayStart@run.day"],
-            "calendar",
-            "/occasion",
-            "--occasion-axes dayStart=run.day",
-            &["--occasion-axes <OCCASION=AXES>"],
-        ),
-        (
-            &["loc", "export", "d", "--format", "json"],
-            "loc export",
+            &["scenario", "--format", "json"],
+            "INVALID_VALUE",
             "/format",
-            "loc export --project d",
-            &["loc export --project <DIR>"],
         ),
-        (
-            &["loc", "export", "d", "--out", "x"],
-            "loc export",
-            "/out",
-            "--output x",
-            &["--output <PATH>"],
-        ),
-        (
-            &["loc", "import", "a.json", "--out", "x"],
-            "loc import",
-            "/out",
-            "--output x",
-            &["--output <PATH>"],
-        ),
-        (
-            &["patch", "d", "p.json"],
-            "patch",
-            "",
-            "patch p.json --project d",
-            &["patch <FILE> --project <DIR>"],
-        ),
-        (
-            &["catalog", "refresh", "d"],
-            "catalog refresh",
-            "",
-            "--providers d",
-            &["--providers <DIR>"],
-        ),
-        (
-            &["new", "scene", "x", "--dir", "d"],
-            "new scene",
-            "/dir",
-            "new scene x --project d",
-            &["new scene <NAME> --project <DIR>"],
-        ),
-        (
-            &["doctor", "d"],
-            "doctor",
-            "",
-            "doctor --project d",
-            &["doctor --project <DIR>"],
-        ),
-        (
-            &["beats", "d"],
-            "beats",
-            "",
-            "beats --project d",
-            &["beats --project <DIR>"],
-        ),
-        (
-            &["lore", "d"],
-            "lore",
-            "",
-            "lore --project d",
-            &["lore --project <DIR>"],
-        ),
-        (
-            &["refs", "d"],
-            "refs",
-            "",
-            "refs --project d",
-            &["refs --project <DIR>"],
-        ),
-        (
-            &["loc", "report", "d"],
-            "loc report",
-            "",
-            "loc report --project d",
-            &["loc report --project <DIR>"],
-        ),
-        (
-            &["play", "d", "--script", "s"],
-            "play",
-            "",
-            "play --project d",
-            &["play --project <DIR>"],
-        ),
-    ];
-    let dir = lute_scratch::ScratchDir::named("removed-r2");
-    for (args, command, field, said, words) in rows {
+    ] {
         let mut with_json = args.to_vec();
         with_json.push("--json");
         let out = lute_in(&dir, &with_json);
-        assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
-        let answer = support::answer(&out);
-        assert_eq!(
-            answer["meta"]["operation"],
-            command.replace(' ', "."),
-            "{args:?}: {answer}"
-        );
-        let error = &answer["error"];
-        assert_eq!(error["code"], "INPUT_INVALID", "{args:?}");
-        let reason = match *field {
-            "" => "SYNTAX",
-            "/format" | "/occasion" => "INVALID_VALUE",
-            _ => "UNKNOWN_ARGUMENT",
-        };
-        assert_eq!(error["reason"], reason, "{args:?}");
-        assert_eq!(error["field"], *field, "{args:?}: {answer}");
-        let message = error["message"].as_str().unwrap();
-        let hint = error["hint"]["text"].as_str().unwrap();
-        for word in *words {
-            assert!(
-                hint.contains(word),
-                "{args:?}: hint `{hint}` lacks `{word}`"
-            );
-            assert!(
-                message.contains(word),
-                "{args:?}: message `{message}` lacks `{word}`"
-            );
-        }
-        assert!(message.contains(hint), "{args:?}: {message}");
-        // The text form says it on stderr, exit 2.
+        assert_usage(&out, reason, field, &[]);
+        let message = support::error(&out)["message"].clone();
+        assert!(!message.as_str().unwrap().contains("is now"), "{message}");
         let text = lute_in(&dir, args);
-        assert_eq!(text.status.code(), Some(2), "{args:?}");
-        assert!(stderr(&text).contains(said), "{args:?}: {}", stderr(&text));
+        assert_eq!(text.status.code(), Some(2), "{args:?}: {}", all(&text));
+        assert_eq!(stdout(&text), "", "{args:?}");
     }
+    // The operand of 0.47 is not turned into a second `--project`.
+    let args = ["play", "--project", "d", "--script", "s", "extra", "--json"];
+    let out = lute_in(&dir, &args);
+    assert_usage(&out, "SYNTAX", "", &[]);
+    assert!(support::error(&out).get("hint").is_none(), "{}", all(&out));
 }
 
+/// A path that does not exist is refused, and nothing is created.
 #[test]
-fn removed_spellings_rewrite_to_the_whole_runnable_line() {
-    let dir = lute_scratch::ScratchDir::named("removed-lines");
-    for (args, line) in [
-        (
-            vec!["new", "scene", "foo", "--dir", "/tmp/nx"],
-            "lute new scene foo --project /tmp/nx",
-        ),
-        (
-            vec!["new", "--dir", "d", "scene", "foo", "--occasion", "talk"],
-            "lute new scene foo --project d --occasion talk",
-        ),
-        (
-            vec!["scenario", "reach", "marina.s01"],
-            "lute scenario reach --node marina.s01",
-        ),
-        (
-            vec!["scenario", "d", "envelope", "quest:x"],
-            "lute scenario envelope --project d --node quest:x",
-        ),
-        (
-            vec!["scenario", "--facts", "."],
-            "lute scenario --project . --facts",
-        ),
-        (
-            vec!["scenario", "--facts", ".", "reach", "foo"],
-            "lute scenario reach --project . --facts --node foo",
-        ),
-        (vec!["impact", "scene:x"], "lute impact --node scene:x"),
-        (
-            vec!["impact", "d", "scene:x", "--json"],
-            "lute impact --project <DIR> --node <NODE> --json",
-        ),
+fn an_absent_providers_or_project_directory_is_refused() {
+    let dir = lute_scratch::ScratchDir::named("absent-paths");
+    write(&dir, "lute.project.yaml", CORE_PROJECT);
+    write(
+        &dir,
+        "a.lute",
+        "---\nkind: scene\nid: a\n---\n## A\n@narrator: hi\n",
+    );
+    for args in [
+        &["check", "a.lute", "--providers", "gone"][..],
+        &["check", "--providers", "gone"],
+        &["compile", "a.lute", "--providers", "gone"],
+        &["catalog", "refresh", "--project", "gone"],
     ] {
+        let mut args = args.to_vec();
+        args.push("--json");
         let out = lute_in(&dir, &args);
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
-        let said = if args.contains(&"--json") {
-            support::error(&out)["message"]
-                .as_str()
-                .unwrap()
-                .to_string()
-        } else {
-            stderr(&out)
-        };
-        assert!(said.contains(&format!("use `{line}`")), "{args:?}: {said}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "PATH_NOT_FOUND", "{args:?}: {error}");
+        assert!(!dir.join("gone").exists(), "{args:?}");
     }
-    // `--endings` takes its occasion only with `=`: no removed spelling.
-    let out = lute_in(&dir, &["scenario", "reach", "--endings=occ"]);
-    assert!(
-        !stderr(&out).contains("use `lute scenario"),
-        "{}",
-        stderr(&out)
-    );
-}
-
-#[test]
-fn removed_format_json_is_refused_although_it_no_longer_selects_json() {
-    let dir = lute_scratch::ScratchDir::named("removed-format-json");
-    for (args, want) in [
-        (
-            &["scenario", "d", "--format", "json"][..],
-            "`--format json` is now `--json`",
-        ),
-        (
-            &["loc", "export", "--format", "json"][..],
-            "JSON is the default",
-        ),
-    ] {
-        // Without `--json` the refusal is text.
-        let text = lute_in(&dir, args);
-        assert_eq!(text.status.code(), Some(2), "{}", all(&text));
-        assert_eq!(stdout(&text), "", "{args:?}");
-        assert!(stderr(&text).contains(want), "{}", stderr(&text));
-        let mut with_json = args.to_vec();
-        with_json.push("--json");
-        assert_usage(
-            &lute_in(&dir, &with_json),
-            "INVALID_VALUE",
-            "/format",
-            &[want],
-        );
-    }
+    let out = lute_in(&dir, &["check", "--providers", "a.lute", "--json"]);
+    assert_eq!(out.status.code(), Some(2), "{}", all(&out));
 }
 
 #[test]
@@ -1096,7 +835,7 @@ fn calendar_refusals_name_the_new_options() {
     let out = run(&["--occasion", "dayStart@run.day"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
     assert!(
-        stderr(&out).contains("--occasion-axes dayStart=run.day"),
+        stderr(&out).contains("`--occasion dayStart@run.day` is not an occasion of this project"),
         "{}",
         stderr(&out)
     );
@@ -1168,11 +907,6 @@ fn loc_export_is_json_by_default_csv_on_request_and_refuses_format_json() {
     let out = lute(&["loc", "export", "--project", s(&hub), "--format", "json"]);
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
     assert_eq!(stdout(&out), "");
-    assert!(
-        stderr(&out).contains("JSON is the default"),
-        "{}",
-        all(&out)
-    );
     let out = lute(&[
         "loc",
         "export",
@@ -1182,7 +916,7 @@ fn loc_export_is_json_by_default_csv_on_request_and_refuses_format_json() {
         "json",
         "--json",
     ]);
-    assert_usage(&out, "INVALID_VALUE", "/format", &["JSON is the default"]);
+    assert_usage(&out, "INVALID_VALUE", "/format", &[]);
     // `-o, --output` writes the artifact instead of stdout.
     let target = lute_scratch::ScratchDir::named("loc-export-output");
     let file = target.join("export.json");

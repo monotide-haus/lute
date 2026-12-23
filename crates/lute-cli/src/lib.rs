@@ -116,7 +116,6 @@ mod play_expect;
 mod plugin_origins;
 mod project;
 mod refs;
-mod removed;
 mod rewrite;
 pub(crate) use engine_matrix::EngineMatrix;
 mod runner;
@@ -225,10 +224,6 @@ fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
 }
 
 fn dispatch(args: &[std::ffi::OsString]) -> Ended {
-    if let Some(error) = removed::check(args) {
-        envelope::set_command(envelope::command_id_in(args));
-        return Ended::Ran(envelope::fail(error));
-    }
     let cli = match Cli::try_parse_from(
         std::iter::once(std::ffi::OsString::from("lute")).chain(args.iter().cloned()),
     ) {
@@ -274,6 +269,10 @@ fn dispatch(args: &[std::ffi::OsString]) -> Ended {
     if let Some(code) = cli.explain {
         return Ended::Ran(codes::explain(code));
     }
+    let unreadable = cli.command.as_ref().and_then(Command::ids_dir);
+    if let Some(error) = unreadable.and_then(unreadable_dir) {
+        return Ended::Ran(envelope::fail(error));
+    }
     match cli.command {
         Some(command @ Command::Schema { .. }) => Ended::Described(run_command(command)),
         Some(command) => Ended::Ran(run_command(command)),
@@ -283,6 +282,15 @@ fn dispatch(args: &[std::ffi::OsString]) -> Ended {
             "lute: the command line names no command",
         ))),
     }
+}
+
+/// The refusal of `dir`, an option's value, when it is no directory that can
+/// be read.
+fn unreadable_dir(dir: &std::path::Path) -> Option<CliError> {
+    let error = std::fs::read_dir(dir).err()?;
+    let reason = lute_manifest::io_reason(&error);
+    let message = format!("lute: cannot read {}: {reason}", dir.display());
+    Some(CliError::not_a_directory(dir, message))
 }
 
 fn run_command(command: Command) -> ExitCode {
@@ -788,19 +796,6 @@ fn run_command(command: Command) -> ExitCode {
 /// the refusal naming `--project`.
 fn project_for(command: &str, project: &cli::ProjectOpt) -> Result<std::path::PathBuf, ExitCode> {
     project::require_project(command, project.project.as_deref()).map_err(envelope::fail)
-}
-
-/// `word` as one shell argument: bare when it is plain, else single-quoted.
-fn shell_word(word: &str) -> String {
-    let plain = !word.is_empty()
-        && word
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./@:,=+".contains(c));
-    if plain {
-        word.to_string()
-    } else {
-        format!("'{}'", word.replace('\'', r"'\''"))
-    }
 }
 
 /// `lute explain E-FOO`: the diagnostic-code lookup is the `--explain` flag,
