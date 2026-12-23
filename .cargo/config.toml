@@ -1,3 +1,9 @@
+# The peak memory of a build grows with its jobs, and cargo's default is one per
+# processor: too much on a server many people share. More on a machine of your
+# own: `CARGO_BUILD_JOBS=16`, or `-j 16`. Test threads: `.config/nextest.toml`.
+[build]
+jobs = 4
+
 # Processes cargo runs — tests, `cargo run`, benchmarks — must not write to
 # the developer's telemetry file (dsl 0.43.0 §6): every `lute` a test spawns
 # inherits this. Telemetry's own tests opt back in with a temporary state
