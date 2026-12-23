@@ -1,15 +1,23 @@
 name: Prebuilt lute and runtime wasm
 description: >-
-  Puts what the `build` job of test.yml uploaded into the checkout (the dev-profile `lute`, the JSON Schema checker and
-  both debug bindings of the runtime) and tells the test suites to use it instead of building their own.
+  Puts what the `build` and `build-wasm` jobs of test.yml uploaded into the checkout (the dev-profile `lute`, the JSON
+  Schema checker and both debug bindings of the runtime) and tells the test suites to use it instead of building their
+  own.
 
 runs:
   using: composite
   steps:
-    - name: Download the build
+    # An artifact's paths start below the directory its files share.
+    - name: Download lute
       uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
       with:
         name: lute-dev
+        path: target/debug
+    - name: Download the runtime wasm
+      uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+      with:
+        name: lute-wasm
+        path: packages/runtime
     # An artifact does not keep the executable bit.
     - name: Use the build
       shell: bash

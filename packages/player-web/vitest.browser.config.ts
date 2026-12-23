@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { suites } from "./test/browser/suites.js";
 
 const packageRoot = resolve(import.meta.dirname);
 const repositoryRoot = resolve(packageRoot, "../..");
@@ -8,23 +9,12 @@ const repositoryRoot = resolve(packageRoot, "../..");
 /** Real-bundle files: each plays compiled projects through a mounted player. */
 const realSuite = "test/browser/real/**/*.browser.test.ts";
 
-/**
- * The long real-bundle files, by the suite CI runs them in. `LUTE_BROWSER_SUITE`
- * selects one, or `rest`: every browser test file not named here, so a new
- * file always runs. Unset, everything runs.
- */
-const suites: Readonly<Record<string, ReadonlyArray<string>>> = {
-  endings: ["test/browser/real/ended.browser.test.ts"],
-  camera: [
-    "test/browser/real/camera-transition.browser.test.ts",
-    "test/browser/real/locale.browser.test.ts",
-  ],
-  input: ["test/browser/real/input.browser.test.ts", "test/browser/real/save-load.browser.test.ts"],
-};
+/** `LUTE_BROWSER_SUITE`: one of `suites`, or `rest`, every file they leave out. Unset, everything runs. */
 const suite = process.env.LUTE_BROWSER_SUITE;
 const named = suite === undefined || suite === "rest" ? undefined : suites[suite];
 if (suite !== undefined && suite !== "rest" && named === undefined)
   throw new Error(`LUTE_BROWSER_SUITE: no suite \`${suite}\` (${Object.keys(suites)}, rest)`);
+const testNamePattern = named?.only ?? (named?.except && `^(?!.*${named.except})`);
 
 export default defineConfig({
   root: packageRoot,
@@ -39,6 +29,7 @@ export default defineConfig({
     fs: { allow: [repositoryRoot] },
   },
   test: {
+    ...(testNamePattern ? { testNamePattern } : {}),
     browser: {
       enabled: true,
       headless: true,
@@ -71,8 +62,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "real",
-          include: named === undefined ? [realSuite] : [...named],
-          exclude: suite === "rest" ? Object.values(suites).flat() : [],
+          include: named === undefined ? [realSuite] : [...named.files],
+          exclude: suite === "rest" ? Object.values(suites).flatMap(({ files }) => files) : [],
           // Compiles the real fixtures (examples/player-demo) the suite mounts.
           globalSetup: ["test/browser/globalSetup.ts"],
           // One file at a time: their players animate on the per-frame clock
