@@ -321,6 +321,7 @@ the reference tooling implements exactly the order above.
 type Presented = {
   run: Set<string>;                    // spend keys
   user: Set<string>;
+  period: Map<string, ClockPosition | undefined>;  // where each key was last spent: day, slot, week, season
   latched: Map<string, ClockPosition | undefined>; // `spentBy` conditions that have held
 };
 
@@ -402,7 +403,7 @@ function isEligible(c: Candidate, state, facts, presented: Presented) {
       if (beat.once === "run" && state.get(read)) return false;
       if (beat.once === "user" && !beat.forKind && state.get(`entry.${beat.id}.everRead`)) return false;
     }
-    if (spentThisPeriod(beat.once, key, state)) return false; // day, slot, week, season
+    if (spentThisPeriod(beat.once, key, state, presented)) return false; // day, slot, week, season
   }
   if (beat.kind !== "entry" && !afterHolds(beatArtifact(beat), beat.id, state, facts)) return false;
   return !when || holds(when);
@@ -429,19 +430,24 @@ const spentTogether = (beat: IndexBeat) =>
   beat.share ? index.beats.filter((b) => b.share === beat.share) : [beat];
 
 function present({ beat, member }: Candidate, state, facts, presented: Presented) {
+  const keys = spentTogether(beat).map((b) => spendKey({ beat: b, member }));
   const record = () => {
-    for (const b of spentTogether(beat)) {
-      const key = spendKey({ beat: b, member });
+    for (const key of keys) {
       presented.run.add(key);
       presented.user.add(key);
     }
   };
+  const recordPeriod = () => {
+    for (const key of keys) presented.period.set(key, clockPosition(state));
+  };
   if (beat.kind === "entry") {
     presentEntry(entryRecord(beat.id), member, state, facts); // lore-entries.md: sets read / everRead
     if (beat.share || beat.forKind) record();
+    recordPeriod();
     return;
   }
   record();
+  recordPeriod();
   run(beatArtifact(beat), member, state, facts);             // execution-model.md
 }
 ```

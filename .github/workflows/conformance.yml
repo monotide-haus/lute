@@ -50,6 +50,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build lute-cli
         run: cargo build --locked -q -p lute-cli
+      # What `build` of test.yml compiles besides `lute`, for the cache saved
+      # above. Same flags as packages/runtime/scripts/wasm-build.ts.
+      - name: Build the runtime wasm and the schema checker for the shared cache
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cargo build --locked -q -p lute-manifest --example json_schema_check
+          RUSTFLAGS="-C panic=abort" cargo build --locked -q -p lute-runtime-wasm --target wasm32-unknown-unknown
       - name: Install JavaScript harness
         working-directory: conformance/harness/js
         run: npm ci
