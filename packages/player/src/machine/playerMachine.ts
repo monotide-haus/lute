@@ -84,6 +84,7 @@ const initialContext: PlayerMachineContext = {
   autoPending: false,
   canContinue: false,
   occupiedSlots: [],
+  resumableSlots: [],
   pendingConfirm: undefined,
   haltedMessage: undefined,
   confirmsLines: false,
@@ -93,14 +94,17 @@ const initialContext: PlayerMachineContext = {
 /** Whether Continue resumes `slot`: the quick and the auto save, never a numbered one. */
 export const isResumable = (slot: SlotId): boolean => slot === "quick" || slot === "auto";
 
+type SlotChange = { readonly slot: SlotId; readonly occupied: boolean };
+
 /** `slots` once `event` was applied. */
-const occupiedAfter = (
-  slots: ReadonlyArray<SlotId>,
-  event: { readonly slot: SlotId; readonly occupied: boolean },
-): ReadonlyArray<SlotId> => {
+const slotsAfter = (slots: ReadonlyArray<SlotId>, event: SlotChange): ReadonlyArray<SlotId> => {
   if (!event.occupied) return slots.filter((slot) => slot !== event.slot);
   return slots.includes(event.slot) ? slots : [...slots, event.slot];
 };
+
+/** The readable resumable slots once `event` was applied: a save just written can be read. */
+const resumableAfter = (slots: ReadonlyArray<SlotId>, event: SlotChange): ReadonlyArray<SlotId> =>
+  isResumable(event.slot) ? slotsAfter(slots, event) : slots;
 
 /** The flow after a load, rollback or host `restore`, by the restored await. */
 const flowLoadDone: Transition = ({ event }) => {
@@ -238,7 +242,7 @@ export const playerMachine = initial.createMachine({
         boot: {
           on: {
             "boot.ready": ({ event }, enq) => {
-              const canContinue = event.occupiedSlots.some(isResumable);
+              const canContinue = event.resumableSlots.length > 0;
               emit(enq, {
                 type: "screen.show",
                 screen: { _tag: "Title", canContinue, background: undefined },
@@ -248,6 +252,7 @@ export const playerMachine = initial.createMachine({
                 context: {
                   canContinue,
                   occupiedSlots: event.occupiedSlots,
+                  resumableSlots: event.resumableSlots,
                   confirmsLines: event.confirmsLines === true,
                 },
               };
@@ -276,7 +281,7 @@ export const playerMachine = initial.createMachine({
             },
             // A save deleted from the title's load screen may be the last one Continue had.
             "slot.occupied": ({ context, event }, enq) => {
-              const canContinue = occupiedAfter(context.occupiedSlots, event).some(isResumable);
+              const canContinue = resumableAfter(context.resumableSlots, event).length > 0;
               if (canContinue === context.canContinue) return;
               emit(enq, {
                 type: "screen.show",
@@ -908,8 +913,14 @@ export const playerMachine = initial.createMachine({
       },
       on: {
         "slot.occupied": ({ context, event }) => {
-          const occupiedSlots = occupiedAfter(context.occupiedSlots, event);
-          return { context: { occupiedSlots, canContinue: occupiedSlots.some(isResumable) } };
+          const resumableSlots = resumableAfter(context.resumableSlots, event);
+          return {
+            context: {
+              occupiedSlots: slotsAfter(context.occupiedSlots, event),
+              resumableSlots,
+              canContinue: resumableSlots.length > 0,
+            },
+          };
         },
         "load.done": ({ event }) => ({
           target: "#playerOverlayNone",

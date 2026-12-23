@@ -1,9 +1,19 @@
 import { Effect, Schema } from "effect";
-import { BlurFilter, Container } from "pixi.js";
-import { concealing, fade, flash, hop, shake, slide, tween, wipe } from "../engine/behaviours.js";
+import { BlurFilter, Color, Container } from "pixi.js";
+import {
+  concealing,
+  fade,
+  flash,
+  hop,
+  shake,
+  slide,
+  tween,
+  veil,
+  wipe,
+} from "../engine/behaviours.js";
 import type { WipeDirection } from "../engine/behaviours.js";
 import type { Behaviour } from "../engine/types.js";
-import { linear } from "../engine/easing.js";
+import { linear, swell } from "../engine/easing.js";
 
 /**
  * Names in the player effect catalogue. `custom` (a project vfx, spec 0.41.0
@@ -162,48 +172,47 @@ const colour = (
   params: EffectParams,
 ): Effect.Effect<number, EffectDecodeError> =>
   decodeString(effect, "color", params.color ?? "#ffffff").pipe(
-    Effect.flatMap((source) => {
-      const trimmed = source.trim();
-      const text = trimmed.startsWith("#")
-        ? trimmed.slice(1)
-        : trimmed.startsWith("0x")
-          ? trimmed.slice(2)
-          : trimmed;
-      return /^[0-9a-fA-F]{6}$/.test(text)
-        ? Effect.succeed(Number.parseInt(text, 16))
-        : Effect.fail(
-            new EffectDecodeError({ effect, parameter: "color", message: "expected #RRGGBB" }),
-          );
-    }),
+    // Any CSS colour: the bindings leave the string's form to the presenter.
+    Effect.flatMap((source) =>
+      Effect.try({
+        try: () => new Color(source.trim()).toNumber(),
+        catch: () =>
+          new EffectDecodeError({ effect, parameter: "color", message: "expected a colour" }),
+      }),
+    ),
   );
 const dimension = (target: Container, ctx: EffectContext): number =>
   Math.max(1, ctx.design?.width ?? target.width, ctx.design?.height ?? target.height);
 
+/** Blur the target for a while: the blur rises, holds, and leaves with its filter. */
 class BlurBehaviour implements Behaviour {
-  readonly filter: BlurFilter;
-  target: Container;
-  end = 0;
-  duration = 0;
-  elapsed = 0;
+  private readonly filter = new BlurFilter({ strength: 0 });
+  private readonly target: Container;
+  private readonly strength: number;
+  private readonly duration: number;
+  private elapsed = 0;
   constructor(target: Container, strength: number, duration: number) {
     this.target = target;
-    this.filter = new BlurFilter({ strength: 0 });
-    this.end = strength;
+    this.strength = strength;
     this.duration = Math.max(0, duration);
-    this.target.filters = [this.filter];
+    target.filters = [...(target.filters ?? []), this.filter];
   }
   update(dt: number): "running" | "done" {
     this.elapsed = Math.min(this.duration, this.elapsed + Math.max(0, dt));
-    const progress = this.duration <= 0 ? 1 : this.elapsed / this.duration;
-    this.filter.strength = this.end * progress;
+    this.filter.strength =
+      this.strength * swell(this.duration <= 0 ? 1 : this.elapsed / this.duration);
     return this.elapsed >= this.duration ? "done" : "running";
   }
   finish(): void {
     this.elapsed = this.duration;
-    this.filter.strength = this.end;
+    this.filter.strength = 0;
   }
   dispose(): void {
-    this.filter.strength = this.end;
+    if (!this.target.destroyed) {
+      const rest = (this.target.filters ?? []).filter((filter) => filter !== this.filter);
+      this.target.filters = rest.length === 0 ? null : rest;
+    }
+    this.filter.destroy();
   }
 }
 const parseName = (name: string): Effect.Effect<EffectName, EffectDecodeError> => {
@@ -314,16 +323,15 @@ export const build = (
         return [
           new BlurBehaviour(target, yield* valueNumber(effect, params, "strength", 8), seconds),
         ];
-      case "tint":
+      case "tint": {
+        const to = yield* colour(effect, params);
+        // Over an overlay the tint passes; on a target of its own it stays.
         return [
-          tween(
-            target,
-            { tint: target.tint },
-            { tint: yield* colour(effect, params) },
-            seconds,
-            linear,
-          ),
+          ctx.overlay === undefined
+            ? tween(target, { tint: target.tint }, { tint: to }, seconds, linear)
+            : veil(ctx.overlay, to, seconds),
         ];
+      }
     }
   });
 

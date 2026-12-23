@@ -1,5 +1,6 @@
 import { Effect, Queue, Stream } from "effect";
 import type { PlayerAction } from "@lute-lang/player";
+import { GamepadEdgeDetector, pollGamepad } from "./gamepad.js";
 
 /** A keyboard binding with optional modifier requirements. */
 export interface KeyBinding {
@@ -58,6 +59,13 @@ export function resolveKeyboardAction(
   return binding;
 }
 
+/** The key a pad button stands for while a screen has the focus; other buttons do nothing there. */
+const screenKeys: Partial<Record<PlayerAction["type"], string>> = {
+  advance: "Enter",
+  openMenu: "Escape",
+  openBacklog: "PageUp",
+};
+
 /** Recognizes a pointer hold without allocating per move event. */
 export class LongPressRecognizer {
   private started = -1;
@@ -106,12 +114,17 @@ export class SwipeRecognizer {
   }
 }
 
-/** Attach DOM input listeners and expose their actions as a scoped stream. */
+/**
+ * Attach DOM input listeners, poll the gamepad once a frame, and expose their
+ * actions as a scoped stream. While `uiConsumes` a screen has the focus: keys
+ * are left to it, and pad buttons reach it through `uiKey`.
+ */
 export function layer(
   element: HTMLElement,
   map: InputMap = defaultInputMap,
   uiConsumes?: () => boolean,
   uiPointer?: (event: PointerEvent) => boolean,
+  uiKey?: (key: string) => boolean,
 ): Stream.Stream<PlayerAction> {
   let emit: (action: PlayerAction) => void = () => {};
   return Stream.callback<PlayerAction>((queue) =>
@@ -187,6 +200,31 @@ export function layer(
         };
         const cancel = (): void => longPress.cancel();
         const context = (event: MouseEvent): void => event.preventDefault();
+        const pad = new GamepadEdgeDetector();
+        const padAction = (action: PlayerAction): void => {
+          // A release always gets through, as the Control keyup does.
+          if (uiConsumes?.() !== true || (action.type === "skipHold" && !action.held)) {
+            emit(action);
+            return;
+          }
+          // The screen takes the press, so no release is owed for it.
+          if (action.type === "skipHold") pad.release();
+          const screenKey = screenKeys[action.type];
+          if (screenKey !== undefined) uiKey?.(screenKey);
+        };
+        let frame: number | undefined;
+        const poll = (): void => {
+          frame = window.requestAnimationFrame(poll);
+          pollGamepad(pad, navigator.getGamepads()).forEach(padAction);
+        };
+        // Not every browser has the Gamepad API.
+        if (typeof navigator.getGamepads === "function") frame = window.requestAnimationFrame(poll);
+        const blur = (): void => pad.release().forEach(emit);
+        const stopPad = (): void => {
+          if (frame !== undefined) window.cancelAnimationFrame(frame);
+          window.removeEventListener("blur", blur);
+        };
+        window.addEventListener("blur", blur);
         element.addEventListener("keydown", key);
         element.addEventListener("keyup", keyup);
         element.addEventListener("pointerdown", down);
@@ -195,7 +233,7 @@ export function layer(
         element.addEventListener("pointerup", pointer);
         element.addEventListener("wheel", wheel, { passive: false });
         element.addEventListener("contextmenu", context);
-        return { key, keyup, down, up, pointer, wheel, cancel, context, longPress };
+        return { key, keyup, down, up, pointer, wheel, cancel, context, longPress, stopPad };
       }),
       (registered) =>
         Effect.sync(() => {
@@ -208,6 +246,7 @@ export function layer(
           element.removeEventListener("wheel", registered.wheel);
           element.removeEventListener("contextmenu", registered.context);
           registered.longPress.cancel();
+          registered.stopPad();
           emit = () => {};
         }),
     ),

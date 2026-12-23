@@ -142,6 +142,12 @@ key; the player passes the entry through as a `Vfx` cue whose effect is
 `custom` with that `name`. `actions`, `transitions`, and `cameraMove` keep the
 closed catalogue: `effect: custom` there is `E-BINDING-EFFECT`.
 
+Under `vfx`, the web player lays `flash` and `tint` over the stage as a
+colour, and applies `blur` and `shake` to the stage itself; the dialogue
+window and the UI stay as they are. Each effect passes: when it ends the
+stage is as it was. Without a duration in the cue or the binding it lasts
+0.4 seconds. The web player draws no other catalogue effect under `vfx`.
+
 Unknown YAML keys are rejected. Unknown effects or parameters produce
 `E-BINDING-EFFECT`; malformed YAML/shape produces `E-BINDING-SHAPE` with the
 YAML position. Referenced files missing under `assetsBase` produce

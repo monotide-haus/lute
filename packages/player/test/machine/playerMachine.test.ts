@@ -37,7 +37,7 @@ const makeActor = () => {
 
 const playingActor = () => {
   const run = makeActor();
-  run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"] });
+  run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
   run.actor.send({ type: "newGame" });
   run.actor.send({ type: "batch.started" });
   return run;
@@ -403,34 +403,38 @@ describe("playerMachine", () => {
 
   it("boot.ready enters title", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"] });
+    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
     expect(run.actor.getSnapshot().value).toMatchObject({ flow: "title" });
   });
 
   it("opens settings from title", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"] });
+    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
     run.actor.send({ type: "openSettings" });
     expect(run.actor.getSnapshot().value).toMatchObject({ overlay: "settings" });
   });
 
   it("starts a new game", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: [] });
+    run.actor.send({ type: "boot.ready", occupiedSlots: [], resumableSlots: [] });
     run.actor.send({ type: "newGame" });
     expect(run.commands.at(-1)?.type).toBe("session.newGame");
   });
 
   it("continues a saved game", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"] });
+    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick"], resumableSlots: ["quick"] });
     run.actor.send({ type: "continue" });
     expect(run.commands.at(-1)?.type).toBe("session.continue");
   });
 
   it("the title offers Continue until the last quick or auto save is deleted", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: ["quick", "auto", 1] });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: ["quick", "auto", 1],
+      resumableSlots: ["quick", "auto"],
+    });
     const before = run.commands.length;
     run.actor.send({ type: "slot.occupied", slot: "quick", occupied: false });
     expect(run.commands).toHaveLength(before);
@@ -494,7 +498,12 @@ describe("playerMachine", () => {
   });
   it("buffers an advance while typing when the presenter confirms lines, releasing at line.shown (§7.5)", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: [], confirmsLines: true });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: [],
+      resumableSlots: [],
+      confirmsLines: true,
+    });
     run.actor.send({ type: "newGame" });
     run.actor.send({ type: "batch.started" });
     run.actor.send({ type: "line.typing", read: false, hasVoice: false });
@@ -512,7 +521,12 @@ describe("playerMachine", () => {
   });
   it("a buffered confirm in auto mode starts no auto timer (§7.5)", () => {
     const run = makeActor();
-    run.actor.send({ type: "boot.ready", occupiedSlots: [], confirmsLines: true });
+    run.actor.send({
+      type: "boot.ready",
+      occupiedSlots: [],
+      resumableSlots: [],
+      confirmsLines: true,
+    });
     run.actor.send({ type: "newGame" });
     run.actor.send({ type: "batch.started" });
     run.actor.send({ type: "toggleAuto" });
@@ -564,7 +578,7 @@ describe("playerMachine", () => {
     expect(commandTypes(halted.commands)).toContain("idle.flow");
 
     const title = makeActor();
-    title.actor.send({ type: "boot.ready", occupiedSlots: [] });
+    title.actor.send({ type: "boot.ready", occupiedSlots: [], resumableSlots: [] });
     title.actor.send({ type: "load.done", await: { type: "ended", reason: "terminal" } });
     expect(derivePlayerView(title.actor.getSnapshot())).toMatchObject({
       flow: "ended",

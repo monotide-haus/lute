@@ -1,9 +1,11 @@
 import { Effect } from "effect";
-import { Container, Graphics, Text } from "pixi.js";
+import { CanvasTextMetrics, Container, Graphics, Text, TextStyle } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { LineView, Settings } from "@lute-lang/player";
 import type { Behaviour, Theme, WorldShape } from "../../../src/engine/types.js";
 import { DialogueWindow } from "../../../src/text/dialogueWindow.js";
+import { layoutStyledRuns } from "../../../src/text/richText.js";
+import { buildRevealTimeline } from "../../../src/text/segments.js";
 
 const theme: Theme = {
   font: "sans-serif",
@@ -194,5 +196,116 @@ describe("DialogueWindow browser scene", () => {
     const entity = new DialogueWindow(new Container(), worldFor(), theme);
     await Effect.runPromise(entity.show({ ...line, role: "vo" }, settings, "skip"));
     expect(entity.target.children[1]?.children[1]).toBeDefined();
+  });
+});
+
+describe("lines with inline text styles", () => {
+  const textStyles = {
+    emphasis: { fontWeight: "bold" as const, color: 0xff0000 },
+    whisper: { fontStyle: "italic" as const, alpha: 0.6, scale: 0.9, letterSpacing: 2 },
+  };
+  const styled: LineView = {
+    ...line,
+    segments: [
+      { _tag: "Text", text: "You look ", styles: [] },
+      { _tag: "Text", text: "tired", styles: ["emphasis"] },
+      { _tag: "Text", text: ". Slow down.", styles: [] },
+      { _tag: "Text", text: " Rest.", styles: ["whisper"] },
+    ],
+  };
+  const windowFor = (): DialogueWindow =>
+    new DialogueWindow(new Container(), worldFor(), theme, { textStyles });
+  const runsOf = (entity: DialogueWindow): ReadonlyArray<Text> =>
+    entity.target.children[2]?.children.filter((child): child is Text => child instanceof Text) ??
+    [];
+
+  /** Each run starts where the one before it on its visual line ends: no overlap, no gap. */
+  const expectContinuous = (runs: ReadonlyArray<Text>): void => {
+    for (const [index, run] of runs.entries()) {
+      const before = runs[index - 1];
+      if (before === undefined || run.x === 0) continue;
+      expect(Math.abs(run.x - (before.x + before.width))).toBeLessThan(2);
+    }
+  };
+
+  it("reads as one line, each run in its own style", async () => {
+    const entity = windowFor();
+    await Effect.runPromise(entity.show(styled, settings, "skip"));
+    const runs = runsOf(entity);
+    expect(runs.map((run) => run.text)).toEqual(["You look ", "tired", ". Slow down.", " Rest."]);
+    expect(runs[0]?.x).toBe(0);
+    expect(runs.slice(1).every((run) => run.x > 0)).toBe(true);
+    expectContinuous(runs);
+    expect(runs.every((run) => Math.abs(run.y - runs[0]!.y) < 8)).toBe(true);
+    expect(runs[1]?.style.fontWeight).toBe("bold");
+    expect(runs[1]?.style.fill).toBe(0xff0000);
+    expect(runs[0]?.style.fontWeight).toBe("normal");
+    expect(runs[0]?.style.fill).toBe(theme.text);
+    expect(runs[3]?.style.fontStyle).toBe("italic");
+    expect(runs[3]?.style.letterSpacing).toBe(2);
+    expect(runs[3]?.alpha).toBe(0.6);
+    expect(runs[3]?.scale.x).toBe(0.9);
+  });
+
+  it("wraps a long line between words, across its styles", async () => {
+    const segments = [
+      { _tag: "Text" as const, text: "lantern harbour ".repeat(10), styles: [] },
+      { _tag: "Text" as const, text: "glowing quietly ".repeat(10), styles: ["emphasis"] },
+      { _tag: "Text" as const, text: "over the water ".repeat(10), styles: [] },
+    ];
+    const entity = windowFor();
+    await Effect.runPromise(entity.show({ ...line, segments }, settings, "skip"));
+    const runs = runsOf(entity);
+    expect(runs.map((run) => run.text).join("")).toBe(
+      segments.map((segment) => segment.text).join(""),
+    );
+    expectContinuous(runs);
+    const starts = runs.filter((run) => run.x === 0);
+    expect(starts.length).toBeGreaterThan(2);
+    for (const [index, start] of starts.entries()) {
+      if (index === 0) continue;
+      expect(start.y).toBeGreaterThan(starts[index - 1]!.y + 15);
+      expect(runs[runs.indexOf(start) - 1]?.text.endsWith(" ")).toBe(true);
+    }
+    // The box is 1110 wide; only the space a line breaks at may hang past it.
+    for (const run of runs) expect(run.x + run.width).toBeLessThan(1120);
+  });
+
+  it("keeps punctuation off a line start and breaks a word wider than the box", () => {
+    const style = new TextStyle({ fontFamily: "sans-serif", fontSize: 24 });
+    const width = CanvasTextMetrics.measureText("あ".repeat(10), style).width + 1;
+    const lay = (text: string) =>
+      layoutStyledRuns(
+        buildRevealTimeline([{ _tag: "Text", text, styles: [] }], 0, "ja").graphemes,
+        width,
+        {},
+        { fontFamily: "sans-serif", fontSize: 24 },
+      ).map((run) => run.text);
+    expect(lay(`${"あ".repeat(10)}。`)).toEqual(["あ".repeat(9), "あ。"]);
+    const word = lay("m".repeat(80));
+    expect(word.length).toBeGreaterThan(1);
+    expect(word.join("")).toBe("m".repeat(80));
+  });
+
+  it("keeps a run's own colour on a read line; the rest takes the read colour", async () => {
+    const entity = windowFor();
+    await Effect.runPromise(entity.show({ ...styled, read: true }, settings, "skip"));
+    const runs = runsOf(entity);
+    expect(runs[0]?.style.fill).toBe(theme.readText);
+    expect(runs[1]?.style.fill).toBe(0xff0000);
+  });
+
+  it("types through the runs in place, and reveal shows the rest", async () => {
+    const entity = windowFor();
+    // A quarter second at 8 characters a second: two graphemes.
+    await Effect.runPromise(entity.show(styled, settings, "normal"));
+    const runs = runsOf(entity);
+    const places = runs.map((run) => [run.x, run.y]);
+    expect(runs.map((run) => run.text)).toEqual(["Yo", "", "", ""]);
+    await Effect.runPromise(entity.reveal);
+    expect(runs.map((run) => run.text)).toEqual(["You look ", "tired", ". Slow down.", " Rest."]);
+    expect(runs.map((run) => [run.x, run.y])).toEqual(places);
+    await Effect.runPromise(entity.clear);
+    expect(runsOf(entity)).toHaveLength(0);
   });
 });

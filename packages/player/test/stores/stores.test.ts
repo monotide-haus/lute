@@ -161,6 +161,27 @@ describe("SaveStore", () => {
     }).pipe(Effect.provide(saveLayer({ project }).pipe(Layer.provide(layer))));
   });
 
+  it.effect("reports a slot of another project or of an unreadable save as occupied", () => {
+    const { layer } = kvLayer(
+      new Map([
+        [
+          "save:quick:metadata",
+          JSON.stringify({ saveVersion: "0.39", project, savedAt: "2026-01-01", label: "old" }),
+        ],
+        [
+          "save:2:metadata",
+          JSON.stringify({ saveVersion: "0.54", project: "other", savedAt: "", label: "theirs" }),
+        ],
+        ["save:3:metadata", "not-json"],
+      ]),
+    );
+    return Effect.gen(function* () {
+      const store = yield* SaveStore;
+      expect(yield* store.occupied).toEqual(["quick", 2, 3]);
+      expect(yield* store.list).toEqual([]);
+    }).pipe(Effect.provide(saveLayer({ project }).pipe(Layer.provide(layer))));
+  });
+
   it.effect("reports malformed JSON as SaveCorrupt", () => {
     const { layer } = kvLayer(new Map([["save:quick", "not-json"]]));
     return Effect.gen(function* () {
@@ -314,6 +335,7 @@ describe("autosave", () => {
       const writes: Array<string> = [];
       const store: SaveStoreShape = {
         list: Effect.succeed([]),
+        occupied: Effect.succeed([]),
         save: (_slot, save: SaveData) =>
           Effect.sync(() => {
             writes.push(`auto:${save.label}`);

@@ -30,7 +30,7 @@ description: 기본 키보드, 마우스, touch와 gamepad 매핑, auto, skip, b
 
 ## Gamepad
 
-표준 매핑 gamepad 중 첫 번째 연결 장치를 polling하고 button 누름 edge에서 동작을 발생시킵니다.
+마운트된 플레이어는 표준 매핑 gamepad 중 첫 번째 연결 장치를 프레임마다 한 번 읽고 button 누름 edge에서 동작을 발생시킵니다.
 
 | 버튼 | 동작 |
 | --- | --- |
@@ -41,7 +41,9 @@ description: 기본 키보드, 마우스, touch와 gamepad 매핑, auto, skip, b
 | RB (5, 누르는 동안) | Skip 유지 |
 | Start (9) | 메뉴 열기 |
 
-연결이 끊기면 edge 검출이 초기화됩니다.
+플레이어가 gamepad를 처음 읽을 때 이미 눌려 있는 button은 아무 동작도 하지 않으며, button을 누르고 있어도 advance가 반복되지 않습니다. 누르고 있던 RB의 skip은 gamepad 연결이 끊기거나 창이 focus를 잃으면 멈춥니다. 연결이 끊기면 edge 검출이 초기화됩니다.
+
+화면이 열려 있는 동안 pad는 키보드를 따릅니다. A는 focus된 button을 누르고(`Enter`), B와 Start는 modal을 닫고(`Escape`), Y는 backlog를 위로 스크롤합니다(`PageUp`). LB와 RB는 아무 동작도 하지 않습니다.
 
 ## 모드
 
@@ -55,7 +57,7 @@ backlog를 열면 overlay와 auto/countdown 동작이 일시 중지됩니다. ba
 
 ## 저장과 quick save
 
-`F5`는 `quickSave`, `F9`는 `quickLoad`를 보냅니다. 메뉴는 번호 저장/불러오기 슬롯, overwrite 및 delete 확인, auto 슬롯을 제공합니다. `mountPlayer`는 `storageKey`를 사용해 브라우저 local storage에 저장합니다. 자세한 저장 형식은 [커스텀 호스트](/ko/player/custom-hosts/#저장과-프로필-데이터)를 참고하세요.
+`F5`는 `quickSave`, `F9`는 `quickLoad`를 보냅니다. 저장 화면은 번호 슬롯 1~24를 한 페이지에 여섯 개씩 보여 주고 overwrite와 delete를 확인합니다. 읽을 수 없는 저장이 든 슬롯은 사용 중으로 표시됩니다. 불러오기 화면은 quick, auto 저장을 포함해 저장된 항목만 한 페이지에 여섯 개씩 보여 줍니다. `mountPlayer`는 `storageKey`를 사용해 브라우저 local storage에 저장합니다. 자세한 저장 형식은 [커스텀 호스트](/ko/player/custom-hosts/#저장과-프로필-데이터)를 참고하세요.
 
 ## Custom UI용 action 이름
 

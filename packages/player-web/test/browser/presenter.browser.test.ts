@@ -1,10 +1,13 @@
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Fiber, Layer, Stream } from "effect";
 import {
   Container,
   EventBoundary,
   FederatedPointerEvent,
+  Graphics,
   Point,
+  Rectangle,
   Sprite,
+  Text,
   Texture,
   type Application,
 } from "pixi.js";
@@ -48,6 +51,7 @@ const bindings: Bindings = {
   framing: { close: { zoom: 1.5, x: 3, y: -2 } },
   cgLayouts: { inset: { fit: "contain", scale: 0.5 } },
   sequences: { intro: { video: "sequence.png" } },
+  textStyles: { emphasis: { fontWeight: "bold", color: "#ff0000" }, soft: { alpha: 0.5 } },
   ui: { theme: { text: "#ffffff", accent: "#e0c080" } },
 };
 
@@ -229,15 +233,30 @@ describe("PixiPresenter scene cues", () => {
       expect(pixi.layers.camera.y).toBe(88);
     }));
 
-  it("finishes flash VFX at zero alpha", async () =>
+  it("styles inline runs as the bindings say, a string colour included", async () =>
     withPresenter(async (presenter, pixi) => {
-      await Effect.runPromise(
-        presenter.stage(
-          { _tag: "Vfx", effect: { effect: "flash", params: {} }, duration: 0.2 },
-          "skip",
-        ),
-      );
-      expect(pixi.layers.overlay.children[0]?.alpha).toBe(0);
+      const line = {
+        lineId: "line",
+        voiceKey: "",
+        role: "",
+        speaker: "guide",
+        speakerName: "Guide",
+        segments: [
+          { _tag: "Text" as const, text: "You look ", styles: [] },
+          // A later style that sets no colour or weight keeps the earlier one's.
+          { _tag: "Text" as const, text: "tired", styles: ["emphasis", "soft"] },
+          { _tag: "Text" as const, text: ".", styles: [] },
+        ],
+        read: false,
+      };
+      await Effect.runPromise(presenter.showLine(line, "skip"));
+      const tired = pixi.layers.dialogue.children[0]?.children[2]?.children[1];
+      expect(tired).toBeInstanceOf(Text);
+      expect((tired as Text).text).toBe("tired");
+      expect((tired as Text).x).toBeGreaterThan(0);
+      expect((tired as Text).style.fill).toBe(0xff0000);
+      expect((tired as Text).style.fontWeight).toBe("bold");
+      expect((tired as Text).alpha).toBe(0.5);
     }));
 
   it("plays nothing for a custom vfx and logs each name once at debug level", async () => {
@@ -250,7 +269,7 @@ describe("PixiPresenter scene cues", () => {
             found.push(node.label);
             for (const child of node.children) walk(child);
           };
-          walk(pixi.layers.overlay);
+          walk(pixi.app.stage);
           return found;
         };
         const custom = (name: string): StageCue => ({
@@ -506,5 +525,166 @@ describe("PixiPresenter default motion (nothing authored)", () => {
       await Effect.runPromise(presenter.setUiHidden(true));
       expect(window?.visible).toBe(true);
       await until(() => window?.visible === false, "the window to leave");
+    }));
+});
+
+/** A `::vfx` cue as the player sends it. */
+const vfx = (
+  effect: string,
+  params: Record<string, number | string> = {},
+  duration = 1,
+): StageCue => ({ _tag: "Vfx", effect: { effect, params }, duration });
+
+/** The pixels the renderer draws for the whole 320×180 stage. */
+const grab = (app: Application): Uint8ClampedArray => {
+  app.render();
+  return app.renderer.extract.pixels({ target: app.stage, frame: new Rectangle(0, 0, 320, 180) })
+    .pixels;
+};
+
+/** How many pixels differ visibly. */
+const differs = (left: Uint8ClampedArray, right: Uint8ClampedArray): number => {
+  let count = 0;
+  for (let index = 0; index < left.length; index += 4) {
+    const delta = Math.max(
+      Math.abs(left[index]! - right[index]!),
+      Math.abs(left[index + 1]! - right[index + 1]!),
+      Math.abs(left[index + 2]! - right[index + 2]!),
+    );
+    if (delta > 2) count += 1;
+  }
+  return count;
+};
+
+describe("PixiPresenter screen effects", () => {
+  /** A background, an actor and, above the stage, a white square where the window is drawn. */
+  const scene = async (
+    presenter: PixiPresenter,
+    pixi: { readonly layers: Layers },
+  ): Promise<void> => {
+    await Effect.runPromise(
+      presenter.stage(
+        {
+          _tag: "Background",
+          bg: { location: "foyer" },
+          transition: undefined,
+          duration: undefined,
+        },
+        "skip",
+      ),
+    );
+    await Effect.runPromise(presenter.stage(actorCue(), "skip"));
+    pixi.layers.dialogue.addChild(new Graphics().rect(0, 0, 20, 20).fill(0xffffff));
+  };
+
+  /** The stage is where it was, unfiltered, and no colour lies over it. */
+  const expectAtRest = (layers: Layers): void => {
+    expect([layers.stage.x, layers.stage.y]).toEqual([0, 0]);
+    expect(layers.stage.filters ?? []).toHaveLength(0);
+    expect(layers.effects.children.map((shape) => shape.alpha)).toEqual([0, 0]);
+  };
+
+  it.each<[string, Record<string, number | string>]>([
+    ["flash", { color: "#0000ff" }],
+    ["tint", { color: "#0000ff" }],
+    ["blur", { strength: 8 }],
+    ["shake", { strength: 12 }],
+  ])("%s changes the stage, not the window above it, and then leaves no trace", (effect, params) =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const before = grab(pixi.app);
+      const running = Effect.runPromise(presenter.stage(vfx(effect, params), "normal"));
+      let during = before;
+      await until(() => {
+        during = grab(pixi.app);
+        return differs(during, before) > 0;
+      }, `${effect} to be seen`);
+      const marked = (10 * 320 + 10) * 4;
+      expect(during.slice(marked, marked + 4)).toEqual(before.slice(marked, marked + 4));
+      await running;
+      expectAtRest(pixi.layers);
+      expect(differs(grab(pixi.app), before)).toBe(0);
+    }),
+  );
+
+  it("leaves no trace of running effects when skipping starts", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const before = grab(pixi.app);
+      const running = ["flash", "tint", "blur", "shake"].map((effect) =>
+        Effect.runPromise(presenter.stage(vfx(effect, {}, 30), "normal")),
+      );
+      await until(() => pixi.layers.stage.x !== 0, "the effects to run");
+      await Effect.runPromise(presenter.stage(vfx("flash"), "skip"));
+      expectAtRest(pixi.layers);
+      expect(differs(grab(pixi.app), before)).toBe(0);
+      await Promise.all(running);
+    }));
+
+  it("ends running effects when a stage is restored", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const running = ["flash", "blur", "shake"].map((effect) =>
+        Effect.runPromise(presenter.stage(vfx(effect, {}, 30), "normal")),
+      );
+      await until(() => pixi.layers.stage.x !== 0, "the effects to run");
+      await Effect.runPromise(
+        presenter.restore({
+          actors: [],
+          bg: { location: "foyer" },
+          cg: null,
+          video: null,
+          music: null,
+        }),
+      );
+      expectAtRest(pixi.layers);
+      await Promise.all(running);
+    }));
+
+  it("replaces a running effect with a later one of its kind without drifting", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const first = ["blur", "shake"].map((effect) =>
+        Effect.runPromise(presenter.stage(vfx(effect, {}, 30), "normal")),
+      );
+      await until(() => pixi.layers.stage.x !== 0, "the first shake to move the stage");
+      const second = ["blur", "shake"].map((effect) =>
+        Effect.runPromise(presenter.stage(vfx(effect, {}, 0.2), "normal")),
+      );
+      await Promise.all([...first, ...second]);
+      expectAtRest(pixi.layers);
+    }));
+
+  it("plays out and restores after its cue is interrupted by the batch ending", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const blurred = (): boolean => (pixi.layers.stage.filters ?? []).length > 0;
+      const fiber = Effect.runFork(presenter.stage(vfx("blur", {}, 1), "normal"));
+      await until(blurred, "the blur to start");
+      await Effect.runPromise(Fiber.interrupt(fiber));
+      expect(blurred()).toBe(true);
+      await until(() => !blurred(), "the blur to end");
+    }));
+
+  it("shakes without undoing a camera framing that changes under it", async () =>
+    withPresenter(async (presenter, pixi) => {
+      const running = Effect.runPromise(presenter.stage(vfx("shake", {}, 0.5), "normal"));
+      await until(() => pixi.layers.stage.x !== 0, "the shake to move the stage");
+      await Effect.runPromise(
+        presenter.stage(
+          {
+            _tag: "Camera",
+            focus: undefined,
+            framing: "close",
+            move: undefined,
+            transition: undefined,
+            duration: undefined,
+          },
+          "skip",
+        ),
+      );
+      await running;
+      expect([pixi.layers.camera.x, pixi.layers.camera.y]).toEqual([163, 88]);
+      expectAtRest(pixi.layers);
     }));
 });

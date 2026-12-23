@@ -7,17 +7,21 @@ import type { Context, Deferred, Effect, Stream } from "effect";
 import type { Application, Container } from "pixi.js";
 
 /**
- * Fixed scene layers, back to front: `background`, `camera` (actors), `cg`,
- * `video`, `dialogue`, `choice`, `overlay`, `transition`. `camera` holds the
- * actors and is what framing/moves transform; a CG covers the actors and
- * stays under the dialogue window and UI.
+ * Fixed scene layers, back to front: `stage` (`background`, `camera`, `cg`,
+ * `video`), `effects`, `dialogue`, `choice`, `overlay`, `transition`.
+ * `camera` holds the actors and is what framing/moves transform; a CG covers
+ * the actors and stays under the dialogue window and UI. The `blur` and
+ * `shake` vfx act on `stage` (at rest: unfiltered, at the origin), so they
+ * compose with the camera; `effects` holds the `flash` and `tint` colours.
  */
 export interface Layers {
+  readonly stage: Container;
   readonly background: Container;
   readonly camera: Container;
   readonly actors: Container;
   readonly cg: Container;
   readonly video: Container;
+  readonly effects: Container;
   readonly dialogue: Container;
   readonly choice: Container;
   readonly overlay: Container;

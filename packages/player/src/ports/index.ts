@@ -301,8 +301,10 @@ export type ScreenModel =
   | {
       readonly _tag: "SaveLoad";
       readonly mode: "save" | "load";
+      /** The saves that can be read. */
       readonly slots: ReadonlyArray<SlotInfo>;
-      readonly page: number;
+      /** Every slot saving would replace, those of unreadable saves included. */
+      readonly occupied: ReadonlyArray<SlotId>;
     }
   /** `locales`: the bundle's source locale, then its compiled locales; `settings.locale` is one of them. */
   | {

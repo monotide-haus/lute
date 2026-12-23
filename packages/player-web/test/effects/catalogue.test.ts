@@ -156,6 +156,15 @@ describe("catalogue parameter contract", () => {
         ._tag,
     ).toBe("Failure");
   });
+  it.each(["flash", "tint"])("%s takes a CSS colour such as the short #f00", async (name) => {
+    const overlay = new Container();
+    await Effect.runPromise(build(name, overlay, { color: "#f00" }, 0.3, { overlay }));
+    expect(overlay.tint).toBe(0xff0000);
+    const invalid = await Effect.runPromise(
+      Effect.result(build(name, overlay, { color: "no-such-colour" }, 0.3, { overlay })),
+    );
+    expect(invalid._tag).toBe("Failure");
+  });
   it("cut and none are instant", async () => {
     const target = new Container();
     expect((await Effect.runPromise(build("cut", target))).length).toBe(0);

@@ -32,7 +32,7 @@ Key matching includes both lower- and upper-case `A`, `S`, and `H`. A host can r
 
 ## Gamepad
 
-The portable gamepad reader polls the first connected standard-mapped gamepad and emits edge-triggered actions:
+The mounted player reads the first connected standard-mapped gamepad once a frame and emits edge-triggered actions:
 
 | Button | Action |
 | --- | --- |
@@ -43,7 +43,9 @@ The portable gamepad reader polls the first connected standard-mapped gamepad an
 | RB (5, hold) | Hold skip |
 | Start (9) | Open menu |
 
-A disconnected gamepad resets edge detection; holding a button does not repeatedly advance.
+A button already down when the player first reads a gamepad does nothing, and holding a button does not repeatedly advance. A held RB stops skipping when the gamepad disconnects or the window loses focus. A disconnected gamepad resets edge detection.
+
+While a screen is open the pad follows the keyboard: A activates the focused button (as `Enter`), B and Start close a modal (as `Escape`), and Y scrolls the backlog up (as `PageUp`). LB and RB do nothing there.
 
 ## Modes
 
@@ -57,7 +59,7 @@ Opening backlog pauses overlays and auto/countdown activity. A backlog entry con
 
 ## Saves and quick saves
 
-`F5` sends `quickSave`; `F9` sends `quickLoad`. The menu provides numbered save/load slots, overwrite and delete confirmation, and an auto slot. See [Custom hosts](/player/custom-hosts/#saves-and-profile-data) for the save format, project fingerprint, snapshot stage, and incompatibility behavior. `mountPlayer` persists browser saves under `storageKey` in local storage.
+`F5` sends `quickSave`; `F9` sends `quickLoad`. The save screen offers the numbered slots 1 to 24, six a page, with overwrite and delete confirmation; a slot holding a save that cannot be read shows as in use. The load screen lists the existing saves, the quick and auto saves included, six a page. See [Custom hosts](/player/custom-hosts/#saves-and-profile-data) for the save format, project fingerprint, snapshot stage, and incompatibility behavior. `mountPlayer` persists browser saves under `storageKey` in local storage.
 
 ## Action names for custom UIs
 

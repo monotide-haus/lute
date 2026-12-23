@@ -56,7 +56,8 @@ Which axes moved substantively:
   field or meaning changes. As at every minor the contract schemas move to the
   new line, `schemas/lute-{ir,events,snapshot,player-bindings}-0.54.schema.json`,
   so engines and hosts gated on `0.53` widen to `0.54` with nothing new to read.
-- **Player: fixes** to Continue, rollback and the slot list. `bindingsVersion` and the save and profile format
+- **Player: fixes** to Continue, rollback, the save screen, text styles, screen
+  effects and the gamepad. `bindingsVersion` and the save and profile format
   become `"0.54"`. The seven npm packages align to `0.54.0`.
 
 ### Breaking
@@ -77,6 +78,7 @@ Which axes moved substantively:
 | CLI | `context --node` and `--at` in text mode print their line without `schemaVersion`. | None, or use `--json` and `meta.schemaVersion`. |
 | Tooling | Telemetry records only a command that ran. A refusal, `--help`, `--version` and `schema` record nothing. | None. A count of failed calls no longer includes refusals. |
 | Tooling | `schemas/lute-check-report-1.0.schema.json` replaces `schemas/lute-check-report-0.48.schema.json` and describes the `data` of `lute check --json`. | Point validators at the new file and pass them `.data`. |
+| Player API | `boot.ready` carries `occupiedSlots` and `resumableSlots` in place of `canContinue`. `SaveStore.occupied` is new and required. The `SaveLoad` screen model has `occupied` and no `page`, and `choose` takes no `page:`. | A host that drives `playerMachine` or brings its own `SaveStore` or screens: see [Player](#player). |
 | Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`), `events::ScriptRunError::{Load, Plan}` (`lute-cli`). `PatchRefusal::Commit` (`lute-model`) is split from `Io`: the result could not be written. `PatchRefusal::Io` carries the failure's `kind`; `ModelError::Io` is `{kind, message}`, and a document that cannot be read is `ModelError::Read`. | Match on the variant. |
 | Release | All axes `0.54.0`; schemas `-0.54`; `bindingsVersion` and saves `"0.54"`. | Widen gates from `0.53` to `0.54`; a `"0.53"` save is refused as every minor's is. |
 
@@ -154,8 +156,21 @@ Which axes moved substantively:
 - A rollback with no earlier input point changes nothing. It halted playback.
   (#325)
 - One unreadable save no longer stops the boot: the slot list leaves it out.
-- A host that drives `playerMachine` itself sends `occupiedSlots`, the slots
-  that hold a save, with `boot.ready` in place of `canContinue`.
+- Saving over a save that cannot be read asks first.
+- A host that drives `playerMachine` itself sends `boot.ready` with
+  `occupiedSlots`, the slots that hold a save, readable or not, and
+  `resumableSlots`, the `quick` and `auto` saves that Continue can load, in
+  place of `canContinue`.
+- The web player lays the styled runs of a line out one after another and wraps
+  them as one text, and a string colour of a text style works. (#326)
+- In the web player `flash` and `tint` colour the stage, and `blur` and `shake`
+  act on it; the dialogue window and the UI stay as they are. Each effect
+  passes, after 0.4 s without a duration. `blur` as a camera move or an actor
+  action ends without its filter. (#345)
+- The save screen of the web player shows the slots 1 to 24, six a page. An
+  empty card saves to its number, and Next and Previous turn the page. (#329,
+  #348)
+- The mounted web player reads the first standard gamepad. (#346)
 
 ### Diagnostics
 

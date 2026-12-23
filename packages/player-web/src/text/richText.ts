@@ -1,6 +1,5 @@
-import { CanvasTextMetrics, Container, Text, TextStyle, type TextStyleOptions } from "pixi.js";
-import type { Segment } from "@lute-lang/player";
-import { graphemes } from "./segments.js";
+import { CanvasTextMetrics, TextStyle, type TextStyleOptions } from "pixi.js";
+import type { RevealGrapheme } from "./segments.js";
 
 /** Binding values accepted by a named text style. */
 export interface TextStyleBinding {
@@ -17,30 +16,24 @@ export interface TextStyleBinding {
 /** The plain map supplied by the bindings decoder. */
 export type TextStyleBindings = Readonly<Record<string, TextStyleBinding>>;
 
-/** A style-bearing piece of text after line breaking. */
+/** A piece of one visual line in one style, placed in the text box. */
 export interface StyledRun {
   readonly text: string;
-  readonly styles: ReadonlyArray<string>;
-  readonly line: number;
+  /** How many reveal graphemes the run holds. */
+  readonly length: number;
+  readonly style: TextStyle;
+  readonly alpha: number;
+  readonly scale: number;
+  readonly x: number;
+  readonly y: number;
 }
 
-const noStart = new Set([
-  "、",
-  "。",
-  "！",
-  "？",
-  "」",
-  "』",
-  "）",
-  "】",
-  "〉",
-  "》",
-  "〕",
-  "］",
-  "｝",
-]);
-const noEnd = new Set(["「", "『", "（", "【", "〈", "《", "〔", "［", "｛"]);
+const noStart = new Set("、。！？」』）】〉》〕］｝，．：；…‥”’.,!?:;)]}");
+const noEnd = new Set("「『（【〈《〔［｛“‘([{");
 const cjk = /[\u2e80-\u2fff\u3000-\u30ff\u31a0-\u31bf\u3400-\u9fff\uf900-\ufaff]/u;
+/** White space a line may break after (not the no-break spaces). */
+const blank = /^[^\S\u00a0\u2007\u202f\ufeff]/u;
+const newline = /[\n\r]/u;
 
 /** True when a grapheme is forbidden at the beginning of a line. */
 export const isForbiddenLineStart = (value: string): boolean => noStart.has(value);
@@ -62,119 +55,164 @@ export const mapTextStyle = (
   return result;
 };
 
-const optionsFor = (binding: TextStyleBinding, fallback: TextStyleBinding): TextStyleOptions => {
+/** One combination of styles, as it is measured and drawn. */
+interface Look {
+  readonly style: TextStyle;
+  readonly alpha: number;
+  readonly scale: number;
+  readonly ascent: number;
+  readonly descent: number;
+}
+
+const lookOf = (binding: TextStyleBinding): Look => {
   const options: TextStyleOptions = {
-    fontFamily: binding.fontFamily ?? fallback.fontFamily ?? "sans-serif",
-    fontSize: binding.fontSize ?? fallback.fontSize ?? 24,
-    fill: binding.color ?? fallback.color ?? 0xffffff,
-    letterSpacing: binding.letterSpacing ?? fallback.letterSpacing ?? 0,
-    wordWrap: false,
+    fontFamily: binding.fontFamily ?? "sans-serif",
+    fontSize: binding.fontSize ?? 24,
+    fill: binding.color ?? 0xffffff,
+    letterSpacing: binding.letterSpacing ?? 0,
   };
   if (binding.fontWeight !== undefined) options.fontWeight = binding.fontWeight;
   if (binding.fontStyle !== undefined) options.fontStyle = binding.fontStyle;
-  return options;
-};
-
-const widthOf = (text: string, binding: TextStyleBinding, fallback: TextStyleBinding): number => {
-  if (text.length === 0) return 0;
-  const style = new TextStyle(optionsFor(binding, fallback));
-  return CanvasTextMetrics.measureText(text, style).width;
+  const style = new TextStyle(options);
+  const scale = binding.scale ?? 1;
+  const font = CanvasTextMetrics.measureText("M", style).fontProperties;
+  return {
+    style,
+    alpha: binding.alpha ?? 1,
+    scale,
+    ascent: font.ascent * scale,
+    descent: font.descent * scale,
+  };
 };
 
 /**
- * Breaks styled segments into runs constrained to `width`. Latin text wraps at
- * whitespace; CJK text wraps at grapheme boundaries. Basic kinsoku rules keep
- * punctuation out of line starts and opening punctuation out of line ends.
+ * Whether a line may break between two neighbouring graphemes: after white
+ * space, and next to a CJK grapheme unless kinsoku keeps the pair together.
+ */
+const breaksBetween = (before: string, after: string): boolean => {
+  if (newline.test(before) || newline.test(after)) return true;
+  if (blank.test(after)) return false;
+  if (blank.test(before)) return true;
+  return (
+    (cjk.test(before) || cjk.test(after)) &&
+    !isForbiddenLineEnd(before) &&
+    !isForbiddenLineStart(after)
+  );
+};
+
+type Grapheme = Pick<RevealGrapheme, "grapheme" | "styles">;
+
+/** A run of the line being filled. */
+interface Piece {
+  readonly look: Look;
+  readonly x: number;
+  text: string;
+  length: number;
+}
+
+/**
+ * Lays a line's reveal graphemes out in a box `width` wide, as runs of one
+ * style per visual line. Every grapheme lands in exactly one run, in order, so
+ * the typewriter can count through them. Words wrap at white space, CJK text
+ * between graphemes, and a word wider than the box breaks where it must. Runs
+ * of one visual line share a baseline.
  */
 export const layoutStyledRuns = (
-  segments: ReadonlyArray<Segment>,
+  graphemes: ReadonlyArray<Grapheme>,
   width: number,
   bindings: TextStyleBindings,
-  fallback: TextStyleBinding = {},
-  locale = "",
+  base: TextStyleBinding = {},
 ): ReadonlyArray<StyledRun> => {
-  const result: StyledRun[] = [];
-  let line = 0;
-  let current = "";
-  let currentStyles: ReadonlyArray<string> = [];
-  let currentBinding: TextStyleBinding = fallback;
-
-  const flush = (): void => {
-    if (current.length > 0) result.push({ text: current, styles: currentStyles, line });
-    current = "";
+  const looks = new Map<string, Look>();
+  const lookFor = (styles: ReadonlyArray<string>): Look => {
+    const key = styles.join(" ");
+    let look = looks.get(key);
+    if (look === undefined) {
+      look = lookOf(mapTextStyle(styles, bindings, base));
+      looks.set(key, look);
+    }
+    return look;
   };
-  const sameStyle = (a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean =>
-    a.length === b.length && a.every((value, index) => value === b[index]);
+  const plain = lookFor([]);
 
-  for (const segment of segments) {
-    if (segment._tag === "Pause") continue;
-    const binding = mapTextStyle(segment.styles, bindings, fallback);
-    const units = cjk.test(segment.text)
-      ? graphemes(segment.text, locale)
-      : segment.text.split(/(\s+)/u).filter((part: string) => part.length > 0);
+  const runs: StyledRun[] = [];
+  const pieces: Piece[] = [];
+  let top = 0;
 
-    for (const unit of units) {
-      const styleChanged = !sameStyle(currentStyles, segment.styles);
-      const candidate = current + unit;
-      const over = current.length > 0 && widthOf(candidate, binding, fallback) > width;
-      if (styleChanged && current.length > 0) flush();
-      if (over) {
-        flush();
-        line += 1;
-        currentStyles = segment.styles;
-        currentBinding = binding;
-      }
-      if (current.length === 0) {
-        currentStyles = segment.styles;
-        currentBinding = binding;
-      }
-      if (isForbiddenLineStart(unit) && current.length === 0 && result.length > 0) {
-        const previous = result[result.length - 1];
-        if (previous !== undefined && previous.line === line - 1 && previous.text.length > 0) {
-          result[result.length - 1] = { ...previous, text: previous.text + unit };
-          continue;
+  /** Where the next run on this line would start, before letter spacing. */
+  const right = (): number => {
+    const last = pieces.at(-1);
+    if (last === undefined) return 0;
+    const { width: advance } = CanvasTextMetrics.measureText(last.text, last.look.style);
+    return last.x + advance * last.look.scale;
+  };
+  const append = ({ grapheme, styles }: Grapheme): void => {
+    const look = lookFor(styles);
+    const last = pieces.at(-1);
+    if (last?.look === look) {
+      last.text += grapheme;
+      last.length += 1;
+      return;
+    }
+    const x = last === undefined ? 0 : right() + last.look.style.letterSpacing * last.look.scale;
+    pieces.push({ look, x, text: grapheme, length: 1 });
+  };
+  /** Appends `word` if the line then still fits; otherwise leaves the line as it was. */
+  const fits = (word: ReadonlyArray<Grapheme>): boolean => {
+    const count = pieces.length;
+    const last = pieces.at(-1);
+    const before = last === undefined ? undefined : { ...last };
+    for (const item of word) append(item);
+    if (right() <= width) return true;
+    pieces.length = count;
+    if (before !== undefined) pieces[count - 1] = before;
+    return false;
+  };
+  const endLine = (): void => {
+    let ascent = plain.ascent;
+    let descent = plain.descent;
+    for (const { look } of pieces) {
+      ascent = Math.max(ascent, look.ascent);
+      descent = Math.max(descent, look.descent);
+    }
+    for (const { look, x, text, length } of pieces) {
+      const y = top + ascent - look.ascent;
+      runs.push({ text, length, style: look.style, alpha: look.alpha, scale: look.scale, x, y });
+    }
+    top += ascent + descent;
+    pieces.length = 0;
+  };
+
+  // The unbreakable words, each with the white space that follows it.
+  const words: Grapheme[][] = [];
+  let previous = "";
+  for (const item of graphemes) {
+    const word = words.at(-1);
+    if (word === undefined || breaksBetween(previous, item.grapheme)) words.push([item]);
+    else word.push(item);
+    previous = item.grapheme;
+  }
+
+  for (const word of words) {
+    let end = word.length;
+    while (end > 0 && blank.test(word[end - 1]?.grapheme ?? "")) end -= 1;
+    // White space never wraps a line: it hangs past the edge.
+    const visible = word.slice(0, end);
+    if (visible.length > 0 && !fits(visible)) {
+      if (pieces.length > 0) endLine();
+      if (!fits(visible)) {
+        for (const item of visible) {
+          if (fits([item])) continue;
+          if (pieces.length > 0) endLine();
+          append(item);
         }
       }
-      if (
-        isForbiddenLineEnd(unit) &&
-        widthOf(current + unit, currentBinding, fallback) >= width &&
-        current.length > 0
-      ) {
-        flush();
-        line += 1;
-        currentStyles = segment.styles;
-      }
-      current += unit;
+    }
+    for (const item of word.slice(end)) {
+      append(item);
+      if (newline.test(item.grapheme)) endLine();
     }
   }
-  flush();
-  return result;
+  if (pieces.length > 0) endLine();
+  return runs;
 };
-
-/** Creates Pixi Text children for laid-out runs and positions them in the box. */
-export const renderStyledRuns = (
-  target: Container,
-  runs: ReadonlyArray<StyledRun>,
-  bindings: TextStyleBindings,
-  fallback: TextStyleBinding = {},
-  lineHeight = 28,
-): ReadonlyArray<Text> => {
-  const texts: Text[] = [];
-  const lineX = new Map<number, number>();
-  for (const run of runs) {
-    const binding = mapTextStyle(run.styles, bindings, fallback);
-    const text = new Text({ text: run.text, style: new TextStyle(optionsFor(binding, fallback)) });
-    const scale = binding.scale ?? 1;
-    text.scale.set(scale);
-    text.alpha = binding.alpha ?? 1;
-    text.x = lineX.get(run.line) ?? 0;
-    text.y = run.line * lineHeight;
-    lineX.set(run.line, text.x + text.width);
-    target.addChild(text);
-    texts.push(text);
-  }
-  return texts;
-};
-
-/** Returns true when a grapheme is CJK-like and should use character wrapping. */
-export const isCjkGrapheme = (value: string): boolean => cjk.test(value);

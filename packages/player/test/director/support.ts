@@ -53,6 +53,8 @@ export interface Options {
   readonly linePacing?: LinePacing;
   readonly autosave?: Autosave;
   readonly confirmsLines?: boolean;
+  /** Entries the store holds before the player boots. */
+  readonly stored?: Readonly<Record<string, string>>;
   /** A default-factory wrapper, or a pre-composed factory built from the loaded bundle. */
   readonly cueFactory?:
     | CueFactoryWrapper
@@ -235,6 +237,8 @@ export const withHarness = <A, E, R>(
   return Effect.scoped(
     Effect.gen(function* () {
       const session = yield* PlayerSession;
+      const store = yield* KeyValueStore.KeyValueStore;
+      for (const [key, value] of Object.entries(options.stored ?? {})) yield* store.set(key, value);
       return yield* Effect.flatMap(harness(options), use).pipe(
         Effect.provide(
           Layer.mergeAll(

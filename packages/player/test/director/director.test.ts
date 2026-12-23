@@ -380,4 +380,39 @@ describe("Director", () => {
       }),
     ),
   );
+
+  it.effect("saving to a slot whose save cannot be read asks first", () =>
+    withHarness(
+      hubFixtureRoot,
+      { autosave: false, stored: { "save:1:metadata": "not-json" } },
+      (h) =>
+        Effect.gen(function* () {
+          yield* h.action({ type: "newGame" });
+          yield* drain(h);
+          yield* h.action({ type: "openSave" });
+          expect(h.screens.at(-1)).toMatchObject({ _tag: "SaveLoad", slots: [], occupied: [1] });
+          yield* h.action({ type: "saveSlot", slot: 1 });
+          expect(h.screens.at(-1)).toEqual({ _tag: "Confirm", message: "Overwrite this save?" });
+          expect(yield* h.kv.get("save:1:metadata")).toBe("not-json");
+        }),
+    ),
+  );
+
+  it.effect("an unreadable quick save never enables Continue", () =>
+    withHarness(hubFixtureRoot, { stored: { "save:quick:metadata": "not-json" } }, (h) =>
+      Effect.gen(function* () {
+        expect(h.screens.at(-1)).toMatchObject({ _tag: "Title", canContinue: false });
+        // The autosave enables Continue; deleting it leaves only the unreadable save.
+        yield* h.action({ type: "newGame" });
+        yield* drain(h);
+        yield* h.action({ type: "toTitle" });
+        yield* h.action({ type: "confirm", yes: true });
+        expect(h.screens.at(-1)).toMatchObject({ _tag: "Title", canContinue: true });
+        yield* h.action({ type: "openLoad" });
+        yield* h.action({ type: "deleteSlot", slot: "auto" });
+        yield* h.action({ type: "confirm", yes: true });
+        expect(h.screens.at(-1)).toMatchObject({ _tag: "Title", canContinue: false });
+      }),
+    ),
+  );
 });
