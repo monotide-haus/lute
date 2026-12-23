@@ -74,6 +74,10 @@ test.describe.serial("player demo", () => {
       ],
     });
     page = await browser.newPage({ viewport: playSize });
+    page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(`${message.text()} (${message.location().url})`);
+    });
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.waitForFunction(() => "luteDemo" in window);
   });
