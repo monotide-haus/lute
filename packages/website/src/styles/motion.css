@@ -251,20 +251,29 @@ site-search dialog[open]::backdrop {
     transition:
       opacity var(--motion-exit) var(--ease-in),
       transform var(--motion-exit) var(--ease-in),
-      visibility 0s linear var(--motion-exit);
+      overlay var(--motion-exit) allow-discrete,
+      display var(--motion-exit) allow-discrete;
   }
 
-  [aria-expanded="true"] ~ .sidebar-pane {
+  .sidebar-pane:popover-open {
     opacity: 1;
     transform: none;
     transition:
       opacity var(--motion-enter) var(--ease-out),
       transform var(--motion-enter) var(--ease-out),
-      visibility 0s;
+      overlay var(--motion-enter) allow-discrete,
+      display var(--motion-enter) allow-discrete;
+  }
+
+  @starting-style {
+    .sidebar-pane:popover-open {
+      opacity: 0;
+      transform: translateY(calc(-1 * var(--motion-shift)));
+    }
   }
 
   /* The menu button's bars and cross trade places instead of swapping. */
-  starlight-menu-button button :is(.open-menu, .close-menu) {
+  .sl-menu-button :is(.open-menu, .close-menu) {
     display: block;
     position: absolute;
     inset: 0;
@@ -274,25 +283,25 @@ site-search dialog[open]::backdrop {
       transform var(--motion-exit) var(--ease-in);
   }
 
-  starlight-menu-button button .close-menu,
-  starlight-menu-button[aria-expanded="true"] button .open-menu {
+  .sl-menu-button .close-menu,
+  .sl-menu-button:has(~ :popover-open) .open-menu {
     opacity: 0;
     transform: rotate(-90deg) scale(0.6);
   }
 
-  starlight-menu-button[aria-expanded="true"] button .close-menu {
+  .sl-menu-button:has(~ :popover-open) .close-menu {
     opacity: 1;
     transform: none;
   }
 
-  starlight-menu-button[aria-expanded="true"] button :is(.open-menu, .close-menu) {
+  .sl-menu-button:has(~ :popover-open) :is(.open-menu, .close-menu) {
     transition-duration: var(--motion-enter);
     transition-timing-function: var(--ease-out);
   }
 }
 
 @media (max-width: 49.99rem) and (prefers-reduced-motion: reduce) {
-  starlight-menu-button button :is(.open-menu, .close-menu) {
+  .sl-menu-button :is(.open-menu, .close-menu) {
     transform: none !important;
   }
 }
