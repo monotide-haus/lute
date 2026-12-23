@@ -5,9 +5,16 @@ import { tmpdir } from "node:os";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { chromium, expect, test, type Browser, type Page } from "playwright/test";
 
+interface View {
+  flow: string;
+  story: string;
+  overlay: string;
+  countdownRemaining?: number;
+}
+
 interface DemoWindow extends Window {
   luteDemo: {
-    view: () => Promise<{ flow: string; story: string; countdownRemaining?: number }>;
+    view: () => Promise<View>;
     act: (action: unknown) => Promise<void>;
   };
 }
@@ -220,8 +227,14 @@ window.mountParity = {
     return mountPage;
   };
 
-  const view = (): Promise<{ flow: string; countdownRemaining?: number }> =>
+  const current = (): Promise<View> =>
     page.evaluate(() => (window as unknown as DemoWindow).luteDemo.view());
+  /**
+   * Wait until the view satisfies `holds`. Not `page.waitForFunction`: it takes
+   * the promise of an async predicate for a true answer and never asks again.
+   */
+  const until = (what: string, holds: (view: View) => boolean): Promise<void> =>
+    expect.poll(async () => holds(await current()), { message: what, timeout: 60_000 }).toBe(true);
   /** Lay the demo out in a viewport of `size`. */
   const resize = async (size: typeof designSize | typeof playSize): Promise<void> => {
     await page.setViewportSize(size);
@@ -240,22 +253,15 @@ window.mountParity = {
     expect(variance).toBeGreaterThan(1);
   };
 
-  type View = { flow: string; story: string; countdownRemaining?: number };
-  const current = (): Promise<View> =>
-    page.evaluate(() => (window as unknown as DemoWindow).luteDemo.view()) as Promise<View>;
   const freshGame = async (): Promise<void> => {
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => "luteDemo" in window);
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "title",
-    );
+    await until("the title", (view) => view.flow === "title");
     // New game has the initial focus.
     await page.locator("#player").focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "playing",
-    );
+    await until("New game to start", (view) => view.flow === "playing");
   };
   /** One reader step: answer a choice with its first option, else advance. */
   const step = async (now: View): Promise<void> => {
@@ -264,9 +270,7 @@ window.mountParity = {
   };
 
   test("starts on the title screen and New game starts playing", async () => {
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).flow === "title",
-    );
+    await until("the title", (view) => view.flow === "title");
     await screenshot("title");
     await freshGame();
     expect((await current()).flow).toBe("playing");
@@ -292,11 +296,7 @@ window.mountParity = {
       }
       if (now.story === "choice" && now.countdownRemaining !== undefined) {
         // Let the countdown run out: the runtime takes the branch default.
-        await page.waitForFunction(
-          async () => (await (window as unknown as DemoWindow).luteDemo.view()).story !== "choice",
-          undefined,
-          { timeout: 15_000 },
-        );
+        await until("the countdown to run out", (view) => view.story !== "choice");
         timedExpired = true;
         continue;
       }
@@ -319,13 +319,9 @@ window.mountParity = {
     for (let i = 0; i < 20; i++) await step(await current());
     await page.keyboard.press("F9");
     // Loading while playing asks for confirmation; Yes has the focus.
-    await page.waitForTimeout(200);
+    await until("the load confirm", (view) => view.overlay === "confirm");
     await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      async () => (await (window as unknown as DemoWindow).luteDemo.view()).story === "choice",
-      undefined,
-      { timeout: 10_000 },
-    );
+    await until("the saved choice", (view) => view.overlay === "none" && view.story === "choice");
     await screenshot("after-load");
   });
 

@@ -20,8 +20,19 @@ import {
   type RealPlayer,
 } from "../support/real-player.js";
 
-/** Longer than any camera transition (0.6s) and actor fade (0.4s) in the demo. */
-const settle = (): Promise<void> => Effect.runPromise(Effect.sleep("1500 millis"));
+/**
+ * Let the player's own clock (`pixi.frames`, at most 0.1s a frame) run longer
+ * than any camera transition (0.6s) and actor fade (0.4s) in the demo: slow
+ * frames stretch those past any fixed wall time.
+ */
+const settle = (player: RealPlayer): Promise<void> =>
+  Effect.runPromise(
+    player.pixi.frames.pipe(
+      Stream.scan(0, (clock, seconds) => clock + seconds),
+      Stream.takeWhile((clock) => clock < 1.5),
+      Stream.runDrain,
+    ),
+  );
 
 const sprites = (root: Container): ReadonlyArray<Sprite> => {
   const found: Sprite[] = [];
@@ -54,7 +65,8 @@ const differs = (left: Uint8ClampedArray, right: Uint8ClampedArray): number => {
 const expectActorsDrawn = (player: RealPlayer): void => {
   const { layers } = player.pixi;
   expect(layers.camera.alpha).toBe(1);
-  expect(layers.camera.mask ?? null).toBeNull();
+  // Compared here: to print a mask, a failed `toBeNull` would walk the whole PixiJS stage.
+  expect((layers.camera.mask ?? null) === null, "the camera layer has no mask").toBe(true);
   const drawn = sprites(layers.actors).filter(
     (sprite) => isDrawn(sprite) && alphaOf(sprite) === 1 && sprite.texture.width > 1,
   );
@@ -121,7 +133,7 @@ describe("camera transitions over the compiled demo", () => {
     async () => {
       player = await mountProject("demo");
       await playReading(player, (reading) => reading.lines.length > 0);
-      await settle();
+      await settle(player);
       expectActorsDrawn(player);
       expect(player.pixi.layers.camera.scale.x).toBe(1);
     },
@@ -137,7 +149,7 @@ describe("camera transitions over the compiled demo", () => {
         read.lines.some((line) => shows(line, "The lighthouse door opens onto a stair")),
       );
       resizeStage(player, "design");
-      await settle();
+      await settle(player);
       expectActorsDrawn(player);
       // `close` framing (zoom 1.3) on mara.
       expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1.3);
@@ -153,7 +165,7 @@ describe("camera transitions over the compiled demo", () => {
         reading,
       );
       resizeStage(player, "design");
-      await settle();
+      await settle(player);
       expectActorsDrawn(player);
       // `wide` framing (zoom 1).
       expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1);
@@ -169,7 +181,7 @@ describe("camera transitions over the compiled demo", () => {
     const save = await Effect.runPromise(player.handle.snapshot);
     expect(player.pixi.layers.camera.alpha).toBeLessThan(1);
     await Effect.runPromise(player.handle.restore(save));
-    await settle();
+    await settle(player);
     expectActorsDrawn(player);
   }, 180_000);
 
@@ -186,7 +198,7 @@ describe("camera transitions over the compiled demo", () => {
     );
     expect((await player.view()).mode).toBe("skip");
     await player.act({ type: "toggleSkip" });
-    await settle();
+    await settle(player);
     expectActorsDrawn(player);
   }, 180_000);
 });
@@ -280,7 +292,7 @@ describe("camera transitions over the compiled camera-stage fixture", () => {
       choiceAt + cueSeconds + frameSlack,
       "the transition to end",
     );
-    await settle();
+    await settle(player);
     const alphas = await recording.stop();
     expect(Math.min(...alphas)).toBeLessThan(0.1);
     expectActorsDrawn(player);
@@ -295,7 +307,7 @@ describe("camera transitions over the compiled camera-stage fixture", () => {
       await playReading(player, (read) =>
         read.lines.some((line) => shows(line, "The move came after the transition")),
       );
-      await settle();
+      await settle(player);
       expectActorsDrawn(player);
       // The move's `close` framing (zoom 1.3), not the superseded transition's `wide` (1).
       expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1.3);

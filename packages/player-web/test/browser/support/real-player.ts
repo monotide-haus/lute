@@ -6,6 +6,7 @@
  */
 import { Effect, Exit, Scope, SubscriptionRef } from "effect";
 import { BitmapText, Container, HTMLText, Rectangle, Text } from "pixi.js";
+import { HudScreen } from "../../../src/ui/screens/backlog.js";
 import { Button } from "../../../src/ui/widgets/index.js";
 import { inject, type ProvidedContext } from "vitest";
 import type { LutePlayerStart, PlayerAction, PlayerView } from "@lute-lang/player";
@@ -172,6 +173,16 @@ export const press = (player: RealPlayer, key: string): void => {
 };
 
 /**
+ * Whether a screen (the title, the idle menu, loading, a modal) is up and gets
+ * the keys. The view names a state a moment before its screen is shown or
+ * taken away, so a key meant for the story waits for this to be false.
+ */
+export const screenTakesKeys = (player: RealPlayer): boolean =>
+  player.pixi.layers.overlay.children.some(
+    (node) => node.visible && node.interactiveChildren && !(node instanceof HudScreen),
+  );
+
+/**
  * How long one {@link playReading}/{@link playUntil} may play: the demo
  * played to an ending takes about 1 min alone on a fast machine and over
  * 2 min on a CI runner (behaviours advance by the frame time, at most 0.1s a
@@ -187,7 +198,7 @@ export const playthroughTimeout = (count = 1): number => count * playthroughMs +
  * first idle menu entry at idle, and at a choice the first open option whose
  * id is in `prefer`, else the first open option. A line is advanced with
  * Enter ({@link press}) only once it is shown and drawn, so no line is
- * skipped under load; audio is unlocked first with Escape, as in
+ * skipped under load; audio is unlocked first with a key press, as in
  * {@link playReading} (sounds, and the batches that wait for them, wait for
  * player-web's audio unlock). A blank shown line fails, as does `stop` not
  * holding within {@link playthroughMs}.
@@ -230,7 +241,7 @@ export const shows = (drawn: ReadonlyArray<string>, text: string): boolean =>
  * Play as {@link playUntil} describes (text speed instant), recording each dialogue
  * line and choice menu as drawn, and never advancing a line before it has
  * been read: Enter is pressed only on a `shown` line, after recording it,
- * and audio is unlocked first with Escape (the menu, closed again). `stop`
+ * and audio is unlocked first with Shift, a key no screen or story answers. `stop`
  * sees the reading so far; pass `reading` to continue one. A shown line
  * with no drawn text within 3s fails the reading (spec 0.47.0 §2.7), as
  * does `stop` not holding within {@link playthroughMs}.
@@ -260,18 +271,10 @@ export const playReading = async (
       if (view.story === "idle") {
         await player.act({ type: "pickIdle", index: 0 });
       } else if (!unlocked && view.story === "running") {
-        // Unlock audio with a device input that cannot advance a line: Escape
-        // opens the menu (retried while a full screen, e.g. loading, takes keys).
-        press(player, "Escape");
-        unlocked = await waitFor(
-          async () => (await player.view()).overlay === "menu",
-          "the menu Escape opens",
-          500,
-        ).then(
-          () => true,
-          () => false,
-        );
-        if (unlocked) await player.act({ type: "close" });
+        // Any key press unlocks audio. This one does nothing else, so no late
+        // answer to it (a menu, say) can take a key or click meant for the story.
+        press(player, "Shift");
+        unlocked = true;
       } else if (view.story === "choice") {
         const current = await Effect.runPromise(SubscriptionRef.get(player.handle.session.current));
         const drawn = drawnTexts(player.pixi.layers.choice);
@@ -295,6 +298,7 @@ export const playReading = async (
         );
         reading.lines.push(drawn);
         if (stop(reading, view)) return reading;
+        await waitFor(() => !screenTakesKeys(player), "the screen over the line to leave");
         press(player, "Enter");
         unlocked = true;
         // One Enter per line: wait until this line is released before reading on.
@@ -305,10 +309,6 @@ export const playReading = async (
           "the line to be released",
         );
       }
-    } else if (view.flow === "playing" && view.overlay === "menu") {
-      // A late answer to an unlock Escape.
-      unlocked = true;
-      await player.act({ type: "close" });
     }
     await Effect.runPromise(Effect.sleep("15 millis"));
   }

@@ -39,7 +39,7 @@ describe("loading a save with stage music before audio is unlocked", () => {
       const title = soundAlias("ui/title.wav");
       const storageKey = `lute-test-music-unlock-${crypto.randomUUID()}`;
 
-      // Play (Escape unlocks audio) to the first line, after chapter one's `::music`.
+      // Play (its first key press unlocks audio) to the first line, after chapter one's `::music`.
       player = await mountProject("demo", { storageKey });
       await playReading(player, (reading) => reading.lines.length > 0);
       await waitFor(() => playing(stage), "the stage music to play");
