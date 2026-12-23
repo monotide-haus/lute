@@ -94,6 +94,26 @@ it("Hud has all nine quick actions", () => {
     expect(caption.getBounds().right).toBeLessThan(button.getBounds().right);
   }
 });
+it("Ui passes on what its quick bar asks, also when the bar is built before anyone listens", async () => {
+  const root = new Container();
+  const ui = new Ui(root, theme);
+  ui.setPlaying(true, { auto: false, skip: false });
+  const press = (caption: string): void =>
+    buttons(root)
+      .find((button) =>
+        button.children.some((child) => child instanceof Text && child.text === caption),
+      )!
+      .activate();
+  press("Log");
+  const emitted: PlayerAction[] = [];
+  const fiber = Effect.runFork(
+    Stream.runForEach(ui.actions, (action) => Effect.sync(() => emitted.push(action))),
+  );
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "openBacklog" }]));
+  press("Save");
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "openBacklog" }, { type: "openSave" }]));
+  await Effect.runPromise(Fiber.interrupt(fiber));
+});
 it("Backlog voice button emits replayVoice", () => {
   const value = actions();
   const view = new BacklogScreen(

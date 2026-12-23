@@ -8,7 +8,14 @@
 import { sound } from "@pixi/sound";
 import { afterEach, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { mountProject, waitFor, type RealPlayer } from "../support/real-player.js";
+import {
+  elapse,
+  mountProject,
+  playthroughTimeout,
+  playUntil,
+  waitFor,
+  type RealPlayer,
+} from "../support/real-player.js";
 
 /** The alias @pixi/sound knows a bound file by: its URL below the assets base. */
 const soundAlias = (file: string): string =>
@@ -17,7 +24,7 @@ const soundAlias = (file: string): string =>
 const playing = (alias: string): boolean =>
   sound.exists(alias, false) && sound.find(alias).isPlaying;
 
-describe("a host-driven batch with stage music before audio is unlocked", () => {
+describe("the stage music of a batch", () => {
   let player: RealPlayer | undefined;
   afterEach(async () => {
     await player?.close();
@@ -58,5 +65,19 @@ describe("a host-driven batch with stage music before audio is unlocked", () => 
       );
     }
     await waitFor(() => playing(stage), "the stage music to play after the click");
+    // The batch has let go of its files by now; the music plays on.
+    await elapse(player, 0.5);
+    expect(playing(stage)).toBe(true);
   }, 120_000);
+
+  it(
+    "plays on when the batch that started it ends",
+    async () => {
+      player = await mountProject("demo");
+      await playUntil(player, (view) => view.story === "choice");
+      await elapse(player, 0.5);
+      expect(playing(soundAlias("audio/calm.wav"))).toBe(true);
+    },
+    playthroughTimeout(),
+  );
 });

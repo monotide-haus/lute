@@ -1,3 +1,4 @@
+import { sound } from "@pixi/sound";
 import { Effect, Exit, Scope } from "effect";
 import { Assets } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
@@ -56,6 +57,26 @@ describe("browser audio and assets", () => {
     await Effect.runPromise(
       audio.play("sfx", { file: wavUrl, loop: false, volume: 0.1, fade: 0, restart: true }),
     );
+    URL.revokeObjectURL(wavUrl.split("#")[0] ?? wavUrl);
+  });
+
+  it("keeps a released sound while it plays, and removes it when it stops", async () => {
+    const wavUrl = `${URL.createObjectURL(wavBlob())}#tone.wav`;
+    const assets = new PixiAssets({ backend: pixiAssetsBackend, graceSeconds: 0 });
+    const audio = new PixiAudio({ backend: pixiSoundBackend });
+    await Effect.runPromise(audio.unlock);
+    // As a batch does: its scope loads the music, starts it, and closes.
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.andThen(
+          assets.ensure([wavUrl]),
+          audio.play("music", { file: wavUrl, loop: true, volume: 0.1, fade: 0, restart: true }),
+        ),
+      ),
+    );
+    expect(sound.exists(wavUrl, false) && sound.find(wavUrl).isPlaying).toBe(true);
+    await Effect.runPromise(audio.stop("music", 0));
+    expect(sound.exists(wavUrl, false)).toBe(false);
     URL.revokeObjectURL(wavUrl.split("#")[0] ?? wavUrl);
   });
 });

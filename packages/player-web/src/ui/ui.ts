@@ -54,7 +54,11 @@ export class Ui implements UiShape {
   private hudState = "";
   private design = { width: 1280, height: 720 };
   private titleName: string | undefined;
-  private push: (action: PlayerAction) => void = () => {};
+  /** Made with the Ui: what a screen or the quick bar asks before anyone listens waits here. */
+  private readonly queue = Effect.runSync(Queue.unbounded<PlayerAction>());
+  private readonly push = (action: PlayerAction): void => {
+    Queue.offerUnsafe(this.queue, action);
+  };
 
   /**
    * `world` steps the screens' enter and exit motion (durations: `../motion.ts`).
@@ -70,13 +74,7 @@ export class Ui implements UiShape {
     this.world = world;
     this.theme = theme;
     this.textureFor = textureFor;
-    this.actions = Stream.callback<PlayerAction>((queue) =>
-      Effect.sync(() => {
-        this.push = (action) => {
-          Queue.offerUnsafe(queue, action);
-        };
-      }),
-    );
+    this.actions = Stream.fromQueue(this.queue);
   }
 
   /**

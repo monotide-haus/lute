@@ -285,23 +285,28 @@ describe("input over a mounted player", () => {
       "chapter one's first line",
     );
 
-    const pressedAt = performance.now();
-    press(mounted, "Escape");
-    await waitFor(async () => (await overlay()) === "menu", "the menu, without the unlock");
-    // It was held for the unlock (a timer may fire a little early).
-    expect(performance.now() - pressedAt).toBeGreaterThan(490);
+    // Hold every 500 ms timer until the test ends it: what waits for one stays waiting
+    // however fast or slow the page is, and what does not wait is answered.
+    const holds: Array<() => void> = [];
+    const { setTimeout } = globalThis;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, delay?: number) => {
+      if (delay !== 500) return setTimeout(run, delay);
+      holds.push(run);
+      return 0;
+    }) as typeof setTimeout);
 
-    // The unlock was given up. A held press takes 500 ms or more every time, so one
-    // quicker press shows that none is held; slow frames can delay any single one.
+    press(mounted, "Escape");
+    expect(holds).toHaveLength(1);
+    await elapse(mounted, 0.3);
+    expect(await overlay(), "the press is held for the unlock").toBe("none");
+    holds[0]!();
+    await waitFor(async () => (await overlay()) === "menu", "the menu, without the unlock");
+
+    // The unlock was given up: neither a screen's key nor the story's waits for it again.
     await button(mounted, "Resume");
-    let quickest = Number.POSITIVE_INFINITY;
-    for (let count = 0; count < 20 && quickest >= 400; count += 1) {
-      const from = await overlay();
-      const at = performance.now();
-      press(mounted, "Escape");
-      await waitFor(async () => (await overlay()) !== from, "Escape to be answered");
-      quickest = Math.min(quickest, performance.now() - at);
-    }
-    expect(quickest).toBeLessThan(400);
+    press(mounted, "Escape");
+    await waitFor(async () => (await overlay()) === "none", "the menu to close, not held");
+    press(mounted, "Escape");
+    await waitFor(async () => (await overlay()) === "menu", "the menu to open, not held");
   }, 180_000);
 });

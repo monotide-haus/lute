@@ -35,6 +35,23 @@ const createAssetManager = (): AssetsClass => {
   return assets;
 };
 
+/**
+ * Remove a sound from the page's sound library once nothing plays it: removing it
+ * stops it, and music outlives the batch that loaded its file. A play loads its
+ * file first, so one that starts later finds the sound or loads it again.
+ */
+const removeWhenSilent = (url: string): void => {
+  if (!sound.exists(url, false)) return;
+  const [playing] = sound.find(url).instances;
+  if (playing === undefined) {
+    sound.remove(url);
+    return;
+  }
+  const ended = (): void => removeWhenSilent(url);
+  playing.once("end", ended);
+  playing.once("stop", ended);
+};
+
 /** Real Pixi/@pixi-sound asset backend used by the browser player. */
 export const createPixiAssetsBackend = (): AssetBackend => {
   const assets = createAssetManager();
@@ -60,10 +77,7 @@ export const createPixiAssetsBackend = (): AssetBackend => {
           resume(Effect.fail(error));
         }
       }),
-    unloadAudio: (url) =>
-      Effect.sync(() => {
-        if (sound.exists(url, false)) sound.remove(url);
-      }),
+    unloadAudio: (url) => Effect.sync(() => removeWhenSilent(url)),
   };
 };
 
