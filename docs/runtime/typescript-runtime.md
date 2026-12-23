@@ -32,7 +32,8 @@ For a browser application:
 bun add @lute-lang/runtime effect@4.0.2 @effect/platform-browser@4.0.2
 ```
 
-`effect` is an exact peer dependency at `4.0.2`; the Bun, browser, and
+`effect` is an exact peer dependency: `4.0.2` for the release on npm, `4.2.2`
+for a pack of this checkout. The Bun, browser, and
 node-shared platform peers are optional, but the selected platform layer
 requires its matching packages. `@lute-lang/runtime` is released in lockstep
 with the Lute toolchain. To run a host against an unreleased checkout, pack
