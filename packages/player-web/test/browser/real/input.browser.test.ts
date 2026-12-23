@@ -275,16 +275,13 @@ describe("input over a mounted player", () => {
     const overlay = async () => (await mounted.view()).overlay;
     await waitFor(async () => (await mounted.view()).flow === "title", "the title");
     await mounted.act({ type: "newGame" });
-    await waitFor(async () => (await mounted.view()).story === "idle", "the idle menu");
-    // The idle menu keeps the keys. In chapter one the story has them, and stays at the
-    // music that waits for the unlock; its background is there once its files are loaded.
+    // The idle menu keeps the keys to itself: go on to chapter one's first line, where
+    // the story has them. Its music waits for the unlock, the story does not.
+    await button(mounted, "Begin the Signal");
     await mounted.act({ type: "pickIdle", index: 0 });
     await waitFor(
-      async () =>
-        (await mounted.view()).story === "running" &&
-        mounted.pixi.layers.background.children.length > 0 &&
-        !screenTakesKeys(mounted),
-      "chapter one to wait for the unlock",
+      async () => (await mounted.view()).story === "shown" && !screenTakesKeys(mounted),
+      "chapter one's first line",
     );
 
     press(mounted, "Escape");

@@ -174,8 +174,8 @@ export const press = (player: RealPlayer, key: string): void => {
 
 /**
  * Whether a screen (the title, the idle menu, loading, a modal) is up and gets
- * the keys. The view names a state a moment before its screen is shown or
- * taken away, so a key meant for the story waits for this to be false.
+ * the keys. The view does not always tell: it names `idle` before that menu is
+ * shown, and loading not at all. A key meant for the story waits until this is false.
  */
 export const screenTakesKeys = (player: RealPlayer): boolean =>
   player.pixi.layers.overlay.children.some(
