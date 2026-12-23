@@ -1,6 +1,6 @@
 ---
 title: 시계
-description: "선언된 일일 시계(dsl 0.24.0 §1) — 엔진이 소유한 경로(day, 선택적 slot 및 slots, 하나의 계기 또는 slot / dayStart / dayEnd 맵으로서의 raise, week) 위의 스키마의 clock: —, 하루 단위 시계, E-CLOCK-DECL이 거부하는 항목, 읽기 전용 clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week(dsl 0.27.0) 및 once: slot 비트와 엔트리, lute play의 advance: 및 include: 스텝으로 시간을 이동하는 방법, lute calendar 시계 축 — 그리고 그와 함께 출시된 세 가지 기능인 enum 멤버 표시 라벨, 정수 %, 가드된 쓰기 ::set{… when=…}를 설명합니다."
+description: "선언된 일일 시계(dsl 0.24.0 §1) — 엔진이 소유한 경로(day, 선택적 slot 및 slots, 하나의 계기 또는 slot / dayStart / dayEnd 맵으로서의 raise, week) 위의 스키마의 clock: —, 하루 단위 시계, E-CLOCK-DECL이 거부하는 항목, 읽기 전용 clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week(dsl 0.27.0) 및 once: slot 비트와 엔트리, lute play의 advance: 및 include: 스텝으로 시간을 이동하는 방법, lute calendar 시계 축 — 그리고 그와 함께 출시된 세 가지 기능인 enum 멤버 표시 라벨, 정수 %, ::set{… when=…} 형태의 가드된 쓰기를 설명합니다."
 ---
 
 많은 게임은 시간을 하루와 하루의 일부로 유지합니다. 아침, 오후, 밤, 그리고 다음 아침입니다. 비주얼 노벨에서는 슬롯마다 한 장소를 방문하고, 생활 시뮬레이션에서는 토요일에 시장이 열리며, 상점 주인은 하루에 한 번 인사하고 나머지 시간에는 더 짧게 중얼거립니다.
