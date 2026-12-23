@@ -1,4 +1,14 @@
-import { Context, Deferred, Effect, Fiber, Layer, PubSub, Stream, SubscriptionRef } from "effect";
+import {
+  Context,
+  Deferred,
+  Duration,
+  Effect,
+  Fiber,
+  Layer,
+  PubSub,
+  Stream,
+  SubscriptionRef,
+} from "effect";
 import type { Cue, CueContext, CueSchedulerShape, LineGate, SchedulerEvent } from "../model.js";
 import type { PlayMode as PortPlayMode } from "../ports/index.js";
 
@@ -8,7 +18,7 @@ interface RunningGroup {
 }
 
 const sleep = (seconds: number): Effect.Effect<void> =>
-  seconds > 0 ? Effect.sleep(seconds) : Effect.void;
+  seconds > 0 ? Effect.sleep(Duration.seconds(seconds)) : Effect.void;
 
 /** Runs one output's cues against Clock and the renderer ports. */
 export class CueScheduler extends Context.Service<CueScheduler, CueSchedulerShape>()(
