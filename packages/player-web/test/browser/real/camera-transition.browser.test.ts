@@ -28,7 +28,10 @@ import {
 const settle = (player: RealPlayer): Promise<void> =>
   Effect.runPromise(
     player.pixi.frames.pipe(
-      Stream.scan(0, (clock, seconds) => clock + seconds),
+      Stream.scan(
+        () => 0,
+        (clock, seconds) => clock + seconds,
+      ),
       Stream.takeWhile((clock) => clock < 1.5),
       Stream.runDrain,
     ),
