@@ -37,26 +37,15 @@
         },
         {
           "name": "comment.block.lute",
-          "begin": "^[ \\t]*(/\\*)",
+          "begin": "/\\*",
           "beginCaptures": {
-            "1": { "name": "punctuation.definition.comment.begin.lute" }
+            "0": { "name": "punctuation.definition.comment.begin.lute" }
           },
           "end": "(\\*/)(?:[ \\t]*((//).*$))?",
           "endCaptures": {
             "1": { "name": "punctuation.definition.comment.end.lute" },
             "2": { "name": "comment.line.double-slash.lute" },
             "3": { "name": "punctuation.definition.comment.lute" }
-          }
-        },
-        {
-          "name": "comment.block.lute",
-          "begin": "/\\*",
-          "beginCaptures": {
-            "0": { "name": "punctuation.definition.comment.begin.lute" }
-          },
-          "end": "\\*/",
-          "endCaptures": {
-            "0": { "name": "punctuation.definition.comment.end.lute" }
           }
         }
       ]
@@ -111,7 +100,11 @@
             "1": { "name": "punctuation.definition.directive.lute" },
             "2": { "name": "keyword.control.set.lute" }
           },
-          "end": "(?<=\\})|$",
+          "end": "(?<=\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "comment.line.double-slash.lute" },
+            "2": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [{ "include": "#expr" }]
         },
         {
@@ -122,8 +115,12 @@
             "2": { "name": "keyword.control.fact.lute" },
             "3": { "name": "punctuation.section.braces.begin.lute" }
           },
-          "end": "(\\})|$",
-          "endCaptures": { "1": { "name": "punctuation.section.braces.end.lute" } },
+          "end": "(\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "punctuation.section.braces.end.lute" },
+            "2": { "name": "comment.line.double-slash.lute" },
+            "3": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [
             { "include": "#comment" },
             { "include": "#string" },
@@ -134,12 +131,18 @@
         },
         {
           "name": "meta.directive.lute",
-          "begin": "(::)([A-Za-z_][\\w-]*)",
+          "begin": "(::)([A-Za-z_][\\w-]*)(?:[ \\t]*((//).*$))?",
           "beginCaptures": {
             "1": { "name": "punctuation.definition.directive.lute" },
-            "2": { "name": "entity.name.function.directive.lute" }
+            "2": { "name": "entity.name.function.directive.lute" },
+            "3": { "name": "comment.line.double-slash.lute" },
+            "4": { "name": "punctuation.definition.comment.lute" }
           },
-          "end": "(?<=\\})|$",
+          "end": "(?<=\\})(?:[ \\t]*((//).*$))?|$",
+          "endCaptures": {
+            "1": { "name": "comment.line.double-slash.lute" },
+            "2": { "name": "punctuation.definition.comment.lute" }
+          },
           "patterns": [{ "include": "#expr" }]
         }
       ]

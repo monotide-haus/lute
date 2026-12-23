@@ -100,7 +100,7 @@ gitignored; the production `vscode-languageclient` dependency is bundled into th
 | `package.json` | Extension manifest: `lute` language + `.lute` association, grammar contribution, `yamlValidation` schemas, `redhat.vscode-yaml` and `vscode-languageclient` dependencies. |
 | `extension.js` | Plain-JS activation: starts the `lute-lsp` stdio `LanguageClient` for `language: "lute"`. |
 | `language-configuration.json` | Block comments `/* */`, brackets, auto-closing/surrounding pairs. |
-| `syntaxes/lute.tmLanguage.json` | Baseline TextMate grammar (`source.lute`): frontmatter, `##` headings, `::directives`, every `<tag>`, `@speaker:` lines, `@ref`, attributes, `/* */` comments and line-leading `//` comments. LSP semantic tokens refine on top. |
+| `syntaxes/lute.tmLanguage.json` | Baseline TextMate grammar (`source.lute`): frontmatter, `##` headings, `::directives`, every `<tag>`, `@speaker:` lines, `@ref`, attributes, `/* */` comments and `//` comments on their own line or after a directive. LSP semantic tokens refine on top. |
 
 ## Highlighting
 

@@ -13,12 +13,18 @@ test("tag rule scopes every tag of the tree-sitter grammar", () => {
   }
 });
 
-test("`//` is a comment only where it starts a line", () => {
+test("`//` is a comment on its own line or after a directive, not inside a quoted value", () => {
   const [line] = gr.repository.comment.patterns;
-  const re = new RegExp(line.match);
-  expect(re.test("  // note")).toBe(true);
-  expect(re.test("@narrator: Visit http://example.com now.")).toBe(false);
-  expect(re.test('::sfx{sound="a // b"}')).toBe(false);
+  const own = new RegExp(line.match);
+  expect(own.test("  // note")).toBe(true);
+  expect(own.test("@narrator: Visit http://example.com now.")).toBe(false);
+
+  const [set, fact, generic] = gr.repository.directive.patterns;
+  expect(new RegExp(generic.begin).exec("::end // why")[3]).toBe("// why");
+  expect(new RegExp(set.end).exec("::set{run.n += 1} // why")[1]).toBe("// why");
+  expect(new RegExp(fact.end).exec("::assert{ at(a) } // why")[2]).toBe("// why");
+  expect(new RegExp(generic.end).exec('::sfx{sound="bell"} // why')[1]).toBe("// why");
+  expect(new RegExp(generic.end).exec('::sfx{sound="a // b"}')[1]).toBeUndefined();
 });
 
 test("dialogue text is opaque: no comment opens inside it", () => {
