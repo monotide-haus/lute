@@ -60,8 +60,10 @@ pub fn past_depth(raw: &str) -> Option<usize> {
     /// One open bracket, or the whole text.
     #[derive(Default)]
     struct Level {
-        /// The height of the tallest operand of a finished `&&`, `||`, `? :`,
-        /// list item or argument, and the `?` read so far.
+        /// The height of the tallest finished list item or argument.
+        items: usize,
+        /// The height of the tallest finished operand of `&&`, `||` or `? :` in
+        /// the item being read, and its `?` so far.
         ended: usize,
         choices: usize,
         /// The tallest term of the operand being read, and its operators.
@@ -76,7 +78,8 @@ pub fn past_depth(raw: &str) -> Option<usize> {
             self.terms.max(self.inner + self.members) + self.operators
         }
         fn height(&self) -> usize {
-            self.ended.max(self.operand()) + self.choices
+            self.items
+                .max(self.ended.max(self.operand()) + self.choices)
         }
         fn end_term(&mut self) {
             self.terms = self.terms.max(self.inner + self.members);
@@ -85,58 +88,183 @@ pub fn past_depth(raw: &str) -> Option<usize> {
             self.operators += 1;
         }
         fn end_operand(&mut self) {
-            self.ended = self.ended.max(self.operand());
-            self.terms = 0;
-            self.operators = 0;
-            self.inner = 0;
-            self.members = 0;
+            *self = Level {
+                items: self.items,
+                ended: self.ended.max(self.operand()),
+                choices: self.choices,
+                ..Level::default()
+            };
+        }
+        fn end_item(&mut self) {
+            *self = Level {
+                items: self.height(),
+                ..Level::default()
+            };
         }
     }
     if raw.len() <= MAX_NESTING_DEPTH {
         return None;
     }
-    let mask = cel_string_mask(raw);
-    let b = raw.as_bytes();
-    let word = |i: usize| {
-        b.get(i)
-            .is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_')
-    };
+    let text = raw.as_bytes();
     let mut outer: Vec<Level> = Vec::new();
     let mut level = Level::default();
-    for (i, &c) in b.iter().enumerate() {
-        if mask[i] {
-            continue;
-        }
-        let before = i.checked_sub(1).map(|p| b[p]);
-        match c {
-            b'(' | b'[' | b'{' => outer.push(std::mem::take(&mut level)),
-            b')' | b']' | b'}' => {
+    let mut next = 0;
+    while next < text.len() {
+        let at = next;
+        next = token_end(text, at);
+        match &text[at..next] {
+            b"(" | b"[" | b"{" => outer.push(std::mem::take(&mut level)),
+            close @ (b")" | b"]" | b"}") => {
                 if let Some(parent) = outer.pop() {
                     let height = level.height() + 1;
                     level = parent;
                     level.inner = level.inner.max(height);
-                    level.members += usize::from(c == b']');
+                    level.members += usize::from(close == b"]");
                 }
             }
-            b'&' | b'|' | b',' | b':' => level.end_operand(),
-            b'?' => {
+            b"," => level.end_item(),
+            b"&&" | b"||" | b":" => level.end_operand(),
+            b"?" => {
                 level.end_operand();
                 level.choices += 1;
             }
-            // The second character of `==`, `!=`, `<=` and `>=`.
-            b'=' if matches!(before, Some(b'=' | b'!' | b'<' | b'>')) => {}
-            b'.' => level.members += 1,
-            b'+' | b'-' | b'*' | b'/' | b'%' | b'=' | b'!' | b'<' | b'>' => level.end_term(),
-            b'i' if b.get(i + 1) == Some(&b'n') && !word(i + 2) && (i == 0 || !word(i - 1)) => {
-                level.end_term();
-            }
+            b"." => level.members += 1,
+            b"+" | b"-" | b"*" | b"/" | b"%" | b"!" | b"<" | b">" | b"==" | b"!=" | b"<="
+            | b">=" | b"in" => level.end_term(),
             _ => continue,
         }
         if outer.len() + level.height() > MAX_NESTING_DEPTH {
-            return Some(i);
+            return Some(at);
         }
     }
     None
+}
+
+/// The end of the token at `at`, cut as the CEL lexer cuts it: the longest
+/// match, a string or comment whole, and text it rejects up to and with the
+/// byte it stops at, because the parser goes on after that one.
+fn token_end(text: &[u8], at: usize) -> usize {
+    let second = text.get(at + 1).copied();
+    let end = match text[at] {
+        b'"' | b'\'' => string_end(text, at),
+        b'/' if second == Some(b'/') => run_end(text, at, |c| c != b'\n'),
+        b'`' => {
+            run_end(text, at + 1, |c| {
+                c.is_ascii_alphanumeric() || b"_.-/ ".contains(&c)
+            }) + 1
+        }
+        b'&' | b'|' | b'=' => at + 2,
+        b'!' | b'<' | b'>' if second == Some(b'=') => at + 2,
+        b'.' if second.is_some_and(|c| c.is_ascii_digit()) => number_end(text, at),
+        c if c.is_ascii_digit() => number_end(text, at),
+        c if c.is_ascii_alphabetic() || c == b'_' => {
+            let end = run_end(text, at, |c| c.is_ascii_alphanumeric() || c == b'_');
+            match text[at..end].to_ascii_lowercase().as_slice() {
+                b"r" | b"br" => raw_string_end(text, end).unwrap_or(end),
+                _ => end,
+            }
+        }
+        _ => at + 1,
+    };
+    end.min(text.len())
+}
+
+/// The end of the bytes from `at` that `keep` accepts.
+fn run_end(text: &[u8], at: usize, keep: impl Fn(u8) -> bool) -> usize {
+    at + text[at.min(text.len())..]
+        .iter()
+        .take_while(|c| keep(**c))
+        .count()
+}
+
+fn number_end(text: &[u8], at: usize) -> usize {
+    let digits = |from: usize| run_end(text, from, |c| c.is_ascii_digit());
+    let mut end = digits(at);
+    if text[at..].starts_with(b"0x") {
+        let hex = run_end(text, at + 2, |c| c.is_ascii_hexdigit());
+        end = if hex > at + 2 { hex } else { end };
+    } else {
+        if text.get(end) == Some(&b'.') && digits(end + 1) > end + 1 {
+            end = digits(end + 1);
+        }
+        if matches!(text.get(end), Some(b'e' | b'E')) {
+            let power = end + 1 + usize::from(matches!(text.get(end + 1), Some(b'+' | b'-')));
+            end = if digits(power) > power {
+                digits(power)
+            } else {
+                end
+            };
+        }
+    }
+    end + usize::from(matches!(text.get(end), Some(b'u' | b'U')))
+}
+
+fn string_end(text: &[u8], at: usize) -> usize {
+    let quote = text[at];
+    let triple = [quote; 3];
+    if text[at..].starts_with(&triple) {
+        let mut i = at + 3;
+        while i < text.len() {
+            if text[i..].starts_with(&triple) {
+                return i + 3;
+            }
+            i = match text[i] {
+                b'\\' => match escape_end(text, i) {
+                    Ok(end) => end,
+                    Err(_) => break,
+                },
+                _ => i + 1,
+            };
+        }
+        // Never closed: an empty string, and another begins.
+    }
+    let mut i = at + 1;
+    while i < text.len() {
+        match text[i] {
+            b'\\' => match escape_end(text, i) {
+                Ok(end) => i = end,
+                Err(end) => return end,
+            },
+            c if c == quote || c == b'\n' || c == b'\r' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    i
+}
+
+/// The end of the escape at `at`, or of the text the lexer rejects in it.
+fn escape_end(text: &[u8], at: usize) -> Result<usize, usize> {
+    let (digits, octal) = match text.get(at + 1) {
+        Some(b'a' | b'b' | b'f' | b'n' | b'r' | b't' | b'v') => return Ok(at + 2),
+        Some(b'"' | b'\'' | b'\\' | b'?' | b'`') => return Ok(at + 2),
+        Some(b'x' | b'X') => (2, false),
+        Some(b'u') => (4, false),
+        Some(b'U') => (8, false),
+        Some(b'0'..=b'3') => (2, true),
+        _ => return Err(at + 2),
+    };
+    let from = at + 2;
+    let end = run_end(text, from, |c| {
+        c.is_ascii_hexdigit() && (!octal || c < b'8')
+    });
+    if end >= from + digits {
+        Ok(from + digits)
+    } else {
+        Err(end + 1)
+    }
+}
+
+/// The end of the raw string whose quotes open at `at`: `\` escapes nothing.
+fn raw_string_end(text: &[u8], at: usize) -> Option<usize> {
+    let quote = *text.get(at).filter(|c| matches!(c, b'"' | b'\''))?;
+    if text[at..].starts_with(&[quote; 3]) {
+        let body = &text[at + 3..];
+        if let Some(n) = body.windows(3).position(|w| w == [quote; 3]) {
+            return Some(at + 3 + n + 3);
+        }
+    }
+    let end = run_end(text, at + 1, |c| c != quote && c != b'\n' && c != b'\r');
+    (text.get(end) == Some(&quote)).then_some(end + 1)
 }
 
 /// The backend's message; the span is located by the caller.
@@ -635,6 +763,24 @@ mod tests {
                 format!("{}1{}", "(".repeat(50), "+1)".repeat(50)),
                 format!("{}1{}", "(".repeat(51), "+1)".repeat(51)),
             ),
+            // What a string or a comment holds is no operator and no bracket.
+            (
+                format!(r"r'\' == 'a' || {}", chain("1", "+", 101)),
+                format!(r"r'\' == 'a' || {}", chain("1", "+", 102)),
+            ),
+            (
+                format!("'''a'b''' == a || {}", chain("1", "+", 101)),
+                format!("'''a'b''' == a || {}", chain("1", "+", 102)),
+            ),
+            (
+                format!("// it's\n{}", chain("1", "+", 101)),
+                format!("// it's\n{}", chain("1", "+", 102)),
+            ),
+            (
+                format!("{}1{}", "(1 + // )\n".repeat(50), ")".repeat(50)),
+                format!("{}1{}", "(1 + // )\n".repeat(51), ")".repeat(51)),
+            ),
+            (chain("1", "in ", 101), chain("1", "in ", 102)),
         ] {
             assert_eq!(past_depth(&at_limit), None, "{at_limit}");
             assert!(past_depth(&past).is_some(), "{past}");
@@ -647,6 +793,8 @@ mod tests {
             chain("run.score.alice > 1", " || ", 400),
             format!("[{}]", chain("run.a.b + 1.5", ", ", 400)),
             chain("run.score.alice", " + ", 90),
+            format!("[{}]", chain("run.a ? 1 : 0", ", ", 400)),
+            format!("1 // {}", "-".repeat(400)),
             format!("'{}' == run.a", "(+!".repeat(400)),
         ] {
             assert_eq!(past_depth(&wide), None, "{wide}");

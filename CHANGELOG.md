@@ -124,7 +124,8 @@ Which axes moved substantively:
 - `lute new quest`: the template no longer suggests `::accept` in a lore entry.
   (#379)
 - `--providers <DIR>` and the `--project` of `catalog refresh` are refused when
-  the directory does not exist, exit 2; they were ignored or created. (#413)
+  the directory does not exist, exit 2; they were ignored or created. Only
+  `catalog refresh --providers` still creates its output directory. (#413)
 - The spellings 0.48 removed are refused as any unknown spelling is. The hint
   that named the replacement was for one minor release (#365), and could name
   `--project` twice (#412). The [CLI page] keeps the table.
