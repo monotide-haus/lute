@@ -226,7 +226,7 @@ fn snapshot_part(part: usize) {
             .enumerate()
             .filter(|(k, (_, state, _))| !example || state.continuation.is_some() || k % 3 == 0);
         for (nth, (k, (_, state, _))) in checked.enumerate() {
-            if part_of(index, long, nth) != part {
+            if part_of(owner, index, nth) != part {
                 continue;
             }
             let waiting = state.continuation.is_some();
