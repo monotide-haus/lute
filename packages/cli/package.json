@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:launcher",
-    "typescript": "catalog:launcher"
+    "typescript": "catalog:"
   },
   "keywords": [
     "lute",
