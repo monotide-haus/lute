@@ -2,6 +2,7 @@
 //! driven through `begin` / `step` against `lute play`'s report path, and
 //! snapshot / restore at its input points.
 
+use std::cmp::Reverse;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -158,25 +159,51 @@ fn play_scripts_match_resumable_runtime() {
     );
 }
 
-/// Whether a play script is long: its points are dealt to every part. A few
-/// scripts of 11 kB and more take most of the replay time.
-fn is_long(script: &Path) -> bool {
-    fs::metadata(script).unwrap().len() > 10_000
+/// The bytes a play script runs: its own and those of the steps files it
+/// includes, each time it includes them.
+fn script_size(script: &Path) -> u64 {
+    let text = fs::read_to_string(script).unwrap();
+    let included: u64 = text
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("- include:"))
+        .map(|file| script_size(&script.with_file_name(file.trim())))
+        .sum();
+    text.len() as u64 + included
 }
 
-/// The one part that checks the `nth` checked point of the `index`th script of
-/// [`all_scripts`]. A short script is checked whole by one part, because each
-/// part that checks any of its points has to drive it from the start.
-fn part_of(index: usize, long: bool, nth: usize) -> usize {
-    (if long { index + nth } else { index }) % SNAPSHOT_PARTS
+/// The part that checks each of `scripts` whole, or `None` for a long script,
+/// whose points are dealt to every part. Few scripts are long, and they take
+/// most of the replay time. The others stay whole, because each part that
+/// checks any point of a script has to drive it from the start; the largest
+/// goes first, each to the part with the least work so far. The work of a
+/// script grows with the square of its size.
+fn owners(scripts: &[PathBuf]) -> Vec<Option<usize>> {
+    let sizes: Vec<u64> = scripts.iter().map(|script| script_size(script)).collect();
+    let mut short: Vec<usize> = (0..sizes.len()).filter(|&i| sizes[i] <= 10_000).collect();
+    short.sort_by_key(|&i| Reverse(sizes[i]));
+    let mut owners = vec![None; sizes.len()];
+    let mut work = [0; SNAPSHOT_PARTS];
+    for i in short {
+        let part = (0..SNAPSHOT_PARTS).min_by_key(|&p| work[p]).unwrap();
+        owners[i] = Some(part);
+        work[part] += sizes[i] * sizes[i];
+    }
+    owners
+}
+
+/// The one part that checks the `nth` checked point of the `index`th script,
+/// whose owner is `owner`.
+fn part_of(owner: Option<usize>, index: usize, nth: usize) -> usize {
+    owner.unwrap_or((index + nth) % SNAPSHOT_PARTS)
 }
 
 /// Checks the points [`part_of`] gives to `part`.
 fn snapshot_part(part: usize) {
     let (mut scripts, mut points, mut suspended) = (0, 0, 0);
-    for (index, script) in all_scripts().into_iter().enumerate() {
-        let long = is_long(&script);
-        if !long && part_of(index, long, 0) != part {
+    let scripts_all = all_scripts();
+    let owners = owners(&scripts_all);
+    for (index, (script, owner)) in scripts_all.into_iter().zip(owners).enumerate() {
+        if owner.is_some_and(|owner| owner != part) {
             continue;
         }
         let Ok(run) = events::script_run(&project_of(&script), &script, false) else {
@@ -272,6 +299,14 @@ snapshot_parts! {
     snapshot_and_restore_at_input_points_5 = 5,
     snapshot_and_restore_at_input_points_6 = 6,
     snapshot_and_restore_at_input_points_7 = 7,
+    snapshot_and_restore_at_input_points_8 = 8,
+    snapshot_and_restore_at_input_points_9 = 9,
+    snapshot_and_restore_at_input_points_10 = 10,
+    snapshot_and_restore_at_input_points_11 = 11,
+    snapshot_and_restore_at_input_points_12 = 12,
+    snapshot_and_restore_at_input_points_13 = 13,
+    snapshot_and_restore_at_input_points_14 = 14,
+    snapshot_and_restore_at_input_points_15 = 15,
 }
 
 /// The parts together check every point of every script, each once: the points
@@ -279,20 +314,20 @@ snapshot_parts! {
 #[test]
 fn snapshot_parts_hold_every_point_once() {
     let scripts = all_scripts();
+    let owners = owners(&scripts);
     assert!(
-        scripts.iter().any(|script| is_long(script)),
+        owners.iter().any(Option::is_none),
         "no script is long enough to divide"
     );
-    for (index, script) in scripts.iter().enumerate() {
-        let long = is_long(script);
+    for (index, (script, owner)) in scripts.iter().zip(owners).enumerate() {
         let all: Vec<usize> = (0..1_000).collect();
         let mut kept: Vec<usize> = (0..SNAPSHOT_PARTS)
             // As `snapshot_part` skips a script, then a point.
-            .filter(|&part| long || part_of(index, long, 0) == part)
+            .filter(|&part| owner.is_none_or(|owner| owner == part))
             .flat_map(|part| {
                 all.iter()
                     .copied()
-                    .filter(move |&nth| part_of(index, long, nth) == part)
+                    .filter(move |&nth| part_of(owner, index, nth) == part)
             })
             .collect();
         kept.sort_unstable();

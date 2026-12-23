@@ -43,17 +43,21 @@ INJECTED = {
     "lute-cli": r"^cli_grammar::rule_\d+_catches_",
 }
 _INJECTED = " | ".join(f"(package(={crate}) & test(/{tests}/))" for crate, tests in INJECTED.items())
-# The resumable-runtime tests, most of the workspace's test time, and the half of
-# their snapshot tests (about equal in time) that runs in a part of its own.
+# The resumable-runtime tests, most of the workspace's test time. Their snapshot
+# tests, about equal in time, run in parts of their own, one per processor of a runner.
 _RUNTIME = "kind(test) & test(/^runtime_step::/)"
-_SNAPSHOTS = f"{_RUNTIME} & test(/_input_points_[0-3]$/)"
+_SNAPSHOTS = f"{_RUNTIME} & test(/_input_points_[0-9]+$/)"
+_SNAPSHOT_PARTS = {
+    f"cli-snapshots-{part}": ({"lute-cli"}, ["--test", "integration"], f"{_RUNTIME} & test(/_input_points_({numbers})$/)")
+    for part, numbers in [(1, "0|1|2|3"), (2, "4|5|6|7"), (3, "8|9|10|11"), (4, "12|13|14|15")]
+}
 
 # part -> (its crates, or None for every crate no other part names; extra arguments; filterset).
 # Compiling is most of a part's time, so parts differ in what they compile: `lute-cli`
 # by test binary, `check` without the crates above `lute-check`, `tools` with those
 # that need the whole chain.
 PARTS: dict[str, tuple[set[str] | None, list[str], str]] = {
-    "cli-snapshots": ({"lute-cli"}, ["--test", "integration"], _SNAPSHOTS),
+    **_SNAPSHOT_PARTS,
     "cli-runtime": ({"lute-cli"}, ["--test", "integration"], f"({_RUNTIME}) and not ({_SNAPSHOTS})"),
     "cli": ({"lute-cli"}, ["--test", "integration"], f"not ({_RUNTIME}) and not ({_INJECTED})"),
     "cli-units": ({"lute-cli"}, ["--lib", "--bins"], "all()"),
