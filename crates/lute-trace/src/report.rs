@@ -682,7 +682,15 @@ impl TraceReport {
         };
         if self.disposition == "refused" {
             // dsl 0.25.0 §1: an exclusive-relations refusal keeps its
-            // transcript; the walk stopped at the `✗ exclusive` line.
+            // transcript; the walk stopped at the `✗ exclusive` line. Every
+            // other refusal has no summary: its diagnostic says why.
+            if !self
+                .steps
+                .iter()
+                .any(|s| matches!(s, Step::Exclusive { .. }))
+            {
+                return out;
+            }
             out.push_str("trace stopped at the `✗ exclusive` line above (exit 1)");
         } else if self.unresolved.is_empty() {
             out.push_str(&format!(

@@ -1308,7 +1308,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RUN-OWNED-WRITE",
-        summary: "`lute run` received an execution IR whose commands write an engine-owned state path or assert/retract a reserved relation.",
+        summary: "`lute run` received an execution IR whose content `set` / `assert` / `retract` records write an engine-owned state path or a reserved relation; a directive's declared effects are the engine's own writes and are applied.",
         spec: &["dsl 0.32.0 §5"],
     },
     Code {

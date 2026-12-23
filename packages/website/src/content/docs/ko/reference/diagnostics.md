@@ -1523,7 +1523,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-RUN-OWNED-WRITE
 
-`lute run`이 엔진 소유 상태 경로에 쓰거나 예약된 관계를 assert/retract하는 명령을 포함한 실행 IR을 받았습니다.
+`lute run`이 콘텐츠 `set` / `assert` / `retract` 레코드로 엔진 소유 상태 경로나 예약된 관계에 쓰는 실행 IR을 받았습니다. 디렉티브에 선언한 effects는 엔진 자신의 쓰기이므로 `lute run`이 그대로 적용합니다.
 
 명세: [dsl 0.32.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.32.0.md)
 

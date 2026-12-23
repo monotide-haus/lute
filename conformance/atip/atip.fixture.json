@@ -102,6 +102,11 @@
       "retryable": false
     },
     {
+      "code": "BEATS_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
       "code": "CALENDAR_FAILED",
       "refused": false,
       "retryable": false
@@ -147,12 +152,22 @@
       "retryable": false
     },
     {
+      "code": "IMPACT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
       "code": "LINT_FAILED",
       "refused": false,
       "retryable": false
     },
     {
       "code": "LOC_IMPORT_FAILED",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "LORE_FAILED",
       "refused": false,
       "retryable": false
     },
@@ -178,6 +193,11 @@
     },
     {
       "code": "RUN_INCOMPLETE",
+      "refused": false,
+      "retryable": false
+    },
+    {
+      "code": "SCENARIO_FAILED",
       "refused": false,
       "retryable": false
     },

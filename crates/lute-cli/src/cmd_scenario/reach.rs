@@ -124,9 +124,6 @@ fn print_prereq_structure(
                  layer and on no edge; it is available from the start of play."
             );
         }
-        _ if matches!(node, NodeId::Beat(_)) => {
-            print_bundle_beat_selection(out, scenario, docs, node);
-        }
         None => {
             outln!(
                 out,
@@ -161,6 +158,13 @@ fn print_prereq_structure(
                 }
                 print_referenced(out, scenario, info, &see);
             }
+            (FollowsDecl::Absent, _) if matches!(node, NodeId::Beat(_)) => {
+                outln!(
+                    out,
+                    "  {key}: (none declared) — an entry node: it plays when its occasion is \
+                     raised and its `when` holds."
+                );
+            }
             (FollowsDecl::Absent, _) => {
                 outln!(
                     out,
@@ -180,6 +184,9 @@ fn print_prereq_structure(
                 );
             }
         },
+    }
+    if let (NodeId::Beat(beat_key), Some(info)) = (node, info) {
+        print_bundle_beat_selection(out, docs, info, beat_key);
     }
 }
 
@@ -246,43 +253,15 @@ fn print_referenced(
     }
 }
 
-/// A bundle beat's reach report (dsl 0.23.0 §4): its `after=` (dsl 0.25.0
-/// §3) as a scene's `after:` is printed — the formula and the nodes it
-/// references — else it is an entry node; then what selects it: its
-/// occasion, target and `when`, printed as authored so the reader sees why
-/// it is on the graph.
+/// What selects a bundle beat (dsl 0.23.0 §4), after its prerequisite
+/// structure: where it is declared, its occasion, target and `when`, printed
+/// as authored so the reader sees why it is on the graph.
 fn print_bundle_beat_selection(
     out: &mut String,
-    scenario: &RootScenario,
     docs: &[lute_check::ProjectDoc<'_>],
-    node: &lute_check::connectivity::NodeId,
+    info: &lute_check::connectivity::NodeInfo,
+    key: &str,
 ) {
-    use lute_check::connectivity::FollowsDecl;
-    let Some(info) = scenario.graph.nodes.get(node) else {
-        return;
-    };
-    match &info.follows {
-        FollowsDecl::Valid(f) => {
-            outln!(out, "  after: {}", format_prereq(f));
-            print_referenced(
-                out,
-                scenario,
-                info,
-                "`after` above for the && / || structure",
-            );
-        }
-        FollowsDecl::Malformed(code) => {
-            outln!(out, "  after: (malformed — {code}; structure unavailable)");
-        }
-        FollowsDecl::Absent => outln!(
-            out,
-            "  after: (none declared) — an entry node: it plays when its occasion is raised and \
-             its `when` holds."
-        ),
-    }
-    let lute_check::connectivity::NodeId::Beat(key) = node else {
-        return;
-    };
     let beat = docs
         .iter()
         .filter(|item| item.path == info.path)

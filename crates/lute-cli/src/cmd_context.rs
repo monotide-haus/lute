@@ -12,13 +12,17 @@ use lute_manifest::types::{Literal, Type};
 
 use crate::cmd_constraints::ScriptSelection;
 use crate::context;
-use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome, Output};
+use crate::envelope::{self, outputs, CliError, ErrorCode, Outcome};
 use crate::project::{
     discover_project, model_cli_error_with_message, note_project_diags, resolve_project,
 };
 use lute_load::{build_input, BuiltInput};
 use lute_model::{ModelOptions, ProjectModel};
 use lute_semantic::{GraphEdge, NodeKey, NodeKind, SemanticGraph};
+
+/// The codes a `--node` / `--at` refusal is documented under.
+const E_CONTEXT_TARGET: &str = "E-CONTEXT-TARGET";
+const E_CONTEXT_POSITION: &str = "E-CONTEXT-POSITION";
 
 /// `lute context`'s options (see [`crate::Command::Context`]).
 pub(crate) struct ContextOptions<'a> {
@@ -188,17 +192,21 @@ fn run_task_context(
             ));
         }
     };
+    if let Some(code) = crate::project::manifest_failure([&*model]) {
+        return code;
+    }
     let key = match lute_resolve::parse_node_key(raw_target) {
         Ok(key) => key,
         Err(error) => {
             // The parse error quotes the node's kind, which was given.
             let detail = format!("{error:?}");
-            return envelope::fail(
-                CliError::usage(format!(
-                    "lute: context target refused: {}",
+            return refuse_query(
+                "--node",
+                E_CONTEXT_TARGET,
+                format!(
+                    "lute: context target refused: {E_CONTEXT_TARGET} {}",
                     envelope::shown(&detail, "`--node` is not `<kind>:<key>` with a known kind")
-                ))
-                .with_argument("--node"),
+                ),
             );
         }
     };
@@ -210,20 +218,22 @@ fn run_task_context(
         .filter_map(|edge| edge.file.as_ref().map(|path| path.display().to_string()))
         .collect::<BTreeSet<_>>();
     if graph.ambiguous.contains(&key) || candidates.len() > 1 {
-        return envelope::fail(
-            CliError::usage(format!(
-                "lute: context target refused: E-CONTEXT-TARGET ambiguous `{raw_target}` candidates: {}",
+        return refuse_query(
+            "--node",
+            E_CONTEXT_TARGET,
+            format!(
+                "lute: context target refused: {E_CONTEXT_TARGET} ambiguous `{raw_target}` candidates: {}",
                 candidates.into_iter().collect::<Vec<_>>().join(", ")
-            ))
-            .with_argument("--node"),
+            ),
         );
     }
     let Some(node) = graph.nodes.get(&key) else {
-        return envelope::fail(
-            CliError::usage(format!(
-                "lute: context target refused: E-CONTEXT-TARGET unknown target `{raw_target}`"
-            ))
-            .with_argument("--node"),
+        return refuse_query(
+            "--node",
+            E_CONTEXT_TARGET,
+            format!(
+                "lute: context target refused: {E_CONTEXT_TARGET} unknown target `{raw_target}`"
+            ),
         );
     };
     let limit = max_items;
@@ -342,7 +352,11 @@ fn run_task_context(
         "vocabulary": vocabulary,
         "notIncluded": not_included,
     });
-    emit_context(&outputs::CONTEXT_NODE, &output, json)
+    if json {
+        envelope::emit_report(&outputs::CONTEXT_NODE, Outcome::Success, &output)
+    } else {
+        envelope::emit_text(&node_outline(&output), Outcome::Success)
+    }
 }
 
 fn run_position_context(
@@ -356,9 +370,9 @@ fn run_position_context(
     let (path, line, column) = match parse_position(spec) {
         Ok(value) => value,
         Err(error) => {
-            return envelope::fail(
-                CliError::usage(format!("lute: invalid --at: {error}")).with_argument("--at"),
-            );
+            let given = format!("invalid --at `{spec}`: {error}");
+            let masked = format!("invalid --at: {error}");
+            return refuse_position(envelope::shown(&given, &masked));
         }
     };
     let source = match std::fs::read_to_string(&path) {
@@ -385,9 +399,11 @@ fn run_position_context(
     };
     let (doc, _) = lute_syntax::parse(&source);
     let Some(offset) = line_column_offset(&source, line, column) else {
-        return envelope::fail(
-            CliError::usage("lute: --at coordinate is outside the source").with_argument("--at"),
-        );
+        let given = format!("--at {spec} is outside the source");
+        return refuse_position(envelope::shown(
+            &given,
+            "the --at coordinate is outside the source",
+        ));
     };
     let resolution = match lute_resolve::resolve_position(
         lute_resolve::PositionQuery {
@@ -411,17 +427,251 @@ fn run_position_context(
         "visibleSymbols": resolution.visible_symbols.iter().map(symbol_json).collect::<Vec<_>>(),
         "cursor": resolution.cursor.map(|cursor| serde_json::json!({"kind":cursor.kind,"span":cursor.span})),
     });
-    emit_context(&outputs::CONTEXT_POSITION, &value, json)
+    if json {
+        envelope::emit_report(&outputs::CONTEXT_POSITION, Outcome::Success, &value)
+    } else {
+        envelope::emit_text(&position_outline(&value), Outcome::Success)
+    }
 }
 
-/// Answer with a `--node` / `--at` report: the value itself in JSON mode, one
-/// JSON line of it in text mode.
-fn emit_context(output: &'static Output, value: &serde_json::Value, json: bool) -> ExitCode {
-    if json {
-        envelope::emit_report(output, Outcome::Success, value)
-    } else {
-        envelope::emit_text(&format!("{value}\n"), Outcome::Success)
+/// Refuse a `--node` / `--at` query. `error.code` is `INPUT_INVALID`, as for
+/// any refused argument; `code`, the diagnostic documented for the refusal, is
+/// in `message` and in `error.x-lute.diagnostics`.
+fn refuse_query(argument: &str, code: &str, message: String) -> ExitCode {
+    envelope::fail(
+        CliError::usage(message)
+            .with_argument(argument)
+            .with_extra("diagnostics", serde_json::json!([{ "code": code }])),
+    )
+}
+
+fn refuse_position(detail: &str) -> ExitCode {
+    refuse_query(
+        "--at",
+        E_CONTEXT_POSITION,
+        format!("lute: context position refused: {E_CONTEXT_POSITION} {detail}"),
+    )
+}
+
+/// The entries of a report's array; none when it is not one.
+fn rows(value: &serde_json::Value) -> &[serde_json::Value] {
+    value.as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+/// A report value as a line shows it: a string without its quotes.
+fn plain(value: &serde_json::Value) -> std::borrow::Cow<'_, str> {
+    match value.as_str() {
+        Some(text) => text.into(),
+        None => value.to_string().into(),
     }
+}
+
+/// The values of a report's array, comma-separated.
+fn listed(value: &serde_json::Value) -> String {
+    rows(value).iter().map(plain).collect::<Vec<_>>().join(", ")
+}
+
+/// ` (<file>:<line>)`, or nothing for what has no file.
+fn located(file: &serde_json::Value, line: &serde_json::Value) -> String {
+    match (file.as_str(), line.as_u64()) {
+        (Some(file), Some(line)) => format!(" ({file}:{line})"),
+        (Some(file), None) => format!(" ({file})"),
+        (None, _) => String::new(),
+    }
+}
+
+/// The `--node` report as lines: every member of the JSON answer, under its
+/// name there.
+fn node_outline(report: &serde_json::Value) -> String {
+    let mut out = String::new();
+    let target = &report["target"];
+    let _ = writeln!(
+        out,
+        "target: {}:{}",
+        plain(&target["kind"]),
+        plain(&target["key"])
+    );
+    if let Some(file) = target["file"].as_str() {
+        let span = &target["span"];
+        match (span["line"].as_u64(), span["column"].as_u64()) {
+            (Some(line), Some(column)) => {
+                let _ = writeln!(
+                    out,
+                    "  file: {file}:{line}:{column} (bytes {}..{})",
+                    span["byteStart"], span["byteEnd"]
+                );
+            }
+            _ => {
+                let _ = writeln!(out, "  file: {file}");
+            }
+        }
+    }
+    if let Some(identity) = target["identity"].as_object() {
+        let parts = identity
+            .iter()
+            .map(|(name, value)| format!("{name}={}", plain(value)))
+            .collect::<Vec<_>>();
+        let _ = writeln!(out, "  identity: {}", parts.join(", "));
+    }
+    if let Some(excerpt) = target["excerpt"].as_str() {
+        let _ = writeln!(out, "  excerpt:");
+        for line in excerpt.lines() {
+            let _ = writeln!(out, "    {line}");
+        }
+    }
+    let _ = writeln!(
+        out,
+        "projectRevision: {}",
+        plain(&report["projectRevision"])
+    );
+    if let Some(files) = report["files"].as_object() {
+        let _ = writeln!(out, "files ({}):", files.len());
+        for (file, revision) in files {
+            let _ = writeln!(out, "  {file}: {}", plain(revision));
+        }
+    }
+    for (group, name) in [
+        ("declared", "reads"),
+        ("declared", "writes"),
+        ("declared", "queries"),
+        ("declared", "asserts"),
+        ("references", "in"),
+        ("references", "out"),
+    ] {
+        let edges = rows(&report[group][name]);
+        let _ = writeln!(out, "{group}.{name} ({}):", edges.len());
+        for edge in edges {
+            let _ = writeln!(
+                out,
+                "  {} [{}] {}: {}{}",
+                plain(&edge["node"]),
+                plain(&edge["evidence"]),
+                plain(&edge["kind"]),
+                plain(&edge["reason"]),
+                located(&edge["file"], &edge["span"]["line"])
+            );
+        }
+    }
+    let affected = rows(&report["affected"]);
+    let _ = writeln!(out, "affected ({}):", affected.len());
+    for item in affected {
+        let speaker = item["speaker"]
+            .as_str()
+            .map(|speaker| format!(" @{speaker}"))
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "  {} [{}]{speaker}{}",
+            plain(&item["key"]),
+            plain(&item["evidence"]),
+            located(&item["file"], &item["line"])
+        );
+        for link in rows(&item["reasons"]) {
+            let _ = writeln!(
+                out,
+                "    - {}: {}{}",
+                plain(&link["edge"]),
+                plain(&link["reason"]),
+                located(&link["file"], &link["line"])
+            );
+        }
+    }
+    for name in ["tests", "plays"] {
+        let scripts = rows(&report[name]);
+        let _ = writeln!(out, "{name} ({}):", scripts.len());
+        for script in scripts {
+            let _ = writeln!(
+                out,
+                "  {} [{}; {}]",
+                plain(&script["file"]),
+                plain(&script["classification"]),
+                plain(&script["evidence"])
+            );
+        }
+    }
+    let vocabulary = &report["vocabulary"];
+    for name in ["relations", "state", "defs"] {
+        let _ = writeln!(
+            out,
+            "vocabulary.{name} ({}): {}",
+            rows(&vocabulary[name]).len(),
+            listed(&vocabulary[name])
+        );
+    }
+    let enums = rows(&vocabulary["enums"]);
+    let _ = writeln!(out, "vocabulary.enums ({}):", enums.len());
+    for declared in enums {
+        let _ = writeln!(
+            out,
+            "  {}: {}",
+            plain(&declared["path"]),
+            listed(&declared["members"])
+        );
+    }
+    let omitted = rows(&report["notIncluded"]);
+    let _ = writeln!(out, "notIncluded ({}):", omitted.len());
+    for record in omitted {
+        let limit = record["limit"]
+            .as_u64()
+            .map(|limit| format!(", limit {limit}"))
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "  {}: {} of {} omitted ({}{limit})",
+            plain(&record["kind"]),
+            record["omitted"],
+            record["available"],
+            plain(&record["reason"])
+        );
+    }
+    out
+}
+
+/// The `--at` report as lines.
+fn position_outline(report: &serde_json::Value) -> String {
+    let mut out = String::new();
+    let cursor = &report["cursor"];
+    if cursor.is_null() {
+        let _ = writeln!(out, "cursor: none");
+    } else {
+        let span = &cursor["span"];
+        let _ = writeln!(
+            out,
+            "cursor: {} at {}:{} (bytes {}..{})",
+            plain(&cursor["kind"]),
+            span["line"],
+            span["column"],
+            span["byte_start"],
+            span["byte_end"]
+        );
+    }
+    let _ = writeln!(
+        out,
+        "expectedType: {}",
+        report["expectedType"].as_str().unwrap_or("none")
+    );
+    let symbols = rows(&report["visibleSymbols"]);
+    let _ = writeln!(out, "visibleSymbols ({}):", symbols.len());
+    for symbol in symbols {
+        let ty = symbol["type"]
+            .as_str()
+            .map(|ty| format!(": {ty}"))
+            .unwrap_or_default();
+        let members = if symbol["members"].is_array() {
+            format!(" [{}]", listed(&symbol["members"]))
+        } else {
+            String::new()
+        };
+        let declaration = &symbol["declaration"];
+        let _ = writeln!(
+            out,
+            "  {} [{}]{ty}{members}{}",
+            plain(&symbol["name"]),
+            plain(&symbol["kind"]),
+            located(&declaration["file"], &declaration["span"]["line"])
+        );
+    }
+    out
 }
 
 fn symbol_json(symbol: &lute_resolve::Symbol) -> serde_json::Value {

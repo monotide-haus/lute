@@ -332,3 +332,90 @@ fn state_family_covers_members_and_undeclared_path_is_a_usage_error() {
         }
     }
 }
+
+/// #341: a `relation:` target reaches what `fact:` does: frontmatter gates,
+/// rules that derive from the relation and the readers of what they derive.
+#[test]
+fn relation_target_follows_frontmatter_gates_and_rules() {
+    let dir = lute_scratch::ScratchDir::named("impact-relation-closure");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core: { plugins: {} }\ndefaults:\n  uses: [world.schema.yaml]\n",
+    );
+    write(
+        &dir,
+        "world.schema.yaml",
+        "entities:\n  person: { members: [ada] }\nrelations:\n  met: { args: [person], tier: run }\n  loyal: { args: [person], derive: true }\nrules:\n  - \"loyal(P) :- met(P)\"\n",
+    );
+    write(
+        &dir,
+        "wake.lute",
+        "---\nkind: scene\nid: k.wake\non: wake\n---\n\n## Wake\n\n::assert{ met(ada) }\n@narrator: Hello.\n",
+    );
+    for (file, id, when) in [
+        ("battle.lute", "k.battle", "holds('met', ['_'])"),
+        ("talk.lute", "k.talk", "holds('loyal', ['ada'])"),
+        ("any.lute", "k.any", "holds('loyal', ['_'])"),
+    ] {
+        write(
+            &dir,
+            file,
+            &format!("---\nkind: scene\nid: {id}\non: talk\nwhen: \"{when}\"\n---\n\n## Shot\n\n@narrator: Hi.\n"),
+        );
+    }
+    let relation = report(&dir, "relation:met");
+    let beats = keys(&relation, "beats");
+    for scene in ["scene:k.any", "scene:k.battle", "scene:k.talk"] {
+        assert!(beats.iter().any(|key| key == scene), "{scene}: {relation}");
+    }
+}
+
+/// #332: an `occasion:` target lists every beat and objective on the
+/// occasion, and a name the project does not use is refused.
+#[test]
+fn occasion_target_lists_every_answerer_and_refuses_a_typo() {
+    let dir = lute_scratch::ScratchDir::named("impact-occasion-answerers");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core: { plugins: {} }\n",
+    );
+    write(
+        &dir,
+        "scenes/meet.lute",
+        "---\nkind: scene\nid: meet\non: talk\n---\n\n## S\n\n@narrator: hello\n",
+    );
+    write(
+        &dir,
+        "lore/notes.lute",
+        "---\nkind: lore\nid: notes\n---\n\n<beat id=\"bundle\" on=\"talk\">\n@narrator: bundle\n</beat>\n\n<entry id=\"rumor\" on=\"talk\">\n@narrator: rumor\n</entry>\n",
+    );
+    write(
+        &dir,
+        "quests/q.lute",
+        "---\nkind: quest\n---\n\n<quest id=\"chat\" start=\"true\">\n<objective id=\"speak\" on=\"talk\" done=\"true\">\n</objective>\n</quest>\n",
+    );
+    let talk = report(&dir, "occasion:talk");
+    for (group, key) in [
+        ("beats", "scene:meet"),
+        ("disclosures", "beat:notes.bundle"),
+        ("disclosures", "entry:rumor"),
+        ("objectives", "objective:chat.speak"),
+    ] {
+        assert!(
+            keys(&talk, group).iter().any(|found| found == key),
+            "{key}: {talk}"
+        );
+    }
+    let typo = run(&dir, "occasion:talks");
+    assert_eq!(typo.status.code(), Some(2), "{typo:?}");
+    let error = support::error(&typo);
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains("`talks` is not an occasion of this project — did you mean `talk`?"),
+        "{error}"
+    );
+}

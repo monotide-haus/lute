@@ -110,6 +110,7 @@ mod use_site;
 mod version;
 mod walker;
 
+pub(crate) use author_case::for_each_head;
 pub use author_case::{lower_camel, E_AUTHOR_CASE};
 pub use mono::{E_MONO_NO_POV, E_MONO_POV};
 pub use section_ids::E_SECTION_DUP;

@@ -207,22 +207,22 @@ fn cli_schema_01_schema_lists_the_commands_and_describes_one() {
         .map(|o| o["kind"].as_str().unwrap())
         .collect();
     assert_eq!(kinds, ["report", "stream"]);
-    for (path, name) in [
-        (&["tag"][..], "tag"),
-        (&["fix"][..], "fix"),
-        (&["fmt"][..], "fmt"),
-        (&["catalog", "refresh"][..], "catalogRefresh"),
-        (&["init"][..], "init"),
-        (&["new", "scene"][..], "new"),
-        (&["new", "quest"][..], "new"),
-        (&["new", "lore"][..], "new"),
-        (&["new", "schema"][..], "new"),
-        (&["loc", "import"][..], "locImport"),
-        (&["constraints"][..], "constraints"),
+    for (path, name, version) in [
+        (&["tag"][..], "tag", "1.0"),
+        (&["fix"][..], "fix", "1.0"),
+        (&["fmt"][..], "fmt", "1.1"),
+        (&["catalog", "refresh"][..], "catalogRefresh", "1.0"),
+        (&["init"][..], "init", "1.0"),
+        (&["new", "scene"][..], "new", "1.0"),
+        (&["new", "quest"][..], "new", "1.0"),
+        (&["new", "lore"][..], "new", "1.0"),
+        (&["new", "schema"][..], "new", "1.0"),
+        (&["loc", "import"][..], "locImport", "1.0"),
+        (&["constraints"][..], "constraints", "1.0"),
     ] {
         assert_eq!(
             schema(path)["outputs"],
-            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": "1.0"}]),
+            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": version}]),
             "{path:?}"
         );
     }

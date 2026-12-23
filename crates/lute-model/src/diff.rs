@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use lute_core_span::Diagnostic;
+use lute_core_span::{Diagnostic, Severity};
+use lute_manifest::snapshot::CapabilitySnapshot;
+use lute_syntax::ast::{Arm, AttrValue, Choice, ClipAt, ClipNode, Directive, Node, Set};
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 
@@ -76,7 +78,7 @@ impl SemanticValue {
     }
 }
 use crate::revision::{ProjectRevision, RevisionError};
-use crate::ProjectModel;
+use crate::{ModelDocument, ProjectModel};
 use lute_semantic::{NodeKey, NodeKind, SemanticGraph, SourceLocation};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -195,6 +197,107 @@ impl std::fmt::Display for DiffError {
     }
 }
 impl std::error::Error for DiffError {}
+
+/// Why a model is not the whole of its project: a diff of it would report
+/// story the project still holds as added or removed.
+#[derive(Debug)]
+pub struct Incomplete {
+    /// `E-DIFF-INPUT` when the manifest or a document does not parse,
+    /// `E-DIFF-MODEL` when the project parses and does not compile.
+    pub code: &'static str,
+    /// The errors, each with its file relative to the project root.
+    pub faults: Vec<(PathBuf, Diagnostic)>,
+}
+
+/// The faults that keep `model`, built with compilation on, from being
+/// complete (dsl 0.35.0 §8), or `None`. A document whose only errors are
+/// unparsable conditions is not one: the diff reports those as
+/// `conditionUnparsable` (§4).
+pub fn incomplete(model: &ProjectModel) -> Option<Incomplete> {
+    let root = model.root();
+    let relative = |path: &Path| path.strip_prefix(root).unwrap_or(path).to_path_buf();
+    let manifest = || PathBuf::from("lute.project.yaml");
+    if let Some(error) = model.manifest_error() {
+        return Some(Incomplete {
+            code: "E-DIFF-INPUT",
+            faults: vec![(manifest(), error.diagnostic.clone())],
+        });
+    }
+    let error = |d: &Diagnostic| d.severity == Severity::Error;
+    let mut unparsed = Vec::new();
+    for document in model.documents().iter().filter(|d| !d.check.ok) {
+        let file = relative(&document.path);
+        let syntax = lute_syntax::parse(&document.input.text).1;
+        let frontmatter = document
+            .check
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "E-META-PARSE" && !syntax.iter().any(|s| s.code == d.code));
+        unparsed.extend(
+            syntax
+                .iter()
+                .chain(frontmatter)
+                .filter(|d| error(d))
+                .map(|d| (file.clone(), d.clone())),
+        );
+    }
+    if !unparsed.is_empty() {
+        return Some(Incomplete {
+            code: "E-DIFF-INPUT",
+            faults: unparsed,
+        });
+    }
+    let project_sound = !model.project_diagnostics().iter().any(|(_, d)| error(d));
+    let only_conditions = |document: &ModelDocument| {
+        let mut errors = document
+            .check
+            .diagnostics
+            .iter()
+            .filter(|d| error(d))
+            .peekable();
+        !document.resolve_error
+            && errors.peek().is_some()
+            && errors.all(|d| d.code == "E-CEL-PARSE")
+    };
+    let uncompiled = model.documents().iter().any(|document| {
+        document.artifact.is_none()
+            && document.folded.typed.component.is_none()
+            && !(project_sound && only_conditions(document))
+    });
+    let unindexed =
+        model.index().is_none() && model.documents().iter().any(|d| d.artifact.is_some());
+    if !uncompiled && !unindexed {
+        return None;
+    }
+    let mut faults: Vec<(PathBuf, Diagnostic)> = model
+        .project_diagnostics()
+        .iter()
+        .filter(|(_, d)| error(d))
+        .map(|(path, d)| (relative(path), d.clone()))
+        .collect();
+    for document in model.documents() {
+        let file = relative(&document.path);
+        faults.extend(
+            document
+                .check
+                .diagnostics
+                .iter()
+                .filter(|d| error(d))
+                .map(|d| (file.clone(), d.clone())),
+        );
+        // A profile or plugin fault is the manifest's, said once.
+        for raw in &document.project_diags {
+            let fault = crate::project::resolution_diagnostic(raw);
+            if error(&fault) && !faults.iter().any(|(_, d)| d.message == fault.message) {
+                faults.push((manifest(), fault));
+            }
+        }
+    }
+    Some(Incomplete {
+        code: "E-DIFF-MODEL",
+        faults,
+    })
+}
 
 fn strip_positional(value: &mut Value) {
     match value {
@@ -514,15 +617,238 @@ fn canonical_cel_text(raw: &str) -> String {
     compact
 }
 
+/// What a node's body does beyond what has nodes of its own: its directives
+/// (core staging, plugin and the rest, dsl 0.35.0 §4) and, for a choice, the
+/// writes, asserts and grants §5.3 preserves, each with its conditions.
+#[derive(Default)]
+struct Bodies {
+    directives: BTreeMap<NodeKey, Vec<Value>>,
+    effects: BTreeMap<NodeKey, Vec<Value>>,
+}
+
+struct BodyWalk<'a> {
+    graph: &'a SemanticGraph,
+    snapshot: &'a CapabilitySnapshot,
+    doc_id: &'a str,
+    bodies: &'a mut Bodies,
+    /// The `<match>` arms around the statement being read.
+    under: Vec<Value>,
+}
+
+fn condition(slot: Option<&lute_syntax::ast::CelSlot>) -> Option<String> {
+    slot.map(|slot| canonical_cel_text(&slot.raw))
+}
+
+impl BodyWalk<'_> {
+    fn nodes(&mut self, owner: &NodeKey, nodes: &[Node]) {
+        for node in nodes {
+            match node {
+                Node::Directive(directive) => self.directive(owner, directive, None),
+                Node::Set(set) => self.set(owner, set),
+                Node::Assert(assert) => self.effect(
+                    owner,
+                    serde_json::json!({"assert": canonical_cel_text(&assert.raw), "when": condition(assert.when.as_ref())}),
+                ),
+                Node::Retract(retract) => self.effect(
+                    owner,
+                    serde_json::json!({"retract": canonical_cel_text(&retract.raw), "when": condition(retract.when.as_ref())}),
+                ),
+                Node::Branch(branch) => {
+                    for choice in &branch.choices {
+                        self.choice(owner, &branch.id, choice);
+                    }
+                }
+                Node::Hub(hub) => {
+                    for choice in &hub.choices {
+                        self.choice(owner, crate::graph::hub_id(hub), choice);
+                    }
+                    if let Some(on_return) = &hub.on_return {
+                        self.nodes(owner, &on_return.body);
+                    }
+                }
+                Node::Match(block) => {
+                    for arm in &block.arms {
+                        let subject = canonical_cel_text(&block.subject.raw);
+                        let (guard, body) = match arm {
+                            Arm::When { is, test, body, .. } => (
+                                serde_json::json!({
+                                    "subject": subject,
+                                    "is": is.as_ref().map(|is| is.raw.as_str()),
+                                    "test": canonical_cel_text(&test.raw),
+                                }),
+                                body,
+                            ),
+                            Arm::Otherwise { body, .. } => (
+                                serde_json::json!({"subject": subject, "otherwise": true}),
+                                body,
+                            ),
+                        };
+                        self.under.push(guard);
+                        self.nodes(owner, body);
+                        self.under.pop();
+                    }
+                }
+                Node::Timeline(timeline) => {
+                    for clip in timeline.tracks.iter().flat_map(|track| &track.clips) {
+                        match &clip.node {
+                            ClipNode::Directive(directive) => {
+                                self.directive(owner, directive, clip.at.as_ref());
+                            }
+                            ClipNode::Set(set) => self.set(owner, set),
+                        }
+                    }
+                }
+                Node::On(on) => self.nodes(owner, &on.body),
+                Node::Objective(objective) => {
+                    let key = NodeKey::new(
+                        NodeKind::Objective,
+                        format!("{}.{}", owner.key, objective.id),
+                    );
+                    self.nested(owner, key, &objective.body);
+                }
+                Node::Line(_) => {}
+            }
+        }
+    }
+
+    /// Read `body` as `key`'s when the graph has that node, else `owner`'s.
+    fn nested(&mut self, owner: &NodeKey, key: NodeKey, body: &[Node]) {
+        if self.graph.nodes.contains_key(&key) {
+            let under = std::mem::take(&mut self.under);
+            self.nodes(&key, body);
+            self.under = under;
+        } else {
+            self.nodes(owner, body);
+        }
+    }
+
+    fn choice(&mut self, owner: &NodeKey, group: &str, choice: &Choice) {
+        let key = NodeKey::new(
+            NodeKind::Choice,
+            format!("{}:{group}.{}", self.doc_id, choice.id),
+        );
+        self.nested(owner, key, &choice.body);
+    }
+
+    fn set(&mut self, owner: &NodeKey, set: &Set) {
+        self.effect(
+            owner,
+            serde_json::json!({
+                "set": set.path,
+                "op": set.op,
+                "value": canonical_cel_text(&set.expr.raw),
+                "when": condition(set.when.as_ref()),
+            }),
+        );
+    }
+
+    fn effect(&mut self, owner: &NodeKey, mut effect: Value) {
+        if owner.kind != NodeKind::Choice {
+            return;
+        }
+        if !self.under.is_empty() {
+            effect["under"] = Value::Array(self.under.clone());
+        }
+        self.bodies
+            .effects
+            .entry(owner.clone())
+            .or_default()
+            .push(effect);
+    }
+
+    fn directive(&mut self, owner: &NodeKey, directive: &Directive, at: Option<&ClipAt>) {
+        let attrs: Map<String, Value> = directive
+            .attrs
+            .iter()
+            .filter(|attr| !attr.key.starts_with("__"))
+            .map(|attr| {
+                let value = match &attr.value {
+                    AttrValue::Str(text) => Value::String(text.clone()),
+                    AttrValue::Ref(slot) => {
+                        serde_json::json!({"ref": canonical_cel_text(&slot.raw)})
+                    }
+                    AttrValue::BoolTrue => Value::Bool(true),
+                };
+                (attr.key.clone(), value)
+            })
+            .collect();
+        let mut value = serde_json::json!({"tag": directive.tag, "attrs": attrs});
+        if let Some(when) = condition(directive.when.as_ref()) {
+            value["when"] = Value::String(when);
+        }
+        if let Some(at) = at {
+            value["at"] = Value::String(at.raw.clone());
+        }
+        if !self.under.is_empty() {
+            value["under"] = Value::Array(self.under.clone());
+        }
+        let grants = directive.tag == lute_syntax::ast::ACCEPT_DIRECTIVE
+            || self
+                .snapshot
+                .directive(&directive.tag)
+                .is_some_and(|decl| decl.effects.is_some());
+        if grants {
+            self.effect(owner, value.clone());
+        }
+        self.bodies
+            .directives
+            .entry(owner.clone())
+            .or_default()
+            .push(value);
+    }
+}
+
+fn bodies(model: &ProjectModel, graph: &SemanticGraph) -> Bodies {
+    let mut bodies = Bodies::default();
+    for document in model.documents() {
+        let doc_id = crate::graph::document_id(model, document);
+        let mut walk = BodyWalk {
+            graph,
+            snapshot: &document.folded.snapshot,
+            doc_id: &doc_id,
+            bodies: &mut bodies,
+            under: Vec::new(),
+        };
+        for shot in &document.doc.sections {
+            let key = NodeKey::new(NodeKind::Shot, format!("{doc_id}:{}", shot.heading));
+            walk.nodes(&key, &shot.body);
+        }
+        for quest in &document.doc.quests {
+            walk.nodes(
+                &NodeKey::new(NodeKind::Quest, quest.id.clone()),
+                &quest.body,
+            );
+        }
+        for entry in &document.doc.entries {
+            walk.nodes(
+                &NodeKey::new(NodeKind::Entry, entry.id.clone()),
+                &entry.body,
+            );
+        }
+        for beat in &document.doc.beats {
+            let key = NodeKey::new(NodeKind::Beat, format!("{doc_id}.{}", beat.id));
+            walk.nodes(&key, &beat.body);
+        }
+    }
+    bodies
+}
+
 fn edge_value(
     model: &ProjectModel,
     index: &CommandIndex,
     edge_index: &BTreeMap<NodeKey, Vec<usize>>,
     graph: &SemanticGraph,
+    bodies: &mut Bodies,
     key: &NodeKey,
 ) -> Value {
     let mut map = Map::new();
     map.insert("node".into(), Value::String(canonical_key(key)));
+    if let Some(directives) = bodies.directives.remove(key) {
+        map.insert("directives".into(), Value::Array(directives));
+    }
+    if let Some(effects) = bodies.effects.remove(key) {
+        map.insert("effects".into(), Value::Array(effects));
+    }
     // Containment is structural and positional. Dependency edges are semantic
     // and are retained so writes/asserts/reads and guards remain observable.
     let mut edges = Vec::new();
@@ -620,6 +946,7 @@ fn model_values(
             .or_default()
             .push(number);
     }
+    let mut bodies = bodies(model, graph);
     let mut values = BTreeMap::new();
     for key in graph.nodes.keys() {
         if key.kind == NodeKind::Reward
@@ -638,7 +965,7 @@ fn model_values(
         };
         values.insert(
             normalized,
-            edge_value(model, index, &edge_index, graph, key).into(),
+            edge_value(model, index, &edge_index, graph, &mut bodies, key).into(),
         );
     }
     values
@@ -795,37 +1122,95 @@ fn save_shaped(kind: NodeKind) -> bool {
         NodeKind::Project | NodeKind::Engine | NodeKind::Component
     )
 }
-fn field_name(node: &NodeKey, before: &SemanticValue, after: &SemanticValue) -> ChangeKind {
+/// The aspects of a matched node that differ, one change each.
+fn changed_fields(
+    node: &NodeKey,
+    before: &SemanticValue,
+    after: &SemanticValue,
+) -> Vec<ChangeKind> {
     if has_unparsable(before) || has_unparsable(after) {
-        return ChangeKind::ConditionUnparsable;
+        return vec![ChangeKind::ConditionUnparsable];
     }
+    let mut fields = Vec::new();
+    if before.get("directives") != after.get("directives") {
+        fields.push(ChangeKind::Field("directives".into()));
+    }
+    let same_otherwise = match (before, after) {
+        (SemanticValue::Object(b), SemanticValue::Object(a)) => b
+            .iter()
+            .filter(|(key, _)| *key != "directives")
+            .eq(a.iter().filter(|(key, _)| *key != "directives")),
+        _ => before == after,
+    };
+    if !same_otherwise {
+        if node.kind == NodeKind::Choice {
+            fields.extend(choice_fields(before, after));
+        } else {
+            fields.push(field_name(node, before, after));
+        }
+    }
+    fields
+}
+
+/// Whether the dependency edges of one of `kinds` differ.
+fn edges_changed(before: &SemanticValue, after: &SemanticValue, kinds: &[&str]) -> bool {
+    fn filtered<'a>(
+        value: &'a SemanticValue,
+        kinds: &'a [&'a str],
+    ) -> impl Iterator<Item = &'a SemanticValue> {
+        value
+            .get("edges")
+            .and_then(SemanticValue::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|edge| {
+                kinds.contains(
+                    &edge
+                        .get("kind")
+                        .and_then(SemanticValue::as_str)
+                        .unwrap_or(""),
+                )
+            })
+    }
+    !filtered(before, kinds).eq(filtered(after, kinds))
+}
+
+/// A choice's guard, effects and text are told apart (dsl 0.35.0 §5.3): a
+/// preserved effect is broken only by a changed write, assert or grant.
+fn choice_fields(before: &SemanticValue, after: &SemanticValue) -> Vec<ChangeKind> {
+    fn option<'a>(value: &'a SemanticValue, name: &str) -> Option<&'a SemanticValue> {
+        value.get("choice")?.get(name)
+    }
+    let changed = |name: &str| option(before, name) != option(after, name);
+    let mut fields = Vec::new();
+    if changed("when") {
+        fields.push("guard");
+    }
+    if edges_changed(before, after, &["writes", "asserts", "retracts"])
+        || before.get("effects") != after.get("effects")
+    {
+        fields.push("choiceEffects");
+    }
+    if ["text", "texts", "placeholders"].into_iter().any(changed) {
+        fields.push("choiceText");
+    }
+    if fields.is_empty() {
+        fields.push("semantic");
+    }
+    fields
+        .into_iter()
+        .map(|field| ChangeKind::Field(field.into()))
+        .collect()
+}
+
+fn field_name(node: &NodeKey, before: &SemanticValue, after: &SemanticValue) -> ChangeKind {
     let changed = |name: &str| before.get(name) != after.get(name);
     let command_changed = |name: &str| {
         before.get("command").and_then(|value| value.get(name))
             != after.get("command").and_then(|value| value.get(name))
     };
-    let edge_changed = |kinds: &[&str]| {
-        let filtered = |value: &SemanticValue| {
-            value
-                .get("edges")
-                .and_then(SemanticValue::as_array)
-                .into_iter()
-                .flatten()
-                .filter(|edge| {
-                    kinds.contains(
-                        &edge
-                            .get("kind")
-                            .and_then(SemanticValue::as_str)
-                            .unwrap_or(""),
-                    )
-                })
-                .cloned()
-                .collect::<Vec<_>>()
-        };
-        filtered(before) != filtered(after)
-    };
     let guard_changed = command_changed("when") || command_changed("condition") || changed("guard");
-    let effect_changed = edge_changed(&["writes", "asserts", "retracts"]);
+    let effect_changed = edges_changed(before, after, &["writes", "asserts", "retracts"]);
     let name = match node.kind {
         NodeKind::Project => {
             if before.get("index").and_then(|v| v.get("requiredSemantics"))
@@ -847,16 +1232,6 @@ fn field_name(node: &NodeKey, before: &SemanticValue, after: &SemanticValue) -> 
                 "effects"
             } else {
                 "guard"
-            }
-        }
-        NodeKind::Choice => {
-            if changed("choice")
-                && before.get("choice").and_then(|v| v.get("when"))
-                    != after.get("choice").and_then(|v| v.get("when"))
-            {
-                "guard"
-            } else {
-                "choiceEffects"
             }
         }
         NodeKind::Reward => "reward",
@@ -934,15 +1309,15 @@ pub fn diff_models(before: &ProjectModel, after: &ProjectModel) -> Result<Semant
         }
         let b = before_values.get(&key);
         let a = after_values.get(&key);
-        let mut kind = match (b, a) {
-            (None, Some(_)) => Some(ChangeKind::Added),
-            (Some(_), None) => Some(ChangeKind::Removed),
-            (Some(b), Some(a)) if b != a => Some(field_name(&key, b, a)),
-            _ => None,
+        let mut kinds = match (b, a) {
+            (None, Some(_)) => vec![ChangeKind::Added],
+            (Some(_), None) => vec![ChangeKind::Removed],
+            (Some(b), Some(a)) if b != a => changed_fields(&key, b, a),
+            _ => Vec::new(),
         };
         let mut after_value = a.map(SemanticValue::to_value);
         let mut parse_locs = Vec::new();
-        if matches!(kind, Some(ChangeKind::Removed)) {
+        if kinds == [ChangeKind::Removed] {
             if let Some(file) = before_graph
                 .nodes
                 .get(&key)
@@ -954,25 +1329,24 @@ pub fn diff_models(before: &ProjectModel, after: &ProjectModel) -> Result<Semant
                     .to_path_buf();
                 parse_locs = parse_error_locations(after, &relative);
                 if !parse_locs.is_empty() {
-                    kind = Some(ChangeKind::ConditionUnparsable);
+                    kinds = vec![ChangeKind::ConditionUnparsable];
                     after_value = Some(serde_json::json!({ "conditionUnparsable": true }));
                 }
             }
         }
-        if let Some(kind) = kind {
-            let before_loc = locations(before, before_graph, &key);
-            let mut after_loc = locations(after, after_graph, &key);
-            after_loc.extend(parse_locs);
-            let mut locs = before_loc;
-            locs.extend(after_loc);
-            changes.push(SemanticChange {
+        if !kinds.is_empty() {
+            let mut locs = locations(before, before_graph, &key);
+            locs.extend(locations(after, after_graph, &key));
+            locs.extend(parse_locs);
+            let before_value = b.map(SemanticValue::to_value);
+            changes.extend(kinds.into_iter().map(|kind| SemanticChange {
                 kind,
-                node: key,
-                before: b.map(SemanticValue::to_value),
-                after: after_value,
-                locations: locs,
+                node: key.clone(),
+                before: before_value.clone(),
+                after: after_value.clone(),
+                locations: locs.clone(),
                 unmapped_identity: false,
-            });
+            }));
         } else if b.is_some() && a.is_some() {
             let bl = before_graph
                 .nodes

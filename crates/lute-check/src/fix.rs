@@ -28,7 +28,8 @@
 //!      deleted, since it costs nothing and guards against a future gap in
 //!      the parser's fix-it coverage.
 //!   4. **`<choice>`/`<hub>`-choice `persist="run"` → deleted** (dsl 0.6.0
-//!      §2.3) when the choice ALSO carries `into=`. Under 0.6.0 `into=` alone
+//!      §2.3) when the choice ALSO carries `into=` (or the `as=` rule 2
+//!      renames to it in the same pass). Under 0.6.0 `into=` alone
 //!      records the run fact, so deleting a `persist="run"` from an
 //!      `into=`-carrying choice is meaning-preserving in BOTH directions (the
 //!      pair recorded before; the bare `into=` records now) — clearing the D16
@@ -73,6 +74,11 @@
 //!      `<match on>` → `subject`.
 //!  10. **content-line `id="x"`** (§7.4) → a `::label{name="x"}` line
 //!      inserted immediately before the line, and the attribute removed.
+//!  11. **`snake_case` author keys** (§7 item 6) → lowerCamelCase, on
+//!      attribute and tag-attribute keys and top-level frontmatter keys, the
+//!      keys `E-AUTHOR-CASE` names. Only when no other key of the same head
+//!      (or of the frontmatter) spells the same target. A component `::use`
+//!      is left alone: its keys are the component's parameter names.
 //!
 //!   Rules 7–10 read [`crate::renames`]' tables, the same ones the checker's
 //!   `E-RENAMED-*` diagnostics use. Lossy forms — camera numerics, `::cg{full}`,
@@ -82,8 +88,8 @@
 //! text migrations, with the edits per rule in [`FixResult::rules`]:
 //! `line-sigil` (rules 1, 3), `choice-into` (2), `choice-persist` (4),
 //! `shot-heading` (5), `when-is` (6), `delivery`, `renamed-tag` (7),
-//! `renamed-attr` (8), `renamed-tag-attr` (9), `line-id-label` (10), and the
-//! CLI's `cel-0.32`, `domain-rename`, `lute-version`, `bindings-version` and
+//! `renamed-attr` (8), `renamed-tag-attr` (9), `line-id-label` (10),
+//! `author-case` (11), and the CLI's `cel-0.32`, `domain-rename`, `lute-version`, `bindings-version` and
 //! `volume`.
 //!
 //! Mirrors `tag.rs`'s splice discipline: collect target `(start, end,
@@ -94,7 +100,7 @@
 
 use lute_core_span::Severity;
 use lute_manifest::snapshot::CapabilitySnapshot;
-use lute_syntax::ast::{Arm, AttrValue, Choice, ClipNode, Directive, Line, Match, Node};
+use lute_syntax::ast::{Arm, AttrValue, Choice, ClipNode, Directive, Document, Line, Match, Node};
 use lute_syntax::parse;
 
 /// One migration `lute fix` applies (spec 0.53.0 §4.3). The variants are in
@@ -123,6 +129,8 @@ pub enum FixRule {
     RenamedTagAttr,
     /// Rule 10: a content line's `id=` → a preceding `::label{name}`.
     LineIdLabel,
+    /// Rule 11: a `snake_case` author key → lowerCamelCase.
+    AuthorCase,
     /// The 0.31 fact-query and presence calls → standard CEL 0.32.
     Cel032,
     /// The 0.41 domain renames in project, schema and plugin YAML.
@@ -137,7 +145,7 @@ pub enum FixRule {
 
 impl FixRule {
     /// Every rule, in report order.
-    pub const ALL: [FixRule; 15] = [
+    pub const ALL: [FixRule; 16] = [
         FixRule::LineSigil,
         FixRule::ChoiceInto,
         FixRule::ChoicePersist,
@@ -148,6 +156,7 @@ impl FixRule {
         FixRule::RenamedAttr,
         FixRule::RenamedTagAttr,
         FixRule::LineIdLabel,
+        FixRule::AuthorCase,
         FixRule::Cel032,
         FixRule::DomainRename,
         FixRule::LuteVersion,
@@ -168,6 +177,7 @@ impl FixRule {
             FixRule::RenamedAttr => "renamed-attr",
             FixRule::RenamedTagAttr => "renamed-tag-attr",
             FixRule::LineIdLabel => "line-id-label",
+            FixRule::AuthorCase => "author-case",
             FixRule::Cel032 => "cel-0.32",
             FixRule::DomainRename => "domain-rename",
             FixRule::LuteVersion => "lute-version",
@@ -184,7 +194,7 @@ impl FixRule {
             }
             FixRule::ChoiceInto => "`<choice as=\"…\">` becomes `into=\"…\"` (0.1.0)",
             FixRule::ChoicePersist => {
-                "`persist=\"run\"` on a `<choice>` that also has `into=` is deleted (0.6.0)"
+                "`persist=\"run\"` on a `<choice>` that also has `into=` (or `as=`) is deleted (0.6.0)"
             }
             FixRule::ShotHeading => {
                 "a `## Shot N.` / `## Scene N.` prefix before a heading title is stripped (0.6.0)"
@@ -211,6 +221,10 @@ impl FixRule {
             FixRule::LineIdLabel => {
                 "a content line's `id=\"x\"` moves to a `::label{name=\"x\"}` line before it \
                  (0.37.0)"
+            }
+            FixRule::AuthorCase => {
+                "a `snake_case` attribute or frontmatter key becomes lowerCamelCase when no \
+                 other key spells that name (0.37.0)"
             }
             FixRule::Cel032 => {
                 "0.31 fact-query and presence calls (`holds`, `count`, `countDistinct`, \
@@ -474,7 +488,8 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
     // Idempotent: the deletion removes the only `persist=` key, so a re-run
     // never re-fires.
     for c in &choices {
-        if !c.attrs.iter().any(|a| a.key == "into") {
+        // `as=` counts: rule 2 makes it `into=` in this same pass.
+        if !c.attrs.iter().any(|a| a.key == "into" || a.key == "as") {
             continue;
         }
         if let Some(p) = c.attrs.iter().find(|a| a.key == "persist") {
@@ -595,6 +610,7 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
     for l in &lines {
         edits2.extend(FixRule::LineIdLabel, line_id_to_label(bytes1, l));
     }
+    edits2.extend(FixRule::AuthorCase, author_case_edits(&text1, &doc2));
     for rule in FixRule::ALL {
         rules.add(rule, edits2.rules.get(rule));
     }
@@ -730,6 +746,81 @@ fn rename_key(
     let a = attrs.iter().find(|a| a.key == old)?;
     let start = a.span.byte_start;
     Some((start, start + old.len(), new.to_string()))
+}
+
+/// Rule 11 (dsl 0.37.0 §7 item 6): each `snake_case` author key of `doc`
+/// whose lowerCamelCase spelling no other key of its head, or of the
+/// frontmatter, also reaches.
+fn author_case_edits(text: &str, doc: &Document) -> Vec<(usize, usize, String)> {
+    let mut edits = Vec::new();
+    crate::check::for_each_head(doc, &mut |span, attrs, _| {
+        if !attrs.iter().any(|a| a.key.contains('_'))
+            || text[span.byte_start..].starts_with("::use{")
+        {
+            return;
+        }
+        // Every key as written, the ones the parser lifted into typed
+        // fields included.
+        let written = lute_syntax::authored_attrs(text, span);
+        // A template `<beat use>`'s keys are its parameter names.
+        if written.iter().any(|a| a.key == "use") {
+            return;
+        }
+        for a in &written {
+            if let Some(target) = camel_target(a.key, written.iter().map(|other| other.key)) {
+                edits.push((a.key_span.start, a.key_span.end, target));
+            }
+        }
+    });
+    if let Ok(yaml_serde::Value::Mapping(map)) = yaml_serde::from_str::<yaml_serde::Value>(
+        crate::chapters::authored_yaml(&doc.meta.raw_yaml),
+    ) {
+        let keys: Vec<&str> = map.keys().filter_map(yaml_serde::Value::as_str).collect();
+        let frontmatter = &text[doc.meta.span.byte_start..doc.meta.span.byte_end];
+        for key in &keys {
+            let Some(target) = camel_target(key, keys.iter().copied()) else {
+                continue;
+            };
+            if let Some(at) = top_level_key(frontmatter, key) {
+                let start = doc.meta.span.byte_start + at;
+                edits.push((start, start + key.len(), target));
+            }
+        }
+    }
+    edits
+}
+
+/// The lowerCamelCase spelling of the `snake_case` `key`, when `keys` (which
+/// holds `key` itself) reaches it exactly once.
+fn camel_target<'a>(key: &str, keys: impl Iterator<Item = &'a str>) -> Option<String> {
+    if !key.contains('_') {
+        return None;
+    }
+    let target = crate::check::lower_camel(key);
+    (!target.is_empty()
+        && keys
+            .filter(|other| crate::check::lower_camel(other) == target)
+            .count()
+            == 1)
+        .then_some(target)
+}
+
+/// The byte offset in `block` of the unindented mapping key `key`, plain or
+/// quoted.
+fn top_level_key(block: &str, key: &str) -> Option<usize> {
+    let mut offset = 0;
+    for line in block.split_inclusive('\n') {
+        let quote = line.chars().next().filter(|c| matches!(c, '"' | '\''));
+        let skip = usize::from(quote.is_some());
+        if let Some(rest) = line[skip..].strip_prefix(key) {
+            let rest = quote.map_or(Some(rest), |q| rest.strip_prefix(q));
+            if rest.is_some_and(|r| r.trim_start().starts_with(':')) {
+                return Some(offset + skip);
+            }
+        }
+        offset += line.len();
+    }
+    None
 }
 
 /// Rule 10 (dsl 0.37.0 §7.4): a content line's `id="x"` becomes a

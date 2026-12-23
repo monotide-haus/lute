@@ -1510,7 +1510,7 @@ A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references —
 
 ### E-RUN-OWNED-WRITE
 
-`lute run` received an execution IR whose commands write an engine-owned state path or assert/retract a reserved relation.
+`lute run` received an execution IR whose content `set` / `assert` / `retract` records write an engine-owned state path or a reserved relation; a directive's declared effects are the engine's own writes and are applied.
 
 Spec: [dsl 0.32.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.32.0.md)
 
