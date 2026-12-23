@@ -86,7 +86,11 @@ describe("Director", () => {
                 yield* h.tick(5100);
               else if (view.story === "typing" || view.story === "shown")
                 yield* h.action({ type: "advance" });
-              else yield* flush;
+              else if (view.story === "ended" && pending.length > 0) {
+                // Past the ending the player asks for no input: the host sends it.
+                yield* h.director.send(pending.shift()!);
+                yield* flush;
+              } else yield* flush;
               if (
                 h.lines.length === lineIds.length &&
                 (yield* h.view).story === "idle" &&

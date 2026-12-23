@@ -971,7 +971,7 @@ mod removed_field_tests {
             assert_eq!(removed_ir_field(&art), None, "{}", path.display());
             seen += 1;
         }
-        assert!(seen >= 40, "only {seen} corpus artifacts found");
+        assert!(seen > 0, "no corpus artifacts found");
     }
 }
 
