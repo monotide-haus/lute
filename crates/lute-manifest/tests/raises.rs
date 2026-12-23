@@ -236,6 +236,27 @@ fn malformed_raises_are_load_faults() {
     }
 }
 
+/// A CRLF export's lines are two bytes longer than their text: the fault
+/// still names the effect's line, not the comment above the directive.
+#[test]
+fn an_effect_fault_in_a_crlf_export_names_the_effect_line() {
+    let comments = "  # .\n".repeat(12);
+    let directives = play_scene("{ raises: [{ occasion: cutscene, target: \"@scen\" }] }").replace(
+        "directives:\n",
+        &format!("directives:\n{comments}  # a raise reads @scen\n"),
+    );
+    let at = |text: &str| {
+        let (_, load, _) = stage(Some(text), None);
+        match &*load {
+            [LoadError::Parse { at, .. }] => *at,
+            other => panic!("{other:?}"),
+        }
+    };
+    let lf = at(&directives);
+    assert_eq!(lf.map(|(line, _)| line), Some(directives.lines().count()));
+    assert_eq!(at(&directives.replace('\n', "\r\n")), lf);
+}
+
 #[test]
 fn a_directive_raise_reads_a_declared_attribute() {
     let (_, load, _) = stage(

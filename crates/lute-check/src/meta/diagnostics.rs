@@ -112,8 +112,8 @@ pub(crate) fn state_decl_message(path: &str, decl: &yaml_serde::Value) -> String
 }
 
 pub fn meta_key_span(meta: &Meta, needle: &str) -> Span {
-    // `raw_yaml` is usually the frontmatter interior sliced verbatim after the
-    // 4-byte `"---\n"` opener (itself included in `meta.span`), so a `raw_yaml`
+    // `raw_yaml` is usually the frontmatter interior sliced verbatim from byte
+    // 4 (`peel_frontmatter`; `meta.span` covers the delimiters), so a `raw_yaml`
     // offset maps to the document by adding `meta.span.byte_start + 4`.
     //
     // A bare `.yaml`/`.yml` state schema (data-catalog foundation B2) has NO
@@ -169,7 +169,20 @@ pub(crate) fn meta_line(meta: &Meta, span: Span) -> usize {
     let before = authored
         .get(..span.byte_start.saturating_sub(base))
         .map_or(0, |text| text.matches('\n').count());
-    meta.span.line.max(1) as usize + usize::from(enveloped) + before
+    raw_yaml_first_line(meta, enveloped) + before
+}
+
+/// The 1-based file line `meta.raw_yaml` starts on: the line after the opening
+/// `---`, except that a CRLF frontmatter's interior starts with the opener's
+/// own `\n` (`peel_frontmatter`), so on the opener's line. A bare `.yaml` has
+/// no envelope.
+pub(crate) fn raw_yaml_first_line(meta: &Meta, enveloped: bool) -> usize {
+    let from_opener = meta
+        .raw_yaml
+        .strip_prefix('\n')
+        .and_then(|rest| rest.split_once('\n'))
+        .is_some_and(|(line, _)| line.ends_with('\r'));
+    meta.span.line.max(1) as usize + usize::from(enveloped && !from_opener)
 }
 
 /// The span of the mapping key at `path` (from the frontmatter's top level
@@ -214,7 +227,7 @@ pub(crate) fn take_number_types(
     let authored = crate::chapters::authored_yaml(&meta.raw_yaml);
     let enveloped = meta.span.byte_end.saturating_sub(meta.span.byte_start) != authored.len();
     let base = meta.span.byte_start + if enveloped { 4 } else { 0 };
-    let first_line = meta.span.line.max(1) as usize + usize::from(enveloped);
+    let first_line = raw_yaml_first_line(meta, enveloped);
     let mut out = Vec::new();
     for site in sites {
         let range = site.range_in(authored);
@@ -269,7 +282,7 @@ pub(crate) fn yaml_parse_error(meta: &Meta, e: &yaml_serde::Error) -> (String, S
     // starts after the 4-byte `"---\n"` opener; a bare `.yaml` has none.
     let enveloped = meta.span.byte_end.saturating_sub(meta.span.byte_start) != meta.raw_yaml.len();
     let base = meta.span.byte_start + if enveloped { 4 } else { 0 };
-    let line_offset = meta.span.line.max(1) as usize - usize::from(!enveloped);
+    let line_offset = raw_yaml_first_line(meta, enveloped) - 1;
     let loc = e.location();
     let mut problem = String::new();
     let mut rest = e.to_string();

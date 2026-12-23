@@ -60,6 +60,10 @@ Which axes moved substantively:
 - **Player: input, saved settings and the save screen.** The save and profile
   format stays `"0.54"`; the host API changes in three places.
 
+### Fixed
+
+- A `.lute` file with CRLF line endings, such as a Windows checkout under git's default settings, now checks and compiles like its LF copy; every scene used to fail `lute check` with `E-KIND-MISSING`, `E-META-MISSING` and `E-UNCLASSIFIED`, and `lute tag` and `lute fix` left it unchanged.
+
 ### Syntax
 
 - None.

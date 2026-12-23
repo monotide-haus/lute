@@ -42,12 +42,15 @@ impl std::error::Error for CommentError {}
 /// `body_start` is the byte offset of the first body byte after the closing
 /// `---` line. When there is no opening delimiter — or no matching closing one —
 /// returns `(None, 0)`; the checker (dsl §6.1) flags a dangling opener.
+///
+/// The delimiter lines end in LF or CRLF. `inner_yaml` is the source as
+/// written from byte 4, so `4 + offset` into it is an offset into `text` for
+/// either: after a `---\r\n` opener it begins with that line's `\n`.
 pub fn peel_frontmatter(text: &str) -> Result<(Option<(String, Span)>, usize), CommentError> {
-    if !text.starts_with("---\n") && text != "---" {
+    let Some(after_open) = opener_len(text) else {
         return Ok((None, 0));
-    }
-    let after_open = 4; // "---\n"
-    // find a line that is exactly "---"
+    };
+    // find a line that is exactly "---" (or "---\r" after a CRLF opener)
     let bytes = text.as_bytes();
     let mut i = after_open;
     let mut line_start = after_open;
@@ -55,8 +58,8 @@ pub fn peel_frontmatter(text: &str) -> Result<(Option<(String, Span)>, usize), C
         let at_eol = i == bytes.len() || bytes[i] == b'\n';
         if at_eol {
             let line = &text[line_start..i];
-            if line == "---" {
-                let inner = text[after_open..line_start].to_string();
+            if line == "---" || (after_open == 5 && line == "---\r") {
+                let inner = text[4..line_start].to_string();
                 let body_start = if i < bytes.len() { i + 1 } else { i };
                 let span = Span {
                     byte_start: 0,
@@ -72,6 +75,16 @@ pub fn peel_frontmatter(text: &str) -> Result<(Option<(String, Span)>, usize), C
         i += 1;
     }
     Ok((None, 0)) // no closing delimiter: treated as no frontmatter (checker flags)
+}
+
+/// The byte length of the `---` line `text` opens a frontmatter with: 4 for
+/// `---\n`, 5 for `---\r\n`.
+fn opener_len(text: &str) -> Option<usize> {
+    match text.strip_prefix("---")?.as_bytes() {
+        [b'\n', ..] => Some(4),
+        [b'\r', b'\n', ..] => Some(5),
+        _ => None,
+    }
 }
 
 /// A frontmatter opened with `---` and never closed (dsl 0.28.0, T3-46).
@@ -97,7 +110,8 @@ pub struct UnclosedFrontmatter {
 /// blank lines, up to the first line that is no YAML (a `## heading`, a
 /// content line, a tag) or a line of dashes meant as the fence.
 pub fn unclosed_frontmatter_end(text: &str) -> Option<UnclosedFrontmatter> {
-    if !text.starts_with("---\n") || !matches!(peel_frontmatter(text), Ok((None, _))) {
+    let open = opener_len(text)?;
+    if !matches!(peel_frontmatter(text), Ok((None, _))) {
         return None;
     }
     let yaml_line = |line: &str| {
@@ -118,13 +132,17 @@ pub fn unclosed_frontmatter_end(text: &str) -> Option<UnclosedFrontmatter> {
         t.chars().count() >= 2 && t.chars().all(|c| matches!(c, '-' | '—' | '–'))
     };
     let mut out = UnclosedFrontmatter {
-        end: 4,
+        end: open,
         last_line: 1,
         near_fence: None,
     };
-    let mut at = 4;
-    for (i, line) in text[4..].split_inclusive('\n').enumerate() {
-        let body = line.trim_end_matches('\n');
+    let mut at = open;
+    for (i, line) in text[open..].split_inclusive('\n').enumerate() {
+        let body = line.strip_suffix('\n').unwrap_or(line);
+        let body = match body.strip_suffix('\r') {
+            Some(body) if open == 5 => body,
+            _ => body,
+        };
         let start = at;
         at += line.len();
         if fence_like(body) {

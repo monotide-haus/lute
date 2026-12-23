@@ -1641,9 +1641,9 @@ fn field_value_at(text: &str, field: &str, value: &str, n: usize) -> Option<usiz
 /// backticked token after the directive's name, e.g. `holding(@itm)` —
 /// inside directive `directive`'s entry of `text`; `None` when not found.
 fn effect_error_line(text: &str, directive: &str, message: &str) -> Option<(usize, usize)> {
-    let entry = text.lines().scan(0usize, |off, line| {
+    let entry = text.split_inclusive('\n').scan(0usize, |off, line| {
         let at = *off;
-        *off += line.len() + 1;
+        *off += line.len();
         Some((at, line))
     });
     let from = entry

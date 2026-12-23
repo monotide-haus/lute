@@ -6,3 +6,6 @@
 
 # 0.49.1 S1: cargo clippy --fix + cargo fmt (machine only)
 60d0123b8b8eac3ba29278293cac93312ef2be9f
+
+# 0.54.1: edition 2024 formatting and let chains (machine only)
+983ddd109fd742e0f1c73b0383d225f3693e0a54
