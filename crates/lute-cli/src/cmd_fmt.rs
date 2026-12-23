@@ -105,6 +105,31 @@ fn point(source: &str, at: usize) -> Span {
     normalize_span_from_text(source, span)
 }
 
+/// `span` of the text the formatter reads, which is `source` without a
+/// byte-order mark and with `\n` for every line end, as a span of `source`.
+/// The line and column are the same in both.
+fn in_file(source: &str, span: Span) -> Span {
+    let body = source.strip_prefix('\u{feff}').unwrap_or(source);
+    let at = |read: usize| {
+        let dropped = body
+            .match_indices("\r\n")
+            .enumerate()
+            .take_while(|(before, (at, _))| at - before < read)
+            .count();
+        source.len() - body.len() + read + dropped
+    };
+    let found = Span {
+        byte_start: at(span.byte_start),
+        byte_end: at(span.byte_end),
+        ..span
+    };
+    Span {
+        line: span.line,
+        column: span.column,
+        ..normalize_span_from_text(source, found)
+    }
+}
+
 /// The canonical text of the YAML file `source`, which must parse.
 fn format_yaml(source: &str) -> Result<lute_syntax::FormatResult, Vec<Diagnostic>> {
     let body = source.strip_prefix('\u{feff}').unwrap_or(source);
@@ -123,10 +148,12 @@ fn format_document(source: &str) -> Result<lute_syntax::FormatResult, Vec<Diagno
         .map_err(|error| match error {
             lute_syntax::FormatError::InvalidSource(faults) => faults
                 .into_iter()
-                .map(|fault| unformattable(&fault.code, &fault.message, fault.span))
+                .map(|fault| {
+                    unformattable(&fault.code, &fault.message, in_file(source, fault.span))
+                })
                 .collect::<Vec<_>>(),
             lute_syntax::FormatError::Preservation { span, reason } => {
-                vec![unformattable("", &reason, span)]
+                vec![unformattable("", &reason, in_file(source, span))]
             }
         })?;
     // The body parser keeps frontmatter as text; whether it is YAML is the
@@ -154,7 +181,7 @@ fn format_document(source: &str) -> Result<lute_syntax::FormatResult, Vec<Diagno
         .filter(|fault| fault.code == "E-META-PARSE")
         .map(|fault| {
             let at = normalize_span_from_text(&lines, fault.span);
-            unformattable(&fault.code, &fault.message, at)
+            unformattable(&fault.code, &fault.message, in_file(source, at))
         })
         .collect())
 }

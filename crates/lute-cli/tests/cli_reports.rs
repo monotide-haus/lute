@@ -397,6 +397,17 @@ fn fmt_names_the_file_and_position_of_a_fault_and_of_the_first_difference() {
         all(&out)
     );
     assert!(!stderr(&out).contains("Diagnostic {"), "{}", all(&out));
+
+    // The offsets are those of the file, byte-order mark and `\r\n` included.
+    let source = "\u{feff}## S\r\n\r\n<match subject=\"1\">\r\n";
+    write(&dir, "crlf.lute", source);
+    let out = lute_in(&dir, &["fmt", "crlf.lute", "--json"]);
+    let fault = &support::error(&out)["x-lute"]["diagnostics"][0];
+    let start = source.find("<match").unwrap();
+    assert_eq!(fault["span"]["byte_start"], start, "{fault}");
+    assert_eq!(fault["span"]["utf16_range"][0], start - 2, "{fault}");
+    assert_eq!(fault["span"]["line"], 3, "{fault}");
+    assert_eq!(fault["span"]["column"], 1, "{fault}");
 }
 
 /// #366: `lute fix` writes the lowerCamelCase spelling `E-AUTHOR-CASE` names,
