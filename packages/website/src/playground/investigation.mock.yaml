@@ -1,0 +1,3 @@
+# Visit the hub: search the desk, confront, then leave.
+choose:
+  investigate: [desk, confront, leave]

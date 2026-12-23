@@ -122,159 +122,22 @@ const description =
 
     <script>
       import { crossfade, setVisible } from "../lib/presence";
+      import dialogue from "../playground/dialogue.lute?raw";
+      import dialogueMock from "../playground/dialogue.mock.yaml?raw";
+      import investigation from "../playground/investigation.lute?raw";
+      import investigationMock from "../playground/investigation.mock.yaml?raw";
+      import quest from "../playground/quest.lute?raw";
+      import questMock from "../playground/quest.mock.yaml?raw";
 
-      // ---- Embedded examples (each verified `lute check`-clean, core profile,
-      //      self-contained: no `uses:`) with a matching default trace mock. ----
+      // ---- Examples: each file under ../playground is `lute check`-clean under
+      //      the core profile and self-contained (no `uses:`); docs.yml checks
+      //      them. Each comes with the mock its trace starts from. ----
       type Example = { source: string; mock: string };
 
       const EXAMPLES: Record<string, Example> = {
-        dialogue: {
-          source: `---
-kind: scene
-character: marina
-season: 1
-episode: 2
-title: The Hostess with a Name
-pov: fixer
-state:
-  scene.affect.marina: { type: number, default: 0 }
-defs:
-  fond: { type: bool, cel: "scene.affect.marina >= 1" }
-enums:
-  # NOTE (language 0.9.0): the compiler declares the vocabulary SLOTS — emotion,
-  # action, anchor, mood, volume, musicAction, vfxType — and ships NO members, so
-  # a slot must be declared before use or it is E-DOMAIN-UNKNOWN. There are three
-  # declaration routes, and THIS one — an enums: block in the document's own
-  # frontmatter — is the one the playground can use: it checks ONE in-memory
-  # document with no filesystem, so it resolves no uses: import and activates no
-  # plugin. See docs/proposals/scenario-dsl/0.9.0.md section 3.
-  emotion: [neutral, delighted, shy, content]
----
-
-# The Hostess with a Name
-
-## Closing Up
-
-@narrator: A hostess walked over with a menu pressed to her chest. Her face caught.
-@marina{emotion="delighted"}: Oh!
-@marina: Mr. Fixer! From the ramen counter — you eat at Mechageki too, isn't it wonderful?
-
-/* a choice of TONE — both paths get the number; the gentle ask warms her */
-<branch id="number">
-  <choice id="blunt" label="Just ask, flatly">
-    @fixer: Marina. Your number.
-  </choice>
-  <choice id="soft" label="Ask gently">
-    @fixer: Marina — would you mind terribly if I had your number?
-    ::set{scene.affect.marina += 1}
-  </choice>
-</branch>
-
-@marina{emotion="content"}: Of course! Right away, Mr. Fixer.
-
-/* state-driven callback — first-match-wins; <otherwise> is mandatory */
-<match on="scene.choices.number">
-  <when test="@fond">
-    @fixer{mono}: I asked nicely, which I am electing not to examine.
-  </when>
-  <otherwise>
-    @fixer{mono}: I am, apparently, taking that woman somewhere this evening.
-  </otherwise>
-</match>
-`,
-          mock: `# Force the tone choice. Try "blunt" to flip the closing match arm.
-choose:
-  number: soft
-`,
-        },
-        investigation: {
-          source: `---
-kind: scene
-character: detective
-season: 1
-episode: 1
-title: The Study
-pov: detective
-state:
-  run.caseProgress: { type: number, default: 0 }
-entities:
-  clue: { members: [ledger, cufflink] }
-relations:
-  found: { args: [clue], tier: run }
----
-
-# The Study
-
-## Search the Room
-
-@narrator: The lamp still burned. The ledger had already given you one name.
-::assert{ found(ledger) }
-
-/* A <hub> re-presents its choices until an \`exit\` choice is taken. A choice is
-   offered only when its \`when\` guard holds; \`once\` drops after one pick. */
-<hub id="investigate">
-  <choice id="desk" label="Search the writing desk" once>
-    @detective: A cufflink, wedged behind the drawer.
-    ::assert{ found(cufflink) }
-  </choice>
-  <choice id="confront" label="Confront Mireille with the ledger" when="holds(found(ledger))">
-    @mireille: ...You've read it, then. Fine.
-    ::set{run.caseProgress += 1}
-  </choice>
-  <choice id="leave" label="Step back into the hall" exit>
-    @detective: Enough for now.
-  </choice>
-</hub>
-
-<match on="run.caseProgress">
-  <when test="$ >= 1">
-    @detective{mono}: A name, a motive. The case has a spine now.
-  </when>
-  <otherwise>
-    @detective{mono}: Still only shadows. Keep looking.
-  </otherwise>
-</match>
-`,
-          mock: `# Visit the hub: search the desk, confront, then leave.
-choose:
-  investigate: [desk, confront, leave]
-`,
-        },
-        quest: {
-          source: `---
-kind: quest
-title: Rescue the First Druid
-state:
-  run.act:              { type: number, default: 0 }
-  run.region:           { type: string, default: "" }
-  run.npc.halsin.freed: { type: bool,   default: false }
-  run.npc.halsin.dead:  { type: bool,   default: false }
-  user.xp:              { type: number, default: 0 }
----
-
-/* A self-contained quest: objectives are done-guards over declared state;
-   the quest starts, completes, or fails as its guards flip. */
-<quest id="rescueHalsin" tier="run" title="Rescue the First Druid" start="run.act == 1" fail="run.npc.halsin.dead">
-<objective id="reachGrove" title="Reach the Emerald Grove" done="run.region == 'grove'"/>
-<objective id="freeHalsin" title="Free Halsin from the cage" done="run.npc.halsin.freed"/>
-
-<on event="questComplete">
-::set{user.xp += 300}
-@narrator: Halsin rolled his shoulders and looked north. "Moonrise, then."
-</on>
-
-<on event="questFailed">
-@narrator: The cage held only silence now.
-</on>
-</quest>
-`,
-          mock: `# Seed the state that satisfies start + both objectives → questComplete.
-state:
-  run.act: 1
-  run.region: grove
-  run.npc.halsin.freed: true
-`,
-        },
+        dialogue: { source: dialogue, mock: dialogueMock },
+        investigation: { source: investigation, mock: investigationMock },
+        quest: { source: quest, mock: questMock },
       };
 
       // ---- WASM contract types (see the JS-API contract) ----

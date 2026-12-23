@@ -1,0 +1,46 @@
+---
+kind: scene
+character: marina
+season: 1
+episode: 2
+title: The Hostess with a Name
+pov: fixer
+state:
+  scene.affect.marina: { type: int, default: 0 }
+defs:
+  fond: { type: bool, cel: "scene.affect.marina >= 1" }
+enums:
+  # The language ships the vocabulary slot `emotion` without members, so a
+  # document declares the ones it uses. A project keeps them in a shared schema;
+  # the playground checks one document, so they are written here.
+  emotion: [neutral, delighted, shy, content]
+---
+
+## Closing Up
+
+@narrator: A hostess walked over with a menu pressed to her chest. Her face caught.
+@marina{emotion="delighted"}: Oh!
+@marina: Mr. Fixer! From the ramen counter — you eat at Mechageki too, isn't it wonderful?
+
+/* a choice of TONE — both paths get the number; the gentle ask warms her */
+<branch id="number">
+  <choice id="blunt" text="Just ask, flatly">
+    @fixer: Marina. Your number.
+  </choice>
+  <choice id="soft" text="Ask gently">
+    @fixer: Marina — would you mind terribly if I had your number?
+    ::set{scene.affect.marina += 1}
+  </choice>
+</branch>
+
+@marina{emotion="content"}: Of course! Right away, Mr. Fixer.
+
+/* state-driven callback — first-match-wins; <otherwise> is mandatory */
+<match subject="scene.choices.number">
+  <when test="@fond">
+    @fixer{mono}: I asked nicely, which I am electing not to examine.
+  </when>
+  <otherwise>
+    @fixer{mono}: I am, apparently, taking that woman somewhere this evening.
+  </otherwise>
+</match>

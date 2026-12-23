@@ -1,0 +1,3 @@
+# Force the tone choice. Try "blunt" to flip the closing match arm.
+choose:
+  number: soft
