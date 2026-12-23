@@ -48,7 +48,7 @@ Each export kind has a normative schema. All are typed by one small manifest typ
 - `providers/*.yaml` — id registries resolved against a pinned snapshot.
 - `bridge/*.yaml` — typed runtime bridge capabilities.
 - `defs/*.yaml` — shared typed-CEL `@refs`.
-- `assetKinds` (`assetkinds/*.yaml`) — asset-id segment templates (compose / query modes) with ordered `fallback` hooks.
+- `assetKinds` (`assetkinds/*.yaml`) — asset-id kinds: `segments` joined by `sep`, or a `provider` catalog. The toolchain validates authored ids only: each segment's `const`, enum, number or provider membership, or, for a kind without `segments`, membership in its `provider`. `resolve: query`, `match`, `aliases`, `fallback` and `persistence` load, but `lute check` / `lute compile` neither perform nor check query matching, alias resolution, fallback hooks or persistence: no id is looked up from other attributes, and a hook or alias provider that does not exist is accepted.
 - `stampAttrs` (`stampattrs/*.yaml`) — extra attributes on content lines, directives and (since 0.50) `<branch>` / `<hub>` / `<choice>`, cross-cutting or scoped to named surfaces with `on:` (below).
 - `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md` — named enum domains, plugin-owned meta keys, and hover docs.
 - `events/*.yaml` — world events a quest's `<on event>` may name and `lute trace --event` fires.

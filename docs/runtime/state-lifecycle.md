@@ -114,7 +114,9 @@ Two families of `quest.<id>.*` paths are **engine-owned**, not author-written
   engine at the `unset → active` transition. This is the anchor `validAt(rel,
   t)` was missing. `validAt` asks whether the fact was valid *at* `t`
   (`established ≤ t < invalidated`, dsl 0.3.0 §3.2), so "since activation" is
-  `holds(R) && !validAt(R, quest.q1.activatedAt)`. Readable in CEL under the
+  `holds(R) && !validAt(R, quest.q1.activatedAt)` (the reference tools cannot
+  evaluate `validAt`, so this needs an engine that keeps narrative time).
+  Readable in CEL under the
   ordering-only comparison surface (`<`, `<=`, `==`, `>`, `>=`; `!=` stays
   rejected, 0.3.0 D8); never author-declarable (`E-QUEST-RESERVED-DECL`) and
   never author-writable (`E-QUEST-RESERVED-WRITE`).

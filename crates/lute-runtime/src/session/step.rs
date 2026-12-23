@@ -78,9 +78,11 @@ pub enum StepBody {
     /// dsl 0.24.0 §1: an `advance:` — `by` as written (`slot`, `day`, `3`),
     /// the clock `from` → `to` (described, `day 2 (Tue) morning`), each
     /// `dayEnd` / `dayStart` the clock raised at a midnight it crossed,
-    /// then the `set` records of the last move and the step's `engine:`
-    /// writes (applied where the clock arrives), the quest settle right
+    /// then the `set` records of the last move, the quest settle right
     /// after, then the clock's `raise.slot` occasion as an `Occasion` body.
+    /// dsl 0.41.0 §5.4: the step's `engine:` writes are applied and settled
+    /// before the clock moves, so their records and settle lead the first of
+    /// these groups (the first of `days`, else `writes` / `settled`).
     /// `ended` (dsl 0.27.0 §4): the advance reached a finite clock's end —
     /// it stopped at the last position, raised the last `dayEnd` (in
     /// `days`) and no `raise.slot`. `closed` (dsl 0.27.0 §4): the raises it

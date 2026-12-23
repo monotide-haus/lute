@@ -493,10 +493,11 @@ presented, each midnight raise's and then the final raise's, in order, while `wi
 and `notOffered` judge the final raise, where the clock stops.
 
 An `advance:` step may carry the `engine:` writes that belong to the same moment, such as
-`advance: day` beside `engine: { state: { run.leg: 3 } }`. They land where the clock arrives:
-after every `dayEnd` / `dayStart` the advance raises on the way, so that evening's `dayEnd` still
-reads the day it closes, and before the final settle and raise. One settle follows the last move
-and the writes together. Writing the clock's own `day` or `slot` path there is a usage error
+`advance: day` beside `engine: { state: { run.leg: 3 } }`. They land first, before the clock moves:
+they are applied and the quests settle, then the advance moves the clock, so every `dayEnd` /
+`dayStart` it raises on the way and the final raise read them. If `terminal` holds after that
+settle, the clock stays where it is and the step ends there. A write that must land after the move's
+raises goes in a following `engine:` step. Writing the clock's own `day` or `slot` path there is a usage error
 (exit 2): a clock move goes in a step of its own, or through `advance:`.
 
 An `engine:` step may still write `run.day` or `run.slot` directly, but one that moves

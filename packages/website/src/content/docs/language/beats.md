@@ -974,13 +974,13 @@ for connectivity, so an `E-CONN-UNREACHABLE` it causes stays an error. See
   with priority, `once` (and its `share` key), `also`, `after:`, `when`, title, and the whole-project `lute check` verdicts above,
   even for a project that does not check clean yet. Since dsl 0.26.0 §8 it also marks a fallback
   that an earlier, never-spent beat always beats, because the fallback's `when` implies the
-  earlier beat's, as `covered by <id>` (`--json`: `coveredBy`). It is informational, not a warning:
+  earlier beat's, as `covered by <id> [heuristic]` (`--json`: `coveredBy`). It is informational, not a warning:
 
   ```
     townVisit — select: first
-      #  priority  beat               kind    once  verdict               after  when
-      1  5         gate.open          bundle  no    -                     -      run.badges >= 1
-      2  0         gate.shutFallback  bundle  no    covered by gate.open  -      run.badges >= 3
+      #  priority  beat               kind    once  verdict                           after  when
+      1  5         gate.open          bundle  none  -                                 -      run.badges >= 1
+      2  0         gate.shutFallback  bundle  none  covered by gate.open [heuristic]  -      run.badges >= 3
   ```
 
   `lute calendar --project <DIR> --axis …` evaluates

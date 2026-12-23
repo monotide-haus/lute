@@ -430,7 +430,7 @@ lute refs --project . --attr give.item --reward ITEM  # who gives what
 - **`lute beats`**는 모든 계기와 대상에 대해 어떤 비트가 응답하는지와 그 순서를 표시합니다. 두 영역이
   같은 `talk@npc.<id>` 또는 같은 fallback에 동일한 우선순위로 응답하면 여기에 표시되고,
   `W-BEAT-PRIORITY-TIE`로도 표시됩니다. 0.26부터는 두 `when`이 배타적이지 않은 이유를 보여줍니다. 더 높은
-  우선순위의 비트가 항상 이기는 fallback은 `covered by <id>`로 나열됩니다.
+  우선순위의 비트가 항상 이기는 fallback은 `covered by <id> [heuristic]`로 나열됩니다.
 - **`lute refs`**(dsl 0.26.0 §2.5)는 디렉티브 속성의 모든 값 또는 모든 보상 대상을 사용 문서와 줄 번호와
   함께 나열합니다. 컴포넌트를 통해 전달된 값도 포함합니다(`via component <name>`). 리드가 배포 전에 “두 영역이
   모두 Super Rod를 준다”는 사실을 확인하는 방법입니다.

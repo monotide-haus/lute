@@ -478,7 +478,7 @@ export const targetKind = Schema.Struct({
 export type targetKind = typeof targetKind.Type;
 
 /**
- * dsl 0.27.0 §3 (T2-10): a `for: "kind:<kind>"` beat on an untargeted `select: sequence` occasion, resolved. Each raise presents the beat once per listed member whose `when` holds (judged at the raise with `occasion.target` bound to that member), in list order; while one presentation runs, `occasion.target` is that member id. `once` spends the beat, not a member.
+ * dsl 0.27.0 §3 (T2-10): a `for: "kind:<kind>"` beat on an untargeted `select: sequence` occasion, resolved. Each raise presents the beat once per listed member whose `when` holds (judged with `occasion.target` bound to that member), in list order; while one presentation runs, `occasion.target` is that member id. `once` and `spentBy` spend each member separately (dsl 0.28.0).
  */
 export const forKind = Schema.Struct({
   "kind": Schema.String,

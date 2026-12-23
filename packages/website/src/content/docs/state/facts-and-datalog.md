@@ -136,7 +136,7 @@ When both facts are only *possible*, say `panicked(maren)` is asserted down one 
 
 Because every fact carries a valid-time interval, a guard can ask whether a fact held *at a past instant* rather than right now: `validAt('rel', ['args'], t)`, beside the valid-now `holds('rel', ['args'])` and `count('rel', ['args']) OP n` (see [CEL expressions](/state/cel/)). It is admitted over base relations, and over derived ones whose rules carry no CEL guard in any feeding stratum — a guard reads scalar state, scalars keep no history, so a point-in-the-past derivation through one is ill-defined (`E-VALIDAT-DERIVED`).
 
-`t` must be a `narrativeTime` expression, and there is exactly one an author can write: **`quest.<id>.activatedAt`**, the instant the engine stamps when a quest goes `unset` → `active` (see [Quests & scenes](/language/quests-and-scenes/)). Declaring a `narrativeTime` path of your own is `E-TEMPORAL-ARG`, so before 0.8.0 reserved that slot `validAt` had no anchor to point at and the query was unusable in practice.
+`t` must be a `narrativeTime` expression: `now()`, or the one path an author can write, **`quest.<id>.activatedAt`**, the instant the engine stamps when a quest goes `unset` → `active` (see [Quests & scenes](/language/quests-and-scenes/)). Declaring a `narrativeTime` path of your own is `E-TEMPORAL-ARG`, so before 0.8.0 reserved that slot `validAt` had no anchor to point at and the query was unusable in practice.
 
 Together they express the gate a quest actually wants — not *did this ever happen*, but *did it happen since the quest was taken up*:
 
@@ -147,6 +147,8 @@ Together they express the gate a quest actually wants — not *did this ever hap
 ```
 
 The fact is valid now and was *not* valid at the activation instant, so the objective completes only on a visit made after the debt was accepted — never on one the player had already made. (A tag and all of its attributes must sit on one physical line; that `<objective …/>` cannot be wrapped.)
+
+The reference tools cannot evaluate `validAt`: they keep no narrative time history, so `lute play`, `test`, `run` and `trace` read it as unknown, and `play` and `run` stop as incomplete when a gate depends on it. A gate like this one needs an engine that keeps narrative time.
 
 ## Datalog derivation
 
@@ -165,7 +167,7 @@ A rule is `head :- body`, where the body is a comma-separated conjunction of the
 | relation atom | `atLocation(C, L)` | a base or derived fact matches; variables are capitalized, constants are entity members |
 | entity kind | `character(C)` | `C` ranges over the members of the entity kind `character`: a membership test, never a fact lookup |
 | negation | `not awake(P)` | no matching fact holds (stratified: `awake` must not depend on this head) |
-| anonymous variable | `sawAt(W, '_', _)` | each `_` is a fresh variable that matches anything (dsl 0.24.0); under `not`, no matching tuple exists at all |
+| anonymous variable | `sawAt(W, _, _)` | each `_` is a fresh variable that matches anything (dsl 0.24.0); under `not`, no matching tuple exists at all |
 | inequality | `A != B` | two bound terms differ |
 | scalar guard | `cel("run.act == 1")` | a CEL condition over scalar state, never a fact query |
 | count | `count(hasBadge(_)) >= 7` | dsl 0.26.0 §6: the number of matching facts compared with `>=` `>` `<=` `<` `==` `!=`; also `countDistinct(R(…), V…) op n`. See [Counts in a rule body](#counts-in-a-rule-body) |
@@ -183,7 +185,7 @@ An entity-kind atom is a test against the kind's members, never a lookup of `cha
 
 ### The anonymous variable and `countDistinct`
 
-A `_` in a rule body stands for a value the rule does not care about. Each `_` is its own fresh variable, so the two in `sawAt(W, '_', _)` need not be equal. It never needs binding, so it does not affect safety. Under `not` it is existential: `not sawAt(W, '_', _)` holds when `W` saw nobody, anywhere. A `_` in a rule head is `E-DATALOG-PARSE`, because a head argument must be a bound variable or a constant, and so is a `_` in a comparison (`X != _`).
+A `_` in a rule body stands for a value the rule does not care about. Each `_` is its own fresh variable, so the two in `sawAt(W, _, _)` need not be equal. It never needs binding, so it does not affect safety. Under `not` it is existential: `not sawAt(W, _, _)` holds when `W` saw nobody, anywhere. A `_` in a rule head is `E-DATALOG-PARSE`, because a head argument must be a bound variable or a constant, and so is a `_` in a comparison (`X != _`).
 
 A condition that counts matching facts uses list-form calls. `count('R', ['_'])`
 counts tuples, and `countDistinct('R', ['_', '_'], 0)` counts distinct values
@@ -216,7 +218,7 @@ facts:
 @narrator{when="holds('testified', ['bram']) && holds('silent', ['dora'])"}: Bram spoke. Dora saw nothing at all.
 ```
 
-Three sightings, two witnesses: `ada` saw two people and `bram` one. `<Var>` must be a variable that appears in the pattern, otherwise the call is `E-CEL-PROFILE`. Whole-project `lute check` decides `countDistinct` from its fact envelope as it does `count`, and trace, test and play evaluate it. Like `count` and `holds`, it reads the fact store, so it is forbidden in a rule guard (`E-DATALOG-GUARD-FACT`).
+Three sightings, two witnesses: `ada` saw two people and `bram` one. The third argument is a column index: it must be an in-range integer whose list element is `'_'`, otherwise the call is `E-FACT-QUERY`. Whole-project `lute check` decides `countDistinct` from its fact envelope as it does `count`, and trace, test and play evaluate it. Like `count` and `holds`, it reads the fact store, so it is forbidden in a rule guard (`E-DATALOG-GUARD-FACT`).
 
 ### Counts in a rule body
 

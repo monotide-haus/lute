@@ -3317,7 +3317,7 @@ state:
 | line attrs | `code`, `emotion`, `variant`, `action`, `dialogMotion`, `as` (label override), `when` (guard). A jump target is a `::label{name}` on the line before. A quoted value decodes `&quot;` `&apos;` `&amp;` `&lt;` `&gt;` `&#NN;` `&#xHH;` (0.24.0); any other `&` stays literal, and `\"` still works. |
 | delivery flags | `{mono}` thought, `{os}` off-screen, `{vo}` voiceover; the IR roles are `dialogue`, `narration`, `mono`, `os`, `vo`. At most one per line, and never on `@narrator`. A flag combines with attributes: `{mono when="…"}`. A `{mono}` speaker is the point of view (`pov:`, else the project's `defaults.pov`) or listed in `monoSpeakers:`: otherwise `E-MONO-POV`, or `E-MONO-NO-POV` when no point of view resolves. A component's `{mono}` lines are judged at each `::use` with the caller's `pov:`. |
 | inline modifiers | In line text only. `:pause{s=0.5}` pauses (seconds, `s` required); `:speed[text]{rate=1.25}` delivers the span at a rate; `:emphasis[text]` applies a `textStyle` member, which takes no attributes. Spans nest (the innermost `rate` wins). `\:` `\[` `\]` `\{` `\}` `\\` are literal; a malformed or unclosed modifier is `E-TEXT-MODIFIER`, an unknown escape `E-TEXT-ESCAPE`. The IR `text` is the plain text (`Wait. Take your time.`); a modified line adds `segments`. A translation must keep the source's modifiers (`E-L10N-MODIFIERS`). |
-| `{{…}}` | `{{userName}}`, a declared state path, or `{{@def}}` (the artifact carries the def's body, and `lute run` / `lute play` evaluate it). Reading a maybe-unset path is `E-MAYBE-UNSET`. A line whose whole text is `@name` ships that literal text (`W-TEXT-LOOKS-LIKE-REF`); write `{{@name}}`. 0.24.0: `{{run.visits:ordinal}}` renders `1st`, `2nd`, … (an `int` or `double` only), and a path typed against an enum with `labels:` renders the label. 0.25.0: `{{run.day:ordinalWord}}` renders `first` … `twentieth` (the engine localizes it; `lute play` falls back to `21st` digits above twenty). 0.27.0: `{{run.lamps:plural(lamp\|lamps)}}` renders the first form for 1 and the second otherwise (`#` in a form is the number: `plural(# lamp\|# lamps)`), and a value of an entity kind with `labels:` (`{{occasion.target}}`, a `{ domain: <kind> }` path) renders its label; a cast `name:` wins. 0.28.0: `:cardinalWord` spells `one` … `twenty`; in a plural form `#word` / `#Word` is the number as a word (`plural(One wagon\|#Word wagons)` → `Eleven wagons`); plural forms are bare text split on `\|` (quoted or `,` forms are `E-PLURAL-FORM`); `:capitalize`, `:start` and `:indefinite` format text, and a kind label may declare `{ text, start, indefinite }` forms for them (absent: capitalized text, `a`/`an` + text). Any other hint is `E-CEL-PROFILE`. |
+| `{{…}}` | `{{userName}}`, a declared state path, or `{{@def}}` (the artifact carries the def's body, and `lute run` / `lute play` evaluate it). Reading a maybe-unset path is `E-MAYBE-UNSET`. A line whose whole text is `@name` ships that literal text (`W-TEXT-LOOKS-LIKE-REF`); write `{{@name}}`. 0.24.0: `{{run.visits:ordinal}}` renders `1st`, `2nd`, … (an `int` or `double` only), and a path typed against an enum with `labels:` renders the label. 0.25.0: `{{run.day:ordinalWord}}` renders `first` … `twentieth` (the engine localizes it; `lute play` falls back to `21st` digits above twenty). 0.27.0: `{{run.lamps:plural(lamp\|lamps)}}` renders the first form for 1 and the second otherwise (`#` in a form is the number: `plural(# lamp\|# lamps)`), and a value of an entity kind with `labels:` (`{{occasion.target}}`, a `{ domain: <kind> }` path) renders its label, which wins over a cast `name:` (a speaker head keeps the cast name); without a label `{{occasion.target}}` renders a cast id's `name:`, else the id. 0.28.0: `:cardinalWord` spells `one` … `twenty`; in a plural form `#word` / `#Word` is the number as a word (`plural(One wagon\|#Word wagons)` → `Eleven wagons`); plural forms are bare text split on `\|` (quoted or `,` forms are `E-PLURAL-FORM`); `:capitalize`, `:start` and `:indefinite` format text, and a kind label may declare `{ text, start, indefinite }` forms for them (absent: capitalized text, `a`/`an` + text). Any other hint is `E-CEL-PROFILE`. |
 | sections | All content sits under a `## Heading` (`E-CONTENT-OUTSIDE-SECTION` before the first). `## Heading {#id}` gives the section a stable id, unique in the document (`E-SECTION-DUP`); it is identity metadata, never a jump target. |
 | directives | `::bg{location time assetId}`, `::music{playback mood volume assetId}`, `::sfx{sound assetId}`, `::vfx{type label transition}`, `::actor{character anchor action emotion costume}` (entrance, pose, exit: an `action` in `exits:` takes the actor off stage), `::camera{focus framing move transition}` (at least one, else `E-CAMERA-EMPTY`), `::cg{assetId display layout}` and `::video{assetId display}` (`display` is `show` or `hide`, default `show`), `::sequence{name}` (names a cinematic the engine owns; `wait` defaults to `true`), `::end`, and `::clear` (0.24.0: everyone on stage exits; background and music stay). Timing keys: `duration`, `delay` (seconds), `wait="true"` (blocks). With a cast declared, `::actor{character}` and `::camera{focus}` must be in it (`E-CAST-UNKNOWN`). |
 | comments | `// …` to the end of the line, on a line of its own or after a directive (`::set{run.n += 1} // why`), and `/* … */`. After a `<tag>` it is `E-TAG-INLINE-BODY`, and inside a content line's text `//` is literal. |
@@ -3378,7 +3378,7 @@ defs:
 | Construct | Rule |
 |---|---|
 | `<branch id>` | A menu. The pick is recorded in `scene.choices.<id>`, which clears when the scene ends. At least one choice must be unguarded (`E-BRANCH-ALL-GUARDED`). Optional `prompt=` and `timeout="N"`. |
-| `<choice id text>` | `text=` is what the player sees. `when=` guard. `into="run.x"` writes `true`, or `value=` for numeric (`int`/`double`) and enum paths, so later scenes can read it. The IR's `choice` and `hub` records name the path a pick lands in as `selectionKey` (`scene.choices.greet`). |
+| `<choice id text>` | `text=` is what the player sees. `when=` guard. `into="run.x"` writes `true`, or `value=` for numeric (`int`/`double`) and enum paths, so later scenes can read it. `into=` writes `run.*` only (`E-INTO-TARGET` otherwise); for a `user.*` value write `::set{user.x = …}` in the arm. The IR's `choice` and `hub` records name the path a pick lands in as `selectionKey` (`scene.choices.greet`). |
 | `<hub id>` | Re-presents eligible choices until an `exit`. `once` removes a choice after one take. It needs an unguarded `exit`, or every choice `once` (`E-HUB-NO-EXIT`). Each pick sets `scene.visited.<hub>.<choice>`. Optional `prompt=` (0.23.0) is the question shown with the options; an empty one is `E-BRANCH-PROMPT`. |
 | `::jump{to when max}` | A jump to a `::label{name}` in the same document (labels share one document-wide namespace; a repeated name is `E-LABEL-DUP`). It goes forward. Since 0.51, `max="N"` (a literal integer from 1 to 99) lets it go back to an earlier label at most N times, then control falls through ([Bounded jumps](#bounded-jumps-declared-raises-directive-text--pair-lints-051)); since 0.53 the label may sit in an earlier top-level `##` section. A backward jump without `max` is `E-JUMP-BACKWARD`; `max` on a forward jump is `E-JUMP-MAX`. A section heading or `{#id}` is not a target (`E-JUMP-UNDEFINED`). Without `when`, and without `max`, the content after it is dead (`W-CODE-AFTER-JUMP`). `::label` emits no record and takes no `when=`. Since 0.26.0 `lute trace` and `lute test` follow a taken jump to its label (the trace shows `<jump -> outro>`), as `lute play` does. |
 | `::end{reason}` | Ends the scene. In `lute play` it ends only the presentation (or quest handler) it runs in; the playthrough goes on. Content after it in the same body is `W-CODE-AFTER-END`. |
@@ -3772,7 +3772,7 @@ the raise has played. Quests settle after each presentation, and the raise's han
 same (or no) target, whose `when`s are not provably exclusive, leave the winner to file order
 (`W-BEAT-PRIORITY-TIE`, from whole-project `check`; since 0.26.0 it normalizes negations and says why the
 two `when`s are not exclusive). `lute beats` lists a fallback that an earlier, never-spent beat
-whose `when` it implies always beats as `covered by <id>` (0.26.0).
+whose `when` it implies always beats as `covered by <id> [heuristic]` (0.26.0).
 
 A kind target (0.26.0) answers every member of a kind with one beat. The raised member is
 `occasion.target`, typed by the kind, in its `when`, guards and text; a beat that names the member
@@ -4549,11 +4549,11 @@ command by its `kind` and `position`.
 | `lute play --project <DIR> --script p.play.yaml [--json] [--ir] [--quiet] [--derivation <ATOM>] [--no-derive] [--conditions-output <file>]` | Raise occasions through the whole project, advancing quests. A missed `expect:` exits `1`. Staging prints as authored; `--ir` prints the lowered records instead, injected ones marked. `--derivation` (repeatable) prints, after the play, the derivation tree of a ground atom, or the failing premises of every rule that could conclude it; since 0.24.0 each asserted leaf names its source (``asserted by scene `cafe.open`, step 1``). |
 | `lute test [<path>]… [--project <DIR>] [--coverage] [--no-derive]` | Run every `*.test.yaml`, and every `*.play.yaml` that carries an `expect:`, under the project directory, or only the test or play files (or directories) given. Without `--project`, the project is the nearest `lute.project.yaml` above the current directory; each script resolves against its nearest project at or below it. An incomplete walk fails, and so does a test whose `file:` is missing (`E-TEST-FILE`), without stopping the suite. `--coverage` lists the documents no test traced and no play presented, of `--project` or of the nearest `lute.project.yaml`; since 0.24.0 a document an `advance:` step's raise presented counts, and the header counts both: `coverage over N traced path(s) and M play(s) (…):`. Since 0.26.0 it loads each project once and runs the tests, then the plays, in parallel (`RAYON_NUM_THREADS` is respected), reporting in the usual order. Since 0.27.0 the unit is the beat: each bundle beat and entry is listed on its own (`lore/endings/ren.lute: ember`), a play's picks count in the branch/hub rows, the header reads `(plays count toward what they presented and the choices they picked, not match arms)`, and a last section lists the beats no play presented (`--json`: `untested`, `notPresentedByPlay`, each `{file, id, kind}`). |
 | `lute scenario --project <DIR> [reach [--node <NODE>] \| envelope --node <NODE> \| knowledge [--node <NODE>]] [--facts] [--format text\|dot \| --json]` | The `after:` graph, reachability, and guaranteed state and facts. A node is a scene id, `quest:<id>`, or a bundle beat's canonical id (bare or `beat:<doc>.<beat>`; drawn as an edgeless entry node). `knowledge` (0.23.0) traces every fact-guarded beat, entry, and objective to the relations it queries and each relation to its producers through the rules: asserting documents, seed facts, the engine (`reserved`), or no producer, and names what can defeat a negated premise. Its `--node` also takes an entry id or `<quest>.<objective>`. Since 0.24.0 it covers every guard slot, reads a kind atom as membership (``suitor(sol) — entity kind `suitor`; sol is a member``), and names what a rule's `cel()` premise reads; since 0.26.0 it traces a rule's `count(…)` premise to the producers of the facts it counts. `--facts` (0.26.0) also draws fact-producer edges (`scene(mid.gameCorner) -> scene(east.ashTowerLens) [hasItem(spectralLens)]`; `--json`: `factEdges`, `dot`: dotted). `reach --endings[=<OCCASION>]` (0.27.0) lists every ending — the beats answering the occasion, or bare, every beat whose content can run `::end` — with its `after:` verdict, its `when` verdict (never holds / never wins), what a satisfiable `when` reads and who writes it (`nothing writes it` when nothing does), and `N ending(s): A reachable, B unreachable, C unknown`. |
-| `lute beats --project <DIR> [--occasion <OCCASION>] [--target <TARGET>] [--json] [--expand]` | 0.23.0. Each occasion's (and target's) beat ladder in selection order, with priority, `once` (including bundle beats' `day` / `slot`), `also`, `after:`, `when` (a `@def` as written; `--expand` expands it), title, and the whole-project `check` verdicts (unreachable, shadowed, tied, once-run-user). The project need not check clean. Since 0.26.0 a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id>` (`--json`: `coveredBy`), a kind-target beat gets a `kind:<kind>` ladder, and `--target` takes any member. |
+| `lute beats --project <DIR> [--occasion <OCCASION>] [--target <TARGET>] [--json] [--expand]` | 0.23.0. Each occasion's (and target's) beat ladder in selection order, with priority, `once` (including bundle beats' `day` / `slot`), `also`, `after:`, `when` (a `@def` as written; `--expand` expands it), title, and the whole-project `check` verdicts (`unreachable`, `shadowed by <id> [heuristic]`, `tied`, `once-run-user`). The project need not check clean. Since 0.26.0 a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id> [heuristic]` (`--json`: `coveredBy`), a kind-target beat gets a `kind:<kind>` ladder, and `--target` takes any member. |
 | `lute refs --project <DIR> --attr <DIRECTIVE>.<ATTR> \| --reward <KIND> [--json]` | 0.26.0. Every value of a directive attribute (`give.item`) or every reward target of a kind, with the documents and lines using it; a value passed through a component is listed at its `::use` (`via component <name>`), a reward without a target as `(no target)`. Who gives what, before a merge. |
-| `lute calendar --project <DIR> [--axis run.day=1..7] [--axis quest.q.state=unset,active] [--axis 'holds('awake', ['toma'])=true,false'] [--axis "visited('cafe.counter')=true,false"] [--axis run.aff.*=6,7] [--axis 'run.aff[run.route]=6,7'] [--axis clock=1..3] [--occasion <O>] [--occasion-axes <O>=<axis>[=<value>],…] [--target <T>] [--relation <relation>] [--script p.play.yaml [--until <step \| label>]] [--where <cel>] [--format text\|csv \| --json]` | 0.23.0. For every cell of the axes' product (first axis slowest), play's own eligibility per occasion: the winner or the presented list, `+N` shadowed eligible beats, `?` for an undecided cell, then the beats never eligible in any cell and (0.24.0) those eligible somewhere but never presented. It starts from the script's save with its steps replayed (up to `--until`), or the declared defaults. `--where` drops cells where the condition does not hold. A targeted occasion gets one column per target its beats name; `--target mon.inchlet` names one instead (`--occasion-axes` takes axes, not targets). 0.24.0: `clock[=d1..d2]` expands to day × slot in clock order; a `visited()` axis puts an id in or out of the save; `--occasion-axes dusk=clock.day` (or `--occasion-axes dusk=run.day,run.slot=night`, any varied path) evaluates that occasion once per value of that axis, blank elsewhere; `--relation at` prints who is where per cell. 0.27.0: `--axis run.aff.*=6,7` sets every member of a `per:` family, `--axis 'run.aff[run.route]=6,7'` only the member the `run.route` axis names in each cell (the others keep their seed or default); a bare `--axis run.aff` is a usage error naming both forms. |
+| `lute calendar --project <DIR> [--axis run.day=1..7] [--axis quest.q.state=unset,active] [--axis 'holds(awake(toma))=true,false'] [--axis "visited('cafe.counter')=true,false"] [--axis run.aff.*=6,7] [--axis 'run.aff[run.route]=6,7'] [--axis clock=1..3] [--occasion <O>] [--occasion-axes <O>=<axis>[=<value>],…] [--target <T>] [--relation <relation>] [--script p.play.yaml [--until <step \| label>]] [--where <cel>] [--format text\|csv \| --json]` | 0.23.0. For every cell of the axes' product (first axis slowest), play's own eligibility per occasion: the winner or the presented list, `+N` shadowed eligible beats, `?` for an undecided cell, then the beats never eligible in any cell and (0.24.0) those eligible somewhere but never presented. It starts from the script's save with its steps replayed (up to `--until`), or the declared defaults. `--where` drops cells where the condition does not hold. A targeted occasion gets one column per target its beats name; `--target mon.inchlet` names one instead (`--occasion-axes` takes axes, not targets). 0.24.0: `clock[=d1..d2]` expands to day × slot in clock order; a `visited()` axis puts an id in or out of the save; `--occasion-axes dusk=clock.day` (or `--occasion-axes dusk=run.day,run.slot=night`, any varied path) evaluates that occasion once per value of that axis, blank elsewhere; `--relation at` prints who is where per cell. 0.27.0: `--axis run.aff.*=6,7` sets every member of a `per:` family, `--axis 'run.aff[run.route]=6,7'` only the member the `run.route` axis names in each cell (the others keep their seed or default); a bare `--axis run.aff` is a usage error naming both forms. |
 | `lute lore --project <DIR>` | Entries and beats by target and series, and which facts they reveal. |
-| `lute context <file> [--project <DIR>] [--node <kind:key> \| --at <file>:<line>:<column>] [--script <file>]… [--all-scripts] [--json]` | Everything legal to write here: directives (built-ins included) with their attributes, vocabulary, delivery flags, text modifiers, state (marking `owner: engine`), defs, relations with their tier and `reserved`, occasions with target domains, the cast, component signatures, and every scene, quest, and entry id. `--json` carries the `capabilitySnapshot` hash and `textModifiers` (the core `pause` / `speed` forms). Without `--project`, of the nearest `lute.project.yaml` above the file (0.27.0). |
+| `lute context <file> [--project <DIR>] [--node <kind:key> [--script <file>]… [--all-scripts] \| --at <file>:<line>:<column>] [--json]` | Everything legal to write here: directives (built-ins included) with their attributes, vocabulary, delivery flags, text modifiers, state (marking `owner: engine`), defs, relations with their tier and `reserved`, occasions with target domains, the cast, component signatures, and every scene, quest, and entry id. `--json` carries the `capabilitySnapshot` hash and `textModifiers` (the core `pause` / `speed` forms). Without `--project`, of the nearest `lute.project.yaml` above the file (0.27.0). |
 | `lute lint [<path>] [--config lute.lint.yaml] [--deny <CODE>]` | Advisory editorial lints (`L-*`), configured per project. The linear-VN metrics skip beats, components, quests, and lore. Since 0.26.0 it also reports `W-DISPLAY-NAME-DUP` (`--deny W-DISPLAY-NAME-DUP` accepts the code). Since 0.50 a `custom:` or plugin rule can use `target: node`, and the CEL fragment has `startsWith`/`endsWith`/`contains`. |
 | `lute doctor [--project <DIR>] [--strict]` | Toolchain and project setup: versions, active plugins, occasions with the number of beats answering each, play scripts and tests, whether the `lute-lsp` on `PATH` is this version, whether (0.24.0) it is the build beside the running `lute` (`lute-lsp beside lute`), and whether a running `lute-lsp` is stale (restart the editor). `--strict` (0.26.0) exits `1` when any check fails (`✗`). Since 0.26.0 `lute-lsp` itself notices that its binary was replaced and publishes one `lute-lsp-stale` "restart" diagnostic instead of an older build's results. |
 | `lute new scene\|quest\|lore\|schema <name> [--project <DIR>]` · `lute init [<DIR>] [--template minimal\|investigation\|beats]` | Scaffold a document or a project. New documents get an `id:` and omit what `defaults:` supplies. The file is named after the id, which keeps the case you type. `lute new scene <name> --occasion <OCCASION> [--target <prefix>.<member>]` writes a beat, checking both against the project; a targeted occasion needs `--target`. |
@@ -4682,7 +4682,7 @@ steps:
       facts: ["awake(toma)"]            # any declared base relation, reserved ones included
       retract: ["awake(vesna)"]
   - advance: day                        # 0.24.0, with a clock: slot | day | <n>; settles, raises the clock's raise: occasions
-    engine: { facts: ["awake(toma)"] }  # optional: writes of the same moment, applied where the clock arrives
+    engine: { facts: ["awake(toma)"] }  # optional: writes of the same moment, applied before the clock moves
   - advance: { to: night }              # 0.26.0: the next night (or { to: { weekday: Fri, slot: morning } }), forward only
     expect: { clock: { slot: night } }  # 0.26.0: where the clock stands (weekday, slot, day)
   - engine: { accept: [lostCup] }       # 0.26.0: the engine accepts an accept-driven quest (quest lostCup accepted (engine))
@@ -4732,10 +4732,10 @@ expect:                                 # judged at the end; a miss exits 1
   run-tier quest it reset, with its previous status; a quest queued by `::accept{at="nextRun"}`
   activates right after it. An accept that cannot take (an `activate="accept"` child whose parent
   is not active) prints `note: accept of quest c spent — its parent quest p is not active yet …`.
-- An `advance:` step moves the clock forward only. Its `engine:` writes land where the clock
-  arrives, after any `dayEnd` / `dayStart` raised on the way and before the final settle and
-  raise; writing the clock's own day or slot path there, or an `engine:` step that moves
-  `clock.index` backward, is a usage error (exit 2). So is an `include:` cycle.
+- An `advance:` step moves the clock forward only. Its `engine:` writes are applied and settled
+  before the clock moves, so every `dayEnd` / `dayStart` on the way and the final raise read them;
+  writing the clock's own day or slot path there is a usage error (exit 2), and so is an
+  `include:` cycle. An `engine:` step that moves `clock.index` backward stops the play (exit 1).
 - `bridges:` (0.24.0): each answer gives exactly the result fields the call reads. The top-level
   list is consumed in call order across the play; a step's own `bridges:` is consumed first by
   that step's calls, and answers it leaves over fail the step. An unknown tag, a stray or missing
@@ -4861,7 +4861,7 @@ expect:                                 # judged at the end; a miss exits 1
 | `E-LEGACY-CONTENT-SIGIL` · `W-WHEN-TEST-LITERAL` | Old syntax. `lute fix` rewrites it. |
 | `E-RENAMED-DIRECTIVE` · `E-RENAMED-ATTR` · `E-RENAMED-TAG-ATTR` | A spelling from before 0.37; the message names the current one, and `lute fix` rewrites it. |
 | `E-REMOVED-ATTR` · `E-CAMERA-REMOVED` · `E-CG-LAYOUT` · `E-REMOVED-TAG` · `E-REMOVED-PROJECT-KEY` | A form removed in 0.37 with no lossless rewrite. The message names the replacement (a declared `framing` / `cameraMove` / `cgLayout` member, an `assetId`); migrate it by hand. |
-| `E-PERSIST-REMOVED` | Delete `persist=` from the choice by hand; `into=` alone records the run fact. |
+| `E-PERSIST-REMOVED` | `lute fix` deletes `persist="run"` from a choice that also has `into=`; remove any other `persist=` by hand. `into=` alone records the run fact. |
 
 ## Gotchas
 
@@ -4914,7 +4914,7 @@ state:
 
 A quest's status is not an engine write either: an `engine:` step refuses `quest.*`. Seed a save's
 quest status with the script's top-level `quests:`. With a clock (0.24.0), move time with an
-`advance:` step; an `engine:` step that moves `clock.index` backward is a usage error.
+`advance:` step; an `engine:` step that moves `clock.index` backward stops the play.
 
 **A `::bg` scene change takes everyone off stage.** A character it auto-hid is recorded as exited,
 so a later line by them is `W-STAGE-ABSENT` until an `::actor` shows them again. `::clear` (0.24.0)
@@ -5672,7 +5672,7 @@ lute refs --project . --attr give.item --reward ITEM  # who gives what
 - **`lute beats`** shows, for every occasion and target, which beats answer it and in which order.
   Two areas answering the same `talk@npc.<id>` or the same fallback at equal priority show up
   here, and as `W-BEAT-PRIORITY-TIE`, which since 0.26 says why the two `when`s are not
-  exclusive. A fallback that a higher-priority beat always beats is listed `covered by <id>`.
+  exclusive. A fallback that a higher-priority beat always beats is listed `covered by <id> [heuristic]`.
 - **`lute refs`** (dsl 0.26.0 §2.5) lists every value of a directive attribute, or every reward
   target, with the documents and lines using it, including values passed through a component
   (`via component <name>`). It is how a lead sees "two areas both hand out the Super Rod" before
@@ -9501,8 +9501,8 @@ for an arm that already `::set`s the same path, are unchanged.
 `into="run.<path>"` alone is that `::set{run.<path> = <value>}`. The target path is
 named by **`into`** and must be declared in your schema. **`value`** defaults to `true` for a
 bool path; an `enum` or numeric (`int` or `double`) path requires an explicit `value`. (0.6.0 removed the old
-`persist="run"` attribute; a stray `persist=` is now `E-PERSIST-REMOVED`, and `lute fix` deletes it
-automatically.) A later episode reacts by reading the named fact — never the raw choice key, which
+`persist="run"` attribute; a stray `persist=` is now `E-PERSIST-REMOVED`. `lute fix` deletes
+`persist="run"` from a choice that also has `into=`; remove any other `persist=` by hand.) `into=` writes `run.*` only, by design (a `user.*` target is `E-INTO-TARGET`). To record a `user.*` value from a choice, write `::set{user.x = …}` in the arm instead. A later episode reacts by reading the named fact — never the raw choice key, which
 has already cleared:
 
 ```lute
@@ -10500,8 +10500,9 @@ checked against the kind, with a did-you-mean:
 binds it, marked ``(via component `gift`)``.
 
 Such a param also renders as text (dsl 0.27.0 §7): `{{@hall}}` over `hall: { domain: room }` shows
-the kind's `labels:` entry for the argument (`the chapel` for `chapel`), a cast member's `name:`
-winning for a cast id, and the id itself when the kind has no label for it. The argument must be a
+the kind's `labels:` entry for the argument (`the chapel` for `chapel`), else the cast `name:` when
+the argument is a cast id, else the id itself, so a kind label wins over a cast name (a speaker head
+keeps the cast name). The argument must be a
 literal, as for a `string` param.
 
 ### A beat header: `beat:`
@@ -10518,7 +10519,9 @@ values free to use `@param`) is a **beat template** (dsl 0.27.0 §6): a bundle b
 Each `::use` expansion is its own identity scope. A line expanded from a
 component is addressed `{prefix}.{component}#{instance}.{speaker}_{code}`,
 where `instance` is the authored `instance="…"` token, not a count of sibling
-uses. Missing keys are warning-bearing fallbacks until `lute tag` writes them.
+uses. Without a key the id is positional until `lute tag` writes one. `lute check` reports the missing
+key (`W-COMPONENT-INSTANCE-UNTAGGED`, or `W-LINE-CODE-UNTAGGED` for a line code) only when the project
+sets `identity.requireStable: true`.
 A voiced line's default `voiceKey` takes the same scope (see
 [Frontmatter & profiles](/language/frontmatter-and-profiles/) for the
 `identity:` templates).
@@ -11642,7 +11645,7 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 An `<objective quest="childId"/>` names a child quest whose completion is the
 objective. `quest=` and `done=` are mutually exclusive on one objective
 (`E-OBJECTIVE-QUEST-DONE` — exactly one is required); every other objective
-attribute admits alongside `quest=` (`when=`, `optional`, `title=`, a
+attribute admits alongside `quest=` (`visibleWhen=`, `optional`, `title=`, a
 completion body), and the body still plays exactly once — when the objective
 first becomes `done`, i.e. when the child completes — which is the natural
 "child resolved" journal slot. The child is an ordinary `<quest>` in the same
@@ -11961,6 +11964,10 @@ is the conjunction "true now, and not yet true at activation" — a bare
 `validAt(R, …activatedAt)` asks the opposite question. Away from `validAt`, a narrative-time value
 admits only the ordering comparisons `<`, `<=`, `==`, `>`, `>=`; `!=` is `E-TEMPORAL-ARG`, as is any
 arithmetic on one. See [Facts & Datalog](/state/facts-and-datalog/) for the interval semantics.
+
+The reference tools cannot evaluate `validAt`: they keep no narrative time history, so `lute play`,
+`test`, `run` and `trace` read it as unknown, and `play` and `run` stop as incomplete when a gate
+depends on it. A gate like this one needs an engine that keeps narrative time.
 
 `activatedAt` is also exempt from `E-MAYBE-UNSET`, because a maybe-unset verdict on it would be
 undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and both
@@ -13321,13 +13328,13 @@ for connectivity, so an `E-CONN-UNREACHABLE` it causes stays an error. See
   with priority, `once` (and its `share` key), `also`, `after:`, `when`, title, and the whole-project `lute check` verdicts above,
   even for a project that does not check clean yet. Since dsl 0.26.0 §8 it also marks a fallback
   that an earlier, never-spent beat always beats, because the fallback's `when` implies the
-  earlier beat's, as `covered by <id>` (`--json`: `coveredBy`). It is informational, not a warning:
+  earlier beat's, as `covered by <id> [heuristic]` (`--json`: `coveredBy`). It is informational, not a warning:
 
   ```
     townVisit — select: first
-      #  priority  beat               kind    once  verdict               after  when
-      1  5         gate.open          bundle  no    -                     -      run.badges >= 1
-      2  0         gate.shutFallback  bundle  no    covered by gate.open  -      run.badges >= 3
+      #  priority  beat               kind    once  verdict                           after  when
+      1  5         gate.open          bundle  none  -                                 -      run.badges >= 1
+      2  0         gate.shutFallback  bundle  none  covered by gate.open [heuristic]  -      run.badges >= 3
   ```
 
   `lute calendar --project <DIR> --axis …` evaluates
@@ -13881,15 +13888,16 @@ presented, each midnight raise's and then the final raise's, in order, while `wi
 and `notOffered` judge the final raise, where the clock stops.
 
 An `advance:` step may carry the `engine:` writes that belong to the same moment, such as
-`advance: day` beside `engine: { state: { run.leg: 3 } }`. They land where the clock arrives:
-after every `dayEnd` / `dayStart` the advance raises on the way, so that evening's `dayEnd` still
-reads the day it closes, and before the final settle and raise. One settle follows the last move
-and the writes together. Writing the clock's own `day` or `slot` path there is a usage error
+`advance: day` beside `engine: { state: { run.leg: 3 } }`. They land first, before the clock moves:
+they are applied and the quests settle, then the advance moves the clock, so every `dayEnd` /
+`dayStart` it raises on the way and the final raise read them. If `terminal` holds after that
+settle, the clock stays where it is and the step ends there. A write that must land after the move's
+raises goes in a following `engine:` step. Writing the clock's own `day` or `slot` path there is a usage error
 (exit 2): a clock move goes in a step of its own, or through `advance:`.
 
 An `engine:` step may still write `run.day` or `run.slot` directly, but one that moves
-`clock.index` backward is a usage error (exit 2) naming both positions. `advance:` on a project
-without a clock is a usage error too. A week of routine is often the same steps for several
+`clock.index` backward stops the play (exit 1) naming both positions. `advance:` on a project
+without a clock is a usage error (exit 2). A week of routine is often the same steps for several
 routes, so a step may also be `include: <file>`, which splices that file's steps in its place. The
 file's path is relative to the including script, and an include cycle is a usage error.
 [Playing a story](/tooling/play/) has the full step reference and the `--json` shape of an advance,
@@ -14748,7 +14756,7 @@ When both facts are only *possible*, say `panicked(maren)` is asserted down one 
 
 Because every fact carries a valid-time interval, a guard can ask whether a fact held *at a past instant* rather than right now: `validAt('rel', ['args'], t)`, beside the valid-now `holds('rel', ['args'])` and `count('rel', ['args']) OP n` (see [CEL expressions](/state/cel/)). It is admitted over base relations, and over derived ones whose rules carry no CEL guard in any feeding stratum — a guard reads scalar state, scalars keep no history, so a point-in-the-past derivation through one is ill-defined (`E-VALIDAT-DERIVED`).
 
-`t` must be a `narrativeTime` expression, and there is exactly one an author can write: **`quest.<id>.activatedAt`**, the instant the engine stamps when a quest goes `unset` → `active` (see [Quests & scenes](/language/quests-and-scenes/)). Declaring a `narrativeTime` path of your own is `E-TEMPORAL-ARG`, so before 0.8.0 reserved that slot `validAt` had no anchor to point at and the query was unusable in practice.
+`t` must be a `narrativeTime` expression: `now()`, or the one path an author can write, **`quest.<id>.activatedAt`**, the instant the engine stamps when a quest goes `unset` → `active` (see [Quests & scenes](/language/quests-and-scenes/)). Declaring a `narrativeTime` path of your own is `E-TEMPORAL-ARG`, so before 0.8.0 reserved that slot `validAt` had no anchor to point at and the query was unusable in practice.
 
 Together they express the gate a quest actually wants — not *did this ever happen*, but *did it happen since the quest was taken up*:
 
@@ -14759,6 +14767,8 @@ Together they express the gate a quest actually wants — not *did this ever hap
 ```
 
 The fact is valid now and was *not* valid at the activation instant, so the objective completes only on a visit made after the debt was accepted — never on one the player had already made. (A tag and all of its attributes must sit on one physical line; that `<objective …/>` cannot be wrapped.)
+
+The reference tools cannot evaluate `validAt`: they keep no narrative time history, so `lute play`, `test`, `run` and `trace` read it as unknown, and `play` and `run` stop as incomplete when a gate depends on it. A gate like this one needs an engine that keeps narrative time.
 
 ## Datalog derivation
 
@@ -14777,7 +14787,7 @@ A rule is `head :- body`, where the body is a comma-separated conjunction of the
 | relation atom | `atLocation(C, L)` | a base or derived fact matches; variables are capitalized, constants are entity members |
 | entity kind | `character(C)` | `C` ranges over the members of the entity kind `character`: a membership test, never a fact lookup |
 | negation | `not awake(P)` | no matching fact holds (stratified: `awake` must not depend on this head) |
-| anonymous variable | `sawAt(W, '_', _)` | each `_` is a fresh variable that matches anything (dsl 0.24.0); under `not`, no matching tuple exists at all |
+| anonymous variable | `sawAt(W, _, _)` | each `_` is a fresh variable that matches anything (dsl 0.24.0); under `not`, no matching tuple exists at all |
 | inequality | `A != B` | two bound terms differ |
 | scalar guard | `cel("run.act == 1")` | a CEL condition over scalar state, never a fact query |
 | count | `count(hasBadge(_)) >= 7` | dsl 0.26.0 §6: the number of matching facts compared with `>=` `>` `<=` `<` `==` `!=`; also `countDistinct(R(…), V…) op n`. See [Counts in a rule body](#counts-in-a-rule-body) |
@@ -14795,7 +14805,7 @@ An entity-kind atom is a test against the kind's members, never a lookup of `cha
 
 ### The anonymous variable and `countDistinct`
 
-A `_` in a rule body stands for a value the rule does not care about. Each `_` is its own fresh variable, so the two in `sawAt(W, '_', _)` need not be equal. It never needs binding, so it does not affect safety. Under `not` it is existential: `not sawAt(W, '_', _)` holds when `W` saw nobody, anywhere. A `_` in a rule head is `E-DATALOG-PARSE`, because a head argument must be a bound variable or a constant, and so is a `_` in a comparison (`X != _`).
+A `_` in a rule body stands for a value the rule does not care about. Each `_` is its own fresh variable, so the two in `sawAt(W, _, _)` need not be equal. It never needs binding, so it does not affect safety. Under `not` it is existential: `not sawAt(W, _, _)` holds when `W` saw nobody, anywhere. A `_` in a rule head is `E-DATALOG-PARSE`, because a head argument must be a bound variable or a constant, and so is a `_` in a comparison (`X != _`).
 
 A condition that counts matching facts uses list-form calls. `count('R', ['_'])`
 counts tuples, and `countDistinct('R', ['_', '_'], 0)` counts distinct values
@@ -14828,7 +14838,7 @@ facts:
 @narrator{when="holds('testified', ['bram']) && holds('silent', ['dora'])"}: Bram spoke. Dora saw nothing at all.
 ```
 
-Three sightings, two witnesses: `ada` saw two people and `bram` one. `<Var>` must be a variable that appears in the pattern, otherwise the call is `E-CEL-PROFILE`. Whole-project `lute check` decides `countDistinct` from its fact envelope as it does `count`, and trace, test and play evaluate it. Like `count` and `holds`, it reads the fact store, so it is forbidden in a rule guard (`E-DATALOG-GUARD-FACT`).
+Three sightings, two witnesses: `ada` saw two people and `bram` one. The third argument is a column index: it must be an in-range integer whose list element is `'_'`, otherwise the call is `E-FACT-QUERY`. Whole-project `lute check` decides `countDistinct` from its fact envelope as it does `count`, and trace, test and play evaluate it. Like `count` and `holds`, it reads the fact store, so it is forbidden in a rule guard (`E-DATALOG-GUARD-FACT`).
 
 ### Counts in a rule body
 
@@ -14899,7 +14909,7 @@ Before 0.24.0 this passed `check` and then never derived: the guard was evaluate
 
 ### Entity-indexed state in a rule guard
 
-A path declared with [`per:`](/state/state-model/) holds one `int` or `double` per member of a kind. A document names the member (`run.approval.isolde`), and a component's `::set` may index it through a param (`run.approval[@who]`, checked at each `::use`; see [the state model](/state/state-model/)). In a rule `cel()` guard, `run.approval[P]` reads the member bound to the rule variable `P` (dsl 0.24.0 §3):
+A path declared with [`per:`](/state/state-model/) holds one value per member of a kind (any scalar type: `int`, `double`, `bool`, `string`, an enum, or a `{ domain: … }` type). A document names the member (`run.approval.isolde`), and a component's `::set` may index it through a param (`run.approval[@who]`, checked at each `::use`; see [the state model](/state/state-model/)). In a rule `cel()` guard, `run.approval[P]` reads the member bound to the rule variable `P` (dsl 0.24.0 §3):
 
 ```lute check
 ---
@@ -15219,7 +15229,7 @@ defs:
 
 A condition reads declared state paths, and the reserved paths the engine writes without any declaration: the quest slots `quest.<id>.state`, `quest.<id>.activatedAt`, and `quest.<id>.objectives.<o>.done`, and since 0.24.0 `quest.<id>.failedBy` and `quest.<id>.objectives.<o>.failed`; the lore entry flags `entry.<id>.read` (run tier) and `entry.<id>.everRead` (user tier, since 0.22.0); since 0.23.0, `prev.run.<path>`, the value each declared `run.<path>` had when the previous run ended (always maybe-unset; see [The previous run](/state/state-model/#the-previous-run)); and, when a schema declares a [clock](/language/clock/), `clock.index`, `clock.weekday` and `clock.weekdayLabel` (0.24.0). None of them is ever a `::set` target — see [Paths the engine writes](/state/state-model/#paths-the-engine-writes).
 
-When the relational layer is in play, conditions may also read the fact database through a bounded predicate surface: `holds('rel', ['args|_'])` (valid-now membership, any slot may be `_`), `count('rel', ['args|_']) OP n` (distinct valid tuples), `countDistinct('rel', ['args|_'], int) OP n` (since 0.24.0: the distinct values at the 0-based position whose list element is `'_'`, so `countDistinct('sawAt', ['_', '_', '_'], 0)` counts distinct witnesses where `count('sawAt', ['_', '_', '_'])` counts sightings), and `validAt('rel', ['args|_'], T)` (historical form over base relations). `T` is a `narrativeTime` expression — in practice `quest.<id>.activatedAt`, the only one an author can name (see [Quests & scenes](/language/quests-and-scenes/)). Joins under aggregation are expressed as [derived relations](/state/facts-and-datalog/), never multi-relation `count`. A `<match on>` subject must stay a scalar/enum path; fact queries live in guards only, and none of them may appear in a rule's `cel()` guard.
+When the relational layer is in play, conditions may also read the fact database through a bounded predicate surface: `holds('rel', ['args|_'])` (valid-now membership, any slot may be `_`), `count('rel', ['args|_']) OP n` (distinct valid tuples), `countDistinct('rel', ['args|_'], int) OP n` (since 0.24.0: the distinct values at the 0-based position whose list element is `'_'`, so `countDistinct('sawAt', ['_', '_', '_'], 0)` counts distinct witnesses where `count('sawAt', ['_', '_', '_'])` counts sightings), and `validAt('rel', ['args|_'], T)` (historical form over base relations). `T` is a `narrativeTime` expression: `now()`, or `quest.<id>.activatedAt`, the only path an author can name (see [Quests & scenes](/language/quests-and-scenes/)). Joins under aggregation are expressed as [derived relations](/state/facts-and-datalog/), never multi-relation `count`. A `<match on>` subject must stay a scalar/enum path; fact queries live in guards only, and none of them may appear in a rule's `cel()` guard.
 
 Since 0.21.0, every condition slot may also call `visited('<scene id>')` — true once that scene has been presented in this save, the same visited set a scene's `after:` reads. The argument is one string literal naming a scene of the project, or, since 0.23.0, a [bundle beat](/language/beats/#beat-bundles) by its canonical `<document id>.<beat id>` (`E-CONN-UNKNOWN-NODE` in whole-project `lute check` otherwise). See [Quests & scenes](/language/quests-and-scenes/#quests-meet-scenes-and-occasions).
 
@@ -15255,6 +15265,12 @@ numeric operations, and uses list-form host calls:
 `now()`, and `visited(string)`. Use `has(select)` and `"key" in map` for presence. Every execution IR carries
 `celEnv`; condition errors mean “not satisfied”, while `::set` errors halt without a write. Activation always includes reserved engine paths with defaults: `quest.<id>.state` and `.failedBy` are `"unset"`, each quest objective's `.done` and `.failed` are `false`, and each lore entry's `.read` and `.everRead` are `false`. `lute trace`'s
 three-valued result is a preview only.
+
+`int` is the IR type of `now()` and of `validAt`'s third argument. In `.lute` source that value is
+`narrativeTime` (as is `quest.<id>.activatedAt`): it can only be `validAt`'s third argument or an
+operand of an ordering comparison (`<`, `<=`, `==`, `>`, `>=`) with another narrative time. There is
+no literal and no arithmetic, so `validAt('met', ['mira'], 3)`, `now() + 1` and `now() > 0` are
+errors (`E-TEMPORAL-ARG`).
 
 # State schemas
 
@@ -16085,7 +16101,9 @@ The same three statuses apply in text mode and in JSON mode:
 | **1** | the command ran and its answer is negative, or it could not finish | `ok: false`, `error` with `refused: false`, and the report in `data` |
 | **2** | the command refused the call; nothing changed on disk | `ok: false`, `error` with `refused: true`, no `data` |
 
-An exit **1** has no `data` when the command failed before it had a report: `OUTPUT_FAILED`, `INTERNAL`, or a project that does not resolve. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
+An exit **1** has no `data` when the command failed before it had a report: `INTERNAL`, a project that does not resolve, or an `OUTPUT_FAILED` of a command that stops at the first file it cannot write (such as `compile --project -o` and `init`), even when earlier files are already written. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
+
+A failed write does not drop a report. `tag`, `fix`, `fmt` and `catalog refresh` go on past a file they cannot write and answer `OUTPUT_FAILED` with `data` that counts as written only the files that were. `run` and `play` keep the finished transcript when `--conditions-output` cannot be written.
 
 A caller branches on the exit status, then reads one member:
 
@@ -16117,7 +16135,7 @@ esac
 | `code` | always | one of the codes below; branch on it, not on `message` |
 | `refused` | always | `true` for exit **2**, `false` for exit **1** |
 | `retryable` | always | `false`: the same call fails again until its input changes |
-| `message` | always | one explanation for a person |
+| `message` | always | one explanation for a person; a refused command line is explained by its argument and the rule, without the value that was given |
 | `reason` | `INPUT_INVALID` | what is wrong with the command line |
 | `field` | an argument is at fault | an RFC 6901 pointer to it: `/` and the option's long name in camel case (`--max-items` is `/maxItems`), or the operand's name (`/file`). `""` means the command line as a whole |
 | `expected` | when there is a closed set | the commands, arguments or values that are accepted |
@@ -16633,6 +16651,8 @@ The project compile writes, but never prunes: an artifact whose source document 
 
 `--locale-bundle <bundle.json>` merges a locale bundle (see [`loc import`](#loc-import)) into the artifact: a `texts` map on every line record and on every choice/hub option, keyed by `lineId`, a `promptTexts` map on a branch or hub with `prompt=`, keyed by its `promptLineId`, plus `localeSegments` on a line that uses inline modifiers. The source-language `text` is never overwritten, and the maps are omitted when empty — so a document compiled without `--locale-bundle` is byte-identical to before. A bundle entry matching nothing in this document is ignored; a bundle legitimately spans a whole project. It composes with the project compile, merging the one bundle into every artifact. A translation whose inline modifiers (name, form, and attributes, as a multiset) differ from the source line's is not merged: `E-L10N-MODIFIERS`, and no artifact is emitted.
 
+A file that is not a locale bundle refuses the compile (exit **2**, `DOCUMENT_INVALID`); the message names `E-LOCALE-BUNDLE`.
+
 A translatable record missing a locale the bundle declares is `W-L10N-MISSING`, one per `(lineId, locale)` pair, written to stderr. It is a warning: the artifact still emits, carrying the source-language string. `--deny W-L10N-MISSING` (or `--deny-warnings`) promotes it, so CI can require a complete translation before anything ships:
 
 <!-- lute-diagnostics -->
@@ -16784,9 +16804,9 @@ Since dsl 0.26.0 §6 a rule body may count (`canPass(earthGymDoor) :- count(hasB
 $ lute beats [--project <DIR>] [--occasion <OCCASION>]… [--target <TARGET>]… [--expand] [--json]
 ```
 
-Print every beat of the project as one ladder per occasion — and per target of a targeted occasion — in selection order (dsl 0.23.0): priority, beat and title, kind (`scene`, `entry`, `bundle`), `once` (`run`, `user`, `day`, `slot`, or `no` — a bundle beat's `once="day"` / `once="slot"` included — and `also`, and since dsl 0.25.0 a `share` key: `day, share solWarm`; `share` in `--json`), the whole-project `check` verdicts (`unreachable`, `shadowed`, `tied`, `once-run-user`), `after:` (a bundle beat's `after=` included), and `when` as the author wrote it — `@def` references included (dsl 0.24.0); `--expand` prints each `when` with its defs expanded, and `--json` carries both, `when` (expanded) and `whenAuthored`. `--occasion` and `--target` (both repeatable) filter the ladders; `--json` carries each verdict's full diagnostic. Read-only, and the project need not check clean. Exit **0** on success, **2** on I/O, a missing project or an unknown `--occasion`. See [Story overviews](/tooling/overviews/#lute-beats).
+Print every beat of the project as one ladder per occasion — and per target of a targeted occasion — in selection order (dsl 0.23.0): priority, beat and title, kind (`scene`, `entry`, `bundle`), `once` (`run`, `user`, `day`, `slot`, or `none` — a bundle beat's `once="day"` / `once="slot"` included — and `also`, and since dsl 0.25.0 a `share` key: `day, share solWarm`; `share` in `--json`), the whole-project `check` verdicts (`unreachable`, `shadowed by <id> [heuristic]`, `tied`, `once-run-user`), `after:` (a bundle beat's `after=` included), and `when` as the author wrote it — `@def` references included (dsl 0.24.0); `--expand` prints each `when` with its defs expanded, and `--json` carries both, `when` (expanded) and `whenAuthored`. `--occasion` and `--target` (both repeatable) filter the ladders; `--json` carries each verdict's full diagnostic. Read-only, and the project need not check clean. Exit **0** on success, **2** on I/O, a missing project or an unknown `--occasion`. See [Story overviews](/tooling/overviews/#lute-beats).
 
-Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id>` in the verdict column (`coveredBy` in `--json`) — informational, not a diagnostic, so a lead can tell a fallback that still plays from one that no longer can; a [kind beat](/tooling/play/#kind-targets) is listed in the ladder of every member some beat names, and in a `kind:<kind>` ladder for the members no beat names on its own; and `--target` accepts any member of a targeted occasion's domain.
+Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it implies always beats shows `covered by <id> [heuristic]` in the verdict column (`coveredBy` in `--json`) — informational, not a diagnostic, so a lead can tell a fallback that still plays from one that no longer can; a [kind beat](/tooling/play/#kind-targets) is listed in the ladder of every member some beat names, and in a `kind:<kind>` ladder for the members no beat names on its own; and `--target` accepts any member of a targeted occasion's domain.
 
 Since dsl 0.28.0: a [kind beat](/tooling/play/#kind-targets) or a `for=` beat whose `when` never holds for some member — as written (`occasion.target != 'village'`), or because nothing produces the fact it needs for that member — says `never for <member>` in its verdict column: a kind beat on that member's ladder, a `for=` beat on its occasion's ladder (`neverFor` in `--json`). whole-project `check` reports nothing, because the beat still plays for the other members.
 
@@ -16821,11 +16841,11 @@ More than 10,000 cells is refused, and a replay that halts is a usage error. Exi
 
 ```console
 $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>]
-                      [--node <NODE> | --at <FILE>:<LINE>:<COLUMN>] [--max-items <N>]
-                      [--script <FILE>]… [--all-scripts] [--json]
+                      [--node <NODE> [--max-items <N>] [--script <FILE>]… [--all-scripts]
+                       | --at <FILE>:<LINE>:<COLUMN>] [--json]
 ```
 
-Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project — directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation — it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node`, `--at`, `--max-items`, `--script` and `--all-scripts` select the [edit-surface report](#lute-context-edit-surface-0366) below. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
+Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project — directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation — it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node` selects the [edit-surface report](#lute-context-edit-surface-0366) below, which `--max-items` bounds and `--script` / `--all-scripts` witness; `--at` selects the position result, which those three do not change. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
 
 Since 0.22.0 the surface also carries `defs` (each named condition's `name`, `type`, `params`, and `body`), the language's built-in directives under `builtinDirectives` (`::set`, `::assert`, `::retract`, `::accept`, `::use`, `::body`, `::jump`, `::label`, `::end`, `::clear`, each with its `syntax` and `meaning`), and `ids` — every scene, quest, and lore entry id in the project (`{ scenes, quests, entries }`; with no project, the document's own). A relation reports its `tier` and whether it is `reserved`, a state path declared `owner: engine` says so, an occasion carries its `description` and its `target` (`false`, `true`, or a `{ prefix, entity }` domain — human: `talk (select: first, target: npc.<npc>)`), and the human outline prints each imported component's parameters with their types. See the [AI harness guide](/tooling/ai-harness/#prompt-context-lute-context---json).
 
@@ -16874,11 +16894,11 @@ With `--json`, `data` is `{mode: "tag"|"renumber", applied, files: [{path, chang
 
 ```console
 $ lute tag scenes
+lute: scenes/talk/mara-first.lute: tagged 3 line(s)
+lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: scenes/town/day-end.lute: tagged 1 line(s)
 lute: scenes/town/morning.lute: tagged 1 line(s)
 lute: scenes/town/welcome.lute: tagged 1 line(s)
-lute: scenes/talk/mara-first.lute: tagged 3 line(s)
-lute: scenes/talk/mara-idle.lute: tagged 2 line(s)
 lute: tagged 8 line(s) in 5 of 5 file(s)
 ```
 
@@ -17200,20 +17220,21 @@ Diagnose the local toolchain and project setup: the version axes, the project ma
 
 ```console
 $ lute doctor --project .
-  • toolchain version: 0.22.0
-  • language version: 0.22.0
-  • IR schema version: 0.22.0
+  • toolchain version: 0.54.0
+  • language version: 0.54.0
+  • IR schema version: 0.54.0
   ✓ lute.project.yaml: found at ./lute.project.yaml
   ✓ content documents: 7 `.lute` file(s) under .
   • play scripts: 1 `*.play.yaml`
   • scenario tests: 2 `*.test.yaml`
   • provider snapshots: no pinned provider snapshots
   • active plugins: game.occasions 0.1.0
-  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), townVisit (2), talk (4)
+  • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), talk (4), townVisit (2)
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
-  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.22.0
+  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.0
       → reinstall the language server from this toolchain (`cargo install --path crates/lute-lsp`) and restart the editor
+  …
 ```
 
 An editor keeps running the `lute-lsp` it started, so reinstalling the toolchain does not reach an open editor. On macOS and Linux doctor therefore also lists every running `lute-lsp` server (`runningLanguageServers` in `--json`) and flags one whose binary was replaced after the server started, or whose binary reports another version, with the fix — restart the editor or its language server:
@@ -17250,14 +17271,14 @@ $ lute play --script <FILE> [--project <DIR>] [--providers <DIR>] [--permission-
             [--ir] [--quiet] [--conditions-output <FILE>] [--deny <CODE>]… [--deny-warnings]
 ```
 
-Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which land where the clock arrives — after any `dayEnd` / `dayStart` on the way, before the final settle and raise), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
+Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which are applied and settled before the clock moves, so every `dayEnd` / `dayStart` on the way and the final raise read them), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
 
 Since dsl 0.26.0: `advance: { to: <slot> }` / `advance: { to: { weekday, slot } }` moves the clock to the next such position (forward only, never zero steps), and a step `expect:` takes `clock: { weekday, slot, day }` (since 0.28, also `ended`); `engine: { accept: [quest ids] }` accepts an accept-driven quest mid-play (`quest <id> accepted (engine)`); an entry may be named `<document id>.<entry id>` in `pick:`, `entriesRead:` and the selection expectations; a beat targeting `kind:<kind>` answers every member of the kind; a guarded directive that did not run prints `skip ::give{item="potion"} — when: false`; a bridge answer is typed by its result slot or the capability's `result:`, and an untyped one is refused (exit **2**); and a project whose documents declare one state path with two types is refused (exit **1**). The project loads once per play — on Monster League a play load fell from about 12 s to about 1.5 s. See [Playing a story](/tooling/play/).
 `--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.54.0"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
 
 `--no-derive` (or the script's `derive: false`; the flag wins) stops applying the project's Datalog rules, so an unmocked derived atom is unknown and halts the walk incomplete. `--derivation <ATOM>` (repeatable) prints, after the play, the derivation tree of a ground atom — the rule used and each premise's own support (seed fact, asserted, or derived in turn), negated premises shown `(absent)` — or, when it does not hold, every rule that could conclude it with its failing premises; `--json` carries the same tree under `explain`.
 
-Exit **0** complete (every step played, or an `end: true` step ended the playthrough) with every expectation met, **1** an error (the project fails to compile, a vocabulary conflict, a `pick` that is not eligible, a `select: all` step with eligible beats and no `pick`, a step whose own `bridges:` answers went unconsumed, two [exclusive relations](/tooling/play/#exclusive-relations) holding together — `✗ exclusive: …` at the write, dsl 0.25.0 — or an `expect:` miss — each miss names the step, its `label:`, and the actual value) or an incomplete play (an unscripted choice or hub, a `when` or quest objective the reference runtime cannot decide, `now()`/`validAt()`, or a plugin call with no `bridges:` answer, which halts at the call), **2** a refused call (a malformed script, an unknown occasion or `expect:` key, a step target outside its occasion's target domain, a save id the project does not declare, a `bridges:` answer that fits no call or lacks a field content reads, an `include:` cycle, an `engine:` write that does not fit its declared type or moves the clock backward — or any `quest.*` write, since quest status is the lifecycle's and a save seeds it with top-level `quests:` — or an unreadable project). With `--json` the code tells the two exits **1** apart: `PLAY_INCOMPLETE` for a play that halted with every expectation it reached met, `PLAY_FAILED` for everything else. A `choose:` decision that is not offered — an ineligible choice, or a `once` hub option already taken (`E-TRACE-CHOICE`) — is exit **1**, like an ineligible `pick`. `lute test` runs every play script that carries an `expect:`. Script format, selection order, and transcript shapes: [Playing a story](/tooling/play/).
+Exit **0** complete (every step played, or an `end: true` step ended the playthrough) with every expectation met, **1** an error (the project fails to compile, a vocabulary conflict, a `pick` that is not eligible, a `select: all` step with eligible beats and no `pick`, a step whose own `bridges:` answers went unconsumed, two [exclusive relations](/tooling/play/#exclusive-relations) holding together — `✗ exclusive: …` at the write, dsl 0.25.0 — an `engine:` write that moves the clock backward, or an `expect:` miss — each miss names the step, its `label:`, and the actual value) or an incomplete play (an unscripted choice or hub, a `when` or quest objective the reference runtime cannot decide, `now()`/`validAt()`, or a plugin call with no `bridges:` answer, which halts at the call), **2** a refused call (a malformed script, an unknown occasion or `expect:` key, a step target outside its occasion's target domain, a save id the project does not declare, a `bridges:` answer that fits no call or lacks a field content reads, an `include:` cycle, an `engine:` write that does not fit its declared type — or any `quest.*` write, since quest status is the lifecycle's and a save seeds it with top-level `quests:` — or an unreadable project). With `--json` the code tells the two exits **1** apart: `PLAY_INCOMPLETE` for a play that halted with every expectation it reached met, `PLAY_FAILED` for everything else. A `choose:` decision that is not offered — an ineligible choice, or a `once` hub option already taken (`E-TRACE-CHOICE`) — is exit **1**, like an ineligible `pick`. `lute test` runs every play script that carries an `expect:`. Script format, selection order, and transcript shapes: [Playing a story](/tooling/play/).
 
 ## test
 
@@ -17272,8 +17293,8 @@ Each test and play prints one `PASS`/`FAIL` line naming its file and what it ran
 
 ```console
 $ lute test --project .
-PASS  ./tests/lamp-quest.test.yaml  (./tests/../quests/lamp.lute)
-PASS  ./tests/mara-first.test.yaml  (./tests/../scenes/talk/mara-first.lute)
+PASS  ./tests/lamp-quest.test.yaml  (./quests/lamp.lute)
+PASS  ./tests/mara-first.test.yaml  (./scenes/talk/mara-first.lute)
 FAIL  ./plays/first-day.play.yaml  (play of .)
       step 6 at townVisit: expect winner: expected town.welcome, actual town.morning
 
@@ -17363,7 +17384,7 @@ expect:
 ```
 
 ```console
-FAIL  ./tests/tomas-oil.test.yaml  (./tests/../lore/tomas.lute)
+FAIL  ./tests/tomas-oil.test.yaml  (./lore/tomas.lute)
       eligible tomasOil: not eligible under these mocks (its `when` is false) — the engine would never present it, so the walk proves nothing about play; fix the mocks, or assert `expect: { eligible: { tomasOil: false } }` (the body is then not walked)
 ```
 
@@ -17504,7 +17525,7 @@ Since 0.51 a directive's `text` attributes count like prompts: their words join 
 $ lute --explain <CODE>
 ```
 
-Explain one diagnostic code — the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case (`e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. This is a top-level flag, not a subcommand, and it is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play.
+Explain one diagnostic code — the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case (`e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. This is a top-level flag, not a subcommand, and it is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play. It has no JSON form: with `--json` it is refused (`INPUT_INVALID`, reason `CONSTRAINT`).
 
 ```
 $ lute --explain E-LEGACY-CONTENT-SIGIL
@@ -17539,8 +17560,7 @@ $ lute patch <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile 
              [--dry-run] [--json]
 $ lute context <FILE> [--project <DIR>] --node <NODE> [--max-items <N>]
                [--script <FILE>]… [--all-scripts] [--json]
-$ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--max-items <N>]
-               [--script <FILE>]… [--all-scripts] [--json]
+$ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--json]
 ```
 
 `<NODE>` is the target key `<kind>:<key>`.
@@ -17627,9 +17647,11 @@ With `--node`, the `data` of `context` holds `projectRevision`, `files`, `target
 `notIncluded`; bounds are reported rather than silently dropped. `--script <FILE>`
 (repeatable; a file, or a directory selecting every script under it) executes those scripts and marks executed evidence as `witnessed`; `--all-scripts` executes every play/test script of the project. The two are exclusive.
 
+With `--at`, `data` is the position result: the expected type, the cursor kind and span, and the complete `visibleSymbols` completion set at the cursor. `--max-items`, `--script` and `--all-scripts` do not apply to it.
+
 ## Removed in 0.48
 
-Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`. A removed option is `INPUT_INVALID` with reason `UNKNOWN_ARGUMENT`, and `error.field` names it. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
+Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`, with placeholders for the values (`lute check --project <DIR> --json`). A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
 
 | Removed | Replacement |
 |---|---|
@@ -17959,19 +17981,19 @@ A play script is a YAML mapping. `steps` is required; every other top-level key 
 | `derive` | `false` stops applying the project's Datalog rules — see [Derivation and `--derivation`](#derivation-and---derivation). |
 | `bridges` | Answers for the plugin calls that read a bridge result, consumed in call order across the play (dsl 0.24.0 §5) — see [Answering bridge calls](#answering-bridge-calls). |
  
-For a timed branch, a step may answer expiry with `timeout: true` instead of
-`choose`. This sends the runtime `timeout` input and selects the branch's
-declared `default` option:
+For a timed branch, a `choose:` entry, at script level or on a step, may answer expiry with
+`{ timeout: true }` instead of a choice id. This sends the runtime `timeout` input and selects the
+branch's declared `default` option:
 
 ```yaml
 steps:
   - occasion: crossing
-    timeout: true
+    choose: { door: { timeout: true } }
 ```
 
-`timeout: true` is valid only when the current await is a timed choice. The
-branch must declare both a positive `timeout` and a `default`; hubs cannot be
-timed. A malformed or premature timeout is a script error.
+`{ timeout: true }` is valid only for a timed choice, and may be one entry of a decision list. The
+branch must declare both a positive `timeout` and a `default`; hubs cannot be timed. A timeout for a
+branch without `timeout`, or a malformed one, is a script error.
 
 Every step does exactly one thing — raises an `occasion`, applies `engine` writes, starts a `newRun`, fires an `event`, moves the declared clock (`advance`), or ends the playthrough (`end: true`) — and any step may carry a `label`, a `repeat` count, an [`expect:`](#expectations), and its own [`bridges:`](#answering-bridge-calls) answers; an `end` step takes only a `label`. The one pairing: an `advance` may carry the `engine:` writes of the same moment. A step may also be `include: <file>`, which splices that file's steps in its place (see [Advancing the clock](#advancing-the-clock)); since dsl 0.27.0 it MAY carry `repeat: n` (the file is spliced n times) and its own `choose:` / `bridges:`, which script every step it splices in over the script's own — key by key, tag by tag, consumed from their start in each repetition and dropped when the segment ends — so each term of a multi-term play states its own choices. A key the include overrides leaves the script's own list for that key where it was: with a top-level `choose: { firstLook: [soren, mika] }` and a first term that includes with `choose: { firstLook: ren }`, the second term still takes `soren`, the list's first entry, not `mika`. Convert a positional list to per-include `choose:` for every term at once, not one term at a time; a `label` or `expect:` beside it is a usage error. A usage error in a step names the file, line and column of the key it is about — in the included file when the step came from one, followed by `(included from <play>:<line>:<col>)` — with a did-you-mean for occasion names and keys. A tour of every shape, against the tower:
 
@@ -18551,7 +18573,7 @@ expect:
 
 The engine's write and its settle print first, under the step's header, before the `dusk` raise; the clock declares no `dayStart`, so the move across midnight prints under its own position header — `── step 2 · day 3` — before the `morning` raise, and every raise of the step already reads leg 3. Written as a separate `engine:` step after the advance, the same write comes a settle too late: the move to day 3 fails the quest first (`trek.leg3 failed (by)`). In `--json` the writes come first in the advance's own `writes`, before the move's, and their settle is in its `quests`. The writes follow an `engine:` step's rules, except that a write to the clock's own `day` or `slot` path beside `advance:` is a usage error (exit 2): `` step 1: `engine:` writes `run.day`, which the `advance:` beside it moves — write the clock in a step of its own, or let `advance:` move it ``.
 
-The clock only moves forward. An `engine:` step that moves `clock.index` backward stops the walk at that step — a usage error found when the step runs, exit 2 — naming both positions:
+The clock only moves forward. An `engine:` step that moves `clock.index` backward stops the walk at that step, exit 1, naming both positions:
 
 ```
 ── step 2 · engine ──────────────
@@ -19428,7 +19450,7 @@ The nearest line is chosen for the needle's first line no presented line contain
 
 A miss makes `lute play` exit 1, unless the walk itself already ended in an error (exit 1) or a runner failure on a malformed artifact (exit 2). A walk that halted incomplete exits 1 too, even with every expectation holding; with `--json` its code is then `PLAY_INCOMPLETE`.
 
-`lute test` runs every `*.play.yaml` under its directory that carries an `expect:` — on a step or at the top — alongside the `*.test.yaml` scenario tests, against `--project` or else the nearest `lute.project.yaml` above the play, with a `PASS` / `FAIL` line each (`--json`: entries with `"kind": "play"` and their `misses`). A play without `expect:` is not a test and is skipped. A play that halts fails unless its top-level `expect:` declares the exit (`expect: { end: incomplete }`). With `--coverage`, every document a play presented — through an `occasion:` step or through the occasions an `advance:` raises — and every quest document whose lifecycle it moved, counts as covered — at beat granularity since 0.27.0, each bundle beat and entry its own unit; the options a play picks count in the branch/hub rows beside the ones traced paths chose, and the arm rows come from traced paths alone. The report ends with the beats no play presented. Since dsl 0.26.0 `lute test` compiles a play project once for all its plays — its compile diagnostics print once, not once per play — and runs the plays in parallel on every logical core (`RAYON_NUM_THREADS` respected), reporting them in file order. See [`lute test`](/tooling/cli/#test).
+`lute test` runs every `*.play.yaml` under its directory that carries an `expect:` — on a step or at the top — alongside the `*.test.yaml` scenario tests, against `--project` or else the nearest `lute.project.yaml` above the play, with a `PASS` / `FAIL` line each (`--json`: entries with `"kind": "play"` and their `misses`). A play without `expect:` is not a test and is skipped. A play that halts fails unless its top-level `expect:` declares the exit (`expect: { end: incomplete }`). With `--coverage`, every document a play presented — through an `occasion:` step or through the occasions an `advance:` raises — and every quest document whose lifecycle it moved, counts as covered — at beat granularity since 0.27.0, each bundle beat and entry its own unit; the options a play picks count in the branch/hub rows beside the ones traced paths chose, and the arms a play executes count in the arm rows. The report ends with the beats no play presented. Since dsl 0.26.0 `lute test` compiles a play project once for all its plays — its compile diagnostics print once, not once per play — and runs the plays in parallel on every logical core (`RAYON_NUM_THREADS` respected), reporting them in file order. See [`lute test`](/tooling/cli/#test).
 
 ### Derivation and `--derivation`
 
@@ -19536,7 +19558,7 @@ The script is rejected before anything plays — a **usage error, exit 2**, nami
 
 The message names the key and what fits: `` step 1: `engine.state.quest.climb.state`: quest state is written by the quest lifecycle, not the engine — seed a save's quest status with top-level `quests:` ``.
 
-An unquoted atom with two arguments is the usual slip: YAML reads `facts: [heard(tavi, regent)]` as two entries, and the message says so (`` `facts:` entry `heard(tavi` is not a ground fact `rel(arg, …)` — quote the atom: YAML splits an unquoted `[a(b, c)]` at the comma (write `["a(b, c)"]`) ``), in a seed and in an `engine:` or `newRun` write alike. An `engine:` step that moves the clock backward is found only when it runs: the walk stops there, also with exit 2 (see [Advancing the clock](#advancing-the-clock)).
+An unquoted atom with two arguments is the usual slip: YAML reads `facts: [heard(tavi, regent)]` as two entries, and the message says so (`` `facts:` entry `heard(tavi` is not a ground fact `rel(arg, …)` — quote the atom: YAML splits an unquoted `[a(b, c)]` at the comma (write `["a(b, c)"]`) ``), in a seed and in an `engine:` or `newRun` write alike. An `engine:` step that moves the clock backward is found only when it runs: the walk stops there, with exit 1 since 0.54 (see [Advancing the clock](#advancing-the-clock)).
 
 ### What each step does
 
@@ -19557,8 +19579,8 @@ The lifecycles also settle once before step 1 (with the save's quest statuses an
 | Code | Meaning |
 |---|---|
 | `0` | Complete — every step played, or an `end: true` step ended the playthrough, or the play ended in the schema's [terminal state](#the-game-is-over) — and every expectation held. |
-| `1` | Error — the project fails to compile (since dsl 0.26.0 also when its documents declare one state path two ways, `E-STATE-DECL-CONFLICT`), a vocabulary conflict, a `pick` that is not eligible, a `select: all` step with eligible beats and no `pick`, a `choose:` decision the menu does not offer (an ineligible choice, or a spent `once` hub option), a step whose own `bridges:` answers were not all consumed, two [exclusive relations](#exclusive-relations) holding together (dsl 0.25.0), a step raising an occasion whose `raisedWhen` gate is false or an `occasion:` / `advance:` step after the game is over (`E-OCCASION-GATE`, dsl 0.27.0 §4), an `advance:` past a finite clock's end (`E-CLOCK-END`), or a missed expectation. Or incomplete — an unscripted choice or hub, a branch `choose:` list that ran out, a `when` or quest objective that evaluates to unknown, an unresolved `now()` / `validAt()`, or a plugin call whose bridge result has no `bridges:` answer. With `--json`, an incomplete play whose reached expectations all held is `PLAY_INCOMPLETE`; the rest are `PLAY_FAILED`. |
-| `2` | Usage or I/O — a bad script (see [Usage errors](#usage-errors)), an unknown occasion or world event, a missing or out-of-domain `target`, an invalid seed or `engine:` write, an `engine: { accept }` of a quest that is not accept-driven, an `advance: { to }` naming no declared slot or weekday, an `engine:` step that moves the clock backward, a `bridges:` answer that fits no call or that no result slot or capability `result:` types (dsl 0.26.0), a non-ground `--derivation` atom, an unreadable project, a malformed artifact. |
+| `1` | Error — the project fails to compile (since dsl 0.26.0 also when its documents declare one state path two ways, `E-STATE-DECL-CONFLICT`), a vocabulary conflict, a `pick` that is not eligible, a `select: all` step with eligible beats and no `pick`, a `choose:` decision the menu does not offer (an ineligible choice, or a spent `once` hub option), a step whose own `bridges:` answers were not all consumed, two [exclusive relations](#exclusive-relations) holding together (dsl 0.25.0), a step raising an occasion whose `raisedWhen` gate is false or an `occasion:` / `advance:` step after the game is over (`E-OCCASION-GATE`, dsl 0.27.0 §4), an `advance:` past a finite clock's end (`E-CLOCK-END`), an `engine:` step that moves the clock backward, or a missed expectation. Or incomplete — an unscripted choice or hub, a branch `choose:` list that ran out, a `when` or quest objective that evaluates to unknown, an unresolved `now()` / `validAt()`, or a plugin call whose bridge result has no `bridges:` answer. With `--json`, an incomplete play whose reached expectations all held is `PLAY_INCOMPLETE`; the rest are `PLAY_FAILED`. |
+| `2` | Usage or I/O — a bad script (see [Usage errors](#usage-errors)), an unknown occasion or world event, a missing or out-of-domain `target`, an invalid seed or `engine:` write, an `engine: { accept }` of a quest that is not accept-driven, an `advance: { to }` naming no declared slot or weekday, a `bridges:` answer that fits no call or that no result slot or capability `result:` types (dsl 0.26.0), a non-ground `--derivation` atom, an unreadable project, a malformed artifact. |
 
 ## The transcript
 
@@ -19618,7 +19640,7 @@ The human transcript names every step, lists its candidates with their verdicts,
 - Every header is its text followed by a fixed `──────────────` rule. `── start` carries the quest transitions made before step 1. Each step opens with `── step <n>`, then its `(label)`, then `[k/n]` for a repetition, then what it does: `· <occasion>` — plus `→ <target>` for a targeted step, `(select: all, pick: <id>)` on a `select: all` occasion (`pick: none (nothing offered)` when a step without `pick` found nothing eligible), and `(select: sequence)` on a `select: sequence` one — `· engine`, `· new run`, `· event <name>`, `· advance <slot | day | n>: <from> → <to>` (since dsl 0.26.0 `· advance to night: …` or `· advance to Fri morning: …` for a `{ to: … }` form; the clock's raises follow under the same step number: `── step <n> · <position> · dayEnd` / `· dayStart` at each midnight stop, a bare `── step <n> · <position>` for a move that raises nothing there, then the `slot` occasion's own header), or `· end (the playthrough ends)`. A step an `end: true` step left unplayed prints `── step <n> (label) · skipped (the playthrough ended)`.
 - Candidates are listed eligible first (`✓`), in selection order, then the rest, in selection order, each with its kind — `scene`, `entry`, or `beat` for a bundle beat — and priority, then `also` for an `also` beat and `read` for an entry already read in this run (dsl 0.23.0). An ineligible candidate (`✗`) carries its reason: `once: run — already presented this run`, `once: user — already presented`, `once: day — already presented today`, `once: slot — already presented this slot`, `once: run — already read this run`, `once: user — already read`, `after: prerequisite not satisfied`, or `when: false`; a candidate whose `when` evaluated to unknown is marked `?` with `when: unknown (<detail>)`. A step whose occasion no beat answers lists `(no candidates)`. On a `judge: before` occasion the quest transitions it judged come first, right under the header. At a roster's scale (round-5 T3-16), five or more `when: false` candidates at one raise print as one line — ``✗ 8 beats — when: false: a, b, c, … (`lute play --json` lists every candidate)`` — and `--quiet` leaves out every `✗` candidate; a `?` one still prints, since it is why a play halts.
 - `→ <id>` names the winner — one `→` line per beat on a `select: sequence` step — and `+ <id> (also)` each `also` beat that follows it. With no winner the line reads `→ (no eligible beat — the occasion passes)`, `→ (no eligible main beat)` when only `also` beats play, or `→ (pick: none — the list closes; nothing presented)`.
-- The presented beat's own transcript follows, written the way the source reads: content lines as `@speaker: text`, keeping their delivery (`@wren{mono}: …`, `@maud{as="Barkeep"}: …`) and rendering interpolation as an engine would — `{{user.deaths:ordinal}}` as `2nd`, a path typed against an enum with `labels:` as its member's label (dsl 0.24.0 §1, §4), `{{occasion.target}}` as the raised member's cast `name:` (dsl 0.26.0 §5); a line whose `when=` is false as `skip @maud "You again." — when: false`, and a guarded write that did not apply as `skip set run.aff += 1 — when: false` — since dsl 0.26.0 every other directive with a false `when=` the same way: `skip ::give{item="potion"} — when: false`, `skip assert metWren(wren) — when: false`, and `skip ::use{component="…" …} — when: false` for a `::use` that plays none of its expansion; staging directives as authored — `::bg{location="parlor"}`, `::actor{character="maud" anchor="left"}`, `::vfx{type=…}`, and a plugin's own directive by its own name — while compiler-injected staging (preloads, pose resets, the `::bg` auto-hide) is left out; a plugin directive the reference player cannot run adds `(plugin call, not invoked)`, and one whose bridge result a `bridges:` answer decided adds `(bridge answered: passed=true, margin=3)` (`(bridge unanswered: passed, margin)` where it halted the walk); a `::end` as written, followed by `(this presentation ends; the play goes on)` — or `(this presentation ends)` in the step that ends the game, whose note follows; decisions as `▷ choice <id>: … ← chosen: <id>` (or `▷ hub <id>: …`), where the menu marks the chosen option `[table]`, an option whose guard is false `piano✗`, and a `once` option already taken `table(spent)`; state writes as `set <path> = <value>`, a scene's `::accept` as `quest <id> accepted` — `quest <id> accepted (queued: applies after the next newRun)` for `at="nextRun"` — (JSON: an `{"kind": "accept", "quest": "<id>"}` record in `presented.commands`), and an entry's `entry <id> (first read)` — or `entry <id> (re-read: effects skipped)`, with each skipped effect marked `(skipped: re-read)`. A bundle beat's `beat` record is not printed; the `→` or `+` line already names it. Several presented beats follow one another in presentation order. Quest transitions come last — those the presentations caused, then those the step's occasion judged: `<quest>.<objective> done`, `<quest>.<objective> failed (by)` or `failed (until)` for a missed deadline, `quest <id> -> <state>` — a failure naming its reason, `failed (by)`, `(until)`, `(fail)`, `(cascade)` or `(superseded)` (dsl 0.24.0 §2) — and reward grants — `grant <quest> <KIND> <amount>`, followed by `(credits <path> = <value>)` when the reward kind credits state (a whole number without a decimal point: `= 50`). In JSON both land in the step's `quests`.
+- The presented beat's own transcript follows, written the way the source reads: content lines as `@speaker: text`, keeping their delivery (`@wren{mono}: …`, `@maud{as="Barkeep"}: …`) and rendering interpolation as an engine would — `{{user.deaths:ordinal}}` as `2nd`, a path typed against an enum with `labels:` as its member's label (dsl 0.24.0 §1, §4), `{{occasion.target}}` as the kind's label for the raised member, else its cast `name:`, else the id (dsl 0.26.0 §5; a speaker head keeps the cast name); a line whose `when=` is false as `skip @maud "You again." — when: false`, and a guarded write that did not apply as `skip set run.aff += 1 — when: false` — since dsl 0.26.0 every other directive with a false `when=` the same way: `skip ::give{item="potion"} — when: false`, `skip assert metWren(wren) — when: false`, and `skip ::use{component="…" …} — when: false` for a `::use` that plays none of its expansion; staging directives as authored — `::bg{location="parlor"}`, `::actor{character="maud" anchor="left"}`, `::vfx{type=…}`, and a plugin's own directive by its own name — while compiler-injected staging (preloads, pose resets, the `::bg` auto-hide) is left out; a plugin directive the reference player cannot run adds `(plugin call, not invoked)`, and one whose bridge result a `bridges:` answer decided adds `(bridge answered: passed=true, margin=3)` (`(bridge unanswered: passed, margin)` where it halted the walk); a `::end` as written, followed by `(this presentation ends; the play goes on)` — or `(this presentation ends)` in the step that ends the game, whose note follows; decisions as `▷ choice <id>: … ← chosen: <id>` (or `▷ hub <id>: …`), where the menu marks the chosen option `[table]`, an option whose guard is false `piano✗`, and a `once` option already taken `table(spent)`; state writes as `set <path> = <value>`, a scene's `::accept` as `quest <id> accepted` — `quest <id> accepted (queued: applies after the next newRun)` for `at="nextRun"` — (JSON: an `{"kind": "accept", "quest": "<id>"}` record in `presented.commands`), and an entry's `entry <id> (first read)` — or `entry <id> (re-read: effects skipped)`, with each skipped effect marked `(skipped: re-read)`. A bundle beat's `beat` record is not printed; the `→` or `+` line already names it. Several presented beats follow one another in presentation order. Quest transitions come last — those the presentations caused, then those the step's occasion judged: `<quest>.<objective> done`, `<quest>.<objective> failed (by)` or `failed (until)` for a missed deadline, `quest <id> -> <state>` — a failure naming its reason, `failed (by)`, `(until)`, `(fail)`, `(cascade)` or `(superseded)` (dsl 0.24.0 §2) — and reward grants — `grant <quest> <KIND> <amount>`, followed by `(credits <path> = <value>)` when the reward kind credits state (a whole number without a decimal point: `= 50`). In JSON both land in the step's `quests`.
 - A write that a plugin directive's declared `effects:` made (dsl 0.27.0 §4) prints under the call like any other write, naming the call it came from: `set scene.check.sneak.passed = false  (effect of ::check)`, `assert holding(brassKey)  (effect of ::give)`, `retract holding(lamp)  (effect of ::give)` — retractions first, then the call's asserts. In `--json` the record carries `"effectOf": "<tag>"`.
 - Since 0.51 a plugin call or a grant whose declaration has `effects.raises` ends its line with `  → raises <occasion> <target>` per declared raise (`::playScene{scene="chapter2"}        (plugin call, not invoked)  → raises cutscene scene.chapter2`, `grant[#1 i0] finale CUTSCENE 1 -> chapter2  → raises cutscene scene.chapter2`). `lute play` does not raise the occasion itself: the script's next step does, as a host does. In `--json` the `plugin` record carries `"raises": [{ "occasion", "target"? }]`.
 - `--ir` prints the lowered records instead: each staging record as `::<kind>{…}` in its IR form (`::bg{location="parlor"}` for that `::bg`, `::actor{character="lise" posReset=true}` for a pose reset), the ones the compiler injected included and marked `(injected: <by>)`, and a bundle beat's `beat` record as a `beat` line. `--ir` changes only what is printed: `transcriptContains` / `transcriptLacks` always judge the content lines, and `--json` carries every record either way.
@@ -20133,7 +20155,7 @@ PASS  ./plays/first-day.play.yaml  (play of .)
 
 3 passed, 0 failed
 
-coverage over 2 traced path(s) and 1 play(s) (plays count toward what they presented and the choices they picked, not match arms):
+coverage over 2 traced path(s) and 1 play(s) (plays count toward what they presented, the choices they picked and the arms they executed):
   branch/hub maraAsk (scenes/talk/mara-first.lute:maraAsk): 1/2 chosen [lamp]; never chosen [leave]
   2 untested unit(s) under . — no *.test.yaml presents them and no play presents them:
     lore/tomas.lute: tomasBusy
@@ -20264,62 +20286,62 @@ project root: .
 
   board — select: all
     #  priority  beat                          kind   once  verdict  after  when
-    1  10        noteDocked "The ferry is in"  entry  no    -        -      holds('arrived', ['dock'])
-    2  5         noteFair "The fair"           entry  no    -        -      -
-    3  0         noteFerry "Ferry times"       entry  no    -        -      run.day <= 2
+    1  10        noteDocked "The ferry is in"  entry  none  -        -      holds('arrived', ['dock'])
+    2  5         noteFair "The fair"           entry  none  -        -      -
+    3  0         noteFerry "Ferry times"       entry  none  -        -      run.day <= 2
 
   dayStart — select: sequence
     #  priority  beat                     kind   once  verdict  after               when
-    1  10        day.bell "The bell"      scene  no    -        -                   -
+    1  10        day.bell "The bell"      scene  none  -        -                   -
     2  0         day.farewell             scene  run   -        completed("ferry")  -
     3  0         day.market "Market day"  scene  run   -        -                   run.day == 3
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict   after  when
-    1  50        dock.storm  scene  run   -         -      run.slot == 'evening' && run.day == 2
-    2  0         dockBo      entry  no    -         -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied      -      -
-    4  -1        dockEmpty   entry  no    shadowed  -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   -                                  -      run.slot == 'evening' && run.day == 2
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 
   placeVisit @ place.inn — select: first
     #  priority  beat                      kind   once  verdict        after               when
     1  30        inn.again                 scene  run   -              visited("inn.ada")  holds('trusted', ['ada'])
     2  20        inn.ada "Ada at the inn"  scene  run   -              -                   holds('present', ['ada', 'inn'])
     3  10        inn.regular               scene  run   once-run-user  -                   user.visits >= 3
-    4  0         innQuiet                  entry  no    -              -                   !holds('present', ['ada', 'inn'])
+    4  0         innQuiet                  entry  none  -              -                   !holds('present', ['ada', 'inn'])
 ```
 
 - **beat** — the id, followed by its `title` in quotes when it has one (a scene's `title:`, an entry's or bundle beat's `title=`).
 - **kind** — `scene`, `entry`, or `bundle` (a [bundle beat](/tooling/play/#bundle-beats), listed under its canonical `<document id>.<beat id>`).
-- **once** — `run`, `user`, `day`, `slot` (with a declared [clock](/language/clock/), for a scene, an entry, or a bundle beat's `once="day"` / `once="slot"`), or `no` (a scene's `once: false`, an entry without `once`); `, also` follows it for an [`also` beat](/tooling/play/#composing-occasions), and `, share <key>` for a beat with a [shared spend](/language/beats/#one-event-several-places-share) (dsl 0.25.0): `day, share solWarm`.
+- **once** — `run`, `user`, `day`, `slot` (with a declared [clock](/language/clock/), for a scene, an entry, or a bundle beat's `once="day"` / `once="slot"`), or `none` (a scene's `once: false`, an entry without `once`); `, also` follows it for an [`also` beat](/tooling/play/#composing-occasions), and `, share <key>` for a beat with a [shared spend](/language/beats/#one-event-several-places-share) (dsl 0.25.0): `day, share solWarm`.
 - **after** / **when** — the conditions as the author wrote them, `@def` references included (dsl 0.24.0; `--expand` prints each `when` expanded); `-` when absent.
-- **verdict** — the project-wide beat diagnostics `check --project` reports about this beat, by name: `unreachable` (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed` (`W-BEAT-SHADOWED`), `tied` (`W-BEAT-PRIORITY-TIE`), and `once-run-user` (`W-BEAT-ONCE-RUN-USER`). They are the checker's own diagnostics from the same run, not a second analysis; see [Beats](/language/beats/) for what each means. Above, `dockGulls` ties `dockBo` (equal priority, conditions not provably exclusive), `dockEmpty` can never win because the always-eligible `dockGulls` outranks it, and `inn.regular` is spent once per run while its `when` reads only user state.
+- **verdict** — the project-wide beat diagnostics `check --project` reports about this beat, by name: `unreachable` (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed by <id> [heuristic]` (`W-BEAT-SHADOWED`), `tied` (`W-BEAT-PRIORITY-TIE`), and `once-run-user` (`W-BEAT-ONCE-RUN-USER`). They are the checker's own diagnostics from the same run, not a second analysis; see [Beats](/language/beats/) for what each means. Above, `dockGulls` ties `dockBo` (equal priority, conditions not provably exclusive), `dockEmpty` can never win because the always-eligible `dockGulls` outranks it, and `inn.regular` is spent once per run while its `when` reads only user state.
 
 A targeted occasion gets one ladder per target its beats name; a beat with no `target` answers every raise, so it appears in every target's ladder. When no beat names a target, the occasion has a single ladder headed `(any target)` (`"anyTarget": true` in JSON). Shadowing and ties are `select: first` notions, so a `select: all` or `sequence` ladder never shows them.
 
-**Covered fallbacks** (dsl 0.26.0 §8). A fallback that an earlier, never-spent beat whose `when` it implies always beats can never play, yet it is not shadowed — the beat above it is not always eligible. It is there on purpose (a lead's gate line, kept until an area answers the gate), so the verdict column says what covers it instead of warning: `covered by <id>` (`coveredBy` in `--json`). An area's `solGate` (priority 0) and the lead's `gateFallback` (priority -10) share the `when` `!holds('metWren', ['wren'])`, and entries without `once` are never spent. A [kind beat](/tooling/play/#kind-targets) (dsl 0.26.0 §5) is listed in the ladder of every member some beat names — Gus's own beat outranks it there — and in a `kind:<kind>` ladder for the members no beat names on its own:
+**Covered fallbacks** (dsl 0.26.0 §8). A fallback that an earlier, never-spent beat whose `when` it implies always beats can never play, yet it is not shadowed — the beat above it is not always eligible. It is there on purpose (a lead's gate line, kept until an area answers the gate), so the verdict column says what covers it instead of warning: `covered by <id> [heuristic]` (`coveredBy` in `--json`). An area's `solGate` (priority 0) and the lead's `gateFallback` (priority -10) share the `when` `!holds('metWren', ['wren'])`, and entries without `once` are never spent. A [kind beat](/tooling/play/#kind-targets) (dsl 0.26.0 §5) is listed in the ladder of every member some beat names — Gus's own beat outranks it there — and in a `kind:<kind>` ladder for the members no beat names on its own:
 
 ```console
 $ lute beats --project . --occasion talk
 project root: .
 
   talk @ npc.gus — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.gusRematch "Gus wants a rematch"  bundle  no    -        -      -
-    2  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict                                      after  when
+    1  0         trainers.gusRematch "Gus wants a rematch"                 bundle  none  -                                            -      -
+    2  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  shadowed by trainers.gusRematch [heuristic]  -      -
 
   talk @ npc.sol — select: first
-    #  priority  beat          kind   once  verdict             after  when
-    1  0         solGate       entry  no    -                   -      !holds('metWren', ['wren'])
-    2  -10       gateFallback  entry  no    covered by solGate  -      !holds('metWren', ['wren'])
+    #  priority  beat          kind   once  verdict                         after  when
+    1  0         solGate       entry  none  -                               -      !holds('metWren', ['wren'])
+    2  -10       gateFallback  entry  none  covered by solGate [heuristic]  -      !holds('metWren', ['wren'])
 
   talk @ npc.wren — select: first
     #  priority  beat                          kind   once  verdict  after  when
-    1  0         wren.talk "Wren at the pier"  scene  no    -        -      -
+    1  0         wren.talk "Wren at the pier"  scene  none  -        -      -
 
   talk @ kind:trainer — select: first
-    #  priority  beat                                       kind    once  verdict  after  when
-    1  0         trainers.challenge "A trainer squares up"  bundle  no    -        -      -
+    #  priority  beat                                                      kind    once  verdict  after  when
+    1  0         trainers.challenge (kind:trainer) "A trainer squares up"  bundle  none  -        -      -
 ```
 
 `--target` accepts any member of the occasion's domain: `lute beats --project . --occasion talk --target npc.r16Gus` prints the one ladder `talk @ npc.r16Gus`, the kind beat alone. On Monster League the twelve `covered by` rows are the lead's gate fallbacks, each covered by the area beat that answers its gate.
@@ -20331,21 +20353,21 @@ $ lute beats --project . --target place.dock
 project root: .
 
   placeVisit @ place.dock — select: first
-    #  priority  beat        kind   once  verdict      after  when
-    1  50        dock.storm  scene  run   unreachable  -      run.slot == 'morning' && run.slot == 'evening'
-    2  0         dockBo      entry  no    -            -      holds('present', ['bo', 'dock'])
-    3  0         dockGulls   entry  no    tied         -      -
-    4  -1        dockEmpty   entry  no    shadowed     -      -
+    #  priority  beat        kind   once  verdict                            after  when
+    1  50        dock.storm  scene  run   unreachable                        -      run.slot == 'morning' && run.slot == 'evening'
+    2  0         dockBo      entry  none  tied                               -      holds('present', ['bo', 'dock'])
+    3  0         dockGulls   entry  none  tied                               -      -
+    4  -1        dockEmpty   entry  none  shadowed by dockGulls [heuristic]  -      -
 ```
 
 `--occasion <OCCASION>` (repeatable) keeps only those occasions' ladders; `--target <TARGET>` (repeatable) keeps only the ladders raised for that target, so untargeted occasions drop out. An occasion the project does not know is a usage error that lists the known ones; a target no beat names prints `(no beats)`:
 
 ```console
 $ lute beats --project . --occasion daystart
-lute beats: `--occasion daystart` is not an occasion of this project (known: board, dayStart, placeVisit)
+lute beats: `--occasion daystart` is not an occasion of this project — did you mean `dayStart`? (known: board, dayStart, placeVisit)
 ```
 
-`--json` emits `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`. Each beat is `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, neverFor?, verdicts }`, where `once` is `"run"`, `"user"`, `"day"`, `"slot"`, or `"none"`, `share` the beat's shared-spend key (dsl 0.25.0), `when` carries the expansion and `whenAuthored` the author's text (dsl 0.24.0), `coveredBy` the id of the beat that always beats it (dsl 0.26.0), `neverFor` the ladder's targets a kind or `for=` beat's `when` never holds for (dsl 0.28.0), and `verdicts` carries the full diagnostics, each `{ code, severity, message }`; a kind ladder's `target` is `"kind:<kind>"`:
+`--json` emits `{ "roots": [ { "root", "ladders": [ { "occasion", "select", "target"? | "anyTarget"?, "beats": [ … ] } ] } ] }`. Each beat is `{ id, kind, document, priority, once, share?, target?, also?, after?, when?, whenAuthored?, title?, coveredBy?, shadowedBy?, shadowedByEvidence?, neverFor?, verdicts }`, where `once` is `"run"`, `"user"`, `"day"`, `"slot"`, or `"none"`, `share` the beat's shared-spend key (dsl 0.25.0), `when` carries the expansion and `whenAuthored` the author's text (dsl 0.24.0), `coveredBy` the id of the beat that always beats it (dsl 0.26.0), `neverFor` the ladder's targets a kind or `for=` beat's `when` never holds for (dsl 0.28.0), and `verdicts` carries the full diagnostics, each `{ code, severity, message, evidence }`; a kind ladder's `target` is `"kind:<kind>"`:
 
 ```json
 {
@@ -20354,10 +20376,13 @@ lute beats: `--occasion daystart` is not an occasion of this project (known: boa
   "kind": "entry",
   "once": "none",
   "priority": -1,
+  "shadowedBy": ["dockGulls"],
+  "shadowedByEvidence": "heuristic",
   "target": "place.dock",
   "verdicts": [
     {
       "code": "W-BEAT-SHADOWED",
+      "evidence": "proven",
       "message": "entry `dockEmpty` can never win occasion `placeVisit` for `place.dock`: entry `dockGulls` (priority 0) is ordered before it, is always eligible (no `after:`, and its `when` is absent or always true), and is never spent (an entry without `once`), so it wins every time",
       "severity": "warning"
     }
@@ -20374,14 +20399,14 @@ project root: .
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !@firstDay
+    2  0         town.morning "Another morning"  scene  none  -        -      !@firstDay
 $ lute beats --project . --occasion townVisit --expand
 project root: .
 
   townVisit — select: first
     #  priority  beat                            kind   once  verdict  after  when
     1  10        town.welcome "First arrival"    scene  user  -        -      -
-    2  0         town.morning "Another morning"  scene  no    -        -      !(run.day == 1)
+    2  0         town.morning "Another morning"  scene  none  -        -      !(run.day == 1)
 ```
 
 Exit **0** on success, **2** on an I/O failure or an unknown `--occasion`.
@@ -20429,13 +20454,13 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.dock: dockGulls over dockEmpty
   run.day=3 run.slot=evening  placeVisit@place.dock: dockGulls over dockEmpty
 
-never eligible in any cell: 4
+never eligible in any cell [bounded: …]: 4
   noteDocked [entry, lore/places.lute] board — when: false
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
-  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: prerequisite not satisfied
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
+  inn.again [scene, scenes/inn/again.lute] placeVisit@place.inn — after: visited("inn.ada") is not satisfied
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: 1
+eligible but never presented in any cell [bounded: …]: 1
   dockEmpty [entry, lore/places.lute] placeVisit@place.dock — lost to dock.storm; dockBo; dockGulls
 ```
 
@@ -20480,9 +20505,9 @@ shadowed (eligible, not presented):
   run.day=3 run.slot=morning  placeVisit@place.inn: inn.again over inn.regular, innQuiet
   run.day=3 run.slot=evening  placeVisit@place.inn: inn.again over inn.ada, inn.regular
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: 3
+eligible but never presented in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — lost to inn.again
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — lost to inn.again
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — lost to inn.again
@@ -20509,20 +20534,20 @@ Stopping before the way back, and asking whether a rumour about Ada would change
 
 ```console
 $ lute calendar --project . --script plays/evening.play.yaml --until "back at the inn" \
-    --axis 'holds('rumor', ['ada'])=false,true' --occasion placeVisit --target place.inn
+    --axis 'holds(rumor(ada))=false,true' --occasion placeVisit --target place.inn
 calendar: . — 2 cell(s) × 1 column(s), from the save in plays/evening.play.yaml, then its step 1 replayed (stopping before step 2, back at the inn)
 
-holds('rumor', ['ada'])  placeVisit
+holds(rumor(ada))  placeVisit
                    place.inn
 false              inn.again
 true               -
 
-never eligible in any cell: 3
+never eligible in any cell [bounded: …]: 3
   innQuiet [entry, lore/places.lute] placeVisit@place.inn — when: false
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — once: run — already presented this run
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 The replayed step presents `inn.ada`, which asserts `met(ada)` and starts `ferry`, and spends it for the run. Without a rumour, Ada trusts you and `inn.again` wins the way back; with one, nothing at the inn is eligible — a hole the rumour opens. The header names where the cells start; `--json` carries the same text as `from`.
@@ -20534,7 +20559,7 @@ The replayed step presents `inn.ada`, which asserts `met(ada)` and starts `ferry
 An axis over a declared state path writes it as an `engine:` step would. Some things need more than a write, and each has an axis of its own:
 
 - `quest.<id>.state=unset,active,complete,failed` seeds the quest's **status**, as a save's `quests:` does; a plain write would be overwritten by the lifecycle the cell settles. `unset` and `active` also clear the objective progress a replayed route made, since the axis names a status, not the route's objectives. `quest.<id>.objectives.<oid>.done=false,true` is taken as written, as a save's objective progress. Any other `quest.*` path — `activatedAt`, say — is the lifecycle's own bookkeeping and a usage error, and so is an id no quest declares.
-- `holds(<fact>)=true,false` asserts (`true`) or retracts (`false`) a base fact before the rules derive, so derived facts follow it. The fact must be ground, of a declared relation, with members of its domains; a derived relation is refused, since the rules decide it. Quote the axis in the shell: `--axis 'holds('rumor', ['ada'])=false,true'`.
+- `holds(<fact>)=true,false` asserts (`true`) or retracts (`false`) a base fact before the rules derive, so derived facts follow it. The fact must be ground, of a declared relation, with members of its domains; a derived relation is refused, since the rules decide it. Quote the axis in the shell: `--axis 'holds(rumor(ada))=false,true'`.
 - `visited('<id>')=true,false` (dsl 0.24.0) puts a scene or bundle beat in or out of the cell's visited set, so a beat behind `after: visited(…)` can be read both ways without a route.
 - `clock=<d1>..<d2>` (dsl 0.24.0 §1) walks a declared clock: every slot of each day, in clock order — `clock=1..2` over `slots: [morning, afternoon, night]` is six cells, `1 Mon morning` through `2 Tue night` (the weekday label when the clock's `week:` has labels). Each cell writes the clock's `day` and `slot` paths, so `clock.index` and `clock.weekday` read that position. Bare `--axis clock` is one week from day 1 (day 1 alone without a `week:`). The clock axis cannot sit beside an axis over its own `day` or `slot` path, and a project without a clock refuses it.
 - `<family>.*=<values>` and `<family>[<axis>]=<values>` (since 0.27.0) vary a whole [`per:` family](/state/state-model/#one-path-per-entity-per) — see [A `per:` family as one axis](#a-per-family-as-one-axis).
@@ -20544,18 +20569,18 @@ Anything else is a usage error that lists the axis kinds (with a did-you-mean fo
 ```console
 $ lute calendar --project . --axis run.dya=1..3
 lute calendar: `--axis run.dya`: `run.dya` is not a declared state path in this project — did you mean `run.day`?; an axis is one of: a declared state path (`run.day=1..7`), every member of a `per:` family (`run.aff.*=6,7`) or the member another axis names (`run.aff[run.route]=6,7`), `quest.<id>.state=<status>,…`, `quest.<id>.objectives.<oid>.done=true,false`, `holds(<fact>)=true,false`, `visited('<scene or bundle-beat id>')=true,false`, `clock[=<d1>..<d2>]` (every slot of those days, in order)
-$ lute calendar --project . --axis 'holds('trusted', ['ada'])=true,false'
-lute calendar: `--axis holds('trusted', ['ada'])`: `trusted(ada)` is derived by rules and cannot be asserted
+$ lute calendar --project . --axis 'holds(trusted(ada))=true,false'
+lute calendar: `--axis holds(trusted(ada))`: `trusted(ada)` is derived by rules and cannot be asserted
 ```
 
 With the visit and the meeting as axes, `inn.again` wins only where both hold:
 
 ```console
-$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds('met', ['ada'])=false,true' \
+$ lute calendar --project . --axis "visited('inn.ada')=false,true" --axis 'holds(met(ada))=false,true' \
     --occasion placeVisit --target place.inn
 calendar: . — 4 cell(s) × 1 column(s), from declared defaults
 
-visited('inn.ada')  holds('met', ['ada'])  placeVisit
+visited('inn.ada')  holds(met(ada))  placeVisit
                                      place.inn
 false               false            innQuiet
 false               true             innQuiet
@@ -20563,13 +20588,13 @@ true                false            innQuiet
 true                true             inn.again +1
 
 shadowed (eligible, not presented):
-  visited('inn.ada')=true holds('met', ['ada'])=true  placeVisit@place.inn: inn.again over innQuiet
+  visited('inn.ada')=true holds(met(ada))=true  placeVisit@place.inn: inn.again over innQuiet
 
-never eligible in any cell: 2
+never eligible in any cell [bounded: …]: 2
   inn.ada [scene, scenes/inn/ada.lute] placeVisit@place.inn — when: false
   inn.regular [scene, scenes/inn/regular.lute] placeVisit@place.inn — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 The status is a seed, and the settle still runs. From the save above — Ada met, `inn.ada` visited — a quest seeded `unset` does not stay there:
@@ -20585,11 +20610,11 @@ active             day.bell
 notes:
   quest.ferry.state=unset: quest.ferry.state settled to active
 
-never eligible in any cell: 2
-  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: prerequisite not satisfied
+never eligible in any cell [bounded: …]: 2
+  day.farewell [scene, scenes/day/farewell.lute] dayStart — after: completed("ferry") is not satisfied
   day.market [scene, scenes/day/market.lute] dayStart — when: false
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `ferry` starts on `visited('inn.ada')`, which the save holds, so the settle activates it and the note says so.
@@ -20637,14 +20662,14 @@ The grid then reads (the facts table and the lists follow it):
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over run.day only, at run.slot=morning; blank elsewhere
 
-run.day  run.slot  dayStart (sequence)   placeVisit
-                                         place.dock
-1        morning   day.bell              dockBo +2
-1        evening                         dockGulls +1
-2        morning   day.bell              dockBo +2
-2        evening                         dock.storm +2
-3        morning   day.bell, day.market  dockGulls +1
-3        evening                         dockGulls +1
+run.day  run.slot  placeVisit     dayStart (sequence)
+                   place.dock
+1        morning   dockBo +2      day.bell
+1        evening   dockGulls +1
+2        morning   dockBo +2      day.bell
+2        evening   dock.storm +2
+3        morning   dockGulls +1   day.bell, day.market
+3        evening   dockGulls +1
 ```
 
 and `--relation present`, over the same six cells with every occasion evaluated:
@@ -20673,14 +20698,14 @@ $ lute calendar --project . --axis clock=1..3 --occasion-axes dayStart=clock.day
 calendar: . — 6 cell(s) × 2 column(s), from declared defaults
   dayStart: varies over clock.day only, at clock.slot=evening; blank elsewhere
 
-clock      dayStart (sequence)   placeVisit
-                                 place.dock
-1 morning                        dockBo +2
-1 evening  day.bell              dockGulls +1
-2 morning                        dockBo +2
-2 evening  day.bell              dock.storm +2
-3 morning                        dockGulls +1
-3 evening  day.bell, day.market  dockGulls +1
+clock      placeVisit     dayStart (sequence)
+           place.dock
+1 morning  dockBo +2
+1 evening  dockGulls +1   day.bell
+2 morning  dockBo +2
+2 evening  dock.storm +2  day.bell
+3 morning  dockGulls +1
+3 evening  dockGulls +1   day.bell, day.market
 ```
 
 ### Dropping cells no run reaches
@@ -20701,9 +20726,9 @@ run.day  quest.ferry.state  dayStart (sequence)
 3        active             day.bell, day.market
 3        complete           day.bell, day.farewell, day.market
 
-never eligible in any cell: none
+never eligible in any cell [bounded: …]: none
 
-eligible but never presented in any cell: none
+eligible but never presented in any cell [bounded: …]: none
 ```
 
 `--where` is plain CEL: an `@def` call is not expanded there. A condition that does not parse is a usage error before anything is evaluated, and one that evaluates unknown at some cell — it reads a path that cell leaves undecided — is a usage error naming the cell, since a cell is never dropped, or kept, on a guess. `--json` counts the dropped cells as `pruned`.
@@ -20826,14 +20851,14 @@ project root: .
     entry `innQuiet`
       when: !holds('present', ['ada', 'inn'])
       not present(ada, inn) — holds unless defeated
-        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        defeated when present(ada, inn) is derived ⇐ cel("run.slot == 'evening'")  (rule at world.schema.yaml:18)
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     entry `dockBo`
       when: holds('present', ['bo', 'dock'])
       present(bo, dock) — derived by 1 rule
-        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3")
+        rule: present(P, dock) :- works(P, dock), cel("run.slot == 'morning' && run.day != 3") (world.schema.yaml:19)
           works(bo, dock) — seed facts works(bo, dock)
           cel("run.slot == 'morning' && run.day != 3") — state condition on run.day, run.slot, decided at run time
 
@@ -20845,7 +20870,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 
@@ -20873,7 +20898,7 @@ project root: .
     objective `ferry.word`
       done: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- person(P), met(P), not rumor(P)
+        rule: trusted(P) :- person(P), met(P), not rumor(P) (world.schema.yaml:20)
           person(ada) — entity kind `person`; ada is a member
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
@@ -20929,13 +20954,13 @@ project root: .
     line `@ada` (line 9)
       when: holds('present', ['ada', 'inn'])
       present(ada, inn) — derived by 1 rule
-        rule: present(ada, inn) :- cel("run.slot == 'evening'")
+        rule: present(ada, inn) :- cel("run.slot == 'evening'") (world.schema.yaml:18)
           cel("run.slot == 'evening'") — state condition on run.slot, decided at run time
 
     choice `ask.ferry` (line 12)
       when: holds('trusted', ['ada'])
       trusted(ada) — derived by 1 rule
-        rule: trusted(P) :- met(P), not rumor(P)
+        rule: trusted(P) :- met(P), not rumor(P) (world.schema.yaml:20)
           met(ada) — asserted by scene `inn.ada` (scenes/inn/ada.lute)
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 ```
@@ -21850,7 +21875,7 @@ Members bound by occasions (dsl 0.27.0 §3):
   `project.index.json` beat rows: the beat answers an untargeted `select: sequence` occasion once
   per listed member, in list order. Judge each member's eligibility at the raise with
   `occasion.target` bound to it, and present the beat once for each eligible member, binding
-  `occasion.target` while it runs. `once` spends the beat, not a member. Omitted when unauthored.
+  `occasion.target` while it runs. `once` and `spentBy` spend each member separately (dsl 0.28.0). Omitted when unauthored.
 - **Occasion payloads**: an occasion declared with `payload: { <field>: <type> }` hands typed
   values to each raise. Bind `occasion.payload.<field>` to the raise's values before its beats are
   judged, and unbind them once its beats have been presented: a payload lasts one raise. The
@@ -24009,7 +24034,7 @@ idempotency; permissions are not a runtime sandbox.
 
 ## Capability-resolution errors gate the exit code
 
-Some errors describe the **project**, not a span in a document: a plugin option that does not exist or fails its declared type, an `identity:` template naming an unknown token, a profile activating a plugin that is not installed, a malformed permission object, or a missing `--permission-profile`. Under `check`, they are part of the report: a plugin or profile resolve error for a document is that document's entry in `files[]` with `ok: false` and the resolve diagnostics in its `diagnostics`, and an invalid manifest in whole-project mode gives `files: []` with the manifest diagnostics in `project_diagnostics`. Other commands print them on the `lute:` channel — stderr, `lute: <CODE>: <message>` — because they have no document position to attach to. With `--json` that text is `error.message`, or a `meta.warnings` entry when the command goes on. Permission configuration errors never fall back to unrestricted behavior.
+Some errors describe the **project**, not a span in a document: a plugin option that does not exist or fails its declared type, an `identity:` template naming an unknown token, a profile activating a plugin that is not installed, a malformed permission object, or a missing `--permission-profile`. Under `check`, they are part of the report: a plugin or profile resolve error for a document is that document's entry in `files[]` with `ok: false` and the resolve diagnostics in its `diagnostics`, and an invalid manifest in whole-project mode gives `files: []` with the manifest diagnostics in `project_diagnostics`; any other resolve error of a whole-project run is a row of `project_diagnostics` at the `lute.project.yaml` it failed under. Other commands print them on the `lute:` channel — stderr, `lute: <CODE>: <message>` — because they have no document position to attach to. With `--json` that text is `error.message`, or a `meta.warnings` entry when the command goes on. Permission configuration errors never fall back to unrestricted behavior.
 
 Since 0.8.0 they set the exit code. Previously they printed and the build passed, so a typo'd plugin option shipped silently:
 
@@ -24030,7 +24055,7 @@ forced-single-root scan behind `compile --project`: a sibling document belonging
 to a nested subproject legitimately mis-resolves under a forced root, and that
 is not the target document's fault.
 
-**The harness consequence is the important part.** Read `lute check --json` through `data.files[].diagnostics` (`data.files[0]` for a single document) and, in whole-project mode, `data.project_diagnostics`; a resolve error is an entry with `ok: false`, not an empty report. For the other commands, exit `1` **without `data`** means a project-level error, and `error.message` carries its text: a loop that looks only for diagnostics and treats "none found" as "clean" would report success on a broken project. Branch on the exit status first, then read `error.code`, then `data`.
+**The harness consequence is the important part.** Read `lute check --json` through `data.files[].diagnostics` (`data.files[0]` for a single document) and, in whole-project mode, `data.project_diagnostics`; a resolve error is never an empty report: for a document operand it is a `files[]` entry with `ok: false`, and with `--project` it is an `error` row of `project_diagnostics` at `lute.project.yaml`, while the `files[]` entries may still read `ok: true`. For the other commands, exit `1` **without `data`** means a project-level error, and `error.message` carries its text: a loop that looks only for diagnostics and treats "none found" as "clean" would report success on a broken project. Branch on the exit status first, then read `error.code`, then `data`.
 
 Plugin resolution codes on this channel include `E-PLUGIN-OPTION-UNKNOWN`, `E-PLUGIN-OPTION-TYPE`, `E-PLUGIN-MISSING-ACTIVE`, `E-IDENTITY-TEMPLATE`, and the plugin load/assembly family (`E-PLUGIN-MANIFEST`, `E-PLUGIN-PARSE`, `E-PLUGIN-DUP-ID`, …). Permission loader/profile lookup errors use the same project-resolution channel and explicitly identify their permission context.
 
@@ -24078,8 +24103,8 @@ These are the diagnostics a model-driven loop actually trips, grouped by what to
 
 ```console
 $ lute context docs/examples/property-tracks.lute --project docs/examples --json
-{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
-  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … } }
+{"ok":true,"data":{ …, "enums": {}, "projectEnums": { "action": ["fadeInUp", …, "hide"], "anchor": ["left", "center", "right"],
+  "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … }, … }, "meta":{ … }}
 ```
 
 Both keys are folded into `capabilitySnapshot`, so the prompt-cache key already moves when a vocabulary does. If the union is empty for a slot the document needs, the fix is a *declaration*, not a different attribute value — see [Content vocabulary](/language/vocabulary/) for the three routes. Two follow-on codes catch a model writing the declaration itself: `E-ENUM-MISSING-SEMANTICS` (`action` declared without `exits:`, or `anchor` without `default:` — the compiler branches on those members and no longer infers them from a name prefix) and `E-DOMAIN-DUP` (one slot declared by both a plugin and a project route in the same root; pick one route per slot).
@@ -24134,7 +24159,7 @@ failed: scene.lute (1 error(s), 0 warning(s))
 
 **`W-CODE-AFTER-END`** — content after `::end` in the same straight-line body (section body, `<choice>` body, `<when>` arm, objective body, `<on>` body) is unreachable. Reported once per body, at the first such node. A generator that emits a terminator and then keeps writing produces exactly this. Promote it with `--deny W-CODE-AFTER-END` if dead content should block the loop.
 
-**`E-IDENTITY-TEMPLATE`** — a `lute.project.yaml` `identity:` template using a token other than `{prefix}`, `{speaker}`, `{code}`. Project-level, so it arrives on the `lute:` channel (see above), not in JSON.
+**`E-IDENTITY-TEMPLATE`** — a `lute.project.yaml` `identity:` template using a token other than `{prefix}`, `{speaker}`, `{code}`. Project-level: `check --json` carries it in the report, other commands on the `lute:` channel (see above).
 
 **`W-L10N-MISSING` / `E-LOCALE-BUNDLE`** — the localization round trip. The warning is one per `(lineId, locale)` pair a `compile --locale-bundle` bundle fails to cover; the error is a malformed bundle at `loc import` (unparseable input, a `lineId` appearing twice within one locale, an empty locale tag). A harness that owns translation should run `--deny W-L10N-MISSING` so an incomplete bundle cannot reach an artifact.
 
@@ -24182,8 +24207,7 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 positional and must not be invented or renumbered. Copy `data.projectRevision` and
 the file revisions from context into the patch base. Review `data.diff.changes`, then
 apply the same patch without `--dry-run`; replay with the project's own test,
-play, or trace scripts. `context --at <file>:<line>:<column>` accepts
-`--max-items <N>` and `--script <FILE>` (a script file, or a directory selecting every script under it; `--all-scripts` executes every play and test script of the project).
+play, or trace scripts. `--max-items <N>`, `--script <FILE>` (a script file, or a directory selecting every script under it) and `--all-scripts` (every play and test script of the project) belong to the `--node` report. `context --at <file>:<line>:<column>` does not use them: its result is the complete completion set at the cursor.
 Lute is a deterministic CLI boundary, not a chat application or MCP server.
 
 ## The patch request (0.47)
@@ -24331,7 +24355,7 @@ Each export kind has a normative schema. All are typed by one small manifest typ
 - `providers/*.yaml` — id registries resolved against a pinned snapshot.
 - `bridge/*.yaml` — typed runtime bridge capabilities.
 - `defs/*.yaml` — shared typed-CEL `@refs`.
-- `assetKinds` (`assetkinds/*.yaml`) — asset-id segment templates (compose / query modes) with ordered `fallback` hooks.
+- `assetKinds` (`assetkinds/*.yaml`) — asset-id kinds: `segments` joined by `sep`, or a `provider` catalog. The toolchain validates authored ids only: each segment's `const`, enum, number or provider membership, or, for a kind without `segments`, membership in its `provider`. `resolve: query`, `match`, `aliases`, `fallback` and `persistence` load, but `lute check` / `lute compile` neither perform nor check query matching, alias resolution, fallback hooks or persistence: no id is looked up from other attributes, and a hook or alias provider that does not exist is accepted.
 - `stampAttrs` (`stampattrs/*.yaml`) — extra attributes on content lines, directives and (since 0.50) `<branch>` / `<hub>` / `<choice>`, cross-cutting or scoped to named surfaces with `on:` (below).
 - `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md` — named enum domains, plugin-owned meta keys, and hover docs.
 - `events/*.yaml` — world events a quest's `<on event>` may name and `lute trace --event` fires.
@@ -25167,7 +25191,6 @@ A **profile** is a root-level capability selector: it decides which plugins — 
 profiles:
   global:                       # reserved name; inherited by every profile
     plugins: { lute.core: true }
-    lint: { unknownDirective: error }
   story:
     plugins: { arcia.vn: true }
   date:

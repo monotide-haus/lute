@@ -224,7 +224,7 @@ $ lute check --project /tmp/drowned-crown
 $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
-줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `context --at <file>:<line>:<column>`은 `--max-items <N>`과 `--script <FILE>`을 받을 수 있습니다(`--script`는 script file 또는 그 아래 모든 스크립트를 고르는 디렉터리이고, `--all-scripts`는 프로젝트의 모든 play/test 스크립트를 실행합니다). Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
+줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `--max-items <N>`, `--script <FILE>`(script file 또는 그 아래 모든 스크립트를 고르는 디렉터리), `--all-scripts`(프로젝트의 모든 play/test 스크립트)는 `--node` 보고서에 속합니다. `context --at <file>:<line>:<column>`은 이 옵션들을 사용하지 않으며, 결과는 커서 위치의 전체 completion 목록입니다. Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
 
 ## patch 요청 (0.47)
 

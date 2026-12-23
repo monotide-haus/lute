@@ -37,6 +37,13 @@ double-quoted scalar, or `cel("…")` string, CEL strings MUST use single quotes
 | `now() -> int` | current narrative-time tick |
 | `visited(string) -> bool` | scene presented in this save |
 
+`int` is the IR type of `now()` and of `validAt`'s third argument. In `.lute`
+source that value is `narrativeTime` (as is `quest.<id>.activatedAt`): it can
+only be `validAt`'s third argument or an operand of an ordering comparison
+(`<`, `<=`, `==`, `>`, `>=`) with another narrative time. There is no literal
+and no arithmetic, so `validAt('met', ['mira'], 3)`, `now() + 1` and
+`now() > 0` are errors (`E-TEMPORAL-ARG`).
+
 Lists have one element per relation argument: names, booleans, `"_"`, or
 `occasion.target`; `countDistinct` requires `"_"` at its column. Relation names
 are string literals. Arity/domain checks, `E-DATALOG-GUARD-FACT`, and
