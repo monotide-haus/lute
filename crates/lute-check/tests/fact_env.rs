@@ -948,6 +948,7 @@ fn or_of_prerequisites_guarantees_only_their_common_facts() {
         "visited(\"haven.s01ep01\") && visited(\"haven.s01ep03\")",
         KNOWS,
     ));
+    let r = root(&[("a.lute", &a), ("b.lute", &both), ("c.lute", &c)]);
     assert_eq!(codes(&r.guards("b.lute")), ["W-FACT-GUARANTEED"]);
 }
 
