@@ -98,7 +98,7 @@
     "redhat.vscode-yaml"
   ],
   "scripts": {
-    "vscode:prepublish": "node -e \"for (const f of ['lute.schema.json', 'lute.plugin.json']) require('node:fs').cpSync('../../schemas/' + f, 'schemas/' + f)\"",
+    "vscode:prepublish": "node copy-schemas.js",
     "package": "vsce package"
   },
   "dependencies": {
