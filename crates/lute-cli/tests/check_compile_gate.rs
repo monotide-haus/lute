@@ -16,7 +16,7 @@
 
 use std::path::PathBuf;
 
-mod support;
+use crate::support;
 
 fn run(args: &[&str]) -> std::process::Output {
     support::run_cli(args)

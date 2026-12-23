@@ -3,7 +3,7 @@
 //! read 3x -> JSON carries `covered` on the primary; human output appends a
 //! trailing `(+2 more: …)`; the summary count is by primaries (1 error).
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

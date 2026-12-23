@@ -12,13 +12,18 @@ interface DemoWindow extends Window {
   };
 }
 
+const repo = process.cwd().replace(/\/packages\/player-web$/, "");
+
+/** The design size: every screenshot is taken at it. */
+const designSize = { width: 1280, height: 720 };
+/** What the demo is played at: a sixteenth of the pixels for SwiftShader to draw each frame. */
+const playSize = { width: 320, height: 180 };
+
 test.describe.serial("player demo", () => {
   let browser: Browser;
   let page: Page;
-  let mountPage: Page;
   let server: ChildProcessWithoutNullStreams;
   let baseUrl = "";
-  let mountScript = "";
   const errors: string[] = [];
 
   test.beforeAll(async () => {
@@ -32,7 +37,6 @@ test.describe.serial("player demo", () => {
         );
       });
     });
-    const repo = process.cwd().replace(/\/packages\/player-web$/, "");
     const release = `${repo}/target/release/lute`;
     const debug = `${repo}/target/debug/lute`;
     const explicit = process.env.LUTE_BIN;
@@ -61,6 +65,30 @@ test.describe.serial("player demo", () => {
       server.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
       server.once("exit", (code) => rejectServer(new Error(`demo exited ${code}: ${output}`)));
     });
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--use-gl=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+    });
+    page = await browser.newPage({ viewport: playSize });
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => "luteDemo" in window);
+  });
+
+  test.afterAll(async () => {
+    await browser?.close();
+    server?.kill("SIGTERM");
+  });
+
+  /**
+   * A page with two more players of the demo, mounted through `mount` and
+   * `mountPlayer`. Only the test that uses them opens it: their frames would
+   * slow every other test's.
+   */
+  const openMountParity = async (): Promise<Page> => {
     const hostDir = mkdtempSync(join(`${repo}/packages/player-web`, ".mount-parity-"));
     const hostFile = join(hostDir, "main.ts");
     writeFileSync(
@@ -170,23 +198,12 @@ window.mountParity = {
       ],
     });
     if (!built.success) throw new Error(built.logs.map((log) => log.message).join("\n"));
-    mountScript = await built.outputs[0]!.text();
+    const mountScript = await built.outputs[0]!.text();
     rmSync(hostDir, { recursive: true, force: true });
-    browser = await chromium.launch({
-      headless: true,
-      args: [
-        "--use-gl=swiftshader",
-        "--enable-unsafe-swiftshader",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
-    });
-    mountPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const mountPage = await browser.newPage({ viewport: designSize });
     await mountPage.route("**/mount-parity.js", (route) =>
       route.fulfill({ status: 200, contentType: "text/javascript", body: mountScript }),
     );
-    page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.goto(baseUrl, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => "luteDemo" in window);
     await mountPage.goto(baseUrl, { waitUntil: "networkidle" });
     await mountPage.evaluate((scriptUrl) => {
       document.body.innerHTML = `<div id="first"></div><div id="second"></div>`;
@@ -196,17 +213,23 @@ window.mountParity = {
       document.body.appendChild(script);
     }, `${baseUrl}mount-parity.js`);
     await mountPage.waitForFunction(() => "mountParity" in window);
-  });
-
-  test.afterAll(async () => {
-    await browser?.close();
-    server?.kill("SIGTERM");
-  });
+    return mountPage;
+  };
 
   const view = (): Promise<{ flow: string; countdownRemaining?: number }> =>
     page.evaluate(() => (window as unknown as DemoWindow).luteDemo.view());
+  /** Lay the demo out in a viewport of `size`. */
+  const resize = async (size: typeof designSize | typeof playSize): Promise<void> => {
+    await page.setViewportSize(size);
+    await page.waitForFunction(
+      (width) => document.querySelector("canvas")?.clientWidth === width,
+      size.width,
+    );
+  };
   const screenshot = async (name: string): Promise<void> => {
+    await resize(designSize);
     const bytes = await page.screenshot({ path: `test-results/${name}.png` });
+    await resize(playSize);
     const average = bytes.reduce((sum, byte) => sum + byte, 0) / Math.max(1, bytes.length);
     const variance =
       bytes.reduce((sum, byte) => sum + (byte - average) ** 2, 0) / Math.max(1, bytes.length);
@@ -246,8 +269,8 @@ window.mountParity = {
   });
 
   test("plays to an ending with real keyboard input; the timed choice expires", async () => {
-    // A full playthrough under SwiftShader on a CI runner takes minutes (about 10 on the
-    // slower GitHub runner class), so the deadline allows about 1.5x that.
+    // A full playthrough takes minutes: the demo's cues advance at most 0.1s a frame, so
+    // slow software-rendered frames stretch every one of them.
     test.setTimeout(960_000);
     await freshGame();
     let timedExpired = false;
@@ -303,6 +326,9 @@ window.mountParity = {
   });
 
   test("mount parity resumes snapshots, exposes the bundle, and mirrors facade Effects", async () => {
+    // Bundling the host script and mounting its two players count against this test too.
+    test.setTimeout(240_000);
+    const mountPage = await openMountParity();
     let bundleRequests = 0;
     mountPage.on("request", (request) => {
       if (request.url().endsWith("/bundle/project.index.json")) bundleRequests += 1;

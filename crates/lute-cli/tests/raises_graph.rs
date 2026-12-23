@@ -9,7 +9,7 @@
 //! lists `intro` and `chapter2` as one layer of unordered entry points) and
 //! no record carries `raises`.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

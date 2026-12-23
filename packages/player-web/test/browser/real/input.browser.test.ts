@@ -17,6 +17,7 @@ import {
   playthroughTimeout,
   playUntil,
   press,
+  resize,
   waitFor,
   type RealPlayer,
 } from "../support/real-player.js";
@@ -49,13 +50,6 @@ const line = (player: RealPlayer): string =>
   drawnTexts(player.pixi.layers.dialogue)
     .filter((piece) => piece !== "" && piece !== "▼")
     .join("\n");
-
-/** Lay the mounted player out again after its element changed size. */
-const resize = (player: RealPlayer, width: number, height: number): void => {
-  player.element.style.width = `${width}px`;
-  player.element.style.height = `${height}px`;
-  player.pixi.app.resize();
-};
 
 const button = (player: RealPlayer, caption: string) =>
   waitFor(() => buttonLabelled(player.pixi.layers.overlay, caption), `the ${caption} button`);

@@ -3,7 +3,7 @@
 //! manifest's `options[].default` — for an authored value and for an omitted
 //! attr's declared `default:` alike. An option with neither keeps the skip.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

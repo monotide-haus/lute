@@ -30,7 +30,7 @@ describe("lineage across a reload over the compiled demo", () => {
     "run 2 after a reload draws the prev.run line and run 1's user value",
     async () => {
       const storageKey = `lute-test-lineage-${crypto.randomUUID()}`;
-      player = await mountProject("demo", { storageKey });
+      player = await mountProject("demo", { storageKey, stage: "small" });
       const first = await playReading(player, (_reading, view) => view.flow === "ended", [
         "release",
       ]);
@@ -38,7 +38,7 @@ describe("lineage across a reload over the compiled demo", () => {
       expect(first.lines.some((line) => shows(line, remembered))).toBe(false);
       await player.close();
 
-      player = await mountProject("demo", { storageKey });
+      player = await mountProject("demo", { storageKey, stage: "small" });
       const second = await playReading(player, (reading) =>
         reading.lines.some((line) => shows(line, "The lighthouse blinked three times.")),
       );

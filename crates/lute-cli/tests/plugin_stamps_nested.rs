@@ -5,7 +5,7 @@
 //! key (`tag` here) no longer repeats that key. Transcripts render a line's
 //! stamps as authored, so a needle naming one still matches.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -1,7 +1,7 @@
 //! dsl 0.3.0 §5: asserting a fact of a relation with `key:` supersedes the
 //! live fact on the same key, wherever the fact is asserted.
 
-mod support;
+use crate::support;
 
 use support::{run_cli, TempProject};
 

@@ -4,7 +4,7 @@
 //! the template body around the use's body (`::body`), and chains the
 //! listed scenes without any `on:`/`after:`/`priority:` of their own.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

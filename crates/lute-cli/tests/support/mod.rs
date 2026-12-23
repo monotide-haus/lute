@@ -1,8 +1,3 @@
-#![expect(
-    dead_code,
-    reason = "each integration-test binary compiles this module on its own and uses a different subset of it"
-)]
-
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

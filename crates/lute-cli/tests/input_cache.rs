@@ -10,7 +10,7 @@
 //! fresh cache), and `doctor`, `catalog refresh` and `scenario reach
 //! --endings` built a whole model besides.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

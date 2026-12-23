@@ -4,7 +4,7 @@
 //! #160 / #161 (hints). Each project is the issue's repro. #167 is in
 //! `check_project/late.rs`, next to the 0.28.0 test it narrows.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

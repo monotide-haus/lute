@@ -2,7 +2,7 @@
 //! holes the dogfood runs found (T1-13, T1-14, T2-5, T3-11, T3-15). Every
 //! test here reproduces a verdict the tool used to get wrong in silence.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};

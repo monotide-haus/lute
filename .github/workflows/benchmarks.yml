@@ -1,7 +1,10 @@
 name: Benchmarks
 
+# Ready pull requests only: marking a draft ready starts both jobs on its head,
+# and so does every later push. A draft's run skips them.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "crates/**"
       - "Cargo.*"
@@ -34,6 +37,7 @@ env:
 jobs:
   benchmark:
     name: A/B benchmark gate
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -192,6 +196,7 @@ jobs:
 
   vocab-grid:
     name: Project-model cost gate (vocab-grid.py)
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

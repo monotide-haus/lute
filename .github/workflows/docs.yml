@@ -75,13 +75,16 @@ jobs:
         run: rustup toolchain install --profile minimal
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: lute-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build lute-cli
         run: cargo build --locked -q -p lute-cli
       # Formatting is a source-preservation contract for both the dogfood corpus and
       # runtime conformance fixtures; check mode must not rewrite the checkout.
       # conformance/diagnostics/ holds deliberately invalid sources (some do not
-      # parse), pinned by `cargo test -p lute-cli --test conformance` instead.
+      # parse), pinned by `cargo test -p lute-cli --test integration conformance::` instead.
       - name: Check formatted corpus
         run: |
           dirs=()

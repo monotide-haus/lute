@@ -7,7 +7,7 @@
 //! kind effect reading `@<attr>` fails the plugin's load, and no entry or
 //! grant carries `attrs`, so each test below fails there.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

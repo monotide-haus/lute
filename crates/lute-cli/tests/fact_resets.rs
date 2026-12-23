@@ -1,7 +1,7 @@
 //! 0.50.0 §5.4 at every document boundary: a fact is proven beyond one only
 //! when every reset that clears it also undoes what carried it there.
 
-mod support;
+use crate::support;
 
 use support::{run_cli, TempProject};
 

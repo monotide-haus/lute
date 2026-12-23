@@ -2,7 +2,7 @@
 //! must set (T3-2), `lute beats`' `covered by` verdict (T3-3), `lute scenario
 //! --facts` (T3-11) and `lute doctor --strict` (T3-12).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

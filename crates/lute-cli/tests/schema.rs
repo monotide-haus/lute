@@ -2,7 +2,7 @@
 //! uses — every command, argument and option `--help` shows — under `data`
 //! with `--json`, narrowing one level per path word.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::process::Command;

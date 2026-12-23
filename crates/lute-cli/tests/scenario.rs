@@ -8,7 +8,7 @@
 //! confirming the full §6 diagnostics table is wired (`E-CONN-UNKNOWN-NODE`
 //! exits non-zero) — connectivity T14's "Also confirm" step.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

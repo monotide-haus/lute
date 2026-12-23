@@ -3,7 +3,7 @@
 //! project's documents import, its plugin set, and the project index defs —
 //! with checker diagnostics and exit codes 0 / 1 / 2.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

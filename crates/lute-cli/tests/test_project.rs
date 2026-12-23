@@ -11,7 +11,7 @@
 //! plugin supplying the `::announce` directive — since those are the two things that
 //! actually broke.
 
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 use std::process::Command;

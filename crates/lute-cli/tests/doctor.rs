@@ -3,7 +3,7 @@
 //! them, play scripts, scenario tests — and warns when the `lute-lsp` an
 //! editor would launch from `PATH` is not this toolchain's version.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

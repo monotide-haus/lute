@@ -40,7 +40,7 @@ export const barkFixtureRoot = join(
   "bark-host-045",
 );
 
-let cliBuilt = false;
+let binary: string | undefined;
 
 const command = (args: ReadonlyArray<string>, cwd: string) => {
   const result = Bun.spawnSync([...args], {
@@ -56,17 +56,19 @@ const command = (args: ReadonlyArray<string>, cwd: string) => {
   return result.stdout.toString();
 };
 
+/** `LUTE_BIN`, else the workspace debug build (cargo is incremental: an up-to-date build is a no-op). */
+export const luteBinary = (): string => {
+  if (binary !== undefined) return binary;
+  const fromEnv = process.env.LUTE_BIN;
+  if (fromEnv !== undefined && fromEnv !== "") return (binary = fromEnv);
+  command(["cargo", "build", "-q", "-p", "lute-cli"], repositoryRoot);
+  return (binary = join(targetDir, "debug", "lute"));
+};
+
 export const compileBundle = (projectDir: string): Effect.Effect<string> =>
   Effect.sync(() => {
-    if (!cliBuilt) {
-      command(["cargo", "build", "-q", "-p", "lute-cli"], repositoryRoot);
-      cliBuilt = true;
-    }
     const output = mkdtempSync(join(tmpdir(), "lute-runtime-bundle-"));
-    command(
-      [join(targetDir, "debug", "lute"), "compile", "--project", projectDir, "-o", output],
-      repositoryRoot,
-    );
+    command([luteBinary(), "compile", "--project", projectDir, "-o", output], repositoryRoot);
     return output;
   });
 

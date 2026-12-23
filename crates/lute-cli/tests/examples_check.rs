@@ -1,6 +1,6 @@
 // crates/lute-cli/tests/examples_check.rs
 // Mirrors the harness in crates/lute-cli/tests/cli.rs (assert_cmd style).
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -252,7 +252,8 @@ fn corpus_no_false_positive_episode_dup_across_or_within_project_roots() {
     // gated-line.lute 1->5, arcia-portrait.lute 5->6) -- content/behavior
     // unchanged (only scene identity), verified by every other corpus test
     // in this file/`examples_compile.rs` staying green and by the e2e
-    // compile goldens (`e2e__components_scene.snap`/`e2e__gated_line.snap`)
+    // compile goldens (`integration__e2e__components_scene.snap`,
+    // `integration__e2e__gated_line.snap`)
     // drifting ONLY on the identity-derived `episode`/`episodeId`/`lineId`
     // fields, never on emitted commands.
     let run = check_project(&examples_dir());

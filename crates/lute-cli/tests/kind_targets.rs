@@ -5,7 +5,7 @@
 //! project index carry the resolved `targetKind`, and `lute beats` lists the
 //! kind's own ladder.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

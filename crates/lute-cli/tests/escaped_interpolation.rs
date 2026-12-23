@@ -6,7 +6,7 @@
 //! markers. Every scanner reads an odd backslash run before `{{` as the
 //! escape, so `\\{{run.b}}` is a backslash and a marker everywhere.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

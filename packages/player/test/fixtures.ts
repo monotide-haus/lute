@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { compileBundle, repositoryRoot } from "../../runtime/test/support.js";
+import { compileBundle, luteBinary, repositoryRoot } from "../../runtime/test/support.js";
 
 const fixtures = join(import.meta.dirname, "fixtures");
 
@@ -23,14 +23,8 @@ const quayTranslations = [
   join(fixtures, "quay-locale", "ja.json"),
 ];
 
-const luteBinary = join(
-  process.env.CARGO_TARGET_DIR ?? join(repositoryRoot, "target"),
-  "debug",
-  "lute",
-);
-
 const lute = (args: ReadonlyArray<string>): void => {
-  const result = Bun.spawnSync([luteBinary, ...args], {
+  const result = Bun.spawnSync([luteBinary(), ...args], {
     cwd: repositoryRoot,
     env: { ...process.env, LUTE_TELEMETRY: "0" },
     stdout: "pipe",
@@ -47,7 +41,7 @@ const compiled = new Map<string, string>();
 /**
  * `project` compiled with `translations`: `lute loc import <translations>`
  * then `lute compile --project <project> --locale-bundle <bundle> -o <dir>`, with the binary
- * `compileBundle` builds (once per project).
+ * `compileBundle` uses (once per project).
  */
 const compileTranslated = (
   project: string,
@@ -56,7 +50,7 @@ const compileTranslated = (
   Effect.gen(function* () {
     const cached = compiled.get(project);
     if (cached !== undefined) return cached;
-    // Builds the CLI once (and checks the project compiles without locales).
+    // Checks the project compiles without locales too.
     yield* compileBundle(project);
     const work = mkdtempSync(join(tmpdir(), "lute-player-locale-"));
     const localeBundle = join(work, "locales.json");

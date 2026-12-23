@@ -3,7 +3,7 @@
 //! reads its answers through [`support::answer`], which holds the rules all
 //! answers share.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

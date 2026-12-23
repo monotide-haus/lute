@@ -2,7 +2,7 @@
 //! `until=` at the raise), through the built `lute` binary over a small
 //! temp project whose schema declares the clock.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

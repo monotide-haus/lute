@@ -5,7 +5,7 @@
 //! tree printed once; `lute play --derivation` provenance; `lute lore`'s entry
 //! `when` and Derived section; `lute scenario envelope`'s producer wording.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

@@ -3,7 +3,7 @@
 //! (refused steps, skipped clock raises, `end: terminal`) and as `lute beats`
 //! marks them (a target whose gate can never hold).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

@@ -6,7 +6,7 @@
 //! display-name collisions (§2.8, T3-13) and the member / clash hints (§8,
 //! T3-7/T3-8).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

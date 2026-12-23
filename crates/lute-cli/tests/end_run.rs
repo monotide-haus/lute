@@ -6,7 +6,7 @@
 //! `tests/conformance.rs`, which replays EVERY fixture in the corpus instead
 //! of this one — a strict superset of the check it replaces.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

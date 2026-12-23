@@ -6,7 +6,7 @@
 //! level tests below fail there. The `compile --deny` tests fail there too:
 //! 0.49.1 compiled past a `--deny`-promoted check warning (#204).
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Output};

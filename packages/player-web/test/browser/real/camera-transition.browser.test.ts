@@ -13,6 +13,7 @@ import {
   playReading,
   playthroughTimeout,
   press,
+  resizeStage,
   shows,
   stagePixels,
   waitFor,
@@ -130,15 +131,18 @@ describe("camera transitions over the compiled demo", () => {
   it(
     "ends chapter two's wipeLeft and chapter three's dissolve cues visible, framed",
     async () => {
-      player = await mountProject("demo");
+      // Read on a small stage; each check draws at the design size.
+      player = await mountProject("demo", { stage: "small" });
       const reading = await playReading(player, (read) =>
         read.lines.some((line) => shows(line, "The lighthouse door opens onto a stair")),
       );
+      resizeStage(player, "design");
       await settle();
       expectActorsDrawn(player);
       // `close` framing (zoom 1.3) on mara.
       expect(player.pixi.layers.camera.scale.x).toBeCloseTo(1.3);
       const mark = reading.lines.length;
+      resizeStage(player, "small");
       await playReading(
         player,
         (read) =>
@@ -148,6 +152,7 @@ describe("camera transitions over the compiled demo", () => {
         [],
         reading,
       );
+      resizeStage(player, "design");
       await settle();
       expectActorsDrawn(player);
       // `wide` framing (zoom 1).

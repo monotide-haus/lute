@@ -24,27 +24,39 @@ export interface RealPlayer {
   readonly close: () => Promise<void>;
 }
 
-/** What a test may vary: the start (`seed`/`snapshot`/`session`) and the host-side options. */
+/**
+ * Element sizes a test mounts the player in. `design` is the design size, so
+ * stage and canvas coordinates agree: for a test that reads pixels or
+ * positions. `small` draws a sixteenth of the pixels, so SwiftShader frames
+ * are cheaper: for a test that plays far and reads the display tree only.
+ */
+export const stageSizes = {
+  design: { width: 1280, height: 720 },
+  small: { width: 320, height: 180 },
+} as const;
+
+/** What a test may vary: the start (`seed`/`snapshot`/`session`), the host-side options and the element's size (`design` unless named). */
 export type RealMountOptions = LutePlayerStart &
-  Partial<Pick<MountOptions, "storageKey" | "host" | "cueFactory" | "linePacing" | "autosave">>;
+  Partial<Pick<MountOptions, "storageKey" | "host" | "cueFactory" | "linePacing" | "autosave">> & {
+    readonly stage?: keyof typeof stageSizes;
+  };
 
 /**
  * Mount a project compiled in `globalSetup.ts` (`demo` is
- * `examples/player-demo`; others are `test/fixtures/<name>`) in a 1280×720
- * element (the design size, so stage and canvas coordinates agree). Every
- * mount gets a fresh `storageKey` unless `options.storageKey` names one;
- * mounting again with the same key after `close` models a page reload over
- * the same browser storage.
+ * `examples/player-demo`; others are `test/fixtures/<name>`) in an element
+ * of `options.stage`'s size. Every mount gets a fresh `storageKey` unless
+ * `options.storageKey` names one; mounting again with the same key after
+ * `close` models a page reload over the same browser storage.
  */
 export const mountProject = async (
   name: keyof ProvidedContext["luteProjects"],
-  options: RealMountOptions = {},
+  { stage = "design", ...options }: RealMountOptions = {},
 ): Promise<RealPlayer> => {
   const urls = inject("luteProjects")[name];
   const absolute = (path: string): string => new URL(path, location.origin).href;
   const element = document.createElement("div");
-  element.style.width = "1280px";
-  element.style.height = "720px";
+  element.style.width = `${stageSizes[stage].width}px`;
+  element.style.height = `${stageSizes[stage].height}px`;
   element.tabIndex = 0;
   document.body.appendChild(element);
   const scope = Scope.makeUnsafe();
@@ -77,6 +89,17 @@ export const mountProject = async (
     },
   };
 };
+
+/** Lay the mounted player out again in an element of another size. */
+export const resize = (player: RealPlayer, width: number, height: number): void => {
+  player.element.style.width = `${width}px`;
+  player.element.style.height = `${height}px`;
+  player.pixi.app.resize();
+};
+
+/** {@link resize} to one of {@link stageSizes}. */
+export const resizeStage = (player: RealPlayer, stage: keyof typeof stageSizes): void =>
+  resize(player, stageSizes[stage].width, stageSizes[stage].height);
 
 /**
  * Poll `probe` every frame-ish until it returns a value other than `undefined`/`false`.

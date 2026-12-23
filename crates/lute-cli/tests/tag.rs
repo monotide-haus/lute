@@ -3,7 +3,7 @@
 //! untagged `:line` AND that a second run is a byte-identical no-op (idempotent,
 //! never partial-writes). Pins the Task L2 acceptance contract.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::{Command, Stdio};

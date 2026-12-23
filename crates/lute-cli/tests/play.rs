@@ -5,7 +5,7 @@
 //! `once` spending, `newRun`, quest-gated beats, entry beats, and the exit-code
 //! contract (0 complete, 1 error or incomplete, 2 usage).
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

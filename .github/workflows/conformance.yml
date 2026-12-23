@@ -7,14 +7,16 @@ on:
     branches: [main]
   pull_request:
 
-# One in-flight run per ref; a new push cancels the previous run.
+# One in-flight run per ref; a new push cancels the previous run of a pull
+# request. On main the running one finishes, so it saves its cache.
 concurrency:
   group: conformance-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # CI never writes Lute telemetry (dsl 0.43.0 §6).
   LUTE_TELEMETRY: "0"
+  CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
@@ -38,8 +40,14 @@ jobs:
           cache-dependency-path: conformance/harness/go/go.sum
       - name: Install Rust
         run: rustup toolchain install --profile minimal
+      # The run on main saves the dependencies of a dev-profile `lute` for every
+      # job with this key (test.yml `build`, docs.yml `examples`). The key covers
+      # the `CARGO_*` variables too, so those workflows set the same ones.
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: lute-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build lute-cli
         run: cargo build --locked -q -p lute-cli
       - name: Install JavaScript harness

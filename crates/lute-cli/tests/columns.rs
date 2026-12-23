@@ -2,7 +2,7 @@
 //! or an em dash before the error on its line is one column per character,
 //! never its UTF-8 byte length. A literal-domain error points at the literal.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

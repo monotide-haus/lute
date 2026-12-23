@@ -4,7 +4,7 @@
 //! the built-in directives, occasion target domains and descriptions, and
 //! every scene / quest / entry id in the project.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

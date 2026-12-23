@@ -22,7 +22,7 @@ describe("leaving an ended run", () => {
   it(
     "Back to title on the ended screen reaches the title with no confirm drawn",
     async () => {
-      const mounted = (player = await mountProject("cg-stage"));
+      const mounted = (player = await mountProject("cg-stage", { stage: "small" }));
       await playReading(mounted, (_reading, view) => view.flow === "ended");
       const overlay = mounted.pixi.layers.overlay;
       const back = await waitFor(

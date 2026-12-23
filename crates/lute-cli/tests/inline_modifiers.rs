@@ -4,7 +4,7 @@
 //! (`E-L10N-MODIFIERS`), `play --json` line events carry `segments` beside
 //! the plain `text`, and `context` describes the modifier surface.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

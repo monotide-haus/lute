@@ -5,7 +5,7 @@
 //! `background`/`music` optional. Expectations derive the toolchain line from
 //! [`LUTE_LANG_VERSION`], so they hold on every release line.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 use std::process::Command;

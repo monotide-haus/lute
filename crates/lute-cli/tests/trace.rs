@@ -4,7 +4,7 @@
 //! `Refused`->1, `Incomplete`->1), the `--json` determinism contract, and the
 //! ONE reverse Cargo edge this task wires (D15).
 
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 use std::process::Command;

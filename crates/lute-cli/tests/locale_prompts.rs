@@ -3,7 +3,7 @@
 //! prompt-id `E-CHOICE-DUP`), source hashes (`sourceHash` rows, bundle
 //! `schemaVersion: 2`, `W-L10N-STALE`) and the project index's `contentLang`.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

@@ -15,7 +15,7 @@
 //! observable. §9 rule 4's suite reuses both builders: with a single caller,
 //! rule 4's intersection over call sites and a union are indistinguishable.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

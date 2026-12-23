@@ -3,7 +3,7 @@
 //! `--entry` is a usage error (exit 2) — there is no sequence to play.
 //! Fixture: the `conformance/lore-entry` source and its frozen artifact.
 
-mod support;
+use crate::support;
 
 use std::process::Command;
 

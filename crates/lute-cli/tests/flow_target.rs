@@ -5,7 +5,7 @@
 //! player suite raises them through the runtime
 //! (`packages/player/test/flow-target.test.ts`).
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

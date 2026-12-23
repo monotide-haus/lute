@@ -3,7 +3,7 @@
 //! from `CheckResult::ok`, `--json` serializes the result, and `catalog refresh`
 //! → `check --providers` round-trips the on-disk provider snapshot format.
 
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 use std::process::Command;

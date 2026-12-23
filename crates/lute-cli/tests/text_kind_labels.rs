@@ -6,7 +6,7 @@
 //! carries both forms). The checker rejects a malformed plural hint and a
 //! label for an id the kind does not have.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

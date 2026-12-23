@@ -158,18 +158,22 @@ fn play_scripts_match_resumable_runtime() {
     );
 }
 
-/// §7.2 / §12.2 (c): a snapshot taken at an input point — suspended
-/// mid-input included — round-trips through JSON text, and the run that
-/// continues from the restored state produces the same outputs.
-#[test]
-fn snapshot_and_restore_at_input_points() {
+/// The scripts of one part: every [`SNAPSHOT_PARTS`]th of [`all_scripts`],
+/// from the `part`th on. The parts are disjoint and together hold every script.
+fn snapshot_part(part: usize) {
     let (mut scripts, mut points, mut suspended) = (0, 0, 0);
-    for script in all_scripts() {
+    for script in all_scripts().into_iter().skip(part).step_by(SNAPSHOT_PARTS) {
         let Ok(run) = events::script_run(&project_of(&script), &script, false) else {
             continue;
         };
         let runtime = &run.runtime;
         let driven = drive(&run, &script);
+        // Every point replays the outputs after it, so each is serialized once.
+        let outputs: Vec<String> = driven
+            .points
+            .iter()
+            .map(|(_, _, output)| json(output))
+            .collect();
         let example = !script.starts_with(root().join("conformance"));
         for (k, (_, state, _)) in driven.points.iter().enumerate() {
             let waiting = state.continuation.is_some();
@@ -189,12 +193,12 @@ fn snapshot_and_restore_at_input_points() {
                 script.display()
             );
             let mut state = restored;
-            for (input, _, expected) in &driven.points[k + 1..] {
+            for ((input, _, _), expected) in driven.points.iter().zip(&outputs).skip(k + 1) {
                 let input = input.clone().expect("only begin has no input");
                 let (next, output) = runtime.step(state, input).unwrap_or_else(|(_, r)| {
                     panic!("{} @{k}: {} {}", script.display(), r.code, r.message)
                 });
-                assert_eq!(json(&output), json(expected), "{} @{k}", script.display());
+                assert_eq!(&json(&output), expected, "{} @{k}", script.display());
                 state = next;
             }
             points += 1;
@@ -202,8 +206,51 @@ fn snapshot_and_restore_at_input_points() {
         }
         scripts += 1;
     }
-    println!("runtime_snapshot: scripts={scripts}, points={points}, suspended={suspended}");
-    assert!(suspended > 0, "no suspended state was snapshotted");
+    println!(
+        "runtime_snapshot part {part}: scripts={scripts}, points={points}, suspended={suspended}"
+    );
+    assert!(
+        suspended > 0,
+        "part {part} snapshotted no suspended state in {scripts} scripts"
+    );
+}
+
+/// One test per part, and [`SNAPSHOT_PARTS`] from the list itself; a list
+/// that skips or repeats a part does not compile.
+macro_rules! snapshot_parts {
+    ($($name:ident = $part:literal),+ $(,)?) => {
+        const SNAPSHOT_PARTS: usize = [$($part),+].len();
+        const _: () = {
+            let parts: [usize; SNAPSHOT_PARTS] = [$($part),+];
+            let mut i = 0;
+            while i < parts.len() {
+                assert!(parts[i] == i, "the parts are numbered 0, 1, 2, … in order");
+                i += 1;
+            }
+        };
+        $(
+            #[test]
+            fn $name() {
+                snapshot_part($part);
+            }
+        )+
+    };
+}
+
+// §7.2 / §12.2 (c): a snapshot taken at an input point — suspended mid-input
+// included — round-trips through JSON text, and the run that continues from
+// the restored state produces the same outputs. The replay grows with the
+// square of a script's length, so the scripts are split over several tests,
+// which run side by side.
+snapshot_parts! {
+    snapshot_and_restore_at_input_points_0 = 0,
+    snapshot_and_restore_at_input_points_1 = 1,
+    snapshot_and_restore_at_input_points_2 = 2,
+    snapshot_and_restore_at_input_points_3 = 3,
+    snapshot_and_restore_at_input_points_4 = 4,
+    snapshot_and_restore_at_input_points_5 = 5,
+    snapshot_and_restore_at_input_points_6 = 6,
+    snapshot_and_restore_at_input_points_7 = 7,
 }
 
 /// `snapshot-hub`'s first raise, suspended at its first choice: the state,
