@@ -85,7 +85,14 @@ it("Title buttons emit New, Continue, Load and Settings", () => {
   ]);
 });
 it("Hud has all nine quick actions", () => {
-  expect(buttons(new HudScreen(theme, () => {}, { auto: true, skip: true })).length).toBe(9);
+  const hud = new HudScreen(theme, () => {}, { auto: true, skip: true });
+  expect(buttons(hud)).toHaveLength(9);
+  // Each caption is drawn at its own size and stays on its button.
+  for (const button of buttons(hud)) {
+    const caption = button.children.find((child) => child instanceof Text)!;
+    expect(caption.getBounds().height).toBeGreaterThan(14);
+    expect(caption.getBounds().right).toBeLessThan(button.getBounds().right);
+  }
 });
 it("Backlog voice button emits replayVoice", () => {
   const value = actions();
@@ -125,7 +132,7 @@ function saveLoad(
   slots: ReadonlyArray<SlotInfo>,
   occupied: ReadonlyArray<SlotId> = slots.map((entry) => entry.slot),
 ): Extract<ScreenModel, { _tag: "SaveLoad" }> {
-  return { _tag: "SaveLoad", mode, slots, occupied };
+  return { _tag: "SaveLoad", mode, slots, occupied, locale: "en" };
 }
 function texts(node: Container): string[] {
   return node.children.flatMap((child) =>
@@ -153,6 +160,15 @@ it("SaveLoad empty cards save to their own slot numbers on every page", () => {
     ...Array.from({ length: 12 }, (_, index) => ({ type: "saveSlot", slot: index + 1 })),
     { type: "close" },
   ]);
+});
+it("SaveLoad writes a save's time in the player's locale and the reader's time zone", () => {
+  const savedAt = "2026-12-23T01:59:03.898Z";
+  const model = { ...saveLoad("load", [{ ...save(1), savedAt }]), locale: "ko" };
+  const written = new Date(savedAt).toLocaleString("ko", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  expect(texts(new SaveLoadScreen(model, theme, () => {}))).toContain(written);
 });
 it("SaveLoad shows a slot whose save cannot be read as taken, not empty", () => {
   const view = new SaveLoadScreen(saveLoad("save", [], [2]), theme, () => {});

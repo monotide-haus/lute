@@ -230,10 +230,11 @@ export class LoadingScreen extends ScreenView {
   }
 }
 
-/** Idle flow menu. */
+/** What can be started while the story is idle; no heading, as the options say it. */
 export class IdleScreen extends ScreenView {
   constructor(model: Extract<ScreenModel, { _tag: "Idle" }>, theme: Theme, emit: EmitAction) {
-    super("Continue", theme, emit, 620, 420);
+    super("", theme, emit, 620, 420);
+    this.title.visible = false;
     model.options.forEach((option, index) => {
       const x = 190 + (index % 2) * 270;
       const y = 130 + Math.floor(index / 2) * 60;

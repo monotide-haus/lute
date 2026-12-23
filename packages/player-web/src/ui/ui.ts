@@ -182,7 +182,7 @@ export class Ui implements UiShape {
     const hud = new HudScreen(this.theme, this.push, state);
     hud.position.set(
       Math.max(16, this.design.width - HudScreen.totalWidth - 20),
-      this.design.height - 32,
+      this.design.height - HudScreen.buttonHeight - 4,
     );
     // A rebuilt bar (a label changed) takes over exactly what the old one was doing on screen.
     hud.visible = previous?.visible ?? false;

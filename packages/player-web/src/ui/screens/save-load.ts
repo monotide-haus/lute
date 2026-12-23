@@ -15,6 +15,14 @@ type SaveLoadModel = Extract<ScreenModel, { _tag: "SaveLoad" }>;
 /** Number of cards per page. */
 export const SLOTS_PER_PAGE = 6;
 
+/** A save's ISO time in the reader's time zone, written for `locale`; one that is no time as it is. */
+const savedTime = (savedAt: string, locale: string): string => {
+  const time = Date.parse(savedAt);
+  return Number.isNaN(time)
+    ? savedAt
+    : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(time);
+};
+
 /** A button of the screen, named so a rebuilt screen finds it again. */
 interface Spot {
   /** The slot of the card it is on; none for the paging and Close buttons. */
@@ -113,7 +121,7 @@ export class SaveLoadScreen extends ScreenView {
     label.position.set(x + 135, y + 20);
     this.addChild(label);
     const date = new Text({
-      text: save?.savedAt ?? "",
+      text: save === undefined ? "" : savedTime(save.savedAt, this.model.locale),
       style: { fontFamily: theme.font, fontSize: 14, fill: theme.text },
     });
     date.position.set(x + 135, y + 48);

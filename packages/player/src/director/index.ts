@@ -651,7 +651,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               occupied: [],
             }),
           ),
-          Effect.map((saves): ScreenModel => ({ _tag: "SaveLoad", mode: overlay, ...saves })),
+          Effect.map((saves): ScreenModel => ({
+            _tag: "SaveLoad",
+            mode: overlay,
+            locale: localeOf(currentSettings),
+            ...saves,
+          })),
         );
       case "settings":
         return Effect.succeed({

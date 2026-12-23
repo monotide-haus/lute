@@ -54,8 +54,9 @@ export class BacklogScreen extends ScreenView {
 
 /** In-game quick action bar. */
 export class HudScreen extends Container {
-  /** Scaled button width and gap in design coordinates. */
+  /** Button width, height and gap in design coordinates. */
   static readonly buttonWidth = 101;
+  static readonly buttonHeight = 26;
   static readonly gap = 4;
   static readonly totalWidth = 9 * HudScreen.buttonWidth + 8 * HudScreen.gap;
   constructor(
@@ -76,8 +77,11 @@ export class HudScreen extends Container {
       { label: state.hidden ? "Show" : "Hide", action: { type: "hideUI" } },
     ];
     actions.forEach((item, index) => {
-      const button = new Button(item.label, theme, () => emit(item.action));
-      button.scale.set(HudScreen.buttonWidth / 240);
+      const button = new Button(item.label, theme, () => emit(item.action), undefined, {
+        width: HudScreen.buttonWidth,
+        height: HudScreen.buttonHeight,
+        fontSize: 15,
+      });
       button.position.set(index * (HudScreen.buttonWidth + HudScreen.gap), 0);
       this.addChild(button);
     });
