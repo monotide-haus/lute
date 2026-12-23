@@ -1,0 +1,22 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: town
+title: Town
+---
+
+<beat id="radio" on="visit" once="run" share="warmWord" priority="10">
+  @narrator{code="0010"}: A warm word on the radio.
+</beat>
+
+<beat id="roof" on="visit" once="run" share="warmWord" priority="9">
+  @narrator{code="0010"}: A warm word on the roof.
+</beat>
+
+<beat id="valves" on="visit" spentBy="run.solved" once="run" priority="5">
+  @narrator{code="0010"}: The valves still need turning.
+</beat>
+
+<beat id="nod" on="visit" once="false">
+  @narrator{code="0010"}: A nod, nothing more.
+</beat>

@@ -1,0 +1,10 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: town
+title: Town
+---
+
+<beat id="sleep" on="visit" advances="day">
+  @narrator{code="0010"}: You sleep the day away.
+</beat>

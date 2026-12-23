@@ -1,0 +1,12 @@
+state:
+  run.day: { type: int, default: 1, owner: engine }
+  run.slot: { type: { enum: [dawn, dusk] }, default: dawn, owner: engine }
+  run.open: { type: bool, default: false, owner: engine }
+  run.tolls: { type: int, default: 0 }
+  run.over: { type: bool, default: false }
+terminal: "run.over"
+clock:
+  day: run.day
+  slot: run.slot
+  slots: [dawn, dusk]
+  raise: { slot: bell }

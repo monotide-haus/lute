@@ -1,0 +1,11 @@
+---
+kind: scene
+id: a
+luteVersion: "0.54.0"
+title: a
+on: visit
+after: 'visited("b")'
+---
+## A
+::set{run.order = run.order * 10 + 1}
+@narrator{code="0010"}: Beat a.

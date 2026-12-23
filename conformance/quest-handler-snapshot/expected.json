@@ -12,46 +12,38 @@
       "quest": "reachGoal"
     },
     {
-      "index": 0,
-      "instance": 1,
-      "kind": "grant",
-      "objective": "arrive",
-      "quest": "reachGoal",
-      "reward": {
-        "amount": 5,
-        "kind": "GOLD"
-      }
-    },
-    {
       "kind": "quest",
       "quest": "reachGoal",
       "state": "complete"
     },
     {
-      "index": 0,
-      "instance": 1,
-      "kind": "grant",
-      "quest": "reachGoal",
-      "reward": {
-        "amount": 100,
-        "kind": "XP"
-      }
+      "kind": "set",
+      "path": "run.stage",
+      "position": "001-0300",
+      "value": 2
     },
     {
-      "kind": "set",
-      "path": "run.done",
-      "position": "001-0300",
-      "value": 1
+      "fact": "told(mira)",
+      "kind": "assert",
+      "position": "001-0400"
     },
     {
       "kind": "line",
-      "position": "001-0400",
+      "position": "001-0500",
       "speaker": "narrator",
-      "text": "The goal is reached."
+      "text": "The first handler has written."
+    },
+    {
+      "kind": "line",
+      "position": "001-0700",
+      "speaker": "narrator",
+      "text": "The second handler was chosen before those writes and now reads stage 2."
     }
   ],
   "exit": "complete",
-  "facts": [],
+  "facts": [
+    "told(mira)"
+  ],
   "irVersion": "0.54",
   "kind": "quest",
   "quests": {
@@ -61,6 +53,6 @@
     "quest.reachGoal.objectives.arrive.done": true,
     "quest.reachGoal.state": "complete",
     "run.atGoal": true,
-    "run.done": 1
+    "run.stage": 2
   }
 }

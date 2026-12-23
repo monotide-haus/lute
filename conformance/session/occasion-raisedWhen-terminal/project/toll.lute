@@ -1,0 +1,12 @@
+---
+kind: scene
+id: toll
+luteVersion: "0.54.0"
+title: toll
+on: bell
+once: false
+---
+## Toll
+::set{run.tolls += 1}
+::set{run.over = true when="run.tolls >= 2"}
+@narrator{code="0010"}: The bell tolls.

@@ -1,0 +1,2 @@
+occasions:
+  talk: { select: first, target: { prefix: npc, entity: person } }

@@ -1,0 +1,3 @@
+state:
+  run.delivered: { type: bool, default: false, owner: engine }
+  run.restock: { type: bool, default: false, owner: engine }

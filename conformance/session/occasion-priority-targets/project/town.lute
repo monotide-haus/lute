@@ -1,0 +1,22 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: town
+title: Town talk
+---
+
+<beat id="jonUrgent" on="talk" target="npc.jon" priority="20">
+  @narrator{code="0010"}: Jon has urgent news.
+</beat>
+
+<beat id="miraSmall" on="talk" target="npc.mira" priority="1">
+  @narrator{code="0010"}: Mira makes small talk.
+</beat>
+
+<beat id="anyone" on="talk" priority="5">
+  @narrator{code="0010"}: Someone has a word for whoever is here.
+</beat>
+
+<beat id="miraBig" on="talk" target="npc.mira" priority="10">
+  @narrator{code="0010"}: Mira has big news.
+</beat>

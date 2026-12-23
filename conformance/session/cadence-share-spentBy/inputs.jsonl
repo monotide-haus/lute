@@ -1,0 +1,8 @@
+{"seed":{"derive":true}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.solved","value":true}]}}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.solved","value":false}]}}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}

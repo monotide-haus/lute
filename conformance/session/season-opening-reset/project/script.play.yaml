@@ -1,0 +1,17 @@
+steps:
+  - engine: { state: { run.festival: true } }
+  - engine: { accept: [missions] }
+    expect: { quests: { missions: active } }
+  - occasion: visit
+    expect: { winner: fair.wish, quests: { missions: complete }, state: { season.harvest.bushels: 1 }, facts: ["wished(mira)"] }
+  - occasion: visit
+    expect: { winner: fair.stroll, notOffered: [fair.wish] }
+  - engine: { state: { run.festival: false } }
+    expect: { quests: { missions: complete }, state: { season.harvest.bushels: 1 }, facts: ["wished(mira)"] }
+  - engine: { state: { run.festival: true } }
+    expect: { quests: { missions: unset }, state: { season.harvest.bushels: 0, prev.season.harvest.bushels: 1 }, notFacts: ["wished(mira)"] }
+  - occasion: visit
+    expect: { winner: fair.wish }
+expect:
+  end: complete
+  quests: { missions: unset }

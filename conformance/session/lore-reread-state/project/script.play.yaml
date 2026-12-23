@@ -1,0 +1,14 @@
+steps:
+  - occasion: examine
+    expect: { winner: labLog, state: { run.reads: 1, entry.labLog.read: true }, facts: ["knows(vesna, lumen)"] }
+  - engine: { state: { run.burned: true }, retract: ["knows(vesna, lumen)"] }
+  - occasion: examine
+    expect: { winner: labLog, state: { run.reads: 1 }, notFacts: ["knows(vesna, lumen)"] }
+  - newRun: true
+    expect: { state: { entry.labLog.read: false, entry.labLog.everRead: true } }
+  - occasion: examine
+    expect: { winner: dejaVu }
+  - occasion: examine
+    expect: { winner: labLog, state: { run.reads: 1 }, facts: ["knows(vesna, lumen)"] }
+expect:
+  end: complete

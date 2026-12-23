@@ -1,5 +1,0 @@
-state:
-  run.day: { type: int, default: 1, owner: engine }
-clock:
-  day: run.day
-  days: 7

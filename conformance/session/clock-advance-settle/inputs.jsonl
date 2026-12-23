@@ -1,0 +1,3 @@
+{"seed":{"derive":true}}
+{"input":{"by":2,"type":"advanceClock"}}
+{"input":{"occasion":"visit","type":"raiseOccasion"}}

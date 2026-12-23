@@ -1,13 +1,12 @@
-# State + relational world for the lore-entry conformance fixtures (dsl 0.19.0).
-# `knows` is the relation a first read reveals; `run.labBurned` selects the
-# entry body's `<match>` arm; `run.logsRead` counts first reads.
+# Reading the entry asserts `knows`, which completes the derived `suspects`.
 entities:
-  crew:  { members: [vesna, scientist] }
-  topic: { members: [project_lumen] }
+  crew: { members: [vesna, toma] }
+  topic: { members: [lumen] }
 
 relations:
   knows: { args: [crew, topic], tier: run }
+  funded: { args: [crew], tier: run }
+  suspects: { args: [crew], derive: true }
 
-state:
-  run.labBurned: { type: bool, default: false }
-  run.logsRead:  { type: int, default: 0 }
+rules:
+  - "suspects(C) :- funded(C), knows(C, lumen)"

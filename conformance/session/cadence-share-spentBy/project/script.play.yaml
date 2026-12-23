@@ -1,0 +1,15 @@
+steps:
+  - occasion: visit
+    expect: { winner: town.radio }
+  - occasion: visit
+    expect: { winner: town.valves, notOffered: [town.radio, town.roof] }
+  - occasion: visit
+    expect: { winner: town.valves }
+  - engine: { state: { run.solved: true } }
+  - occasion: visit
+    expect: { winner: town.nod, notOffered: [town.valves] }
+  - engine: { state: { run.solved: false } }
+  - occasion: visit
+    expect: { winner: town.nod, notOffered: [town.valves] }
+expect:
+  end: complete

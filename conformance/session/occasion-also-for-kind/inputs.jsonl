@@ -1,0 +1,6 @@
+{"seed":{"derive":true,"facts":["early(jon)","early(sol)"]}}
+{"input":{"occasion":"talk","target":"npc.mira","type":"raiseOccasion"}}
+{"input":{"occasion":"talk","target":"npc.jon","type":"raiseOccasion"}}
+{"input":{"occasion":"dawn","type":"raiseOccasion"}}
+{"input":{"type":"hostWrite","writes":{"facts":["early(mira)"]}}}
+{"input":{"occasion":"dawn","type":"raiseOccasion"}}

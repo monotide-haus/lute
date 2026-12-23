@@ -1,0 +1,4 @@
+entities:
+  person: { members: [mira, jon, sol] }
+relations:
+  early: { args: [person], tier: run, reserved: true }

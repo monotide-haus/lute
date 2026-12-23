@@ -1,39 +1,89 @@
 {
   "commands": [
     {
-      "kind": "line",
-      "position": "001-0100",
-      "speaker": "narrator",
-      "text": "One clue on the table."
-    },
-    {
-      "fact": "sawClue(map)",
-      "kind": "assert",
-      "position": "001-0200"
-    },
-    {
       "kind": "match",
-      "position": "001-0300",
+      "position": "001-0100",
       "result": "arm 1"
     },
     {
       "kind": "line",
-      "position": "001-0400",
-      "speaker": "detective",
-      "text": "The map points at Mira."
+      "position": "001-0200",
+      "speaker": "narrator",
+      "text": "The cellar is two doors away."
     },
     {
       "kind": "match",
-      "position": "001-0700",
-      "result": "otherwise"
+      "position": "001-0500",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-0600",
+      "speaker": "narrator",
+      "text": "The attic is sealed off."
+    },
+    {
+      "kind": "match",
+      "position": "001-0900",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-1000",
+      "speaker": "narrator",
+      "text": "Three rooms are within reach."
+    },
+    {
+      "fact": "locked(study)",
+      "kind": "assert",
+      "position": "001-1300"
+    },
+    {
+      "kind": "match",
+      "position": "001-1400",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-1500",
+      "speaker": "narrator",
+      "text": "The cellar is cut off."
+    },
+    {
+      "kind": "match",
+      "position": "001-1800",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-1900",
+      "speaker": "narrator",
+      "text": "Now the cellar is sealed off."
+    },
+    {
+      "kind": "match",
+      "position": "001-2200",
+      "result": "arm 1"
+    },
+    {
+      "kind": "line",
+      "position": "001-2300",
+      "speaker": "narrator",
+      "text": "Too few rooms are within reach."
     }
   ],
   "exit": "complete",
   "facts": [
-    "links(map, mira)",
-    "sawClue(map)",
-    "seen(jon, key)",
-    "suspected(mira)"
+    "door(hall, attic)",
+    "door(hall, study)",
+    "door(study, cellar)",
+    "locked(attic)",
+    "locked(study)",
+    "origin(hall)",
+    "reach(hall)",
+    "sealed(attic)",
+    "sealed(cellar)",
+    "sealed(study)"
   ],
   "irVersion": "0.54",
   "kind": "scene",

@@ -1,4 +1,7 @@
-# Scalar state for the quest-complete conformance fixture.
 state:
   run.atGoal: { type: bool, default: false }
-  run.done:   { type: int, default: 0 }
+  run.stage: { type: int, default: 1 }
+entities:
+  crew: { members: [mira] }
+relations:
+  told: { args: [crew], tier: run }
