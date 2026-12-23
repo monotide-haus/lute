@@ -248,7 +248,10 @@ fn cli_json_06_a_stream_is_refused_in_json_mode() {
     }
 
     let play = [&play[..], &["--events", "--json"]].concat();
-    for args in [&play[..], &["compile", "--stream", "a.lute", "--json"]] {
+    for args in [
+        play.as_slice(),
+        &["compile", "--stream", "a.lute", "--json"],
+    ] {
         let output = lute(args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         let value = answer(&output);
