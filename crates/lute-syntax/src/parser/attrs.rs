@@ -54,6 +54,9 @@ pub(crate) enum ListEnd {
     Cut,
     /// Inside a quoted value: the offset of the quote that is never closed.
     OpenQuote(usize),
+    /// Inside an `@ref(…)`: the offset of its `(`, which is never closed and
+    /// so took whatever followed, the terminator included.
+    OpenParen(usize),
     /// At the line end, after a `'` or curly quote that never closed, which
     /// is already an `E-ATTR-QUOTE`.
     Misquoted,
@@ -85,6 +88,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
     let mut scan = AttrScan::default();
     let mut j = start;
     let mut open_quote = None;
+    let mut open_paren = None;
     let mut misquoted = false;
     loop {
         while j < n && (b[j] == b' ' || b[j] == b'\t') {
@@ -185,6 +189,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
             }
             if j < n && b[j] == b'(' {
                 // Consume balanced `(...)` args, honoring quotes.
+                let paren_at = j;
                 j += 1;
                 let mut depth = 1;
                 let mut q: Option<(u8, usize)> = None;
@@ -218,6 +223,8 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 }
                 if let Some((_, at)) = q {
                     open_quote = Some(at);
+                } else if depth > 0 {
+                    open_paren = Some(paren_at);
                 }
             }
             ScannedValue::Ref(ref_start, j)
@@ -302,11 +309,12 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
     }
     let closed = j < n && b[j] == term;
     scan.after = if closed { j + 1 } else { j };
-    scan.stop = match open_quote {
+    scan.stop = match (open_quote, open_paren) {
         _ if closed => ListEnd::Closed,
-        Some(at) => ListEnd::OpenQuote(at),
-        None if misquoted => ListEnd::Misquoted,
-        None => ListEnd::Cut,
+        (Some(at), _) => ListEnd::OpenQuote(at),
+        (None, Some(at)) => ListEnd::OpenParen(at),
+        (None, None) if misquoted => ListEnd::Misquoted,
+        (None, None) => ListEnd::Cut,
     };
     scan
 }
@@ -391,9 +399,13 @@ impl Parser<'_> {
 
     /// Report a `{…}` list, or a tag's quoted value, that its line does not
     /// close, once and at its opening delimiter: the quote left open when
-    /// there is one (it swallowed whatever followed, the `}` included), else
-    /// the `{` at `brace`.
+    /// or `(` there is one (it swallowed whatever followed, the `}`
+    /// included), else the `{` at `brace`.
     pub(crate) fn report_unclosed(&mut self, brace: usize, stop: ListEnd) {
+        // A `/*` that never closes hid the `}` or `)`: that is the report.
+        if matches!(stop, ListEnd::Cut | ListEnd::OpenParen(_)) && self.open_comment_after(brace) {
+            return;
+        }
         let (code, message, at) = match stop {
             ListEnd::Closed | ListEnd::Misquoted => return,
             ListEnd::OpenQuote(at) => (
@@ -402,18 +414,18 @@ impl Parser<'_> {
                  the next line (dsl §2.3)",
                 at,
             ),
-            ListEnd::Cut => {
-                // A `/*` that never closes hid the `}`: that is the report.
-                if self.open_comment_after(brace) {
-                    return;
-                }
-                (
-                    E_UNCLOSED_BRACE,
-                    "this `{` has no closing `}` on its line; a `{…}` cannot continue on the next \
-                     line (dsl §2.3)",
-                    brace,
-                )
-            }
+            ListEnd::OpenParen(at) => (
+                E_UNCLOSED_BRACE,
+                "this `(` has no closing `)` on its line, so the list it is in is never closed; \
+                 a value cannot continue on the next line (dsl §2.3)",
+                at,
+            ),
+            ListEnd::Cut => (
+                E_UNCLOSED_BRACE,
+                "this `{` has no closing `}` on its line; a `{…}` cannot continue on the next \
+                 line (dsl §2.3)",
+                brace,
+            ),
         };
         self.emit_o(
             code,
@@ -425,7 +437,7 @@ impl Parser<'_> {
     }
 
     /// Whether the unterminated `/*` already reported starts between `from`
-    /// and its line end: it was not stripped, so what follows it is comment.
+    /// and its line end: the rest of that line is comment.
     fn open_comment_after(&self, from: usize) -> bool {
         let line_end = self.body[from..]
             .find('\n')
@@ -439,7 +451,8 @@ impl Parser<'_> {
     /// What the current line carries beyond its directive would be dropped,
     /// so it is one `E-UNCLASSIFIED` from its first character: the `{` at
     /// `brace` when space sets it off from `name` (the `::sfx` span), else
-    /// whatever follows `after` — the name, or the list's `}`.
+    /// whatever follows `after` — the name, or the list's `}`. A `//` there
+    /// is a comment (`/* … */` ones are already blank).
     pub(crate) fn report_leftover(
         &mut self,
         name: (usize, usize),
@@ -449,18 +462,19 @@ impl Parser<'_> {
         let spaced = brace.filter(|&at| at > name.1);
         let from = spaced.unwrap_or(after);
         let (_, e) = self.lines[self.cursor];
-        let rest = &self.body[from..e];
-        let (start, end) = (e - rest.trim_start().len(), from + rest.trim_end().len());
-        if start >= end || self.open_comment_after(from) {
+        let rest = self.body[from..e].trim_start();
+        if rest.is_empty() || rest.starts_with("//") {
             return;
         }
+        let start = e - rest.len();
+        let end = start + rest.trim_end().len();
         let message = if spaced.is_some() {
             format!(
                 "`{{` follows the name directly: write `{}{{…}}` (dsl §4.3)",
                 &self.body[name.0..name.1]
             )
         } else {
-            "nothing may follow a directive on its line (dsl §4.3)".to_string()
+            "only a comment may follow a directive on its line (dsl §4.3)".to_string()
         };
         self.emit_o(
             E_UNCLASSIFIED,

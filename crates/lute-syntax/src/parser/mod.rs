@@ -18,8 +18,8 @@ use crate::ast::{
     InlineAttr, InlineModifier, InlineNode, Interp, Line, Meta, Node, Quest, Retract, Section, Set,
 };
 use crate::lex::{
-    line_text_start_blanked, peel_frontmatter, strip_comments_checked, text_start_for_line,
-    unclosed_frontmatter_end, CommentError,
+    line_text_start_blanked, peel_frontmatter, strip_comments, strip_comments_checked,
+    text_start_for_line, unclosed_frontmatter_end, CommentError,
 };
 use lute_core_span::{Diagnostic, Fixit, Layer, Severity, Span, TextEdit, TextIndex};
 use lute_manifest::fact::{parse_fact, DatalogError, FactPattern};
@@ -40,7 +40,8 @@ pub const E_UNCLASSIFIED: &str = "E-UNCLASSIFIED";
 pub const E_UNCLOSED_TAG: &str = "E-UNCLOSED-TAG";
 /// Diagnostic code: a `{` was not closed by a `}` on its line — a
 /// directive's or content line's attribute list, a `::set`, a `::assert` or a
-/// `::retract` (§2.3). The span is the `{`.
+/// `::retract` (§2.3). The span is the `{`, or the `(` of an `@ref(` with no
+/// `)` that took the `}`.
 pub const E_UNCLOSED_BRACE: &str = "E-UNCLOSED-BRACE";
 /// Diagnostic code: a quoted value was not closed on its line (§2.3). The
 /// span is the opening quote. It is the one report when the same list also
@@ -279,7 +280,7 @@ fn parse_body(
                 covered: Vec::new(),
                 related: Vec::new(),
             });
-            body_slice.to_string()
+            strip_before_unterminated(body_slice, pos)
         }
     }
 }
@@ -332,7 +333,7 @@ pub(crate) fn parse_body_fragment(text: &str) -> (Vec<Node>, Vec<Diagnostic>) {
                 covered: Vec::new(),
                 related: Vec::new(),
             });
-            text.to_string()
+            strip_before_unterminated(text, pos)
         }
     };
     let lines = split_lines(&body);
@@ -1565,6 +1566,17 @@ fn node_end(n: &Node) -> usize {
         Node::Assert(a) => a.span.byte_end,
         Node::Retract(r) => r.span.byte_end,
     }
+}
+
+/// The body to parse when the `/*` at `pos` never closes: the comments before
+/// it are stripped as usual and the rest of its line is blanked, so neither is
+/// read as content and the one report is the comment's.
+fn strip_before_unterminated(body: &str, pos: usize) -> String {
+    let end = body[pos..].find('\n').map_or(body.len(), |n| pos + n);
+    let mut out = strip_comments(&body[..pos]);
+    out.extend(std::iter::repeat_n(' ', end - pos));
+    out.push_str(&body[end..]);
+    out
 }
 
 /// Body-relative offset of the `/*` that started the unterminated comment.

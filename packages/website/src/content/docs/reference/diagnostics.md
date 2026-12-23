@@ -1850,13 +1850,13 @@ Spec: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-UNCLASSIFIED
 
-A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with more text on its line — or a block stands where it cannot, such as a `<quest>` inside a section.
+A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.
 
 Spec: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
 
 ### E-UNCLOSED-BRACE
 
-A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract` — and it cannot continue on the next line, so nothing else is reported for that line.
+A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.
 
 Spec: [dsl §2.3](/spec/)
 

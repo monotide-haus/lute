@@ -150,3 +150,94 @@ fn calendar_notes_a_fact_axis_that_another_replaces() {
         "{notes}"
     );
 }
+
+/// Two scenes seed one key of `outcome` with different verdicts. A
+/// component's seeds reach no artifact, so they meet neither.
+fn two_seeding_scenes(tag: &str) -> TempProject {
+    let dir = project(tag);
+    for (name, verdict) in [("a", "failed"), ("b", "passed")] {
+        dir.write(
+            format!("{name}.lute"),
+            &format!(
+                "---\nkind: scene\nid: s.{name}\nuses: [world.schema.yaml]\nfacts:\n  \
+                 - \"outcome(pr2, merge, {verdict})\"\n---\n\n## Seeded\n@narrator: Seeded.\n"
+            ),
+        );
+    }
+    dir.write(
+        "c.component.lute",
+        "---\ncomponent: c\nuses: [world.schema.yaml]\nfacts:\n  \
+         - \"outcome(pr2, merge, pending)\"\n---\n\n## C\n@narrator: C.\n",
+    );
+    dir
+}
+
+#[test]
+fn check_project_refuses_two_documents_seeding_one_key() {
+    let dir = two_seeding_scenes("keyed-two-check");
+    let out = run_cli([
+        "check".as_ref(),
+        "--project".as_ref(),
+        dir.path().as_os_str(),
+    ]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    let conflicts: Vec<&str> = text
+        .lines()
+        .filter(|l| l.contains("[E-FACT-KEY-CONFLICT]"))
+        .collect();
+    assert_eq!(conflicts.len(), 1, "{text}");
+    assert!(
+        conflicts[0].contains("b.lute:6:")
+            && conflicts[0].contains("outcome(pr2, merge, failed)` in `a.lute`"),
+        "{text}"
+    );
+}
+
+#[test]
+fn compile_project_refuses_two_documents_seeding_one_key() {
+    let dir = two_seeding_scenes("keyed-two-compile");
+    let target = dir.path().join("out");
+    let out = run_cli([
+        "compile".as_ref(),
+        "--project".as_ref(),
+        dir.path().as_os_str(),
+        "-o".as_ref(),
+        target.as_os_str(),
+    ]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{errors}");
+    assert!(
+        errors.contains("as the earlier seed `outcome(pr2, merge, failed)` in `a.lute`"),
+        "{errors}"
+    );
+}
+
+#[test]
+fn calendar_notes_a_fact_axis_the_settle_replaces() {
+    let dir = project("keyed-settle");
+    // Holding the failed merge completes the quest, which records it passed.
+    dir.write(
+        "redo.lute",
+        "---\nkind: quest\nuses: [world.schema.yaml]\n---\n\n\
+         <quest id=\"redo\" tier=\"run\" title=\"Redo\" start=\"true\">\n  \
+         <objective id=\"lost\" title=\"Lost\" \
+         done=\"holds('outcome', ['pr2', 'merge', 'failed'])\"/>\n  \
+         <on event=\"questComplete\">\n    ::assert{ outcome(pr2, merge, passed) }\n  </on>\n\
+         </quest>\n",
+    );
+    let out = run_cli([
+        "calendar".as_ref(),
+        "--project".as_ref(),
+        dir.path().as_os_str(),
+        "--axis".as_ref(),
+        "holds(outcome(pr2, merge, failed))=true".as_ref(),
+        "--json".as_ref(),
+    ]);
+    assert!(out.status.success(), "{out:?}");
+    let notes = support::data(&out)["cells"][0]["notes"].to_string();
+    assert!(
+        notes.contains("holds(outcome(pr2, merge, failed)) settled to false"),
+        "{notes}"
+    );
+}

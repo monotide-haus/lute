@@ -381,6 +381,8 @@ pub(crate) fn reconcile_collected_with(
             Box::new(|| lute_check::connectivity::check_conn_episode_dup(&group)),
             // Two documents' menus answered by one `choose:` key a script writes.
             Box::new(|| lute_check::check_project_branch_ids(root, &group, &choose_keys)),
+            // dsl 0.3.0 §5: two documents' seeds on one `key:`.
+            Box::new(|| lute_check::seed_keys::check_project_seed_keys(&group, &beat_foldeds)),
             // dsl 0.28.0 §4: the manifest's `chapters:` names this root's scenes.
             Box::new(|| {
                 lute_check::chapters::check_project_chapters(root, &group, &beat_foldeds, &raises)

@@ -397,6 +397,9 @@ impl ProjectModel {
                                 lute_compile::index::IndexError::Conflict { .. } => {
                                     "E-USES-DUP-RELATION"
                                 }
+                                lute_compile::index::IndexError::SeedKeyConflict { .. } => {
+                                    lute_check::rel_schema::E_FACT_KEY_CONFLICT
+                                }
                             };
                             index_diags.push((
                                 root.join("lute.project.yaml"),

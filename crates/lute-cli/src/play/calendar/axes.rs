@@ -514,8 +514,7 @@ pub(crate) fn tied_outside<'a>(axis: &Axis, axes: &'a [Axis], picks: &[usize]) -
 }
 
 /// Write one axis value into a cell's world; `paths` are the state paths
-/// it writes there ([`written_paths`]). Returns the facts a fact axis's
-/// assert replaced through its relation's `key:`.
+/// it writes there ([`written_paths`]).
 pub(crate) fn apply_axis(
     p: &ExecProject,
     w: &mut World,
@@ -523,7 +522,7 @@ pub(crate) fn apply_axis(
     text: &str,
     value: &Value,
     paths: &[String],
-) -> Vec<Fact> {
+) {
     match &axis.apply {
         Apply::State | Apply::Family { .. } | Apply::Tied { .. } => {
             for path in paths {
@@ -549,9 +548,10 @@ pub(crate) fn apply_axis(
         }
         Apply::Fact(f) => {
             if value == &Value::Bool(true) {
-                return p.assert_fact(&mut w.facts, f.clone());
+                p.assert_fact(&mut w.facts, f.clone());
+            } else {
+                w.facts.remove(f);
             }
-            w.facts.remove(f);
         }
         Apply::Visited(id) => {
             if value == &Value::Bool(true) {
@@ -574,7 +574,6 @@ pub(crate) fn apply_axis(
             refresh_clock(p, w);
         }
     }
-    Vec::new()
 }
 
 /// What the settle did to an axis value the cell was given — a quest
@@ -602,7 +601,13 @@ pub(crate) fn settled_away(
             let now = w.quests.get(id).map_or("unset", String::as_str);
             (now != text).then(|| format!("{} settled to {now}", axis.path))
         }
-        Apply::Fact(_) | Apply::Visited(_) => None,
+        // Replaced through `key:`, by a later axis or by what the settle ran,
+        // or written back by it.
+        Apply::Fact(f) => {
+            let now = w.facts.contains(f);
+            (Value::Bool(now) != *value).then(|| format!("{} settled to {now}", axis.path))
+        }
+        Apply::Visited(_) => None,
         Apply::Clock => {
             let clock = p.index.clock.as_ref()?;
             let now = clock_at(p, w)?;

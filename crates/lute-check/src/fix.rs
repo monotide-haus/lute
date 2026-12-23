@@ -1435,8 +1435,8 @@ mod tests {
     #[test]
     fn renames_auto_to_actor() {
         fixes_to(
-            "::auto{character=\"m\" anchor=\"left\"} /* enter */\n",
-            "::actor{character=\"m\" anchor=\"left\"} /* enter */\n",
+            "::auto{character=\"m\" anchor=\"left\"} // enter\n",
+            "::actor{character=\"m\" anchor=\"left\"} // enter\n",
             1,
         );
     }

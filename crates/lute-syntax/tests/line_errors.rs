@@ -116,6 +116,13 @@ fn text_a_directive_line_would_drop_is_one_error_at_its_first_character() {
     for (line, codes) in [
         ("::sfx{sound=\"x\"} /* loud */", &[][..]),
         ("::set{run.x = 1} /* loud */", &[]),
+        ("::sfx{sound=\"x\"} // loud", &[]),
+        ("::sfx{sound=\"x\"}//loud", &[]),
+        ("::sfx // {sound=\"x\"}", &[]),
+        ("::end // why", &[]),
+        ("::set{run.n += 1} // why", &[]),
+        ("::assert{at(lab)} // why", &[]),
+        ("::retract{at(lab)} // why", &[]),
         ("::sfx {sound=\"x\"", &["E-UNCLOSED-BRACE"]),
         ("::sfx{sound=\"x\"} /* cut", &["E-COMMENT-UNTERMINATED"]),
     ] {
@@ -160,6 +167,47 @@ fn a_block_past_the_nesting_limit_is_one_error() {
         "## S\n@narrator: {}x{}\n",
         ":a[".repeat(5000),
         "]".repeat(5000)
+    );
+    let (_, diags) = parse(&src);
+    let found: Vec<_> = diags.iter().map(|d| d.code.as_str()).collect();
+    assert_eq!(found, ["E-NESTING-DEPTH"]);
+}
+
+#[test]
+fn one_unterminated_comment_leaves_the_comments_before_it_alone() {
+    let src = "## S\n::sfx{sound=\"x\"} /* ok */\n/* ok */\n// ok\n/* never\n";
+    let (_, diags) = parse(src);
+    assert_eq!(
+        reported(src, &diags),
+        [("E-COMMENT-UNTERMINATED".to_string(), "/* never\n")]
+    );
+}
+
+#[test]
+fn an_open_paren_in_a_ref_is_named() {
+    let src = "## S\n::sfx{sound=@f(1}\n";
+    let (_, diags) = parse(src);
+    assert_eq!(
+        reported(src, &diags),
+        [("E-UNCLOSED-BRACE".to_string(), "(")]
+    );
+}
+
+#[test]
+fn a_self_closing_opener_holds_nothing() {
+    // Each would otherwise be read inside the one before, past every limit.
+    let src = format!("## S\n{}", "<on event=\"x\" />\n".repeat(20_000));
+    let (doc, diags) = parse(&src);
+    assert!(diags.is_empty(), "{diags:#?}");
+    assert_eq!(doc.sections[0].body.len(), 20_000);
+}
+
+#[test]
+fn a_close_tag_inside_an_attribute_does_not_hide_a_level() {
+    let src = format!(
+        "## S\n{}{}",
+        "<branch id=\"b\">\n<choice id=\"c\" text=\"</choice>\">\n".repeat(5000),
+        "</choice>\n</branch>\n".repeat(5000)
     );
     let (_, diags) = parse(&src);
     let found: Vec<_> = diags.iter().map(|d| d.code.as_str()).collect();

@@ -173,3 +173,13 @@ fn nesting_past_the_limit_is_exactly_one_error() {
     let codes: Vec<_> = errors(&src).into_iter().map(|d| d.code).collect();
     assert_eq!(codes, ["E-NESTING-DEPTH"]);
 }
+
+#[test]
+fn a_line_comment_may_follow_a_directive() {
+    let src = format!(
+        "---\n{FRONT}state:\n  run.n: {{ type: int, default: 0 }}\n---\n## Shot 1.\n\
+         ::set{{run.n += 1}} // why\n::end // why\n"
+    );
+    let diags = errors(&src);
+    assert!(diags.is_empty(), "{diags:#?}");
+}

@@ -12,7 +12,6 @@
 //! D1 applies throughout: every check here is a syntactic/graph property of
 //! the DECLARED schema — no evaluation, no fixpoint.
 
-use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
@@ -24,11 +23,11 @@ use lute_manifest::relations::{
 use lute_manifest::snapshot::Domain;
 use lute_syntax::ast::Meta;
 
-use crate::fact_env::GroundFact;
 use crate::meta::{meta_key_span, FactDecl, RuleDecl, TypedMeta};
 use crate::schema_import::{
     kind_shape_mismatch, missing_members, relation_sig_diff, SchemaImports,
 };
+use crate::seed_keys::{key_conflict_message, keyed_seed, SeedKeys};
 
 /// The document's merged, validated relational vocabulary (spec §3/§4):
 /// schema imports (`SchemaImports.rel`) unioned with this document's own
@@ -408,7 +407,7 @@ pub(crate) fn domain_clash_message(
 
 /// Build a `Layer::Logic` error diagnostic — rel_schema.rs's checks are
 /// schema/graph-level (Global Constraints' layer table).
-fn diag(code: &str, message: String, span: Span) -> Diagnostic {
+pub(crate) fn diag(code: &str, message: String, span: Span) -> Diagnostic {
     Diagnostic {
         code: code.to_string(),
         severity: Severity::Error,
@@ -1215,21 +1214,23 @@ pub fn build_rel_vocab(
         effect_origins: BTreeMap::new(),
     };
 
-    diags.extend(check_seeds(&vocab, domains));
+    diags.extend(check_seeds(&vocab, domains, sink));
 
     (vocab, diags)
 }
 
 /// Merged check (d): every seed `facts:` entry is GROUND — checked as for
 /// `::assert` (spec §4), incl. D12: a `_` in a seed is
-/// E-RETRACT-WILDCARD-ASSERT with a seed-specific message override. A relation
-/// with `key:` holds one fact per key (dsl 0.3.0 §5), so a seed that agrees
-/// with an earlier one on the key and differs elsewhere is
-/// E-FACT-KEY-CONFLICT.
-fn check_seeds(vocab: &RelVocab, domains: &BTreeMap<String, Domain>) -> Vec<Diagnostic> {
+/// E-RETRACT-WILDCARD-ASSERT with a seed-specific message override. A seed
+/// that shares an earlier one's `key:` and differs from it is
+/// E-FACT-KEY-CONFLICT ([`SeedKeys`]).
+fn check_seeds(
+    vocab: &RelVocab,
+    domains: &BTreeMap<String, Domain>,
+    sink: &DependencySink,
+) -> Vec<Diagnostic> {
     let mut diags = Vec::new();
-    // The first seed of each (relation, key values).
-    let mut keyed: BTreeMap<(&str, Vec<String>), (GroundFact, &FactDecl)> = BTreeMap::new();
+    let mut keyed = SeedKeys::default();
     for f in &vocab.facts {
         let mut fdiags = check_atom(
             vocab,
@@ -1250,58 +1251,32 @@ fn check_seeds(vocab: &RelVocab, domains: &BTreeMap<String, Domain>) -> Vec<Diag
         let origin = vocab.origins.facts.get(&f.raw);
         let sound = fdiags.is_empty();
         diags.extend(fdiags.into_iter().map(|d| at_origin(d, origin)));
-        let Some(decl) = vocab.relations.get(&f.fact.relation) else {
-            continue;
-        };
-        if !sound || decl.key.is_empty() {
+        if !sound {
             continue;
         }
-        let Some(fact) = GroundFact::from_pattern(&f.fact) else {
+        let Some((key, fact)) = keyed_seed(vocab, &f.fact) else {
             continue;
         };
-        // `None`: a `key:` index outside the arity, already E-RELATION-DOMAIN.
-        let Some(key) = decl
-            .key
-            .iter()
-            .map(|&i| {
-                usize::try_from(i)
-                    .ok()
-                    .and_then(|i| fact.args.get(i))
-                    .cloned()
-            })
-            .collect::<Option<Vec<_>>>()
-        else {
+        let Some((first, seed)) = keyed.add(&fact.relation, &key, &fact.args, f) else {
             continue;
         };
-        match keyed.entry((f.fact.relation.as_str(), key)) {
-            Entry::Vacant(slot) => {
-                slot.insert((fact, f));
-            }
-            Entry::Occupied(slot) => {
-                let (first, seed) = slot.get();
-                if *first == fact {
-                    continue;
-                }
-                let home = vocab
-                    .origins
-                    .facts
-                    .get(&seed.raw)
-                    .and_then(|o| o.file.file_name())
-                    .map(|file| format!(" in `{}`", file.to_string_lossy()))
-                    .unwrap_or_default();
-                let message = format!(
-                    "seed fact `{fact}` has the same `key:` ({}) as the earlier seed \
-                     `{first}`{home}, and relation `{}` holds one fact per key; remove one of \
-                     the two seeds (dsl 0.3.0 §5)",
-                    slot.key().1.join(", "),
-                    fact.relation,
-                );
-                diags.push(at_origin(
-                    diag(E_FACT_KEY_CONFLICT, message, f.span),
-                    origin,
-                ));
-            }
-        }
+        let first_in = vocab
+            .origins
+            .facts
+            .get(&seed.raw)
+            .map(|o| origin_display(&o.file, sink));
+        let message = key_conflict_message(
+            &fact.relation,
+            &key,
+            &fact.args,
+            None,
+            first,
+            first_in.as_deref(),
+        );
+        diags.push(at_origin(
+            diag(E_FACT_KEY_CONFLICT, message, f.span),
+            origin,
+        ));
     }
     diags
 }

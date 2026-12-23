@@ -65,6 +65,7 @@ pub mod reward_effects;
 pub mod rule_index;
 pub mod schema_import;
 pub mod season;
+pub mod seed_keys;
 pub mod set_op;
 pub mod set_type;
 pub(crate) mod solution;
