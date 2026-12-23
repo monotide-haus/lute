@@ -953,7 +953,7 @@ kind 대상, `W-ENTRY-WRITE-REREAD`, 더 정교한 `W-BEAT-PRIORITY-TIE`, `cover
 
 0.41.0부터 `W-OBJECTIVE-STRANDED`는 메시지에 이 근거 수준을 직접 밝히며 항상 경고입니다.
 목표를 다시 시도하는 재무장 퀘스트(`tier="run"`, `tier="season:<name>"`, `rearm=`)와
-다른 문서의 비트가 완료할 수 있는 목표는 보고하지 않습니다.
+시계 창 비트 말고도 완료할 길이 있는 목표는 보고하지 않습니다.
 
 ## 비트 도구의 JSON
 

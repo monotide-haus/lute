@@ -1,6 +1,6 @@
-//! 0.41.0 §3.4: `W-OBJECTIVE-STRANDED` skips a quest that re-arms and an
-//! objective a beat of another document completes; when it fires it is a
-//! warning stating its evidence level.
+//! 0.41.0 §3.4: `W-OBJECTIVE-STRANDED` fires, in a project that checks
+//! without errors, for an objective only clock-windowed beats can complete; it
+//! skips a quest that re-arms and an objective something else can complete.
 
 use std::path::Path;
 use std::process::Command;
@@ -13,7 +13,9 @@ fn write(dir: &Path, rel: &str, text: &str) {
     std::fs::write(p, text).unwrap();
 }
 
-fn project(tag: &str, quest_attrs: &str, same_doc: bool) -> String {
+/// A quest document and a clocked scene that completes its objective;
+/// `other` adds a scene, no beat, that writes the same path.
+fn project(tag: &str, quest_attrs: &str, other: bool) -> std::process::Output {
     let dir = lute_scratch::ScratchDir::named(tag);
     write(
         &dir,
@@ -28,57 +30,59 @@ fn project(tag: &str, quest_attrs: &str, same_doc: bool) -> String {
          run.done: { type: bool, default: false }\nclock:\n  day: run.day\n  slot: run.slot\n  \
          slots: [morning, evening]\n  raise: tick\n  raiseAtStart: true\n",
     );
-    let quest = format!(
-        "<quest id=\"main\" {quest_attrs} start=\"true\">\n<objective id=\"done\" done=\"run.done\"/>\n</quest>\n"
+    write(
+        &dir,
+        "quests/q.lute",
+        &format!(
+            "---\nkind: quest\nid: quests\n---\n<quest id=\"main\" {quest_attrs} start=\"true\">\n\
+             <objective id=\"done\" done=\"run.done\"/>\n</quest>\n"
+        ),
     );
-    let scene =
-        "---\nkind: scene\nid: main\non: tick\nwhen: \"clock.index == 1\"\nadvances: slot\n---\n";
-    if same_doc {
+    write(
+        &dir,
+        "scenes/main.lute",
+        "---\nkind: scene\nid: main\non: tick\nwhen: \"clock.index == 1\"\nadvances: slot\n---\n\
+         ## Main\n@narrator: Main.\n::set{run.done = true}\n",
+    );
+    if other {
         write(
             &dir,
-            "scenes/main.lute",
-            &format!("{scene}{quest}\n## Main\n@narrator: Main.\n::set{{run.done = true}}\n"),
-        );
-    } else {
-        write(
-            &dir,
-            "quests/main.lute",
-            &format!("---\nkind: quest\nid: main\n---\n{quest}"),
-        );
-        write(
-            &dir,
-            "scenes/main.lute",
-            &format!("{scene}## Main\n@narrator: Main.\n::set{{run.done = true}}\n"),
+            "scenes/later.lute",
+            "---\nkind: scene\nid: later\n---\n## Later\n@narrator: Later.\n::set{run.done = true}\n",
         );
     }
-    let out = Command::new(BIN)
+    Command::new(BIN)
         .arg("check")
         .arg("--project")
         .arg(&*dir)
         .output()
-        .unwrap();
-    String::from_utf8_lossy(&out.stdout).into_owned()
+        .unwrap()
 }
 
 #[test]
-fn stranded_fires_only_on_this_documents_beats_of_a_quest_that_does_not_rearm() {
-    let fired = project("stranded-041-same", "tier=\"user\"", true);
-    assert!(fired.contains(
-        "warning [W-OBJECTIVE-STRANDED] required objective `done` can only be completed by beats \
-         of this document whose clock windows close at day 1 evening; it has no `until=` or `by=` \
-         — add `until=` or `by=` so a missed window fails it (evidence: bounded — declared clock \
-         windows of this document's beats, no path search)"
-    ), "{fired}");
-    for (tag, attrs, same) in [
-        ("stranded-041-run", "tier=\"run\"", true),
-        (
-            "stranded-041-rearm",
-            "tier=\"user\" rearm=\"run.day > 1\"",
-            true,
+fn stranded_fires_in_a_valid_project_only_when_nothing_else_can_complete() {
+    let out = project("stranded-fires", "tier=\"user\"", false);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(
+        text.contains(
+            "warning [W-OBJECTIVE-STRANDED] required objective `done` can only be completed by \
+             beats whose clock windows close at day 1 evening; it has no `until=` or `by=`"
         ),
-        ("stranded-041-outside", "tier=\"user\"", false),
+        "{text}"
+    );
+    for (tag, attrs, other) in [
+        ("stranded-run", "tier=\"run\"", false),
+        (
+            "stranded-rearm",
+            "tier=\"user\" rearm=\"run.day > 1\"",
+            false,
+        ),
+        ("stranded-other-writer", "tier=\"user\"", true),
     ] {
-        let text = project(tag, attrs, same);
+        let out = project(tag, attrs, other);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(0), "{tag}:\n{text}");
         assert!(!text.contains("W-OBJECTIVE-STRANDED"), "{tag}:\n{text}");
     }
 }

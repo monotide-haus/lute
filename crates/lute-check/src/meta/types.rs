@@ -67,11 +67,11 @@ pub struct StateSchema {
     /// imports) and rejected (`E-CLOCK-DECL`), so the project has no clock
     /// because of that one error — what needs a clock stays quiet.
     pub clock_rejected: bool,
-    /// 0.41.0 §3.2: declared paths whose row is invalid (`type: number`),
-    /// each with what its dependants name (the cause's code and
-    /// `file:line`). The row is installed (read as `double`) and
+    /// 0.41.0 §3.2: declared paths whose row is invalid, each with what its
+    /// dependants name (the cause's code and `file:line`). Each is
     /// [`Self::faulty`], so its name resolves and nothing is judged against
-    /// its type; a `clock:` naming it is not checked.
+    /// its type; a `clock:` naming it is not checked. A `type: number` row is
+    /// installed (read as `double`); a refused one is not.
     pub invalid: BTreeMap<String, lute_manifest::snapshot::InvalidDecl>,
 }
 

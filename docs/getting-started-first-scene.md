@@ -498,19 +498,19 @@ off the frontmatter, either the authored `id:` or the derived join.
 
 Let's give Mira a follow-up. A scene that plays *after* the diner should be able to lean on
 something the diner established, but remember from Part 3 that `scene.*` state is scoped to
-one scene and clears at episode end. To carry a fact across episodes you need the **`run.`**
+one scene and clears at episode end. To carry a fact across episodes you need the **`user.`**
 tier, which persists. So first, teach the diner scene to remember the meeting: declare a
-`run.metMira` switch and set it. Add to the diner's frontmatter:
+`user.metMira` switch and set it. Add to the diner's frontmatter:
 
 ```yaml
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ```
 
 and one line at the end of The Counter:
 
 ```
-::set{run.metMira = true}
+::set{user.metMira = true}
 ```
 
 (`::set` writes declared state: the flip side of the `when=` reads from Part 3.)
@@ -522,7 +522,7 @@ files, put both scenes in a folder: an **episodes project**. Alongside them drop
 ```
 episodes/
   lute.project.yaml
-  diner.lute        ← the scene from Parts 1–4 (now with run.metMira)
+  diner.lute        ← the scene from Parts 1–4 (now with user.metMira)
   booth.lute        ← the new follow-up, below
 ```
 
@@ -546,12 +546,12 @@ after: 'visited("mira.s01ep01")'
 enums:
   emotion: [neutral, surprised, delighted, shy, content, angry, sad]
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ---
 
 ## The Counter {#counter}
 
-@mira{emotion="content" variant="0" when="run.metMira"}: Back again. You know where you sit.
+@mira{emotion="content" variant="0" when="user.metMira"}: Back again. You know where you sit.
 
 @narrator: The coffee is already poured.
 ```
@@ -563,7 +563,7 @@ sitting next to them and replace it in each scene with `uses: [./vocabulary.sche
 `lute init` scaffolds.
 
 `booth.lute` is `mira.s01ep02`. It declares `after: 'visited("mira.s01ep01")'` (it becomes
-reachable only once the diner has been seen) and its guarded line reads `run.metMira`, the
+reachable only once the diner has been seen) and its guarded line reads `user.metMira`, the
 switch the diner sets.
 
 Single-file `lute check` can't judge any of this: a `.lute` file on its own has no idea what
@@ -611,7 +611,7 @@ $ ./target/debug/lute scenario --project episodes envelope --node mira.s01ep02
 project root: episodes
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
-    - run.metMira   written by: scene(mira.s01ep01)
+    - user.metMira   written by: scene(mira.s01ep01)
   Possible (set on SOME but not every declared route reaching this node; the Guaranteed paths above are not repeated):
     (none)
   Guaranteed facts (hold on every declared route reaching this node):
@@ -620,12 +620,15 @@ envelope for scene(mira.s01ep02) (pre-entry — state available when control REA
     (none)
 ```
 
-`run.metMira` is **Guaranteed** *because of the route, not a default*: it's declared with no
+`user.metMira` is **Guaranteed** *because of the route, not a default*: it's declared with no
 `default:`, so it starts unset; the only thing that makes it safe to read here is that every
 declared route into the booth passes through the diner, which always `::set`s it. That's a
 genuine cross-scene guarantee: the diner's write propagates forward into the booth's pre-entry
-envelope, so the booth's `when="run.metMira"` read is provably safe. (These verdicts describe
+envelope, so the booth's `when="user.metMira"` read is provably safe. (These verdicts describe
 your *declared* `after` routes; they're what holds if play follows the graph you wrote.)
+
+The tier matters. A new run clears `run.*` state while `visited("mira.s01ep01")` stays true, so the
+same route guarantees nothing about a `run.` path: its read would stay `E-MAYBE-UNSET`.
 
 ### What the project checker catches for you
 
@@ -702,11 +705,10 @@ rewardKinds (0):
 occasions (0):
 questsAllowed: true
 enums (0):
-stateSchema (4):
-  prev.run.metMira: bool (owner: engine)
-  run.metMira: bool
+stateSchema (3):
   scene.choices.orderChoice: enum [black, familiar, unset] (owner: engine)
   scene.knowsMira: bool
+  user.metMira: bool
 deliveryFlags (3):
   {mono}: interior monologue / thought (not spoken aloud in-scene); only the document's point of view (`pov:`, else the project's `defaults.pov`) or a speaker its `monoSpeakers:` lists may speak it (E-MONO-POV / E-MONO-NO-POV)
   {os}: off-screen: the speaker is heard but not currently staged/visible
@@ -800,9 +802,8 @@ file activates none. Your own declarations show up under **`projectEnums`**: the
 that actually resolves `emotion="content"`.
 
 `stateSchema` is the same story for state: your own declarations (`scene.knowsMira` from Part 3,
-`run.metMira` from Part 5), `scene.choices.orderChoice`, which the `<branch>` declares on your
-behalf so a later construct can read which option the player took, and `prev.run.metMira`, the
-read-only value `run.metMira` had when the previous run ended.
+`user.metMira` from Part 5) and `scene.choices.orderChoice`, which the `<branch>` declares on your
+behalf so a later construct can read which option the player took.
 
 `deliveryFlags` is always present (a fixed, project-independent list) so it's the one place you
 can always confirm what `{mono}`/`{os}`/`{vo}` mean without hunting through this tutorial. If

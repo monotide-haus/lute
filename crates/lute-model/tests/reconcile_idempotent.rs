@@ -14,7 +14,7 @@ fn write(dir: &Path, rel: &str, text: &str) {
     std::fs::write(dir.join(rel), text).unwrap();
 }
 
-/// `y` sets `run.z`; `x` (after `y`, on `dayEnd`) reads it, so its per-file
+/// `y` sets `user.z`; `x` (after `y`, on `dayEnd`) reads it, so its per-file
 /// `E-MAYBE-UNSET` is settled by the project envelope; `a`, earlier on
 /// `dayEnd`, is always eligible and never spent, so `x` never wins.
 fn shadow_project(tag: &str) -> lute_scratch::ScratchDir {
@@ -22,8 +22,8 @@ fn shadow_project(tag: &str) -> lute_scratch::ScratchDir {
     write(
         &dir,
         "y.lute",
-        "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n\
-         ---\n## Shot 1.\n::set{run.z = 1}\n",
+        "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n\
+         ---\n## Shot 1.\n::set{user.z = 1}\n",
     );
     write(
         &dir,
@@ -35,8 +35,8 @@ fn shadow_project(tag: &str) -> lute_scratch::ScratchDir {
         &dir,
         "x.lute",
         "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 3\non: dayEnd\n\
-         after: 'visited(\"y.s01ep01\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n\
-         ---\n## Shot 1.\n::set{run.out = run.z}\n::end\n",
+         after: 'visited(\"y.s01ep01\")'\nstate:\n  user.z: { type: int }\n  user.out: { type: int }\n\
+         ---\n## Shot 1.\n::set{user.out = user.z}\n::end\n",
     );
     dir
 }

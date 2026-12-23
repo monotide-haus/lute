@@ -1007,6 +1007,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &[],
     },
     Code {
+        code: "E-PLUGIN-BRIDGE-BINDING",
+        summary: "A plugin directive's `bridge:` names an operation no active plugin's bridge capability declares, or an `effects.writes` entry reads a `fromBridgeResult` field the capability does not list in `result:`, or writes it to a slot of another type; reported at the directive's declaration.",
+        spec: &["plugin §8"],
+    },
+    Code {
         code: "E-PLUGIN-DUP-ACROSS",
         summary: "Two active plugins declare the same directive, event, reward kind, occasion, cast id, or bridge operation, or `stampAttrs` entries of one name on overlapping surfaces (an entry without `on:` overlaps every entry; the message names the shared surfaces), or a plugin declares a host token another plugin or `lute.core` (`userName`) declares; the first declaration is used.",
         spec: &["dsl 0.50.0 §3.2", "dsl 0.50.0 §4.1"],
@@ -1097,6 +1102,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.16.0 §4"],
     },
     Code {
+        code: "E-PLUGIN-UNKNOWN-SHAPE",
+        summary: "A plugin's `stateTemplates` entry names a `shape` that no active plugin declares, so it opens no state slot.",
+        spec: &["plugin §6.3"],
+    },
+    Code {
         code: "E-PLURAL-FORM",
         summary: "A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.",
         spec: &["dsl 0.27.0 §7", "dsl 0.28.0 §5"],
@@ -1107,6 +1117,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl §11"],
     },
     Code {
+        code: "E-PROFILE-PLUGIN-VALUE",
+        summary: "A `plugins:` entry of a profile or a scene is neither `true` nor a map of option values (`false`, `null`, a string, a number or a list); it activates nothing and there is no way to switch a plugin off, so remove the entry to leave the plugin out.",
+        spec: &["plugin §11"],
+    },
+    Code {
         code: "E-PROFILE-UNKNOWN",
         summary: "The project selects a profile name that `lute.project.yaml` never declares.",
         spec: &["dsl §11"],
@@ -1115,6 +1130,11 @@ pub(crate) const CODES: &[Code] = &[
         code: "E-PROJECT-CONFIG",
         summary: "The editor could not load the document's `lute.project.yaml` (a malformed or unreadable project manifest).",
         spec: &[],
+    },
+    Code {
+        code: "E-PROVIDER-ID-SHAPE",
+        summary: "A catalog lists an id that does not have the `idShape` its provider declares.",
+        spec: &["plugin §6.4"],
     },
     Code {
         code: "E-QUEST-ID-DUP",
@@ -1782,6 +1802,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.28.0 §7", "dsl 0.49.0 §7.2"],
     },
     Code {
+        code: "W-BRIDGE-STALE-READ",
+        summary: "A bridge result is read after a `wait=\"false\"` call, which does not block, so the read sees the slot's default or earlier value instead of the call's outcome.",
+        spec: &["plugin §9"],
+    },
+    Code {
         code: "W-CAST-ABSENT",
         summary: "A content line's speaker has a cast entry declaring a `present:` condition, but the line's enclosing guards do not imply that condition holds.",
         spec: &["dsl 0.24.0 §4"],
@@ -1918,7 +1943,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-OBJECTIVE-STRANDED",
-        summary: "Within the declared clock windows of its own document's beats, a required objective may be stranded because those windows can all close and it has no `until=`/`by=`; a quest that re-arms (run or season tier, `rearm=`) or an objective another document's beat can complete is not reported. No path search is performed.",
+        summary: "Only beats with closing clock windows can complete a required objective that has no `until=`/`by=`, so missing them leaves the quest stuck. Not reported for a quest that re-arms (run or season tier, `rearm=`), nor when something else can complete the objective: a write of a path its `done` reads outside those beats, an engine-owned path, a relational query or a visit of a node that is no beat. No path search is performed.",
         spec: &["dsl 0.31.0 §3", "dsl 0.41.0 §3.4"],
     },
     Code {

@@ -668,13 +668,20 @@ impl<'a> Root<'a> {
     /// `run`.
     fn carried(&self, f: &GroundFact, undone_by: Option<&str>) -> bool {
         self.crosses(f)
-            && self.vocab.relations.get(&f.relation).is_some_and(|d| {
-                match d.tier.as_deref().unwrap_or("run") {
-                    "user" | "app" => true,
-                    tier => undone_by == Some(tier),
-                }
-            })
+            && self
+                .vocab
+                .relations
+                .get(&f.relation)
+                .is_some_and(|d| outlasts_reset(d.tier.as_deref().unwrap_or("run"), undone_by))
     }
+}
+
+/// 0.50.0 §5.4, one rule for facts and state: a value of `tier` still holds
+/// wherever the condition that carried it does iff no reset clears the tier
+/// (`user`, `app`) or the reset that does also makes that condition false
+/// again (`undone_by`, as [`Root::carried`] names it).
+pub(crate) fn outlasts_reset(tier: &str, undone_by: Option<&str>) -> bool {
+    matches!(tier, "user" | "app") || undone_by == Some(tier)
 }
 
 /// The `key:` tuple (`key`, non-empty) of a fact with `args`; an

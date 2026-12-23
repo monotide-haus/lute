@@ -190,7 +190,7 @@ fn refused_write_prefix_matches_the_rendered_message() {
         (
             "plugins/arena/bridge/b.yaml",
             "bridgeCapabilities:\n  - service: arena\n    operation: odds\n    replay: recorded\n    \
-             result:\n      - { name: second, type: string }\n",
+             result:\n      - { name: second, type: { enum: [alpha, beta] } }\n",
         ),
         (
             "odds.lute",

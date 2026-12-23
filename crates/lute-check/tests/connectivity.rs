@@ -1512,6 +1512,9 @@ fn run_producible_pipeline(files: Vec<(PathBuf, CheckInput)>) -> Vec<(PathBuf, D
                 quest.id.clone(),
                 lute_check::envelope::writes_on_complete(quest, &folded.env.state),
             );
+            if let Some((tier, _)) = &quest.tier {
+                per_doc.quest_tiers.insert(quest.id.clone(), tier.clone());
+            }
         }
     }
     for (key, occurrences) in &key_set {
@@ -2019,7 +2022,7 @@ fn read_never_set_on_any_route_errors() {
 fn maybe_unavailable_names_after_as_the_fix() {
     let y =
         "---\nkind: scene\ncharacter: yf\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n";
-    let x = "---\nkind: scene\ncharacter: xf\nseason: 1\nepisode: 1\nafter: 'visited(\"yf.s01ep01\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = run.z}\n";
+    let x = "---\nkind: scene\ncharacter: xf\nseason: 1\nepisode: 1\nafter: 'visited(\"yf.s01ep01\")'\nstate:\n  user.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = user.z}\n";
     let res = check_project_fixture(&[("yf.lute", y), ("xf.lute", x)]);
     let (_p, d) = res
         .iter()
@@ -2037,8 +2040,8 @@ fn single_file_maybe_unset_points_at_whole_project_check_for_ordered_scenes() {
     let hint = "whole-project `lute check`";
     let scene = |meta: &str, body: &str| {
         format!(
-            "---\nkind: scene\nid: late\n{meta}state:\n  run.exam: {{ type: {{ enum: [passed, failed] }} }}\n\
-             ---\n## Shot 1.\n{body}@narrator: You {{{{run.exam}}}}.\n"
+            "---\nkind: scene\nid: late\n{meta}state:\n  user.exam: {{ type: {{ enum: [passed, failed] }} }}\n\
+             ---\n## Shot 1.\n{body}@narrator: You {{{{user.exam}}}}.\n"
         )
     };
     let maybe_unset = |text: &str| -> Vec<String> {
@@ -2059,25 +2062,30 @@ fn single_file_maybe_unset_points_at_whole_project_check_for_ordered_scenes() {
     assert!(!msgs[0].contains(hint), "no `after:`/`on:`: {}", msgs[0]);
     // Set here on one route only: still maybe-unset, but a local matter.
     let branch = "<branch id=\"b\">\n<choice id=\"p\" text=\"Pass\">\n\
-                  ::set{run.exam = 'passed'}\n</choice>\n\
+                  ::set{user.exam = 'passed'}\n</choice>\n\
                   <choice id=\"q\" text=\"Quit\">\n@narrator: no.\n</choice>\n</branch>\n";
     let msgs = maybe_unset(&scene("after: \"visited('early')\"\n", branch));
     assert_eq!(msgs.len(), 1, "{msgs:?}");
     assert!(!msgs[0].contains(hint), "written in this file: {}", msgs[0]);
+    // A `run.*` path no `after:` scene can guarantee: a new run clears it.
+    let run = scene("after: \"visited('early')\"\n", "").replace("user.exam", "run.exam");
+    let msgs = maybe_unset(&run);
+    assert_eq!(msgs.len(), 1, "{msgs:?}");
+    assert!(!msgs[0].contains(hint), "{}", msgs[0]);
 }
 
 #[test]
 fn read_set_on_all_routes_is_clean() {
     // Same shape as above, but `y` (the ONLY predecessor route)
-    // unconditionally sets `run.z` -- `run.z` is guaranteed at `x`, so the
+    // unconditionally sets `user.z` -- `user.z` is guaranteed at `x`, so the
     // read must be clean.
-    let y = "---\nkind: scene\ncharacter: y2\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n---\n## Shot 1.\n::set{run.z = 1}\n";
-    let x = "---\nkind: scene\ncharacter: x2\nseason: 1\nepisode: 1\nafter: 'visited(\"y2.s01ep01\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = run.z}\n";
+    let y = "---\nkind: scene\ncharacter: y2\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n---\n## Shot 1.\n::set{user.z = 1}\n";
+    let x = "---\nkind: scene\ncharacter: x2\nseason: 1\nepisode: 1\nafter: 'visited(\"y2.s01ep01\")'\nstate:\n  user.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = user.z}\n";
     let res = check_project_fixture(&[("y2.lute", y), ("x2.lute", x)]);
     assert!(
         !res.iter()
             .any(|(_p, d)| d.code == E_STATE_MAYBE_UNAVAILABLE),
-        "run.z is guaranteed on the only declared route, must not flag: {res:?}"
+        "user.z is guaranteed on the only declared route, must not flag: {res:?}"
     );
 }
 
@@ -2135,15 +2143,15 @@ fn tainted_node_via_unresolvable_visited_target_skips_envelope_diagnostic() {
 #[test]
 fn possible_not_guaranteed_is_warning_grade_and_worded() {
     // `x5`'s `after` is `visited("a.s01ep01") || visited("b.s01ep01")`: `a`
-    // unconditionally sets `run.z`, `b` never does -- `run.z` is POSSIBLE
+    // unconditionally sets `user.z`, `b` never does -- `user.z` is POSSIBLE
     // (set on some declared route) but NOT GUARANTEED (not on every route)
     // at `x5`. Warning grade, still carries the wording qualifier verbatim
     // (dsl §2.6/§7) even though it is default-suppressed from the errors
     // surface.
-    let a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n---\n## Shot 1.\n::set{run.z = 1}\n";
+    let a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n---\n## Shot 1.\n::set{user.z = 1}\n";
     let b =
         "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n";
-    let x5 = "---\nkind: scene\ncharacter: x5\nseason: 1\nepisode: 1\nafter: 'visited(\"a.s01ep01\") || visited(\"b.s01ep01\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = run.z}\n";
+    let x5 = "---\nkind: scene\ncharacter: x5\nseason: 1\nepisode: 1\nafter: 'visited(\"a.s01ep01\") || visited(\"b.s01ep01\")'\nstate:\n  user.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = user.z}\n";
     let res = check_project_fixture(&[("a.lute", a), ("b.lute", b), ("x5.lute", x5)]);
     let (_p, d) = res
         .iter()
@@ -2598,6 +2606,11 @@ fn active_envelope_is_strictly_weaker_than_completed() {
         "w".to_string(),
         ["run.flag".to_string()].into_iter().collect(),
     );
+    // A run quest: a new run makes `completed(w)` false where it clears
+    // `run.flag`, so the write stays guaranteed (0.50.0 §5.4).
+    per_doc
+        .quest_tiers
+        .insert("w".to_string(), "run".to_string());
 
     let (envs, tainted) = propagate(&g, &per_doc);
     assert!(

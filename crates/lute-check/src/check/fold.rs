@@ -804,6 +804,14 @@ fn fold_env_in(
     {
         let overlay = schema.overlay_mut();
         overlay.faulty.extend(typed.state.faulty.iter().cloned());
+        // A `per:` row whose kind was refused above keeps its name too.
+        overlay.faulty.extend(
+            typed
+                .per_pending
+                .iter()
+                .filter(|p| !per_index.iter().any(|(path, _)| *path == p.path))
+                .map(|p| p.path.clone()),
+        );
         overlay.clock_rejected |= typed.state.clock_rejected;
     };
     {
@@ -1623,7 +1631,8 @@ fn fold_branches_nodes(
 /// plugin directive its component's body holds (nested `::use`s included),
 /// bound to this use's arguments — exactly the slots the expanded body would
 /// declare written here. Every consumer of the folded schema (the checker,
-/// the compiled `state` table, trace's mocks, `lute play`) sees them.
+/// the compiled `state` table, trace's mocks, `lute play`) sees them, and the
+/// slots of the active state templates with them.
 pub(crate) fn fold_directive_slots(
     doc: &Document,
     snapshot: &CapabilitySnapshot,
@@ -1636,6 +1645,14 @@ pub(crate) fn fold_directive_slots(
         schema,
         stack: Vec::new(),
     };
+    // plugin §6.3: a state template opens its slot in every document of a
+    // profile that activates it, as a `state:` row does. One with a
+    // `fromAttr` segment has no call to read the attribute from.
+    for template in cx.snapshot.state_templates.values() {
+        if let Some(base) = crate::permissions::resolve_path(&template.scope, &template.path, &[]) {
+            open_slot(cx.schema, &base, &template.shape, cx.snapshot);
+        }
+    }
     let bodies = doc
         .sections
         .iter()
@@ -1745,9 +1762,8 @@ impl SlotFold<'_> {
 }
 
 /// Expand one directive USE: look up its declaration, and for each declared slot
-/// resolve the concrete path and insert one `StateDecl` per field of the
-/// referenced shape. A directive with no declaration / no `state` / an
-/// unresolvable path / a missing shape / an untierable base is skipped.
+/// resolve the concrete path and [`open_slot`] it. A directive with no
+/// declaration / no `state` / an unresolvable path is skipped.
 fn expand_directive_slots(
     dir: &Directive,
     snapshot: &CapabilitySnapshot,
@@ -1760,24 +1776,34 @@ fn expand_directive_slots(
         return;
     };
     for slot in &state.declares {
-        let Some(base) = resolve_slot_path(slot, dir) else {
-            continue;
-        };
-        let Some(shape) = snapshot.state_shapes.get(&slot.shape) else {
-            continue;
-        };
-        let Some(ns) = crate::meta::namespace_of(&base) else {
-            continue;
-        };
-        insert_shape_fields(
-            schema,
-            &base,
-            ns,
-            shape,
-            snapshot,
-            &mut std::collections::BTreeSet::new(),
-        );
+        if let Some(base) = resolve_slot_path(slot, dir) {
+            open_slot(schema, &base, &slot.shape, snapshot);
+        }
     }
+}
+
+/// Insert one `StateDecl` per field of the shape `shape` under `base`. A
+/// missing shape / an untierable base is skipped.
+fn open_slot(
+    schema: &mut crate::meta::StateSchema,
+    base: &str,
+    shape: &str,
+    snapshot: &CapabilitySnapshot,
+) {
+    let Some(shape) = snapshot.state_shapes.get(shape) else {
+        return;
+    };
+    let Some(ns) = crate::meta::namespace_of(base) else {
+        return;
+    };
+    insert_shape_fields(
+        schema,
+        base,
+        ns,
+        shape,
+        snapshot,
+        &mut std::collections::BTreeSet::new(),
+    );
 }
 
 /// Resolve a `SlotDecl`'s path (scope + segments) into a concrete dotted path at

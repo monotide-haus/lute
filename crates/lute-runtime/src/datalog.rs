@@ -448,6 +448,9 @@ impl Program {
                 bindings = next;
             }
         }
+        for b in &mut bindings {
+            bind_equalities(&rule.body, b);
+        }
         let b = match failed_at {
             Some(_) => bindings.swap_remove(0),
             None => {
@@ -720,9 +723,40 @@ fn positive_atoms(body: &[Lit]) -> impl Iterator<Item = &Atom> {
     })
 }
 
+/// `=` binds (dsl 0.3.0 §7.1): a variable compared with a constant or a bound
+/// variable takes that value, until no `=` of `body` binds more — whatever
+/// order the literals are written in.
+fn bind_equalities(body: &[Lit], b: &mut Binding) {
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for lit in body {
+            let Lit::Cmp {
+                lhs,
+                rhs,
+                negated: false,
+            } = lit
+            else {
+                continue;
+            };
+            for (var, other) in [(lhs, rhs), (rhs, lhs)] {
+                let Term::Var(name) = var else { continue };
+                if b.contains_key(name) {
+                    continue;
+                }
+                if let Some(value) = ground_term(other, b) {
+                    b.insert(name.clone(), value);
+                    grew = true;
+                }
+            }
+        }
+    }
+}
+
 /// Every binding satisfying `body` over `facts`: join the positive atoms,
-/// then filter by negated atoms, comparisons and guards. A guard that
-/// decides neither way rejects the binding and records why into `unknown`.
+/// bind what `=` names, then filter by negated atoms, comparisons and guards.
+/// A guard that decides neither way rejects the binding and records why into
+/// `unknown`.
 fn solve_body(
     body: &[Lit],
     facts: &BTreeSet<Fact>,
@@ -747,6 +781,9 @@ fn solve_from(
         if bindings.is_empty() {
             return bindings;
         }
+    }
+    for b in &mut bindings {
+        bind_equalities(body, b);
     }
     bindings.retain(|b| {
         body.iter().all(|lit| match lit {

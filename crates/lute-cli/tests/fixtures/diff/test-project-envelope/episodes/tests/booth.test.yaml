@@ -1,5 +1,5 @@
 file: ../booth.lute
 visited: [mira.s01ep01]
-state: { run.metMira: true }
+state: { user.metMira: true }
 expect:
   transcriptContains: ["@mira: Back again. You know where you sit."]

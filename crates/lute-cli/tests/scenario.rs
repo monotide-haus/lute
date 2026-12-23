@@ -44,12 +44,12 @@ fn core_only_project_yaml() -> String {
     "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n".to_string()
 }
 
-/// A scene doc setting `run.a` unconditionally on entry (no `after`) — the
+/// A scene doc setting `user.a` unconditionally on entry (no `after`) — the
 /// upstream node the guaranteed-envelope test's `B` scene routes through.
-fn scene_sets_run_a(character: &str) -> String {
+fn scene_sets_user_a(character: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n\
-         state:\n  run.a: {{ type: int }}\n---\n## Shot 1.\n::set{{run.a = 1}}\n"
+         state:\n  user.a: {{ type: int }}\n---\n## Shot 1.\n::set{{user.a = 1}}\n"
     )
 }
 
@@ -62,26 +62,26 @@ fn scene_after(character: &str, after_key: &str) -> String {
     )
 }
 
-/// A scene doc setting `run.z` unconditionally on entry (no `after`) — the
-/// route that DOES set `run.z`, for the `Possible \ Guaranteed` fixture
+/// A scene doc setting `user.z` unconditionally on entry (no `after`) — the
+/// route that DOES set `user.z`, for the `Possible \ Guaranteed` fixture
 /// (paired with a sibling route that never sets it).
-fn scene_sets_run_z(character: &str) -> String {
+fn scene_sets_user_z(character: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n\
-         state:\n  run.z: {{ type: int }}\n---\n## Shot 1.\n::set{{run.z = 1}}\n"
+         state:\n  user.z: {{ type: int }}\n---\n## Shot 1.\n::set{{user.z = 1}}\n"
     )
 }
 
 /// A scene doc declaring `after: visited(a) || visited(b)` that reads
-/// `run.z` via a plain `::set` RHS — the entry-dependent read shape needed
+/// `user.z` via a plain `::set` RHS — the entry-dependent read shape needed
 /// to trigger a concrete `Possible \ Guaranteed` warning READ (contract #2),
-/// mirrors `check_project.rs`'s own `scene_reading_run_z` fixture.
-fn scene_reading_run_z_after_or(character: &str, a_key: &str, b_key: &str) -> String {
+/// mirrors `check_project.rs`'s own `scene_reading_user_z` fixture.
+fn scene_reading_user_z_after_or(character: &str, a_key: &str, b_key: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n\
          after: 'visited(\"{a_key}\") || visited(\"{b_key}\")'\n\
-         state:\n  run.z: {{ type: int }}\n  run.out: {{ type: int }}\n---\n\
-         ## Shot 1.\n::set{{run.out = run.z}}\n"
+         state:\n  user.z: {{ type: int }}\n  user.out: {{ type: int }}\n---\n\
+         ## Shot 1.\n::set{{user.out = user.z}}\n"
     )
 }
 
@@ -99,12 +99,12 @@ fn quest_no_after(quest_id: &str) -> String {
 
 #[test]
 fn scenario_envelope_reports_guaranteed_for_scene() {
-    // A (entry, sets run.a unconditionally) <- B (after visited(A key)).
-    // `run.a` is B's ONLY route's unconditional write, so `run.a ∈
+    // A (entry, sets user.a unconditionally) <- B (after visited(A key)).
+    // `user.a` is B's ONLY route's unconditional write, so `user.a ∈
     // Guaranteed(B)` — the envelope table must print it under a header
     // carrying the §2.6 "under your declared routes" qualifier.
     let dir = lute_scratch::ScratchDir::named("scenario-envelope-guaranteed");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
 
     let out = run(&[
@@ -117,7 +117,7 @@ fn scenario_envelope_reports_guaranteed_for_scene() {
     ]);
     let out_text = stdout(&out);
     assert!(out.status.success(), "{out_text}");
-    assert!(out_text.contains("run.a"), "{out_text}");
+    assert!(out_text.contains("user.a"), "{out_text}");
     assert!(
         out_text.contains("under your declared routes"),
         "{out_text}"
@@ -443,7 +443,7 @@ fn scenario_envelope_header_carries_pre_entry_label() {
     // writes -- both personas misread it as the node's own effects. The
     // header must carry an explicit pre-entry label.
     let dir = lute_scratch::ScratchDir::named("scenario-envelope-pre-entry");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
 
     let out = run(&[
@@ -470,7 +470,7 @@ fn scenario_envelope_header_carries_pre_entry_label() {
 fn connectivity_t15_corpus_example_envelope_shows_guaranteed_cross_scene_read() {
     // Connectivity T15 grounding: docs/examples/connected-outro.lute
     // declares `after: visited("kestrel.s01ep01")` (connected-intro.lute's
-    // canonical key) and reads `run.sawOverlook` -- a run-tier path with NO
+    // canonical key) and reads `user.sawOverlook` -- a user-tier path with NO
     // schema default, guaranteed ONLY because the sole declared route
     // unconditionally `::set`s it. `lute scenario envelope` must report it
     // under the Guaranteed table, carrying the §2.6 declared-routes
@@ -491,7 +491,7 @@ fn connectivity_t15_corpus_example_envelope_shows_guaranteed_cross_scene_read() 
         "{out_text}"
     );
     // Pin the path to the GUARANTEED section specifically -- the printer
-    // always emits a "Guaranteed" heading and `run.sawOverlook` ALSO
+    // always emits a "Guaranteed" heading and `user.sawOverlook` ALSO
     // appears in the (superset) "Possible" section regardless of whether
     // it is guaranteed, so a bare substring check on the whole output
     // would stay green even if the path dropped OUT of Guaranteed into
@@ -507,8 +507,8 @@ fn connectivity_t15_corpus_example_envelope_shows_guaranteed_cross_scene_read() 
         .unwrap_or_else(|| panic!("no Possible heading after Guaranteed: {out_text}"))
         .0;
     assert!(
-        guaranteed_block.contains("run.sawOverlook"),
-        "run.sawOverlook must be listed WITHIN the Guaranteed section specifically \
+        guaranteed_block.contains("user.sawOverlook"),
+        "user.sawOverlook must be listed WITHIN the Guaranteed section specifically \
          (cross-scene proof, not merely Possible), got Guaranteed block:\n{guaranteed_block}\n\
          full output:\n{out_text}"
     );
@@ -519,7 +519,7 @@ fn connectivity_t15_corpus_example_envelope_shows_guaranteed_cross_scene_read() 
 #[test]
 fn bare_scenario_prints_nonempty_topological_graph() {
     let dir = lute_scratch::ScratchDir::named("scenario-bare-graph");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
 
     let out = run(&["scenario", "--project", dir.to_str().unwrap()]);
@@ -544,7 +544,7 @@ fn bare_scenario_prints_nonempty_topological_graph() {
 #[test]
 fn scenario_reach_prints_reachability_verdict() {
     let dir = lute_scratch::ScratchDir::named("scenario-reach");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
 
     let out = run(&[
@@ -572,11 +572,11 @@ fn scenario_envelope_explicitly_lists_possible_not_guaranteed_warning_read() {
     // Contract #2: T11 computes-and-drops the `Possible \ Guaranteed`
     // warning-grade read from default whole-project `check`; T14 must RE-derive
     // and print it explicitly for the requested node, not merely dump the
-    // two sets and expect a diff. `a` unconditionally sets `run.z`, `b`
-    // never does; `x after: visited(a) || visited(b)` reads `run.z`, so
-    // `run.z ∈ Possible(x) \ Guaranteed(x)` — a concrete warning READ.
+    // two sets and expect a diff. `a` unconditionally sets `user.z`, `b`
+    // never does; `x after: visited(a) || visited(b)` reads `user.z`, so
+    // `user.z ∈ Possible(x) \ Guaranteed(x)` — a concrete warning READ.
     let dir = lute_scratch::ScratchDir::named("scenario-envelope-warning-read");
-    write(&dir, "a.lute", &scene_sets_run_z("a"));
+    write(&dir, "a.lute", &scene_sets_user_z("a"));
     write(
         &dir,
         "b.lute",
@@ -585,7 +585,7 @@ fn scenario_envelope_explicitly_lists_possible_not_guaranteed_warning_read() {
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z_after_or("x", "a.s01ep01", "b.s01ep01"),
+        &scene_reading_user_z_after_or("x", "a.s01ep01", "b.s01ep01"),
     );
 
     // Default whole-project `check` must NOT surface this warning grade at all
@@ -606,7 +606,7 @@ fn scenario_envelope_explicitly_lists_possible_not_guaranteed_warning_read() {
     ]);
     let out_text = stdout(&out);
     assert!(out.status.success(), "{out_text}");
-    assert!(out_text.contains("run.z"), "{out_text}");
+    assert!(out_text.contains("user.z"), "{out_text}");
     assert!(
         out_text.contains("not yet guaranteed") || out_text.contains("Possible"),
         "must explicitly name the Possible\\Guaranteed warning class: {out_text}"
@@ -642,9 +642,9 @@ fn scenario_reach_on_cross_root_duplicate_node_id_is_ambiguous_not_silently_pick
     let dir = lute_scratch::ScratchDir::named("scenario-cross-root-dup");
     write(&dir, "lute.project.yaml", &core_only_project_yaml());
     write(&dir, "subA/lute.project.yaml", &core_only_project_yaml());
-    write(&dir, "subA/scene.lute", &scene_sets_run_a("c"));
+    write(&dir, "subA/scene.lute", &scene_sets_user_a("c"));
     write(&dir, "subB/lute.project.yaml", &core_only_project_yaml());
-    write(&dir, "subB/scene.lute", &scene_sets_run_a("c"));
+    write(&dir, "subB/scene.lute", &scene_sets_user_a("c"));
     let sub_a = dir.join("subA").to_string_lossy().into_owned();
     let sub_b = dir.join("subB").to_string_lossy().into_owned();
 
@@ -778,7 +778,7 @@ fn scenario_envelope_labels_scene_and_quest_possible_guaranteed_differently() {
     // two sections must NOT share the same "suppressed... warning-grade
     // reads" wording.
     let dir = lute_scratch::ScratchDir::named("scenario-envelope-label-scene");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
     let out_scene = run(&[
         "scenario",
@@ -1307,7 +1307,7 @@ fn haven() -> PathBuf {
 fn scene_envelope_names_the_writers_of_each_path() {
     let dir = lute_scratch::ScratchDir::named("envelope-writers");
     write(&dir, "lute.project.yaml", &core_only_project_yaml());
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
     let text = stdout(&run(&[
         "scenario",
@@ -1695,7 +1695,7 @@ fn scenario_draws_subquest_and_start_edges_without_after() {
 #[test]
 fn scenario_draws_and_reaches_bundle_beats() {
     let dir = lute_scratch::ScratchDir::named("scenario-bundle-beat");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(
         &dir,
         "talk.lute",
@@ -1759,7 +1759,7 @@ fn scenario_draws_and_reaches_bundle_beats() {
 #[test]
 fn scenario_reach_prints_a_bundle_beats_after() {
     let dir = lute_scratch::ScratchDir::named("scenario-bundle-after");
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(
         &dir,
         "talk.lute",
@@ -1784,7 +1784,11 @@ fn scenario_reach_prints_a_bundle_beats_after() {
 fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
     let dir = lute_scratch::ScratchDir::named("reach-endings");
     write(&dir, "lute.project.yaml", &core_only_project_yaml());
-    write(&dir, "a.lute", &scene_sets_run_a("a"));
+    write(
+        &dir,
+        "a.lute",
+        &scene_sets_user_a("a").replace("user.a", "run.a"),
+    );
     write(
         &dir,
         "q.lute",
@@ -1904,7 +1908,7 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
 }
 
 /// A project where an ending is shadowed only once its per-file
-/// `E-MAYBE-UNSET` is reconciled away: `y` sets `run.z`; `x` (after `y`,
+/// `E-MAYBE-UNSET` is reconciled away: `y` sets `user.z`; `x` (after `y`,
 /// on `dayEnd`) reads it and ends; `a`, earlier on `dayEnd`, is always
 /// eligible and never spent.
 fn shadowed_ending_project(tag: &str) -> lute_scratch::ScratchDir {
@@ -1912,8 +1916,8 @@ fn shadowed_ending_project(tag: &str) -> lute_scratch::ScratchDir {
     write(
         &dir,
         "y.lute",
-        "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n\
-         ---\n## Shot 1.\n::set{run.z = 1}\n",
+        "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n\
+         ---\n## Shot 1.\n::set{user.z = 1}\n",
     );
     write(
         &dir,
@@ -1925,8 +1929,8 @@ fn shadowed_ending_project(tag: &str) -> lute_scratch::ScratchDir {
         &dir,
         "x.lute",
         "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 3\non: dayEnd\n\
-         after: 'visited(\"y.s01ep01\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n\
-         ---\n## Shot 1.\n::set{run.out = run.z}\n::end\n",
+         after: 'visited(\"y.s01ep01\")'\nstate:\n  user.z: { type: int }\n  user.out: { type: int }\n\
+         ---\n## Shot 1.\n::set{user.out = user.z}\n::end\n",
     );
     dir
 }

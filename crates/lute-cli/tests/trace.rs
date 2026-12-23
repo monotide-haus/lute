@@ -1029,3 +1029,30 @@ fn trace_names_a_component_site_relative_to_the_current_directory() {
         "{v}"
     );
 }
+
+/// dsl 0.3.0 §7.1, "equality binds": a variable named only by `=` takes the
+/// value of the constant or bound variable it equals, also through a chain
+/// written before the literal that grounds it.
+#[test]
+fn a_variable_bound_only_through_equality_derives() {
+    let dir = lute_scratch::ScratchDir::named("equality-binds");
+    let file = dir.join("eq.lute");
+    std::fs::write(
+        &file,
+        "---\nkind: scene\nid: eq\nentities:\n  item: { members: [a, b] }\n\
+         relations:\n  s: { args: [item], tier: run }\n  \
+         same: { args: [item, item], derive: true }\n  lead: { args: [item], derive: true }\n  \
+         chain: { args: [item], derive: true }\nrules:\n  - \"same(A, B) :- s(A), B = A\"\n  \
+         - \"lead(X) :- s(a), X = b\"\n  - \"chain(X) :- X = Y, b = Y\"\nfacts:\n  - \"s(a)\"\n\
+         ---\n## S\n\n@narrator{when=\"holds('same', ['a', 'a'])\"}: same holds.\n\
+         @narrator{when=\"holds('lead', ['b'])\"}: lead holds.\n\
+         @narrator{when=\"holds('chain', ['b'])\"}: chain holds.\n",
+    )
+    .unwrap();
+    let out = trace(&[file.to_str().unwrap()]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    for line in ["same holds.", "lead holds.", "chain holds."] {
+        assert!(stdout.contains(line), "{line}: {stdout}");
+    }
+}

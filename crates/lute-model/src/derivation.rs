@@ -276,6 +276,35 @@ fn rule_bindings(
         next.dedup();
         envs = next;
     }
+    // `=` binds (dsl 0.3.0 §7.1), whatever order the literals are written in,
+    // so a variable only `=` names has a value even without a finite domain.
+    for env in &mut envs {
+        let mut grew = true;
+        while grew {
+            grew = false;
+            for literal in &rule.body {
+                let BodyLiteral::Cmp {
+                    lhs,
+                    rhs,
+                    negated: false,
+                    ..
+                } = literal
+                else {
+                    continue;
+                };
+                for (var, other) in [(lhs, rhs), (rhs, lhs)] {
+                    let RuleTerm::Var(name) = var else { continue };
+                    if env.contains_key(name) {
+                        continue;
+                    }
+                    if let Some(value) = term_value(other, env) {
+                        env.insert(name.clone(), value);
+                        grew = true;
+                    }
+                }
+            }
+        }
+    }
 
     let variables = rule_variables(rule);
     for var in variables {

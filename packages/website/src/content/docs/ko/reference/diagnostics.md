@@ -1164,6 +1164,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 플러그인의 `assetKinds` export가 세그먼트 위치에서 허용되는 타입(`enum`, `int`, `double`, `string`, `providerRef`) 밖의 세그먼트 타입을 선언했습니다.
 
+### E-PLUGIN-BRIDGE-BINDING
+
+플러그인 지시문의 `bridge:`가 활성 플러그인의 어떤 브리지 기능도 선언하지 않은 operation을 가리키거나, `effects.writes` 항목이 그 기능의 `result:`에 없는 `fromBridgeResult` 필드를 읽거나, 타입이 다른 슬롯에 씁니다. 지시문 선언 위치에 보고됩니다.
+
+명세: [plugin §8](/ko/spec/)
+
 ### E-PLUGIN-DUP-ACROSS
 
 두 개의 활성 플러그인이 같은 디렉티브, 이벤트, 보상 종류, occasion, cast id, 또는 브리지 오퍼레이션을 선언했습니다. 먼저 선언한 플러그인의 것을 씁니다. 0.50.0부터는 두 플러그인의 같은 이름 `stampAttrs` 항목의 표면(`on:`)이 겹치는 경우(두 플러그인과 공유 표면을 알려 줍니다, 표면이 서로소이면 허용), 그리고 다른 플러그인(또는 `lute.core`)이 이미 선언한 호스트 토큰을 다시 선언한 경우도 해당합니다.
@@ -1276,6 +1282,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 명세: [dsl 0.16.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.16.0.md)
 
+### E-PLUGIN-UNKNOWN-SHAPE
+
+플러그인의 `stateTemplates` 항목이 활성 플러그인이 선언하지 않은 `shape`를 가리켜 상태 슬롯이 열리지 않습니다.
+
+명세: [plugin §6.3](/ko/spec/)
+
 ### E-PLURAL-FORM
 
 `{{n:plural(…)}}` 힌트의 형태가 `|`로 구분된 따옴표 없는 단수형과 복수형이 아닙니다. 따옴표로 감싼 형태, `,` 구분자, 빠지거나 빈 형태가 여기에 해당합니다.
@@ -1288,6 +1300,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 명세: [dsl §11](/ko/spec/)
 
+### E-PROFILE-PLUGIN-VALUE
+
+프로필이나 씬의 `plugins:` 항목이 `true`도 옵션 값 맵도 아닙니다(`false`, `null`, 문자열, 숫자, 목록). 이 항목은 아무것도 활성화하지 않으며 플러그인을 끄는 값은 없으므로, 플러그인을 빼려면 항목을 지우세요.
+
+명세: [plugin §11](/ko/spec/)
+
 ### E-PROFILE-UNKNOWN
 
 프로젝트가 `lute.project.yaml`에 선언되지 않은 프로필 이름을 선택했습니다.
@@ -1297,6 +1315,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 ### E-PROJECT-CONFIG
 
 편집기가 문서의 `lute.project.yaml`을 로드하지 못했습니다(프로젝트 매니페스트가 잘못되었거나 읽을 수 없습니다).
+
+### E-PROVIDER-ID-SHAPE
+
+카탈로그가 프로바이더에 선언된 `idShape`에 맞지 않는 id를 담고 있습니다.
+
+명세: [plugin §6.4](/ko/spec/)
 
 ### E-QUEST-ID-DUP
 
@@ -1664,7 +1688,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-STATE-MAYBE-UNAVAILABLE
 
-state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로도 그 값을 설정함을 보장하지 않거나(오류 등급), 일부 경로에서만 설정됩니다(경고 등급).
+state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로도 그 값을 설정함을 보장하지 않거나(오류 등급), 일부 경로에서만 설정됩니다(경고 등급). 새 런은 `run.*`를 지우지만 `visited()`는 참으로 남으므로 `after:` 경로는 `run.*` 쓰기를 유지하지 않습니다. 어떤 경로가 쓰는 `run.*` 경로의 읽기는, `tier="run"` 퀘스트의 `completed()`가 보장하지 않는 한, `E-MAYBE-UNSET`으로 남습니다.
 
 명세: [dsl §4.3](/ko/spec/)
 
@@ -2058,6 +2082,12 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 명세: [dsl 0.28.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md), [dsl 0.49.0 §7.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md)
 
+### W-BRIDGE-STALE-READ
+
+기다리지 않는 `wait="false"` 호출 뒤에 브리지 결과를 읽어, 호출의 결과가 아니라 슬롯의 기본값이나 이전 값을 봅니다.
+
+명세: [plugin §9](/ko/spec/)
+
 ### W-CAST-ABSENT
 
 대사 줄의 화자에게 `present:` 조건을 선언한 캐스트 항목이 있지만, 그 줄을 감싸는 조건들이 해당 조건을 보장하지 않습니다.
@@ -2222,7 +2252,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-OBJECTIVE-STRANDED
 
-필수 목표가 같은 문서 비트들의 선언된 시계 창 안에서만 완료될 수 있는데 그 창이 모두 닫힐 수 있고, 목표에 `until=`이나 `by=` 기한이 없어 방치될 수 있습니다. 다시 열리는 퀘스트(run·season 계층, `rearm=`)나 다른 문서의 비트가 완료할 수 있는 목표는 보고하지 않습니다. 경로 탐색은 하지 않습니다.
+`until=`이나 `by=` 기한이 없는 필수 목표를 닫히는 시계 창을 가진 비트만 완료할 수 있어, 그 비트를 놓치면 퀘스트가 멈춥니다. 다시 열리는 퀘스트(run·season 계층, `rearm=`)는 보고하지 않으며, 다른 것이 목표를 완료할 수 있으면 보고하지 않습니다. 즉 `done`이 읽는 경로를 그 비트 밖에서도 쓰거나, 경로가 엔진 소유이거나, `done`이 관계 질의나 비트가 아닌 노드의 방문을 읽는 경우입니다. 경로 탐색은 하지 않습니다.
 
 명세: [dsl 0.31.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.31.0.md), [dsl 0.41.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md)
 

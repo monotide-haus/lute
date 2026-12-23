@@ -1032,7 +1032,8 @@ scope, not a universal impossibility.
 Since 0.41.0 `W-OBJECTIVE-STRANDED` names that evidence level in its own
 message and is always a warning. It skips a quest that re-arms
 (`tier="run"`, `tier="season:<name>"`, or a `rearm=`), which retries the
-objective, and an objective a beat of another document can complete.
+objective, and an objective something besides its clock-windowed beats can
+complete.
 
 ## JSON for beat tooling
 

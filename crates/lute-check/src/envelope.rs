@@ -10,10 +10,17 @@
 //! strict superset-shaped view of `G` (`P ⊇ G`), never derived from it.
 //!
 //! ## Tier scope (dsl §9.1, §4.3)
-//! Both `G` and `P` are filtered to `run.*`/`user.*` only. The envelope
-//! lattice assumes MONOTONIC writes; `quest.<id>.*` is engine-reserved
-//! scratch that MAY be cleared mid-run (dsl 0.2.0 §5), so it is deliberately
-//! excluded, along with `scene.*`/`app.*` (out of scope for this analysis).
+//! Both `G` and `P` are filtered to `run.*`/`user.*` only. `quest.<id>.*` is
+//! engine-reserved scratch that MAY be cleared mid-run (dsl 0.2.0 §5), so it
+//! is deliberately excluded, along with `scene.*`/`app.*` (out of scope for
+//! this analysis).
+//!
+//! ## Resets (0.50.0 §5.4)
+//! A new run clears `run.*` and no reset makes `visited()` false, so a
+//! guaranteed write is carried across a route atom only if every reset that
+//! clears it also undoes the atom ([`survives`], the rule the fact envelope
+//! applies): `visited()` carries `user.*` alone, `completed(Q)` also `run.*`
+//! when `Q` is `tier="run"`. `P` keeps every write.
 //!
 //! ## `::assert`/`::retract` are out of scope
 //! A `::assert{…}`/`::retract{…}` target is a relational FACT (dsl 0.3.0 §5),
@@ -45,6 +52,14 @@ pub fn in_envelope_scope(path: &str) -> bool {
         crate::meta::namespace_of(path),
         Some(Namespace::Run | Namespace::User)
     )
+}
+
+/// `true` when the value of the state path `path` survives every reset that
+/// leaves true what carried it — `undone_by` is the tier whose reset makes
+/// that condition false again ([`crate::fact_must::outlasts_reset`]).
+pub(crate) fn survives(path: &str, undone_by: Option<&str>) -> bool {
+    let tier = path.split_once('.').map_or(path, |(tier, _)| tier);
+    crate::fact_must::outlasts_reset(tier, undone_by)
 }
 
 fn insert_in_scope(out: &mut BTreeSet<String>, path: &str) {
@@ -226,7 +241,8 @@ pub fn writes_on_complete(q: &Quest, schema: &crate::StateView) -> BTreeSet<Stri
 
 /// One graph node's computed envelope (dsl §4.3 propagation table, spec
 /// lines 415-419): `guaranteed` — every `run.*`/`user.*` path proven set on
-/// EVERY route reaching this node under its declared `after` graph;
+/// EVERY route reaching this node under its declared `after` graph and kept
+/// by every reset that leaves the route satisfied;
 /// `possible` — every path set on AT LEAST ONE such route. `guaranteed ⊆
 /// possible` always holds by construction (§4.3 lines 458-463:
 /// `guaranteed` licenses "no diagnostic", `possible` gates
@@ -256,6 +272,14 @@ impl Env {
         self.guaranteed.extend(d.iter().cloned());
         self.possible.extend(d.iter().cloned());
         self
+    }
+
+    /// 0.50.0 §5.4: a route here writes `path`, but a new run clears it while
+    /// the route stays satisfied, and no route keeps it — so the envelope
+    /// settles nothing and a read of it stays the document's own
+    /// `E-MAYBE-UNSET`.
+    pub fn cleared_by_reset(&self, path: &str) -> bool {
+        !survives(path, None) && self.possible.contains(path) && !self.guaranteed.contains(path)
     }
 }
 
@@ -295,6 +319,10 @@ pub struct PerDocEffects {
     /// here — including an AMBIGUOUS quest id, which the caller MUST omit
     /// rather than pick one of its declarations' write sets arbitrarily.
     pub quest_writes_on_complete: BTreeMap<String, BTreeSet<String>>,
+    /// The `tier=` of every quest above that declares one, by quest id: the
+    /// reset that makes `completed(Q)` false again. A quest absent here is
+    /// `tier="user"`, which none does.
+    pub quest_tiers: BTreeMap<String, String>,
 }
 
 /// Compute every graph node's [`Env`] by memoized structural recursion over
@@ -410,7 +438,8 @@ fn formula_tainted(f: &PrereqFormula, per_doc: &PerDocEffects, tainted: &BTreeSe
     }
 }
 
-/// The table computation itself (dsl §4.3 spec lines 415-418), assuming `f`
+/// The table computation itself (dsl §4.3 spec lines 415-418, with 0.50.0
+/// §5.4's resets), assuming `f`
 /// references no tainted node ([`propagate`] checks that first):
 /// `visited(Y)` unions `Y`'s own memoized envelope with its document's T8
 /// write sets; `completed(Q)` is `writesOnComplete(Q)` (T9) on both sides;
@@ -436,6 +465,8 @@ fn eval_formula(f: &PrereqFormula, per_doc: &PerDocEffects, envs: &BTreeMap<Node
                 env.guaranteed.extend(doc_g.iter().cloned());
                 env.possible.extend(doc_p.iter().cloned());
             }
+            // No reset makes `visited()` false.
+            env.guaranteed.retain(|path| survives(path, None));
             env
         }
         PrereqFormula::Completed(id) => {
@@ -444,8 +475,13 @@ fn eval_formula(f: &PrereqFormula, per_doc: &PerDocEffects, envs: &BTreeMap<Node
                 .get(id)
                 .cloned()
                 .unwrap_or_default();
+            let tier = per_doc.quest_tiers.get(id).map(String::as_str);
             Env {
-                guaranteed: writes.clone(),
+                guaranteed: writes
+                    .iter()
+                    .filter(|path| survives(path, tier))
+                    .cloned()
+                    .collect(),
                 possible: writes,
             }
         }
@@ -615,6 +651,17 @@ fn maybe_unavailable_error(
              `owner: engine`, so no scene sets it and the engine may not have written it \
              before this read; give it a `default:` in the schema (dsl §4.3)"
         ),
+        (false, Some(guard)) if !survives(path, None) => format!(
+            "state path `{path}` may be unavailable under your declared routes — no \
+             declared `after` route sets it before this read, and a new run clears it \
+             while `visited()` stays true; guard the read with `{guard}`, or give it a \
+             `default:` in the schema (dsl §4.3)"
+        ),
+        (false, None) if !survives(path, None) => format!(
+            "state path `{path}` may be unavailable under your declared routes — no \
+             declared `after` route sets it before this read, and a new run clears it \
+             while `visited()` stays true; give it a `default:` in the schema (dsl §4.3)"
+        ),
         (false, Some(guard)) => format!(
             "state path `{path}` may be unavailable under your declared routes — no \
              declared `after` route sets it before this read; add an `after:` naming a \
@@ -671,6 +718,8 @@ fn maybe_unavailable_warning(path: &str, span: Span, guard: Option<&str>) -> Dia
 /// (from [`propagate`]):
 ///
 /// - `P ∈ Guaranteed(X)` → no diagnostic — safe under EVERY declared route.
+/// - [`Env::cleared_by_reset`] → no diagnostic here — the read keeps its
+///   per-file `E-MAYBE-UNSET`.
 /// - `P ∉ Possible(X)` → [`E_STATE_MAYBE_UNAVAILABLE`], ERROR grade, ships
 ///   in whole-project `check` BY DEFAULT — no declared route ever sets `P`
 ///   before `X`.
@@ -744,7 +793,11 @@ pub fn check_envelope(
             continue;
         };
         for (path, span) in reads {
-            if !in_envelope_scope(path) || env.guaranteed.contains(path) || d.contains(path) {
+            if !in_envelope_scope(path)
+                || env.guaranteed.contains(path)
+                || d.contains(path)
+                || env.cleared_by_reset(path)
+            {
                 continue;
             }
             let guard = crate::cel_paths::presence_test(path, false, &is_family);
@@ -1310,6 +1363,9 @@ mod tests {
         per_doc
             .quest_writes_on_complete
             .insert("q".to_string(), BTreeSet::from(["run.done".to_string()]));
+        per_doc
+            .quest_tiers
+            .insert("q".to_string(), "run".to_string());
         let (envs, tainted) = propagate(&g, &per_doc);
         assert!(!tainted.contains(&n));
         let env = &envs[&n].clone().with_floor(&d);
@@ -1346,27 +1402,27 @@ mod tests {
         per_doc.scene.insert(
             "a".to_string(),
             (
-                BTreeSet::from(["run.a".to_string(), "run.x".to_string()]),
-                BTreeSet::from(["run.a".to_string(), "run.x".to_string()]),
+                BTreeSet::from(["user.a".to_string(), "user.x".to_string()]),
+                BTreeSet::from(["user.a".to_string(), "user.x".to_string()]),
             ),
         );
         per_doc.scene.insert(
             "b".to_string(),
             (
-                BTreeSet::from(["run.b".to_string(), "run.x".to_string()]),
-                BTreeSet::from(["run.b".to_string(), "run.x".to_string()]),
+                BTreeSet::from(["user.b".to_string(), "user.x".to_string()]),
+                BTreeSet::from(["user.b".to_string(), "user.x".to_string()]),
             ),
         );
         let (envs, tainted) = propagate(&g, &per_doc);
         assert!(!tainted.contains(&n));
         let env = &envs[&n];
-        assert!(env.guaranteed.contains("run.x"), "in both arms");
-        assert!(!env.guaranteed.contains("run.a"), "only one arm");
-        assert!(!env.guaranteed.contains("run.b"), "only one arm");
+        assert!(env.guaranteed.contains("user.x"), "in both arms");
+        assert!(!env.guaranteed.contains("user.a"), "only one arm");
+        assert!(!env.guaranteed.contains("user.b"), "only one arm");
         assert!(
-            env.possible.contains("run.a")
-                && env.possible.contains("run.b")
-                && env.possible.contains("run.x")
+            env.possible.contains("user.a")
+                && env.possible.contains("user.b")
+                && env.possible.contains("user.x")
         );
     }
 
@@ -1391,21 +1447,21 @@ mod tests {
         per_doc.scene.insert(
             "a".to_string(),
             (
-                BTreeSet::from(["run.a".to_string()]),
-                BTreeSet::from(["run.a".to_string()]),
+                BTreeSet::from(["user.a".to_string()]),
+                BTreeSet::from(["user.a".to_string()]),
             ),
         );
         per_doc.scene.insert(
             "b".to_string(),
             (
-                BTreeSet::from(["run.b".to_string()]),
-                BTreeSet::from(["run.b".to_string()]),
+                BTreeSet::from(["user.b".to_string()]),
+                BTreeSet::from(["user.b".to_string()]),
             ),
         );
         let (envs, _tainted) = propagate(&g, &per_doc);
         let env = &envs[&n];
-        assert!(env.guaranteed.contains("run.a") && env.guaranteed.contains("run.b"));
-        assert!(env.possible.contains("run.a") && env.possible.contains("run.b"));
+        assert!(env.guaranteed.contains("user.a") && env.guaranteed.contains("user.b"));
+        assert!(env.possible.contains("user.a") && env.possible.contains("user.b"));
     }
 
     #[test]
@@ -1578,7 +1634,7 @@ mod tests {
     #[test]
     fn structural_recursion_equals_bruteforce_per_route() {
         let atom_names = ["x0", "x1", "x2"];
-        let universe = ["run.p0", "run.p1", "run.p2", "run.p3"];
+        let universe = ["user.p0", "user.p1", "user.p2", "user.p3"];
         for seed in 0..500u64 {
             let mut rng = Rng(seed.wrapping_mul(0x2545_F491_4F6C_DD1D).wrapping_add(1));
             let atom_envs = random_atom_envs(&mut rng, &atom_names, &universe);
@@ -1648,8 +1704,8 @@ mod tests {
         per_doc.scene.insert(
             "a".to_string(),
             (
-                BTreeSet::from(["run.a".to_string()]),
-                BTreeSet::from(["run.a".to_string()]),
+                BTreeSet::from(["user.a".to_string()]),
+                BTreeSet::from(["user.a".to_string()]),
             ),
         );
         let d = BTreeSet::new();
@@ -1658,7 +1714,7 @@ mod tests {
 
         let qe = quest_envelope(&q, &g, &envs, &d);
         assert!(
-            qe.env.guaranteed.contains("run.a"),
+            qe.env.guaranteed.contains("user.a"),
             "got {:?}",
             qe.env.guaranteed
         );

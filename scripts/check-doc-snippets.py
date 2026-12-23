@@ -28,7 +28,7 @@ each of which alone defeats a per-block heuristic:
   1. It depends on the project layout the surrounding prose establishes.
      `getting-started/first-scene.md`'s second whole document has frontmatter
      and a `kind:`, yet checking it standalone reports `E-MAYBE-UNSET` on
-     `run.metMira` — the `after:` route that makes the path resolvable is
+     `user.metMira` — the `after:` route that makes the path resolvable is
      introduced later on the page in a block tagged ```yaml. The page is right;
      a heuristic reading it block-by-block is wrong.
   2. Some blocks are SUPPOSED to fail. Both `first-scene` tutorials are
@@ -726,7 +726,7 @@ def run_block(
     cannot establish cross-scene route guarantees, so a block that is only
     sound as part of a multi-file project needs the project-wide pass. Measured
     on docs/examples/episodes: `check booth.lute --project episodes` reports
-    `E-MAYBE-UNSET` on `run.metMira` where `check --project episodes` is clean,
+    `E-MAYBE-UNSET` on `user.metMira` where `check --project episodes` is clean,
     and docs/examples/connected-outro.lute documents that as a language
     property.
 

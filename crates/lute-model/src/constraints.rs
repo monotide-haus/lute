@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use lute_core_span::{Diagnostic, Evidence, Layer, Severity, Span};
 use lute_manifest::constraints::{ConstraintDecl, ConstraintKind};
 use lute_manifest::project::ProjectConfig;
-use lute_syntax::ast::{Arm, CelKind, CelSlot, Document, Line, Node};
+use lute_syntax::ast::{CelKind, CelSlot, Document};
 pub const CONSTRAINT_SCOPE: &str = "declared clock windows; no path search";
 pub const E_CONSTRAINT_VIOLATED: &str = "E-CONSTRAINT-VIOLATED";
 
@@ -101,16 +101,6 @@ fn subject(c: &ConstraintDecl) -> String {
             .map(|s| format!("speaker:{s}"))
             .unwrap_or_default(),
     }
-}
-
-pub fn evaluate_constraints(
-    root: &Path,
-    project: &ProjectConfig,
-    docs: &[(PathBuf, Document)],
-    scenario: &crate::scenario::RootScenario,
-    slots: &[lute_check::clock_positions::ObjectiveSlotResult],
-) -> Vec<ConstraintResult> {
-    evaluate_constraints_with_foldeds(root, project, docs, &[], scenario, slots)
 }
 
 pub fn evaluate_constraints_with_foldeds(
@@ -377,90 +367,34 @@ fn speaks(
         return Outcome::unknown("the constraint names no `speaker` or no `when`");
     };
     let mut lines = Vec::new();
-    for (index, (path, doc)) in docs.iter().enumerate() {
-        let folded = foldeds.get(index);
-        let scene_beat = folded.and_then(|folded| folded.typed.beat.as_ref());
-        let mut scene_guards = Vec::new();
-        if let (Some(beat), Some(folded)) = (scene_beat, folded) {
-            if let Some(when) = &beat.when {
-                scene_guards.push(when.raw.clone());
-            }
-            if let Some(target) = target_guard(
-                &beat.on,
-                beat.target.as_deref(),
-                beat.for_kind.as_ref().map(|(raw, _)| raw.as_str()),
-                folded,
-            ) {
-                scene_guards.push(target);
-            }
-        }
-        for shot in &doc.sections {
-            collect_lines(&shot.body, &scene_guards, path, speaker, &mut lines);
-        }
-        for quest in &doc.quests {
-            let guards = quest
-                .start
-                .as_ref()
-                .map(|g| vec![g.raw.clone()])
-                .unwrap_or_default();
-            collect_lines(&quest.body, &guards, path, speaker, &mut lines);
-        }
-        for entry in &doc.entries {
-            let mut guards = entry
-                .when
-                .as_ref()
-                .map(|g| vec![g.raw.clone()])
-                .unwrap_or_default();
-            if let (Some((on, _)), Some(folded)) = (&entry.on, folded) {
-                if let Some(target) = target_guard(
-                    on,
-                    entry.target.as_ref().map(|(target, _)| target.as_str()),
-                    entry.for_kind.as_ref().map(|(raw, _)| raw.as_str()),
-                    folded,
-                ) {
-                    guards.push(target);
-                }
-            }
-            collect_lines(&entry.body, &guards, path, speaker, &mut lines);
-        }
-        for beat in &doc.beats {
-            let mut guards = beat
-                .when
-                .as_ref()
-                .map(|g| vec![g.raw.clone()])
-                .unwrap_or_default();
-            if let (Some((on, _)), Some(folded)) = (&beat.on, folded) {
-                if let Some(target) = target_guard(
-                    on,
-                    beat.target.as_ref().map(|(target, _)| target.as_str()),
-                    beat.for_kind.as_ref().map(|(raw, _)| raw.as_str()),
-                    folded,
-                ) {
-                    guards.push(target);
-                }
-            }
-            collect_lines(&beat.body, &guards, path, speaker, &mut lines);
-        }
+    for ((path, doc), folded) in docs.iter().zip(foldeds) {
+        let unit_guard = |on: &str, unit_target: Option<&str>, for_kind: Option<&str>| {
+            target_guard(on, unit_target, for_kind, folded)
+        };
+        lines.extend(
+            lute_check::cast::judge_speaker_lines(path, doc, folded, speaker, target, &unit_guard)
+                .into_iter()
+                .map(|(span, verdict)| (path, span, verdict)),
+        );
     }
     let mut undecided = false;
     let mut violated = false;
     let mut counterexamples = Vec::new();
     let mut causes = Vec::new();
-    for (line, guards, path) in lines {
-        let location = format!("{}:{}", path.display(), line.span.line);
-        let refs = guards.iter().map(String::as_str).collect::<Vec<_>>();
-        match lute_check::cast::decide_guard_implication(&refs, target) {
+    for (path, span, verdict) in lines {
+        let location = format!("{}:{}", path.display(), span.line);
+        match verdict {
             Some(true) => causes.push(related(
-                &path,
-                line.span,
+                path,
+                span,
                 "speaker guard proves the constraint condition",
             )),
             Some(false) => {
                 violated = true;
                 counterexamples.push(location);
                 causes.push(related(
-                    &path,
-                    line.span,
+                    path,
+                    span,
                     "speaker guard proves the constraint condition false",
                 ));
             }
@@ -546,112 +480,6 @@ fn target_guard(
         [one] => one.clone(),
         _ => format!("({})", values.join(" || ")),
     })
-}
-
-type GuardedLine = (Line, Vec<String>, PathBuf);
-
-fn collect_lines(
-    nodes: &[Node],
-    guards: &[String],
-    path: &Path,
-    speaker: &str,
-    out: &mut Vec<GuardedLine>,
-) {
-    for node in nodes {
-        match node {
-            Node::Line(line) if line.speaker == speaker => {
-                let mut g = guards.to_vec();
-                if let Some(when) = &line.when {
-                    g.push(when.raw.clone());
-                }
-                out.push((line.clone(), g, path.to_path_buf()));
-            }
-            Node::Line(_) => {}
-            Node::Branch(branch) => {
-                for choice in &branch.choices {
-                    let mut g = guards.to_vec();
-                    if let Some(when) = &choice.when {
-                        g.push(when.raw.clone());
-                    }
-                    collect_lines(&choice.body, &g, path, speaker, out);
-                }
-            }
-            Node::Hub(hub) => {
-                for choice in &hub.choices {
-                    let mut g = guards.to_vec();
-                    if let Some(when) = &choice.when {
-                        g.push(when.raw.clone());
-                    }
-                    collect_lines(&choice.body, &g, path, speaker, out);
-                }
-                if let Some(ret) = &hub.on_return {
-                    collect_lines(&ret.body, guards, path, speaker, out);
-                }
-            }
-            Node::Match(m) => {
-                let subject = m.subject.raw.trim();
-                let conditions: Vec<String> = m
-                    .arms
-                    .iter()
-                    .filter_map(|arm| match arm {
-                        Arm::When {
-                            is: Some(pattern), ..
-                        } => Some(format!("{subject} == '{}'", pattern.raw)),
-                        Arm::When { test, .. } if !test.raw.trim().is_empty() => {
-                            Some(test.raw.clone())
-                        }
-                        _ => None,
-                    })
-                    .collect();
-                for arm in &m.arms {
-                    let (body, condition) = match arm {
-                        Arm::When {
-                            is: Some(pattern),
-                            body,
-                            ..
-                        } => (body, Some(format!("{subject} == '{}'", pattern.raw))),
-                        Arm::When { test, body, .. } => (
-                            body,
-                            (!test.raw.trim().is_empty()).then(|| test.raw.clone()),
-                        ),
-                        Arm::Otherwise { body, .. } => {
-                            let condition = (!conditions.is_empty()).then(|| {
-                                format!(
-                                    "!({})",
-                                    conditions
-                                        .iter()
-                                        .map(|c| format!("({c})"))
-                                        .collect::<Vec<_>>()
-                                        .join(" || ")
-                                )
-                            });
-                            (body, condition)
-                        }
-                    };
-                    let mut g = guards.to_vec();
-                    if let Some(condition) = condition {
-                        g.push(condition);
-                    }
-                    collect_lines(body, &g, path, speaker, out);
-                }
-            }
-            Node::On(on) => {
-                let mut g = guards.to_vec();
-                if let Some(when) = &on.when {
-                    g.push(when.raw.clone());
-                }
-                collect_lines(&on.body, &g, path, speaker, out);
-            }
-            Node::Objective(objective) => {
-                collect_lines(&objective.body, guards, path, speaker, out);
-            }
-            Node::Timeline(_)
-            | Node::Directive(_)
-            | Node::Set(_)
-            | Node::Assert(_)
-            | Node::Retract(_) => {}
-        }
-    }
 }
 
 fn find_node(

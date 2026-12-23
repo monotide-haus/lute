@@ -554,7 +554,7 @@ fn envelope_possible_lists_only_what_is_not_guaranteed() {
         &dir,
         "a.lute",
         "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\n\
-         state:\n  run.a: { type: int }\n---\n## Shot 1.\n::set{run.a = 1}\n",
+         state:\n  user.a: { type: int }\n---\n## Shot 1.\n::set{user.a = 1}\n",
     );
     write_at(
         &dir,
@@ -578,10 +578,10 @@ fn envelope_possible_lists_only_what_is_not_guaranteed() {
         .1
         .split_once("Possible (set on")
         .unwrap_or_else(|| panic!("no Possible heading:\n{text}"));
-    assert!(guaranteed.contains("run.a"), "{text}");
+    assert!(guaranteed.contains("user.a"), "{text}");
     let possible = rest.split_once("Guaranteed facts").unwrap().0;
     assert!(
-        !possible.contains("run.a"),
+        !possible.contains("user.a"),
         "a guaranteed path is not repeated under Possible:\n{text}"
     );
 }

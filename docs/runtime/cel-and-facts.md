@@ -110,7 +110,10 @@ only, so restoring it replaces nothing.
   the def's parenthesized body, arguments substituted, exactly as any other
   condition's `cel`; an unexpandable one is `E-RULE-GUARD-DEF` at check;
 - `{"kind": "cmp", "lhs": …, "rhs": …, "negated": <bool>}` — a term
-  comparison;
+  comparison. With `negated: false` (`=`) it **binds**: a variable no atom
+  binds takes the value of the constant or bound variable on the other side,
+  through chains of `=` in any literal order, before any filter literal is
+  judged; `!=` never binds;
 - `{"kind": "count", "atom": …, "distinct": ["T", …], "op": ">=", "n": 5}`
   (dsl 0.26.0 §6) — authored `count(hasBadge(_)) >= 5` or
   `countDistinct(toured(P, T), T) >= 2`: the number of facts matching

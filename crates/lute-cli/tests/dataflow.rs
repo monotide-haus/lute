@@ -149,6 +149,107 @@ fn non_blocking_bridge_result_stays_maybe_unset() {
     }
 }
 
+// ---- #336, #352, #353 -------------------------------------------------
+
+/// Replace `from` with `to` in the project file `rel`.
+fn rewrite(dir: &Path, rel: &str, from: &str, to: &str) {
+    let path = dir.join(rel);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains(from), "{rel}: no `{from}`");
+    std::fs::write(path, text.replace(from, to)).unwrap();
+}
+
+#[test]
+fn a_state_template_declares_its_slot_and_refuses_an_unknown_shape() {
+    let scene = "---\nkind: scene\nid: intro\n---\n\n## Hall {#hall}\n\n::set{scene.last.tone = 'warm'}\n@mira: {{scene.last.tone}}\n";
+    let dir = project_179("dataflow-336-template", scene);
+    rewrite(
+        &dir,
+        "plugins/acme.stage/state/s.yaml",
+        "stateShapes:\n",
+        "stateTemplates:\n  - { name: lastAsk, scope: scene, path: [last], shape: askResult }\nstateShapes:\n",
+    );
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 0, "{out}");
+    rewrite(
+        &dir,
+        "plugins/acme.stage/state/s.yaml",
+        "shape: askResult }",
+        "shape: nope }",
+    );
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("state/s.yaml:2:"), "{out}");
+    assert!(
+        out.contains(
+            "[E-PLUGIN-UNKNOWN-SHAPE] plugin `acme.stage` state template `lastAsk` names shape `nope`"
+        ),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_bridge_binding_is_checked_at_the_directive() {
+    let cases = [
+        (
+            "operation",
+            "bridge/b.yaml",
+            "operation: askFree\n",
+            "operation: askOther\n",
+            "binds bridge operation `dialogue.askFree`, which no active plugin declares",
+        ),
+        (
+            "field",
+            "directives/d.yaml",
+            "fromBridgeResult: tone }",
+            "fromBridgeResult: nope }",
+            "reads `fromBridgeResult: nope`, which `dialogue.askFree` does not list in `result:`",
+        ),
+        (
+            "type",
+            "bridge/b.yaml",
+            "{ name: reply, type: string }",
+            "{ name: reply, type: int }",
+            "writes `fromBridgeResult: reply` of `dialogue.askFree`, of type int, to a slot of type string",
+        ),
+    ];
+    for (tag, file, from, to, fault) in cases {
+        let dir = project_179(&format!("dataflow-352-{tag}"), SCENE_179);
+        rewrite(&dir, &format!("plugins/acme.stage/{file}"), from, to);
+        let (code, out) = run(&dir, &["check", "--project", "."]);
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("directives/d.yaml:2:"), "{out}");
+        assert!(
+            out.contains(&format!(
+                "[E-PLUGIN-BRIDGE-BINDING] plugin `acme.stage` directive `::askFree` {fault}"
+            )),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn a_defaulted_result_read_after_a_non_blocking_call_is_stale() {
+    let scene = SCENE_179.replace("resultKey=\"day1\"}", "resultKey=\"day1\" wait=\"false\"}");
+    let dir = project_179("dataflow-353-stale", &scene);
+    rewrite(
+        &dir,
+        "plugins/acme.stage/state/s.yaml",
+        "[warm, cold, unclear] } }",
+        "[warm, cold, unclear] }, default: unclear }",
+    );
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("scenes/intro.lute:10:"), "{out}");
+    assert!(
+        out.contains(
+            "warning [W-BRIDGE-STALE-READ] state path `scene.ask.day1.tone` is read before its bridge result is produced"
+        ),
+        "{out}"
+    );
+    assert!(!out.contains("E-MAYBE-UNSET"), "{out}");
+}
+
 // ---- #180 -------------------------------------------------------------
 
 fn project_180(tag: &str, body: &str) -> lute_scratch::ScratchDir {
@@ -351,6 +452,20 @@ fn bridge_result_reaches_a_later_scene_and_names_its_writer() {
         "@mira: hi\n::ask{}",
         Some("@mira: {{run.res.a}}"),
     );
+    // The result crosses into `b` in the `user` tier: a new run clears `run.*`
+    // behind `visited()` (0.50.0 §5.4).
+    for file in [
+        "plugins/acme.stage/directives/d.yaml",
+        "schema/world.schema.yaml",
+        "scenes/b.lute",
+    ] {
+        let path = dir.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let text = text
+            .replace("scope: run, path: [res", "scope: user, path: [res")
+            .replace("run.res", "user.res");
+        std::fs::write(&path, text).unwrap();
+    }
     let (code, out) = run(&dir, &["check", "--project", "."]);
     assert_eq!(code, 0, "{out}");
     let (code, out) = run(
@@ -358,7 +473,7 @@ fn bridge_result_reaches_a_later_scene_and_names_its_writer() {
         &["scenario", "envelope", "--node", "b", "--project", "."],
     );
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("run.res.a   written by: scene(a)"), "{out}");
+    assert!(out.contains("user.res.a   written by: scene(a)"), "{out}");
     for (i, call) in ["::ask{when=\"run.e == 'y'\"}", "::ask{wait=\"false\"}"]
         .iter()
         .enumerate()

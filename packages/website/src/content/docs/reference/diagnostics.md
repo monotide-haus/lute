@@ -1158,6 +1158,12 @@ Spec: [dsl 0.6.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 A plugin's `assetKinds` export declares a segment type outside the four a segment position admits — `enum`, `number`, `string`, or `providerRef`.
 
+### E-PLUGIN-BRIDGE-BINDING
+
+A plugin directive's `bridge:` names an operation no active plugin's bridge capability declares, or an `effects.writes` entry reads a `fromBridgeResult` field the capability does not list in `result:`, or writes it to a slot of another type; reported at the directive's declaration.
+
+Spec: [plugin §8](/spec/)
+
 ### E-PLUGIN-DUP-ACROSS
 
 Two active plugins declare the same directive, event, reward kind, occasion, cast id, or bridge operation, or `stampAttrs` entries of one name on overlapping surfaces (an entry without `on:` overlaps every entry; the message names the shared surfaces), or a plugin declares a host token another plugin or `lute.core` (`userName`) declares; the first declaration is used.
@@ -1264,6 +1270,12 @@ A `rewardKinds:` entry pins `target: { provider: <name> }` to a provider no acti
 
 Spec: [dsl 0.16.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.16.0.md)
 
+### E-PLUGIN-UNKNOWN-SHAPE
+
+A plugin's `stateTemplates` entry names a `shape` that no active plugin declares, so it opens no state slot.
+
+Spec: [plugin §6.3](/spec/)
+
 ### E-PLURAL-FORM
 
 A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.
@@ -1276,6 +1288,12 @@ A profile's `extends` chain loops back to itself.
 
 Spec: [dsl §11](/spec/)
 
+### E-PROFILE-PLUGIN-VALUE
+
+A `plugins:` entry of a profile or a scene is neither `true` nor a map of option values (`false`, `null`, a string, a number or a list); it activates nothing and there is no way to switch a plugin off, so remove the entry to leave the plugin out.
+
+Spec: [plugin §11](/spec/)
+
 ### E-PROFILE-UNKNOWN
 
 The project selects a profile name that `lute.project.yaml` never declares.
@@ -1285,6 +1303,12 @@ Spec: [dsl §11](/spec/)
 ### E-PROJECT-CONFIG
 
 The editor could not load the document's `lute.project.yaml` (a malformed or unreadable project manifest).
+
+### E-PROVIDER-ID-SHAPE
+
+A catalog lists an id that does not have the `idShape` its provider declares.
+
+Spec: [plugin §6.4](/spec/)
 
 ### E-QUEST-ID-DUP
 
@@ -1654,7 +1678,7 @@ Spec: [dsl §2](/spec/)
 
 ### E-STATE-MAYBE-UNAVAILABLE
 
-A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade).
+A read of a state path is not guaranteed set by any declared `after:` route reaching this node (error grade), or is set on only some of those routes (warning grade). A new run clears `run.*` while `visited()` stays true, so an `after:` route keeps no `run.*` write: the read of a `run.*` path some route writes stays `E-MAYBE-UNSET` instead, unless `completed()` of a `tier="run"` quest guarantees it.
 
 Spec: [dsl §4.3](/spec/)
 
@@ -2044,6 +2068,12 @@ Two documents of one project each declare a `<branch>` or `<hub>` with the same 
 
 Spec: [dsl 0.28.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md), [dsl 0.49.0 §7.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md)
 
+### W-BRIDGE-STALE-READ
+
+A bridge result is read after a `wait="false"` call, which does not block, so the read sees the slot's default or earlier value instead of the call's outcome.
+
+Spec: [plugin §9](/spec/)
+
 ### W-CAST-ABSENT
 
 A content line's speaker has a cast entry declaring a `present:` condition, but the line's enclosing guards do not imply that condition holds.
@@ -2208,7 +2238,7 @@ Spec: [dsl 0.4.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### W-OBJECTIVE-STRANDED
 
-Within the declared clock windows of its own document's beats, a required objective may be stranded because those windows can all close and it has no `until=`/`by=`; a quest that re-arms (run or season tier, `rearm=`) or an objective another document's beat can complete is not reported. No path search is performed.
+Only beats with closing clock windows can complete a required objective that has no `until=`/`by=`, so missing them leaves the quest stuck. Not reported for a quest that re-arms (run or season tier, `rearm=`), nor when something else can complete the objective: a write of a path its `done` reads outside those beats, an engine-owned path, a relational query or a visit of a node that is no beat. No path search is performed.
 
 Spec: [dsl 0.31.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.31.0.md), [dsl 0.41.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md)
 

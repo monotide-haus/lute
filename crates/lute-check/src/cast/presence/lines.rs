@@ -1,5 +1,5 @@
 use super::{
-    call, cast_diag, conjoin, conjuncts, op, present_faults, read_paths, refuted, BTreeSet,
+    call, cast_diag, conjoin, conjuncts, op, present_faults, read_paths, refuted, stated, BTreeSet,
     DecideCtx, Expr, FactScope, Layer, Line, Pol, Presence, PresentConjuncts, Severity, Side, Span,
     EXPAND_DEPTH, W_CAST_ABSENT,
 };
@@ -63,6 +63,7 @@ impl Presence<'_> {
                 for p in paths.iter().filter(|p| {
                     crate::meta::namespace_of(p).is_some()
                         && !crate::defassign::is_declared(p, &self.folded.env.state)
+                        && !self.folded.env.state.is_faulty(p)
                 }) {
                     faults.push(cast_diag(
                         "E-UNDECLARED",
@@ -102,7 +103,7 @@ impl Presence<'_> {
         // A voice-over (a letter, a log page, a memory) does not put its
         // speaker in the room. An `{os}` line still does: the speaker is
         // there, only out of frame.
-        if l.attrs.iter().any(|a| a.key == "vo") {
+        if self.judged.is_none() && l.attrs.iter().any(|a| a.key == "vo") {
             return;
         }
         // The speaker id sits just past the line's leading `@`.
@@ -115,6 +116,10 @@ impl Presence<'_> {
             utf16_range: (0, 0),
         };
         let own = l.when.as_ref().and_then(|w| self.parse(&w.raw, None));
+        if self.judged.is_some() {
+            self.judge_line(&l.speaker, l.span, own);
+            return;
+        }
         // dsl 0.25.0 §6: a line whose own guard needs a `changedOn` fact runs
         // after the occasion that writes it.
         let before = self.changed.clone();
@@ -195,11 +200,20 @@ impl Presence<'_> {
         ));
     }
 
-    /// `true` iff the live guards (and the line's own `when`) imply every
-    /// conjunct of `present`: `guards && !p` is refuted, for `p` as written
-    /// or read through the rules.
-    pub(crate) fn implied(&self, present: &[(Expr, Expr)], own: Option<&Expr>, slot: Span) -> bool {
-        let ctx = DecideCtx {
+    /// The live guards and the line's own `when`.
+    fn live_guards(&self, own: Option<&Expr>) -> Vec<Expr> {
+        self.guards
+            .iter()
+            .filter(|g| g.live)
+            .map(|g| g.expr.clone())
+            .chain(own.cloned())
+            .collect()
+    }
+
+    /// The decision context at `slot`, with the fact envelope when there is
+    /// one.
+    fn decide_ctx(&self, slot: Span) -> DecideCtx<'_> {
+        DecideCtx {
             schema: &self.folded.env.state,
             dollar: None,
             params: self.params,
@@ -210,21 +224,61 @@ impl Presence<'_> {
                 span: slot,
                 wip: false,
             }),
-        };
-        let guards: Vec<Expr> = self
-            .guards
-            .iter()
-            .filter(|g| g.live)
-            .map(|g| g.expr.clone())
-            .chain(own.cloned())
-            .collect();
-        let refutes = |p: &Expr| {
-            let mut items = guards.clone();
-            items.push(call(op::LOGICAL_NOT, vec![p.clone()]));
-            conjoin(&items).is_some_and(|e| refuted(&e, &ctx))
-        };
-        present
-            .iter()
-            .all(|(p, read)| refutes(p) || (read != p && refutes(read)))
+        }
     }
+
+    /// `true` iff the live guards (and the line's own `when`) imply every
+    /// conjunct of `present`, as written or read through the rules.
+    pub(crate) fn implied(&self, present: &[(Expr, Expr)], own: Option<&Expr>, slot: Span) -> bool {
+        imply(&self.live_guards(own), present, &self.decide_ctx(slot))
+    }
+
+    /// [`super::judge_speaker_lines`]: the verdict on a line `speaker` speaks,
+    /// at `at`, when it is the judged speaker.
+    pub(crate) fn judge_line(&mut self, speaker: &str, at: Span, own: Option<(Expr, String)>) {
+        if self.judged.as_ref().is_none_or(|j| j.speaker != speaker) {
+            return;
+        }
+        let own =
+            own.map(|(e, _)| self.expand(&e, Pol::Pos, Side::Guard, EXPAND_DEPTH, &mut Vec::new()));
+        let guards = self.live_guards(own.as_ref());
+        let ctx = self.decide_ctx(at);
+        let goal = self.judged.as_ref().and_then(|j| j.goal.as_deref());
+        let verdict = goal.and_then(|goal| {
+            if imply(&guards, goal, &ctx) {
+                return Some(true);
+            }
+            let impossible = |conds: Vec<Expr>| {
+                let mut items = guards.clone();
+                items.extend(conds);
+                conjoin(&items).is_some_and(|e| refuted(&e, &ctx))
+            };
+            let negated = goal.iter().any(|(p, read)| {
+                stated(&guards, p) == Some(false) || stated(&guards, read) == Some(false)
+            });
+            (negated
+                || impossible(goal.iter().map(|(p, _)| p.clone()).collect())
+                || impossible(goal.iter().map(|(_, read)| read.clone()).collect()))
+            .then_some(false)
+        });
+        if let Some(judged) = &mut self.judged {
+            judged.lines.push((at, verdict));
+        }
+    }
+}
+
+/// The proof behind `W-CAST-ABSENT` and `speaksOnlyWhen` (dsl 0.34.0 §5.2):
+/// `guards` imply every conjunct of `goal` — each is one of their own
+/// conjuncts, or `guards && !p` is refuted, for `p` as written or read
+/// through the rules.
+fn imply(guards: &[Expr], goal: &[(Expr, Expr)], ctx: &DecideCtx<'_>) -> bool {
+    let one = |p: &Expr| {
+        stated(guards, p) == Some(true) || {
+            let mut items = guards.to_vec();
+            items.push(call(op::LOGICAL_NOT, vec![p.clone()]));
+            conjoin(&items).is_some_and(|e| refuted(&e, ctx))
+        }
+    };
+    goal.iter()
+        .all(|(p, read)| one(p) || (read != p && one(read)))
 }

@@ -916,6 +916,9 @@ fn joins(rule: &Rule, seed: Subst, k: &RootKnowledge) -> Option<Vec<Subst>> {
         }
         out = next;
     }
+    for s in &mut out {
+        lute_check::fact_env::bind_equalities(&rule.body, s);
+    }
     out.retain(|s| {
         rule.body.iter().all(|lit| match lit {
             BodyLiteral::Cmp {

@@ -29,26 +29,26 @@ fn run(args: &[&str]) -> std::process::Output {
     Command::new(BIN).args(args).output().unwrap()
 }
 
-/// A scene doc declaring `after: visited(<after_key>)` that reads `run.z`
+/// A scene doc declaring `after: visited(<after_key>)` that reads `user.z`
 /// (declared, no default) via a plain `::set` RHS — the entry-dependent read
 /// shape every gate test needs (mirrors `check_project.rs`).
-fn scene_reading_run_z(character: &str, after_expr: &str) -> String {
+fn scene_reading_user_z(character: &str, after_expr: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n{after_expr}\
-         state:\n  run.z: {{ type: int }}\n  run.out: {{ type: int }}\n---\n\
-         ## Shot 1.\n::set{{run.out = run.z}}\n"
+         state:\n  user.z: {{ type: int }}\n  run.out: {{ type: int }}\n---\n\
+         ## Shot 1.\n::set{{run.out = user.z}}\n"
     )
 }
 
-/// A scene that UNCONDITIONALLY sets `run.z` — the Guaranteed predecessor.
-fn scene_setting_run_z(character: &str) -> String {
+/// A scene that UNCONDITIONALLY sets `user.z` — the Guaranteed predecessor.
+fn scene_setting_user_z(character: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n\
-         state:\n  run.z: {{ type: int }}\n---\n## Shot 1.\n::set{{run.z = 1}}\n"
+         state:\n  user.z: {{ type: int }}\n---\n## Shot 1.\n::set{{user.z = 1}}\n"
     )
 }
 
-/// A scene that NEVER sets `run.z` — the never-Possible predecessor.
+/// A scene that NEVER sets `user.z` — the never-Possible predecessor.
 fn scene_silent(character: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n---\n\
@@ -66,13 +66,13 @@ fn scene_after_only(character: &str, after_key: &str) -> String {
     )
 }
 
-/// A pass-through scene: declares `after` and `run.z` in schema but neither
-/// reads nor writes it — carries an upstream-Guaranteed `run.z` through
+/// A pass-through scene: declares `after` and `user.z` in schema but neither
+/// reads nor writes it — carries an upstream-Guaranteed `user.z` through
 /// untouched (the MIDDLE hop of the multi-hop guaranteed-chain test).
 fn scene_passthrough_after(character: &str, after_key: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n\
-         after: 'visited(\"{after_key}\")'\nstate:\n  run.z: {{ type: int }}\n---\n\
+         after: 'visited(\"{after_key}\")'\nstate:\n  user.z: {{ type: int }}\n---\n\
          ## Shot 1.\n@narrator: hi\n"
     )
 }
@@ -82,11 +82,11 @@ fn scene_passthrough_after(character: &str, after_key: &str) -> String {
 #[test]
 fn compile_gate_guaranteed_read_fails_standalone_succeeds_under_project() {
     let dir = lute_scratch::ScratchDir::named("gate-compile-guaranteed");
-    write(&dir, "y.lute", &scene_setting_run_z("y"));
+    write(&dir, "y.lute", &scene_setting_user_z("y"));
     let x = write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     // Standalone: single-file check can't see the project -> E-MAYBE-UNSET
@@ -104,7 +104,7 @@ fn compile_gate_guaranteed_read_fails_standalone_succeeds_under_project() {
         String::from_utf8_lossy(&standalone.stdout)
     );
 
-    // Project-aware: `run.z ∈ Guaranteed(x)` (y is the only route and always
+    // Project-aware: `user.z ∈ Guaranteed(x)` (y is the only route and always
     // sets it) -> reconciled away -> the artifact emits (exit 0).
     let gated = run(&[
         "compile",
@@ -128,11 +128,11 @@ fn compile_gate_guaranteed_read_fails_standalone_succeeds_under_project() {
 #[test]
 fn trace_gate_guaranteed_read_refused_standalone_runs_under_project() {
     let dir = lute_scratch::ScratchDir::named("gate-trace-guaranteed");
-    write(&dir, "y.lute", &scene_setting_run_z("y"));
+    write(&dir, "y.lute", &scene_setting_user_z("y"));
     let x = write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     // Standalone: refused (exit 1) — the check gate has E-MAYBE-UNSET.
@@ -171,12 +171,12 @@ fn trace_gate_guaranteed_read_refused_standalone_runs_under_project() {
 #[test]
 fn compile_gate_never_possible_read_blocks_under_project() {
     let dir = lute_scratch::ScratchDir::named("gate-compile-never");
-    // `y` is the ONLY route and NEVER sets `run.z` -> `run.z ∉ Possible(x)`.
+    // `y` is the ONLY route and NEVER sets `user.z` -> `user.z ∉ Possible(x)`.
     write(&dir, "y.lute", &scene_silent("y"));
     let x = write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     let gated = run(&[
@@ -209,7 +209,7 @@ fn trace_gate_never_possible_read_blocks_under_project() {
     let x = write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     let gated = run(&[
@@ -236,7 +236,7 @@ fn trace_gate_never_possible_read_blocks_under_project() {
 #[test]
 fn compile_gate_out_of_tree_target_errors_explicitly() {
     let dir = lute_scratch::ScratchDir::named("gate-out-of-tree-proj");
-    write(&dir, "y.lute", &scene_setting_run_z("y"));
+    write(&dir, "y.lute", &scene_setting_user_z("y"));
     // The target lives OUTSIDE `dir` entirely.
     let other = lute_scratch::ScratchDir::named("gate-out-of-tree-target");
     let outside = write(&other, "outside.lute", &scene_silent("outside"));
@@ -273,7 +273,7 @@ fn compile_gate_out_of_tree_target_errors_explicitly() {
 #[test]
 fn trace_gate_out_of_tree_target_errors_explicitly() {
     let dir = lute_scratch::ScratchDir::named("gate-trace-out-of-tree-proj");
-    write(&dir, "y.lute", &scene_setting_run_z("y"));
+    write(&dir, "y.lute", &scene_setting_user_z("y"));
     let other = lute_scratch::ScratchDir::named("gate-trace-out-of-tree-target");
     let outside = write(&other, "outside.lute", &scene_silent("outside"));
 
@@ -303,7 +303,7 @@ fn compile_gate_sibling_project_fault_does_not_block_target() {
     write(
         &dir,
         "bad.lute",
-        &scene_reading_run_z("bad", "after: 'visited(\"ghost.s99ep99\")'\n"),
+        &scene_reading_user_z("bad", "after: 'visited(\"ghost.s99ep99\")'\n"),
     );
 
     // whole-project `check` on the whole dir FAILS (the sibling's fault).
@@ -429,14 +429,14 @@ fn trace_gate_non_anchor_cycle_member_blocks() {
 
 // --- (g) a Guaranteed write reconciles ACROSS multiple `after` hops ----------
 
-/// `up` (entry) ALWAYS sets `run.z`; `mid` (`after: up`) passes it through
-/// untouched; `term` (`after: mid`) reads `run.z` — Guaranteed TWO hops
+/// `up` (entry) ALWAYS sets `user.z`; `mid` (`after: up`) passes it through
+/// untouched; `term` (`after: mid`) reads `user.z` — Guaranteed TWO hops
 /// upstream. Pins that the §4.3 envelope propagates transitively, not just one
 /// hop: `term` blocks standalone (E-MAYBE-UNSET) but compiles under --project.
 #[test]
 fn compile_gate_multi_hop_guaranteed_read_compiles_under_project() {
     let dir = lute_scratch::ScratchDir::named("gate-multi-hop");
-    write(&dir, "up.lute", &scene_setting_run_z("up"));
+    write(&dir, "up.lute", &scene_setting_user_z("up"));
     write(
         &dir,
         "mid.lute",
@@ -445,7 +445,7 @@ fn compile_gate_multi_hop_guaranteed_read_compiles_under_project() {
     let term = write(
         &dir,
         "term.lute",
-        &scene_reading_run_z("term", "after: 'visited(\"mid.s01ep01\")'\n"),
+        &scene_reading_user_z("term", "after: 'visited(\"mid.s01ep01\")'\n"),
     );
 
     // Standalone: the terminal read blocks (no project view) — E-MAYBE-UNSET.
@@ -462,7 +462,7 @@ fn compile_gate_multi_hop_guaranteed_read_compiles_under_project() {
         String::from_utf8_lossy(&standalone.stdout)
     );
 
-    // Project-aware: `run.z ∈ Guaranteed(term)` via up -> mid -> term (2 hops).
+    // Project-aware: `user.z ∈ Guaranteed(term)` via up -> mid -> term (2 hops).
     let gated = run(&[
         "compile",
         term.to_str().unwrap(),

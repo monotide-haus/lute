@@ -87,6 +87,9 @@ pub(crate) fn check_choice_record(
     // §2.2: the `into` path MUST already be declared in the run schema — a
     // typo'd/undeclared `into` cannot silently create a field.
     let Some(ty) = resolve_type(into_path, &ctx.env.state) else {
+        if ctx.env.state.is_faulty(into_path) {
+            return;
+        }
         diags.push(into_diag(
             E_INTO_UNDECLARED,
             format!(

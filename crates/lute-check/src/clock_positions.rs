@@ -30,7 +30,7 @@ use cel_parser::reference::Val;
 use lute_core_span::{Diagnostic, Severity, Span};
 use lute_ir::BeatOnce;
 use lute_manifest::clock::{Advance, ClockAt, ClockDecl, ClockValue};
-use lute_syntax::ast::{Node, Objective};
+use lute_syntax::ast::{ClipNode, Node, Objective};
 
 /// `W-DEADLINE-BEFORE-WINDOW`: an objective's `done` can only hold at clock
 /// positions where its `by=` deadline already holds, so the deadline fails
@@ -1193,9 +1193,10 @@ pub(crate) fn chapter_window(
     ))
 }
 
-/// `W-OBJECTIVE-STRANDED`: a required objective whose only known completion
-/// beats all have finite clock windows, but no deadline turns a missed window
-/// into a failure. Conservative: an unclocked `when` leaves an open path.
+/// `W-OBJECTIVE-STRANDED`: a required objective only beats with finite clock
+/// windows can complete ([`completes_outside_beats`]), with no deadline to
+/// turn a missed window into a failure. Conservative: an unclocked `when`
+/// leaves an open path.
 pub const W_OBJECTIVE_STRANDED: &str = "W-OBJECTIVE-STRANDED";
 
 /// `W-SLOT-CONTENTION`: required objectives in one run compete for the same
@@ -1218,10 +1219,9 @@ pub fn project_objective_slot_results(
     foldeds: &[&FoldedEnv],
 ) -> Vec<ObjectiveSlotResult> {
     let beats = crate::beats::project_beats(docs, foldeds);
-    // Each beat's `::set` paths, once: objectives × beats lookups below would
+    // Each beat's writes, once: objectives × beats lookups below would
     // otherwise rescan every document per pair.
-    let beat_paths: Vec<BTreeSet<String>> =
-        beats.iter().map(|pb| beat_set_paths(pb, docs)).collect();
+    let writes = project_writes(docs, foldeds, &beats);
     let mut out = Vec::new();
     for (item, folded) in docs.iter().zip(foldeds) {
         let path = item.path;
@@ -1235,7 +1235,7 @@ pub fn project_objective_slot_results(
                 if o.optional || o.id.is_empty() {
                     continue;
                 }
-                let candidates = objective_completion_beats(o, folded, &beats, &beat_paths);
+                let candidates = objective_completion_beats(o, folded, &beats, &writes.by_beat);
                 let mut windows = Vec::new();
                 let mut candidate_beats = Vec::new();
                 let mut bounded = true;
@@ -1314,66 +1314,152 @@ fn done_paths(raw: &str, defs: &DefTable<'_>) -> BTreeSet<String> {
         .collect()
 }
 
-fn collect_set_paths(nodes: &[Node], out: &mut BTreeSet<String>) {
-    for node in nodes {
-        match node {
-            Node::Set(s) => {
-                out.insert(s.path.clone());
-            }
-            Node::Branch(b) => {
-                for c in &b.choices {
-                    collect_set_paths(&c.body, out);
-                }
-            }
-            Node::Hub(h) => {
-                for body in h.bodies() {
-                    collect_set_paths(body, out);
-                }
-            }
-            Node::Match(m) => {
-                for arm in &m.arms {
-                    match arm {
-                        lute_syntax::ast::Arm::When { body, .. }
-                        | lute_syntax::ast::Arm::Otherwise { body, .. } => {
-                            collect_set_paths(body, out);
-                        }
-                    }
-                }
-            }
-            Node::Objective(o) => collect_set_paths(&o.body, out),
-            Node::On(o) => collect_set_paths(&o.body, out),
-            _ => {}
-        }
-    }
+/// The state paths the project writes, as the objective window rules read
+/// them.
+struct ProjectWrites {
+    /// Per beat, aligned with `beats`: its `::set` and `into=` paths.
+    by_beat: Vec<BTreeSet<String>>,
+    /// Paths written by anything else: a scene that is no beat, a quest, an
+    /// entry or bundle beat with no `on`, a component body, or a directive's
+    /// declared `effects.writes`.
+    elsewhere: BTreeSet<String>,
 }
 
-fn beat_set_paths(pb: &crate::beats::ProjectBeat<'_>, docs: &[ProjectDoc<'_>]) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for item in docs {
-        let path = item.path;
+fn project_writes(
+    docs: &[ProjectDoc<'_>],
+    foldeds: &[&FoldedEnv],
+    beats: &[crate::beats::ProjectBeat<'_>],
+) -> ProjectWrites {
+    use crate::beats::ProjectBeatKind as Kind;
+    let mut by_beat = vec![BTreeSet::new(); beats.len()];
+    let mut elsewhere = BTreeSet::new();
+    for (item, folded) in docs.iter().zip(foldeds) {
         let doc = item.doc;
-        if path != pb.path {
-            continue;
-        }
-        match pb.kind {
-            crate::beats::ProjectBeatKind::Scene => {
-                for shot in &doc.sections {
-                    collect_set_paths(&shot.body, &mut out);
-                }
-            }
-            crate::beats::ProjectBeatKind::Entry => {
-                if let Some(entry) = doc.entries.iter().find(|e| e.span.byte_start == pb.unit) {
-                    collect_set_paths(&entry.body, &mut out);
-                }
-            }
-            crate::beats::ProjectBeatKind::Bundle => {
-                if let Some(beat) = doc.beats.iter().find(|b| b.span.byte_start == pb.unit) {
-                    collect_set_paths(&beat.body, &mut out);
-                }
-            }
+        let beat_at = |kind: Kind, unit: usize| {
+            beats.iter().position(|pb| {
+                pb.path == item.path && pb.kind == kind && (kind == Kind::Scene || pb.unit == unit)
+            })
+        };
+        let scene = beat_at(Kind::Scene, 0);
+        let units = doc
+            .sections
+            .iter()
+            .map(|s| (scene, &s.body))
+            .chain(doc.quests.iter().map(|q| (None, &q.body)))
+            .chain(
+                doc.entries
+                    .iter()
+                    .map(|e| (beat_at(Kind::Entry, e.span.byte_start), &e.body)),
+            )
+            .chain(
+                doc.beats
+                    .iter()
+                    .map(|b| (beat_at(Kind::Bundle, b.span.byte_start), &b.body)),
+            );
+        for (beat, body) in units {
+            let own = match beat {
+                Some(i) => &mut by_beat[i],
+                None => &mut elsewhere,
+            };
+            let mut by_directive = Vec::new();
+            collect_writes(body, folded, own, &mut by_directive);
+            elsewhere.extend(by_directive);
         }
     }
-    out
+    ProjectWrites { by_beat, elsewhere }
+}
+
+/// The paths `nodes` write by `::set` or `<choice into>` into `out`, and
+/// those a directive's `effects.writes` declares into `by_directive`.
+fn collect_writes(
+    nodes: &[Node],
+    folded: &FoldedEnv,
+    out: &mut BTreeSet<String>,
+    by_directive: &mut Vec<String>,
+) {
+    let mut directive = |d: &lute_syntax::ast::Directive| {
+        let effects = folded
+            .snapshot
+            .directive(&d.tag)
+            .and_then(|decl| decl.effects.as_ref());
+        by_directive.extend(
+            effects
+                .iter()
+                .flat_map(|e| &e.writes)
+                .filter_map(|w| crate::permissions::resolve_path(&w.scope, &w.path, &d.attrs)),
+        );
+    };
+    crate::cast::visit(nodes, &mut |node| match node {
+        Node::Set(s) => {
+            out.insert(s.path.clone());
+        }
+        Node::Directive(d) => directive(d),
+        Node::Timeline(t) => {
+            for clip in t.tracks.iter().flat_map(|tr| &tr.clips) {
+                match &clip.node {
+                    ClipNode::Set(s) => {
+                        out.insert(s.path.clone());
+                    }
+                    ClipNode::Directive(d) => directive(d),
+                }
+            }
+        }
+        Node::Branch(b) => out.extend(into_paths(&b.choices)),
+        Node::Hub(h) => out.extend(into_paths(&h.choices)),
+        _ => {}
+    });
+}
+
+fn into_paths(choices: &[lute_syntax::ast::Choice]) -> impl Iterator<Item = String> + '_ {
+    choices
+        .iter()
+        .filter_map(|c| crate::cast::literal_attr(&c.attrs, "into"))
+        .map(|(path, _)| path.to_string())
+}
+
+/// Whether something the window rule does not model can make `done` true: a
+/// relational query, a visit of a node that is no beat, or a state path that
+/// content does not own, that no beat writes, or that is also written outside
+/// every beat.
+fn completes_outside_beats(
+    done: &str,
+    folded: &FoldedEnv,
+    beats: &[crate::beats::ProjectBeat<'_>],
+    writes: &ProjectWrites,
+) -> bool {
+    let defs = DefTable {
+        bodies: &folded.def_bodies,
+        params: &folded.env.def_params,
+    };
+    let mut arena = lute_cel::CelArena::default();
+    let Some(ided) = parse(done, &defs, &mut arena) else {
+        return true;
+    };
+    fn unmodelled(e: &Expr, beats: &[crate::beats::ProjectBeat<'_>]) -> bool {
+        match e {
+            Expr::Call(c) => {
+                if let Some(id) = crate::cel_resolve::visited_call_target(c) {
+                    return !beats.iter().any(|pb| pb.id == id);
+                }
+                crate::cel_resolve::is_profile_fact_query(c)
+                    || c.target
+                        .as_ref()
+                        .is_some_and(|t| unmodelled(&t.expr, beats))
+                    || c.args.iter().any(|a| unmodelled(&a.expr, beats))
+            }
+            Expr::Select(s) => unmodelled(&s.operand.expr, beats),
+            _ => false,
+        }
+    }
+    unmodelled(&ided.expr, beats)
+        || crate::cel_paths::collect_path_uses(&ided.expr)
+            .iter()
+            .any(|u| {
+                crate::set_op::classify_write(&u.path, &folded.env.state)
+                    != crate::set_op::WriteOwner::Content
+                    || writes.elsewhere.contains(&u.path)
+                    || !writes.by_beat.iter().any(|w| w.contains(&u.path))
+            })
 }
 
 fn bounded_window<'a>(
@@ -1518,10 +1604,9 @@ pub fn check_project_objective_clock_windows(
     foldeds: &[&FoldedEnv],
 ) -> Vec<(PathBuf, Diagnostic)> {
     let beats = crate::beats::project_beats(docs, foldeds);
-    // Each beat's `::set` paths, once: objectives × beats lookups below would
+    // Each beat's writes, once: objectives × beats lookups below would
     // otherwise rescan every document per pair.
-    let beat_paths: Vec<BTreeSet<String>> =
-        beats.iter().map(|pb| beat_set_paths(pb, docs)).collect();
+    let writes = project_writes(docs, foldeds, &beats);
     let mut out = Vec::new();
     let mut parents = std::collections::BTreeMap::<String, String>::new();
     for item in docs {
@@ -1562,7 +1647,7 @@ pub fn check_project_objective_clock_windows(
                 }
                 let has_deadline = o.until.as_ref().is_some_and(|x| !x.raw.trim().is_empty())
                     || o.by.as_ref().is_some_and(|x| !x.raw.trim().is_empty());
-                let candidates = objective_completion_beats(o, folded, &beats, &beat_paths);
+                let candidates = objective_completion_beats(o, folded, &beats, &writes.by_beat);
                 if candidates.is_empty() {
                     continue;
                 }
@@ -1587,23 +1672,23 @@ pub fn check_project_objective_clock_windows(
                 };
                 let reset = run_tier(q);
                 // 0.41.0 §3.4: a quest that re-arms (run/season tier, or a
-                // `rearm=`) retries the objective, and a completion beat of
-                // another document is evidence this pass does not model —
-                // neither is stranded.
+                // `rearm=`) retries the objective, and one something other
+                // than these beats can complete is not stranded by them.
                 let rearms = reset || q.rearm.as_ref().is_some_and(|r| !r.raw.trim().is_empty());
-                let outside = windows.iter().any(|(pb, _)| pb.path != path);
-                if !has_deadline && !rearms && !outside {
+                if !has_deadline
+                    && !rearms
+                    && !completes_outside_beats(&o.done.raw, folded, &beats, &writes)
+                {
                     let mut diagnostic = crate::reachability::diag(
                         W_OBJECTIVE_STRANDED,
                         Severity::Warning,
                         format!(
-                            "required objective `{}` can only be completed by beats of this \
-                             document whose clock windows close at {}; it has no `until=` or \
-                             `by=` — add `until=` or `by=` so a missed window fails it \
-                             (evidence: bounded — declared clock windows of this document's \
-                             beats, no path search) (dsl 0.31.0 §3)",
+                            "required objective `{}` can only be completed by beats whose clock \
+                             windows close at {}; it has no `until=` or `by=` — add `until=` or \
+                             `by=` so a missed window fails it (evidence: bounded — declared \
+                             clock windows of those beats, no path search) (dsl 0.31.0 §3)",
                             o.id,
-                            clock.describe(first),
+                            clock.describe(positions.last().copied().unwrap_or(first)),
                         ),
                         o.span,
                     );

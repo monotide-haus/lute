@@ -451,16 +451,16 @@ after: 'visited("mira.s01ep01") || visited("mira.s01ep03")'
 세 키 중 하나를 함께 쓴 장면은 키마다 `W-META-LEGACY` 경고 한 건을 받고, 서술 정보는 `extra:`
 아래에 둡니다.)
 
-에피소드를 넘나들며 팩트를 이어가려면, 지속되는 **`run.`** 계층을 사용하세요. 만남을 기억하도록
-다이너를 가르쳐 봅시다 — `run.metMira`를 선언하고 장면 끝에서 설정하세요:
+에피소드를 넘나들며 팩트를 이어가려면, 지속되는 **`user.`** 계층을 사용하세요. 만남을 기억하도록
+다이너를 가르쳐 봅시다 — `user.metMira`를 선언하고 장면 끝에서 설정하세요:
 
 ```yaml
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ```
 
 ```lute
-::set{run.metMira = true}
+::set{user.metMira = true}
 ```
 
 `after:`와 장면 간 읽기는 여러 파일에 걸쳐야만 의미가 있으므로, 두 장면을 한 폴더에 넣고, 그
@@ -469,7 +469,7 @@ state:
 ```
 episodes/
   lute.project.yaml
-  diner.lute        ← Part 1–4의 장면에 run.metMira와 ::set을 더한 것
+  diner.lute        ← Part 1–4의 장면에 user.metMira와 ::set을 더한 것
   booth.lute        ← 아래의 새 후속 장면
 ```
 
@@ -500,12 +500,12 @@ after: 'visited("mira.s01ep01")'
 enums:
   emotion: [neutral, surprised, delighted, shy, content, angry, sad]
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ---
 
 ## The Counter
 
-@mira{emotion="content" variant="0" when="run.metMira"}: Back again. You know where you sit.
+@mira{emotion="content" variant="0" when="user.metMira"}: Back again. You know where you sit.
 
 @narrator: The coffee is already poured.
 ```
@@ -547,7 +547,7 @@ $ lute scenario --project episodes envelope --node mira.s01ep02
 project root: episodes
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
-    - run.metMira   written by: scene(mira.s01ep01)
+    - user.metMira   written by: scene(mira.s01ep01)
   Possible (set on SOME but not every declared route reaching this node; the Guaranteed paths above are not repeated):
     (none)
   Guaranteed facts (hold on every declared route reaching this node):
@@ -556,9 +556,12 @@ envelope for scene(mira.s01ep02) (pre-entry — state available when control REA
     (none)
 ```
 
-`run.metMira`가 **Guaranteed**인 것은 경로 때문입니다: 부스로 들어가는 모든 선언된 경로는
+`user.metMira`가 **Guaranteed**인 것은 경로 때문입니다: 부스로 들어가는 모든 선언된 경로는
 다이너를 거치고, 다이너는 언제나 그것을 `::set`합니다. 이것이 진정한 장면 간 보장입니다 — 부스의
-`when="run.metMira"` 읽기가 안전함이 증명됩니다.
+`when="user.metMira"` 읽기가 안전함이 증명됩니다.
+
+계층이 중요합니다. 새 런은 `run.*` 상태를 지우지만 `visited("mira.s01ep01")`은 그대로 참이므로, 같은
+경로도 `run.` 경로에 대해서는 아무것도 보장하지 않습니다. 그 읽기는 `E-MAYBE-UNSET`으로 남습니다.
 
 ## Part 6 — 테스트로 이야기 고정하기
 
@@ -574,7 +577,7 @@ choose: { orderChoice: black }
 expect:
   transcriptContains: ["@mira: Good. No nonsense in a cup."]
   transcriptLacks: ["@mira: You remembered. That's new."]
-  state: { run.metMira: true }
+  state: { user.metMira: true }
 ```
 
 - `file:`은 테스트할 장면이며 **테스트 파일 기준 상대 경로**입니다: 테스트가 `tests/`에 있으므로
@@ -657,11 +660,10 @@ rewardKinds (0):
 occasions (0):
 questsAllowed: true
 enums (0):
-stateSchema (4):
-  prev.run.metMira: bool (owner: engine)
-  run.metMira: bool
+stateSchema (3):
   scene.choices.orderChoice: enum [black, familiar, unset] (owner: engine)
   scene.knowsMira: bool
+  user.metMira: bool
 deliveryFlags (3):
   {mono}: interior monologue / thought (not spoken aloud in-scene); only the document's point of view (`pov:`, else the project's `defaults.pov`) or a speaker its `monoSpeakers:` lists may speak it (E-MONO-POV / E-MONO-NO-POV)
   {os}: off-screen: the speaker is heard but not currently staged/visible
@@ -759,9 +761,8 @@ scenes (2; read as visited("<id>")):
 보여 줍니다.
 
 `stateSchema`도 상태에 대해 같은 이야기입니다: 당신이 직접 선언한 것(Part 3의 `scene.knowsMira`,
-Part 5의 `run.metMira`), 뒤따르는 구성이 플레이어가 어느 선택지를 골랐는지 읽을 수 있도록
-`<branch>`가 대신 선언해 주는 `scene.choices.orderChoice`, 그리고 이전 런이 끝났을 때
-`run.metMira`가 가졌던 값인 읽기 전용 `prev.run.metMira`입니다.
+Part 5의 `user.metMira`), 그리고 뒤따르는 구성이 플레이어가 어느 선택지를 골랐는지 읽을 수 있도록
+`<branch>`가 대신 선언해 주는 `scene.choices.orderChoice`입니다.
 
 `builtinDirectives`는 언어가 직접 제공하는 디렉티브 목록입니다 — 이미 써 본 `::set`도 여기
 있습니다. `beatKeys`와 `questKeys`는 비트 머리(장면의 frontmatter, `<entry>`나 `<beat>`)와 `<quest>`

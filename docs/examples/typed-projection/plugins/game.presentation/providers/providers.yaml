@@ -3,4 +3,4 @@ providers:
   - { name: costumeId, idShape: Ident, snapshot: game-content }
   - { name: locationId, idShape: Ident, snapshot: game-content }
   - { name: timeOfDayId, idShape: Ident, snapshot: game-content }
-  - { name: assetId, idShape: Ident, snapshot: game-content }
+  - { name: assetId, snapshot: game-content }

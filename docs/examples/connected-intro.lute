@@ -7,11 +7,11 @@ season: 1
 episode: 1
 title: Arrival at the Overlook
 state:
-  run.sawOverlook: { type: bool }
+  user.sawOverlook: { type: bool }
 ---
 /*
 This entry scene has NO `after` (an unconditional graph root) and
-unconditionally `::set`s `run.sawOverlook` -- the write connected-outro
+unconditionally `::set`s `user.sawOverlook` -- the write connected-outro
 routes through to make its own read GUARANTEED, project-wide, without a
 schema `default:` doing the work trivially.
 */
@@ -19,5 +19,5 @@ schema `default:` doing the work trivially.
 ## Salt from the Harbor
 
 @narrator: The wind carries salt from the harbor below.
-::set{run.sawOverlook = true}
+::set{user.sawOverlook = true}
 @kestrel: I could get used to this view.

@@ -386,6 +386,30 @@ pub(crate) fn and_chain_holds(expr: &Expr) -> (Vec<GroundFact>, Vec<GroundFact>)
     (pos, neg)
 }
 
+/// How `goal` is written among `guards`' own `&&` conjuncts: `Some(true)`
+/// when each of its conjuncts is one of theirs — the same expression with the
+/// same polarity, whatever operators it uses — `Some(false)` when one of
+/// theirs negates one of its, `None` otherwise.
+pub(crate) fn stated(guards: &[Expr], goal: &Expr) -> Option<bool> {
+    let mut own = Vec::new();
+    for guard in guards {
+        chain_literals(guard, true, Chain::And, &mut own);
+    }
+    let mut wanted = Vec::new();
+    chain_literals(goal, true, Chain::And, &mut wanted);
+    let has = |goal: &Expr, positive: bool| {
+        own.iter()
+            .any(|(e, p)| *p == positive && same_expr(e, goal))
+    };
+    if wanted.iter().all(|(e, p)| has(e, *p)) {
+        Some(true)
+    } else if wanted.iter().any(|(e, p)| has(e, !*p)) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// Flatten one operand of a `chain` into its literals with their polarity
 /// (`true` = as written), pushing `!` inward by De Morgan — which CEL's
 /// commutative, error-absorbing `&&`/`||` preserve: inside an `&&` chain,

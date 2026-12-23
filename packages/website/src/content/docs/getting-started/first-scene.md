@@ -451,16 +451,16 @@ reason every scene carries an `id:`.
 scenes; a scene that has `id:` **and** any of those three keys draws one `W-META-LEGACY` warning
 per key, and anything descriptive belongs under `extra:`.)
 
-To carry a fact across episodes, use the persistent **`run.`** tier. Teach the diner to remember
-the meeting — declare `run.metMira` and set it at the end of the scene:
+To carry a fact across episodes, use the persistent **`user.`** tier. Teach the diner to remember
+the meeting — declare `user.metMira` and set it at the end of the scene:
 
 ```yaml
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ```
 
 ```lute
-::set{run.metMira = true}
+::set{user.metMira = true}
 ```
 
 `after:` and cross-scene reads only make sense across several files, so put both scenes in a folder
@@ -469,7 +469,7 @@ with a `lute.project.yaml` marking it a project root:
 ```
 episodes/
   lute.project.yaml
-  diner.lute        ← the scene from Parts 1–4, plus run.metMira and the ::set
+  diner.lute        ← the scene from Parts 1–4, plus user.metMira and the ::set
   booth.lute        ← the new follow-up, below
 ```
 
@@ -500,12 +500,12 @@ after: 'visited("mira.s01ep01")'
 enums:
   emotion: [neutral, surprised, delighted, shy, content, angry, sad]
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ---
 
 ## The Counter {#counter}
 
-@mira{emotion="content" variant="0" when="run.metMira"}: Back again. You know where you sit.
+@mira{emotion="content" variant="0" when="user.metMira"}: Back again. You know where you sit.
 
 @narrator: The coffee is already poured.
 ```
@@ -545,7 +545,7 @@ the question you most want before writing a `when=` guard — *what state is saf
 $ lute scenario --project episodes envelope --node mira.s01ep02
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
-    - run.metMira   written by: scene(mira.s01ep01)
+    - user.metMira   written by: scene(mira.s01ep01)
   Possible (set on SOME but not every declared route reaching this node; the Guaranteed paths above are not repeated):
     (none)
   Guaranteed facts (hold on every declared route reaching this node):
@@ -554,9 +554,12 @@ envelope for scene(mira.s01ep02) (pre-entry — state available when control REA
     (none)
 ```
 
-`run.metMira` is **Guaranteed** because of the route: every declared route into the booth passes
+`user.metMira` is **Guaranteed** because of the route: every declared route into the booth passes
 through the diner, which always `::set`s it. That's a genuine cross-scene guarantee — the booth's
-`when="run.metMira"` read is provably safe.
+`when="user.metMira"` read is provably safe.
+
+The tier matters. A new run clears `run.*` state while `visited("mira.s01ep01")` stays true, so the
+same route guarantees nothing about a `run.` path: its read would stay `E-MAYBE-UNSET`.
 
 ## Part 6 — Pin your story with tests
 
@@ -572,7 +575,7 @@ choose: { orderChoice: black }
 expect:
   transcriptContains: ["@mira: Good. No nonsense in a cup."]
   transcriptLacks: ["@mira: You remembered. That's new."]
-  state: { run.metMira: true }
+  state: { user.metMira: true }
 ```
 
 - `file:` is the scene under test, **relative to the test file**: the test sits in `tests/`, so
@@ -656,11 +659,10 @@ rewardKinds (0):
 occasions (0):
 questsAllowed: true
 enums (0):
-stateSchema (4):
-  prev.run.metMira: bool (owner: engine)
-  run.metMira: bool
+stateSchema (3):
   scene.choices.orderChoice: enum [black, familiar, unset] (owner: engine)
   scene.knowsMira: bool
+  user.metMira: bool
 deliveryFlags (3):
   {mono}: interior monologue / thought (not spoken aloud in-scene); only the document's point of view (`pov:`, else the project's `defaults.pov`) or a speaker its `monoSpeakers:` lists may speak it (E-MONO-POV / E-MONO-NO-POV)
   {os}: off-screen: the speaker is heard but not currently staged/visible
@@ -754,9 +756,8 @@ activates none. Your own declarations show up under **`projectEnums`** — the v
 actually resolves `emotion="content"`.
 
 `stateSchema` is the same story for state: your own declarations (`scene.knowsMira` from Part 3,
-`run.metMira` from Part 5), `scene.choices.orderChoice`, which the `<branch>` declares on your
-behalf so a later construct can read which option the player took, and `prev.run.metMira`, the
-read-only value `run.metMira` had when the previous run ended.
+`user.metMira` from Part 5) and `scene.choices.orderChoice`, which the `<branch>` declares on your
+behalf so a later construct can read which option the player took.
 
 `directives` are the staging directives: `::actor` puts a character on stage, `::bg` sets the
 background, and `::camera`, `::cg`, `::music` and the rest stage the scene, each attribute typed —
