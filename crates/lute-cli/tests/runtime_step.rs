@@ -158,11 +158,27 @@ fn play_scripts_match_resumable_runtime() {
     );
 }
 
-/// The scripts of one part: every [`SNAPSHOT_PARTS`]th of [`all_scripts`],
-/// from the `part`th on. The parts are disjoint and together hold every script.
+/// Whether a play script is long: its points are dealt to every part. A few
+/// scripts of 11 kB and more take most of the replay time.
+fn is_long(script: &Path) -> bool {
+    fs::metadata(script).unwrap().len() > 10_000
+}
+
+/// The one part that checks the `nth` checked point of the `index`th script of
+/// [`all_scripts`]. A short script is checked whole by one part, because each
+/// part that checks any of its points has to drive it from the start.
+fn part_of(index: usize, long: bool, nth: usize) -> usize {
+    (if long { index + nth } else { index }) % SNAPSHOT_PARTS
+}
+
+/// Checks the points [`part_of`] gives to `part`.
 fn snapshot_part(part: usize) {
     let (mut scripts, mut points, mut suspended) = (0, 0, 0);
-    for script in all_scripts().into_iter().skip(part).step_by(SNAPSHOT_PARTS) {
+    for (index, script) in all_scripts().into_iter().enumerate() {
+        let long = is_long(&script);
+        if !long && part_of(index, long, 0) != part {
+            continue;
+        }
         let Ok(run) = events::script_run(&project_of(&script), &script, false) else {
             continue;
         };
@@ -175,13 +191,18 @@ fn snapshot_part(part: usize) {
             .map(|(_, _, output)| json(output))
             .collect();
         let example = !script.starts_with(root().join("conformance"));
-        for (k, (_, state, _)) in driven.points.iter().enumerate() {
-            let waiting = state.continuation.is_some();
-            // Every point of the session cases; every third point and every
-            // suspended one of the examples (debug-build time).
-            if example && !waiting && k % 3 != 0 {
+        // Every point of the session cases; every third point and every
+        // suspended one of the examples (debug-build time).
+        let checked = driven
+            .points
+            .iter()
+            .enumerate()
+            .filter(|(k, (_, state, _))| !example || state.continuation.is_some() || k % 3 == 0);
+        for (nth, (k, (_, state, _))) in checked.enumerate() {
+            if part_of(index, long, nth) != part {
                 continue;
             }
+            let waiting = state.continuation.is_some();
             let text = serde_json::to_string(&runtime.snapshot(state)).unwrap();
             let restored = runtime
                 .restore(lute_runtime::runtime::Snapshot::from_json(text.as_str()).unwrap())
@@ -240,8 +261,8 @@ macro_rules! snapshot_parts {
 // §7.2 / §12.2 (c): a snapshot taken at an input point — suspended mid-input
 // included — round-trips through JSON text, and the run that continues from
 // the restored state produces the same outputs. The replay grows with the
-// square of a script's length, so the scripts are split over several tests,
-// which run side by side.
+// square of a script's length, so the scripts, and the points of the long
+// ones, are split over several tests, which run side by side.
 snapshot_parts! {
     snapshot_and_restore_at_input_points_0 = 0,
     snapshot_and_restore_at_input_points_1 = 1,
@@ -251,6 +272,32 @@ snapshot_parts! {
     snapshot_and_restore_at_input_points_5 = 5,
     snapshot_and_restore_at_input_points_6 = 6,
     snapshot_and_restore_at_input_points_7 = 7,
+}
+
+/// The parts together check every point of every script, each once: the points
+/// they keep, put together, are the list without a split.
+#[test]
+fn snapshot_parts_hold_every_point_once() {
+    let scripts = all_scripts();
+    assert!(
+        scripts.iter().any(|script| is_long(script)),
+        "no script is long enough to divide"
+    );
+    for (index, script) in scripts.iter().enumerate() {
+        let long = is_long(script);
+        let all: Vec<usize> = (0..1_000).collect();
+        let mut kept: Vec<usize> = (0..SNAPSHOT_PARTS)
+            // As `snapshot_part` skips a script, then a point.
+            .filter(|&part| long || part_of(index, long, 0) == part)
+            .flat_map(|part| {
+                all.iter()
+                    .copied()
+                    .filter(move |&nth| part_of(index, long, nth) == part)
+            })
+            .collect();
+        kept.sort_unstable();
+        assert_eq!(kept, all, "{}", script.display());
+    }
 }
 
 /// `snapshot-hub`'s first raise, suspended at its first choice: the state,

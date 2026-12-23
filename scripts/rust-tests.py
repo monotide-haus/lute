@@ -7,13 +7,13 @@ Usage:
     scripts/rust-tests.py --self-test
 
 ``plan`` prints ``name=value`` lines for ``$GITHUB_OUTPUT``: ``crates`` (the
-crates to check), ``scope`` and ``doc-scope`` (their cargo arguments, one per
-line of a JSON string) and ``tests`` (the job matrix: one row per part with
-work to do). On ``pull_request`` the crates are those the diff ``BASE..HEAD``
-reaches: the crates it touches or whose tests read a file it touches
-(``READS``), everything that depends on them, and what tests against those. A
-changed file this script knows nothing about selects the whole workspace, as
-does every other event.
+crates to check), ``scope`` (their cargo arguments, one per line of a JSON
+string) and ``tests`` (the job matrix: one row per part with work to do, with
+its nextest and its doctest arguments). On ``pull_request`` the crates are
+those the diff ``BASE..HEAD`` reaches: the crates it touches or whose tests
+read a file it touches (``READS``), everything that depends on them, and what
+tests against those. A changed file this script knows nothing about selects
+the whole workspace, as does every other event.
 
 ``verify`` reads ``DIR/<part>.json``, the ``cargo nextest list
 --message-format json`` output of each part, and exits 1 unless every test
@@ -43,14 +43,27 @@ INJECTED = {
     "lute-cli": r"^cli_grammar::rule_\d+_catches_",
 }
 _INJECTED = " | ".join(f"(package(={crate}) & test(/{tests}/))" for crate, tests in INJECTED.items())
-# The resumable-runtime tests: most of the workspace's test time.
+# The resumable-runtime tests, most of the workspace's test time, and the half of
+# their snapshot tests (about equal in time) that runs in a part of its own.
 _RUNTIME = "kind(test) & test(/^runtime_step::/)"
+_SNAPSHOTS = f"{_RUNTIME} & test(/_input_points_[0-3]$/)"
 
-# part -> (its crates, or None for every crate no other part names; extra arguments; filterset)
+# part -> (its crates, or None for every crate no other part names; extra arguments; filterset).
+# Compiling is most of a part's time, so parts differ in what they compile: `lute-cli`
+# by test binary, `check` without the crates above `lute-check`, `tools` with those
+# that need the whole chain.
 PARTS: dict[str, tuple[set[str] | None, list[str], str]] = {
-    "cli-runtime": ({"lute-cli"}, ["--test", "integration"], _RUNTIME),
-    "cli": ({"lute-cli"}, [], f"not ({_RUNTIME}) and not ({_INJECTED})"),
-    "crates": (None, [], f"not ({_INJECTED})"),
+    "cli-snapshots": ({"lute-cli"}, ["--test", "integration"], _SNAPSHOTS),
+    "cli-runtime": ({"lute-cli"}, ["--test", "integration"], f"({_RUNTIME}) and not ({_SNAPSHOTS})"),
+    "cli": ({"lute-cli"}, ["--test", "integration"], f"not ({_RUNTIME}) and not ({_INJECTED})"),
+    "cli-units": ({"lute-cli"}, ["--lib", "--bins"], "all()"),
+    "check": (
+        {"lute-cel", "lute-check", "lute-core-span", "lute-ir", "lute-manifest", "lute-scratch", "lute-semantic", "lute-syntax", "lute-test-vocab"},
+        [],
+        "all()",
+    ),
+    "tools": ({"lute-bench", "lute-lint", "lute-load", "lute-lsp", "lute-resolve"}, [], f"not ({_INJECTED})"),
+    "crates": (None, [], "all()"),
     "injected": (set(INJECTED), ["--test", "integration"], _INJECTED),
 }
 
@@ -128,14 +141,20 @@ def part_crates(part: str, scope: set[str]) -> set[str]:
     return scope & own
 
 
+def packages(crates: set[str]) -> str:
+    return "\n".join(arg for crate in sorted(crates) for arg in ("-p", crate))
+
+
 def matrix(event: str, scope: set[str]) -> list[dict[str, str]]:
+    """One row per part with work: its nextest arguments, and those of its doctests ("" for none)."""
     rows = []
     for part, (_, extra, filterset) in PARTS.items():
         crates = part_crates(part, scope)
         if not crates or (part == "injected" and event == "pull_request"):
             continue
-        packages = [arg for crate in sorted(crates) for arg in ("-p", crate)]
-        rows.append({"part": part, "args": "\n".join([*packages, *extra, "-E", filterset])})
+        # Doctests go with the unit tests of their library.
+        libraries = set() if "--test" in extra else {name for name in crates if (ROOT / "crates" / name / "src/lib.rs").exists()}
+        rows.append({"part": part, "args": "\n".join([packages(crates), *extra, "-E", filterset]), "doc": packages(libraries)})
     return rows
 
 
@@ -147,13 +166,8 @@ def plan(event: str, base: str) -> int:
         scope = affected(subprocess.run(diff, cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines(), crates)
     print(f"rust-tests: {len(scope)}/{len(crates)} crates", file=sys.stderr)
 
-    def packages(names: set[str]) -> str:
-        return "--workspace" if names == set(crates) else "\n".join(arg for name in sorted(names) for arg in ("-p", name))
-
-    libraries = {name for name in scope if (ROOT / "crates" / name / "src/lib.rs").exists()}
     print(f"crates={' '.join(sorted(scope))}")
-    print(f"scope={json.dumps(packages(scope))}")
-    print(f"doc-scope={json.dumps(packages(scope) if scope == set(crates) else packages(libraries))}")
+    print(f"scope={json.dumps('--workspace' if scope == set(crates) else packages(scope))}")
     print(f"tests={json.dumps(matrix(event, scope))}")
     return 0
 
@@ -263,9 +277,12 @@ def self_test() -> int:
         ("held back on main", {"x": listing({planted: False})}, binary, "push", 1),
     ]:
         expect(name, len(coverage(lists, expected, event)[0]), wanted)
-    whole = {"lute-bench", "lute-cli", "lute-check"}
-    expect("parts of a pull request", [row["part"] for row in matrix("pull_request", whole)], ["cli-runtime", "cli", "crates"])
+    whole = set(manifests())
+    expect("parts of a pull request", [row["part"] for row in matrix("pull_request", whole)], [part for part in PARTS if part != "injected"])
     expect("parts on main", [row["part"] for row in matrix("push", whole)], list(PARTS))
+    documented = [arg for row in matrix("push", whole) for arg in row["doc"].split("\n") if arg not in ("", "-p")]
+    libraries = [name for name in sorted(whole) if (ROOT / "crates" / name / "src/lib.rs").exists()]
+    expect("the doctests of each library once", sorted(documented), libraries)
     for failure in failures:
         print(f"rust-tests self-test: FAIL {failure}", file=sys.stderr)
     print(f"rust-tests self-test: {'FAILED' if failures else 'OK'}")

@@ -129,9 +129,9 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # Line tables keep backtraces useful at a fraction of the link time and
-  # cache size of full debuginfo.
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # No debug info: less to compile, link and cache. A panic still names its
+  # file and line, a backtrace its functions.
+  CARGO_PROFILE_DEV_DEBUG: "none"
 
 # One in-flight run per ref; a new push cancels the previous run of a pull
 # request. On main the running one finishes: it is the full run of its tree.
@@ -155,7 +155,6 @@ jobs:
     outputs:
       crates: ${{ steps.plan.outputs.crates }}
       scope: ${{ steps.plan.outputs.scope }}
-      doc-scope: ${{ steps.plan.outputs.doc-scope }}
       tests: ${{ steps.plan.outputs.tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -231,15 +230,14 @@ jobs:
         run: |
           mapfile -t args <<<"$ARGS"
           cargo nextest run "${args[@]}" --locked --no-fail-fast --no-tests=pass
-      # nextest does not run doctests. This part has built every library but
-      # one already.
+      # nextest does not run doctests. This part has built these libraries.
       - name: cargo test --doc
-        if: matrix.part == 'crates'
+        if: matrix.doc != ''
         env:
-          SCOPE: ${{ fromJSON(needs.rust-plan.outputs.doc-scope || '""') }}
+          DOC: ${{ matrix.doc }}
         run: |
-          mapfile -t scope <<<"$SCOPE"
-          if [ -n "$SCOPE" ]; then cargo test "${scope[@]}" --doc --locked; fi
+          mapfile -t doc <<<"$DOC"
+          cargo test "${doc[@]}" --doc --locked
       - name: Upload the test list
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
