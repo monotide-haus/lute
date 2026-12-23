@@ -118,8 +118,9 @@ locale selected. `LutePlayer.make` starts a new profile at the source locale.
 the artifact. Volume is an absolute binding member: an omitted member gives
 gain `1`; an unresolved or malformed member gives `0`, and
 `bindings.volumes` gains are clamped defensively to `[0, 1]`.
-`stop: true` or `playback: stop` stops (fade `duration ?? 0`); `fadeOut`
-stops over `duration ?? 1` s; `start` plays the file from its start
+`fadeOut` stops over `duration ?? 1` s, also when it is listed in `stops:` and
+so carries `stop: true`; `stop: true` or `playback: stop` stops (fade
+`duration ?? 0`); `start` plays the file from its start
 (`AudioPlay.restart: true`); anything else changes to the file — the file
 already playing only changes volume. After a load, rollback or `restore` the stage's
 music is silent when the stage has none or its `playback` is `stop` /
@@ -175,7 +176,7 @@ interface CueScheduler {
 ```ts
 type MachineEvent =
   | PlayerAction                                          // from input/
-  | { type: "boot.ready"; occupiedSlots: ReadonlyArray<SlotId>; resumableSlots: ReadonlyArray<SlotId> }
+  | { type: "boot.ready"; occupiedSlots: ReadonlyArray<SlotId>; resumableSlots: ReadonlyArray<SlotId>; skipMode: "read" | "all"; confirmsLines?: boolean }
   | { type: "batch.started" } | { type: "batch.settled"; await: Await }
   | { type: "line.shown"; read: boolean; hasVoice: boolean }
   | { type: "voice.ended" } | { type: "auto.elapsed" }
@@ -193,7 +194,7 @@ type DirectorCommand =
   | { type: "idle.flow"; await: Await }
   | { type: "save"; slot: SlotId } | { type: "load"; slot: SlotId } | { type: "rollback" }
   | { type: "screen.show"; screen: ScreenModel } | { type: "screen.hide" }
-  | { type: "ui.hide"; hidden: boolean } | { type: "settings.apply"; settings: Settings }
+  | { type: "ui.hidden"; hidden: boolean } | { type: "settings.apply"; settings: Settings }
 ```
 
 `playerMachine` (XState `6.0.0-alpha.65`, `setup({ schemas })`, inline
@@ -210,6 +211,13 @@ on an unread line, at choices, at bridges, at idle; overlays pause
 `toTitle` asks the discard-progress confirm while playing, from the in-game
 menu and in the error flow; with the flow at `ended` and no overlay open it
 goes to the title at once (0.47 §2.5: nothing is lost).
+`boot.ready` carries the profile's `skipMode`, and `setSettings` changes it.
+While the UI is hidden, a reader's input shows it again (`ui.hidden
+{ hidden: false }`) and does nothing else, except `choose`, which also answers
+the choice: its menu stays on screen and answers once. Releasing a held skip
+is not such an input, and what the story reports leaves the UI hidden. A load,
+a rollback, a `restore` and an error show it too. While the save or load screen
+is the top overlay, it is shown again whenever a slot changes (`slot.occupied`).
 
 ### session (`session/`)
 
@@ -235,6 +243,10 @@ interface PlayerSession {
 ```
 
 History keeps the last `settings.rollbackDepth` (default 100) input points.
+`SessionOptions.settings` is read whenever a point is kept or restored, and
+`LutePlayer.make` passes a view of the profile's settings, so a changed value
+applies at once: lowering it drops the oldest points, raising it keeps what is
+there.
 The input log starts with `{ seed }` (the `seed` option) or `{ snapshot }`
 (the runtime session's save when the player session is built). `begin`
 (0.47 §2.3):

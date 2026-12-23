@@ -1,18 +1,7 @@
-import { Effect, Fiber, Layer, Stream } from "effect";
-import {
-  Container,
-  EventBoundary,
-  FederatedPointerEvent,
-  Graphics,
-  Point,
-  Rectangle,
-  Sprite,
-  Text,
-  Texture,
-  type Application,
-} from "pixi.js";
-import { describe, expect, it } from "vitest";
-import type { Bindings, ChoiceView, Stage, StageCue } from "@lute-lang/player";
+import { Effect, Fiber, Layer } from "effect";
+import { Container, Graphics, Rectangle, Sprite, Text, Texture, type Application } from "pixi.js";
+import { describe, expect, it, vi } from "vitest";
+import type { Bindings, Stage, StageCue } from "@lute-lang/player";
 import type { Layers, Theme } from "../../src/engine/types.js";
 import { PixiApp } from "../../src/engine/app.js";
 import { World } from "../../src/engine/world.js";
@@ -360,22 +349,87 @@ describe("PixiPresenter scene cues", () => {
       expect(pixi.layers.dialogue.children[0]?.label).toBe("DialogueWindow");
     }));
 
-  it("resolves showChoice from a pointer click", async () =>
+  const greeting = {
+    lineId: "line",
+    voiceKey: "",
+    role: "",
+    speaker: "guide",
+    speakerName: "Guide",
+    segments: [{ _tag: "Text" as const, text: "Hello", styles: [] }],
+    read: false,
+  };
+  const halted = { _tag: "Halted" as const, message: "boom" };
+
+  it("leaves the window hidden under a full screen when the UI is shown again", async () =>
     withPresenter(async (presenter, pixi) => {
-      const menu: ChoiceView = {
-        id: "menu",
-        construct: "branch",
-        prompt: "Choose",
-        timeout: undefined,
-        default: undefined,
-        options: [{ id: "yes", text: "Yes", exit: true, once: false, verdict: "open" }],
-      };
-      const result = Effect.runPromise(presenter.showChoice(menu, Stream.empty));
-      const target = pixi.layers.choice.children[0];
-      const tap = new FederatedPointerEvent(new EventBoundary(target ?? new Container()));
-      tap.global.copyFrom(new Point(50, 80));
-      target?.emit("pointertap", tap);
-      await expect(result).resolves.toBe("yes");
+      const run = (effect: Effect.Effect<void>): Promise<void> => Effect.runPromise(effect);
+      const box = pixi.layers.dialogue.children[0]!;
+      // The error screen and the unhide arrive in either order.
+      for (const unhideFirst of [false, true]) {
+        await run(presenter.hideScreen);
+        await run(presenter.showLine(greeting, "skip"));
+        await run(presenter.setUiHidden(true));
+        if (unhideFirst) await run(presenter.setUiHidden(false));
+        await run(presenter.showScreen(halted));
+        if (!unhideFirst) await run(presenter.setUiHidden(false));
+        await vi.waitFor(() => expect(box.visible).toBe(false));
+      }
+      // A modal opened and closed over that screen does not bring it back either.
+      await run(presenter.showScreen({ _tag: "Confirm", message: "Leave?" }));
+      await run(presenter.hideScreen);
+      await vi.waitFor(() => expect(box.visible).toBe(false));
+    }));
+
+  it("brings a hidden window back only when it has a line to show", async () =>
+    withPresenter(async (presenter, pixi) => {
+      const run = (effect: Effect.Effect<void>): Promise<void> => Effect.runPromise(effect);
+      const box = pixi.layers.dialogue.children[0]!;
+      await run(presenter.showLine(greeting, "skip"));
+      await run(presenter.setUiHidden(true));
+      await vi.waitFor(() => expect(box.visible).toBe(false));
+      await run(presenter.setUiHidden(false));
+      expect(box.visible).toBe(true);
+
+      await run(presenter.clearLine);
+      await run(presenter.setUiHidden(true));
+      await vi.waitFor(() => expect(box.visible).toBe(false));
+      await run(presenter.setUiHidden(false));
+      expect(box.visible).toBe(false);
+    }));
+
+  it("keeps a new line unseen while the UI is hidden, then shows that line", async () =>
+    withPresenter(async (presenter, pixi) => {
+      const run = (effect: Effect.Effect<void>): Promise<void> => Effect.runPromise(effect);
+      const box = pixi.layers.dialogue.children[0]!;
+      const texts = (node: Container): string[] => [
+        ...(node instanceof Text ? [node.text] : []),
+        ...node.children.flatMap(texts),
+      ];
+      await run(presenter.showLine(greeting, "skip"));
+      await run(presenter.setUiHidden(true));
+      await vi.waitFor(() => expect(box.visible).toBe(false));
+
+      // Typed out as usual, so the line settles and the story can go on.
+      await run(
+        presenter.showLine(
+          {
+            ...greeting,
+            lineId: "second",
+            segments: [{ _tag: "Text" as const, text: "Again", styles: [] }],
+          },
+          "normal",
+        ),
+      );
+      expect(box.visible).toBe(false);
+
+      await run(presenter.setUiHidden(false));
+      expect(box.visible).toBe(true);
+      expect(texts(box)).toContain("Again");
+
+      // A line cleared while hidden leaves the window away too.
+      await run(presenter.setUiHidden(true));
+      await run(presenter.clearLine);
+      await vi.waitFor(() => expect(box.visible).toBe(false));
     }));
 
   it("captures a PNG data URL", async () =>

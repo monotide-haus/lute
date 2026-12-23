@@ -1,11 +1,11 @@
 import { Context, Effect, Layer, Queue, Stream } from "effect";
 import { Container, Graphics, Texture } from "pixi.js";
-import { Button } from "./widgets/index.js";
 import type { PlayerAction, ScreenModel } from "@lute-lang/player";
 import type { WorldShape, Theme } from "../engine/types.js";
 import { tween } from "../engine/behaviours.js";
 import { quadOut } from "../engine/easing.js";
 import { appear, launch, vanish } from "../engine/presence.js";
+import { takePointer } from "../input/map.js";
 import { uiMotion } from "../motion.js";
 import { BacklogScreen, HudScreen } from "./screens/backlog.js";
 import {
@@ -28,6 +28,8 @@ export interface UiShape {
   readonly hide: Effect.Effect<void>;
   readonly actions: Stream.Stream<PlayerAction>;
   readonly setTheme: (theme: Theme) => void;
+  /** Whether a full screen (not a modal over the story) is up. */
+  readonly hasFullScreen: boolean;
 }
 
 /** UI context service key. */
@@ -104,17 +106,9 @@ export class Ui implements UiShape {
             .fill({ color: 0x000000, alpha: 0.6 });
           dim.eventMode = "static";
           overlay.eventMode = "static";
-          overlay.on("pointerdown", (event) => {
-            if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-            if ("stopImmediatePropagation" in event.nativeEvent)
-              event.nativeEvent.stopImmediatePropagation();
-            event.stopPropagation();
-          });
+          overlay.on("pointerdown", takePointer);
           overlay.on("pointerup", (event) => {
-            if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-            if ("stopImmediatePropagation" in event.nativeEvent)
-              event.nativeEvent.stopImmediatePropagation();
-            event.stopPropagation();
+            takePointer(event);
             if (event.button === 2) this.push({ type: "close" });
           });
           overlay.addChild(dim, next);
@@ -264,25 +258,9 @@ export class Ui implements UiShape {
   get hasScreen(): boolean {
     return this.current !== undefined;
   }
-  /** Activate a screen button at viewport CSS coordinates before gameplay input. */
-  pointerAction(clientX: number, clientY: number): boolean {
-    if (!this.current) return false;
-    const visit = (node: Container): boolean => {
-      const bounds = node.getBounds();
-      if (
-        node instanceof Button &&
-        node.isEnabled &&
-        clientX >= bounds.x &&
-        clientX <= bounds.x + bounds.width &&
-        clientY >= bounds.y &&
-        clientY <= bounds.y + bounds.height
-      ) {
-        node.activate();
-        return true;
-      }
-      return node.children.some((child) => child instanceof Container && visit(child));
-    };
-    return visit(this.current);
+
+  get hasFullScreen(): boolean {
+    return this.base !== undefined;
   }
 
   /** Route modal closing and focus keys before gameplay input. */
@@ -349,7 +327,7 @@ export class Ui implements UiShape {
           screen,
           this.theme,
           emit,
-          this.saveLoad?.mode === screen.mode ? this.saveLoad.page : 0,
+          this.saveLoad?.mode === screen.mode ? this.saveLoad : undefined,
         );
       case "Settings":
         return new SettingsScreen(screen, this.theme, emit);

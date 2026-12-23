@@ -1,5 +1,6 @@
 import { Deferred, Effect, Stream } from "effect";
 import { Container, Graphics, Text, TextStyle } from "pixi.js";
+import { takePointer } from "../input/map.js";
 import type { ChoiceView } from "@lute-lang/player";
 import type { Theme, WorldShape } from "../engine/types.js";
 import { appear, launch, vanish } from "../engine/presence.js";
@@ -105,22 +106,8 @@ export class ChoiceMenu {
     parent.addChild(this.target);
     this.target.position.set(300, 0);
     this.target.eventMode = "static";
-    this.target.on("pointerdown", (event) => {
-      if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-      if ("stopImmediatePropagation" in event.nativeEvent)
-        event.nativeEvent.stopImmediatePropagation();
-      event.stopPropagation();
-    });
-    this.target.on("pointerup", (event) => {
-      if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
-      if ("stopImmediatePropagation" in event.nativeEvent)
-        event.nativeEvent.stopImmediatePropagation();
-      event.stopPropagation();
-    });
-    this.target.on("pointertap", (event: { global: { x: number; y: number } }) =>
-      this.pointerAt(event.global.y),
-    );
-    if (typeof window !== "undefined") window.addEventListener("keydown", this.keydown);
+    this.target.on("pointerdown", takePointer);
+    this.target.on("pointerup", takePointer);
     this.target.visible = false;
   }
 
@@ -235,35 +222,31 @@ export class ChoiceMenu {
     if (this.remainingValue < 3) this.drawCountdown();
   };
 
-  private readonly keydown = (event: KeyboardEvent): void => {
-    if (!this.target.visible || this.leaving) return;
-    const key =
-      event.key === "ArrowUp"
+  /**
+   * Act on a key: `ArrowUp` and `ArrowDown` move between the open options,
+   * `Enter` takes the focused one, a digit takes the option it names. False for
+   * any other key, and while no menu takes answers.
+   */
+  readonly handleKey = (key: string): boolean => {
+    if (!this.target.visible || this.leaving) return false;
+    const command =
+      key === "ArrowUp"
         ? "up"
-        : event.key === "ArrowDown"
+        : key === "ArrowDown"
           ? "down"
-          : event.key === "Enter"
+          : key === "Enter"
             ? "enter"
-            : event.key;
-    const result = navigateChoice(this.navigation, key);
+            : /^[1-9]$/u.test(key)
+              ? key
+              : undefined;
+    if (command === undefined) return false;
+    const result = navigateChoice(this.navigation, command);
     if (typeof result === "string") this.resolveChoice?.(result);
     else if (result !== undefined) {
       this.navigation = result;
       this.updateFocus();
     }
-  };
-
-  private pointerAt = (y: number): void => {
-    for (const [index, item] of this.rendered.entries()) {
-      if (
-        y >= item.button.y &&
-        y <= item.button.y + item.button.height &&
-        this.navigation.enabled[index] === true
-      ) {
-        this.resolveChoice?.(item.option.id);
-        return;
-      }
-    }
+    return true;
   };
 
   private renderOptions = (options: ReadonlyArray<ChoiceOption>): void => {
@@ -287,9 +270,12 @@ export class ChoiceMenu {
       });
       label.x = 32;
       label.y = button.y + 6;
+      // The caption lies over its button: a click on it is the button's.
+      label.eventMode = "none";
       button.eventMode = this.navigation.enabled[index] === true ? "static" : "none";
-      button.on("pointertap", () => {
-        if (this.navigation.enabled[index] === true) this.resolveChoice?.(option.id);
+      button.on("pointertap", (event) => {
+        if (event.button === 0 && this.navigation.enabled[index] === true)
+          this.resolveChoice?.(option.id);
       });
       this.optionsLayer.addChild(button, label);
       this.rendered.push({ option, button, label });

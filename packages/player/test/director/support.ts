@@ -12,6 +12,7 @@ import {
   profileLayer,
   layer as saveLayer,
 } from "../../src/stores/index.js";
+import type { SettingsChanges } from "../../src/stores/index.js";
 import { make as makeDirector } from "../../src/director/index.js";
 import type { Autosave, LinePacing } from "../../src/director/index.js";
 import type { CueFactoryOptions } from "../../src/cues/index.js";
@@ -55,6 +56,8 @@ export interface Options {
   readonly confirmsLines?: boolean;
   /** Entries the store holds before the player boots. */
   readonly stored?: Readonly<Record<string, string>>;
+  /** Settings the profile holds before the player boots. */
+  readonly settings?: SettingsChanges;
   /** A default-factory wrapper, or a pre-composed factory built from the loaded bundle. */
   readonly cueFactory?:
     | CueFactoryWrapper
@@ -92,6 +95,8 @@ export const harness = (options: Options = {}) =>
     let captures = 0;
     let hiddenScreens = 0;
     let hiddenChoices = 0;
+    /** The values `setUiHidden` was given, in order. */
+    const uiHidden: boolean[] = [];
     const presenter: Presenter = {
       stage: (cue) =>
         Effect.sync(() => {
@@ -132,7 +137,10 @@ export const harness = (options: Options = {}) =>
       hideScreen: Effect.sync(() => {
         hiddenScreens++;
       }),
-      setUiHidden: () => Effect.void,
+      setUiHidden: (hidden) =>
+        Effect.sync(() => {
+          uiHidden.push(hidden);
+        }),
       applySettings: () => Effect.void,
       capture: Effect.sync(() => {
         captures++;
@@ -142,6 +150,7 @@ export const harness = (options: Options = {}) =>
       ...(options.confirmsLines === undefined ? {} : { confirmsLines: options.confirmsLines }),
     };
     const bindings = options.bindings ?? defaultBindings;
+    if (options.settings !== undefined) yield* profile.updateSettings(options.settings);
     const director = yield* makeDirector({
       session,
       profile,
@@ -210,6 +219,7 @@ export const harness = (options: Options = {}) =>
       ensured,
       media,
       action,
+      uiHidden,
       reveals: () => reveals,
       clears: () => clears,
       captures: () => captures,

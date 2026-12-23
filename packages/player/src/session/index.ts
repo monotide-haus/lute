@@ -143,6 +143,11 @@ export interface SessionOptions {
    * built.
    */
   readonly seed?: Contract.Seed;
+  /**
+   * `rollbackDepth` (default 100) is the number of input points kept for
+   * rollback. It is read whenever a point is kept or restored, not copied, so
+   * a getter over live settings applies a change at once.
+   */
   readonly settings?: Pick<Settings, "rollbackDepth">;
   /** The bundle index `cast` (cast id → display name) for backlog names; narration has none. */
   readonly cast?: Readonly<Record<string, string>>;
@@ -261,7 +266,11 @@ export const layer = (
     Effect.gen(function* () {
       const runtime = yield* RuntimeSession.Session;
       const cast = options.cast ?? {};
-      const depth = Math.max(0, options.settings?.rollbackDepth ?? 100);
+      /** The newest points of `points` that `rollbackDepth` keeps now. */
+      const retained = (points: ReadonlyArray<PointRecord>): ReadonlyArray<PointRecord> => {
+        const extra = points.length - Math.max(0, options.settings?.rollbackDepth ?? 100);
+        return extra > 0 ? points.slice(extra) : points;
+      };
       const lock = yield* Semaphore.make(1);
       const backlog = yield* SubscriptionRef.make<ReadonlyArray<BacklogEntry>>([]);
       // Where the player session starts: `begin` returns here when `newRun`
@@ -306,7 +315,7 @@ export const layer = (
           };
         }
         const output = yield* runtime.send(input);
-        if (before !== undefined) history = depth === 0 ? [] : [...history, before].slice(-depth);
+        if (before !== undefined) history = retained([...history, before]);
         log = [...beforeLog, { input }];
         // An accepted `newRun` starts a run: the old pending raises go, and the
         // start output's are queued once, like any output's.
@@ -413,6 +422,7 @@ export const layer = (
       }).pipe(Effect.withSpan("Lute.Player.Session.begin"));
 
       const rollback = Effect.fn("Lute.Player.Session.rollback")(function* (steps: number) {
+        history = retained(history);
         if (!Number.isInteger(steps) || steps < 1 || steps > history.length) {
           return yield* Effect.fail(new NothingToRollback({ steps }));
         }

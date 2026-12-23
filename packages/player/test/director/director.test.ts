@@ -168,6 +168,45 @@ describe("Director", () => {
     ),
   );
 
+  it.effect("skips an unread line when the profile's skipMode is all at boot (#342)", () =>
+    withHarness(hubFixtureRoot, { settings: { skipMode: "all" } }, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        const cleared = h.clears();
+        yield* h.action({ type: "toggleSkip" });
+        expect(h.clears()).toBe(cleared + 1);
+        expect((yield* h.view).story).toBe("choice");
+      }),
+    ),
+  );
+
+  it.effect("the input that shows a hidden UI again reaches the presenter (#347)", () =>
+    Effect.gen(function* () {
+      for (const linePacing of ["director", "presenter"] as const)
+        yield* withHarness(hubFixtureRoot, { linePacing }, (h) =>
+          Effect.gen(function* () {
+            yield* h.action({ type: "newGame" });
+            yield* h.action({ type: "hideUI" });
+            yield* h.action({ type: "advance" });
+            expect(h.uiHidden).toEqual([true, false]);
+          }),
+        );
+    }),
+  );
+
+  it.effect("the open save screen lists a new save without being reopened (#394)", () =>
+    withHarness(hubFixtureRoot, {}, (h) =>
+      Effect.gen(function* () {
+        yield* h.action({ type: "newGame" });
+        yield* h.action({ type: "openSave" });
+        yield* h.action({ type: "saveSlot", slot: 1 });
+        const screen = h.screens.at(-1);
+        const listed = screen?._tag === "SaveLoad" ? screen.slots.map(({ slot }) => slot) : [];
+        expect(listed).toContain(1);
+      }),
+    ),
+  );
+
   it.effect("timed choice sends timeout after five seconds and shows the wait branch", () =>
     Effect.gen(function* () {
       const bundle = yield* timed();

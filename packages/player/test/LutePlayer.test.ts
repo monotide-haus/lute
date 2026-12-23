@@ -2,13 +2,16 @@
 import { Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import { describe, expect, it } from "@effect/vitest";
+import { TestClock } from "effect/testing";
 import * as InputLog from "../../runtime/src/InputLog.js";
 import * as LuteBun from "../../runtime/src/bun.js";
 import * as RuntimeSession from "../../runtime/src/Session.js";
 import { canonical, hubFixtureRoot } from "../../runtime/test/support.js";
 import { LutePlayer } from "../src/LutePlayer.js";
+import type { LutePlayerHandle } from "../src/LutePlayer.js";
 import type { AssetLoader, AudioPort, Presenter } from "../src/ports/index.js";
 import { flush } from "./director/support.js";
+import { act } from "./player.js";
 
 const bindings = {
   bindingsVersion: "0.53",
@@ -148,5 +151,47 @@ describe("LutePlayer.make (§7.1)", () => {
         const output = yield* runtime.send({ type: "choose", option: "take", request: 1 });
         expect(output.await.type).toBe("awaitChoice");
       }).pipe(Effect.scoped),
+  );
+});
+
+/** New game, past the first choice, `meanwhile`, then two rollbacks: both wait at that choice. */
+const rollbackTwice = (player: LutePlayerHandle, meanwhile: Effect.Effect<unknown> = Effect.void) =>
+  Effect.gen(function* () {
+    const waiting = Effect.map(SubscriptionRef.get(player.session.current), (now) => now.await);
+    yield* act(player, { type: "newGame" });
+    const first = yield* waiting;
+    yield* act(player, { type: "choose", option: "take" });
+    expect(yield* waiting).not.toEqual(first);
+    yield* meanwhile;
+    yield* act(player, { type: "rollback" });
+    expect(yield* waiting).toEqual(first);
+    yield* act(player, { type: "rollback" });
+    expect(yield* waiting).toEqual(first);
+  });
+
+describe("settings.rollbackDepth (#343)", () => {
+  it.effect("limits rollback from the moment it is set", () =>
+    Effect.gen(function* () {
+      const player = yield* LutePlayer.make(ports);
+      yield* rollbackTwice(
+        player,
+        act(player, { type: "setSettings", settings: { rollbackDepth: 1 } }),
+      );
+    }).pipe(Effect.scoped, Effect.provide(host)),
+  );
+
+  it.effect("limits rollback from boot with the value the profile saved", () =>
+    Effect.gen(function* () {
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const player = yield* LutePlayer.make(ports);
+          yield* act(player, { type: "setSettings", settings: { rollbackDepth: 1 } });
+          // Past the delay after which the profile writes changed settings.
+          yield* TestClock.adjust("1 second");
+          yield* flush;
+        }),
+      );
+      yield* Effect.scoped(Effect.flatMap(LutePlayer.make(ports), rollbackTwice));
+    }).pipe(Effect.provide(host)),
   );
 });

@@ -7,13 +7,20 @@ import {
   type SlotInfo,
 } from "@lute-lang/player";
 import type { Theme } from "../../engine/types.js";
-import { Button, Panel } from "../widgets/index.js";
+import { Button, Panel, type Focusable } from "../widgets/index.js";
 import { ScreenView, type EmitAction } from "./common.js";
 
 type SaveLoadModel = Extract<ScreenModel, { _tag: "SaveLoad" }>;
 
 /** Number of cards per page. */
 export const SLOTS_PER_PAGE = 6;
+
+/** A button of the screen, named so a rebuilt screen finds it again. */
+interface Spot {
+  /** The slot of the card it is on; none for the paging and Close buttons. */
+  readonly slot: SlotId | undefined;
+  readonly caption: string;
+}
 
 /**
  * Save/load slot grid with thumbnails and paging. Save mode shows the numbered
@@ -25,18 +32,31 @@ export class SaveLoadScreen extends ScreenView {
   readonly mode: SaveLoadModel["mode"];
   private readonly model: SaveLoadModel;
   private shownPage = 0;
+  private readonly spots = new Map<Focusable, Spot>();
 
-  /** `page` counts from 0; a page past the last shows the last. */
-  constructor(model: SaveLoadModel, theme: Theme, emit: EmitAction, page = 0) {
+  /** `previous` is the screen this one replaces: its page and keyboard focus carry over. */
+  constructor(model: SaveLoadModel, theme: Theme, emit: EmitAction, previous?: SaveLoadScreen) {
     super(model.mode === "save" ? "Save game" : "Load game", theme, emit, 1000, 650);
     this.mode = model.mode;
     this.model = model;
-    this.showPage(page);
+    this.showPage(previous?.page ?? 0);
+    const spot = previous?.focusedSpot;
+    if (spot === undefined) return;
+    // The same button, or else another of its card (a deleted save has no Delete).
+    const card = [...this.spots].filter(([, at]) => at.slot === spot.slot);
+    const found = card.find(([, at]) => at.caption === spot.caption) ?? card[0];
+    if (found !== undefined) this.focus.focusOn(found[0]);
   }
 
   /** The page on screen, from 0. */
   get page(): number {
     return this.shownPage;
+  }
+
+  /** The button under keyboard focus. */
+  get focusedSpot(): Spot | undefined {
+    const current = this.focus.current;
+    return current === undefined ? undefined : this.spots.get(current);
   }
 
   /** Draw `page`; after a press of a paging button, keyboard focus stays on the paging buttons. */
@@ -46,6 +66,7 @@ export class SaveLoadScreen extends ScreenView {
     const shown = Math.min(page, last);
     this.shownPage = shown;
     this.clearContent();
+    this.spots.clear();
     const first = shown * SLOTS_PER_PAGE;
     for (let index = first; index < Math.min(total, first + SLOTS_PER_PAGE); index += 1) {
       // Load mode lists the saves; save mode the slot numbers, with what each holds.
@@ -60,13 +81,13 @@ export class SaveLoadScreen extends ScreenView {
     }
     const previous =
       shown > 0
-        ? this.button("Previous", () => this.showPage(shown - 1, "Previous"), 36, 595)
+        ? this.pageButton("Previous", () => this.showPage(shown - 1, "Previous"), 36)
         : undefined;
     const next =
       shown < last
-        ? this.button("Next", () => this.showPage(shown + 1, "Next"), 290, 595)
+        ? this.pageButton("Next", () => this.showPage(shown + 1, "Next"), 290)
         : undefined;
-    this.button("Close", { type: "close" }, 770, 595);
+    this.pageButton("Close", { type: "close" }, 770);
     const stay = pressed === "Next" ? (next ?? previous) : (previous ?? next);
     if (pressed !== undefined && stay !== undefined) this.focus.focusOn(stay);
   }
@@ -98,20 +119,33 @@ export class SaveLoadScreen extends ScreenView {
     date.position.set(x + 135, y + 48);
     this.addChild(date);
     if (this.mode === "load") {
-      this.cardButton("Load", { type: "loadSlot", slot }, x + 270, y + 72);
+      this.cardButton("Load", slot, { type: "loadSlot", slot }, x + 270, y + 72);
       return;
     }
-    // Side by side: a scaled button is 144 wide, and a click goes to the first one it hits.
-    this.cardButton("Save", { type: "saveSlot", slot }, x + 126, y + 72);
+    this.cardButton("Save", slot, { type: "saveSlot", slot }, x + 126, y + 72);
     if (save !== undefined)
-      this.cardButton("Delete", { type: "deleteSlot", slot }, x + 272, y + 72);
+      this.cardButton("Delete", slot, { type: "deleteSlot", slot }, x + 272, y + 72);
   }
 
-  private cardButton(text: string, action: PlayerAction, x: number, y: number): void {
-    const button = new Button(text, this.theme, () => this.emitAction(action));
+  /** A button of the bottom row, on no card. */
+  private pageButton(caption: string, action: PlayerAction | (() => void), x: number): Button {
+    const button = this.button(caption, action, x, 595);
+    this.spots.set(button, { slot: undefined, caption });
+    return button;
+  }
+
+  private cardButton(
+    caption: string,
+    slot: SlotId,
+    action: PlayerAction,
+    x: number,
+    y: number,
+  ): void {
+    const button = new Button(caption, this.theme, () => this.emitAction(action));
     button.scale.set(0.6);
     button.position.set(x, y);
     this.addChild(button);
     this.focus.register(button);
+    this.spots.set(button, { slot, caption });
   }
 }

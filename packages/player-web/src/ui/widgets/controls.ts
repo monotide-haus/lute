@@ -1,4 +1,4 @@
-import { Graphics, Text } from "pixi.js";
+import { Graphics, Text, type FederatedPointerEvent } from "pixi.js";
 import type { Theme } from "../../engine/types.js";
 import { Widget } from "./base.js";
 
@@ -20,6 +20,7 @@ export class Slider extends Widget {
     this.knob = new Graphics();
     this.addChild(this.track, this.knob);
     this.on("pointerdown", (event) => {
+      if (event.button !== 0) return;
       this.dragging = true;
       this.setFromPointer(event.global.x);
     });
@@ -50,11 +51,14 @@ export class Slider extends Widget {
     this.onChange(this.value);
   }
 
-  /** Handle left/right/home/end slider keys. */
+  /** The press already set the value. */
+  protected override tap(): void {}
+
+  /** Left, Right, Home and End change the value; Up and Down are left to move the focus. */
   handleKey(key: string): boolean {
     const amount = 0.05;
-    if (key === "ArrowLeft" || key === "ArrowDown") this.change(this.value - amount);
-    else if (key === "ArrowRight" || key === "ArrowUp") this.change(this.value + amount);
+    if (key === "ArrowLeft") this.change(this.value - amount);
+    else if (key === "ArrowRight") this.change(this.value + amount);
     else if (key === "Home") this.change(0);
     else if (key === "End") this.change(1);
     else return false;
@@ -153,11 +157,6 @@ export class Segmented<T extends string> extends Widget {
         style: { fontFamily: theme.font, fontSize: 18, fill: theme.text },
       });
       text.position.set(index * 130 + 12, 10);
-      text.eventMode = "static";
-      text.on("pointertap", (event) => {
-        event.stopPropagation();
-        this.select(option);
-      });
       this.addChild(text);
       return text;
     });
@@ -172,6 +171,12 @@ export class Segmented<T extends string> extends Widget {
     const index = this.options.indexOf(this.value);
     const next = this.options[(index + 1) % this.options.length];
     if (next !== undefined) this.select(next);
+  }
+
+  /** A click or tap selects the segment under the pointer. */
+  protected override tap(event: FederatedPointerEvent): void {
+    const option = this.options[Math.floor(event.getLocalPosition(this).x / 130)];
+    if (option !== undefined) this.select(option);
   }
 
   private select(value: T): void {

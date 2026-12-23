@@ -262,9 +262,11 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 
 `Presenter`는 `stage(cue, mode)`, `showLine(line, mode)`, `revealLine`, `clearLine`, `restore(stage)`, `showChoice(menu, remaining)`, `hideChoice`, `showScreen(screen)`, `hideScreen`, `setUiHidden`, `applySettings`, `capture`와 `actions` stream을 구현합니다. stage 또는 line Effect는 시각 효과나 typewriter가 끝날 때 완료되어야 합니다. `mode: "skip"`은 끝 상태로 즉시 이동해야 합니다. load, rollback, presentation 시작에서 `restore`가 사용되므로 예전 레코드를 재생하지 말고 런타임 stage를 직접 복원합니다.
 
+`setUiHidden(true)`는 읽기 UI를 숨깁니다. 독자의 다음 입력, load, rollback, `restore`, 오류가 UI를 다시 보일 때 플레이어가 `setUiHidden(false)`를 호출합니다. 그 입력은 다른 일을 하지 않습니다. 단, 메뉴에서 고른 선택지는 답으로도 처리됩니다. 세이브나 로드 화면이 열려 있는 동안 슬롯이 바뀔 때마다 그 화면으로 `showScreen`을 다시 호출합니다. 독자가 보던 페이지를 유지해야 합니다.
+
 `StageCue.Vfx`는 `EffectSpec`을 담습니다. 카탈로그 효과(`flash`, `shake`, …)이거나, `{ effect: custom }` vfx 바인딩(`name` 또는 바인딩 키)이나 바인딩 없는 vfx 타입이면 `name`이 있는 `effect: "custom"`입니다. `cue.effect.effect === "custom"`으로 분기하고 `cue.effect.name`을 읽습니다. `LineView.speakerName`은 bundle index의 cast 이름(내레이션은 빈 문자열)이며 `emotion`과 `variant`는 line 자체의 값입니다.
 
-`AudioPort`는 `play(channel, sound)`, `stop(channel, fade)`, `setVolumes`를 구현합니다. 채널은 `music`, `sfx`, `voice`입니다. `AudioPlay.file`은 이미 바인딩에서 해석되며 `loop`, `volume`(0–1), `fade`, `restart`가 명시됩니다. music의 `volume`은 레코드의 멤버를 `bindings.volumes`가 대응시킨 gain입니다(멤버 없음: 1, gain이 없는 멤버: 0). music 레코드는 `playback`을 따릅니다. `start`는 처음부터 재생하고(`restart: true`), `stop` / `fadeOut`은 멈추며(`duration`만큼 fade, `fadeOut` 기본 1초), 그 밖의 값은 해당 파일로 바꿉니다. 이미 재생 중인 파일을 `restart` 없이 재생하면 볼륨만 바뀝니다. `AssetLoader.ensure(files)`는 열린 scope 동안 파일을 유지하고 stream으로 progress를 보고합니다. 없는 파일은 `AssetMissing`로 실패합니다.
+`AudioPort`는 `play(channel, sound)`, `stop(channel, fade)`, `setVolumes`를 구현합니다. 채널은 `music`, `sfx`, `voice`입니다. `AudioPlay.file`은 이미 바인딩에서 해석되며 `loop`, `volume`(0–1), `fade`, `restart`가 명시됩니다. music의 `volume`은 레코드의 멤버를 `bindings.volumes`가 대응시킨 gain입니다(멤버 없음: 1, gain이 없는 멤버: 0). music 레코드는 `playback`을 따릅니다. `start`는 처음부터 재생하고(`restart: true`), `stop` / `fadeOut`은 멈추며(`duration`만큼 fade, `fadeOut`은 vocabulary의 `stops:`에 있어도 기본 1초), 그 밖의 값은 해당 파일로 바꿉니다. 이미 재생 중인 파일을 `restart` 없이 재생하면 볼륨만 바뀝니다. `AssetLoader.ensure(files)`는 열린 scope 동안 파일을 유지하고 stream으로 progress를 보고합니다. 없는 파일은 `AssetMissing`로 실패합니다.
 
 stage 복원(load, `restore`, rollback)은 그 음악 호출을 기다리지 않습니다. director가 음악 `play`(또는 `stop`)를 플레이어 scope의 fiber에서 시작하고 넘어가므로, 이야기가 이어질 때 그 호출이 아직 진행 중일 수 있습니다(플랫폼이 소리를 허용하기를, 또는 파일을 기다리는 중). `AudioPort`는 나중의 music `play`/`stop`이 아직 진행 중인 앞선 music `play`보다 우선하도록 해야 합니다. 앞선 호출은 시작하지 않고 완료되며, 이미 시작했다면 바로 멈춥니다. `PixiAudio`가 이렇게 하므로, 사용자 제스처 전의 load도 복원된 await에 바로 이르고 stage의 음악은 오디오가 풀릴 때 시작합니다.
 
@@ -384,7 +386,7 @@ locale은 마운트 옵션이 아니라 설정(`settings.locale`)입니다. 불�
 
 ## 롤백과 기록
 
-세션은 `settings.rollbackDepth`(기본 100)개의 input point를 보관합니다. 각 point에는 runtime state, await, stage, backlog 길이와 log 길이가 있습니다. rollback은 현재 cue fiber를 중단하고 선택한 point의 stage를 `Presenter.restore`로 복원한 뒤 음악을 재생이 시작되기를 기다리지 않고 시작하고 해당 await에서 재개합니다. 이전 point가 없으면 세션의 `rollback`은 `NothingToRollback`으로 실패하고, 플레이어의 `rollback` 액션은 아무것도 바꾸지 않습니다. XState actor 스냅숏은 저장하지 않습니다.
+세션은 `settings.rollbackDepth`(기본 100)개의 input point를 보관합니다. 부팅부터 프로필의 값을 쓰고, 값을 바꾸면 바로 적용합니다. 값을 낮추면 가장 오래된 point부터 버리고, 높이면 남아 있는 것을 그대로 둡니다. 세션을 직접 조합하는 호스트는 `SessionOptions.settings`를 넘깁니다. point를 보관하거나 복원할 때마다 읽으므로 현재 설정을 읽는 getter를 넘기면 됩니다. 각 point에는 runtime state, await, stage, backlog 길이와 log 길이가 있습니다. rollback은 현재 cue fiber를 중단하고 선택한 point의 stage를 `Presenter.restore`로 복원한 뒤 음악을 재생이 시작되기를 기다리지 않고 시작하고 해당 await에서 재개합니다. 이전 point가 없으면 세션의 `rollback`은 `NothingToRollback`으로 실패하고, 플레이어의 `rollback` 액션은 아무것도 바꾸지 않습니다. XState actor 스냅숏은 저장하지 않습니다.
 
 ## 읽기 기록과 백로그
 

@@ -221,18 +221,29 @@ const runMount = (
     // Not awaited: a gamepad press is no user gesture, so the browser may hold the
     // unlock until a later key or pointer press, and input must not wait for that.
     const unlock = audio.unlock.pipe(Effect.catch(() => Effect.void));
+    const unlockOnce = Effect.suspend(() =>
+      SubscriptionRef.getUnsafe(audio.unlocked)
+        ? Effect.void
+        : Effect.asVoid(Effect.forkIn(unlock, scope, { startImmediately: true })),
+    );
     const dispatch = (action: PlayerAction): Effect.Effect<void> =>
       Effect.gen(function* () {
-        if (!SubscriptionRef.getUnsafe(audio.unlocked))
-          yield* Effect.forkIn(unlock, scope, { startImmediately: true });
+        yield* unlockOnce;
         yield* player.actions(action);
       });
-    const keys = (event: KeyboardEvent): void => {
-      if (ui.handleKey(event.key)) event.preventDefault();
-    };
-    element.addEventListener("keydown", keys, true);
+    // A press or key that a screen or a choice takes sends no input, and is a gesture all the same.
+    const gesture = (): void => Effect.runSync(unlockOnce);
+    // A taken press is prevented, and the browser then moves no focus: keys need it here.
+    const focus = (): void => element.focus({ preventScroll: true });
+    element.addEventListener("keydown", gesture, true);
+    element.addEventListener("pointerup", gesture, true);
+    element.addEventListener("pointerdown", focus, true);
     yield* Effect.addFinalizer(() =>
-      Effect.sync(() => element.removeEventListener("keydown", keys, true)),
+      Effect.sync(() => {
+        element.removeEventListener("keydown", gesture, true);
+        element.removeEventListener("pointerup", gesture, true);
+        element.removeEventListener("pointerdown", focus, true);
+      }),
     );
     yield* Effect.forkScoped(
       Stream.runForEach(
@@ -240,8 +251,8 @@ const runMount = (
           element,
           undefined,
           () => ui.hasScreen,
-          (event) => ui.pointerAction(event.clientX, event.clientY),
           (key) => ui.handleKey(key),
+          presenter.handleChoiceKey,
         ),
         dispatch,
       ),

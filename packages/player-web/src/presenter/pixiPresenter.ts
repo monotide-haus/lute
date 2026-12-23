@@ -103,7 +103,6 @@ export class PixiPresenter implements Presenter {
   private readonly choiceActions: PubSub.PubSub<PlayerAction>;
   private readonly missing = new Set<string>();
   private readonly customVfx = new Set<string>();
-  private uiHidden = false;
   /** Black cover over the scene (not the UI) while a restored stage is rebuilt. */
   private readonly curtain = new Graphics();
 
@@ -233,13 +232,16 @@ export class PixiPresenter implements Presenter {
     this.hideScreen = Effect.andThen(
       this.ui.hide,
       Effect.sync(() => {
-        this.dialogue.setHidden(this.uiHidden);
+        // A closed modal may leave a full screen up: the window stays away under it.
+        this.dialogue.setHidden(this.ui.hasFullScreen);
       }),
     );
     this.setUiHidden = (hidden) =>
       Effect.sync(() => {
-        this.uiHidden = hidden;
-        this.dialogue.setHidden(hidden);
+        this.dialogue.setUiHidden(hidden);
+        // It comes back only with a line to read and no full screen over it.
+        if (!hidden && this.dialogue.hasLine && !this.ui.hasFullScreen)
+          this.dialogue.setHidden(false);
       });
     this.applySettings = (settings) =>
       Effect.sync(() => {
@@ -447,6 +449,9 @@ export class PixiPresenter implements Presenter {
         }),
       ),
     );
+
+  /** Offer a key to the open choice menu; false while no menu takes answers. */
+  readonly handleChoiceKey = (key: string): boolean => this.choice.handleKey(key);
 
   private readonly logMissing = (message: string): void => {
     if (this.missing.has(message)) return;

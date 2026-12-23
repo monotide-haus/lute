@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { Effect, Fiber, Stream } from "effect";
 import { Container, Sprite, Text, Texture } from "pixi.js";
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
+import { PixiApp } from "../../../src/engine/app.js";
 import { BacklogScreen, HudScreen } from "../../../src/ui/screens/backlog.js";
 import {
   ConfirmScreen,
@@ -196,14 +198,69 @@ it("SaveLoad keeps its page when a delete is cancelled and starts over when reop
   expect(texts(root)).not.toContain("save 7");
 });
 
+it("A click on a backlog row's Voice button reaches it through the scroll list", async () => {
+  await page.viewport(1280, 720);
+  const element = document.createElement("div");
+  element.style.width = "1280px";
+  element.style.height = "720px";
+  document.body.appendChild(element);
+  const value = actions();
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const pixi = yield* PixiApp;
+        pixi.layers.overlay.addChild(
+          new BacklogScreen(
+            {
+              _tag: "Backlog",
+              entries: [
+                { lineId: "l1", voiceKey: "v", speakerName: "A", text: "Hi", hasVoice: true },
+              ],
+            },
+            theme,
+            value.emit,
+          ),
+        );
+        pixi.app.render();
+        // The list is at (36, 90), its row's button at (720, 14), 240 by 48.
+        yield* Effect.promise(() =>
+          userEvent.click(pixi.app.canvas, { position: { x: 876, y: 128 } }),
+        );
+      }).pipe(Effect.provide(PixiApp.layer(element, { width: 1280, height: 720 }))),
+    ),
+  );
+  element.remove();
+  expect(value.values).toEqual([{ type: "replayVoice", lineId: "l1", voiceKey: "v" }]);
+});
+
+it("SaveLoad keeps keyboard focus on its card when the slots are listed again", async () => {
+  const ui = new Ui(new Container(), theme);
+  const emitted: PlayerAction[] = [];
+  const fiber = Effect.runFork(
+    Stream.runForEach(ui.actions, (action) => Effect.sync(() => emitted.push(action))),
+  );
+  await Effect.runPromise(Effect.yieldNow);
+  Effect.runSync(ui.show(saveLoad("save", [])));
+  // The third card's Save.
+  ui.handleKey("ArrowDown");
+  ui.handleKey("ArrowDown");
+  // The player shows the screen again once the save is written: the card gains Delete.
+  Effect.runSync(ui.show(saveLoad("save", [save(3)])));
+  ui.handleKey("Enter");
+  await vi.waitFor(() => expect(emitted).toEqual([{ type: "saveSlot", slot: 3 }]));
+  await Effect.runPromise(Fiber.interrupt(fiber));
+});
+
 /** The input layer reading a stubbed standard pad, and what it emits. */
 async function padInput(
   options: {
     readonly held?: ReadonlyArray<number>;
     readonly uiKey?: (key: string) => boolean;
+    readonly choiceKey?: (key: string) => boolean;
   } = {},
 ) {
   let held = options.held ?? [];
+  let axes: ReadonlyArray<number> = [0, 0, 0, 0];
   let connected = true;
   const read = vi.spyOn(navigator, "getGamepads").mockImplementation(() => [
     connected
@@ -212,6 +269,7 @@ async function padInput(
           connected,
           mapping: "standard",
           buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: held.includes(index) })),
+          axes,
         } as unknown as Gamepad)
       : null,
   ]);
@@ -219,7 +277,7 @@ async function padInput(
   const uiKey = options.uiKey;
   const fiber = Effect.runFork(
     Stream.runForEach(
-      layer(document.body, undefined, () => uiKey !== undefined, undefined, uiKey),
+      layer(document.body, undefined, () => uiKey !== undefined, uiKey, options.choiceKey),
       (action) => Effect.sync(() => emitted.push(action)),
     ),
   );
@@ -235,6 +293,10 @@ async function padInput(
     settle,
     press: async (...pressed: number[]): Promise<void> => {
       held = pressed;
+      await settle();
+    },
+    stick: async (x: number, y: number): Promise<void> => {
+      axes = [x, y, 0, 0];
       await settle();
     },
     connect: async (value: boolean): Promise<void> => {
@@ -304,6 +366,35 @@ describe("Input layer gamepad", () => {
     await pad.unmount();
     pad.read.mockRestore();
   });
+
+  it("sends the D-pad to the screen that has the focus as arrow keys", async () => {
+    const keys: string[] = [];
+    const pad = await padInput({ uiKey: (key) => keys.push(key) > 0 });
+    for (const button of [12, 13, 14, 15]) {
+      await pad.press(button);
+      await pad.press();
+    }
+    expect(keys).toEqual(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("steps once for each push of the left stick", async () => {
+    const keys: string[] = [];
+    const pad = await padInput({ choiceKey: (key) => keys.push(key) > 0 });
+    await pad.stick(0.1, 0.8);
+    await pad.settle();
+    // Wavering about the threshold without coming back to rest is the same push.
+    await pad.stick(0.1, 0.4);
+    await pad.stick(0.1, 0.9);
+    expect(keys).toEqual(["ArrowDown"]);
+    await pad.stick(0, 0);
+    await pad.stick(-0.9, 0.3);
+    expect(keys).toEqual(["ArrowDown", "ArrowLeft"]);
+    expect(pad.emitted).toEqual([]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
 });
 it("Settings renders all controls", () => {
   const view = new SettingsScreen(
@@ -316,6 +407,18 @@ it("Settings renders all controls", () => {
       (child) => child instanceof Slider || child instanceof Toggle || child instanceof Segmented,
     ),
   ).toHaveLength(10);
+});
+it("Settings moves the focus off a slider with Up and Down", () => {
+  const value = actions();
+  const view = new SettingsScreen(
+    { _tag: "Settings", settings, locales: ["en", "ja"] },
+    theme,
+    value.emit,
+  );
+  // Down from the text speed slider to the auto delay slider, which Right changes.
+  view.handleKey("ArrowDown");
+  view.handleKey("ArrowRight");
+  expect(value.values).toEqual([{ type: "setSettings", settings: { autoDelay: 3 } }]);
 });
 it("Confirm yes emits confirm true", () => {
   const value = actions();

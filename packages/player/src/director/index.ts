@@ -944,7 +944,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               lineId: event.lineId,
               voiceKey: event.voiceKey,
             }).pipe(Effect.catchCause(failed("voice replay failed")));
-          } else if (event.type === "advance" && presenterPaced) {
+          } else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
             // The presenter takes the reader's confirm itself.
           } else actor.send(event);
           break;
@@ -993,6 +993,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     type: "boot.ready",
     occupiedSlots,
     resumableSlots,
+    skipMode: currentSettings.skipMode,
     confirmsLines: options.presenter.confirmsLines === true,
   });
   yield* updateView;

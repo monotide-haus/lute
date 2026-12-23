@@ -754,9 +754,15 @@ describe("CueFactory", () => {
         "001-1000",
       ];
       const cues = yield* factory.fromOutput(
-        recordsOutput(
-          positions.map((position) => ({ kind: "music", position, attrs: runtimeAttrs(position) })),
-        ),
+        recordsOutput([
+          ...positions.map((position) => ({
+            kind: "music",
+            position,
+            attrs: runtimeAttrs(position),
+          })),
+          // A `stops:` member carries `stop: true` next to its `playback`.
+          { kind: "music", position: "002-0760", attrs: { playback: "fadeOut", stop: true } },
+        ]),
         new Set(),
         "en",
       );
@@ -771,6 +777,7 @@ describe("CueFactory", () => {
         { stop: 0 },
         { play: { file: "music.ogg", loop: true, volume: 1, fade: 0, restart: false } },
         { stop: 0 },
+        { stop: 1 },
       ]);
       // Skip snaps: no fades, the same files and restarts.
       expect(yield* recordAudio(cues, "complete")).toEqual([
@@ -782,6 +789,7 @@ describe("CueFactory", () => {
         { play: { file: "calm.ogg", loop: true, volume: 0.75, fade: 0, restart: false } },
         { stop: 0 },
         { play: { file: "music.ogg", loop: true, volume: 1, fade: 0, restart: false } },
+        { stop: 0 },
         { stop: 0 },
       ]);
       expect(CueFactory.musicVolume(bindings, "0.25")).toBe(0);

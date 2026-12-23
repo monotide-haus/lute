@@ -1,6 +1,7 @@
 import { Effect, Queue, Stream } from "effect";
+import type { FederatedPointerEvent } from "pixi.js";
 import type { PlayerAction } from "@lute-lang/player";
-import { GamepadEdgeDetector, pollGamepad } from "./gamepad.js";
+import { GamepadEdgeDetector, pollGamepad, type PadInput } from "./gamepad.js";
 
 /** A keyboard binding with optional modifier requirements. */
 export interface KeyBinding {
@@ -66,6 +67,15 @@ const screenKeys: Partial<Record<PlayerAction["type"], string>> = {
   openBacklog: "PageUp",
 };
 
+/**
+ * Take a canvas pointer event for what it landed on. The native event is marked
+ * prevented, and the input layer leaves it: no advance, menu, long press or swipe.
+ */
+export function takePointer(event: FederatedPointerEvent): void {
+  event.stopPropagation();
+  if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
+}
+
 /** Recognizes a pointer hold without allocating per move event. */
 export class LongPressRecognizer {
   private started = -1;
@@ -116,15 +126,17 @@ export class SwipeRecognizer {
 
 /**
  * Attach DOM input listeners, poll the gamepad once a frame, and expose their
- * actions as a scoped stream. While `uiConsumes` a screen has the focus: keys
- * are left to it, and pad buttons reach it through `uiKey`.
+ * actions as a scoped stream. Keys and pad input have one route: while
+ * `uiConsumes` a screen has the focus and `uiKey` gets them; otherwise an open
+ * choice takes through `choiceKey` those it uses (and the pad's A), and the
+ * rest are the story's.
  */
 export function layer(
   element: HTMLElement,
   map: InputMap = defaultInputMap,
   uiConsumes?: () => boolean,
-  uiPointer?: (event: PointerEvent) => boolean,
   uiKey?: (key: string) => boolean,
+  choiceKey?: (key: string) => boolean,
 ): Stream.Stream<PlayerAction> {
   let emit: (action: PlayerAction) => void = () => {};
   return Stream.callback<PlayerAction>((queue) =>
@@ -136,8 +148,12 @@ export function layer(
         const longPress = new LongPressRecognizer();
         const swipe = new SwipeRecognizer();
         let controlHeld = false;
+        // A primary press the stage got and has not released: only that one is a
+        // click, a long press or a swipe.
+        let pressed = false;
         const down = (event: PointerEvent): void => {
-          if (uiConsumes?.() === true || event.defaultPrevented) {
+          pressed = event.button === 0 && !event.defaultPrevented && uiConsumes?.() !== true;
+          if (!pressed) {
             longPress.cancel();
             return;
           }
@@ -149,9 +165,10 @@ export function layer(
         };
         const up = (event: PointerEvent): void => {
           if (event.button !== 0) return;
-          if (uiConsumes?.() === true) {
+          const click = pressed && !event.defaultPrevented && uiConsumes?.() !== true;
+          pressed = false;
+          if (!click) {
             longPress.cancel();
-            uiPointer?.(event);
             return;
           }
           const long = longPress.end(event.timeStamp);
@@ -162,6 +179,11 @@ export function layer(
         const key = (event: KeyboardEvent): void => {
           if (event.defaultPrevented) return;
           if (uiConsumes?.() === true) {
+            event.preventDefault();
+            uiKey?.(event.key);
+            return;
+          }
+          if (choiceKey?.(event.key) === true) {
             event.preventDefault();
             return;
           }
@@ -189,6 +211,7 @@ export function layer(
           if (event.defaultPrevented) return;
         };
         const pointer = (event: PointerEvent): void => {
+          if (event.defaultPrevented) return;
           if (event.button === 1) {
             event.preventDefault();
             emit(map.pointer.middle ?? { type: "hideUI" });
@@ -198,24 +221,32 @@ export function layer(
             emit(map.pointer.contextmenu ?? { type: "openMenu" });
           }
         };
-        const cancel = (): void => longPress.cancel();
+        const cancel = (): void => {
+          pressed = false;
+          longPress.cancel();
+        };
         const context = (event: MouseEvent): void => event.preventDefault();
         const pad = new GamepadEdgeDetector();
-        const padAction = (action: PlayerAction): void => {
+        const padInput = (input: PadInput): void => {
           // A release always gets through, as the Control keyup does.
-          if (uiConsumes?.() !== true || (action.type === "skipHold" && !action.held)) {
-            emit(action);
+          if (input.type === "skipHold" && !input.held) {
+            emit(input);
             return;
           }
-          // The screen takes the press, so no release is owed for it.
-          if (action.type === "skipHold") pad.release();
-          const screenKey = screenKeys[action.type];
-          if (screenKey !== undefined) uiKey?.(screenKey);
+          if (uiConsumes?.() === true) {
+            // The screen takes the press, so no release is owed for it.
+            if (input.type === "skipHold") pad.release();
+            const screenKey = input.type === "key" ? input.key : screenKeys[input.type];
+            if (screenKey !== undefined) uiKey?.(screenKey);
+            return;
+          }
+          if (input.type === "key") choiceKey?.(input.key);
+          else if (input.type !== "advance" || choiceKey?.("Enter") !== true) emit(input);
         };
         let frame: number | undefined;
         const poll = (): void => {
           frame = window.requestAnimationFrame(poll);
-          pollGamepad(pad, navigator.getGamepads()).forEach(padAction);
+          pollGamepad(pad, navigator.getGamepads()).forEach(padInput);
         };
         // Not every browser has the Gamepad API.
         if (typeof navigator.getGamepads === "function") frame = window.requestAnimationFrame(poll);
