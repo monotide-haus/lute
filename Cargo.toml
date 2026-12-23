@@ -121,3 +121,15 @@ wildcard_imports = "warn"
 [profile.dev]
 opt-level = 1
 debug = "none"
+
+# The binaries people install: half the size of the default profile, and as fast
+# (`lute check` of the largest example: 911 ms, before 908; opt-level 3: 833 ms
+# but 27 MB instead of 17). Linking takes about 0.6 GB more memory than the
+# default, so daily work stays on the dev profile. `panic = "abort"` is not set:
+# the CLI answers a panic as `INTERNAL`, and a parser panic on malformed CEL is
+# caught (`catch_unwind`).
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -98,10 +98,6 @@ jobs:
           cargo build --locked --release -p ${{ matrix.package }} --target ${{ matrix.settings.target }}
           echo "BIN=${{ matrix.package == 'lute-cli' && 'lute' || 'lute-lsp' }}${{ matrix.settings.binary_ext }}" >> "$GITHUB_ENV"
 
-      - name: Strip binary
-        if: matrix.settings.binary_ext == ''
-        run: strip "target/${{ matrix.settings.target }}/release/$BIN"
-
       - name: Stage into platform package (local verification only — not committed)
         shell: bash
         run: |
