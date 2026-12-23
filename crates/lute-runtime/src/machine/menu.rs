@@ -831,6 +831,7 @@ impl<D: Driver> Machine<D> {
                         .collect();
                     let held = match &v {
                         Value::Bool(b) => Json::Bool(*b),
+                        Value::Error(_) => Json::Bool(false),
                         _ => Json::Null,
                     };
                     self.driver.observe(json!({
@@ -841,6 +842,9 @@ impl<D: Driver> Machine<D> {
             }
             let matched = match v {
                 Value::Bool(b) => b,
+                // An evaluation error (a string subject against a number or
+                // bool `is=`) is not satisfied, as in every other condition.
+                Value::Error(_) => false,
                 _ if subject_unset && is_arm.is_some_and(|s| s != "unset") => false,
                 _ if subject_unset
                     && !self.driver.is_preview()

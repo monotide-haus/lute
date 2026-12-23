@@ -1271,3 +1271,26 @@ fn a_declared_raise_removes_only_schedule_only_chapter_stalls() {
         "{lines:?}"
     );
 }
+
+/// #330: a bundle beat a declared raise anchors prints the anchor in the text
+/// report, as a scene does.
+#[test]
+fn reach_prints_a_bundle_beats_raise_anchor() {
+    let dir = project(
+        "raises-beat-reach",
+        &[
+            (
+                "scenes/intro.lute",
+                &scene("intro", "on: begin\n", "@narrator: Intro.\n\n::playScene"),
+            ),
+            (
+                "lore/cuts.lute",
+                "---\nkind: lore\nid: cuts\n---\n\n<beat id=\"two\" on=\"cutscene\" target=\"scene.chapter2\">\n  @narrator: Two.\n</beat>\n",
+            ),
+        ],
+    );
+    let reach = scenario(&dir, &["reach", "--node", "cuts.two"]);
+    assert!(reach.contains("    [raises] scene(intro)\n"), "{reach}");
+    assert!(!reach.contains("an entry node"), "{reach}");
+    assert!(reach.contains("  on: cutscene\n"), "{reach}");
+}

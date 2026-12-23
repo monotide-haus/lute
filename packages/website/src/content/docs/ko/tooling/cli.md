@@ -199,7 +199,7 @@ esac
 
 | 코드 | 발생 조건 |
 |---|---|
-| `<COMMAND>_FAILED` | 결과가 부정적입니다: `CALENDAR_FAILED`, `CHECK_FAILED`, `COMPILE_FAILED`, `CONSTRAINTS_FAILED`, `CONTEXT_FAILED`, `DOCTOR_FAILED`, `EXPR_FAILED`, `FIX_FAILED`, `FMT_FAILED`, `LINT_FAILED`, `LOC_IMPORT_FAILED`, `PATCH_FAILED`, `PLAY_FAILED`, `RUN_FAILED`, `SCENARIO_REACH_FAILED`, `TAG_FAILED`, `TEST_FAILED`, `TRACE_FAILED` |
+| `<COMMAND>_FAILED` | 결과가 부정적입니다: `BEATS_FAILED`, `CALENDAR_FAILED`, `CHECK_FAILED`, `COMPILE_FAILED`, `CONSTRAINTS_FAILED`, `CONTEXT_FAILED`, `DOCTOR_FAILED`, `EXPR_FAILED`, `FIX_FAILED`, `FMT_FAILED`, `IMPACT_FAILED`, `LINT_FAILED`, `LOC_IMPORT_FAILED`, `LORE_FAILED`, `PATCH_FAILED`, `PLAY_FAILED`, `RUN_FAILED`, `SCENARIO_FAILED`, `SCENARIO_REACH_FAILED`, `TAG_FAILED`, `TEST_FAILED`, `TRACE_FAILED` |
 | `PLAY_INCOMPLETE`, `RUN_INCOMPLETE`, `TRACE_INCOMPLETE` | 판정할 수 없는 것을 만나 실행이 멈췄습니다 |
 | `OUTPUT_FAILED` | 명령이 일을 마쳤지만 결과를 쓸 수 없었습니다 |
 | `INTERNAL` | lute의 결함입니다 |
@@ -244,7 +244,7 @@ esac
 | `doctor` | `--json` | — | `1.0` | `0.43.0` |
 | `tag` | `--json` | — | `1.0` | `0.48.0` |
 | `fix` | `--json` | — | `1.0` | `0.53.0` |
-| `fmt` | `--json` | — | `1.0` | `0.48.0` |
+| `fmt` | `--json` | — | `1.1` | `0.48.0` |
 | `catalog refresh` | `--json` | — | `1.0` | `0.48.0` |
 | `init` | `--json` | — | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | — | `1.0` | `0.48.0` |
@@ -452,6 +452,10 @@ quests
 ```
 
 씬 비트의 프런트매터 `when`도 번들 비트의 `when`처럼 따라갑니다. 상태 읽기(`reads`)와 `@def` 참조(`expands`)가 씬에 영향을 주며, 팩트 질의(`gates`)와 같습니다. 다른 `@def`를 확장하는 `@def`도 따라갑니다. `b`가 `"@a && …"`이면 `def:a`는 `def:b`와 `b`를 쓰는 모든 항목을 보고합니다.
+
+`occasion:` 대상은 그 계기의 모든 씬 비트, 번들 비트, 로어 엔트리, 퀘스트 목표와 거기에 의존하는 항목을 보고합니다. 어떤 플러그인도 선언하지 않았고 프로젝트에서 응답하거나 체인으로 잇는 것도 없는 이름은 선언되지 않은 상태 경로처럼 거부되며(종료 **2**, `INPUT_INVALID`), 가까운 계기가 있으면 메시지가 알려 줍니다.
+
+`relation:` 대상은 그 관계의 모든 팩트를 다룹니다. 본문, 프런트매터 `when`, 계기 게이트에서 읽는 곳, 그 관계에서 파생하는 규칙, 그 규칙이 파생한 것을 읽는 곳이 포함됩니다.
 
 `state:` 대상은 프로젝트의 선언과 대조합니다. `per:` 패밀리(`state:run.seen`)는 멤버(`run.seen.ann`, `run.seen.bo`)를 포함하며 합집합을 보고합니다. 어느 문서도 선언하지 않은 경로는 거부되고(종료 **2**, `field: "/node"`인 `INPUT_INVALID`), 가까운 경로가 있으면 메시지가 가장 가까운 선언 경로를 알려 줍니다. ``lute impact: `run.flg` is not a declared state path in this project — did you mean `run.flag`?``. `quest.<id>.state` 같은 엔진 소유 경로는 선언된 것으로 칩니다.
 
@@ -777,6 +781,8 @@ $ lute beats [--project <DIR>] [--occasion <OCCASION>]… [--target <TARGET>]…
 
 추가로 dsl 0.28.0부터 [종류 비트](/ko/tooling/play/#종류-대상) 또는 `for=` beat의 `when`이 일부 멤버에게 작성된 형태로 절대 성립하지 않거나(`occasion.target != 'village'`), 해당 멤버에 필요한 팩트를 생성하는 것이 아무것도 없으면 판정 열에 `never for <member>`를 표시합니다. 종류 beat는 해당 멤버의 사다리에, `for=` beat는 계기의 사다리에 표시합니다(`--json`에서는 `neverFor`). beat는 다른 멤버에게는 여전히 재생되므로 전체 프로젝트 `check`는 아무것도 보고하지 않습니다.
 
+`lute.project.yaml`이 있지만 로드되지 않는 프로젝트에는 보고할 사다리가 없습니다. `beats`는 `scenario`, `lore`, `impact`와 마찬가지로 매니페스트 진단을 출력하고 `1`로 종료합니다. `--json`에서는 `ok: false`로 답하며 `data.diagnostics`에 [`constraints`](#constraints)와 같은 형태의 `E-MANIFEST` 진단(`path`는 매니페스트)이 담깁니다.
+
 ## calendar
 
 ```console
@@ -815,6 +821,8 @@ $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profil
 이 파일의 프로젝트에 대해 AI 또는 사람이 유효한 Lute를 작성하는 데 필요한 프로젝트 해석 **저작 표면**을 출력합니다. 디렉티브, attrs, enum, asset 종류, provider, 상태 스키마, 관계형 어휘, 전달 플래그, 인라인 텍스트 수정자, 참조된 예약 퀘스트 경로, 유효 권한 레이어 및 `capabilitySnapshot`이 포함됩니다. 이는 검증이 아닌 capability 질의이므로 문서 진단이 있어도 출력합니다. `--project`가 없으면 파일 위쪽에서 가장 가까운 `lute.project.yaml`이 프로젝트입니다(0.27.0, `check`와 동일). `--permission-profile`을 사용하면 JSON `permissions`는 `{ "layers": [...] }`이고, `bridges`에는 허용된 bridge capability 객체만 들어가며, `rewardKinds`는 허용된 이름 키 object입니다(보상이 거부되면 비어 있음). `questsAllowed`는 boolean입니다. `directives`에는 directive가 거부된 항목과 `service/operation`이 거부된 bridge directive가 모두 제외됩니다. 외부 읽기 전용 상태는 계속 표시됩니다. 텍스트 출력은 컴파일 시점 저작 제한을 설명하며 런타임 sandbox를 제공한다고 주장하지 않습니다. 성공 시 종료 **0**, 프로젝트나 프로필을 해석할 수 없으면 **1**(`CONTEXT_FAILED`. 제한 없는 상태로 처리하지 않습니다), 파일을 읽을 수 없으면 **2**입니다.
 
 0.22.0부터 이 표면에는 `defs`(각 이름 있는 조건의 `name`, `type`, `params`, `body`), `builtinDirectives` 아래의 언어 내장 디렉티브(`::set`, `::assert`, `::retract`, `::accept`, `::use`, `::body`, `::jump`, `::label`, `::end`, `::clear`, 각각 `syntax`와 `meaning` 포함), 그리고 `ids`가 추가로 들어갑니다. `ids`는 `--project`의 모든 씬, 퀘스트 및 lore entry id입니다(`{ scenes, quests, entries }`; `--project`가 없으면 문서 자체의 id). 관계는 `tier`와 `reserved` 여부를 보고하고, `owner: engine`으로 선언된 상태 경로는 이를 표시합니다. 계기에는 `description`과 `target`(`false`, `true`, 또는 `{ prefix, entity }` 도메인)이 포함됩니다. 사람용 출력은 `talk (select: first, target: npc.<npc>)`처럼 표시합니다. 또한 사람이 읽는 개요에는 가져온 각 컴포넌트의 매개변수와 타입이 출력됩니다. [AI 하네스 가이드](/ko/tooling/ai-harness/#프롬프트-context-lute-context---json)를 참고하세요.
+
+`builtinDirectives`에도 `directives`와 같은 `directives` 권한 상한이 적용되어, 상한이 거부하는 언어 디렉티브는 빠집니다.
 
 `directives`에는 각 core 및 plugin directive와 그 `attrs`(`name`, `type`, `required`), `semantics`가 나열됩니다. 도메인 값을 갖는 속성의 `type`은 `domain:<name>`입니다(사람용 개요: `camera: focus: string, framing: domain:framing, move: domain:cameraMove, transition: domain:transition, …`, `music: playback: domain:musicPlayback, …`). `deliveryFlags`에는 `{mono}`, `{os}`, `{vo}`와 각각의 의미가 나열됩니다. `mono`는 유효 `pov` 또는 `monoSpeakers`의 speaker에만 적용됩니다. `textModifiers`는 콘텐츠 줄 text의 인라인 수정자 표면입니다. core의 `pause`와 `speed`, 프로젝트 `textStyle` 멤버(또는 도메인이 선언되지 않았다는 메모), 수정된 줄이 어떻게 lowering되는지가 포함됩니다. core-only `data`의 발췌는 다음과 같습니다.
 
@@ -888,7 +896,7 @@ $ lute fix [<PATH>]… [--check] [--json]
 | ---- | -------- | ----- |
 | `line-sigil` | `:line[speaker]`와 `:`로 시작하는 모든 콘텐츠 줄이 `@speaker`가 됨 | 0.2.2 |
 | `choice-into` | `<choice as="…">`가 `into="…"`가 됨 | 0.1.0 |
-| `choice-persist` | `into=`도 있는 `<choice>`의 `persist="run"`을 삭제 | 0.6.0 |
+| `choice-persist` | `into=`(또는 같은 실행에서 이름이 바뀌는 `as=`)도 있는 `<choice>`의 `persist="run"`을 삭제 | 0.6.0 |
 | `shot-heading` | heading 제목 앞의 `## Shot N.` / `## Scene N.` 접두사를 제거 | 0.6.0 |
 | `when-is` | `$`를 리터럴과 비교하는 `<when test="$ == …">`가 `is="…"`가 됨 | 0.18.0 |
 | `delivery` | 콘텐츠 줄의 `delivery="thought\|voiceover\|spoken"`가 `mono`, `vo` 또는 없음이 됨 | 0.2.2 |
@@ -896,6 +904,7 @@ $ lute fix [<PATH>]… [--check] [--json]
 | `renamed-attr` | `::music{action}` → `playback`, `::cg{action}`·`::video{action}` → `display`, `::label{id}` → `name`. 활성 프로파일이 그 키를 해당 디렉티브의 stamp로 선언했다면 제외 | 0.37.0 |
 | `renamed-tag-attr` | `<choice label>`이 `text`, `<match on>`이 `subject`가 됨 | 0.37.0 |
 | `line-id-label` | 콘텐츠 줄의 `id="x"`가 앞의 `::label{name="x"}` 줄로 이동 | 0.37.0 |
+| `author-case` | `snake_case` 디렉티브 속성·frontmatter 키가, 같은 이름을 쓰는 다른 키가 없고 플러그인이 선언한 키가 아니면 lowerCamelCase가 됨 | 0.37.0 |
 | `cel-0.32` | 0.31의 fact 질의·존재 호출(`holds`, `count`, `countDistinct`, `validAt`, `isSet`)이 표준 CEL 형태가 됨 | 0.32.0 |
 | `domain-rename` | 프로젝트·스키마·플러그인 YAML의 이름이 바뀐 도메인 | 0.41.0 |
 | `lute-version` | 툴체인보다 오래된 기존 `luteVersion` stamp를 툴체인 버전으로 올림 | 0.41.1 |
@@ -973,7 +982,7 @@ YAML 처리는 텍스트를 바이트 단위로 읽으므로, 스칼라·따옴�
 
 옛 문서화된 `volume` 단계를 그대로 쓰는 프로젝트에서는 그 단계의 이름을 바꿉니다(0.42). 프로젝트의 접힌(folded) `volume` 도메인이 정확히 `[silent, down, normal, up, full]`일 때 — `volume` 도메인을 보는 모든 문서에서 그 멤버가 그 순서로 — 선언, 모든 `volume=` 디렉티브 값, `player.bindings.yaml`의 `volumes:` 키에서 `down`은 `quiet`, `up`은 `loud`가 되며 토큰마다 수정 하나로 셉니다. 프로젝트가 직접 고른 레벨(부분집합, 다른 이름, 다른 순서)이거나 문서들이 서로 다르면 건드리지 않습니다. 프로젝트 밖의 `.lute` 파일은 자신의 프런트매터로 판단합니다.
 
-작성자 key의 snake case는 재작성 방식이 명확한 경우에만 lowerCamelCase가 됩니다. 인라인 텍스트 수정자는 절대 새로 만들지 않으며, 기존 수정자는 바이트 단위로 그대로 보존합니다. 이전 migration도 계속 적용됩니다. `:line[speaker]{…}: text` → `@speaker{…}: text`, 선행 `:` sigil → `@`, choice `as="…"` → `into="…"`, 리터럴 비교 `<when test="$ == 'gold'">` → `<when is="gold">`(`W-WHEN-TEST-LITERAL`), 그리고 0.31 CEL 팩트 질의 및 presence 호출 → 표준 CEL 형식입니다.
+snake case인 디렉티브 속성·frontmatter 키(`asset_id`, `mono_speakers`)는 재작성 방식이 명확한 경우, 즉 같은 디렉티브나 frontmatter의 다른 키가 그 이름을 쓰지 않는 경우에만 lowerCamelCase가 됩니다. `::use`와 `<beat use>`의 매개변수 이름은 바꾸지 않습니다. 활성 프로필이 snake case로 선언한 키도 바꾸지 않으니, 플러그인에서 먼저 이름을 바꾸세요. 인라인 텍스트 수정자는 절대 새로 만들지 않으며, 기존 수정자는 바이트 단위로 그대로 보존합니다. 이전 migration도 계속 적용됩니다. `:line[speaker]{…}: text` → `@speaker{…}: text`, 선행 `:` sigil → `@`, choice `as="…"` → `into="…"`, 리터럴 비교 `<when test="$ == 'gold'">` → `<when is="gold">`(`W-WHEN-TEST-LITERAL`), 그리고 0.31 CEL 팩트 질의 및 presence 호출 → 표준 CEL 형식입니다.
 
 0.36 씬:
 
@@ -1567,11 +1576,11 @@ id: cli-identity
 ## Opening
 @narrator{code="intro"}: Ready.
 ```
-`fmt`는 `<PATH>`(기본값 `.`) 아래의 `.lute`, project/schema YAML, 설정된 plugin YAML을 결정적 순서로 포맷합니다. YAML 값은 불투명하므로 임의의 YAML을 다시 포맷하지 않습니다. `--check`가 없으면 정규 텍스트를 쓰고, `--check`이면 아무것도 쓰지 않습니다. 선택한 파일이 다르면 1, 정규 형식이면 0으로 종료합니다. 파일을 쓸 수 없으면 1, 경로를 읽을 수 없거나 UTF-8이 잘못되었거나 파싱에 실패하면 아무것도 쓰지 않고 2로 종료합니다. `--json`이면 `data`는 선택한 모든 파일을 담은 `{applied, files: [{path, changed}]}`입니다.
+`fmt`는 `<PATH>`(기본값 `.`) 아래의 `.lute`, project/schema YAML, 설정된 plugin YAML을 결정적 순서로 포맷합니다. YAML 값은 불투명하므로 임의의 YAML을 다시 포맷하지 않습니다. `--check`가 없으면 정규 텍스트를 쓰고, `--check`이면 아무것도 쓰지 않습니다. 선택한 파일이 다르면 1, 정규 형식이면 0으로 종료합니다. `--check`는 다른 파일마다 처음 달라지는 위치를 알려 줍니다(`<file>:<line>:<column>`, `E-FMT-CHECK`). 파일을 쓸 수 없으면 1, 경로를 읽을 수 없거나 UTF-8이 잘못되었으면 2로 종료합니다. 파싱되지 않는 파일(문서의 본문이나 frontmatter, 또는 올바른 YAML이 아닌 YAML 파일)은 `E-FMT`이며, 결함마다 파일과 위치를 보고하고 2로 종료합니다. 2로 종료한 실행은 아무것도 쓰지 않습니다. JSON에서 이 거부는 `DOCUMENT_INVALID`이고 `error["x-lute"].diagnostics`를 담습니다. `--json`이면 `data`는 선택한 모든 파일을 담은 `{applied, files: [{path, changed}]}`이며, `--check`에서 다른 파일에는 `diagnostic`도 있습니다.
 
-`diff`는 디렉터리 또는 `git:<revision>` 양쪽을 비교합니다. `--json`이면 `data`는 `before`, `after`, 정렬된 의미론적 `changes`를 담습니다. 포맷만 달라진 경우 빈 배열입니다. 다른 쪽이 현재 git 작업 트리 안의 디렉터리이면 `git:` 쪽은 그 하위 트리만 archive하고(`git archive <rev> -- <그 경로>`) 그곳을 루트로 삼습니다. 그래서 저장소 루트에서 `lute diff git:HEAD story`를 실행하면 `story/` 프로젝트끼리 비교하고, 저장소의 다른 곳에 있는 심볼릭 링크는 상관없습니다(비교하는 트리 안의 심볼릭 링크는 여전히 거부됩니다. 디렉터리 이름은 글자 그대로의 경로이며, 그 revision에 없는 디렉터리는 디렉터리와 revision을 함께 알려 주며 거부됩니다). 그 밖의 경우(다른 쪽이 저장소 밖에 있거나 양쪽이 모두 `git:`)에는 현재 디렉터리의 트리를 archive합니다(0.47). 비교가 생성되면 종료 0, 입력·materialization·파싱·I/O 오류면 종료 2입니다.
+`diff`는 디렉터리 또는 `git:<revision>` 양쪽을 비교합니다. `--json`이면 `data`는 `before`, `after`, 정렬된 의미론적 `changes`를 담습니다. 포맷만 달라진 경우 빈 배열입니다. 다른 쪽이 현재 git 작업 트리 안의 디렉터리이면 `git:` 쪽은 그 하위 트리만 archive하고(`git archive <rev> -- <그 경로>`) 그곳을 루트로 삼습니다. 그래서 저장소 루트에서 `lute diff git:HEAD story`를 실행하면 `story/` 프로젝트끼리 비교하고, 저장소의 다른 곳에 있는 심볼릭 링크는 상관없습니다(비교하는 트리 안의 심볼릭 링크는 여전히 거부됩니다. 디렉터리 이름은 글자 그대로의 경로이며, 그 revision에 없는 디렉터리는 디렉터리와 revision을 함께 알려 주며 거부됩니다). 그 밖의 경우(다른 쪽이 저장소 밖에 있거나 양쪽이 모두 `git:`)에는 현재 디렉터리의 트리를 archive합니다(0.47). 비교가 생성되면 종료 0, 입력·materialization·파싱·I/O 오류면 종료 2입니다. manifest나 문서가 파싱되지 않는 쪽은 거부되고(`E-DIFF-INPUT`), 파싱되지만 컴파일되지 않는 쪽도 거부됩니다(`E-DIFF-MODEL`). `error.code`는 `DOCUMENT_INVALID`이고, 이름은 `error["x-lute"].diagnostic`에, 결함은 `error["x-lute"].diagnostics`에 있습니다. 오류가 파싱할 수 없는 조건뿐인 문서는 비교하고 `conditionUnparsable`로 보고합니다. 디렉티브의 변경·추가·삭제는 그것을 본문에 담은 노드의 `directives` 변경입니다. 선택지의 변경은 `guard`, `choiceEffects`(write, assert, grant), `choiceText`로 구분합니다.
 
-`patch`의 피연산자는 patch 요청 파일이며 프로젝트는 `--project`이거나 현재 디렉터리에서의 탐색입니다. 프로젝트 피연산자를 하나 더 주면 `--project`를 알려 주며 거부됩니다. `--providers`와 `--permission-profile`은 `apply_patch`로 전달됩니다. `patch`는 [patch 요청](/ko/tooling/ai-harness/#patch-요청-047)에 문서화된 엄격한 요청 형식(필드, 연산, preserve 키, 노드 키 종류, 예시)을 받으며, `lute schema patch --json`이 이를 `data.inputs`로 설명합니다. 연산은 `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`, `removeNode`, `createFile`, `moveFile`, revision 보호형 `replaceText`입니다. 보존 주장에는 `ids`, 위치 기반 `lineIds`, `voiceKeys`, `choiceEffects`, `rewards`, `conditions`, `reachability`, `hostContracts`, `constraints`가 포함됩니다.
+`patch`의 피연산자는 patch 요청 파일이며 프로젝트는 `--project`이거나 현재 디렉터리에서의 탐색입니다. 프로젝트 피연산자를 하나 더 주면 `--project`를 알려 주며 거부됩니다. `--providers`와 `--permission-profile`은 `apply_patch`로 전달됩니다. `patch`는 [patch 요청](/ko/tooling/ai-harness/#patch-요청-047)에 문서화된 엄격한 요청 형식(필드, 연산, preserve 키, 노드 키 종류, 예시)을 받으며, `lute schema patch --json`이 이를 `data.inputs`로 설명합니다. 연산은 `replaceNode`, `insertBefore`, `insertAfter`, `replaceAttr`, `removeNode`, `createFile`, `moveFile`, revision 보호형 `replaceText`입니다. `replaceAttr`는 노드 자신의 태그나 줄 머리에 있는 속성을 바꿉니다. 그런 머리가 없는 노드(scene, shot)는 `E-PATCH-TARGET`이고, 노드에 없거나 두 번 쓰인 속성은 `E-PATCH-EDIT`입니다. 보존 주장에는 `ids`, 위치 기반 `lineIds`, `voiceKeys`, `choiceEffects`, `rewards`, `conditions`, `reachability`, `hostContracts`, `constraints`가 포함됩니다.
 
 `--json`이면 승인된 patch의 `data`는 `accepted: true`와 `before`, `after`, `diff`, `writes`입니다. 의미를 보존한 patch는 `ok: true`, 종료 **0**입니다. 의미가 바뀐 승인 patch는 호출자가 `data.diff`를 검토하도록 `ok: false`, `PATCH_FAILED`, 종료 **1**입니다. `--dry-run`이 아니면 이때도 편집은 파일에 쓰입니다. `--dry-run`도 쓰기 없이 같은 판정을 사용합니다.
 
@@ -1585,7 +1594,12 @@ id: cli-identity
 | `E-PATCH-CHECK` | `PATCH_RESULT_INVALID` | `diagnostics` |
 | `E-PATCH-PRESERVE` | `PATCH_PRESERVE_CONFLICT` | `changes`. 각각 자신이 깨뜨리는 `preserve` 주장을 담습니다 |
 | `E-PATCH-FORMAT` | `PATCH_FORMAT_INVALID` | `path` |
+| `E-DIFF-INPUT`(manifest를 불러올 수 없음) | `DOCUMENT_INVALID` | `diagnostic`, `diagnostics` |
 
 유효한 JSON이 아닌 patch 파일은 `index` 없는 `PATCH_EDIT_INVALID`이고, 읽을 수 없는 patch 파일은 `PATH_*` 코드입니다. 한 파일의 여러 편집은 원래 텍스트를 기준으로 해석되고, 편집이 닿은 줄만 포맷합니다. `lute fmt --check`를 통과하던 `.lute` 파일은 계속 통과하고, 그 밖의 파일에서는 닿은 줄이 정규 형식이 됩니다. 이를 깨뜨릴 patch는 파일 이름을 알려 주며 거부되고 아무것도 쓰지 않습니다(0.47).
 
 `--node`를 주면 `context`의 `data`는 `projectRevision`, `files`, `target`, `declared`, `references`, `affected`, `tests`, `plays`, `vocabulary`, `notIncluded`를 담습니다. 경계는 조용히 버리지 않고 보고합니다. `--script`(반복 가능)에는 스크립트 파일(또는 그 아래의 모든 스크립트를 고르는 디렉터리)이 필요하며 실행된 증거를 `witnessed`로 표시하고, `--all-scripts`는 프로젝트의 모든 play/test 스크립트를 실행합니다. 둘은 함께 쓸 수 없습니다. `--node <NODE>`는 편집 표면(`meta.output: "node"`)을 고릅니다.
+
+`--json`이 없으면 `--node`와 `--at`은 같은 보고를 개요로 출력합니다. `data`의 멤버가 제목이 되고 항목이 줄로 나옵니다.
+
+거부된 질의는 **2**로 종료하며 `error.code`는 `INPUT_INVALID`입니다. 문서에 정한 진단 코드는 메시지와 `error["x-lute"].diagnostics[0].code`에 있습니다. `E-CONTEXT-TARGET`은 `--node`가 알려진 종류의 `<kind>:<key>`가 아니거나, 프로젝트에 없거나, 두 번 선언된 키를 가리킬 때이고, `E-CONTEXT-POSITION`은 `--at`이 `<FILE>:<LINE>:<COLUMN>`이 아니거나 파일 밖일 때입니다. 다른 곳에서 참조만 하는 씬이나 노드는 한 번 선언된 것입니다. `--json` 메시지는 `--at` 값을 되풀이하지 않고, 텍스트 메시지는 적습니다.

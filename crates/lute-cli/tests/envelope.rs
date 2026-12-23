@@ -792,3 +792,46 @@ impl<'a> InJsonMode<'a> for [&'a str] {
         args
     }
 }
+
+/// #349: a manifest that does not load is a negative answer, with its
+/// diagnostic, from every command that reports on the project's model.
+#[test]
+fn a_manifest_that_does_not_load_fails_beats_scenario_lore_and_impact() {
+    let project = TempProject::new("envelope-broken-manifest");
+    project.write("lute.project.yaml", "x: [\n");
+    project.write(
+        "a.lute",
+        "---\nkind: lore\nid: notes\n---\n\n<entry id=\"a\" on=\"visit\">\n  @narrator: A.\n</entry>\n",
+    );
+    let p = path(&project);
+    let cases: &[(&[&str], &str)] = &[
+        (&["beats", "--project", p], "BEATS_FAILED"),
+        (&["scenario", "--project", p], "SCENARIO_FAILED"),
+        (&["lore", "--project", p], "LORE_FAILED"),
+        (
+            &["impact", "--project", p, "--node", "occasion:visit"],
+            "IMPACT_FAILED",
+        ),
+    ];
+    for (args, code) in cases {
+        let output = run_cli(args.iter().copied().chain(["--json"]));
+        assert_eq!(output.status.code(), Some(1), "{args:?}");
+        let value = answer(&output);
+        assert_eq!(value["error"]["code"], *code, "{args:?}: {value}");
+        let diagnostic = &value["data"]["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "E-MANIFEST", "{args:?}: {value}");
+        assert!(
+            diagnostic["path"]
+                .as_str()
+                .is_some_and(|path| path.ends_with("lute.project.yaml")),
+            "{args:?}: {value}"
+        );
+
+        let text = run_cli(*args);
+        assert_eq!(text.status.code(), Some(1), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&text.stdout).contains("error [E-MANIFEST]"),
+            "{args:?}: {text:?}"
+        );
+    }
+}

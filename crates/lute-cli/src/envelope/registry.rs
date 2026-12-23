@@ -102,6 +102,7 @@ error_codes! {
     PatchPreserveConflict = "PATCH_PRESERVE_CONFLICT": "the patch changes what it says it preserves",
     PatchFormatInvalid = "PATCH_FORMAT_INVALID": "a patched file is not in canonical form",
 
+    BeatsFailed = "BEATS_FAILED": "the project's beats cannot be listed",
     CalendarFailed = "CALENDAR_FAILED": "the project does not compile, so its calendar cannot be evaluated",
     CheckFailed = "CHECK_FAILED": "the check found errors",
     CompileFailed = "COMPILE_FAILED": "the source does not compile",
@@ -111,14 +112,17 @@ error_codes! {
     ExprFailed = "EXPR_FAILED": "the condition does not lower",
     FixFailed = "FIX_FAILED": "a fix applies and was not written",
     FmtFailed = "FMT_FAILED": "a file is not in canonical form",
+    ImpactFailed = "IMPACT_FAILED": "the project's impact cannot be answered",
     LintFailed = "LINT_FAILED": "the lint found errors",
     LocImportFailed = "LOC_IMPORT_FAILED": "a translation file is not valid",
+    LoreFailed = "LORE_FAILED": "the project's lore cannot be reported",
     /// The patch was accepted and changes what the project means.
     PatchFailed = "PATCH_FAILED": "the patch was accepted and changes the project's meaning",
     PlayFailed = "PLAY_FAILED": "the play failed",
     PlayIncomplete = "PLAY_INCOMPLETE": "the play stopped at something it could not decide",
     RunFailed = "RUN_FAILED": "the execution IR cannot be run",
     RunIncomplete = "RUN_INCOMPLETE": "the run stopped at a choice the mocks do not decide",
+    ScenarioFailed = "SCENARIO_FAILED": "the project's scenario cannot be read",
     ScenarioReachFailed = "SCENARIO_REACH_FAILED": "an ending is unreachable",
     TagFailed = "TAG_FAILED": "a tag is missing and was not written",
     TestFailed = "TEST_FAILED": "a test failed",
@@ -147,6 +151,7 @@ impl ErrorCode {
     /// command that has no such answer.
     pub(crate) fn failed(command: &str) -> Option<Self> {
         Some(match command {
+            "beats" => ErrorCode::BeatsFailed,
             "calendar" => ErrorCode::CalendarFailed,
             "check" => ErrorCode::CheckFailed,
             "compile" => ErrorCode::CompileFailed,
@@ -156,11 +161,14 @@ impl ErrorCode {
             "expr" => ErrorCode::ExprFailed,
             "fix" => ErrorCode::FixFailed,
             "fmt" => ErrorCode::FmtFailed,
+            "impact" => ErrorCode::ImpactFailed,
             "lint" => ErrorCode::LintFailed,
             "loc import" => ErrorCode::LocImportFailed,
+            "lore" => ErrorCode::LoreFailed,
             "patch" => ErrorCode::PatchFailed,
             "play" => ErrorCode::PlayFailed,
             "run" => ErrorCode::RunFailed,
+            "scenario" | "scenario envelope" | "scenario knowledge" => ErrorCode::ScenarioFailed,
             "scenario reach" => ErrorCode::ScenarioReachFailed,
             "tag" => ErrorCode::TagFailed,
             "test" => ErrorCode::TestFailed,

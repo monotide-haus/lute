@@ -28,7 +28,7 @@ lute context scene.lute --json --project . \
 0.22.0부터 표면에는 모델이 그 밖에는 형제 파일을 읽거나 추측해야 하는 내용도 담깁니다:
 
 - **`defs`** — 문서가 `@name`으로 읽을 수 있는 모든 이름 있는 조건. 각각 `{ name, type, params, body }`입니다(`defs: { firstDay: "run.day == 1" }`라는 축약형은 추론된 `type: "bool"`과 빈 `params`로 도착합니다).
-- **`builtinDirectives`** — 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
+- **`builtinDirectives`** — 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives` 권한 상한이 거부하는 것은 빠집니다. `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
 - **`ids`** — `{ scenes, quests, entries }`: 전체 `--project`에서 모든 씬 id는 `visited('<id>')`로, 모든 퀘스트 id는 `quest.<id>.state`와 `::accept`로, 모든 로어 엔트리 id는 `entry.<id>.read` / `entry.<id>.everRead`로 가드가 읽습니다( `--project`가 없으면 문서 자신의 id만).
 - `relations`에서 각 관계의 `tier`와 `reserved` 여부, `stateSchema`에서 엔진이 쓰는 경로의 `owner: "engine"`(콘텐츠가 이를 `::set`으로 쓰면 `E-ENGINE-OWNED-WRITE`)가 표시됩니다.
 - `occasions`에서 각 계기의 `description`과 `target` — `false`, `true`(모양만 검사), 또는 비트 대상이 `<prefix>.<member>`여야 하는 `{ prefix, entity }` 도메인 — 이 표시됩니다.
@@ -244,7 +244,7 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 | `replaceNode` | `node`, `text` | 노드의 소스 span을 `text`로 바꿉니다. |
 | `insertBefore` | `node`, `text` | 노드 span의 시작에 `text`를 넣습니다. |
 | `insertAfter` | `node`, `text` | 노드 span의 끝에 `text`를 넣습니다. |
-| `replaceAttr` | `node`, `attr`, `value` | 노드 안 속성 하나의 값을 바꿉니다(따옴표는 유지). |
+| `replaceAttr` | `node`, `attr`, `value` | 노드 자신의 태그나 줄 머리에 있는 속성 하나의 값을 바꿉니다(따옴표는 유지). |
 | `removeNode` | `node` | 노드의 소스 span을 지웁니다. |
 | `replaceText` | `file`, `rev`, `span`, `text` | revision이 `rev`인 `file`의 `span`을 정확히 바꿉니다. `span`은 `lute context --json`의 `affected[].reasons[].sourceSpan`과 같은 모양의 소스 span 객체(`byte_start`, `byte_end`, `line`, `column`, `utf16_range`)이며 target 안에 있어야 합니다. |
 | `createFile` | `path`, `text` | 새 파일을 만듭니다(파일 전체를 포맷). |

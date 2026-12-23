@@ -616,3 +616,85 @@ fn a_bridge_field_read_only_in_a_comment_may_be_left_out() {
         );
     }
 }
+
+/// #335: `run` refuses an answer that is not a member of the result slot's
+/// enum, as bridge-protocol.md says every tool does.
+#[test]
+fn run_refuses_an_answer_outside_the_result_enum() {
+    let dir = lute_scratch::ScratchDir::named("run-enum-answer");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: kit\nprofiles:\n  kit:\n    \
+         plugins: { acme.kit: true }\n",
+    );
+    write(
+        &dir,
+        "plugins/acme.kit/plugin.yaml",
+        "id: acme.kit\nversion: 0.1.0\nkind: capability\n\
+         depends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  directives: directives/\n  state: state/\n  bridge: bridge/\n",
+    );
+    write(
+        &dir,
+        "plugins/acme.kit/bridge/mg.yaml",
+        "bridgeCapabilities:\n  - service: minigame\n    operation: play\n    result:\n      \
+         - { name: rank, type: { enum: [fail, gold] } }\n",
+    );
+    write(
+        &dir,
+        "plugins/acme.kit/state/shapes.yaml",
+        "stateShapes:\n  - name: mgResult\n    fields:\n      \
+         - { name: rank, type: { enum: [fail, gold] }, default: fail }\n",
+    );
+    write(
+        &dir,
+        "plugins/acme.kit/directives/d.yaml",
+        "directives:\n  - name: minigame\n    layer: bridge\n    attrs:\n      \
+         - { name: resultKey, required: true, type: { slotId: { namespace: scene.minigame } } }\n    \
+         semantics: [ \"writes.sceneState\", \"bridgeCall\" ]\n    state:\n      declares:\n        \
+         - { scope: scene, path: [minigame, { fromAttr: { name: resultKey, slotType: localId } }], shape: mgResult }\n    \
+         effects:\n      writes:\n        \
+         - { scope: scene, path: [minigame, { fromAttr: { name: resultKey } }, rank], value: { fromBridgeResult: rank } }\n    \
+         bridge: { service: minigame, operation: play }\n",
+    );
+    let scene = write(
+        &dir,
+        "scenes/intro.lute",
+        "---\nkind: scene\nid: intro\n---\n\n## Start\n\n::minigame{resultKey=\"q1\"}\n\n\
+         <match subject=\"scene.minigame.q1.rank\">\n  <when is=\"gold\">\n    @narrator: Gold.\n  \
+         </when>\n  <otherwise>\n    @narrator: Not gold.\n  </otherwise>\n</match>\n",
+    );
+    let artifact = dir.join("intro.json");
+    let o = Command::new(BIN)
+        .arg("compile")
+        .arg(&scene)
+        .arg("--project")
+        .arg(&*dir)
+        .arg("-o")
+        .arg(&artifact)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", out(&o));
+
+    let mock = write(
+        &dir,
+        "mock.yaml",
+        "bridges:\n  minigame:\n    - { rank: platinum }\n",
+    );
+    let o = Command::new(BIN)
+        .arg("run")
+        .arg(&artifact)
+        .arg("--mock")
+        .arg(&mock)
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+    assert!(
+        out(&o).contains(
+            "`rank: platinum` does not fit `scene.minigame.q1.rank`, an enum of fail, gold"
+        ),
+        "{}",
+        out(&o)
+    );
+}

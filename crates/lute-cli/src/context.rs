@@ -212,7 +212,8 @@ fn attr_rows(keys: &[&str], docs: &[(&str, &str, &str)]) -> Value {
 /// - `defs`: every def the document can `@ref` (plugin < imported < inline,
 ///   the checker's own precedence), name-sorted, with its (declared or
 ///   inferred) result type, ordered params, and CEL body;
-/// - `builtinDirectives`: the checker's [`LANGUAGE_DIRECTIVES`]
+/// - `builtinDirectives`: the checker's [`LANGUAGE_DIRECTIVES`] under the
+///   effective `directives` permission ceiling, as `directives` is
 ///   (`lute.core` ones with their declared attrs); `beatKeys`; `questKeys` /
 ///   `objectiveKeys` / `rewardKeys`: the checker's attribute lists in
 ///   attribute spelling;
@@ -264,8 +265,10 @@ pub(crate) fn extend_surface(
         .collect();
     root.insert("defs".into(), defs.into());
 
+    let permissions = &input.snapshot().permissions;
     let builtins: Vec<Value> = lute_check::directives::LANGUAGE_DIRECTIVES
         .iter()
+        .filter(|d| permissions.allows_directive(d.name))
         .map(|d| {
             let syntax = d
                 .syntax

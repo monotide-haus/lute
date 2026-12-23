@@ -44,3 +44,72 @@ fn run_refuses_reserved_relation_assert_before_execution() {
     let error = String::from_utf8_lossy(&out.stderr);
     assert!(error.contains("E-RUN-OWNED-WRITE"), "{error}");
 }
+
+/// #338: a directive's declared effects are the engine's own writes, so `run`
+/// applies them to reserved relations and `owner: engine` paths.
+#[test]
+fn run_applies_directive_effects_to_engine_owned_targets() {
+    let dir = lute_scratch::ScratchDir::named("run-effect-owned");
+    for (rel, text) in [
+        (
+            "lute.project.yaml",
+            "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    \
+             plugins: { town: true }\ndefaults:\n  uses: [world.schema.yaml]\n",
+        ),
+        (
+            "world.schema.yaml",
+            "state:\n  run.gold: { type: int, default: 0, owner: engine }\n\
+             entities:\n  item: { members: [key] }\n\
+             relations:\n  holding: { args: [item], tier: run, reserved: true }\n",
+        ),
+        (
+            "plugins/town/plugin.yaml",
+            "id: town\nversion: 0.1.0\nkind: capability\n\
+             depends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+             exports:\n  directives: directives/\n",
+        ),
+        (
+            "plugins/town/directives/d.yaml",
+            "directives:\n  - name: give\n    attrs:\n      \
+             - { name: item, required: true, type: { entity: item } }\n    effects:\n      \
+             writes:\n        - { scope: run, path: [gold], value: { op: increment, by: 1 } }\n      \
+             asserts: [\"holding(@item)\"]\n",
+        ),
+        (
+            "scenes/wake.lute",
+            "---\nkind: scene\nid: wake\non: go\n---\n\n## Wake\n::give{item=\"key\"}\n\
+             @narrator{when=\"holds('holding', ['key'])\"}: You have the key.\n",
+        ),
+    ] {
+        let path = dir.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let compiled = Command::new(BIN)
+        .args(["compile", "--project"])
+        .arg(&*dir)
+        .arg("-o")
+        .arg(dir.join("out"))
+        .output()
+        .unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&compiled.stdout),
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    let out = Command::new(BIN)
+        .arg("run")
+        .arg(dir.join("out/scenes/wake.lute.json"))
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{stdout}{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(stdout.contains("run.gold = 1"), "{stdout}");
+    assert!(stdout.contains("You have the key."), "{stdout}");
+}

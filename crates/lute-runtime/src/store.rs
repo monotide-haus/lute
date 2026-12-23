@@ -80,6 +80,8 @@ pub(crate) fn assert_fact(facts: &mut BTreeSet<Fact>, keys: &FactKeys, fact: Fac
 #[derive(Debug)]
 pub(crate) struct StoreSchema {
     pub(crate) types: std::sync::Arc<BTreeMap<String, String>>,
+    /// Per `enum` state path, the members its artifact `state[].domain` lists.
+    pub(crate) enum_members: BTreeMap<String, Vec<String>>,
     pub(crate) labels: std::sync::Arc<BTreeMap<String, BTreeMap<String, String>>>,
     pub(crate) kind_labels: std::sync::Arc<BTreeMap<String, BTreeMap<String, String>>>,
     pub(crate) label_forms: std::sync::Arc<BTreeMap<String, BTreeMap<String, LabelForms>>>,
@@ -161,6 +163,7 @@ impl Store {
                 .map_or_else(Vec::new, |entries| entries.iter().collect()),
         };
         let mut types = BTreeMap::new();
+        let mut enum_members = BTreeMap::new();
         let mut labels = BTreeMap::new();
         let mut label_forms = BTreeMap::new();
         let mut defaults = BTreeMap::new();
@@ -171,6 +174,17 @@ impl Store {
             }
             let ty = e.get("type").and_then(Json::as_str).unwrap_or("string");
             types.insert(path.to_string(), ty.to_string());
+            if ty == "enum" {
+                if let Some(members) = e.get("domain").and_then(Json::as_array) {
+                    enum_members.insert(
+                        path.to_string(),
+                        members
+                            .iter()
+                            .filter_map(|m| Some(m.as_str()?.to_string()))
+                            .collect(),
+                    );
+                }
+            }
             if let Some(map) = e.get("labels").and_then(Json::as_object) {
                 labels.insert(
                     path.to_string(),
@@ -283,6 +297,7 @@ impl Store {
             rules_read_state: derive && program.reads_state(),
             rules_read_occasion_target: derive && program.reads_state_path("occasion.target"),
             types: std::sync::Arc::new(types),
+            enum_members,
             labels: std::sync::Arc::new(labels),
             label_forms: std::sync::Arc::new(label_forms),
             program: std::sync::Arc::new(program),

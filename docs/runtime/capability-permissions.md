@@ -88,8 +88,10 @@ $ lute context scene.lute --json --project . \
 `context` serializes effective `permissions: { layers: [...] }`; `bridges`
 contains only allowed bridge capabilities, `rewardKinds` only allowed
 name-keyed kinds, and `questsAllowed` is a boolean. `directives` removes both
-directive-denied and bridge-denied entries. Read-only external state stays
-visible. This is authoring guidance; the checker and compiler remain the gate.
+directive-denied and bridge-denied entries, and `builtinDirectives` removes the
+language directives (`::set`, `::assert`, `::jump`, …) the `directives` ceiling
+denies. Read-only external state stays visible. This is authoring guidance; the
+checker and compiler remain the gate.
 
 Rust hosts that already resolve a `CapabilitySnapshot` apply a separately
 trusted ceiling with:
@@ -146,10 +148,12 @@ After compilation, the engine owns every actual effect. The host must still:
 
 ## Runtime owned-write refusal
 
-Compilation guarantees that checked commands do not write `owner: "engine"`
-state paths or `reserved: true` relations. A hand-built or tampered execution
-IR is refused by `lute run` before any command executes, with
-`E-RUN-OWNED-WRITE`.
+Compilation guarantees that checked content `set` / `assert` / `retract`
+records do not write `owner: "engine"` state paths or `reserved: true`
+relations. A hand-built or tampered execution IR that does is refused by
+`lute run` before any command executes, with `E-RUN-OWNED-WRITE`. A `plugin`
+record's declared effects may write both: they are the engine's own writes, and
+`lute run` applies them.
 
 Capability permissions do not make plugin code safe—Lute plugins are manifests,
 but the runtime bridge implementations they name are ordinary host code. They

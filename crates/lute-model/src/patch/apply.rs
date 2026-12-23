@@ -1,4 +1,5 @@
 use lute_core_span::Span;
+use lute_semantic::NodeKind;
 
 pub(crate) fn span_valid(span: Span, length: usize) -> bool {
     span.byte_start <= span.byte_end && span.byte_end <= length
@@ -200,24 +201,62 @@ pub(crate) fn format_guard_holds(original: &str, written: &Formatted) -> bool {
         .is_ok_and(|again| again.text == written.text)
 }
 
-pub(crate) fn attr_range(text: &str, span: Span, attr: &str) -> Option<(usize, usize)> {
-    let body = &text[span.byte_start..span.byte_end];
-    let needle = format!("{attr}=");
-    let start = body.find(&needle)? + span.byte_start + needle.len();
-    let bytes = text.as_bytes();
-    let mut end = start;
-    if bytes.get(start) == Some(&b'"') || bytes.get(start) == Some(&b'\'') {
-        let quote = bytes[start];
-        end += 1;
-        while end < text.len() {
-            if bytes[end] == quote && bytes[end - 1] != b'\\' {
-                end += 1;
-                break;
-            }
-            end += 1;
-        }
+/// Why `replaceAttr` finds no one place to write.
+pub(crate) enum AttrRefusal {
+    /// The node is not one element with a head of its own.
+    NotOneElement,
+    /// The head writes the attribute this many times, not once.
+    Count(usize),
+}
+
+/// The replacement `replaceAttr` makes: the value of the attribute `attr` of
+/// the head of the node itself, as the parser reads it (dsl 0.35.0 §5.1).
+/// Quotes stay; a bare flag gains `="value"`.
+pub(crate) fn attr_edit(
+    source: &str,
+    kind: NodeKind,
+    span: Span,
+    attr: &str,
+    value: &str,
+) -> Result<(usize, usize, String), AttrRefusal> {
+    let opener = match kind {
+        NodeKind::Line => "@",
+        NodeKind::Choice => "<choice",
+        NodeKind::Quest => "<quest",
+        NodeKind::Objective => "<objective",
+        NodeKind::Entry => "<entry",
+        NodeKind::Beat => "<beat",
+        NodeKind::Reward => "<reward",
+        _ => return Err(AttrRefusal::NotOneElement),
+    };
+    // A line a component expanded is anchored at its `::use`, not at a head
+    // of its own.
+    if !source
+        .get(span.byte_start..)
+        .is_some_and(|head| head.starts_with(opener))
+    {
+        return Err(AttrRefusal::NotOneElement);
     }
-    Some((start, end))
+    let mut written = lute_syntax::authored_attrs(source, span)
+        .into_iter()
+        .filter(|candidate| candidate.key == attr);
+    let Some(found) = written.next() else {
+        return Err(AttrRefusal::Count(0));
+    };
+    let rest = written.count();
+    if rest > 0 {
+        return Err(AttrRefusal::Count(rest + 1));
+    }
+    if found.value_span == found.key_span {
+        let end = found.key_span.end;
+        return Ok((end, end, format!("=\"{}\"", value.replace('"', "\\\""))));
+    }
+    let text = match source.as_bytes()[..found.value_span.start].last() {
+        Some(b'"') => value.replace('"', "\\\""),
+        Some(b'\'') => value.replace('\'', "\\'"),
+        _ => value.to_owned(),
+    };
+    Ok((found.value_span.start, found.value_span.end, text))
 }
 
 #[derive(Clone)]

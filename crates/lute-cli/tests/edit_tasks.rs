@@ -129,7 +129,9 @@ fn refusal_json(refusal: &PatchRefusal) -> Value {
         PatchRefusal::Format { path } => {
             value["path"] = json!(path);
         }
-        PatchRefusal::Io { .. } | PatchRefusal::Commit { .. } => unreachable!(),
+        PatchRefusal::Manifest { .. } | PatchRefusal::Io { .. } | PatchRefusal::Commit { .. } => {
+            unreachable!()
+        }
     }
     value
 }

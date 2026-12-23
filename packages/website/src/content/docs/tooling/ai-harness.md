@@ -28,7 +28,7 @@ It emits the project-resolved directives, attrs, enums, asset kinds, providers, 
 Since 0.22.0 the surface also carries what a model otherwise reads out of sibling files or guesses:
 
 - **`defs`** — every named condition the document can read as `@name`, each `{ name, type, params, body }` (the shorthand `defs: { firstDay: "run.day == 1" }` arrives with its inferred `type: "bool"` and empty `params`).
-- **`builtinDirectives`** — the language's own `::set`, `::assert`, `::retract`, `::accept`, and `::use`, each `{ name, syntax, meaning }`; `directives` lists only the project's and plugins' ones.
+- **`builtinDirectives`** — the language's own `::set`, `::assert`, `::retract`, `::accept`, and `::use`, each `{ name, syntax, meaning }`, less those the `directives` permission ceiling denies; `directives` lists only the project's and plugins' ones.
 - **`ids`** — `{ scenes, quests, entries }`: every scene id a guard reads as `visited('<id>')`, every quest id `quest.<id>.state` and `::accept` take, and every lore entry id `entry.<id>.read` / `entry.<id>.everRead` take, across the whole `--project` (without `--project`, only the document's own ids).
 - On `relations`, each relation's `tier` and whether it is `reserved`; on `stateSchema`, `owner: "engine"` for a path the engine writes (a content `::set` of it is `E-ENGINE-OWNED-WRITE`).
 - On `occasions`, each occasion's `description` and its `target` — `false`, `true` (shape-only), or a `{ prefix, entity }` domain whose beat targets must be `<prefix>.<member>`.
@@ -274,7 +274,7 @@ Every edit is an object with `op` and the op's fields, all required:
 | `replaceNode` | `node`, `text` | Replace the node's source span with `text`. |
 | `insertBefore` | `node`, `text` | Insert `text` at the start of the node's span. |
 | `insertAfter` | `node`, `text` | Insert `text` at the end of the node's span. |
-| `replaceAttr` | `node`, `attr`, `value` | Replace one attribute's value inside the node (quotes are kept). |
+| `replaceAttr` | `node`, `attr`, `value` | Replace one attribute's value in the node's own tag or line head (quotes are kept). |
 | `removeNode` | `node` | Delete the node's source span. |
 | `replaceText` | `file`, `rev`, `span`, `text` | Replace exactly `span` of `file`, whose revision must be `rev`. `span` is a source span object shaped like `affected[].reasons[].sourceSpan` in `lute context --json` (`byte_start`, `byte_end`, `line`, `column`, `utf16_range`); it must lie inside a target. |
 | `createFile` | `path`, `text` | Create a new file (formatted whole). |

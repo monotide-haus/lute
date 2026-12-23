@@ -116,7 +116,10 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, CliError> {
         if !side.is_dir() {
             return Err(CliError::not_a_directory(
                 side,
-                format!("lute diff: {} is not a project directory", side.display()),
+                format!(
+                    "lute diff: E-DIFF-INPUT: {} is not a project directory",
+                    side.display()
+                ),
             ));
         }
         return Ok(Materialized {
@@ -132,8 +135,58 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, CliError> {
                 return CliError::output(&path, format!("lute diff: {message}"));
             }
         };
-        CliError::new(code, format!("lute diff: {message}")).with_path(side)
+        CliError::new(code, format!("lute diff: E-DIFF-INPUT: {message}")).with_path(side)
     })
+}
+
+/// The model of one side, built from `root` and named by the operand `given`.
+/// A side that does not parse, or does not build into a complete model, is
+/// refused: compared as it stands, its missing story would read as a change.
+fn side_model(
+    side: &str,
+    given: &Path,
+    root: &Path,
+    opts: &ModelOptions,
+) -> Result<ProjectModel, CliError> {
+    let model = ProjectModel::build_single_root(root, opts).map_err(|e| {
+        model_cli_error_with_message(
+            root,
+            &e,
+            format!("lute diff: E-DIFF-INPUT: cannot build {side} model: {e}"),
+        )
+    })?;
+    let Some(diff::Incomplete { code, faults }) = diff::incomplete(&model) else {
+        return Ok(model);
+    };
+    let what = if code == "E-DIFF-INPUT" {
+        "cannot be parsed"
+    } else {
+        "does not build into a complete model"
+    };
+    let mut message = format!(
+        "lute diff: {code}: the {side} side {} {what}",
+        given.display()
+    );
+    let mut diagnostics = Vec::with_capacity(faults.len());
+    for (file, diagnostic) in &faults {
+        message.push_str(&format!(
+            "\n{}:{}:{}: error [{}] {}",
+            file.display(),
+            diagnostic.span.line,
+            diagnostic.span.column,
+            diagnostic.code,
+            diagnostic.text()
+        ));
+        let mut item = serde_json::to_value(diagnostic).map_err(|e| {
+            CliError::internal(format!("lute diff: cannot serialize the diagnostics: {e}"))
+        })?;
+        item["file"] = file.display().to_string().into();
+        diagnostics.push(item);
+    }
+    Err(CliError::new(ErrorCode::DocumentInvalid, message)
+        .with_path(given)
+        .with_extra("diagnostic", code)
+        .with_extra("diagnostics", diagnostics))
 }
 
 fn materialize_revision(revision: &str, other: &Path) -> Result<Materialized, SideError> {
@@ -306,35 +359,24 @@ pub(crate) fn run(before: &Path, after: &Path, json: bool) -> ExitCode {
         Ok(side) => side,
         Err(error) => return envelope::fail(error),
     };
-    let (before, after) = (before_side, after_side);
     let opts = ModelOptions {
         compile: true,
         ..ModelOptions::default()
     };
-    let before_model = match ProjectModel::build_single_root(&before.root, &opts) {
+    let before_model = match side_model("before", before, &before_side.root, &opts) {
         Ok(model) => model,
-        Err(e) => {
-            return envelope::fail(model_cli_error_with_message(
-                &before.root,
-                &e,
-                format!("lute diff: cannot build before model: {e}"),
-            ));
-        }
+        Err(error) => return envelope::fail(error),
     };
-    let after_model = match ProjectModel::build_single_root(&after.root, &opts) {
+    let after_model = match side_model("after", after, &after_side.root, &opts) {
         Ok(model) => model,
-        Err(e) => {
-            return envelope::fail(model_cli_error_with_message(
-                &after.root,
-                &e,
-                format!("lute diff: cannot build after model: {e}"),
-            ));
-        }
+        Err(error) => return envelope::fail(error),
     };
     let report = match diff::diff_models(&before_model, &after_model) {
         Ok(report) => report,
         Err(e) => {
-            return envelope::fail(CliError::input_without_path(format!("lute diff: {e}")));
+            return envelope::fail(CliError::input_without_path(format!(
+                "lute diff: E-DIFF-MODEL: {e}"
+            )));
         }
     };
     if json {

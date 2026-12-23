@@ -150,11 +150,7 @@ pub fn add_derivations(graph: &mut SemanticGraph, model: &ProjectModel) {
                 &head.relation,
                 &head.args.iter().map(|a| a.term.clone()).collect::<Vec<_>>(),
             );
-            graph.node(
-                head_node.clone(),
-                Some(source.file.clone()),
-                Some(source.span),
-            );
+            graph.reference(&head_node, Some(&source.file), Some(source.span));
             let reason = rule_reason(source, &env);
             for literal in &source.rule.body {
                 match literal {
