@@ -78,7 +78,9 @@
 //!      attribute and tag-attribute keys and top-level frontmatter keys, the
 //!      keys `E-AUTHOR-CASE` names. Only when no other key of the same head
 //!      (or of the frontmatter) spells the same target. A component `::use`
-//!      is left alone: its keys are the component's parameter names.
+//!      is left alone: its keys are the component's parameter names. So is a
+//!      key the document's snapshot declares, and every key when no snapshot
+//!      resolved: the declaration has to change first.
 //!
 //!   Rules 7–10 read [`crate::renames`]' tables, the same ones the checker's
 //!   `E-RENAMED-*` diagnostics use. Lossy forms — camera numerics, `::cg{full}`,
@@ -224,7 +226,7 @@ impl FixRule {
             }
             FixRule::AuthorCase => {
                 "a `snake_case` attribute or frontmatter key becomes lowerCamelCase when no \
-                 other key spells that name (0.37.0)"
+                 other key spells that name and no plugin declares the key (0.37.0)"
             }
             FixRule::Cel032 => {
                 "0.31 fact-query and presence calls (`holds`, `count`, `countDistinct`, \
@@ -376,7 +378,8 @@ impl Edits {
 /// `snapshot` is the document's resolved capability snapshot, `None` when it
 /// did not resolve: rule 8 renames only where [`crate::renames::renamed_attr`]
 /// says so, and with `None` renames nothing — every site it would rewrite is
-/// [`FixResult::kept`] (spec 0.53.0 §4.2). Every other rule ignores it.
+/// [`FixResult::kept`] (spec 0.53.0 §4.2). Rule 11 renames no key it declares,
+/// and with `None` renames nothing. Every other rule ignores it.
 pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixResult {
     // -- phase 1: apply the parser's `migrate` fix-its (back-to-front) — the
     // `:line[speaker]` bracket form (rule 1) AND any other `:`-led content
@@ -610,7 +613,12 @@ pub fn fix_document(text: &str, snapshot: Option<&CapabilitySnapshot>) -> FixRes
     for l in &lines {
         edits2.extend(FixRule::LineIdLabel, line_id_to_label(bytes1, l));
     }
-    edits2.extend(FixRule::AuthorCase, author_case_edits(&text1, &doc2));
+    if let Some(snapshot) = snapshot {
+        edits2.extend(
+            FixRule::AuthorCase,
+            author_case_edits(&text1, &doc2, snapshot),
+        );
+    }
     for rule in FixRule::ALL {
         rules.add(rule, edits2.rules.get(rule));
     }
@@ -750,8 +758,13 @@ fn rename_key(
 
 /// Rule 11 (dsl 0.37.0 §7 item 6): each `snake_case` author key of `doc`
 /// whose lowerCamelCase spelling no other key of its head, or of the
-/// frontmatter, also reaches.
-fn author_case_edits(text: &str, doc: &Document) -> Vec<(usize, usize, String)> {
+/// frontmatter, also reaches. A key `snapshot` declares as written stays: the
+/// new spelling would name nothing.
+fn author_case_edits(
+    text: &str,
+    doc: &Document,
+    snapshot: &CapabilitySnapshot,
+) -> Vec<(usize, usize, String)> {
     let mut edits = Vec::new();
     crate::check::for_each_head(doc, &mut |span, attrs, _| {
         if !attrs.iter().any(|a| a.key.contains('_'))
@@ -766,7 +779,18 @@ fn author_case_edits(text: &str, doc: &Document) -> Vec<(usize, usize, String)> 
         if written.iter().any(|a| a.key == "use") {
             return;
         }
+        let own = text[span.byte_start..]
+            .strip_prefix("::")
+            .and_then(|head| head.split(|c: char| c == '{' || c.is_whitespace()).next())
+            .and_then(|tag| {
+                snapshot.directive(crate::renames::renamed_directive(tag).unwrap_or(tag))
+            });
         for a in &written {
+            if snapshot.stamp_attrs.contains(a.key)
+                || own.is_some_and(|decl| decl.attrs.iter().any(|attr| attr.name == a.key))
+            {
+                continue;
+            }
             if let Some(target) = camel_target(a.key, written.iter().map(|other| other.key)) {
                 edits.push((a.key_span.start, a.key_span.end, target));
             }
@@ -777,7 +801,10 @@ fn author_case_edits(text: &str, doc: &Document) -> Vec<(usize, usize, String)> 
     ) {
         let keys: Vec<&str> = map.keys().filter_map(yaml_serde::Value::as_str).collect();
         let frontmatter = &text[doc.meta.span.byte_start..doc.meta.span.byte_end];
-        for key in &keys {
+        for key in keys
+            .iter()
+            .filter(|key| !snapshot.frontmatter.contains_key(**key))
+        {
             let Some(target) = camel_target(key, keys.iter().copied()) else {
                 continue;
             };

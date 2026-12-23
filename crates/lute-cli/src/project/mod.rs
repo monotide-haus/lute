@@ -148,7 +148,7 @@ pub(crate) fn project_models_in(
         );
         envelope::fail(model_cli_error_with_message(dir, &error, message))
     })?;
-    match manifest_failure(models.iter().map(|(_, model)| &**model)) {
+    match manifest_failure(models.iter().map(|(_, model)| &**model), None) {
         Some(code) => Err(code),
         None => Ok(models),
     }
@@ -157,9 +157,11 @@ pub(crate) fn project_models_in(
 /// Answer the running command negatively when the manifest of one of `models`
 /// exists and does not load, with each one's `E-MANIFEST` as `lute
 /// constraints` gives it: a report built without the configuration is not one
-/// to read. `None` when every manifest loads.
+/// to read. `output` is the one asked for, `None` for a command with a single
+/// enveloped output. `None` when every manifest loads.
 pub(crate) fn manifest_failure<'m>(
     models: impl IntoIterator<Item = &'m lute_model::ProjectModel>,
+    output: Option<&'static outputs::Output>,
 ) -> Option<ExitCode> {
     let broken: Vec<(&Path, &lute_model::ManifestError)> = models
         .into_iter()
@@ -185,8 +187,8 @@ pub(crate) fn manifest_failure<'m>(
         })
         .collect();
     let command = envelope::command().unwrap_or_default();
-    let output = outputs::enveloped(command)
-        .next()
+    let output = output
+        .or_else(|| outputs::enveloped(command).next())
         .expect("a command that answers in JSON mode declares an enveloped output");
     let failure = CliError::new(
         ErrorCode::failed(command).unwrap_or(ErrorCode::Internal),

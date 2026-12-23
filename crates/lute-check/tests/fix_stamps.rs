@@ -237,3 +237,30 @@ fn without_a_stamp_the_old_spelling_is_reported() {
         "{diags:?}"
     );
 }
+
+/// A `snake_case` key the profile declares, as a stamp or as the directive's
+/// own attribute, is not renamed to one it does not declare; an undeclared one
+/// on the same directive is.
+#[test]
+fn a_declared_snake_case_key_is_not_renamed() {
+    let named = |name: &str| AttrDecl {
+        name: name.to_string(),
+        ..action()
+    };
+    let mut snap = lute_manifest::core::load_core_snapshot();
+    snap.stamp_attrs
+        .insert(StampAttrDecl::cross_cutting("acme.stage", named("cue_no")))
+        .unwrap();
+    snap.directives
+        .get_mut("sfx")
+        .unwrap()
+        .attrs
+        .push(named("take_no"));
+    let src = format!("{HDR}::sfx{{asset_id=\"S\" take_no=\"2\" cue_no=\"9\"}}\n");
+    let out = fix_document(&src, Some(&snap));
+    assert_eq!(
+        out.text,
+        format!("{HDR}::sfx{{assetId=\"S\" take_no=\"2\" cue_no=\"9\"}}\n")
+    );
+    assert_eq!(out.rules.get(FixRule::AuthorCase), 1);
+}

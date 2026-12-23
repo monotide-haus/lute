@@ -244,7 +244,7 @@ esac
 | `doctor` | `--json` | — | `1.0` | `0.43.0` |
 | `tag` | `--json` | — | `1.0` | `0.48.0` |
 | `fix` | `--json` | — | `1.0` | `0.53.0` |
-| `fmt` | `--json` | — | `1.0` | `0.48.0` |
+| `fmt` | `--json` | — | `1.1` | `0.48.0` |
 | `catalog refresh` | `--json` | — | `1.0` | `0.48.0` |
 | `init` | `--json` | — | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | — | `1.0` | `0.48.0` |
@@ -904,7 +904,7 @@ $ lute fix [<PATH>]… [--check] [--json]
 | `renamed-attr` | `::music{action}` → `playback`, `::cg{action}`·`::video{action}` → `display`, `::label{id}` → `name`. 활성 프로파일이 그 키를 해당 디렉티브의 stamp로 선언했다면 제외 | 0.37.0 |
 | `renamed-tag-attr` | `<choice label>`이 `text`, `<match on>`이 `subject`가 됨 | 0.37.0 |
 | `line-id-label` | 콘텐츠 줄의 `id="x"`가 앞의 `::label{name="x"}` 줄로 이동 | 0.37.0 |
-| `author-case` | `snake_case` 디렉티브 속성·frontmatter 키가, 같은 이름을 쓰는 다른 키가 없으면 lowerCamelCase가 됨 | 0.37.0 |
+| `author-case` | `snake_case` 디렉티브 속성·frontmatter 키가, 같은 이름을 쓰는 다른 키가 없고 플러그인이 선언한 키가 아니면 lowerCamelCase가 됨 | 0.37.0 |
 | `cel-0.32` | 0.31의 fact 질의·존재 호출(`holds`, `count`, `countDistinct`, `validAt`, `isSet`)이 표준 CEL 형태가 됨 | 0.32.0 |
 | `domain-rename` | 프로젝트·스키마·플러그인 YAML의 이름이 바뀐 도메인 | 0.41.0 |
 | `lute-version` | 툴체인보다 오래된 기존 `luteVersion` stamp를 툴체인 버전으로 올림 | 0.41.1 |
@@ -982,7 +982,7 @@ YAML 처리는 텍스트를 바이트 단위로 읽으므로, 스칼라·따옴�
 
 옛 문서화된 `volume` 단계를 그대로 쓰는 프로젝트에서는 그 단계의 이름을 바꿉니다(0.42). 프로젝트의 접힌(folded) `volume` 도메인이 정확히 `[silent, down, normal, up, full]`일 때 — `volume` 도메인을 보는 모든 문서에서 그 멤버가 그 순서로 — 선언, 모든 `volume=` 디렉티브 값, `player.bindings.yaml`의 `volumes:` 키에서 `down`은 `quiet`, `up`은 `loud`가 되며 토큰마다 수정 하나로 셉니다. 프로젝트가 직접 고른 레벨(부분집합, 다른 이름, 다른 순서)이거나 문서들이 서로 다르면 건드리지 않습니다. 프로젝트 밖의 `.lute` 파일은 자신의 프런트매터로 판단합니다.
 
-snake case인 디렉티브 속성·frontmatter 키(`asset_id`, `mono_speakers`)는 재작성 방식이 명확한 경우, 즉 같은 디렉티브나 frontmatter의 다른 키가 그 이름을 쓰지 않는 경우에만 lowerCamelCase가 됩니다. `::use`와 `<beat use>`의 매개변수 이름은 바꾸지 않습니다. 인라인 텍스트 수정자는 절대 새로 만들지 않으며, 기존 수정자는 바이트 단위로 그대로 보존합니다. 이전 migration도 계속 적용됩니다. `:line[speaker]{…}: text` → `@speaker{…}: text`, 선행 `:` sigil → `@`, choice `as="…"` → `into="…"`, 리터럴 비교 `<when test="$ == 'gold'">` → `<when is="gold">`(`W-WHEN-TEST-LITERAL`), 그리고 0.31 CEL 팩트 질의 및 presence 호출 → 표준 CEL 형식입니다.
+snake case인 디렉티브 속성·frontmatter 키(`asset_id`, `mono_speakers`)는 재작성 방식이 명확한 경우, 즉 같은 디렉티브나 frontmatter의 다른 키가 그 이름을 쓰지 않는 경우에만 lowerCamelCase가 됩니다. `::use`와 `<beat use>`의 매개변수 이름은 바꾸지 않습니다. 활성 프로필이 snake case로 선언한 키도 바꾸지 않으니, 플러그인에서 먼저 이름을 바꾸세요. 인라인 텍스트 수정자는 절대 새로 만들지 않으며, 기존 수정자는 바이트 단위로 그대로 보존합니다. 이전 migration도 계속 적용됩니다. `:line[speaker]{…}: text` → `@speaker{…}: text`, 선행 `:` sigil → `@`, choice `as="…"` → `into="…"`, 리터럴 비교 `<when test="$ == 'gold'">` → `<when is="gold">`(`W-WHEN-TEST-LITERAL`), 그리고 0.31 CEL 팩트 질의 및 presence 호출 → 표준 CEL 형식입니다.
 
 0.36 씬:
 

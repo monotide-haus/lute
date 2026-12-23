@@ -16200,7 +16200,7 @@ Every command that takes `--json`, the flags that select each output, and its ve
 | `doctor` | `--json` | — | `1.0` | `0.43.0` |
 | `tag` | `--json` | — | `1.0` | `0.48.0` |
 | `fix` | `--json` | — | `1.0` | `0.53.0` |
-| `fmt` | `--json` | — | `1.0` | `0.48.0` |
+| `fmt` | `--json` | — | `1.1` | `0.48.0` |
 | `catalog refresh` | `--json` | — | `1.0` | `0.48.0` |
 | `init` | `--json` | — | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | — | `1.0` | `0.48.0` |
@@ -16914,7 +16914,7 @@ Apply the mechanical, meaning-preserving migrations in place. **`lute fix` appli
 | `renamed-attr` | `::music{action}` → `playback`, `::cg{action}` and `::video{action}` → `display`, `::label{id}` → `name`, unless the active profile declares the key as a stamp of that directive | 0.37.0 |
 | `renamed-tag-attr` | `<choice label>` becomes `text`, `<match on>` becomes `subject` | 0.37.0 |
 | `line-id-label` | a content line's `id="x"` moves to a `::label{name="x"}` line before it | 0.37.0 |
-| `author-case` | a `snake_case` directive attribute or frontmatter key becomes lowerCamelCase when no other key spells that name | 0.37.0 |
+| `author-case` | a `snake_case` directive attribute or frontmatter key becomes lowerCamelCase when no other key spells that name and no plugin declares the key | 0.37.0 |
 | `cel-0.32` | 0.31 fact-query and presence calls (`holds`, `count`, `countDistinct`, `validAt`, `isSet`) become their standard-CEL forms | 0.32.0 |
 | `domain-rename` | renamed domains in project, schema and plugin YAML | 0.41.0 |
 | `lute-version` | an existing `luteVersion` stamp older than the toolchain is raised to it | 0.41.1 |
@@ -16992,7 +16992,7 @@ The `bindingsVersion` of a `player.bindings.yaml` that is an older `MAJOR.MINOR`
 
 The `volume` scale is renamed in a project that still uses the old documented one (0.42): when the project's folded `volume` domain is exactly `[silent, down, normal, up, full]` — those members in that order, in every document that sees a `volume` domain — `down` becomes `quiet` and `up` becomes `loud` in the declaration, in every `volume=` directive value and in the keys of `player.bindings.yaml`'s `volumes:`, one fix per token. A project that chose its own levels (a subset, other names, another order) or whose documents disagree is not touched; a `.lute` file outside any project is judged by its own frontmatter.
 
-A directive attribute or frontmatter key in snake case (`asset_id`, `mono_speakers`) becomes lowerCamelCase only where the rewrite is unambiguous: no other key of the same directive or frontmatter spells the same name. The parameters of `::use` and `<beat use>` are not renamed. Inline text modifiers are never invented; an existing one is kept byte for byte. The earlier migrations still apply: `:line[speaker]{…}: text` → `@speaker{…}: text`, leading `:` sigil → `@`, choice `as="…"` → `into="…"`, a literal-comparison `<when test="$ == 'gold'">` → `<when is="gold">` (`W-WHEN-TEST-LITERAL`), and 0.31 CEL fact-query and presence calls to their standard-CEL forms.
+A directive attribute or frontmatter key in snake case (`asset_id`, `mono_speakers`) becomes lowerCamelCase only where the rewrite is unambiguous: no other key of the same directive or frontmatter spells the same name. The parameters of `::use` and `<beat use>` are not renamed, nor is a key the active profile declares in snake case: rename it in the plugin first. Inline text modifiers are never invented; an existing one is kept byte for byte. The earlier migrations still apply: `:line[speaker]{…}: text` → `@speaker{…}: text`, leading `:` sigil → `@`, choice `as="…"` → `into="…"`, a literal-comparison `<when test="$ == 'gold'">` → `<when is="gold">` (`W-WHEN-TEST-LITERAL`), and 0.31 CEL fact-query and presence calls to their standard-CEL forms.
 
 A 0.36 scene:
 
