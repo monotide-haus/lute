@@ -81,9 +81,16 @@ pub(crate) struct AttrScan {
 
 /// Scan the attribute list of `text` from offset `start` up to the unquoted
 /// terminator byte `term` (`}` for directives and lines, `>` for tags) or the
-/// line end. A scan never reads past a `\n` (dsl §2.3).
+/// line end. A scan never reads past its line (dsl §2.3): it sees `text` up
+/// to that line's `\n` or `\r\n`.
 pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
     let b = text.as_bytes();
+    let line_end = b
+        .get(start..)
+        .and_then(|rest| rest.iter().position(|&c| c == b'\n'))
+        .map_or(b.len(), |i| start + i);
+    let b = &b[..line_end];
+    let b = b.strip_suffix(b"\r").unwrap_or(b);
     let n = b.len();
     let mut scan = AttrScan::default();
     let mut j = start;
@@ -94,7 +101,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
         while j < n && (b[j] == b' ' || b[j] == b'\t') {
             j += 1;
         }
-        if j >= n || b[j] == term || b[j] == b'\n' {
+        if j >= n || b[j] == term {
             break;
         }
         let key_start = j;
@@ -141,7 +148,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     // the whole character after it. A `\` with nothing after
                     // it on the line escapes nothing: the line end stops the
                     // value below.
-                    if let Some(&e) = b.get(j + 1).filter(|&&e| e != b'\n' && e != b'\r') {
+                    if let Some(&e) = b.get(j + 1).filter(|&&e| e != b'\r') {
                         esc = true;
                         let opener = e == b'{' && b.get(j + 2) == Some(&b'{');
                         if !opener && !matches!(e, b'"' | b'\\' | b'n' | b't' | b'\'') {
@@ -150,13 +157,6 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                         }
                     }
                 } else if c == b'"' {
-                    break;
-                } else if c == b'\n' {
-                    // RC2 (dsl §2.3): a physical newline INSIDE a quoted value
-                    // is never part of the value — the one-line model forbids
-                    // a tag/attribute list from wrapping. Stop here
-                    // (unterminated on this line) rather than scanning into
-                    // the next physical line looking for the closing quote.
                     break;
                 }
                 if curly_close.is_none()
@@ -195,12 +195,6 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                 let mut e2 = false;
                 while j < n && depth > 0 {
                     let c = b[j];
-                    if c == b'\n' {
-                        // RC2 (dsl §2.3): stop at the physical line end — an
-                        // `@ref(...)` arg list (quoted or not) never wraps to
-                        // a later line.
-                        break;
-                    }
                     match q {
                         Some((qc, _)) => {
                             if e2 {
@@ -237,7 +231,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
             j += 1;
             let inner_start = j;
             let mut esc = false;
-            while j < n && b[j] != b'\n' {
+            while j < n {
                 if esc {
                     esc = false;
                 } else if b[j] == b'\\' {
@@ -266,7 +260,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
             let inner_start = j + 3;
             let mut k = inner_start;
             let mut close: Option<(usize, usize)> = None;
-            while k < n && b[k] != b'\n' {
+            while k < n {
                 let len = match curly_quote_at(b, k) {
                     Some(c) if matches!(c, '\u{201C}' | '\u{201D}') == double => 3,
                     None if b[k] == if double { b'"' } else { b'\'' } => 1,
@@ -287,7 +281,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
                     // No closing quote on this line: read it like a bare
                     // token so the rest of the list still parses.
                     j = inner_start;
-                    while j < n && b[j] != b' ' && b[j] != b'\t' && b[j] != term && b[j] != b'\n' {
+                    while j < n && b[j] != b' ' && b[j] != b'\t' && b[j] != term {
                         j += 1;
                     }
                     misquoted = true;
@@ -299,7 +293,7 @@ pub(crate) fn scan_attr_list(text: &str, start: usize, term: u8) -> AttrScan {
         } else {
             // `key=` with a bare/unquoted token: read to whitespace/term.
             let vstart = j;
-            while j < n && b[j] != b' ' && b[j] != b'\t' && b[j] != term && b[j] != b'\n' {
+            while j < n && b[j] != b' ' && b[j] != b'\t' && b[j] != term {
                 j += 1;
             }
             ScannedValue::Verbatim(vstart, j)
@@ -638,7 +632,7 @@ fn curly_quote_at(b: &[u8], j: usize) -> Option<char> {
 /// terminator `term`, a self-closing `/`, a line end, or the end of input.
 fn closes_value(b: &[u8], k: usize, term: u8) -> bool {
     b.get(k)
-        .is_none_or(|&c| matches!(c, b' ' | b'\t' | b'\n' | b'/') || c == term)
+        .is_none_or(|&c| matches!(c, b' ' | b'\t' | b'/') || c == term)
 }
 
 /// The stored text of a `"`-quoted attribute value (§4.4): its `\"` escapes

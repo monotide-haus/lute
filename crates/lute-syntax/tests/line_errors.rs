@@ -221,10 +221,12 @@ fn an_error_running_to_the_line_end_stops_before_the_line_ending() {
     for ending in ["\n", "\r\n"] {
         let src = ["## S", "<branch id=\"b\"", "@y: after.", ""].join(ending);
         let (_, diags) = parse(&src);
-        assert!(
-            reported(&src, &diags)
-                .contains(&("E-TAG-NOT-ONE-LINE".to_string(), "<branch id=\"b\"")),
-            "{ending:?}: {diags:#?}"
-        );
+        let found = reported(&src, &diags);
+        for code in ["E-TAG-NOT-ONE-LINE", "E-UNCLOSED-TAG"] {
+            assert!(
+                found.contains(&(code.to_string(), "<branch id=\"b\"")),
+                "{ending:?}: {found:#?}"
+            );
+        }
     }
 }
