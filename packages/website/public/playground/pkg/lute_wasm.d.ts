@@ -3,8 +3,8 @@
 
 /**
  * Statically validate `src` against `lute.core` and return the serialized
- * [`lute_check::CheckResult`] — the SAME JSON shape `lute check --json`
- * prints (`ok`, `diagnostics[]` each with `severity`/`code`/`message`/`span`,
+ * [`lute_check::CheckResult`] — the shape of one entry of
+ * `data.files` in `lute check --json`, less its `path` (`ok`, `diagnostics[]`
  * plus the best-effort `resolved` view). Never throws: a parse/semantic error
  * is reported as diagnostics inside the result, not as an exception.
  */
@@ -39,7 +39,7 @@ export function trace_source(src: string, mock_yaml: string): string;
 
 /**
  * The three independent version axes (docs/versioning.md), matching
- * `lute version --json`: `{"toolchain":"0.30.0","language":"0.30.0","ir":"0.30.0"}`.
+ * the `data` of `lute version --json`: `{"toolchain":"0.30.0","language":"0.30.0","ir":"0.30.0"}`.
  * The toolchain axis is this crate's workspace `CARGO_PKG_VERSION`.
  */
 export function version(): string;
@@ -50,9 +50,9 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly check_source: (a: number, b: number) => [number, number];
     readonly compile_source: (a: number, b: number) => [number, number];
+    readonly start: () => void;
     readonly trace_source: (a: number, b: number, c: number, d: number) => [number, number];
     readonly version: () => [number, number];
-    readonly start: () => void;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
