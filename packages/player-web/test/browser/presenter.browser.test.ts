@@ -675,6 +675,25 @@ describe("PixiPresenter screen effects", () => {
       await Promise.all(running);
     }));
 
+  it("ends a running effect when a line is skipped past", async () =>
+    withPresenter(async (presenter, pixi) => {
+      await scene(presenter, pixi);
+      const tinted = Effect.runPromise(presenter.stage(vfx("tint", {}, 30), "normal"));
+      await until(() => pixi.layers.effects.children.some((shape) => shape.alpha > 0), "the tint");
+      const line = {
+        lineId: "line",
+        voiceKey: "",
+        role: "",
+        speaker: "guide",
+        speakerName: "Guide",
+        segments: [{ _tag: "Text" as const, text: "Hi", styles: [] }],
+        read: true,
+      };
+      await Effect.runPromise(presenter.showLine(line, "skip"));
+      expectAtRest(pixi.layers);
+      await tinted;
+    }));
+
   it("ends running effects when a stage is restored", async () =>
     withPresenter(async (presenter, pixi) => {
       await scene(presenter, pixi);

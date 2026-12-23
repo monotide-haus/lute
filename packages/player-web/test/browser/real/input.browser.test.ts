@@ -4,6 +4,8 @@ import { Effect } from "effect";
 import { Container, Text } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import type { AudioBackend } from "../../../src/audio/pixiAudio.js";
+import { pixiSoundBackend } from "../../../src/audio/pixiSoundBackend.js";
 import { Segmented, Toggle } from "../../../src/ui/widgets/index.js";
 import {
   alphaOf,
@@ -267,4 +269,28 @@ describe("input over a mounted player", () => {
     },
     playthroughTimeout(),
   );
+
+  it("holds a key press for its audio unlock 500 ms at most, and no later one", async () => {
+    // An audio context that never resumes; the mount reads the backend's unlock once.
+    const backend: { unlock: AudioBackend["unlock"] } = pixiSoundBackend;
+    const resume = backend.unlock;
+    backend.unlock = Effect.never;
+    const mounted = await mountProject("demo").finally(() => (backend.unlock = resume));
+    player = mounted;
+    const overlay = async () => (await mounted.view()).overlay;
+    await waitFor(async () => (await mounted.view()).flow === "title", "the title");
+    await mounted.act({ type: "newGame" });
+    await waitFor(async () => (await mounted.view()).story === "idle", "the idle menu");
+
+    press(mounted, "Escape");
+    await Effect.runPromise(Effect.sleep("100 millis"));
+    expect(await overlay()).toBe("none");
+    await waitFor(async () => (await overlay()) === "menu", "the menu, without the unlock");
+
+    // The unlock was given up: the next press is not held for it.
+    await button(mounted, "Resume");
+    press(mounted, "Escape");
+    await Effect.runPromise(Effect.sleep("300 millis"));
+    expect(await overlay()).toBe("none");
+  }, 120_000);
 });

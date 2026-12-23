@@ -46,6 +46,8 @@ export interface PresenterOptions {
   readonly resolveEnded?: (
     screen: Extract<ScreenModel, { _tag: "Ended" }>,
   ) => Effect.Effect<ScreenModel>;
+  /** Waited for before an action of a screen or a choice is passed on. */
+  readonly beforeAction?: Effect.Effect<void>;
   readonly logger?: (message: string, error?: unknown) => void;
   /** Debug-level log; defaults to `console.debug`. Receives one line per custom vfx name. */
   readonly debug?: (message: string) => void;
@@ -198,9 +200,16 @@ export class PixiPresenter implements Presenter {
     this.dialogue.relayout(design);
     this.choice = new ChoiceMenu(this.pixi.layers.choice, this.theme, this.world);
     this.choiceActions = Effect.runSync(PubSub.unbounded<PlayerAction>());
-    this.actions = Stream.merge(this.ui.actions, Stream.fromPubSub(this.choiceActions));
-    this.stage = (cue, mode) => this.stageCue(cue, mode);
-    this.showLine = (line, mode) => this.dialogue.show(line, this.defaultSettings, mode);
+    this.actions = Stream.tap(
+      Stream.merge(this.ui.actions, Stream.fromPubSub(this.choiceActions)),
+      () => options.beforeAction ?? Effect.void,
+    );
+    // Skipping leaves no screen effect on: all that is staged or said in skip mode clears them.
+    const inMode = <A>(mode: PlayMode, effect: Effect.Effect<A>): Effect.Effect<A> =>
+      mode === "skip" ? Effect.andThen(this.vfx.clear, effect) : effect;
+    this.stage = (cue, mode) => inMode(mode, this.stageCue(cue, mode));
+    this.showLine = (line, mode) =>
+      inMode(mode, this.dialogue.show(line, this.defaultSettings, mode));
     this.revealLine = this.dialogue.reveal;
     this.clearLine = this.dialogue.clear;
     this.restore = (stage) => this.restoreStage(stage);

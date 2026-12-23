@@ -245,8 +245,15 @@ export function layer(
         };
         let frame: number | undefined;
         const poll = (): void => {
+          let gamepads: readonly (Gamepad | null)[];
+          try {
+            gamepads = navigator.getGamepads();
+          } catch {
+            // The permissions policy denies the pad (an embedded frame): asking again cannot help.
+            return;
+          }
           frame = window.requestAnimationFrame(poll);
-          pollGamepad(pad, navigator.getGamepads()).forEach(padInput);
+          pollGamepad(pad, gamepads).forEach(padInput);
         };
         // Not every browser has the Gamepad API.
         if (typeof navigator.getGamepads === "function") frame = window.requestAnimationFrame(poll);

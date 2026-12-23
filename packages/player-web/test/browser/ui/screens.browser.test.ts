@@ -395,6 +395,27 @@ describe("Input layer gamepad", () => {
     await pad.unmount();
     pad.read.mockRestore();
   });
+
+  it("stops reading a pad the permissions policy denies, and keeps the keys", async () => {
+    const read = vi.spyOn(navigator, "getGamepads").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    const emitted: PlayerAction[] = [];
+    const fiber = Effect.runFork(
+      Stream.runForEach(
+        layer(document.body, undefined, () => false),
+        (action) => Effect.sync(() => emitted.push(action)),
+      ),
+    );
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    for (let frame = 0; frame < 3; frame += 1)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => expect(emitted).toEqual([{ type: "openMenu" }]));
+    expect(read).toHaveBeenCalledTimes(1);
+    await Effect.runPromise(Fiber.interrupt(fiber));
+    read.mockRestore();
+  });
 });
 it("Settings renders all controls", () => {
   const view = new SettingsScreen(
