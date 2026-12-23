@@ -39,6 +39,7 @@ export class Vfx {
       const shape = new Graphics().rect(0, 0, design.width, design.height).fill(0xffffff);
       shape.label = `Vfx:${name}`;
       shape.alpha = 0;
+      shape.visible = false;
       shape.eventMode = "none";
       effects.addChild(shape);
       return { key: shape, target: shape };

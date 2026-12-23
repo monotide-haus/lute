@@ -635,7 +635,8 @@ describe("PixiPresenter screen effects", () => {
   const expectAtRest = (layers: Layers): void => {
     expect([layers.stage.x, layers.stage.y]).toEqual([0, 0]);
     expect(layers.stage.filters ?? []).toHaveLength(0);
-    expect(layers.effects.children.map((shape) => shape.alpha)).toEqual([0, 0]);
+    // Not drawn, or every frame would fill the screen once more for each.
+    expect(layers.effects.children.map((shape) => shape.visible)).toEqual([false, false]);
   };
 
   it.each<[string, Record<string, number | string>]>([

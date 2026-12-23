@@ -56,6 +56,9 @@ export default defineConfig({
           // (at most 0.1s a frame), so files rendering side by side on a few
           // CPUs (SwiftShader) slow every playthrough past its deadlines.
           fileParallelism: false,
+          // Software rendering makes a mount alone take seconds: the default 15 s
+          // left a passing test 2 s to spare.
+          testTimeout: 120_000,
         },
       },
     ],

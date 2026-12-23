@@ -332,6 +332,12 @@ export const wipe = (
   return value;
 };
 
+/** Show `overlay` at `alpha`. At 0 it is not drawn at all: PixiJS fills a transparent shape too. */
+const cover = (overlay: Container, alpha: number): void => {
+  overlay.alpha = alpha;
+  overlay.visible = alpha > 0;
+};
+
 class FlashBehaviour implements Behaviour {
   target!: Container;
   colour = 0xffffff;
@@ -340,17 +346,17 @@ class FlashBehaviour implements Behaviour {
   pooled = false;
   update(dt: number): "running" | "done" {
     this.elapsed = Math.min(this.duration, this.elapsed + Math.max(0, dt));
-    this.target.alpha = this.duration <= 0 ? 0 : 1 - this.elapsed / this.duration;
+    cover(this.target, this.duration <= 0 ? 0 : 1 - this.elapsed / this.duration);
     return this.elapsed >= this.duration ? "done" : "running";
   }
   finish(): void {
     this.elapsed = this.duration;
-    this.target.alpha = 0;
+    cover(this.target, 0);
   }
   dispose(): void {
     if (this.pooled) return;
     // Cancelled mid-flash, the overlay goes dark all the same.
-    this.target.alpha = 0;
+    cover(this.target, 0);
     this.pooled = true;
     flashPool.push(this);
   }
@@ -365,7 +371,7 @@ export const flash = (overlay: Container, colour: number, duration: number): Beh
   value.elapsed = 0;
   value.pooled = false;
   overlay.tint = colour;
-  overlay.alpha = 1;
+  cover(overlay, 1);
   return value;
 };
 
@@ -376,15 +382,13 @@ const VEIL_ALPHA = 0.5;
 export const veil = (overlay: Container, colour: number, duration: number): Behaviour => {
   const seconds = Math.max(0, duration);
   let elapsed = 0;
-  const hide = (): void => {
-    overlay.alpha = 0;
-  };
+  const hide = (): void => cover(overlay, 0);
   overlay.tint = colour;
   hide();
   return {
     update: (dt) => {
       elapsed = Math.min(seconds, elapsed + Math.max(0, dt));
-      overlay.alpha = VEIL_ALPHA * swell(seconds <= 0 ? 1 : elapsed / seconds);
+      cover(overlay, VEIL_ALPHA * swell(seconds <= 0 ? 1 : elapsed / seconds));
       return elapsed >= seconds ? "done" : "running";
     },
     finish: () => {
