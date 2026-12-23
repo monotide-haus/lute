@@ -785,9 +785,14 @@ fn author_case_edits(
             .and_then(|tag| {
                 snapshot.directive(crate::renames::renamed_directive(tag).unwrap_or(tag))
             });
+        let reward = written
+            .iter()
+            .find(|a| a.key == "kind" && text[span.byte_start..].starts_with("<reward"))
+            .and_then(|kind| snapshot.reward_kinds.get(kind.raw_value.trim()));
         for a in &written {
             if snapshot.stamp_attrs.contains(a.key)
                 || own.is_some_and(|decl| decl.attrs.iter().any(|attr| attr.name == a.key))
+                || reward.is_some_and(|decl| decl.attrs.iter().any(|attr| attr.name == a.key))
             {
                 continue;
             }

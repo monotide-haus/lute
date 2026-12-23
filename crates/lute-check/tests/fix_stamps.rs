@@ -7,7 +7,7 @@
 
 use lute_check::{check, fix_document, CheckInput, FixRule, KeptReason, Mode, SchemaImports};
 use lute_manifest::provider::ProviderSet;
-use lute_manifest::schema::AttrDecl;
+use lute_manifest::schema::{AttrDecl, RewardKindDecl};
 use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::stamps::{StampAttrDecl, StampSurface};
 use lute_manifest::types::{Literal, Type};
@@ -262,5 +262,31 @@ fn a_declared_snake_case_key_is_not_renamed() {
         out.text,
         format!("{HDR}::sfx{{assetId=\"S\" take_no=\"2\" cue_no=\"9\"}}\n")
     );
+    assert_eq!(out.rules.get(FixRule::AuthorCase), 1);
+}
+
+/// The same for an attribute its reward kind declares.
+#[test]
+fn a_declared_snake_case_reward_key_is_not_renamed() {
+    let mut snap = lute_manifest::core::load_core_snapshot();
+    snap.reward_kinds.insert(
+        "BONUS".to_string(),
+        RewardKindDecl {
+            name: "BONUS".to_string(),
+            target: None,
+            attrs: vec![AttrDecl {
+                name: "bonus_xp".to_string(),
+                ..action()
+            }],
+            credits: None,
+            effects: None,
+        },
+    );
+    let src = "---\nkind: quest\nid: errand\n---\n\
+               <quest id=\"errand\" title=\"Errand\" start=\"true\">\n  \
+               <reward kind=\"BONUS\" bonus_xp=\"1\" extra_note=\"n\"/>\n\
+               </quest>\n";
+    let out = fix_document(src, Some(&snap));
+    assert_eq!(out.text, src.replace("extra_note", "extraNote"));
     assert_eq!(out.rules.get(FixRule::AuthorCase), 1);
 }
