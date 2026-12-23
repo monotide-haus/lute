@@ -393,7 +393,8 @@ def main() -> int:
     #    dependencies are rewritten to the release version: a loop over each
     #    of them runs a jq filter that pins `@lute-lang/`-prefixed entries of
     #    both `dependencies` and `peerDependencies` (comments ignored).
-    self_test_peer_pin()
+    if "--self-test" in sys.argv[1:]:
+        self_test_peer_pin()
     ERRORS.extend(peer_pin_errors(publish_text))
 
     if ERRORS:

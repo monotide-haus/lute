@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # matrix/env/manifest drift blocks the publish before any build.
       - name: Check release workflow safety
-        run: python3 scripts/check-release-workflow-safety.py
+        run: python3 scripts/check-release-workflow-safety.py --self-test
 
       - name: Read [workspace.package] version from Cargo.toml
         id: read
