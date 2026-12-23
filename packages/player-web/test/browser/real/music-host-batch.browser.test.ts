@@ -6,8 +6,11 @@
 // gesture unlocks audio and starts the stage's music, read from the real
 // @pixi/sound library.
 import { sound } from "@pixi/sound";
+import { Effect } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 import { inject } from "vitest";
+import { PixiAudio } from "../../../src/audio/pixiAudio.js";
+import { pixiSoundBackend } from "../../../src/audio/pixiSoundBackend.js";
 import {
   elapse,
   mountProject,
@@ -71,12 +74,26 @@ describe("the stage music of a batch", () => {
   }, 120_000);
 
   it(
-    "plays on when the batch that started it ends",
+    "plays on when the batch that started it ends, and stops with its player alone",
     async () => {
+      const stage = soundAlias("audio/calm.wav");
       player = await mountProject("demo");
       await playUntil(player, (view) => view.story === "choice");
       await elapse(player, 0.5);
-      expect(playing(soundAlias("audio/calm.wav"))).toBe(true);
+      expect(playing(stage)).toBe(true);
+
+      // Another player's audio on the page, playing the same file.
+      const other = new PixiAudio({ backend: pixiSoundBackend });
+      await Effect.runPromise(other.unlock);
+      await Effect.runPromise(
+        other.play("music", { file: stage, loop: true, volume: 1, fade: 0, restart: true }),
+      );
+      expect(sound.find(stage).instances).toHaveLength(2);
+      await player.close();
+      player = undefined;
+      expect(sound.find(stage).instances).toHaveLength(1);
+      await Effect.runPromise(other.stop("music", 0));
+      expect(playing(stage)).toBe(false);
     },
     playthroughTimeout(),
   );

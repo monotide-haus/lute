@@ -79,4 +79,38 @@ describe("browser audio and assets", () => {
     expect(sound.exists(wavUrl, false)).toBe(false);
     URL.revokeObjectURL(wavUrl.split("#")[0] ?? wavUrl);
   });
+
+  it("closing an audio stops its own sounds and leaves another's, also of the same file", async () => {
+    const wavUrl = `${URL.createObjectURL(wavBlob())}#tone.wav`;
+    const play = { file: wavUrl, loop: true, volume: 0.1, fade: 0, restart: true };
+    const audio = new PixiAudio({ backend: pixiSoundBackend });
+    const other = new PixiAudio({ backend: pixiSoundBackend });
+    for (const each of [audio, other]) {
+      await Effect.runPromise(each.unlock);
+      await Effect.runPromise(each.play("music", play));
+    }
+    expect(sound.find(wavUrl).instances).toHaveLength(2);
+    await Effect.runPromise(audio.close);
+    expect(sound.find(wavUrl).instances).toHaveLength(1);
+    await Effect.runPromise(other.close);
+    expect(sound.find(wavUrl).isPlaying).toBe(false);
+    sound.remove(wavUrl);
+    URL.revokeObjectURL(wavUrl.split("#")[0] ?? wavUrl);
+  });
+
+  it("a playback that ended never touches the next sound", async () => {
+    const wavUrl = `${URL.createObjectURL(wavBlob())}#tone.wav`;
+    await Effect.runPromise(pixiSoundBackend.unlock);
+    await Effect.runPromise(pixiSoundBackend.load(wavUrl));
+    const start = pixiSoundBackend.play(wavUrl, { loop: true, volume: 0.1 });
+    const ended = await Effect.runPromise(start);
+    ended.stop();
+    const next = await Effect.runPromise(start);
+    ended.stop();
+    expect(sound.find(wavUrl).isPlaying).toBe(true);
+    next.stop();
+    expect(sound.find(wavUrl).isPlaying).toBe(false);
+    sound.remove(wavUrl);
+    URL.revokeObjectURL(wavUrl.split("#")[0] ?? wavUrl);
+  });
 });

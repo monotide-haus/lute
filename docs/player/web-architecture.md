@@ -99,6 +99,7 @@ class PixiAudio implements AudioPort             // channels music (crossfade), 
                                                  // playing only changes volume (fading over `fade`); a music play or
                                                  // stop supersedes every earlier music play still waiting (for unlock,
                                                  // its file or the backend), so while locked only the latest survives
+                                                 // close (unmount): stops this player's sounds at once, never another's
 
 // assets/
 class PixiAssets implements AssetLoader          // keys = binding paths; Pixi Assets manifest/bundles; refcounted ensure/release; progress stream

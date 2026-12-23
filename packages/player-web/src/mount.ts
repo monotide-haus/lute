@@ -151,6 +151,7 @@ const runMount = (
       },
       scope: yield* Scope.Scope,
     });
+    yield* Effect.addFinalizer(() => Effect.andThen(audio.close, assets.close));
     // `ui.title.background`/`music` are optional: no backdrop / no title music when absent (spec 0.47.0 §4.1).
     const titleBackground =
       title?.background === undefined || title.background === null

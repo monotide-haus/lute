@@ -120,7 +120,7 @@ describe("PixiAudio", () => {
         fade: 1,
         restart: false,
       });
-      yield* TestClock.adjust(0.5);
+      yield* TestClock.adjust("500 millis");
       expect(item.volumes.some((volume) => volume > 0 && volume < 1)).toBe(true);
     }),
   );
@@ -235,10 +235,10 @@ describe("PixiAudio", () => {
         restart: false,
       });
       expect(item.volumes.at(-1)).toBe(0);
-      yield* TestClock.adjust(0.5);
+      yield* TestClock.adjust("500 millis");
       expect(item.volumes.at(-1)).toBeGreaterThan(0);
       expect(item.volumes.at(-1)).toBeLessThan(1);
-      yield* TestClock.adjust(0.5);
+      yield* TestClock.adjust("500 millis");
       expect(item.volumes.at(-1)).toBeGreaterThan(0.9);
     }),
   );
@@ -262,12 +262,12 @@ describe("PixiAudio", () => {
         fade: 1,
         restart: false,
       });
-      yield* TestClock.adjust(0.5);
+      yield* TestClock.adjust("500 millis");
       yield* audio.setVolumes({ master: 0.5, music: 0.5, sfx: 1, voice: 1 });
       // Mid fade-in (factor ≈ 0.5): 0.8 × 0.25 × 0.5, not the full 0.2.
       expect(item.volumes.at(-1)).toBeCloseTo(0.1, 1);
       expect(item.volumes.at(-1)).toBeLessThan(0.2);
-      yield* TestClock.adjust(0.6);
+      yield* TestClock.adjust("600 millis");
       expect(item.volumes.at(-1)).toBe(0.2);
     }),
   );
@@ -290,10 +290,11 @@ describe("PixiAudio", () => {
         fade: 0,
         restart: false,
       });
-      const stopping = Effect.runFork(audio.stop("sfx", 1));
-      yield* TestClock.adjust(0.5);
+      const stopping = yield* Effect.forkScoped(audio.stop("sfx", 1), { startImmediately: true });
+      yield* TestClock.adjust("500 millis");
       expect(item.volumes.at(-1)).toBeGreaterThan(0);
-      yield* TestClock.adjust(0.5);
+      expect(item.stopCount()).toBe(0);
+      yield* TestClock.adjust("500 millis");
       yield* Fiber.join(stopping);
       expect(item.volumes.at(-1)).toBe(0);
       expect(item.stopCount()).toBe(1);
@@ -366,9 +367,9 @@ describe("PixiAudio", () => {
         restart: false,
       });
       expect(created).toHaveLength(1);
-      yield* TestClock.adjust(0.5);
+      yield* TestClock.adjust("500 millis");
       expect(created[0]?.volumes.at(-1)).toBeCloseTo(0.75, 5);
-      yield* TestClock.adjust(0.6);
+      yield* TestClock.adjust("600 millis");
       expect(created[0]?.volumes.at(-1)).toBe(0.5);
       expect(created[0]?.stopCount()).toBe(0);
     }),
@@ -472,7 +473,7 @@ describe("PixiAudio", () => {
         fade: 2,
         restart: false,
       });
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("1 second");
       const old = created[0]!;
       const midpoint = old.volumes.at(-1)!;
       expect(midpoint).toBeGreaterThan(0.5);
@@ -485,7 +486,7 @@ describe("PixiAudio", () => {
         fade: 1,
         restart: false,
       });
-      yield* TestClock.adjust(1.1);
+      yield* TestClock.adjust("1100 millis");
       const after = old.volumes.slice(replacedAt);
       expect(after.length).toBeGreaterThan(0);
       expect(Math.max(...after)).toBeLessThanOrEqual(midpoint);
@@ -506,7 +507,7 @@ describe("PixiAudio", () => {
         fade: 2,
         restart: false,
       });
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust("1 second");
       const old = created[0]!;
       const midpoint = old.volumes.at(-1)!;
       expect(midpoint).toBeGreaterThan(0);
@@ -519,12 +520,62 @@ describe("PixiAudio", () => {
         fade: 1,
         restart: false,
       });
-      yield* TestClock.adjust(1.1);
+      yield* TestClock.adjust("1100 millis");
       const after = old.volumes.slice(replacedAt);
       expect(after.length).toBeGreaterThan(0);
       expect(Math.max(...after)).toBeLessThanOrEqual(midpoint);
       expect(after.at(-1)).toBe(0);
       expect(old.stopCount()).toBe(1);
+    }),
+  );
+
+  it.effect("a stop at once cuts a fade-out short, also when its caller is gone", () =>
+    Effect.gen(function* () {
+      const { backend, created } = recordingBackend();
+      const audio = new PixiAudio({ backend });
+      yield* audio.unlock;
+      const theme = { file: "one.wav", loop: true, volume: 1, fade: 0, restart: true };
+      yield* audio.play("music", theme);
+      const waiting = yield* Effect.forkScoped(audio.stop("music", 10), { startImmediately: true });
+      yield* TestClock.adjust("1 second");
+      yield* audio.stop("music", 0);
+      yield* Fiber.join(waiting);
+      expect(created[0]?.stopCount()).toBe(1);
+
+      yield* audio.play("music", theme);
+      const gone = yield* Effect.forkScoped(audio.stop("music", 10), { startImmediately: true });
+      yield* TestClock.adjust("1 second");
+      yield* Fiber.interrupt(gone);
+      expect(created[1]?.stopCount()).toBe(0);
+      yield* audio.stop("music", 0);
+      expect(created[1]?.stopCount()).toBe(1);
+      // Nothing of either fade is left to touch the sounds.
+      yield* TestClock.adjust("20 seconds");
+      expect(created.map((item) => item.stopCount())).toEqual([1, 1]);
+    }),
+  );
+
+  it.effect("closing stops every sound at once, one fading out too, and starts no more", () =>
+    Effect.gen(function* () {
+      const { backend, created } = recordingBackend();
+      const audio = new PixiAudio({ backend });
+      yield* audio.unlock;
+      const loop = { loop: true, volume: 1, restart: true };
+      yield* audio.play("music", { ...loop, file: "old.wav", fade: 0 });
+      yield* audio.play("music", { ...loop, file: "new.wav", fade: 10 });
+      // What plays a one-shot sound may be gone before the sound ends.
+      const shot = yield* Effect.forkScoped(
+        audio.play("sfx", { ...loop, file: "bell.wav", loop: false, fade: 0 }),
+        { startImmediately: true },
+      );
+      yield* TestClock.adjust("1 second");
+      yield* Fiber.interrupt(shot);
+      expect(created.map((item) => item.stopCount())).toEqual([0, 0, 0]);
+      yield* audio.close;
+      expect(created.map((item) => item.stopCount())).toEqual([1, 1, 1]);
+      yield* audio.play("music", { ...loop, file: "late.wav", fade: 0 });
+      yield* TestClock.adjust("20 seconds");
+      expect(created.map((item) => item.stopCount())).toEqual([1, 1, 1]);
     }),
   );
 });
