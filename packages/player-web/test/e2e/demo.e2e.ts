@@ -370,7 +370,9 @@ window.mountParity = {
         }
       ).mountParity;
       const waitPlaying = async (view: () => Promise<{ readonly flow: string }>): Promise<void> => {
-        for (let attempt = 0; attempt < 100; attempt += 1) {
+        // Only ends a wait that will never succeed.
+        const deadline = performance.now() + 60_000;
+        while (performance.now() < deadline) {
           if ((await view()).flow === "playing") return;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }

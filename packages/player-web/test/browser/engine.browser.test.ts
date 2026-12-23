@@ -63,8 +63,7 @@ describe("Pixi engine browser", () => {
           const actor = new Container();
           actor.alpha = 0;
           pixi.layers.actors.addChild(actor);
-          yield* Effect.forkChild(world.run(actor, fade(actor, 1, 0.02)));
-          yield* Effect.sleep("50 millis");
+          yield* world.run(actor, fade(actor, 1, 0.02));
           expect(actor.alpha).toBeCloseTo(1);
           const square = new Graphics().rect(0, 0, 320, 180).fill(0xff0000);
           pixi.layers.background.addChild(square);

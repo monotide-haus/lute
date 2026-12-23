@@ -8,6 +8,7 @@ import { Rectangle, Sprite, type Container } from "pixi.js";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   alphaOf,
+  elapse,
   isDrawn,
   mountProject,
   playReading,
@@ -17,25 +18,12 @@ import {
   shows,
   stagePixels,
   waitFor,
+  waitOnClock,
   type RealPlayer,
 } from "../support/real-player.js";
 
-/**
- * Let the player's own clock (`pixi.frames`, at most 0.1s a frame) run longer
- * than any camera transition (0.6s) and actor fade (0.4s) in the demo: slow
- * frames stretch those past any fixed wall time.
- */
-const settle = (player: RealPlayer): Promise<void> =>
-  Effect.runPromise(
-    player.pixi.frames.pipe(
-      Stream.scan(
-        () => 0,
-        (clock, seconds) => clock + seconds,
-      ),
-      Stream.takeWhile((clock) => clock < 1.5),
-      Stream.runDrain,
-    ),
-  );
+/** Longer than any camera transition (0.6s) and actor fade (0.4s) in the demo. */
+const settle = (player: RealPlayer): Promise<void> => elapse(player, 1.5);
 
 const sprites = (root: Container): ReadonlyArray<Sprite> => {
   const found: Sprite[] = [];
@@ -192,12 +180,14 @@ describe("camera transitions over the compiled demo", () => {
     player = await mountProject("demo");
     await startDuringOpeningFade(player);
     await player.act({ type: "toggleSkip" });
-    await waitFor(
+    // Well before the 0.6s cue would end by itself.
+    await waitOnClock(
+      player,
       () =>
         player!.pixi.layers.camera.alpha === 1 &&
         (player!.pixi.layers.camera.mask ?? null) === null,
-      "the skipped cue to rest",
-      250,
+      "rest of the skipped cue",
+      0.25,
     );
     expect((await player.view()).mode).toBe("skip");
     await player.act({ type: "toggleSkip" });

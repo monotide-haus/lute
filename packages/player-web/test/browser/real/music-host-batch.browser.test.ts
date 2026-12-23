@@ -36,15 +36,11 @@ describe("a host-driven batch with stage music before audio is unlocked", () => 
     await waitFor(async () => (await player!.view()).story === "idle", "the idle menu");
     await player.act({ type: "pickIdle", index: 0 });
     // Read to the first choice with host actions alone: the batch ends there, joining the music cue.
-    await waitFor(
-      async () => {
-        const view = await player!.view();
-        if (view.story === "shown") await player!.act({ type: "advance" });
-        return view.flow === "playing" && view.story === "choice";
-      },
-      "the batch to settle at the first choice",
-      30_000,
-    );
+    await waitFor(async () => {
+      const view = await player!.view();
+      if (view.story === "shown") await player!.act({ type: "advance" });
+      return view.flow === "playing" && view.story === "choice";
+    }, "the batch to settle at the first choice");
     expect(playing(stage)).toBe(false);
 
     // The first gesture: a click (pointer press and release, a corner of the stage).

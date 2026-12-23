@@ -11,6 +11,7 @@ import {
   alphaOf,
   buttonLabelled,
   drawnTexts,
+  elapse,
   isDrawn,
   mountProject,
   playReading,
@@ -174,7 +175,7 @@ describe("input over a mounted player", () => {
         "the chosen option's first line",
       );
       // The click chose and did no more: the line is still there a moment later.
-      await Effect.runPromise(Effect.sleep("300 millis"));
+      await elapse(mounted, 0.3);
       expect((await mounted.view()).story).toBe("shown");
       expect(line(mounted)).toContain("Sensible. Also warmer.");
     },
@@ -258,7 +259,7 @@ describe("input over a mounted player", () => {
         async () => (await mounted.view()).story === "shown" && line(mounted).includes(first),
         "the first option's line",
       );
-      await Effect.runPromise(Effect.sleep("300 millis"));
+      await elapse(mounted, 0.3);
       expect((await mounted.view()).story).toBe("shown");
       expect(line(mounted)).toContain(first);
     },
@@ -284,10 +285,11 @@ describe("input over a mounted player", () => {
       "chapter one's first line",
     );
 
+    const pressedAt = performance.now();
     press(mounted, "Escape");
-    await Effect.runPromise(Effect.sleep("100 millis"));
-    expect(await overlay()).toBe("none");
     await waitFor(async () => (await overlay()) === "menu", "the menu, without the unlock");
+    // It was held for the unlock (a timer may fire a little early).
+    expect(performance.now() - pressedAt).toBeGreaterThan(490);
 
     // The unlock was given up. A held press takes 500 ms or more every time, so one
     // quicker press shows that none is held; slow frames can delay any single one.

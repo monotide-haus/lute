@@ -4,11 +4,12 @@
  * and the packaged wasm runtime, drives it with real player actions, and
  * reads what player-web drew from its Pixi stage (display tree and pixels).
  */
-import { Effect, Exit, Scope, SubscriptionRef } from "effect";
-import { BitmapText, Container, HTMLText, Rectangle, Text } from "pixi.js";
+import { sound, webaudio, type Sound } from "@pixi/sound";
+import { Effect, Exit, Fiber, Scope, Stream, SubscriptionRef } from "effect";
+import { BitmapText, Container, EventBoundary, HTMLText, Point, Rectangle, Text } from "pixi.js";
 import { HudScreen } from "../../../src/ui/screens/backlog.js";
 import { Button } from "../../../src/ui/widgets/index.js";
-import { inject, type ProvidedContext } from "vitest";
+import { beforeEach, inject, type ProvidedContext, type TestContext } from "vitest";
 import type { LutePlayerStart, PlayerAction, PlayerView } from "@lute-lang/player";
 import { pixiAppOf } from "../../../src/engine/app.js";
 import type { PixiAppShape } from "../../../src/engine/types.js";
@@ -21,7 +22,7 @@ export interface RealPlayer {
   readonly pixi: PixiAppShape;
   readonly view: () => Promise<PlayerView>;
   readonly act: (action: PlayerAction) => Promise<void>;
-  /** Shut the player down and remove its element. */
+  /** Shut the player down and remove its element. A failed test's player says first what state it is in. */
   readonly close: () => Promise<void>;
 }
 
@@ -41,6 +42,62 @@ export type RealMountOptions = LutePlayerStart &
   Partial<Pick<MountOptions, "storageKey" | "host" | "cueFactory" | "linePacing" | "autosave">> & {
     readonly stage?: keyof typeof stageSizes;
   };
+
+let running: TestContext["task"] | undefined;
+beforeEach(({ task }) => {
+  running = task;
+});
+
+/** A display object by its layer or class, its label and its caption. */
+const nameOf = (pixi: PixiAppShape, node: Container): string => {
+  const layer = Object.entries(pixi.layers).find(([, candidate]) => candidate === node)?.[0];
+  const caption = node.children.find((child) => child instanceof Text)?.text;
+  return [
+    layer ?? node.constructor.name,
+    ...(node.label ? [`#${node.label}`] : []),
+    ...(caption === undefined ? [] : [JSON.stringify(caption)]),
+  ].join("");
+};
+
+/** What PixiJS gives a pointer event at a point of the page to, from the stage down. */
+const hitAt = (pixi: PixiAppShape, clientX: number, clientY: number): string => {
+  const point = new Point();
+  pixi.app.renderer.events.mapPositionToPoint(point, clientX, clientY);
+  const boundary = new EventBoundary(pixi.app.stage);
+  const hit: Container | null | undefined = boundary.hitTest(point.x, point.y);
+  if (!hit) return "nothing";
+  return boundary
+    .propagationPath(hit)
+    .map((node) => nameOf(pixi, node))
+    .join(" > ");
+};
+
+/** The state of a player whose test failed, for the log. */
+const describePlayer = (
+  view: PlayerView,
+  pixi: PixiAppShape,
+  pointers: ReadonlyArray<string>,
+): string => {
+  const { activeElement } = document;
+  const context = sound.context;
+  const sounds = Object.entries(sound["_sounds"] as Record<string, Sound>);
+  return [
+    "the player as the failed test left it:",
+    `  view: ${JSON.stringify(view)}`,
+    `  focus: ${activeElement?.tagName}#${activeElement?.id} (the page has it: ${document.hasFocus()})`,
+    `  overlay: ${pixi.layers.overlay.children
+      .map(
+        (node) =>
+          `${nameOf(pixi, node)} visible=${node.visible} alpha=${node.alpha} y=${node.y} events=${node.eventMode}/${node.interactiveChildren}`,
+      )
+      .join("; ")}`,
+    `  drawn: ${JSON.stringify(drawnTexts(pixi.app.stage))}`,
+    `  last pointer events: ${pointers.length === 0 ? "none" : ""}`,
+    ...pointers.map((pointer) => `    ${pointer}`),
+    `  audio: ${context instanceof webaudio.WebAudioContext ? context.audioContext.state : "no WebAudio"}, paused=${context.paused}`,
+    ...sounds.map(([alias, one]) => `    ${alias} loaded=${one.isLoaded} playing=${one.isPlaying}`),
+  ].join("\n");
+};
 
 /**
  * Mount a project compiled in `globalSetup.ts` (`demo` is
@@ -77,16 +134,31 @@ export const mountProject = async (
   );
   const pixi = pixiAppOf(element);
   if (pixi === undefined) throw new Error("player-web mounted no Pixi application");
+  const view = (): Promise<PlayerView> => Effect.runPromise(SubscriptionRef.get(handle.view));
+  const pointers: string[] = [];
+  // After PixiJS, which listens for both on the way down.
+  for (const type of ["pointerdown", "pointerup"] as const)
+    element.addEventListener(type, (event) => {
+      pointers.push(
+        `${type} button=${event.button} at ${event.clientX},${event.clientY} taken=${event.defaultPrevented}, now on ${hitAt(pixi, event.clientX, event.clientY)}`,
+      );
+      if (pointers.length > 6) pointers.shift();
+    });
   return {
     element,
     handle,
     pixi,
-    view: () => Effect.runPromise(SubscriptionRef.get(handle.view)),
+    view,
     act: (action) => Effect.runPromise(handle.actions(action)),
     close: async () => {
-      await Effect.runPromise(handle.shutdown);
-      await Effect.runPromise(Scope.close(scope, Exit.void));
-      element.remove();
+      try {
+        if (running?.result?.state === "fail")
+          console.error(describePlayer(await view(), pixi, pointers));
+      } finally {
+        await Effect.runPromise(handle.shutdown);
+        await Effect.runPromise(Scope.close(scope, Exit.void));
+        element.remove();
+      }
     },
   };
 };
@@ -105,14 +177,14 @@ export const resizeStage = (player: RealPlayer, stage: keyof typeof stageSizes):
 /**
  * Poll `probe` every frame-ish until it returns a value other than `undefined`/`false`.
  * The limit only ends a wait that will never succeed: on a loaded machine SwiftShader
- * frames of a second or more put 10 s between a click and the screen it opens.
+ * frames of a second or more put 10 s between a click and the screen it opens. A limit
+ * the test is about is one on the player's clock: {@link waitOnClock}.
  */
 export const waitFor = async <A>(
   probe: () => A | undefined | false | Promise<A | undefined | false>,
   what: string,
-  timeoutMs = 60_000,
 ): Promise<A> => {
-  const deadline = performance.now() + timeoutMs;
+  const deadline = performance.now() + 60_000;
   for (;;) {
     const value = await probe();
     if (value !== undefined && value !== false) return value;
@@ -120,6 +192,49 @@ export const waitFor = async <A>(
     await Effect.runPromise(Effect.sleep("20 millis"));
   }
 };
+
+/**
+ * {@link waitFor}, for at most `seconds` on the player's own clock (`pixi.frames`, at
+ * most 0.1s a frame): what its behaviours advance by, however slow the frames are.
+ */
+export const waitOnClock = async <A>(
+  player: RealPlayer,
+  probe: () => A | undefined | false,
+  what: string,
+  seconds: number,
+): Promise<A> => {
+  let clock = 0;
+  const fiber = Effect.runFork(
+    Stream.runForEach(player.pixi.frames, (frame) =>
+      Effect.sync(() => {
+        clock += frame;
+      }),
+    ),
+  );
+  try {
+    return await waitFor(() => {
+      const value = probe();
+      if ((value === undefined || value === false) && clock > seconds)
+        throw new Error(`no ${what} within ${seconds}s on the player's clock`);
+      return value;
+    }, what);
+  } finally {
+    await Effect.runPromise(Fiber.interrupt(fiber));
+  }
+};
+
+/** Let `seconds` pass on the player's own clock (`pixi.frames`, at most 0.1s a frame). */
+export const elapse = (player: RealPlayer, seconds: number): Promise<void> =>
+  Effect.runPromise(
+    player.pixi.frames.pipe(
+      Stream.scan(
+        () => 0,
+        (clock, frame) => clock + frame,
+      ),
+      Stream.takeWhile((clock) => clock < seconds),
+      Stream.runDrain,
+    ),
+  );
 
 /** The alpha `node` is drawn with: its own times every ancestor's. */
 export const alphaOf = (node: Container): number => {
@@ -243,7 +358,7 @@ export const shows = (drawn: ReadonlyArray<string>, text: string): boolean =>
  * been read: Enter is pressed only on a `shown` line, after recording it,
  * and audio is unlocked first with Shift, a key no screen or story answers. `stop`
  * sees the reading so far; pass `reading` to continue one. A shown line
- * with no drawn text within 3s fails the reading (spec 0.47.0 §2.7), as
+ * with no drawn text within 3s of the player's clock fails the reading (spec 0.47.0 §2.7), as
  * does `stop` not holding within {@link playthroughMs}.
  */
 export const playReading = async (
@@ -288,13 +403,14 @@ export const playReading = async (
       } else if (view.story === "shown") {
         // The machine can report a line shown a few frames before its text is
         // drawn; a line that stays blank is a failure, never read as empty.
-        const drawn = await waitFor(
+        const drawn = await waitOnClock(
+          player,
           () => {
             const line = drawnLine(player);
             return line.length > 0 ? line : undefined;
           },
-          `the shown line to be drawn (after ${JSON.stringify(reading.lines.at(-1) ?? null)})`,
-          3_000,
+          `drawn text for the shown line (after ${JSON.stringify(reading.lines.at(-1) ?? null)})`,
+          3,
         );
         reading.lines.push(drawn);
         if (stop(reading, view)) return reading;

@@ -458,12 +458,14 @@ describe("PixiPresenter scene cues", () => {
     }));
 });
 
-/** Poll until `done` holds (the real ticker steps the motion). */
-const until = async (done: () => boolean, what: string, timeout = 5000): Promise<void> => {
-  const start = performance.now();
-  while (!done()) {
-    if (performance.now() - start > timeout) throw new Error(`timed out waiting for ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 16));
+/**
+ * Poll every frame until `done` holds. The limit is in frames, because the ticker
+ * steps the motion once a frame, by 0.1s at most, however slow the frames are.
+ */
+const until = async (done: () => boolean, what: string): Promise<void> => {
+  for (let frame = 0; !done(); frame += 1) {
+    if (frame === 300) throw new Error(`no end to 300 frames of waiting for ${what}`);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   }
 };
 
