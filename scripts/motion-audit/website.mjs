@@ -136,17 +136,17 @@ export const scenarios = (base) => [
     name: "mobile-menu-open",
     element: "mobile menu (sidebar) open",
     setup: (page) => open(page, base, "/getting-started/installation/", MOBILE),
-    act: (page) => page.click("starlight-menu-button button")
+    act: (page) => page.click(".sl-menu-button")
   },
   {
     name: "mobile-menu-close",
     element: "mobile menu (sidebar) close",
     setup: async (page) => {
       await open(page, base, "/getting-started/installation/", MOBILE)
-      await page.click("starlight-menu-button button")
+      await page.click(".sl-menu-button")
       await sleep(900)
     },
-    act: (page) => page.click("starlight-menu-button button")
+    act: (page) => page.click(".sl-menu-button")
   },
   {
     name: "mobile-toc-open",
@@ -187,7 +187,7 @@ export const scenarios = (base) => [
     name: "mobile-menu-open-reduced",
     element: "mobile menu open (prefers-reduced-motion)",
     setup: (page) => open(page, base, "/getting-started/installation/", MOBILE, { reduced: true }),
-    act: (page) => page.click("starlight-menu-button button")
+    act: (page) => page.click(".sl-menu-button")
   },
   {
     name: "landing-spine-nav",
