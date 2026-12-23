@@ -3,7 +3,7 @@ title: Guaranteed / Possible envelopes
 description: The per-node available-state analysis — the Guaranteed and Possible tables over run/user state, the guaranteed-facts table beside them, why active(Q) is strictly weaker than completed(Q), the Possible-minus-Guaranteed warning, and quest addressing including the bare-quest defaults-only answer.
 ---
 
-The **envelope** answers a proactive question: *by the time control reaches node X, what state is actually set?* This is distinct from what's legal to read (governed by schema import). The envelope tracks two sets per node, scoped to **`run.*` / `user.*` only** — the tiers whose writes are monotonic ("once set, stays set," so union/intersect over predecessors is sound). Quest scratch fields (`quest.<id>.*`) are excluded; "was it reachable at X" is answered directly by `completed(Q)` / `active(Q)` in the route structure.
+The **envelope** answers a proactive question: *by the time control reaches node X, what state is actually set?* This is distinct from what's legal to read (governed by schema import). The envelope tracks two sets per node, scoped to **`run.*` / `user.*` only** — the tiers that hold from one scene to the next. Quest scratch fields (`quest.<id>.*`) are excluded; "was it reachable at X" is answered directly by `completed(Q)` / `active(Q)` in the route structure.
 
 - **Guaranteed(X)** — set on *every* declared route to X.
 - **Possible(X)** — set on *some* declared route to X.
@@ -11,13 +11,15 @@ The **envelope** answers a proactive question: *by the time control reaches node
 Both are a graph-lift of `defassign`'s own lattice: each node's guaranteed-write set is computed by the definite-assignment walk, then propagated by structural recursion over the formula AST:
 
 ```
-visited(Y):   G = Guaranteed(Y) ∪ G(Y)      P = Possible(Y) ∪ P(Y)
-completed(Q): G = P = writesOnComplete(Q)
-active(Q):    G = ∅                         P = writesOnComplete(Q)
+visited(Y):   G = user(Guaranteed(Y) ∪ G(Y))     P = Possible(Y) ∪ P(Y)
+completed(Q): G = kept(Q, writesOnComplete(Q))   P = writesOnComplete(Q)
+active(Q):    G = ∅                              P = writesOnComplete(Q)
 X && Y:       G = G(X) ∪ G(Y)               P = P(X) ∪ P(Y)
 X || Y:       G = G(X) ∩ G(Y)               P = P(X) ∪ P(Y)
 entry node:   G = P = D
 ```
+
+A new run clears `run.*`, so a route atom guarantees only what every reset that clears it also undoes the atom for. `user(…)` keeps the `user.*` paths: no reset makes `visited(Y)` false. `kept(Q, …)` also keeps the `run.*` paths when `Q` is `tier="run"`, since the new run that clears them returns the quest to `unset`. A read of a `run.*` path a route writes but does not keep stays `E-MAYBE-UNSET`: guard it with `has(…)`, give it a `default:`, or declare it `user.*` if it should outlive a run.
 
 `D`, the entry base case, is the set of `run.*`/`user.*` paths carrying a schema `default` — reused verbatim from the import layer. `D ⊆ Guaranteed(n)` at *every* node, matching definite-assignment's "a defaulted path is always assigned" invariant lifted to the whole graph. This structural recursion is provably identical to a per-route ∩/∪ computation, never materializing the exponential route set.
 
@@ -25,7 +27,7 @@ entry node:   G = P = D
 
 This is the one place the two quest atoms diverge. `completed(Q)` licenses the assumption `quest.Q.state == complete`, so everything the quest's required objectives and its `<on quest complete>` handlers write — `writesOnComplete(Q)` — lands on **both** sides of the table. `active(Q)` licenses only "`Q` reached `active`": those completion writes have not necessarily run, so they contribute to **Possible** and to Guaranteed not at all.
 
-Take a quest `findkai` whose required objective writes `run.kaiFound`, a scene gated `after: 'active("findkai")'` that reads it, and a second scene gated `after: 'completed("findkai")'`. Only the second one is safe:
+Take a quest `findkai` whose required objective writes `user.kaiFound`, a scene gated `after: 'active("findkai")'` that reads it, and a second scene gated `after: 'completed("findkai")'`. Only the second one is safe:
 
 ```console
 $ lute scenario --project . envelope --node narrator.s01ep02
@@ -34,14 +36,14 @@ envelope for scene(narrator.s01ep02) (pre-entry — state available when control
   Guaranteed (safe to read under your declared routes):
     - run.greeted   written by: (nothing on a declared route reaching here — schema default only)
   Possible (set on SOME but not every declared route reaching this node; the Guaranteed paths above are not repeated):
-    - run.kaiFound   written by: …
+    - user.kaiFound   written by: …
   Guaranteed facts (hold on every declared route reaching this node):
     (none)
   Possible \ Guaranteed -- warning-grade reads (set on SOME but not every declared route; suppressed by default in whole-project `check`, surfaced here):
-    - ./scenes/whileActive.lute:13:36: state path `run.kaiFound` is set under your declared routes on SOME routes reaching this node, but not every one — not yet guaranteed; order this scene `after:` a scene every route passes that sets it, or guard the read with `has(run.kaiFound)`
+    - ./scenes/whileActive.lute:13:36: state path `user.kaiFound` is set under your declared routes on SOME routes reaching this node, but not every one — not yet guaranteed; order this scene `after:` a scene every route passes that sets it, or guard the read with `has(user.kaiFound)`
 ```
 
-Swap that node's `after` to `completed("findkai")` and `run.kaiFound` moves into Guaranteed, leaving `Possible \ Guaranteed` empty. (`run.greeted` carries a schema `default`, so it is in `D` and guaranteed under both.)
+Swap that node's `after` to `completed("findkai")` and `user.kaiFound` moves into Guaranteed, leaving `Possible \ Guaranteed` empty. (`run.greeted` carries a schema `default`, so it is in `D` and guaranteed under both.)
 
 Reading a quest's completion write from a scene gated on `active` is therefore the `Possible \ Guaranteed` warning-grade class — which is correct, and is exactly the mistake the atom exists to make visible rather than to hide.
 
@@ -51,7 +53,8 @@ Reading a quest's completion write from a scene gated on `active` is therefore t
 
 - `P ∈ Guaranteed(X)` → safe under your declared routes; no diagnostic.
 - `P ∉ Possible(X)` → no declared route ever sets `P` before X — **error grade**, `E-STATE-MAYBE-UNAVAILABLE`, shipped by default in whole-project `lute check`.
-- `P ∈ Possible(X) \ Guaranteed(X)` → set on some but not all routes — **warning grade**, default-suppressed to this command's output only. This is the `Possible \ Guaranteed` read whole-project `lute check` computes and drops by default.
+- a `run.*` `P ∈ Possible(X) \ Guaranteed(X)` → the document's own `E-MAYBE-UNSET` stays.
+- a `user.*` `P ∈ Possible(X) \ Guaranteed(X)` → set on some but not all routes — **warning grade**, default-suppressed to this command's output only. This is the `Possible \ Guaranteed` read whole-project `lute check` computes and drops by default.
 
 Every message carries the verbatim "under your declared routes" qualifier (A-hybrid posture).
 

@@ -8,11 +8,11 @@ pub(crate) use guards::{write_effects, Atom, Effect, Pol};
 
 use super::{
     cast_diag, classify_is_literal, decide, doc_bodies, expand_cel, is_alternatives,
-    is_anonymous_var, literal_attr, op, pattern_args, present_faults, subject_text, unit_facts,
-    visit, Arm, BTreeMap, BTreeSet, BeatOnce, BodyLiteral, CallExpr, CelSlot, ClipNode, DecideCtx,
-    Decided, DefTable, Diagnostic, Directive, Document, DomainInfo, Expr, FactEnv, FactPattern,
-    FactProducers, FactScope, FactTerm, FoldedEnv, IdedExpr, IsLiteral, KindShape, Layer, Line,
-    Match, Node, Path, RelVocab, RuleTerm, Severity, Span, Val, W_CAST_ABSENT,
+    is_anonymous_var, literal_attr, op, pattern_args, present_faults, stated, subject_text,
+    unit_facts, visit, Arm, BTreeMap, BTreeSet, BeatOnce, BodyLiteral, CallExpr, CelSlot, ClipNode,
+    DecideCtx, Decided, DefTable, Diagnostic, Directive, Document, DomainInfo, Expr, FactEnv,
+    FactPattern, FactProducers, FactScope, FactTerm, FoldedEnv, IdedExpr, IsLiteral, KindShape,
+    Layer, Line, Match, Node, Path, RelVocab, RuleTerm, Severity, Span, Val, W_CAST_ABSENT,
 };
 
 /// `W-CAST-ABSENT` for every content line of `doc` (scene shots, quest
@@ -79,182 +79,72 @@ pub fn check_presence(
         return Vec::new();
     }
     let params = BTreeMap::new();
-    let mut jumps = BTreeSet::new();
-    for body in doc_bodies(doc) {
-        visit(body, &mut |node| {
-            if let Node::Directive(d) = node {
-                if d.tag == lute_manifest::core::JUMP_DIRECTIVE {
-                    if let Some((to, _)) = literal_attr(&d.attrs, "to") {
-                        jumps.insert(to.to_string());
-                    }
-                }
-            }
-        });
-    }
+    let mut w = Presence::new(path, doc, folded, &params, project);
     // dsl 0.25.0 §6: occasion → the engine-`reserved` relations it may change.
-    let mut changed_on: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (rel, decl) in &folded.env.rel_vocab.relations {
         if decl.reserved {
             for occasion in &decl.changed_on {
-                changed_on
+                w.changed_on
                     .entry(occasion.clone())
                     .or_default()
                     .insert(rel.clone());
             }
         }
     }
-    let mut w = Presence {
-        path,
-        folded,
-        facts: project.map(|p| p.env),
-        producers: project.map(|p| p.producers),
-        params: &params,
-        defs: DefTable {
-            bodies: &folded.def_bodies,
-            params: &folded.env.def_params,
-        },
-        jumps,
-        top: &doc.sections,
-        guards: Vec::new(),
-        base: 0,
-        quest: None,
-        quest_body: &[],
-        completion: None,
-        grants: crate::reward_effects::QuestGrants::default(),
-        changed_on,
-        changed: BTreeSet::new(),
-        present: BTreeMap::new(),
-        reads: BTreeMap::new(),
-        out: Vec::new(),
-    };
-    let ladder_at = |at: Span| {
-        project
-            .and_then(|p| p.ladder.get(&at.byte_start))
-            .map_or(&[][..], Vec::as_slice)
-    };
-    // The occasions unit `key` follows: its own (`on`), and — whole-project `check`
-    // — every one a scenario-graph ancestor is presented on.
-    let after = |key: usize, own: Option<&str>| -> Vec<String> {
-        let graph = project
-            .and_then(|p| p.after.get(&key))
-            .into_iter()
-            .flatten();
-        own.into_iter()
-            .map(str::to_string)
-            .chain(graph.cloned())
-            .collect()
-    };
-
-    let scene_ladder = match &folded.typed.beat {
-        Some(_) => ladder_at(crate::beats::top_key_span(&doc.meta, "on")),
-        None => &[],
-    };
-    let mut scene_conds: Vec<(Expr, String)> = w
-        .slot_cond(folded.typed.beat.as_ref().and_then(|b| b.when.as_ref()))
-        .into_iter()
-        .collect();
-    if let Some(b) = &folded.typed.beat {
-        scene_conds.extend(w.seam_cond(&b.on, b.target.as_deref()));
-    }
-    // A `spentBy` beat is not spent by being presented: it may play again,
-    // as a `once: false` one, until its condition has held.
-    let scene_absent = w.absent_facts(
-        0,
-        folded
-            .typed
-            .beat
-            .as_ref()
-            .filter(|b| b.spent_by.is_none())
-            .map_or(BeatOnce::None, |b| b.once.clone()),
-    );
-    let scene_after = after(0, folded.typed.beat.as_ref().map(|b| b.on.as_str()));
-    w.unit(
-        scene_conds,
-        scene_ladder,
-        scene_absent,
-        &scene_after,
-        doc.sections.iter().map(|s| &*s.body),
-    );
-    for quest in &doc.quests {
-        let mut conds = Vec::new();
-        if let Some((start, _)) = w.slot_cond(quest.start.as_ref()) {
-            let mut cs = Vec::new();
-            conjuncts(&start, &mut cs);
-            conds.extend(
-                cs.into_iter()
-                    .filter_map(|c| stable_text(&c).map(|t| (c, t))),
-            );
-        }
-        w.quest = (!quest.id.is_empty()).then(|| quest.id.clone());
-        w.quest_body = &quest.body;
-        w.completion = w.completion(quest);
-        w.grants = crate::reward_effects::QuestGrants::new(quest, &w.folded.snapshot.reward_kinds);
-        let quest_after = after(quest.span.byte_start, None);
-        w.unit(
-            conds,
-            &[],
-            Vec::new(),
-            &quest_after,
-            std::iter::once(&*quest.body),
-        );
-        w.quest = None;
-        w.quest_body = &[];
-        w.completion = None;
-        w.grants = crate::reward_effects::QuestGrants::default();
-    }
-    for entry in &doc.entries {
-        let mut conds: Vec<(Expr, String)> = w.slot_cond(entry.when.as_ref()).into_iter().collect();
-        if !entry.id.is_empty() {
-            conds.extend(w.parse(
-                &format!("entry.{0}.everRead && entry.{0}.read", entry.id),
-                None,
-            ));
-        }
-        if let Some((on, _)) = &entry.on {
-            conds.extend(w.seam_cond(on, entry.target.as_ref().map(|(t, _)| t.as_str())));
-        }
-        let ladder = entry.on.as_ref().map_or(&[][..], |(_, s)| ladder_at(*s));
-        let once = match entry.once.as_ref().map(|(o, _)| o.as_str()) {
-            Some(raw) if entry.spent_by.is_none() => BeatOnce::parse(raw).unwrap_or(BeatOnce::None),
-            _ => BeatOnce::None,
-        };
-        let absent = w.absent_facts(entry.span.byte_start, once);
-        let entry_after = after(
-            entry.span.byte_start,
-            entry.on.as_ref().map(|(o, _)| o.as_str()),
-        );
-        w.unit(
-            conds,
-            ladder,
-            absent,
-            &entry_after,
-            std::iter::once(&*entry.body),
-        );
-    }
-    for beat in &doc.beats {
-        let mut conds: Vec<(Expr, String)> = w.slot_cond(beat.when.as_ref()).into_iter().collect();
-        if let Some((on, _)) = &beat.on {
-            conds.extend(w.seam_cond(on, beat.target.as_ref().map(|(t, _)| t.as_str())));
-        }
-        let ladder = beat.on.as_ref().map_or(&[][..], |(_, s)| ladder_at(*s));
-        let once = match beat.spent_by {
-            Some(_) => BeatOnce::None,
-            None => crate::bundles::bundle_beat_once(beat),
-        };
-        let absent = w.absent_facts(beat.span.byte_start, once);
-        let beat_after = after(
-            beat.span.byte_start,
-            beat.on.as_ref().map(|(o, _)| o.as_str()),
-        );
-        w.unit(
-            conds,
-            ladder,
-            absent,
-            &beat_after,
-            std::iter::once(&*beat.body),
-        );
-    }
+    w.units(doc, project);
     w.out
+}
+
+/// dsl 0.34.0 §5.2: every content line `speaker` speaks in `doc`, voice-overs
+/// included, judged against `condition` by the proof `W-CAST-ABSENT` uses,
+/// without what only presence assumes (`present`, `assume`, `changedOn`, the
+/// beat ladder): `Some(true)` — the line's guards imply `condition`;
+/// `Some(false)` — they prove it false; `None` — neither is proven. A line a
+/// `::use` speaks is judged at the `::use`. `unit_guard` names the guard a
+/// scene, entry or beat adds for its `on`, `target` and `for`.
+pub fn judge_speaker_lines(
+    path: &Path,
+    doc: &Document,
+    folded: &FoldedEnv,
+    speaker: &str,
+    condition: &str,
+    unit_guard: &UnitGuard<'_>,
+) -> Vec<(Span, Option<bool>)> {
+    let params = BTreeMap::new();
+    let mut w = Presence::new(path, doc, folded, &params, None);
+    let goal: Option<PresentConjuncts> = w.parse(condition, None).map(|(e, _)| {
+        let mut written = Vec::new();
+        conjuncts(&e, &mut written);
+        let exact = Side::Present { assume: false };
+        written
+            .into_iter()
+            .map(|p| {
+                let read = w.expand(&p, Pol::Pos, exact, EXPAND_DEPTH, &mut Vec::new());
+                (p, read)
+            })
+            .collect()
+    });
+    w.judged = Some(Judged {
+        speaker,
+        goal,
+        unit_guard,
+        lines: Vec::new(),
+    });
+    w.units(doc, None);
+    w.judged.map_or_else(Vec::new, |j| j.lines)
+}
+
+/// The guard a unit's `on`, `target` and `for` add ([`judge_speaker_lines`]).
+pub type UnitGuard<'a> = dyn Fn(&str, Option<&str>, Option<&str>) -> Option<String> + 'a;
+
+/// What [`judge_speaker_lines`] judges, and its verdicts so far.
+pub(crate) struct Judged<'a> {
+    pub(crate) speaker: &'a str,
+    /// The condition's conjuncts, each with its rule-read form; `None` when
+    /// it does not parse (every line is then undecided).
+    pub(crate) goal: Option<PresentConjuncts>,
+    unit_guard: &'a UnitGuard<'a>,
+    pub(crate) lines: Vec<(Span, Option<bool>)>,
 }
 
 /// dsl 0.24.0 §4, whole-project `check`: what presence reads beyond one document
@@ -454,6 +344,9 @@ pub(crate) struct Presence<'a> {
     /// (speaker, [`Self::changed`] as it applies to the speaker) →
     /// `present`'s conjuncts, each with its rule-read form.
     reads: BTreeMap<(String, BTreeSet<String>), PresentConjuncts>,
+    /// Set by [`judge_speaker_lines`]: lines are judged against its
+    /// condition instead of the cast's `present:`.
+    pub(crate) judged: Option<Judged<'a>>,
     out: Vec<Diagnostic>,
 }
 
@@ -515,4 +408,206 @@ pub(crate) fn is_condition(raw: &str, s: &str, path: Option<&str>) -> Option<Str
     })
 }
 
-impl Presence<'_> {}
+impl<'a> Presence<'a> {
+    fn new(
+        path: &'a Path,
+        doc: &'a Document,
+        folded: &'a FoldedEnv,
+        params: &'a BTreeMap<String, DomainInfo>,
+        project: Option<&PresenceProject<'a>>,
+    ) -> Self {
+        let mut jumps = BTreeSet::new();
+        for body in doc_bodies(doc) {
+            visit(body, &mut |node| {
+                if let Node::Directive(d) = node {
+                    if d.tag == lute_manifest::core::JUMP_DIRECTIVE {
+                        if let Some((to, _)) = literal_attr(&d.attrs, "to") {
+                            jumps.insert(to.to_string());
+                        }
+                    }
+                }
+            });
+        }
+        Presence {
+            path,
+            folded,
+            facts: project.map(|p| p.env),
+            producers: project.map(|p| p.producers),
+            params,
+            defs: DefTable {
+                bodies: &folded.def_bodies,
+                params: &folded.env.def_params,
+            },
+            jumps,
+            top: &doc.sections,
+            guards: Vec::new(),
+            base: 0,
+            quest: None,
+            quest_body: &[],
+            completion: None,
+            grants: crate::reward_effects::QuestGrants::default(),
+            changed_on: BTreeMap::new(),
+            changed: BTreeSet::new(),
+            present: BTreeMap::new(),
+            reads: BTreeMap::new(),
+            judged: None,
+            out: Vec::new(),
+        }
+    }
+
+    /// The guard [`judge_speaker_lines`]' caller names for a unit's `on`.
+    fn unit_cond(
+        &self,
+        on: &str,
+        target: Option<&str>,
+        for_kind: Option<&str>,
+    ) -> Option<(Expr, String)> {
+        let raw = (self.judged.as_ref()?.unit_guard)(on, target, for_kind)?;
+        self.parse(&raw, None)
+    }
+
+    /// Walk every unit of `doc` under its own assumptions.
+    fn units(&mut self, doc: &'a Document, project: Option<&PresenceProject<'_>>) {
+        let folded = self.folded;
+        let ladder_at = |at: Span| {
+            project
+                .and_then(|p| p.ladder.get(&at.byte_start))
+                .map_or(&[][..], Vec::as_slice)
+        };
+        // The occasions unit `key` follows: its own (`on`), and — whole-project `check`
+        // — every one a scenario-graph ancestor is presented on.
+        let after = |key: usize, own: Option<&str>| -> Vec<String> {
+            let graph = project
+                .and_then(|p| p.after.get(&key))
+                .into_iter()
+                .flatten();
+            own.into_iter()
+                .map(str::to_string)
+                .chain(graph.cloned())
+                .collect()
+        };
+
+        let scene_ladder = match &folded.typed.beat {
+            Some(_) => ladder_at(crate::beats::top_key_span(&doc.meta, "on")),
+            None => &[],
+        };
+        let mut scene_conds: Vec<(Expr, String)> = self
+            .slot_cond(folded.typed.beat.as_ref().and_then(|b| b.when.as_ref()))
+            .into_iter()
+            .collect();
+        if let Some(b) = &folded.typed.beat {
+            scene_conds.extend(self.seam_cond(&b.on, b.target.as_deref()));
+            let for_kind = b.for_kind.as_ref().map(|(raw, _)| raw.as_str());
+            scene_conds.extend(self.unit_cond(&b.on, b.target.as_deref(), for_kind));
+        }
+        // A `spentBy` beat is not spent by being presented: it may play again,
+        // as a `once: false` one, until its condition has held.
+        let scene_absent = self.absent_facts(
+            0,
+            folded
+                .typed
+                .beat
+                .as_ref()
+                .filter(|b| b.spent_by.is_none())
+                .map_or(BeatOnce::None, |b| b.once.clone()),
+        );
+        let scene_after = after(0, folded.typed.beat.as_ref().map(|b| b.on.as_str()));
+        self.unit(
+            scene_conds,
+            scene_ladder,
+            scene_absent,
+            &scene_after,
+            doc.sections.iter().map(|s| &*s.body),
+        );
+        for quest in &doc.quests {
+            let mut conds = Vec::new();
+            if let Some((start, _)) = self.slot_cond(quest.start.as_ref()) {
+                let mut cs = Vec::new();
+                conjuncts(&start, &mut cs);
+                conds.extend(
+                    cs.into_iter()
+                        .filter_map(|c| stable_text(&c).map(|t| (c, t))),
+                );
+            }
+            self.quest = (!quest.id.is_empty()).then(|| quest.id.clone());
+            self.quest_body = &quest.body;
+            self.completion = self.completion(quest);
+            self.grants =
+                crate::reward_effects::QuestGrants::new(quest, &folded.snapshot.reward_kinds);
+            let quest_after = after(quest.span.byte_start, None);
+            self.unit(
+                conds,
+                &[],
+                Vec::new(),
+                &quest_after,
+                std::iter::once(&*quest.body),
+            );
+            self.quest = None;
+            self.quest_body = &[];
+            self.completion = None;
+            self.grants = crate::reward_effects::QuestGrants::default();
+        }
+        for entry in &doc.entries {
+            let mut conds: Vec<(Expr, String)> =
+                self.slot_cond(entry.when.as_ref()).into_iter().collect();
+            if !entry.id.is_empty() {
+                conds.extend(self.parse(
+                    &format!("entry.{0}.everRead && entry.{0}.read", entry.id),
+                    None,
+                ));
+            }
+            if let Some((on, _)) = &entry.on {
+                let target = entry.target.as_ref().map(|(t, _)| t.as_str());
+                conds.extend(self.seam_cond(on, target));
+                let for_kind = entry.for_kind.as_ref().map(|(raw, _)| raw.as_str());
+                conds.extend(self.unit_cond(on, target, for_kind));
+            }
+            let ladder = entry.on.as_ref().map_or(&[][..], |(_, s)| ladder_at(*s));
+            let once = match entry.once.as_ref().map(|(o, _)| o.as_str()) {
+                Some(raw) if entry.spent_by.is_none() => {
+                    BeatOnce::parse(raw).unwrap_or(BeatOnce::None)
+                }
+                _ => BeatOnce::None,
+            };
+            let absent = self.absent_facts(entry.span.byte_start, once);
+            let entry_after = after(
+                entry.span.byte_start,
+                entry.on.as_ref().map(|(o, _)| o.as_str()),
+            );
+            self.unit(
+                conds,
+                ladder,
+                absent,
+                &entry_after,
+                std::iter::once(&*entry.body),
+            );
+        }
+        for beat in &doc.beats {
+            let mut conds: Vec<(Expr, String)> =
+                self.slot_cond(beat.when.as_ref()).into_iter().collect();
+            if let Some((on, _)) = &beat.on {
+                let target = beat.target.as_ref().map(|(t, _)| t.as_str());
+                conds.extend(self.seam_cond(on, target));
+                let for_kind = beat.for_kind.as_ref().map(|(raw, _)| raw.as_str());
+                conds.extend(self.unit_cond(on, target, for_kind));
+            }
+            let ladder = beat.on.as_ref().map_or(&[][..], |(_, s)| ladder_at(*s));
+            let once = match beat.spent_by {
+                Some(_) => BeatOnce::None,
+                None => crate::bundles::bundle_beat_once(beat),
+            };
+            let absent = self.absent_facts(beat.span.byte_start, once);
+            let beat_after = after(
+                beat.span.byte_start,
+                beat.on.as_ref().map(|(o, _)| o.as_str()),
+            );
+            self.unit(
+                conds,
+                ladder,
+                absent,
+                &beat_after,
+                std::iter::once(&*beat.body),
+            );
+        }
+    }
+}

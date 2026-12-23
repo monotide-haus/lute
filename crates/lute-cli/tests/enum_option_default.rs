@@ -107,3 +107,49 @@ fn json_reports_the_existing_error() {
         assert_eq!(d["severity"], "error", "{d}");
     }
 }
+
+/// #354: a `plugins:` entry that is neither `true` nor a map is refused where
+/// it is written, in a profile and in a scene.
+#[test]
+fn a_plugin_entry_that_is_not_true_or_a_map_is_refused() {
+    let dir = lute_scratch::ScratchDir::named("plugin-value-354");
+    let manifest = |entry: &str| {
+        format!("defaultProfile: game\nprofiles:\n  game:\n    plugins:\n      {entry}\n")
+    };
+    let scene = |plugins: &str| {
+        format!("---\nkind: scene\nid: s\n{plugins}---\n\n## Hall\n\n@narrator: hi\n")
+    };
+    let check = || {
+        let out = Command::new(BIN)
+            .current_dir(&*dir)
+            .args(["check", "--project", "."])
+            .output()
+            .unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        (out.status.code(), text)
+    };
+
+    std::fs::write(dir.join("s.lute"), scene("")).unwrap();
+    std::fs::write(dir.join("lute.project.yaml"), manifest("acme.off: false")).unwrap();
+    let (code, text) = check();
+    assert_eq!(code, Some(1), "{text}");
+    assert!(text.contains("lute.project.yaml:5:"), "{text}");
+    assert!(
+        text.contains("[E-PROFILE-PLUGIN-VALUE] `profiles.game.plugins.acme.off` is `false`"),
+        "{text}"
+    );
+
+    std::fs::write(dir.join("lute.project.yaml"), manifest("{}")).unwrap();
+    std::fs::write(dir.join("s.lute"), scene("plugins:\n  acme.off: 1\n")).unwrap();
+    let (code, text) = check();
+    assert_eq!(code, Some(1), "{text}");
+    assert!(text.contains("s.lute:5:"), "{text}");
+    assert!(
+        text.contains("[E-PROFILE-PLUGIN-VALUE] `plugins.acme.off` is `1`"),
+        "{text}"
+    );
+}

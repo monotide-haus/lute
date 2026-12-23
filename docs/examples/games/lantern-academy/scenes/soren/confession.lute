@@ -14,7 +14,7 @@ after: 'visited("soren.date") && visited("common.exam")'
 ::actor{character="soren" anchor="center" action="fadeInUp"}
 @soren{code="0010" emotion="sad"}: My exchange ends with the term. They're sending me home. I'm a library book, and I'm overdue.
 @soren{code="0020" emotion="fond" when="holds('cleared', ['soren', 'bittersweet'])"}: I dreamt I left, once. You waved from the ferry dock. I've been afraid of ferries ever since.
-@soren{code="0030" emotion="shy" when="run.exam == 'top'"}: You took my rank on the midterm. I've never been so happy to lose anything.
+@soren{code="0030" emotion="shy" when="has(run.exam) && run.exam == 'top'"}: You took my rank on the midterm. I've never been so happy to lose anything.
 
 <branch id="sorenAsk" prompt="Soren holds out a return slip with nothing written on it.">
   <choice id="write" text="Write your address on it">

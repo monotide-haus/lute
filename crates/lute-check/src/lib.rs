@@ -176,7 +176,7 @@ pub use bundles::{
     bundle_beat_also, bundle_beat_key, bundle_beat_once, bundle_beat_priority, check_bundle_beats,
     BUNDLE_BEAT_ATTRS,
 };
-pub use cast::{check_speakers, decide_guard_implication, declared_cast, E_CAST_UNKNOWN};
+pub use cast::{check_speakers, declared_cast, E_CAST_UNKNOWN};
 pub use cel_expand::{expand_cel, DefTable, ExpandError};
 pub use cel_message::{translate_cel_parse, Translation};
 pub use cel_paths::{is_entry_ever_read, E_PATH_IDENT};

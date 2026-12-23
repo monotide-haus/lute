@@ -8,7 +8,7 @@
 
 use crate::cel_expand::{expand_cel, subject_text, DefTable};
 use crate::check::FoldedEnv;
-use crate::decide::{decide, DecideCtx, Decided};
+use crate::decide::{decide, stated, DecideCtx, Decided};
 use crate::fact_env::{FactEnv, FactScope};
 use crate::match_check::DomainInfo;
 use crate::rel_schema::RelVocab;
@@ -31,9 +31,11 @@ mod speaker;
 /// A content line's speaker is not in the declared cast (dsl 0.23.0 §7).
 pub const E_CAST_UNKNOWN: &str = "E-CAST-UNKNOWN";
 
-pub use emotion::{check_emotions, decide_guard_implication, W_CAST_ABSENT};
+pub use emotion::{check_emotions, W_CAST_ABSENT};
 pub use facts::{fact_producers, occasions_before, FactProducers};
-pub use presence::{check_presence, reconcile_presence, PresenceProject};
+pub use presence::{
+    check_presence, judge_speaker_lines, reconcile_presence, PresenceProject, UnitGuard,
+};
 pub use speaker::{check_speakers, declared_cast};
 
 pub(crate) use emotion::{

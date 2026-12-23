@@ -251,7 +251,8 @@ pub(crate) fn write_fault(
         }
         WriteOwner::Content => {}
     }
-    if resolve_type(path, schema).is_some() {
+    // A path whose own row was reported is judged no further (dsl 0.41.0 §3.2).
+    if resolve_type(path, schema).is_some() || schema.is_faulty(path) {
         return None;
     }
     let message = if namespace_of(path).is_some() {

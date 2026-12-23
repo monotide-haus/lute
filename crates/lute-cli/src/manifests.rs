@@ -139,6 +139,7 @@ pub fn validate_manifests_under(dir: &Path) -> std::io::Result<Vec<ManifestVerdi
                 let levels = lute_check::diagnostics_config::diagnostics_config_diags(c);
                 c.key_diags
                     .iter()
+                    .chain(c.profile_diags.iter())
                     .chain(c.identity_diags.iter())
                     .chain(c.defaults_diags.iter())
                     .chain(levels.iter())

@@ -7,11 +7,11 @@ after: 'visited("mira.s01ep01")'
 enums:
   emotion: [neutral, surprised, delighted, shy, content, angry, sad]
 state:
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 ---
 
 ## The Counter {#counter}
 
-@mira{emotion="content" variant="0" when="run.metMira"}: Back again. You know where you sit.
+@mira{emotion="content" variant="0" when="user.metMira"}: Back again. You know where you sit.
 
 @narrator: The coffee is already poured.

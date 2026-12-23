@@ -196,3 +196,22 @@ fn reserved_name_is_refused_at_its_declaration() {
     assert_eq!((got[0].0, got[0].1), (5, 27), "{got:#?}");
     assert!(got[0].2.contains("`unset`"), "{got:#?}");
 }
+
+/// dsl 0.15.0 §3: a bad `extra:` value is anchored at its own key inside
+/// `extra:` and named `extra.<key>`, not at another key of the same name.
+#[test]
+fn a_bad_extra_value_points_at_the_key_inside_extra() {
+    for (frontmatter, line, key) in [
+        ("title: T\nextra: { title: { deep: 1 } }\n", 5, "title"),
+        (
+            "defs:\n  mood: { type: bool, cel: \"true\" }\nextra:\n  mood: { deep: 1 }\n",
+            7,
+            "mood",
+        ),
+    ] {
+        let got = located(&diags(&scene(frontmatter, "")), "E-META-VALUE");
+        assert_eq!(got.len(), 1, "{got:#?}");
+        assert_eq!(got[0].0, line, "{got:#?}");
+        assert!(got[0].2.contains(&format!("`extra.{key}`")), "{got:#?}");
+    }
+}

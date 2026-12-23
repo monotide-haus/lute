@@ -10,6 +10,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::schema::ProviderDecl;
+
 /// A pinned provider snapshot (plugin §10). `stale` records whether the LSP is
 /// serving a snapshot it could not refresh, so absent ids downgrade to
 /// `catalog-stale` instead of a hard unknown-id error.
@@ -116,6 +118,27 @@ impl ProviderSet {
             }
         }
         IdStatus::Absent
+    }
+
+    /// The catalog ids outside their provider's declared `idShape` (plugin
+    /// §6.4), as `(provider, id)`: judged on the snapshot [`Self::contains`]
+    /// reads for each of `providers`.
+    pub fn ids_outside_shape<'a>(
+        &'a self,
+        providers: &'a BTreeMap<String, ProviderDecl>,
+    ) -> Vec<(&'a str, &'a str)> {
+        let mut out = Vec::new();
+        for (name, decl) in providers {
+            let Some(ids) = self.snaps.iter().find_map(|s| s.entries.get(name)) else {
+                continue;
+            };
+            out.extend(
+                ids.iter()
+                    .filter(|id| !decl.admits(id))
+                    .map(|id| (name.as_str(), id.as_str())),
+            );
+        }
+        out
     }
 }
 

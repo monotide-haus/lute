@@ -250,7 +250,7 @@ fn asset_project(name: &str, lint: &str) -> lute_scratch::ScratchDir {
             ),
             (
                 "plugins/acme.stage/providers/p.yaml",
-                "providers:\n  - name: asset\n    idShape: \"String\"\n    snapshot: asset-ids\n",
+                "providers:\n  - name: asset\n    snapshot: asset-ids\n",
             ),
             (
                 "catalog/asset-ids.yaml",
@@ -498,4 +498,55 @@ fn the_shared_root_pattern_checks() {
     let (code, out) = run(&dir, &["check", "--project", "."]);
     assert!(!out.contains("E-ENTITY-KIND-CLASH"), "{out}");
     assert_eq!(code, 0, "{out}");
+}
+
+// ---- #355 -------------------------------------------------------------
+
+#[test]
+fn a_provider_id_shape_is_enforced() {
+    let provider = |shape: &str| {
+        format!("providers:\n  - name: asset\n    idShape: {shape}\n    snapshot: asset-ids\n")
+    };
+    let dir = project(
+        "tooling-355",
+        &[
+            (
+                "lute.project.yaml",
+                "pluginsDir: plugins/\ncatalogDir: catalog/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins:\n      acme.stage: true\n",
+            ),
+            (
+                "plugins/acme.stage/plugin.yaml",
+                "id: acme.stage\nversion: 0.1.0\nkind: capability\ndepends:\n  - { id: lute.core, range: \"^0.0.1\" }\nexports:\n  providers: providers/\n",
+            ),
+            ("plugins/acme.stage/providers/p.yaml", &provider("String")),
+            (
+                "catalog/asset-ids.yaml",
+                "manifestVersion: \"pending\"\nproviderVersion: \"1\"\nstale: false\nentries:\n  asset: [hall, BG.hall]\n",
+            ),
+            (
+                "scenes/intro.lute",
+                "---\nkind: scene\nid: intro\n---\n\n## Hall\n\n@narrator: hi\n",
+            ),
+        ],
+    );
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("providers/p.yaml:3:"), "{out}");
+    assert!(
+        out.contains("[E-PLUGIN-PARSE] provider `asset` declares `idShape: \"String\"`"),
+        "{out}"
+    );
+
+    std::fs::write(
+        dir.join("plugins/acme.stage/providers/p.yaml"),
+        provider("Ident"),
+    )
+    .unwrap();
+    let (code, out) = run(&dir, &["check", "--project", "."]);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("E-PROVIDER-ID-SHAPE: the catalog of provider `asset` lists `BG.hall`"),
+        "{out}"
+    );
+    assert!(!out.contains("lists `hall`"), "{out}");
 }

@@ -13,7 +13,7 @@ pub use lute_manifest::deps::{Dependency, DependencySink};
 use lute_manifest::deps::{ListFilter, Recorded};
 use lute_manifest::project::{
     load_project_in, project_providers_in, resolve_document_snapshot_in, resolve_permissions,
-    ProjectConfig, ProjectLoadError, ResolveDiag,
+    ProjectConfig, ProjectLoadError, ResolveDiag, E_PROVIDER_ID_SHAPE,
 };
 use lute_manifest::provider::ProviderSet;
 use lute_manifest::snapshot::CapabilitySnapshot;
@@ -363,9 +363,25 @@ impl InputCache {
             let plugin_origins = project
                 .map(|p| self.plugin_origins(&p.plugins_dir))
                 .unwrap_or_default();
+            let catalog = self.providers(providers, root, project);
+            // plugin §6.4: a catalog is judged against the shapes its
+            // providers declare, where the two first meet.
+            diags.extend(
+                catalog
+                    .ids_outside_shape(&snapshot.providers)
+                    .into_iter()
+                    .map(|(provider, id)| ResolveDiag {
+                        span: None,
+                        code: E_PROVIDER_ID_SHAPE.to_string(),
+                        message: format!(
+                            "the catalog of provider `{provider}` lists `{id}`, which is not an id \
+                             of the provider's `idShape` — fix the id in the catalog"
+                        ),
+                    }),
+            );
             let base = ProjectBase::new(
                 Arc::new(snapshot),
-                self.providers(providers, root, project),
+                catalog,
                 Arc::new(project.map(|p| p.defaults.clone()).unwrap_or_default()),
                 plugin_origins,
             );

@@ -66,6 +66,8 @@ directives:
 
 모든 쓰기 경로는 슬롯의 shape로 선언되어야 **합니다(MUST)**. 호스트는 `sync` 같은 자체 옵션을 둘 수 있으며, 플러그인은 호출의 블로킹 여부를 정하는 예약된 DSL 타이밍 키 `wait`를 다시 선언하지 않습니다([동기화 의미론](#동기화-의미론) 참조). `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance`, `source`는 코어 스탬프가 소유하는 여덟 이름입니다. 플러그인이 이 중 하나를 속성으로 선언하면 조립 시 [`E-PLUGIN-RESERVED-STAMP-ATTR`](/ko/plugins/manifests/)로 거부됩니다.
 
+바인딩은 디렉티브를 선언한 위치에서 검사합니다. `bridge:`는 활성 플러그인의 capability가 선언한 operation을 가리켜야 하고, 모든 `fromBridgeResult` 필드는 그 capability의 `result:` 필드여야 하며, 필드 타입은 디렉티브가 선언했거나 state template이 여는 슬롯에 맞아야 합니다. 같은 타입, `double`에 넣는 `int`, `string`에 넣는 `enum`·도메인·id 값, 멤버를 모두 담는 집합에 넣는 `enum`이나 닫힌 도메인이 맞는 경우입니다. 그 밖에는 [`E-PLUGIN-BRIDGE-BINDING`](/ko/reference/diagnostics/#e-plugin-bridge-binding)이며 프로젝트는 check와 compile을 통과하지 못합니다.
+
 호출이 블로킹되는 것(호스트의 답을 기다리는 것)은 `effects.writes` 항목이 bridge 결과를 읽기 때문입니다. `layer: bridge`와 `bridgeCall`을 선언했지만 `fromBridgeResult` 쓰기가 없는 디렉티브는 아무것도 기다리지 않는 레코드로 컴파일되므로, 0.41.1부터 선언 위치에서 [`E-BRIDGE-NO-RESULT-WRITE`](/ko/reference/diagnostics/#e-bridge-no-result-write)가 되고 쓰기를 추가하거나 `layer: bridge`를 지울 때까지 프로젝트가 컴파일되지 않습니다.
 
 ## 예제: `::minigame`과 결과 슬롯에 대한 match
@@ -96,7 +98,7 @@ directives:
 
 결과를 쓰는 브리지 호출은 블로킹되며, 그 결과 쓰기는 **호출 이후의 확정 할당**입니다(0.49부터). *블로킹 브리지 호출*은 선언에 `fromBridgeResult` 값을 가진 `effects.writes` 항목이 하나 이상 있고 유효한 코어 `wait`가 `false`가 아닌 플러그인 디렉티브 호출입니다. 체커는 보호되지 않은 블로킹 호출의 해석된 각 결과 경로를 호출 시점부터 할당된 것으로 취급하므로, 위의 `<match>`는 `E-MAYBE-UNSET` 없이 `scene.minigame.service01.rank`를 읽으며 `<otherwise>` arm을 지우면(`fail`이 처리되지 않은 채 남음) `E-NONEXHAUSTIVE`가 보고됩니다. `when=` 가드 아래에서는 쓰기가 가드된 분기에만 속합니다.
 
-`wait`는 언어의 블로킹 키입니다. **`wait="false"`**이면 호출은 fire-and-continue이고, 쓰기는 할당된 것으로 가정되지 *않으며*, 이어지는 결과 읽기는 `E-MAYBE-UNSET`을 유지합니다.
+`wait`는 언어의 블로킹 키입니다. **`wait="false"`**이면 호출은 fire-and-continue이고, 쓰기는 할당된 것으로 가정되지 *않습니다*. shape 필드에 `default`가 없는 결과를 이어서 읽으면 `E-MAYBE-UNSET`이 그대로 남습니다. `default`가 있는 필드(예: `fail`이 기본값인 `rank`)는 이미 할당되어 있어 읽기는 통과하지만, 이번 호출의 결과가 아니라 그 기본값이나 이전 값을 봅니다. 이때 체커는 [`W-BRIDGE-STALE-READ`](/ko/reference/diagnostics/#w-bridge-stale-read) 경고를 냅니다.
 
 위의 `sync` 속성 같은 호스트 옵션은 플러그인 자체의 것입니다. **Lute는 `sync`를 읽지 않습니다.** 호스트 옵션이 "실행하고 계속 진행"을 뜻하는 디렉티브(`sync="false"`)는 반드시 `wait="false"`로도 작성해야 합니다. 그렇지 않으면 호스트는 결과를 기다리지 않는데 체커는 결과가 할당된 것으로 취급합니다.
 

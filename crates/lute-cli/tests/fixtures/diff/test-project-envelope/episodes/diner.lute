@@ -7,7 +7,7 @@ enums:
   emotion: [neutral, surprised, delighted, shy, content, angry, sad]
 state:
   scene.knowsMira: { type: bool, default: false }
-  run.metMira: { type: bool }
+  user.metMira: { type: bool }
 monoSpeakers: [mira]
 ---
 
@@ -28,4 +28,4 @@ monoSpeakers: [mira]
   </choice>
 </branch>
 
-::set{run.metMira = true}
+::set{user.metMira = true}

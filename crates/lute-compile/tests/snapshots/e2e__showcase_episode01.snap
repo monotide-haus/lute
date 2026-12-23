@@ -110,6 +110,32 @@ expression: json
       "default": 0
     },
     {
+      "path": "scene.serve.default.attempts",
+      "type": "int",
+      "default": 0
+    },
+    {
+      "path": "scene.serve.default.cleared",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "path": "scene.serve.default.rank",
+      "type": "enum",
+      "domain": [
+        "fail",
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "default": "fail"
+    },
+    {
+      "path": "scene.serve.default.score",
+      "type": "int",
+      "default": 0
+    },
+    {
       "path": "user.level",
       "type": "int",
       "default": 2

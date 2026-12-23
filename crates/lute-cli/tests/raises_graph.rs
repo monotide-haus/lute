@@ -52,7 +52,7 @@ const KINDS: &str = "rewardKinds:\n  \
 const SCHEMA: &str = "entities:\n  cutsceneId: { members: [intro, chapter2, chapter3, epilogue] }\n  \
                       person: { members: [mira] }\nrelations:\n  met: { args: [person], tier: run }\n  \
                       seen: { args: [cutsceneId], tier: run }\nstate:\n  run.x: { type: int, \
-                      default: 0 }\n  run.y: { type: int }\n";
+                      default: 0 }\n  user.y: { type: int }\n";
 
 fn write(dir: &Path, rel: &str, text: &str) {
     let path = dir.join(rel);
@@ -610,7 +610,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let answerer = |head: &str| {
         chapter2(
             head,
-            "@narrator{when=\"holds('met', ['mira'])\"}: Hi {{run.y}}.\n\n<match>\n  \
+            "@narrator{when=\"holds('met', ['mira'])\"}: Hi {{user.y}}.\n\n<match>\n  \
              <when test=\"!holds('met', ['mira'])\">\n    @narrator: Not met.\n  </when>\n  \
              <otherwise>\n    @narrator: Met.\n  </otherwise>\n</match>",
         )
@@ -618,7 +618,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let intro = scene(
         "intro",
         "on: begin\n",
-        "@narrator: Intro.\n\n::set{run.y = 1}\n::assert{met(mira)}\n::playScene",
+        "@narrator: Intro.\n\n::set{user.y = 1}\n::assert{met(mira)}\n::playScene",
     );
     let dir = project(
         "raises-sound",
@@ -660,7 +660,7 @@ fn a_raisers_writes_and_facts_are_not_guaranteed_in_the_answerer() {
     let quest = "---\nkind: quest\nid: first\n---\n\n<quest id=\"first\" title=\"First\" \
                  start=\"true\" follows=\"visited('intro')\">\n  <objective id=\"a\" title=\"A\" \
                  done=\"true\"/>\n  <reward kind=\"CUTSCENE\" target=\"chapter2\"/>\n  \
-                 <on event=\"questComplete\">\n    ::set{run.y = 1}\n    ::assert{met(mira)}\n  \
+                 <on event=\"questComplete\">\n    ::set{user.y = 1}\n    ::assert{met(mira)}\n  \
                  </on>\n</quest>\n";
     let dir = project(
         "raises-sound-reward",

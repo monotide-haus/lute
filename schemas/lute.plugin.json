@@ -603,7 +603,10 @@
           "type": "string"
         },
         "idShape": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "Ident"
+          ]
         },
         "snapshot": {
           "type": "string"

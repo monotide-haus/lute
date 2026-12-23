@@ -195,6 +195,9 @@ fn assemble(
                     quest.id.clone(),
                     envelope::writes_on_complete(quest, &folded.env.state),
                 );
+                if let Some((tier, _)) = &quest.tier {
+                    per_doc.quest_tiers.insert(quest.id.clone(), tier.clone());
+                }
             }
         }
     }

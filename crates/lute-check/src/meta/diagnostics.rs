@@ -161,6 +161,17 @@ pub fn meta_key_span(meta: &Meta, needle: &str) -> Span {
     }
 }
 
+/// The 1-based file line of `span`, a position in `meta`'s frontmatter.
+pub(crate) fn meta_line(meta: &Meta, span: Span) -> usize {
+    let authored = crate::chapters::authored_yaml(&meta.raw_yaml);
+    let enveloped = meta.span.byte_end.saturating_sub(meta.span.byte_start) != authored.len();
+    let base = meta.span.byte_start + if enveloped { 4 } else { 0 };
+    let before = authored
+        .get(..span.byte_start.saturating_sub(base))
+        .map_or(0, |text| text.matches('\n').count());
+    meta.span.line.max(1) as usize + usize::from(enveloped) + before
+}
+
 /// The span of the mapping key at `path` (from the frontmatter's top level
 /// down, e.g. `["state", "run.n", "defualt"]`) — a nested key, block or
 /// one-line flow mapping, located by [`lute_manifest::yaml_text::key_span`].

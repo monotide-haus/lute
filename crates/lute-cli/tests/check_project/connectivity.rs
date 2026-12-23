@@ -10,35 +10,36 @@ use super::*;
 // state earns `E-MAYBE-UNSET` from every per-file `check()` call; at
 // project scope that diagnostic must be REPLACED by the envelope's own
 // verdict: dropped silently when `Guaranteed`, dropped-and-suppressed when
-// `Possible\Guaranteed` (warning grade, never surfaced by default), or
+// `Possible\Guaranteed` (warning grade, never surfaced by default; a
+// `run.*` read keeps its per-file diagnostic instead, 0.50.0 §5.4), or
 // dropped-and-replaced by `E-STATE-MAYBE-UNAVAILABLE` when `∉ Possible`.
 // ---------------------------------------------------------------------
 
 /// A scene doc declaring `after: visited(<after_key>)` (or no `after` at
-/// all when `after_key` is empty) that reads `run.z` (declared, no
+/// all when `after_key` is empty) that reads `user.z` (declared, no
 /// default) via a plain `::set` RHS -- the entry-dependent read shape
 /// every reconciliation test below needs.
-fn scene_reading_run_z(character: &str, after_expr: &str) -> String {
+fn scene_reading_user_z(character: &str, after_expr: &str) -> String {
     format!(
         "---\nkind: scene\ncharacter: {character}\nseason: 1\nepisode: 1\n{after_expr}\
-         state:\n  run.z: {{ type: int }}\n  run.out: {{ type: int }}\n---\n\
-         ## Shot 1.\n::set{{run.out = run.z}}\n"
+         state:\n  user.z: {{ type: int }}\n  run.out: {{ type: int }}\n---\n\
+         ## Shot 1.\n::set{{run.out = user.z}}\n"
     )
 }
 
 #[test]
 fn envelope_guaranteed_read_drops_the_reconciled_maybe_unset_and_exits_zero() {
-    // `y` is the ONLY predecessor route and unconditionally sets `run.z` --
-    // `run.z ∈ Guaranteed(x)`. Per-file `check()` on `x` alone flags
+    // `y` is the ONLY predecessor route and unconditionally sets `user.z` --
+    // `user.z ∈ Guaranteed(x)`. Per-file `check()` on `x` alone flags
     // `E-MAYBE-UNSET` (it can't see the project); at project scope that
     // diagnostic MUST be reconciled away with no replacement.
     let dir = temp_dir("envelope-guaranteed");
-    let y = "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n---\n## Shot 1.\n::set{run.z = 1}\n";
+    let y = "---\nkind: scene\ncharacter: y\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n---\n## Shot 1.\n::set{user.z = 1}\n";
     write(&dir, "y.lute", y);
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     let out_x = run(&["check", dir.join("x.lute").to_str().unwrap()]);
@@ -72,16 +73,49 @@ fn envelope_guaranteed_read_drops_the_reconciled_maybe_unset_and_exits_zero() {
     }
 }
 
+/// 0.50.0 §5.4: a new run clears `run.*` while `visited()` stays true, so a
+/// write behind `after:` guarantees nothing and the read stays
+/// `E-MAYBE-UNSET`.
+#[test]
+fn a_run_write_behind_visited_leaves_the_read_maybe_unset() {
+    let dir = temp_dir("envelope-run-reset");
+    let a = "---\nkind: scene\nid: a\nstate:\n  run.z: { type: int }\n---\n## Shot 1.\n::set{run.z = 1}\n";
+    let x = "---\nkind: scene\nid: x\nafter: 'visited(\"a\")'\nstate:\n  run.z: { type: int }\n  run.out: { type: int }\n---\n## Shot 1.\n::set{run.out = run.z}\n";
+    write(&dir, "a.lute", a);
+    write(&dir, "x.lute", x);
+
+    let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let v = support::data(&out);
+    let errors: Vec<(&str, &serde_json::Value)> = v["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|f| f["diagnostics"].as_array().unwrap())
+        .map(|d| (d["code"].as_str().unwrap(), &d["span"]["line"]))
+        .collect();
+    assert_eq!(errors, [("E-MAYBE-UNSET", &serde_json::json!(10))], "{v}");
+    assert!(
+        v["project_diagnostics"].as_array().unwrap().is_empty(),
+        "{v}"
+    );
+}
+
 #[test]
 fn envelope_possible_not_guaranteed_read_is_fully_suppressed_by_default() {
-    // `after: visited(a) || visited(b)`; `a` unconditionally sets `run.z`,
-    // `b` never does -- `run.z ∈ Possible(x) \ Guaranteed(x)`, warning
+    // `after: visited(a) || visited(b)`; `a` unconditionally sets `user.z`,
+    // `b` never does -- `user.z ∈ Possible(x) \ Guaranteed(x)`, warning
     // grade, default-suppressed. Project scope MUST exit 0 with NEITHER
     // the per-file E-MAYBE-UNSET NOR any E-STATE-MAYBE-UNAVAILABLE
     // (error or otherwise) anywhere in the default (human or --json)
     // output -- and no `envelope_warnings` key at all (T14 territory).
     let dir = temp_dir("envelope-possible-not-guaranteed");
-    let a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  run.z: { type: int }\n---\n## Shot 1.\n::set{run.z = 1}\n";
+    let a = "---\nkind: scene\ncharacter: a\nseason: 1\nepisode: 1\nstate:\n  user.z: { type: int }\n---\n## Shot 1.\n::set{user.z = 1}\n";
     let b =
         "---\nkind: scene\ncharacter: b\nseason: 1\nepisode: 1\n---\n## Shot 1.\n@narrator: hi\n";
     write(&dir, "a.lute", a);
@@ -89,7 +123,7 @@ fn envelope_possible_not_guaranteed_read_is_fully_suppressed_by_default() {
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z(
+        &scene_reading_user_z(
             "x",
             "after: 'visited(\"a.s01ep01\") || visited(\"b.s01ep01\")'\n",
         ),
@@ -130,7 +164,7 @@ fn envelope_possible_not_guaranteed_read_is_fully_suppressed_by_default() {
 
 #[test]
 fn envelope_never_possible_read_replaces_maybe_unset_with_state_unavailable_error() {
-    // `y` is the ONLY predecessor route and NEVER sets `run.z` -- `run.z ∉
+    // `y` is the ONLY predecessor route and NEVER sets `user.z` -- `user.z ∉
     // Possible(x)`. Project scope MUST replace the per-file `E-MAYBE-UNSET`
     // with a project-wide error-grade `E-STATE-MAYBE-UNAVAILABLE` (never
     // both at once), and the wording must carry the declared-routes
@@ -142,7 +176,7 @@ fn envelope_never_possible_read_replaces_maybe_unset_with_state_unavailable_erro
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n"),
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
@@ -184,9 +218,9 @@ fn envelope_unavailable_engine_path_is_not_told_to_add_an_after() {
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"y.s01ep01\")'\n").replace(
-            "run.z: { type: int }",
-            "run.z: { type: int, owner: engine }",
+        &scene_reading_user_z("x", "after: 'visited(\"y.s01ep01\")'\n").replace(
+            "user.z: { type: int }",
+            "user.z: { type: int, owner: engine }",
         ),
     );
     let out = run(&["check", "--project", dir.to_str().unwrap()]);
@@ -307,7 +341,7 @@ fn envelope_tainted_node_leaves_maybe_unset_untouched() {
     write(
         &dir,
         "x.lute",
-        &scene_reading_run_z("x", "after: 'visited(\"ghost.s01ep01\")'\n"),
+        &scene_reading_user_z("x", "after: 'visited(\"ghost.s01ep01\")'\n"),
     );
 
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
@@ -347,7 +381,7 @@ fn envelope_reconciliation_is_per_node_across_a_cycle() {
     // excludes ONLY its own members (and anything downstream) from
     // `topo_order`, so `propagate` still builds a REAL `envs` entry for every
     // cycle-INDEPENDENT node. Two contrasting non-cyclic scenes both read
-    // `run.z` (declared, never set on any route -> E-MAYBE-UNSET standalone):
+    // `user.z` (declared, never set on any route -> E-MAYBE-UNSET standalone):
     //   * `x` is a cycle-INDEPENDENT entry -> it HAS a real `envs` entry, so
     //     reconciliation runs: its per-file E-MAYBE-UNSET is REPLACED by the
     //     project-wide error-grade E-STATE-MAYBE-UNAVAILABLE (never both).
@@ -365,11 +399,11 @@ fn envelope_reconciliation_is_per_node_across_a_cycle() {
     let q = "---\nkind: scene\ncharacter: q\nseason: 1\nepisode: 1\nafter: 'visited(\"p.s01ep01\")'\n---\n## Shot 1.\n@narrator: hi\n";
     write(&dir, "p.lute", p);
     write(&dir, "q.lute", q);
-    write(&dir, "x.lute", &scene_reading_run_z("x", ""));
+    write(&dir, "x.lute", &scene_reading_user_z("x", ""));
     write(
         &dir,
         "d.lute",
-        &scene_reading_run_z("d", "after: 'visited(\"p.s01ep01\")'\n"),
+        &scene_reading_user_z("d", "after: 'visited(\"p.s01ep01\")'\n"),
     );
 
     // Red proof: both cycle-independent `x` and downstream `d` flag
@@ -538,20 +572,20 @@ fn envelope_out_of_scope_quest_state_read_is_clean_in_check_project() {
 
 #[test]
 fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
-    // `run.out = run.upstream && scene.local` -- BOTH reads sit in the
+    // `run.out = user.upstream && scene.local` -- BOTH reads sit in the
     // SAME CEL slot, so `check_read` fires each with the IDENTICAL `Span`
-    // (defassign.rs has no per-path span within one slot). `run.upstream`
+    // (defassign.rs has no per-path span within one slot). `user.upstream`
     // is Guaranteed at `x` (its only predecessor route, `y8`, sets it
     // unconditionally) -- reconciled away. `scene.local` is scene-tier,
     // out of scope, and genuinely never set -- its E-MAYBE-UNSET at that
     // SAME span must survive. A span-only match would wrongly drop BOTH.
     let dir = temp_dir("envelope-mixed-slot-collision");
-    let y = "---\nkind: scene\ncharacter: y8\nseason: 1\nepisode: 1\nstate:\n  run.upstream: { type: bool }\n---\n## Shot 1.\n::set{run.upstream = true}\n";
+    let y = "---\nkind: scene\ncharacter: y8\nseason: 1\nepisode: 1\nstate:\n  user.upstream: { type: bool }\n---\n## Shot 1.\n::set{user.upstream = true}\n";
     write(&dir, "y.lute", y);
     write(
         &dir,
         "x.lute",
-        "---\nkind: scene\ncharacter: x8\nseason: 1\nepisode: 1\nafter: 'visited(\"y8.s01ep01\")'\nstate:\n  run.upstream: { type: bool }\n  scene.local: { type: bool }\n  run.out: { type: bool }\n---\n## Shot 1.\n::set{run.out = run.upstream && scene.local}\n",
+        "---\nkind: scene\ncharacter: x8\nseason: 1\nepisode: 1\nafter: 'visited(\"y8.s01ep01\")'\nstate:\n  user.upstream: { type: bool }\n  scene.local: { type: bool }\n  run.out: { type: bool }\n---\n## Shot 1.\n::set{run.out = user.upstream && scene.local}\n",
     );
 
     // Standalone red proof: BOTH reads flag E-MAYBE-UNSET at the same span.
@@ -587,7 +621,7 @@ fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
             .unwrap()
             .iter()
             .any(|d| d["code"] == "E-STATE-MAYBE-UNAVAILABLE"),
-        "run.upstream is Guaranteed -> no envelope diagnostic at all: {v}"
+        "user.upstream is Guaranteed -> no envelope diagnostic at all: {v}"
     );
     let files = v["files"].as_array().unwrap();
     let x = files
@@ -603,13 +637,13 @@ fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
     assert_eq!(
         remaining.len(),
         1,
-        "exactly the scene.local site must survive reconciliation, run.upstream's must not: {v}"
+        "exactly the scene.local site must survive reconciliation, user.upstream's must not: {v}"
     );
     assert!(
         remaining[0]["message"]
             .as_str()
             .unwrap()
             .contains("scene.local"),
-        "the surviving E-MAYBE-UNSET must be scene.local's, not run.upstream's: {v}"
+        "the surviving E-MAYBE-UNSET must be scene.local's, not user.upstream's: {v}"
     );
 }

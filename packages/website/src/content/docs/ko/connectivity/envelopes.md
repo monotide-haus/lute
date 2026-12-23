@@ -3,7 +3,7 @@ title: Guaranteed / Possible 엔벌로프
 description: 노드별 사용 가능 상태 분석 — run/user 상태에 대한 Guaranteed 및 Possible 표, 그 옆의 보장된 팩트 표, active(Q)가 completed(Q)보다 엄밀히 약한 이유, Possible-Guaranteed 경고, 그리고 아무 after도 없는 퀘스트에서 기본값만 답으로 제공하는 경우를 포함한 퀘스트 지정 방식입니다.
 ---
 
-**엔벌로프(envelope)**는 사전 대응적인 질문에 답합니다. *제어가 노드 X에 도달할 때 어떤 상태가 실제로 설정되어 있습니까?* 이는 읽어도 되는 항목(schema import가 관할함)과는 다릅니다. 엔벌로프는 노드마다 **`run.*` / `user.*`만** 대상으로 두 집합을 추적합니다 — 쓰기가 단조적("한 번 설정되면 계속 유지되므로 선행 노드에 대한 합집합/교집합이 타당한")인 계층입니다. 퀘스트 임시 필드(`quest.<id>.*`)는 제외됩니다. X에서 도달 가능했는지는 경로 구조의 `completed(Q)` / `active(Q)`로 직접 답합니다.
+**엔벌로프(envelope)**는 사전 대응적인 질문에 답합니다. *제어가 노드 X에 도달할 때 어떤 상태가 실제로 설정되어 있습니까?* 이는 읽어도 되는 항목(schema import가 관할함)과는 다릅니다. 엔벌로프는 노드마다 **`run.*` / `user.*`만** 대상으로 두 집합을 추적합니다 — 한 장면에서 다음 장면까지 값이 유지되는 계층입니다. 퀘스트 임시 필드(`quest.<id>.*`)는 제외됩니다. X에서 도달 가능했는지는 경로 구조의 `completed(Q)` / `active(Q)`로 직접 답합니다.
 
 - **Guaranteed(X)** — X로 가는 *모든* 선언된 경로에 설정됩니다.
 - **Possible(X)** — X로 가는 *일부* 선언된 경로에 설정됩니다.
@@ -11,13 +11,15 @@ description: 노드별 사용 가능 상태 분석 — run/user 상태에 대한
 둘 다 `defassign` 자체의 격자를 그래프로 끌어올린 것입니다. 각 노드의 보장된 쓰기 집합은 확정 할당 워크로 계산한 다음, 수식 AST에 대한 구조적 재귀로 전파합니다.
 
 ```
-visited(Y):   G = Guaranteed(Y) ∪ G(Y)      P = Possible(Y) ∪ P(Y)
-completed(Q): G = P = writesOnComplete(Q)
-active(Q):    G = ∅                         P = writesOnComplete(Q)
+visited(Y):   G = user(Guaranteed(Y) ∪ G(Y))     P = Possible(Y) ∪ P(Y)
+completed(Q): G = kept(Q, writesOnComplete(Q))   P = writesOnComplete(Q)
+active(Q):    G = ∅                              P = writesOnComplete(Q)
 X && Y:       G = G(X) ∪ G(Y)               P = P(X) ∪ P(Y)
 X || Y:       G = G(X) ∩ G(Y)               P = P(X) ∪ P(Y)
 entry node:   G = P = D
 ```
+
+새 런은 `run.*`를 지우므로, 경로 원자는 그 값을 지우는 모든 리셋이 원자도 함께 되돌리는 것만 보장합니다. `user(…)`는 `user.*` 경로를 남깁니다. 어떤 리셋도 `visited(Y)`를 거짓으로 만들지 않습니다. `kept(Q, …)`는 `Q`가 `tier="run"`이면 `run.*` 경로도 남깁니다. 그 값을 지우는 새 런이 퀘스트도 `unset`으로 되돌리기 때문입니다. 어떤 경로가 쓰지만 남지 않는 `run.*` 경로를 읽으면 `E-MAYBE-UNSET`이 그대로 남습니다. `has(…)`로 가드하거나, `default:`를 주거나, 런을 넘어 유지해야 한다면 `user.*`로 선언하십시오.
 
 진입점의 기본 경우인 `D`는 `run.*`/`user.*` 경로 중 스키마 `default`를 가진 경로의 집합이며, import 계층에서 그대로 재사용합니다. *모든* 노드에서 `D ⊆ Guaranteed(n)`이 성립합니다. 이는 "기본값이 있는 경로는 항상 할당되어 있다"는 확정 할당 불변식을 전체 그래프로 끌어올린 것과 같습니다. 이 구조적 재귀는 경로 집합을 지수적으로 생성하지 않고 경로별 ∩/∪를 계산한 결과와 동일함이 증명되어 있습니다.
 
@@ -25,7 +27,7 @@ entry node:   G = P = D
 
 두 퀘스트 원자가 갈라지는 곳은 여기 하나입니다. `completed(Q)`는 `quest.Q.state == complete`이라고 가정할 수 있게 하므로, 퀘스트의 필수 목표와 `<on quest complete>` 핸들러가 쓰는 모든 것 — `writesOnComplete(Q)` — 이 표의 **양쪽**에 들어갑니다. `active(Q)`는 오직 "`Q`가 `active`에 도달했다"고만 보장합니다. 완료 쓰기는 아직 실행되지 않았을 수 있으므로 **Possible**에만 기여하고 Guaranteed에는 전혀 기여하지 않습니다.
 
-`findkai` 퀘스트는 필수 목표가 `run.kaiFound`를 쓰고, `after: 'active("findkai")'`로 게이트되어 이를 읽는 장면과 `after: 'completed("findkai")'`로 게이트된 두 번째 장면이 있다고 하겠습니다. 안전한 것은 두 번째 장면뿐입니다.
+`findkai` 퀘스트는 필수 목표가 `user.kaiFound`를 쓰고, `after: 'active("findkai")'`로 게이트되어 이를 읽는 장면과 `after: 'completed("findkai")'`로 게이트된 두 번째 장면이 있다고 하겠습니다. 안전한 것은 두 번째 장면뿐입니다.
 
 ```console
 $ lute scenario --project . envelope --node narrator.s01ep02
@@ -34,14 +36,14 @@ envelope for scene(narrator.s01ep02) (pre-entry — state available when control
   Guaranteed (safe to read under your declared routes):
     - run.greeted   written by: (nothing on a declared route reaching here — schema default only)
   Possible (set on SOME but not every declared route reaching this node; the Guaranteed paths above are not repeated):
-    - run.kaiFound   written by: …
+    - user.kaiFound   written by: …
   Guaranteed facts (hold on every declared route reaching this node):
     (none)
   Possible \ Guaranteed -- warning-grade reads (set on SOME but not every declared route; suppressed by default in whole-project `check`, surfaced here):
-    - ./scenes/whileActive.lute:13:36: state path `run.kaiFound` is set under your declared routes on SOME routes reaching this node, but not every one — not yet guaranteed; order this scene `after:` a scene every route passes that sets it, or guard the read with `has(run.kaiFound)`
+    - ./scenes/whileActive.lute:13:36: state path `user.kaiFound` is set under your declared routes on SOME routes reaching this node, but not every one — not yet guaranteed; order this scene `after:` a scene every route passes that sets it, or guard the read with `has(user.kaiFound)`
 ```
 
-그 노드의 `after`를 `completed("findkai")`로 바꾸면 `run.kaiFound`가 Guaranteed로 이동하고 `Possible \ Guaranteed`는 비게 됩니다. (`run.greeted`에는 스키마 `default`가 있으므로 `D`에 속하며 두 경우 모두 보장됩니다.)
+그 노드의 `after`를 `completed("findkai")`로 바꾸면 `user.kaiFound`가 Guaranteed로 이동하고 `Possible \ Guaranteed`는 비게 됩니다. (`run.greeted`에는 스키마 `default`가 있으므로 `D`에 속하며 두 경우 모두 보장됩니다.)
 
 `active`로 게이트된 장면에서 퀘스트의 완료 쓰기를 읽는 것은 따라서 `Possible \ Guaranteed` 경고 등급에 해당합니다 — 이는 올바른 동작이며, 바로 그 원자가 숨기지 않고 드러내도록 만든 실수입니다.
 
@@ -51,7 +53,8 @@ envelope for scene(narrator.s01ep02) (pre-entry — state available when control
 
 - `P ∈ Guaranteed(X)` → 선언된 경로에서 안전하므로 진단이 없습니다.
 - `P ∉ Possible(X)` → X 전에 `P`를 설정하는 선언된 경로가 전혀 없습니다 — **오류 등급**인 `E-STATE-MAYBE-UNAVAILABLE`이며, 기본적으로 프로젝트 전체 `lute check`가 제공합니다.
-- `P ∈ Possible(X) \ Guaranteed(X)` → 일부 경로에는 설정되지만 전부는 아닙니다 — **경고 등급**이며, 기본적으로 이 명령의 출력에서 억제됩니다. 이는 `Possible \ Guaranteed` 읽기이며, 프로젝트 전체 `lute check`가 계산하고 기본적으로 버립니다.
+- `run.*`인 `P ∈ Possible(X) \ Guaranteed(X)` → 문서 자체의 `E-MAYBE-UNSET`이 남습니다.
+- `user.*`인 `P ∈ Possible(X) \ Guaranteed(X)` → 일부 경로에는 설정되지만 전부는 아닙니다 — **경고 등급**이며, 기본적으로 이 명령의 출력에서 억제됩니다. 이는 `Possible \ Guaranteed` 읽기이며, 프로젝트 전체 `lute check`가 계산하고 기본적으로 버립니다.
 
 모든 메시지에는 "under your declared routes"라는 문구가 그대로 포함됩니다(A-hybrid 방식).
 

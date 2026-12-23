@@ -11,7 +11,7 @@ use crate::schema::{
     DefDecl, DefsFile, DirectiveDecl, DirectivesFile, EnumsFile, EventDecl, EventsFile,
     FrontmatterFile, HostTokenType, HostTokensFile, LintsFile, OccasionBody, OccasionDecl,
     OccasionTarget, OccasionsFile, PluginManifest, ProviderDecl, ProvidersFile, RewardKindDecl,
-    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate,
+    RewardKindsFile, StampAttrsFile, StateFile, StateShape, StateTemplate, ID_SHAPES,
 };
 use crate::types::{type_str, Type};
 
@@ -645,6 +645,7 @@ fn load_package(
             }),
             "providers" => {
                 read_kind::<ProvidersFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
+                    check_id_shapes(&f.providers, src, e);
                     let key = |p: &ProviderDecl| p.name.clone();
                     merge_named(
                         &mut out.providers,
@@ -1448,6 +1449,31 @@ fn check_name(
             at: offset.map(|o| crate::yaml_text::line_col(src.text, o)),
             msg,
         });
+    }
+}
+
+/// plugin §6.4: a provider's `idShape` is one of [`ID_SHAPES`], refused at its
+/// value.
+fn check_id_shapes(providers: &[ProviderDecl], src: &Source, errs: &mut Vec<LoadError>) {
+    use crate::yaml_text::YamlStep;
+    for (i, p) in providers.iter().enumerate() {
+        let Some(shape) = p.id_shape.as_deref().filter(|s| !ID_SHAPES.contains(s)) else {
+            continue;
+        };
+        let steps = [
+            YamlStep::Key("providers"),
+            YamlStep::Item(i),
+            YamlStep::Key("idShape"),
+            YamlStep::Value,
+        ];
+        let at = crate::yaml_text::yaml_span(src.text, &steps).map(|s| s.byte_start);
+        let msg = format!(
+            "provider `{}` declares `idShape: \"{shape}\"`, which is not an id shape (shapes: {}) \
+             — write one of them, or drop `idShape:` to admit any id",
+            p.name,
+            ID_SHAPES.join(", ")
+        );
+        check_name(Some(msg), at, src, errs);
     }
 }
 

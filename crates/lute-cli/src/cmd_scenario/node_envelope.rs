@@ -309,6 +309,14 @@ fn print_scene_envelope(
          Guaranteed paths above are not repeated):"
     );
     print_path_set_with_writers(out, &possible_only, &writers);
+    if possible_only.iter().any(|path| env.cleared_by_reset(path)) {
+        outln!(
+            out,
+            "  note: a new run clears `run.*` state while `visited()` stays true, so a `run.*` \
+             path is guaranteed only past `completed()` of a `tier=\"run\"` quest; reading one \
+             listed above without a guard is `E-MAYBE-UNSET`."
+        );
+    }
     outln!(
         out,
         "  Guaranteed facts (hold on every declared route reaching this node):"
