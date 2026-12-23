@@ -278,7 +278,7 @@ impl StateDecls {
         &'a self,
         path: &str,
         family: &'a StateFamily,
-    ) -> impl Iterator<Item = &'a String> + 'a {
+    ) -> impl Iterator<Item = &'a String> + 'a + use<'a> {
         let below = format!("{path}.");
         let skip = below.len();
         self.explicit

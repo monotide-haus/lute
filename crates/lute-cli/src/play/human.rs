@@ -89,7 +89,7 @@ impl<'a> DocCmds<'a> {
 
     /// The authored commands from `addr` on, in stream order — the
     /// compiler's injected staging bookkeeping skipped.
-    fn authored_from(&self, addr: &str) -> impl Iterator<Item = &'a Json> {
+    fn authored_from(&self, addr: &str) -> impl Iterator<Item = &'a Json> + use<'a> {
         let list = self.list;
         let start = self.at.get(addr).copied().unwrap_or(list.len());
         list[start..].iter().filter(|c| !is_injected(c))

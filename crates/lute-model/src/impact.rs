@@ -301,7 +301,7 @@ fn validate_occasion(model: &ProjectModel, name: &str) -> Result<(), ImpactTarge
 
 /// The graph's fact nodes of `relation`. Nodes are ordered by kind then key,
 /// so they are the run of `relation(` keys.
-fn facts_of<'g>(graph: &'g SemanticGraph, relation: &str) -> impl Iterator<Item = &'g NodeKey> {
+fn facts_of<'g>(graph: &'g SemanticGraph, relation: &str) -> impl Iterator<Item = &'g NodeKey> + use<'g> {
     let prefix = format!("{relation}(");
     graph
         .nodes

@@ -282,7 +282,7 @@ pub(crate) struct BaseFold {
 impl BaseFold {
     /// Every base state path typed by domain `name`, each member of a
     /// family typed by it included.
-    pub(crate) fn paths_typed_by<'a>(&'a self, name: &str) -> impl Iterator<Item = Cow<'a, str>> {
+    pub(crate) fn paths_typed_by<'a>(&'a self, name: &str) -> impl Iterator<Item = Cow<'a, str>> + use<'a> {
         let decls = &self.view.base().decls;
         let explicit = self
             .paths_by_domain
@@ -578,7 +578,7 @@ impl StateView {
     pub fn members_of<'a>(
         &'a self,
         family: &str,
-    ) -> impl Iterator<Item = (Cow<'a, str>, &'a StateDecl)> + 'a {
+    ) -> impl Iterator<Item = (Cow<'a, str>, &'a StateDecl)> + 'a + use<'a> {
         let at = family.len() + 1;
         self.with_prefix(&format!("{family}."))
             .filter(move |(k, _)| !k[at..].contains('.'))

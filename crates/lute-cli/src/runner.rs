@@ -1483,7 +1483,7 @@ impl Driver for RunDriver {
 fn reported_state<'m>(
     m: &'m Machine<RunDriver>,
     art: &Json,
-) -> impl Iterator<Item = (&'m String, &'m lute_runtime::Value)> {
+) -> impl Iterator<Item = (&'m String, &'m lute_runtime::Value)> + use<'m> {
     let declared: std::collections::BTreeSet<String> = art
         .get("state")
         .and_then(Json::as_array)

@@ -148,7 +148,7 @@ pub fn lint(
     let scene_words: Vec<u32> = per_doc
         .iter()
         .zip(scene_mask.iter())
-        .filter(|(_, &is_scene)| is_scene)
+        .filter(|&(_, &is_scene)| is_scene)
         .map(|(d, _)| d.tables.scene.as_ref().map_or(0, |s| s.words))
         .collect();
     let project = compute_project_row(&scene_words);

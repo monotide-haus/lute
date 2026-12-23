@@ -174,7 +174,7 @@ pub(crate) fn outputs(id: &str) -> &'static [&'static Output] {
 }
 
 /// The outputs of the command `id` that are envelopes, first one first.
-pub(crate) fn enveloped(id: &str) -> impl Iterator<Item = &'static Output> {
+pub(crate) fn enveloped(id: &str) -> impl Iterator<Item = &'static Output> + use<> {
     outputs(id)
         .iter()
         .copied()
