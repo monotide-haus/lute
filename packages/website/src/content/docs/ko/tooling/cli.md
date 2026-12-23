@@ -84,7 +84,7 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## 기계 판독 출력
 
-`lute`는 **`ATIP 2.0 CLI L0`** 을 따릅니다. `--json`을 주면 모든 명령이 공개 계약 [ATIP](https://github.com/journeyWorker/atip)의 envelope `atip/2`로 답하므로, 이 계약을 이미 다루는 호출자는 lute 전용 파서가 필요 없습니다. `compile --stream`과 `play --events`는 자체 줄 단위 프로토콜이며 이 적합성 범위 밖입니다.
+`lute`는 **`ATIP 2.0 CLI L0`** 을 따릅니다. `--json`을 주면 모든 명령이 공개 계약 [ATIP](https://github.com/journeyWorker/atip)의 envelope `atip/2`로 답하므로, 이 계약을 이미 다루는 호출자는 lute 전용 파서가 필요 없습니다. `compile --stream`과 `play --events`는 자체 줄 단위 프로토콜이며 이 적합성 범위 밖입니다. `--json`과 함께 쓰는 `-o`에는 파일을 주세요. `-o /dev/stdout`은 그 파일 내용과 envelope를 잇달아 출력합니다.
 
 텍스트가 모든 명령의 기본입니다. 첫 `--` 앞 어디에든 `--json`이 있으면 나머지 명령줄이 잘못되었더라도 **JSON 모드**입니다. 터미널 여부, 설정 파일, 환경 변수는 모드를 바꾸지 않습니다.
 

@@ -106,24 +106,42 @@ pub fn past_depth(raw: &str) -> Option<usize> {
         return None;
     }
     let text = raw.as_bytes();
-    let mut outer: Vec<Level> = Vec::new();
+    // The open brackets with the level each interrupts, and how deep those
+    // levels are when they close.
+    let mut outer: Vec<(u8, Level)> = Vec::new();
+    let mut above = 0;
     let mut level = Level::default();
+    // The last token ends an operand. A separator elsewhere is an error, and
+    // the parser drops it and nests on.
+    let mut operand = false;
     let mut next = 0;
     while next < text.len() {
         let at = next;
         next = token_end(text, at);
+        let mut ends_operand = false;
         match &text[at..next] {
-            b"(" | b"[" | b"{" => outer.push(std::mem::take(&mut level)),
-            close @ (b")" | b"]" | b"}") => {
-                if let Some(parent) = outer.pop() {
-                    let height = level.height() + 1;
-                    level = parent;
-                    level.inner = level.inner.max(height);
-                    level.members += usize::from(close == b"]");
-                }
+            [open @ (b'(' | b'[' | b'{')] => {
+                above += level.operators + level.choices + 1;
+                outer.push((*open, std::mem::take(&mut level)));
             }
-            b"," => level.end_item(),
-            b"&&" | b"||" | b":" => level.end_operand(),
+            [close @ (b')' | b']' | b'}')] => {
+                let pair = match close {
+                    b')' => b'(',
+                    b']' => b'[',
+                    _ => b'{',
+                };
+                let Some((_, parent)) = outer.pop_if(|(open, _)| *open == pair) else {
+                    continue;
+                };
+                let height = level.height() + 1;
+                level = parent;
+                above -= level.operators + level.choices + 1;
+                level.inner = level.inner.max(height);
+                level.members += usize::from(*close == b']');
+                ends_operand = true;
+            }
+            b"," if operand && !outer.is_empty() => level.end_item(),
+            b"&&" | b"||" | b":" if operand => level.end_operand(),
             b"?" => {
                 level.end_operand();
                 level.choices += 1;
@@ -131,9 +149,15 @@ pub fn past_depth(raw: &str) -> Option<usize> {
             b"." => level.members += 1,
             b"+" | b"-" | b"*" | b"/" | b"%" | b"!" | b"<" | b">" | b"==" | b"!=" | b"<="
             | b">=" | b"in" => level.end_term(),
+            [b'/', b'/', ..] => continue,
+            [first, ..] if first.is_ascii_alphanumeric() || b"_.\"'`$".contains(first) => {
+                operand = true;
+                continue;
+            }
             _ => continue,
         }
-        if outer.len() + level.height() > MAX_NESTING_DEPTH {
+        operand = ends_operand;
+        if above + level.height() > MAX_NESTING_DEPTH {
             return Some(at);
         }
     }
@@ -781,6 +805,10 @@ mod tests {
                 format!("{}1{}", "(1 + // )\n".repeat(51), ")".repeat(51)),
             ),
             (chain("1", "in ", 101), chain("1", "in ", 102)),
+            // Broken text: the parser drops the stray token and nests on.
+            (chain("1", "+,", 101), chain("1", "+,", 102)),
+            ("(]".repeat(99), "(]".repeat(101)),
+            ("1+(".repeat(49), "1+(".repeat(51)),
         ] {
             assert_eq!(past_depth(&at_limit), None, "{at_limit}");
             assert!(past_depth(&past).is_some(), "{past}");

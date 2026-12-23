@@ -78,7 +78,7 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## Machine-readable output
 
-`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim.
+`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, `-o` names a file: `-o /dev/stdout` prints that file and the envelope one after the other.
 
 Text is the default everywhere. A call is in **JSON mode** when `--json` stands anywhere before the first `--`, even when the rest of the command line is invalid. Neither a terminal nor a configuration file nor an environment variable changes the mode.
 
