@@ -1,0 +1,15 @@
+facts: ["early(jon)", "early(sol)"]
+steps:
+  - occasion: talk
+    target: npc.mira
+    expect: { winner: town.mira, presented: [town.mira, town.aside] }
+  - occasion: talk
+    target: npc.jon
+    expect: { winner: town.anyone, presented: [town.anyone, town.aside] }
+  - occasion: dawn
+    expect: { presented: [town.wake for jon, town.wake for sol] }
+  - engine: { facts: ["early(mira)"] }
+  - occasion: dawn
+    expect: { presented: [town.wake for mira] }
+expect:
+  end: complete

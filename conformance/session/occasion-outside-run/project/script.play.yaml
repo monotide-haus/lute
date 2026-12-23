@@ -1,0 +1,11 @@
+steps:
+  - occasion: visit
+    expect: { winner: finale, state: { run.over: true } }
+  - occasion: title
+    expect: { winner: gallery, state: { run.over: true } }
+  - newRun: true
+    expect: { state: { run.over: false } }
+  - occasion: visit
+    expect: { winner: finale }
+expect:
+  end: terminal

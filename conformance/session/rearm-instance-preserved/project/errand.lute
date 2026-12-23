@@ -1,0 +1,10 @@
+---
+kind: quest
+id: errand
+luteVersion: "0.54.0"
+title: Errand
+---
+<quest id="errand" title="Errand" start="true" rearm="run.restock">
+  <reward kind="XP" amount="10"/>
+  <objective id="deliver" title="Deliver" done="run.delivered"/>
+</quest>

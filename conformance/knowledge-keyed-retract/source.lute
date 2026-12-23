@@ -1,12 +1,14 @@
 ---
 kind: scene
-id: celFacts
+id: keyedRetract
 luteVersion: "0.54.0"
-title: CEL Facts
+title: Keyed retract
 uses: ./schema.yaml
 ---
-## Facts
-::assert{seen(mira, map)}
-@narrator{when="holds('seen', ['mira', 'map'])"}: holds
-@narrator{when="count('seen', ['_', '_']) == 2"}: count
-@narrator{when="countDistinct('seen', ['_', '_'], 0) == 2"}: distinct
+## Whereabouts
+@narrator{when="holds('at', ['mira', 'harbor'])"}: Mira starts at the harbor.
+::assert{at(mira, office)}
+@narrator{when="!holds('at', ['mira', 'harbor'])"}: Mira has left the harbor.
+@narrator{when="count('at', ['mira', '_']) == 1"}: Mira is in one place.
+::retract{at(jon, _)}
+@narrator{when="count('at', ['jon', '_']) == 0"}: Nobody knows where Jon is.

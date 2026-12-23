@@ -1,2 +1,5 @@
+# The schema places Mira at the harbor and this seed places Jon at the office.
+# Asserting Mira at the office replaces her keyed fact; the wildcard retract
+# removes Jon's.
 facts:
-  - "seen(jon, key)"
+  - "at(jon, office)"

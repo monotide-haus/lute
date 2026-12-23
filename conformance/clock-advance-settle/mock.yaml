@@ -1,5 +1,2 @@
-# Seed the objective's `done` predicate true: the quest activates (start=true),
-# its one required objective completes, the quest transitions to `complete`, and
-# the `questComplete` handler body runs.
-state:
-  run.atGoal: true
+# `beat.txt` names the bundle beat `advance`; the clock starts at its default.
+{}

@@ -1,0 +1,3 @@
+occasions:
+  visit: { select: first }
+  title: { select: first, outsideRun: true }

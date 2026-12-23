@@ -1,18 +1,24 @@
-# Relational world for the facts-datalog-rule conformance fixture.
-# A single derived relation `suspected` closes over a base `sawClue` delta and
-# a seeded `links` map — the engine must run the least-fixpoint to answer the
-# `holds(suspected(...))` guard.
+# `reach` recurses over `door` and stops at a `locked` room (negation inside the
+# recursion), `sealed` negates the derived `reach`, and `surveyed` counts it.
 entities:
-  who:  { members: [mira, jon] }
-  item: { members: [map, key] }
+  room: { members: [hall, study, cellar, attic] }
 
 relations:
-  sawClue:   { args: [item], tier: run }
-  links:     { args: [item, who], tier: run }
-  suspected: { args: [who], derive: true }
+  origin: { args: [room], tier: run }
+  door: { args: [room, room], tier: run }
+  locked: { args: [room], tier: run }
+  reach: { args: [room], derive: true }
+  sealed: { args: [room], derive: true }
+  surveyed: { args: [room], derive: true }
 
 facts:
-  - "links(map, mira)"
+  - "origin(hall)"
+  - "door(hall, study)"
+  - "door(study, cellar)"
+  - "door(hall, attic)"
 
 rules:
-  - "suspected(W) :- sawClue(I), links(I, W)"
+  - "reach(R) :- origin(R)"
+  - "reach(B) :- reach(A), door(A, B), not locked(B)"
+  - "sealed(R) :- room(R), not reach(R)"
+  - "surveyed(R) :- origin(R), count(reach(_)) >= 3"

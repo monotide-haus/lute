@@ -1,0 +1,23 @@
+---
+kind: lore
+luteVersion: "0.54.0"
+id: notes
+title: Lab notes
+---
+
+<entry id="labLog" target="item.lab_log" category="note" on="examine">
+  <match subject="run.burned">
+    <when is="true">
+      @narrator{code="0010"}: The page is scorched now.
+    </when>
+    <otherwise>
+      @narrator{code="0020"}: Subject E does not respond to light.
+    </otherwise>
+  </match>
+  ::assert{knows(vesna, lumen)}
+  ::set{run.reads += 1}
+</entry>
+
+<entry id="dejaVu" target="item.lab_log" category="note" on="examine" priority="10" once="run" when="entry.labLog.everRead && !entry.labLog.read">
+  @narrator{code="0010"}: You have held this page before.
+</entry>

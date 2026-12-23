@@ -1,0 +1,12 @@
+steps:
+  - engine: { state: { run.delivered: true } }
+    expect: { quests: { errand: complete } }
+  - engine: { state: { run.delivered: false, run.restock: true } }
+    expect: { quests: { errand: active } }
+  - engine: { state: { run.delivered: true } }
+    expect: { quests: { errand: complete } }
+  - engine: { state: { run.delivered: false } }
+    expect: { quests: { errand: complete } }
+expect:
+  end: complete
+  quests: { errand: complete }

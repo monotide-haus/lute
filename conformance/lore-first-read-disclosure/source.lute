@@ -2,22 +2,19 @@
 kind: lore
 luteVersion: "0.54.0"
 uses: ./schema.yaml
-title: Ship's records
+title: Lab notes
 ---
 
-<entry id="scientistLog1" target="item.torn_note_1" category="note" series="scientistLog" order="1" title="Research log, day 3">
-  <match subject="run.labBurned">
-    <when is="true">
-      @scientist: Day three. The page is scorched at the edges.
+<entry id="labLog" target="item.lab_log" category="note">
+  <match subject="entry.labLog.read">
+    <when is="false">
+      @narrator: The seal breaks as you open the log.
     </when>
     <otherwise>
-      @scientist: Day three. Subject E does not respond to light.
+      @narrator: The seal is already broken.
     </otherwise>
   </match>
-  ::assert{knows(vesna, project_lumen)}
-  ::set{run.logsRead += 1}
-</entry>
-
-<entry id="scientistLog2" target="item.torn_note_2" category="note" series="scientistLog" order="2" when="entry.scientistLog1.read">
-  @scientist: Day four. The light was never the point.
+  @narrator{when="holds('suspects', ['vesna'])"}: Too early to suspect anyone.
+  ::assert{knows(vesna, lumen)}
+  @narrator{when="holds('suspects', ['vesna'])"}: Vesna paid for Lumen and knew about it.
 </entry>

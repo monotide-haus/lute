@@ -1,2 +1,4 @@
+# First read of `labLog`: nothing is seeded about reading it. `funded(vesna)` is
+# one premise of `suspects`; the entry's `assert` discloses the other.
 facts:
-  - "seen(jon, key)"
+  - "funded(vesna)"

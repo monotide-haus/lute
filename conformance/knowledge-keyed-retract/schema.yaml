@@ -1,7 +1,7 @@
 entities:
-  who: { members: [mira, jon] }
-  item: { members: [map, key] }
+  person: { members: [mira, jon] }
+  place: { members: [harbor, office] }
 relations:
-  seen: { args: [who, item], tier: run }
+  at: { args: [person, place], tier: run, key: [0] }
 facts:
-  - "seen(jon, key)"
+  - "at(mira, harbor)"
