@@ -17,10 +17,5 @@ export {
   IdleScreen as Idle,
 } from "./common.js";
 export { BacklogScreen, BacklogScreen as Backlog, HudScreen, HudScreen as Hud } from "./backlog.js";
-export {
-  SaveLoadScreen,
-  SaveLoadScreen as SaveLoad,
-  SLOTS_PER_PAGE,
-  pageSlots,
-} from "./save-load.js";
+export { SaveLoadScreen, SaveLoadScreen as SaveLoad, SLOTS_PER_PAGE } from "./save-load.js";
 export { SettingsScreen, SettingsScreen as Settings } from "./settings.js";

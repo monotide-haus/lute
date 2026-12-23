@@ -43,6 +43,19 @@ export class FocusManager {
     if (this.index >= this.items.length) this.index = this.items.length - 1;
   }
 
+  /** Forget every widget and the ring: the screen is rebuilding its controls. */
+  clear(): void {
+    this.items.length = 0;
+    this.index = -1;
+    this.ring?.removeFromParent();
+    this.ring = undefined;
+  }
+
+  /** Focus a registered widget. */
+  focusOn(item: Focusable): void {
+    this.focus(this.items.indexOf(item));
+  }
+
   /** Move focus by a tab or arrow direction. */
   move(delta: number): void {
     if (this.items.length === 0) return;

@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { Effect, Stream } from "effect";
+import { describe, expect, it, vi } from "vitest";
+import { Effect, Fiber, Stream } from "effect";
 import { Container, Sprite, Text, Texture } from "pixi.js";
-import type { PlayerAction, Settings } from "@lute-lang/player";
+import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
 import { BacklogScreen, HudScreen } from "../../../src/ui/screens/backlog.js";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../../../src/ui/screens/common.js";
 import { SaveLoadScreen } from "../../../src/ui/screens/save-load.js";
 import { SettingsScreen } from "../../../src/ui/screens/settings.js";
+import { Ui } from "../../../src/ui/ui.js";
 import { Button, Panel, Segmented, Slider, Toggle } from "../../../src/ui/widgets/index.js";
 const theme = {
   font: "sans-serif",
@@ -102,22 +103,207 @@ it("Backlog rows show the cast display name", () => {
     theme,
     () => {},
   );
-  const texts = (node: Container): string[] =>
-    node.children.flatMap((child) =>
-      child instanceof Text ? [child.text] : child instanceof Container ? texts(child) : [],
-    );
   expect(texts(view)).toContain("에다");
 });
-it("SaveLoad empty slot emits saveSlot and close", () => {
+const save = (slot: SlotId): SlotInfo => ({
+  slot,
+  label: `save ${slot}`,
+  savedAt: "",
+  thumbnail: undefined,
+});
+function saveLoad(
+  mode: "save" | "load",
+  slots: ReadonlyArray<SlotInfo>,
+  occupied: ReadonlyArray<SlotId> = slots.map((entry) => entry.slot),
+): Extract<ScreenModel, { _tag: "SaveLoad" }> {
+  return { _tag: "SaveLoad", mode, slots, occupied };
+}
+function texts(node: Container): string[] {
+  return node.children.flatMap((child) =>
+    child instanceof Text ? [child.text] : child instanceof Container ? texts(child) : [],
+  );
+}
+/** Activate every button below `screen` captioned `caption`. */
+function press(screen: Container, caption: string): void {
+  buttons(screen)
+    .filter((button) => texts(button).includes(caption))
+    .forEach((button) => button.activate());
+}
+it("SaveLoad empty cards save to their own slot numbers on every page", () => {
   const value = actions();
   const view = new SaveLoadScreen(
-    { _tag: "SaveLoad", mode: "save", page: 0, slots: [] },
+    saveLoad("save", [save("quick"), save("auto")]),
     theme,
     value.emit,
   );
-  buttons(view).forEach((button) => button.activate());
-  expect(value.values).toContainEqual({ type: "close" });
-  expect(value.values).toContainEqual({ type: "saveSlot", slot: 0 });
+  press(view, "Save");
+  press(view, "Next");
+  press(view, "Save");
+  press(view, "Close");
+  expect(value.values).toEqual([
+    ...Array.from({ length: 12 }, (_, index) => ({ type: "saveSlot", slot: index + 1 })),
+    { type: "close" },
+  ]);
+});
+it("SaveLoad shows a slot whose save cannot be read as taken, not empty", () => {
+  const view = new SaveLoadScreen(saveLoad("save", [], [2]), theme, () => {});
+  expect(texts(view).filter((text) => text === "Slot in use")).toHaveLength(1);
+  expect(texts(view).filter((text) => text === "Empty slot")).toHaveLength(5);
+  expect(texts(view)).not.toContain("Delete");
+});
+it("SaveLoad keeps Save and Delete of a card apart", () => {
+  const view = new SaveLoadScreen(saveLoad("save", [save(1)]), theme, () => {});
+  const box = (caption: string) =>
+    buttons(view)
+      .find((button) => texts(button).includes(caption))!
+      .getBounds();
+  const [saves, deletes] = [box("Save"), box("Delete")];
+  expect(saves.x + saves.width).toBeLessThanOrEqual(deletes.x);
+});
+it("SaveLoad pages through the saves by keyboard", () => {
+  const saves = Array.from({ length: 13 }, (_, index) => save(index + 1));
+  const view = new SaveLoadScreen(saveLoad("load", saves), theme, () => {});
+  const shown = (): string[] => texts(view).filter((text) => text.startsWith("save "));
+  const labels = (from: number, to: number): string[] =>
+    saves.slice(from - 1, to).map((entry) => entry.label);
+  expect(shown()).toEqual(labels(1, 6));
+  expect(texts(view)).not.toContain("Previous");
+  // Back from the first card: Close, then Next.
+  view.handleKey("ArrowUp");
+  view.handleKey("ArrowUp");
+  view.handleKey("Enter");
+  expect(shown()).toEqual(labels(7, 12));
+  view.handleKey("Enter");
+  expect(shown()).toEqual(labels(13, 13));
+  expect(texts(view)).not.toContain("Next");
+  // The last page has no Next: focus moved to Previous.
+  view.handleKey("Enter");
+  expect(shown()).toEqual(labels(7, 12));
+});
+it("SaveLoad keeps its page when a delete is cancelled and starts over when reopened", () => {
+  const root = new Container();
+  const ui = new Ui(root, theme);
+  const show = (screen: ScreenModel): void => Effect.runSync(ui.show(screen));
+  const model = () => saveLoad("save", [save(1), save(7)]);
+  show(model());
+  press(root, "Next");
+  show({ _tag: "Confirm", message: "Delete this save?" });
+  show(model());
+  expect(texts(root)).toContain("save 7");
+  Effect.runSync(ui.hide);
+  show(model());
+  expect(texts(root)).toContain("save 1");
+  expect(texts(root)).not.toContain("save 7");
+});
+
+/** The input layer reading a stubbed standard pad, and what it emits. */
+async function padInput(
+  options: {
+    readonly held?: ReadonlyArray<number>;
+    readonly uiKey?: (key: string) => boolean;
+  } = {},
+) {
+  let held = options.held ?? [];
+  let connected = true;
+  const read = vi.spyOn(navigator, "getGamepads").mockImplementation(() => [
+    connected
+      ? ({
+          index: 0,
+          connected,
+          mapping: "standard",
+          buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: held.includes(index) })),
+        } as unknown as Gamepad)
+      : null,
+  ]);
+  const emitted: PlayerAction[] = [];
+  const uiKey = options.uiKey;
+  const fiber = Effect.runFork(
+    Stream.runForEach(
+      layer(document.body, undefined, () => uiKey !== undefined, undefined, uiKey),
+      (action) => Effect.sync(() => emitted.push(action)),
+    ),
+  );
+  /** Let the layer read the pad and deliver what it emitted. */
+  const settle = async (): Promise<void> => {
+    for (let frame = 0; frame < 3; frame += 1)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  await vi.waitFor(() => expect(read).toHaveBeenCalled());
+  return {
+    emitted,
+    read,
+    settle,
+    press: async (...pressed: number[]): Promise<void> => {
+      held = pressed;
+      await settle();
+    },
+    connect: async (value: boolean): Promise<void> => {
+      connected = value;
+      await settle();
+    },
+    unmount: () => Effect.runPromise(Fiber.interrupt(fiber)),
+  };
+}
+describe("Input layer gamepad", () => {
+  const skip = (held: boolean): PlayerAction => ({ type: "skipHold", held });
+
+  it("advances the line once per press of A", async () => {
+    const pad = await padInput();
+    await pad.press(0);
+    await pad.settle();
+    expect(pad.emitted).toEqual([{ type: "advance" }]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("ignores a button already down when polling starts", async () => {
+    const pad = await padInput({ held: [0] });
+    await pad.settle();
+    expect(pad.emitted).toEqual([]);
+    await pad.press();
+    await pad.press(0);
+    expect(pad.emitted).toEqual([{ type: "advance" }]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("releases a held RB on disconnect and on window blur", async () => {
+    const pad = await padInput();
+    await pad.press(5);
+    await pad.connect(false);
+    expect(pad.emitted).toEqual([skip(true), skip(false)]);
+    await pad.press();
+    await pad.connect(true);
+    await pad.press(5);
+    window.dispatchEvent(new Event("blur"));
+    await pad.settle();
+    expect(pad.emitted).toEqual([skip(true), skip(false), skip(true), skip(false)]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
+
+  it("neither reads the pad nor emits after unmount", async () => {
+    const pad = await padInput();
+    await pad.unmount();
+    pad.read.mockClear();
+    await pad.press(0);
+    expect(pad.read).not.toHaveBeenCalled();
+    expect(pad.emitted).toEqual([]);
+    pad.read.mockRestore();
+  });
+
+  it("acts on the screen that has the focus, not on the story", async () => {
+    const keys: string[] = [];
+    const pad = await padInput({ uiKey: (key) => keys.push(key) > 0 });
+    for (const button of [0, 1, 3, 4, 5]) {
+      await pad.press(button);
+      await pad.press();
+    }
+    expect(keys).toEqual(["Enter", "Escape", "PageUp"]);
+    expect(pad.emitted).toEqual([]);
+    await pad.unmount();
+    pad.read.mockRestore();
+  });
 });
 it("Settings renders all controls", () => {
   const view = new SettingsScreen(

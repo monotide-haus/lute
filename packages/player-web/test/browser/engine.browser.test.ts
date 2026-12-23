@@ -26,14 +26,18 @@ describe("Pixi engine browser", () => {
           pixi.app.renderer.resize(800, 600);
           expect(root.scale.x).toBeCloseTo(0.416667);
           expect(root.children).toEqual([
-            pixi.layers.background,
-            pixi.layers.camera,
-            pixi.layers.cg,
-            pixi.layers.video,
+            pixi.layers.stage,
+            pixi.layers.effects,
             pixi.layers.dialogue,
             pixi.layers.choice,
             pixi.layers.overlay,
             pixi.layers.transition,
+          ]);
+          expect(pixi.layers.stage.children).toEqual([
+            pixi.layers.background,
+            pixi.layers.camera,
+            pixi.layers.cg,
+            pixi.layers.video,
           ]);
           expect(pixiAppOf(element)).toBe(pixi);
         }).pipe(Effect.provide(layer)),

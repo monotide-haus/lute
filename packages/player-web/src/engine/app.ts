@@ -23,11 +23,13 @@ const makeLayers = (): Layers => {
   const actors = new Container();
   camera.addChild(actors);
   return {
+    stage: new Container(),
     background: new Container(),
     camera,
     actors,
     cg: new Container(),
     video: new Container(),
+    effects: new Container(),
     dialogue: new Container(),
     choice: new Container(),
     overlay: new Container(),
@@ -62,11 +64,10 @@ export class PixiApp extends Context.Service<PixiApp, PixiAppShape>()("Lute.Web.
         element.appendChild(app.canvas);
         const root = new Container();
         const layers = makeLayers();
+        layers.stage.addChild(layers.background, layers.camera, layers.cg, layers.video);
         root.addChild(
-          layers.background,
-          layers.camera,
-          layers.cg,
-          layers.video,
+          layers.stage,
+          layers.effects,
           layers.dialogue,
           layers.choice,
           layers.overlay,

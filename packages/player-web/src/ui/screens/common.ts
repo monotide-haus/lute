@@ -47,12 +47,14 @@ export abstract class ScreenView extends Container {
   /** Add a button and register it in keyboard focus order. */
   protected button(
     text: string,
-    action: PlayerAction,
+    action: PlayerAction | (() => void),
     x: number,
     y: number,
     disabled = false,
   ): Button {
-    const button = new Button(text, this.theme, () => this.emitAction(action));
+    const button = new Button(text, this.theme, () =>
+      typeof action === "function" ? action() : this.emitAction(action),
+    );
     button.position.set(x, y);
     button.setEnabled(!disabled);
     this.addChild(button);
@@ -67,6 +69,7 @@ export abstract class ScreenView extends Container {
 
   /** Clear scene children and focus before rebuilding dynamic content. */
   protected clearContent(): void {
+    this.focus.clear();
     while (this.children.length > 2) this.removeChildAt(2);
   }
 }
