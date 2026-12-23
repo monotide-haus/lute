@@ -60,10 +60,11 @@ fn select_scripts(
             } else if name.ends_with(".play.yaml") {
                 play_files.push(operand.clone());
             } else {
+                let given = operand.display().to_string();
                 return Err(envelope::fail(
                     CliError::usage(format!(
                         "lute test: {} is not a directory, a `*.test.yaml` or a `*.play.yaml`",
-                        operand.display()
+                        envelope::shown(&given, "<PATH>")
                     ))
                     .with_argument("PATH"),
                 ));
@@ -78,9 +79,11 @@ fn select_scripts(
                     play_files.extend(p);
                 }
                 (Err(e), _) | (_, Err(e)) => {
+                    let kind = e.kind();
                     let e = lute_manifest::io_reason(&e);
                     return Err(envelope::fail(CliError::io(
                         operand,
+                        kind,
                         format!("lute: cannot walk {}: {e}", operand.display()),
                     )));
                 }
@@ -372,7 +375,7 @@ impl Shared {
             let model = memo.single_root(&root, &opts).map_err(|error| {
                 let message = format!("lute: cannot build project {}: {error}", root.display());
                 match *error {
-                    ModelError::Io(_) | ModelError::Input(_) => {
+                    ModelError::Io { .. } | ModelError::Read(_) | ModelError::Input(_) => {
                         Stop::Refused(crate::project::model_cli_error_with_message(
                             &root,
                             &error,
@@ -622,10 +625,12 @@ fn run_one_test(
     let text = match std::fs::read_to_string(test_file) {
         Ok(t) => t,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute: cannot read {}: {e}", test_file.display());
             return Err(Stop::Refused(CliError::io(
                 test_file,
+                kind,
                 lute_core_span::plain_message(&message),
             )));
         }

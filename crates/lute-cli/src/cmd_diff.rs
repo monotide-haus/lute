@@ -96,6 +96,8 @@ enum SideError {
     Absent(String),
     /// It exists and cannot be used.
     Unusable(String),
+    /// The temporary copy of the revision cannot be written at this path.
+    Unwritten(PathBuf, String),
 }
 impl From<String> for SideError {
     fn from(message: String) -> Self {
@@ -112,7 +114,7 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, CliError> {
     let text = side.to_string_lossy();
     let Some(revision) = text.strip_prefix("git:") else {
         if !side.is_dir() {
-            return Err(CliError::io(
+            return Err(CliError::not_a_directory(
                 side,
                 format!("lute diff: {} is not a project directory", side.display()),
             ));
@@ -126,6 +128,9 @@ fn materialize(side: &Path, other: &Path) -> Result<Materialized, CliError> {
         let (code, message) = match error {
             SideError::Absent(message) => (ErrorCode::PathNotFound, message),
             SideError::Unusable(message) => (ErrorCode::PathInvalid, message),
+            SideError::Unwritten(path, message) => {
+                return CliError::output(&path, format!("lute diff: {message}"));
+            }
         };
         CliError::new(code, format!("lute diff: {message}")).with_path(side)
     })
@@ -175,8 +180,12 @@ fn materialize_revision(revision: &str, other: &Path) -> Result<Materialized, Si
         .map_err(|e| e.to_string())?
         .as_nanos();
     let root = std::env::temp_dir().join(format!("lute-diff-{}-{stamp}", std::process::id()));
-    std::fs::create_dir_all(&root)
-        .map_err(|e| format!("cannot create temporary directory: {e}"))?;
+    std::fs::create_dir_all(&root).map_err(|e| {
+        SideError::Unwritten(
+            root.clone(),
+            format!("cannot create temporary directory: {e}"),
+        )
+    })?;
     let archive = root.with_extension("tar");
     let _archive_cleanup = ArchiveCleanup(archive.clone());
     let mut git = git();
@@ -194,8 +203,9 @@ fn materialize_revision(revision: &str, other: &Path) -> Result<Materialized, Si
             String::from_utf8_lossy(&status.stderr).trim()
         )));
     }
-    std::fs::write(&archive, status.stdout)
-        .map_err(|e| format!("cannot write git archive: {e}"))?;
+    std::fs::write(&archive, status.stdout).map_err(|e| {
+        SideError::Unwritten(archive.clone(), format!("cannot write git archive: {e}"))
+    })?;
     let listing = Command::new("tar")
         .args(["-tf"])
         .arg(&archive)

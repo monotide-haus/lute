@@ -283,10 +283,8 @@ fn wip_is_whole_project_only_and_a_directory_operand_names_project() {
         message.contains("is a directory — check the whole project with lute check --project"),
         "{message}"
     );
-    assert_eq!(
-        error["hint"]["text"],
-        format!("lute check --project {}", operand.display())
-    );
+    // The refusal does not repeat the operand.
+    assert_eq!(error["hint"]["text"], "lute check --project <DIR>");
 }
 
 #[test]

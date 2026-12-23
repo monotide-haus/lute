@@ -128,9 +128,11 @@ pub fn run(
             }
         }
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(envelope::CliError::io(
                 project,
+                kind,
                 format!("lute: cannot walk {} for manifests: {e}", project.display()),
             ));
         }

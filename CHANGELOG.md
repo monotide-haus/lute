@@ -77,7 +77,7 @@ Which axes moved substantively:
 | CLI | `context --node` and `--at` in text mode print their line without `schemaVersion`. | None, or use `--json` and `meta.schemaVersion`. |
 | Tooling | Telemetry records only a command that ran. A refusal, `--help`, `--version` and `schema` record nothing. | None. A count of failed calls no longer includes refusals. |
 | Tooling | `schemas/lute-check-report-1.0.schema.json` replaces `schemas/lute-check-report-0.48.schema.json` and describes the `data` of `lute check --json`. | Point validators at the new file and pass them `.data`. |
-| Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`). `PatchRefusal::Commit` (`lute-model`) is split from `Io`: the result could not be written. | Match on the variant. |
+| Rust API | Removed: `TraceExit::code` (`lute-trace`), `PlayHalt::exit_code` (`lute-runtime`), `SemanticDiff::schema_version` (`lute-model`), `events::ScriptRunError::{Load, Plan}` (`lute-cli`). `PatchRefusal::Commit` (`lute-model`) is split from `Io`: the result could not be written. `PatchRefusal::Io` carries the failure's `kind`; `ModelError::Io` is `{kind, message}`, and a document that cannot be read is `ModelError::Read`. | Match on the variant. |
 | Release | All axes `0.54.0`; schemas `-0.54`; `bindingsVersion` and saves `"0.54"`. | Widen gates from `0.53` to `0.54`; a `"0.53"` save is refused as every minor's is. |
 
 ### Syntax
@@ -115,6 +115,12 @@ Which axes moved substantively:
 - A refused command line names the argument and the rule in `error.message` and
   `error.hint`, never the value that was given: a rewritten command reads
   `lute check --project <DIR>`. Text mode still shows the values.
+- `check --project` names a project that does not resolve, such as an unknown
+  `defaultProfile` or a missing plugin, in `data.project_diagnostics`.
+- `constraints --script` and `context --script` with a path that does not exist
+  are refused (exit `2`).
+- `--explain <CODE>` together with `--json` is refused (`INPUT_INVALID`,
+  `CONSTRAINT`).
 - `loc export` takes `--json`: `data` is the rows. With `-o` it writes the file
   and answers `{output, units}`, the path and the number of rows. `--format csv
   --json` needs `-o`.
@@ -124,6 +130,15 @@ Which axes moved substantively:
 - `tag`, `fix`, `fmt` and `catalog refresh` read every file before they write
   one: an unreadable file now leaves every file unchanged. They used to stop,
   or go on, with some files rewritten.
+- `tag`, `fix`, `fmt` and `catalog refresh` go on past a file they cannot write
+  and answer `OUTPUT_FAILED` with their report, in which only a written file
+  counts as written. `fmt` stopped at the first.
+- `run` and `play` keep the finished transcript when `--conditions-output`
+  cannot be written.
+- `play --events` on a project that does not compile exits `1`, as `play` does.
+- A directory that cannot be created is `OUTPUT_FAILED`.
+- A failed `patch` leaves no temporary copy and no temporary file behind.
+- In text mode a closed stdout ends a command without a panic message.
 - `compile --stream` and `play --events` keep their line protocols. They are
   outside the `ATIP 2.0 CLI L0` claim and are refused together with `--json`.
 

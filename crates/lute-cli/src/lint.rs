@@ -95,9 +95,11 @@ fn read_root_config(
             return Ok(None);
         }
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 &path,
+                kind,
                 format!("lute: cannot read {}: {e}", path.display()),
             )));
         }
@@ -273,9 +275,11 @@ fn lint_target(
     let meta = match std::fs::metadata(path) {
         Ok(m) => m,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 path,
+                kind,
                 format!("lute: cannot read {}: {e}", path.display()),
             )));
         }
@@ -300,9 +304,11 @@ fn lint_target(
         m
     } else {
         let files = find_lute_files(path).map_err(|e| {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             envelope::fail(CliError::io(
                 path,
+                kind,
                 format!("lute: cannot walk {}: {e}", path.display()),
             ))
         })?;
@@ -469,23 +475,27 @@ fn cwd_relative(dir: &Path) -> PathBuf {
 fn respell_under(dir: &Path, root: &Path, files: Vec<PathBuf>) -> Result<Vec<PathBuf>, ExitCode> {
     let canonical = |p: &Path| {
         std::fs::canonicalize(p).map_err(|e| {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             envelope::fail(CliError::io(
                 p,
+                kind,
                 format!("lute: cannot read {}: {e}", p.display()),
             ))
         })
     };
     let (canonical_dir, canonical_root) = (canonical(dir)?, canonical(root)?);
     let Ok(inside) = canonical_dir.strip_prefix(&canonical_root) else {
+        let given = dir.display().to_string();
+        let project = root.display().to_string();
+        // No `x-lute.path`: it would repeat the refused value.
         return Err(envelope::fail(
             CliError::usage(format!(
                 "lute lint: {} is not inside the project {}",
-                dir.display(),
-                root.display()
+                envelope::shown(&given, "<PATH>"),
+                envelope::shown(&project, "<DIR>")
             ))
-            .with_argument("PATH")
-            .with_path(dir),
+            .with_argument("PATH"),
         ));
     };
     let base = if inside.as_os_str().is_empty() {

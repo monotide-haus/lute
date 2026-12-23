@@ -176,8 +176,7 @@ pub fn run() -> ExitCode {
         // The answer names the panic; stderr stays empty.
         std::panic::set_hook(Box::new(|_| {}));
     }
-    let ended = std::panic::catch_unwind(|| dispatch(&args))
-        .unwrap_or_else(|panic| Ended::Ran(envelope::defect(panic_message(panic.as_ref()))));
+    let ended = caught(|| dispatch(&args));
     let (code, ran) = match ended {
         Ended::Ran(code) => (code, true),
         Ended::Described(code) => (code, false),
@@ -207,6 +206,12 @@ enum Ended {
     Ran(ExitCode),
     /// It only described lute: `--help`, `--version`, `schema`.
     Described(ExitCode),
+}
+
+/// Run `command`; a panic is answered as the defect it is.
+fn caught(command: impl FnOnce() -> Ended + std::panic::UnwindSafe) -> Ended {
+    std::panic::catch_unwind(command)
+        .unwrap_or_else(|panic| Ended::Ran(envelope::defect(panic_message(panic.as_ref()))))
 }
 
 /// The text a panic carries.
@@ -821,4 +826,17 @@ fn explain_subcommand_typo() -> Option<String> {
             .iter()
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'-');
     looks_like_code.then(|| code.clone())
+}
+
+#[cfg(test)]
+mod caught_tests {
+    use super::*;
+
+    /// A panic ends the run as a failed one with an answer to give, not as
+    /// an abort (dsl 0.54.0 §2.3).
+    #[test]
+    fn a_panic_is_a_failed_run() {
+        let ended = caught(|| panic!("a defect"));
+        assert!(matches!(ended, Ended::Ran(code) if code == ExitCode::from(1)));
+    }
 }

@@ -17,7 +17,7 @@
 //! file was refused (`--renumber --commit` on a `codesLocked:` or structurally
 //! broken document), `--check` found a change or a file could not be written,
 //! `2` on an unreadable path. With `--json` the answer is the one report over
-//! every file, or the failure of the first file that could not be written.
+//! every file, beside the failure of the first that could not be written.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -94,7 +94,7 @@ fn io_message(path: &Path, verb: &str, e: &std::io::Error) -> String {
 
 /// The refusal of a `path` that cannot be read or walked.
 fn io_failure(path: &Path, verb: &str, e: &std::io::Error) -> CliError {
-    CliError::io(path, io_message(path, verb, e))
+    CliError::io(path, e.kind(), io_message(path, verb, e))
 }
 
 fn read(file: &Path) -> Result<String, CliError> {
@@ -281,18 +281,12 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
                 records.push(record);
             }
             Err(err) => {
-                // JSON mode answers with the first failure and notes the rest.
-                if opts.json && failure.is_none() {
-                    failure = Some(err);
-                } else {
-                    eprintln!("{err}");
-                }
+                envelope::write_failed(&mut failure, err);
+                // Its row says nothing was changed.
+                records.push(TagFile::new(file, opts.renumber));
                 worst = Outcome::Failed;
             }
         }
-    }
-    if let Some(err) = failure {
-        return envelope::fail(err);
     }
     let total = files.len();
     if preview || opts.check {
@@ -321,9 +315,10 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
     if !opts.json {
         return outcome.into();
     }
-    envelope::emit_report(
+    envelope::emit_report_failing(
         &outputs::TAG,
         outcome,
+        failure,
         &json!({
             "mode": if opts.renumber { "renumber" } else { "tag" },
             "applied": records.iter().any(|r| r.written),
@@ -649,7 +644,7 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
         } else {
             Scope::Tree(file)
         };
-        match fix_file(file, scope, &inputs, volume, !check) {
+        match fix_file(file, scope, &inputs, volume, !check, &mut failure) {
             Ok(fixed) => {
                 if fixed.outcome == Outcome::Changed {
                     changed += 1;
@@ -659,18 +654,10 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
                 rows.push((file.clone(), fixed));
             }
             Err(err) => {
-                // JSON mode answers with the first failure and notes the rest.
-                if json && failure.is_none() {
-                    failure = Some(err);
-                } else {
-                    eprintln!("{err}");
-                }
+                envelope::write_failed(&mut failure, err);
                 worst = Outcome::Failed;
             }
         }
-    }
-    if let Some(err) = failure {
-        return envelope::fail(err);
     }
     if !single {
         let verb = if check { "would apply" } else { "applied" };
@@ -683,9 +670,10 @@ pub fn run_fix(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
     if !json {
         return outcome.into();
     }
-    envelope::emit_report(
+    envelope::emit_report_failing(
         &outputs::FIX,
         outcome,
+        failure,
         &json!({
             "applied": !check && changed > 0,
             "files": rows
@@ -888,6 +876,7 @@ fn fix_file(
     inputs: &FixInputs,
     volume: bool,
     write_files: bool,
+    failure: &mut Option<CliError>,
 ) -> Result<FileFix, CliError> {
     let text = read(file)?;
     let yaml = file
@@ -953,7 +942,15 @@ fn fix_file(
         .collect::<Vec<_>>()
         .join(", ");
     if write_files {
-        write(file, &out)?;
+        if let Err(error) = write(file, &out) {
+            envelope::write_failed(failure, error);
+            // Nothing of it was applied; what it keeps still stands.
+            return Ok(FileFix {
+                outcome: Outcome::Failed,
+                rules: RuleCounts::default(),
+                kept: legacy.kept,
+            });
+        }
         scope.say(&format!("applied {changed} fix(es): {named}"));
     } else {
         scope.say(&format!("would apply {changed} fix(es): {named}"));

@@ -429,9 +429,11 @@ fn stamp_project_identity_renames(
 /// of the round trip name the same defect the same way.
 fn load_locale_bundle(path: &Path) -> Result<lute_compile::locale::LocaleBundle, ExitCode> {
     let text = std::fs::read_to_string(path).map_err(|e| {
+        let kind = e.kind();
         let e = lute_manifest::io_reason(&e);
         envelope::fail(CliError::io(
             path,
+            kind,
             format!("lute: cannot read {}: {e}", path.display()),
         ))
     })?;

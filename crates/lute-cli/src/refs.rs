@@ -74,7 +74,8 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
             }
             _ => {
                 let message = format!(
-                    "lute refs: `--attr {a}` is not `<directive>.<attr>` (e.g. `give.item`)"
+                    "lute refs: `--attr {}` is not `<directive>.<attr>` (e.g. `give.item`)",
+                    envelope::shown(a, "<DIRECTIVE.ATTR>")
                 );
                 return envelope::fail(CliError::usage(message).with_argument("--attr"));
             }
@@ -87,9 +88,10 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
     let files = match crate::find_lute_files(dir) {
         Ok(f) => f,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute refs: cannot walk {}: {e}", dir.display());
-            return envelope::fail(CliError::io(dir, message));
+            return envelope::fail(CliError::io(dir, kind, message));
         }
     };
     // Desugared as every pass reads it (dsl 0.27.0 §6/§8).
@@ -102,9 +104,10 @@ pub fn run_refs(dir: &Path, attrs: &[String], rewards: &[String], json: bool) ->
         match doc {
             Ok(d) => docs.push((path, d)),
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute refs: cannot read {}: {e}", path.display());
-                return envelope::fail(CliError::io(path, message));
+                return envelope::fail(CliError::io(path, kind, message));
             }
         }
     }

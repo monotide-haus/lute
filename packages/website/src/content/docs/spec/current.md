@@ -532,6 +532,9 @@ local telemetry is opt-out with `LUTE_TELEMETRY=0` or `DO_NOT_TRACK=1`. Artifact
 
 ## 0.48 CLI grammar addendum
 
+*Replaced in 0.54.0, for the report only: `check --json` answers in the `atip/2` envelope. The command
+grammar below stays. See [What is current at 0.54.0](#what-is-current-at-0540).*
+
 0.48.0 changes the command line (and one behaviour, below); the language and artifact shapes are unchanged.
 A project is always named with `--project <DIR>`, and a command given no `--project`
 finds the nearest `lute.project.yaml` at or above the current directory (or at or above the

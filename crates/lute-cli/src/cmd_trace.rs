@@ -133,11 +133,12 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
                     ids.join(", ")
                 ));
             }
+            let file = file.display().to_string();
             return envelope::fail(CliError::missing(
                 "--entry",
                 format!(
                     "lute trace: {} is a lore document — pass {}",
-                    file.display(),
+                    envelope::shown(&file, "<FILE>"),
                     ways.join(" or ")
                 ),
             ));
@@ -149,9 +150,11 @@ pub(crate) fn run_trace(opts: &TraceOptions<'_>) -> ExitCode {
             let text = match std::fs::read_to_string(path) {
                 Ok(t) => t,
                 Err(e) => {
+                    let kind = e.kind();
                     let e = lute_manifest::io_reason(&e);
                     return envelope::fail(CliError::io(
                         path,
+                        kind,
                         format!("lute: cannot read {}: {e}", path.display()),
                     ));
                 }

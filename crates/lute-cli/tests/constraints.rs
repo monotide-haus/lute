@@ -283,3 +283,39 @@ fn a_play_that_completes_a_quest_is_a_witness() {
         .unwrap_or_else(|| panic!("{v}"));
     assert_eq!(tour["classification"], "witnessed", "{v}");
 }
+
+/// A `--script` that names no file is refused, not an empty selection: by
+/// `constraints`, also in a project without constraints, and by `context`.
+#[test]
+fn a_missing_witness_script_is_refused() {
+    let root = lute_scratch::ScratchDir::named("missing-script");
+    write(
+        &root,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
+    );
+    write(&root, "open.lute", &scene("open", ""));
+    let missing = root.join("nope.play.yaml");
+    let scene_file = root.join("open.lute");
+    let missing = missing.to_str().unwrap();
+    for args in [
+        vec!["constraints"],
+        vec![
+            "context",
+            scene_file.to_str().unwrap(),
+            "--node",
+            "scene:open",
+        ],
+    ] {
+        let out = Command::new(BIN)
+            .args(&args)
+            .args(["--script", missing, "--json", "--project"])
+            .arg(&*root)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "PATH_NOT_FOUND", "{args:?}: {error}");
+        assert_eq!(error["x-lute"]["path"], missing, "{args:?}: {error}");
+    }
+}

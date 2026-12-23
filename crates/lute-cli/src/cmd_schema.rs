@@ -31,7 +31,7 @@ pub(crate) fn run(path: &[String], json: bool) -> ExitCode {
                     &id,
                     format!(
                         "lute schema: there is no command `{}`; `lute schema` lists them",
-                        unknown.trim_start()
+                        envelope::shown(unknown.trim_start(), "<COMMAND>")
                     ),
                 ));
             };

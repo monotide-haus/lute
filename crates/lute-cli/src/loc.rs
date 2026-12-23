@@ -624,9 +624,10 @@ fn is_component_document(doc: &Document) -> bool {
 /// base and vocabulary per key, not per file.
 fn collect_units(dir: &Path) -> Result<Vec<Unit>, ExitCode> {
     let files = find_lute_files(dir).map_err(|e| {
+        let kind = e.kind();
         let e = lute_manifest::io_reason(&e);
         let message = format!("lute loc: cannot walk {}: {e}", dir.display());
-        crate::envelope::fail(crate::envelope::CliError::io(dir, message))
+        crate::envelope::fail(crate::envelope::CliError::io(dir, kind, message))
     })?;
     let cache = InputCache::default();
     let mut units = Vec::new();
@@ -708,10 +709,14 @@ fn collect_units(dir: &Path) -> Result<Vec<Unit>, ExitCode> {
 /// Extract translatable lines to a localization export. See [`crate::LocCommand::Export`].
 pub fn run_export(dir: &Path, format: &str, out: Option<&Path>, json: bool) -> ExitCode {
     if format != "json" && format != "csv" {
-        let message =
-            format!("lute loc export: unknown format `{format}` (expected `json` or `csv`)");
+        let message = format!(
+            "lute loc export: unknown format `{}` (expected `json` or `csv`)",
+            crate::envelope::shown(format, "<FORMAT>")
+        );
         return crate::envelope::fail(
-            crate::envelope::CliError::usage(message).with_argument("--format"),
+            crate::envelope::CliError::usage(message)
+                .with_argument("--format")
+                .with_expected(["json", "csv"].map(str::to_string).into()),
         );
     }
     if json && out.is_none() && format == "csv" {
@@ -1309,9 +1314,10 @@ pub fn run_import(files: &[PathBuf], out: Option<&Path>, json: bool) -> ExitCode
         let text = match std::fs::read_to_string(file) {
             Ok(t) => t,
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute loc import: cannot read {}: {e}", file.display());
-                return crate::envelope::fail(crate::envelope::CliError::io(file, message));
+                return crate::envelope::fail(crate::envelope::CliError::io(file, kind, message));
             }
         };
         let is_csv = file

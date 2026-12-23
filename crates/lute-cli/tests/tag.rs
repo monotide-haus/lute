@@ -3,7 +3,10 @@
 //! untagged `:line` AND that a second run is a byte-identical no-op (idempotent,
 //! never partial-writes). Pins the Task L2 acceptance contract.
 
-use std::process::Command;
+mod support;
+
+use std::path::Path;
+use std::process::{Command, Stdio};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
@@ -158,4 +161,134 @@ fn fix_walks_a_directory_recursively() {
         String::from_utf8_lossy(&out.stdout).ends_with("in 1 of 2 file(s)\n"),
         "{out:?}"
     );
+}
+
+/// `tag`, `fix` and `fmt` go on past a file they cannot write and answer
+/// `OUTPUT_FAILED` with their report, in which only a written file is
+/// changed.
+#[test]
+fn a_failed_write_is_answered_with_the_files_that_were_written() {
+    for command in ["tag", "fix", "fmt"] {
+        let dir = lute_scratch::ScratchDir::named("write-fails");
+        let files = ["a.lute", "b.lute", "c.lute"].map(|name| dir.join(name));
+        // Untagged, behind on its stamp and not in canonical form: each
+        // command has something to write.
+        let originals = ["a", "b", "c"].map(|id| {
+            format!(
+                "---\nkind: scene\nid: {id}\nluteVersion: \"0.1.0\"\n---\n## Shot 1.\n@ann: hi  \n"
+            )
+        });
+        for (file, original) in files.iter().zip(&originals) {
+            std::fs::write(file, original).unwrap();
+        }
+        if !deny_writes(&files[1]) {
+            return;
+        }
+        let out = Command::new(BIN)
+            .args([command, ".", "--json"])
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1), "{command}: {out:?}");
+        let answer = support::answer(&out);
+        assert_eq!(answer["error"]["code"], "OUTPUT_FAILED", "{answer}");
+        assert_eq!(answer["error"]["x-lute"]["path"], "./b.lute", "{answer}");
+        assert_eq!(answer["data"]["applied"], true, "{answer}");
+        let rows: Vec<(&str, bool)> = answer["data"]["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                (
+                    row["path"].as_str().unwrap(),
+                    row["changed"].as_bool().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [("./a.lute", true), ("./b.lute", false), ("./c.lute", true)],
+            "{answer}"
+        );
+        for ((file, original), written) in files.iter().zip(&originals).zip([true, false, true]) {
+            let now = std::fs::read_to_string(file).unwrap();
+            assert_eq!(now != *original, written, "{command}: {}", file.display());
+        }
+    }
+}
+
+/// Make `path` read-only; `false` when this user writes it anyway (root), so
+/// that no write of it can be made to fail.
+fn deny_writes(path: &Path) -> bool {
+    let mut permissions = std::fs::metadata(path).unwrap().permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(path, permissions).unwrap();
+    std::fs::OpenOptions::new().write(true).open(path).is_err()
+}
+
+/// The code of a directory the system refuses is that failure's own, not what
+/// the operand holding it answers to.
+#[cfg(unix)]
+#[test]
+fn a_refused_directory_under_the_operand_is_path_denied() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = lute_scratch::ScratchDir::named("walk-denied");
+    let locked = dir.join("locked");
+    std::fs::create_dir(&locked).unwrap();
+    let allow = |mode: u32| {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    allow(0o000);
+    // Root reads it anyway.
+    if std::fs::read_dir(&locked).is_ok() {
+        allow(0o755);
+        return;
+    }
+    let outs = ["tag", "fix", "fmt"].map(|command| {
+        Command::new(BIN)
+            .args([command, ".", "--json"])
+            .current_dir(&dir)
+            .output()
+            .unwrap()
+    });
+    // Restored before any assertion, so that the directory can be removed.
+    allow(0o755);
+    for out in outs {
+        assert_eq!(out.status.code(), Some(2), "{out:?}");
+        let error = support::error(&out);
+        assert_eq!(error["code"], "PATH_DENIED", "{error}");
+    }
+}
+
+/// A text-mode command whose reader has gone away ends quietly, exit 1.
+#[cfg(unix)]
+#[test]
+fn a_closed_stdout_ends_a_command_without_a_panic_message() {
+    for args in [
+        &["check", "a.lute"][..],
+        &["lint", "a.lute"],
+        &["doctor"],
+        &["fix", "."],
+        &["tag", "."],
+    ] {
+        let dir = lute_scratch::ScratchDir::named("closed-stdout");
+        std::fs::write(
+            dir.join("a.lute"),
+            "---\nkind: scene\nid: a\nluteVersion: \"0.1.0\"\n---\n## Shot 1.\n@ann: hi\n",
+        )
+        .unwrap();
+        // A pipe whose reader has exited.
+        let mut reader = Command::new("true").stdin(Stdio::piped()).spawn().unwrap();
+        let closed = reader.stdin.take().unwrap();
+        reader.wait().unwrap();
+        let out = Command::new(BIN)
+            .args(args)
+            .current_dir(&dir)
+            .stdout(closed)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{args:?}: {stderr}");
+        assert!(!stderr.contains("panicked"), "{args:?}: {stderr}");
+    }
 }

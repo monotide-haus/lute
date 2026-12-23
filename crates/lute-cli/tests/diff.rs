@@ -230,3 +230,21 @@ fn a_subproject_missing_at_the_revision_is_named() {
     );
     assert!(!message.contains("pathspec"), "{message}");
 }
+
+/// The temporary copy of a revision that cannot be created is a write that
+/// failed, not a fault of the side's path.
+#[cfg(unix)]
+#[test]
+fn a_revision_that_cannot_be_copied_out_is_output_failed() {
+    let repo = story_repo("git-no-temporary");
+    let output = Command::new(env!("CARGO_BIN_EXE_lute"))
+        .args(["diff", "git:HEAD", "story", "--json"])
+        .current_dir(&repo)
+        // A file, under which no directory can be made.
+        .env("TMPDIR", repo.join("README.md"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}

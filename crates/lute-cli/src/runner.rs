@@ -106,9 +106,11 @@ pub fn run_artifact(
     let text = match std::fs::read_to_string(artifact) {
         Ok(t) => t,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(CliError::io(
                 artifact,
+                kind,
                 format!("lute run: cannot read {}: {e}", artifact.display()),
             ));
         }
@@ -124,8 +126,12 @@ pub fn run_artifact(
     };
     let matrix = match crate::EngineMatrix::load(engine) {
         Ok(m) => m,
-        Err(EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute run: {message}")));
+        Err(EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute run: {message}")));
         }
         Err(EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute run: {message}")));
@@ -188,20 +194,23 @@ pub fn run_artifact(
     };
     match (is_lore, presented) {
         (true, None) => {
+            let file = artifact.display().to_string();
             return envelope::fail(CliError::missing(
                 "--entry",
                 format!(
                     "lute run: {} is a lore execution IR — there is no sequence to play; pass \
                      `--entry <id>` to present one entry or `--beat <id>` to present one bundle beat",
-                    artifact.display()
+                    envelope::shown(&file, "<FILE>")
                 ),
             ));
         }
         (false, Some((flag, id))) => {
+            let file = artifact.display().to_string();
             return envelope::fail(
                 CliError::usage(format!(
-                    "lute run: `--{flag} {id}` needs a lore execution IR; {} is kind {:?}",
-                    artifact.display(),
+                    "lute run: `--{flag} {}` needs a lore execution IR; {} is kind {:?}",
+                    envelope::shown(id, "<ID>"),
+                    envelope::shown(&file, "<FILE>"),
                     art.get("kind").and_then(Json::as_str).unwrap_or("scene")
                 ))
                 .with_argument(format!("--{flag}")),
@@ -224,9 +233,11 @@ pub fn run_artifact(
                 }
             },
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 return envelope::fail(CliError::io(
                     path,
+                    kind,
                     format!("lute run: cannot read mock {}: {e}", path.display()),
                 ));
             }
@@ -321,24 +332,36 @@ pub fn run_artifact(
             format!("lute run: {}", lute_core_span::plain_message(&e.message)),
         ));
     }
-    if let Some((path, lines)) = dump {
-        if let Err(e) = std::fs::write(path, &*lines.borrow()) {
-            return envelope::fail(CliError::output(
-                path,
-                format!(
-                    "lute run: cannot write conditions-output file {}: {e}",
-                    path.display()
-                ),
-            ));
-        }
-    }
-    let outcome = if m.incomplete() {
+    let mut outcome = if m.incomplete() {
         Outcome::Incomplete
     } else {
         Outcome::Success
     };
+    // The walk is finished: a dump that cannot be written fails the run, and
+    // the transcript is still its report.
+    let mut failure = None;
+    if let Some((path, lines)) = dump {
+        if let Err(e) = std::fs::write(path, &*lines.borrow()) {
+            envelope::write_failed(
+                &mut failure,
+                CliError::output(
+                    path,
+                    format!(
+                        "lute run: cannot write conditions-output file {}: {e}",
+                        path.display()
+                    ),
+                ),
+            );
+            outcome = Outcome::Failed;
+        }
+    }
     if json_out {
-        return envelope::emit_report(&outputs::RUN, outcome, &output_value(&m, &art));
+        return envelope::emit_report_failing(
+            &outputs::RUN,
+            outcome,
+            failure,
+            &output_value(&m, &art),
+        );
     }
     print_human(&m, &art, artifact);
     outcome.into()

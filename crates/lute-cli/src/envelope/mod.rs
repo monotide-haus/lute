@@ -19,7 +19,9 @@ mod argv;
 pub(crate) mod outputs;
 mod registry;
 
-pub(crate) use argv::{command_id_in, is_display, json_mode_in, placeholders, refusal_from_clap};
+pub(crate) use argv::{
+    command_id_in, is_display, json_mode_in, placeholders, refusal_from_clap, shown,
+};
 pub(crate) use outputs::{outputs, Output};
 pub(crate) use registry::{ErrorCode, Reason};
 
@@ -63,10 +65,12 @@ pub(crate) fn note(text: std::fmt::Arguments<'_>) {
 }
 
 /// Print `text` on stdout as it is; in JSON mode keep it for the answer. The
-/// crate's `println!` and `print!`.
+/// crate's `println!` and `print!`. A reader that has gone away ends the
+/// command as a panic does, exit `1`, with nothing said about it.
 pub(crate) fn say(text: std::fmt::Arguments<'_>) {
-    if !keep_note(text) {
-        std::print!("{text}");
+    if !keep_note(text) && std::io::Write::write_fmt(&mut std::io::stdout(), text).is_err() {
+        // Unwinds without running the panic hook.
+        std::panic::resume_unwind(Box::new("stdout is closed"));
     }
 }
 
@@ -213,20 +217,48 @@ pub(crate) fn emit_report(
     outcome: Outcome,
     data: &impl Serialize,
 ) -> ExitCode {
+    emit_report_failing(output, outcome, None, data)
+}
+
+/// [`emit_report`] for a command that has a `failure` of its own beside its
+/// report, an output it could not write: that is the answer's error, in place
+/// of the outcome's, and its code fixes the exit code.
+pub(crate) fn emit_report_failing(
+    output: &'static Output,
+    outcome: Outcome,
+    failure: Option<CliError>,
+    data: &impl Serialize,
+) -> ExitCode {
     debug_assert!(json_mode(), "a report is the JSON-mode answer");
     match serde_json::to_string(data) {
         Ok(data) => {
-            set_answer(Answer {
-                error: outcome
-                    .code()
-                    .map(|code| CliError::new(code, code.meaning())),
+            let answer = Answer {
+                error: failure.or_else(|| {
+                    outcome
+                        .code()
+                        .map(|code| CliError::new(code, code.meaning()))
+                }),
                 data: Some((output, data)),
-            });
-            outcome.into()
+            };
+            let exit = answer.exit();
+            set_answer(answer);
+            ExitCode::from(exit)
         }
         Err(e) => fail(CliError::internal(format!(
             "lute: cannot serialize the report: {e}"
         ))),
+    }
+}
+
+/// A write that failed while the command goes on to the next one. In JSON
+/// mode the first is kept in `failure`, the error of the answer
+/// ([`emit_report_failing`]); every other is a line on stderr as it happens
+/// (in JSON mode, a note of the answer).
+pub(crate) fn write_failed(failure: &mut Option<CliError>, error: CliError) {
+    if json_mode() && failure.is_none() {
+        *failure = Some(error);
+    } else {
+        note(format_args!("{error}\n"));
     }
 }
 
@@ -394,9 +426,18 @@ impl CliError {
         CliError::new(ErrorCode::Internal, message)
     }
 
-    /// `path`, which the command reads, cannot be read; the code says why.
-    pub(crate) fn io(path: &Path, message: impl Into<String>) -> Self {
-        CliError::new(unreadable(path), message).with_path(path)
+    /// `path`, which the command reads, cannot be read: `kind` is the
+    /// failure's own, and the code says why.
+    pub(crate) fn io(path: &Path, kind: std::io::ErrorKind, message: impl Into<String>) -> Self {
+        CliError::new(unreadable(path, kind), message).with_path(path)
+    }
+
+    /// `path`, which the command walks, is not a directory: it is not there,
+    /// the system refuses it, or it is something else.
+    pub(crate) fn not_a_directory(path: &Path, message: impl Into<String>) -> Self {
+        let kind =
+            std::fs::metadata(path).map_or_else(|e| e.kind(), |_| std::io::ErrorKind::InvalidInput);
+        CliError::io(path, kind, message)
     }
 
     /// The command did its work and could not write `path`.
@@ -446,7 +487,7 @@ impl CliError {
     }
 
     /// The values the argument takes.
-    fn with_expected(mut self, expected: Vec<String>) -> Self {
+    pub(crate) fn with_expected(mut self, expected: Vec<String>) -> Self {
         self.expected = expected.into_boxed_slice();
         self
     }
@@ -503,7 +544,7 @@ impl CliError {
 /// A document the loader could not read.
 impl From<lute_load::ReadError> for CliError {
     fn from(error: lute_load::ReadError) -> Self {
-        CliError::io(&error.path, error.to_string())
+        CliError::io(&error.path, error.source.kind(), error.to_string())
     }
 }
 
@@ -516,20 +557,15 @@ impl std::fmt::Display for CliError {
 
 impl std::error::Error for CliError {}
 
-/// Why `path` cannot be read: it is not there, the system refuses it, or it
-/// is not what the command needs.
-fn unreadable(path: &Path) -> ErrorCode {
+/// Why `path` cannot be read, by the failure's `kind`: it is not there, the
+/// system refuses it, or it is not what the command needs.
+fn unreadable(path: &Path, kind: std::io::ErrorKind) -> ErrorCode {
     use std::io::ErrorKind;
-    let opened = std::fs::metadata(path).and_then(|meta| {
-        if meta.is_dir() {
-            std::fs::read_dir(path).map(drop)
-        } else {
-            std::fs::File::open(path).map(drop)
-        }
-    });
-    match opened.map_err(|e| e.kind()) {
-        Err(ErrorKind::NotFound | ErrorKind::NotADirectory) => ErrorCode::PathNotFound,
-        Err(ErrorKind::PermissionDenied) => ErrorCode::PathDenied,
+    match kind {
+        ErrorKind::NotFound => ErrorCode::PathNotFound,
+        // `a.txt/b` is not there; `a.txt` read as a directory is.
+        ErrorKind::NotADirectory if !path.exists() => ErrorCode::PathNotFound,
+        ErrorKind::PermissionDenied => ErrorCode::PathDenied,
         _ => ErrorCode::PathInvalid,
     }
 }
@@ -547,7 +583,10 @@ mod tests {
         let scratch = lute_scratch::ScratchDir::new();
         let file = scratch.join("scene.lute");
         std::fs::write(&file, [0xff]).unwrap();
-        let code = |path: &Path| CliError::io(path, "m").code;
+        let code = |path: &Path| {
+            let kind = std::fs::read_to_string(path).unwrap_err().kind();
+            CliError::io(path, kind, "m").code
+        };
         assert_eq!(code(&scratch.join("absent.lute")), ErrorCode::PathNotFound);
         assert_eq!(code(&file.join("under-a-file")), ErrorCode::PathNotFound);
         assert_eq!(code(&file), ErrorCode::PathInvalid);

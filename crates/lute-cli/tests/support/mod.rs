@@ -57,8 +57,9 @@ where
 }
 
 /// The whole answer of a `--json` call, checked against what every answer
-/// owes: one compact line, nothing on stderr, `ok` exactly when the exit
-/// status is 0, and exit status 2 exactly when the call was refused.
+/// owes: one compact line, nothing on stderr, exit status 0, 1 or 2, `ok`
+/// exactly when it is 0, `error` exactly when it is not, `error.refused`
+/// exactly when it is 2, and `data` on every success and no refusal.
 #[track_caller]
 pub fn answer(output: &Output) -> serde_json::Value {
     let stdout = std::str::from_utf8(&output.stdout).expect("stdout is UTF-8");
@@ -75,12 +76,20 @@ pub fn answer(output: &Output) -> serde_json::Value {
     );
     assert_eq!(value["meta"]["contract"], "atip/2", "{value}");
     let code = output.status.code();
-    assert_eq!(value["ok"] == true, code == Some(0), "{code:?}: {value}");
-    assert_eq!(
-        value["error"]["refused"] == true,
-        code == Some(2),
-        "{code:?}: {value}"
-    );
+    assert!(matches!(code, Some(0..=2)), "exit status {code:?}: {value}");
+    assert_eq!(value["ok"], code == Some(0), "{code:?}: {value}");
+    let error = value.get("error");
+    assert_eq!(error.is_some(), code != Some(0), "{code:?}: {value}");
+    if let Some(error) = error {
+        assert_eq!(error["refused"], code == Some(2), "{code:?}: {value}");
+    }
+    // A success has a report and a refusal none; a command that ran and
+    // failed has one when it got that far.
+    match code {
+        Some(0) => assert!(value.get("data").is_some(), "no data: {value}"),
+        Some(2) => assert!(value.get("data").is_none(), "data: {value}"),
+        _ => {}
+    }
     value
 }
 

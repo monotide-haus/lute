@@ -361,23 +361,25 @@ pub(crate) fn resolve_axis(
                         _ => ("visited(…)", "visited"),
                     };
                     return Err(at(format!(
-                        "a `{kind}` axis takes `true` ({yes}) and `false` (absent), not `{v}`"
+                        "a `{kind}` axis takes `true` ({yes}) and `false` (absent), not `{}`",
+                        crate::envelope::shown(v, "<VALUE>")
                     )));
                 }
             },
             Apply::Quest(_) if QUEST_STATES.contains(&v.as_str()) => Value::Str(v.clone()),
             Apply::Quest(_) => {
                 return Err(at(format!(
-                    "`{v}` is not a quest status ({})",
+                    "`{}` is not a quest status ({})",
+                    crate::envelope::shown(v, "<VALUE>"),
                     QUEST_STATES.join(", ")
                 )))
             }
-            Apply::State => resolve_state(p, path, v).map_err(|e| at(format!("`{path}` {e}")))?,
+            Apply::State => resolve_state(p, path, v).map_err(|e| at(refused_value(path, &e)))?,
             Apply::Family { family, members }
             | Apply::Tied {
                 family, members, ..
             } => resolve_state(p, &format!("{family}.{}", members[0]), v)
-                .map_err(|e| at(format!("`{path}` {e}")))?,
+                .map_err(|e| at(refused_value(path, &e)))?,
             Apply::Clock => unreachable!("a clock axis is resolved by `resolve_clock_axis`"),
         };
         typed.push((v.clone(), value));
@@ -387,6 +389,16 @@ pub(crate) fn resolve_axis(
         apply,
         values: typed,
     })
+}
+
+/// `path`, and `why` it does not take a value it was given. `why` repeats the
+/// value, so JSON mode says only that one is refused (§4.2).
+fn refused_value(path: &str, why: &str) -> String {
+    crate::envelope::shown(
+        &format!("`{path}` {why}"),
+        &format!("`{path}` does not take one of its values"),
+    )
+    .to_string()
 }
 
 /// dsl 0.24.0 §1: `--axis clock[=<days>]` — every slot of each day, in
@@ -411,12 +423,16 @@ pub(crate) fn resolve_clock_axis(p: &ExecProject, days: &[String]) -> Result<Axi
         days.iter()
             .map(|d| {
                 let day = d.parse::<i64>().ok().filter(|d| *d >= 1).ok_or_else(|| {
-                    format!("`{d}` is not a day — a clock axis takes days ≥ 1 (`clock=1..7`)")
+                    format!(
+                        "`{}` is not a day — a clock axis takes days ≥ 1 (`clock=1..7`)",
+                        crate::envelope::shown(d, "<DAY>")
+                    )
                 })?;
                 match last.filter(|l| day > l.day) {
                     Some(l) => Err(format!(
-                        "day {day} is past the clock's last position ({}) — the clock ends \
+                        "day {} is past the clock's last position ({}) — the clock ends \
                          there",
+                        crate::envelope::shown(&day.to_string(), "<DAY>"),
                         clock.describe(l)
                     )),
                     None => Ok(day),

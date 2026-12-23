@@ -929,9 +929,15 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
         "beats" => beats_files(),
         other => {
             let message = format!(
-                "lute init: unknown template `{other}` (expected `minimal`, `investigation`, or `beats`)"
+                "lute init: unknown template `{}` (expected `minimal`, `investigation`, or `beats`)",
+                envelope::shown(other, "<NAME>")
             );
-            return envelope::fail(CliError::usage(message).with_argument("--template"));
+            let expected = ["minimal", "investigation", "beats"].map(str::to_string);
+            return envelope::fail(
+                CliError::usage(message)
+                    .with_argument("--template")
+                    .with_expected(expected.into()),
+            );
         }
     };
 
@@ -1323,7 +1329,8 @@ fn validate_beat(path: &Path, root: &Path, on: &str, target: Option<&str>) -> Re
         Some(t) if !decl.target.takes_target() => Err(CliError::conflict(
             "--target",
             refused(&format!(
-                "occasion `{on}` is not raised for a target — drop `--target {t}`"
+                "occasion `{on}` is not raised for a target — drop `--target {}`",
+                envelope::shown(t, "<TARGET>")
             )),
         )),
         Some(t) => {
@@ -1798,31 +1805,34 @@ fn nested_hint(kind: &str, name: &str, dir: &Path, root: &Path) -> String {
     } else {
         rel.strip_prefix(folder).unwrap_or(rel)
     };
-    let mut suggestion = format!("lute new {kind} ");
+    let mut target = String::new();
     for seg in sub.components() {
-        suggestion.push_str(&seg.as_os_str().to_string_lossy());
-        suggestion.push('/');
+        target.push_str(&seg.as_os_str().to_string_lossy());
+        target.push('/');
     }
-    suggestion.push_str(name);
+    target.push_str(name);
+    let mut suggestion = format!("lute new {kind} {}", envelope::shown(&target, "<NAME>"));
+    let root_text = root.display().to_string();
+    let root_text = envelope::shown(&root_text, "<ROOT>");
     if std::env::current_dir()
         .map(|cwd| absolute(&cwd))
         .ok()
         .as_deref()
         != Some(root)
     {
-        suggestion.push_str(&format!(" --project {}", root.display()));
+        suggestion.push_str(&format!(" --project {root_text}"));
     }
-    let resolved = absolute(dir);
+    let resolved = absolute(dir).display().to_string();
+    let dir = dir.display().to_string();
     let what = format!(
         "`--project {}` resolves to `{}`",
-        dir.display(),
-        resolved.display()
+        envelope::shown(&dir, "<DIR>"),
+        envelope::shown(&resolved, "<DIR>")
     );
     let fix = "`--project` names the project, not the destination folder";
     format!(
-        "lute new: {what}, which is inside the project at `{}` (its lute.project.yaml) but not \
-         its root; {fix} — did you mean `{suggestion}`? (nothing was written)",
-        root.display()
+        "lute new: {what}, which is inside the project at `{root_text}` (its lute.project.yaml) \
+         but not its root; {fix} — did you mean `{suggestion}`? (nothing was written)"
     )
 }
 
@@ -1858,6 +1868,7 @@ pub fn run_new(
         ));
     }
     if let (Some(t), None) = (target, on) {
+        let t = envelope::shown(t, "<TARGET>");
         return envelope::fail(CliError::missing(
             "--occasion",
             format!(
@@ -1893,12 +1904,14 @@ pub fn run_new(
     };
     if !dest.in_project {
         if let Some(on) = on {
+            let dir = dir.display().to_string();
             return envelope::fail(
                 CliError::usage(format!(
                     "lute new: `{}` is not inside a Lute project (no lute.project.yaml at or \
-                     above it), so no occasion `{on}` is declared for a beat to answer — create \
+                     above it), so no occasion `{}` is declared for a beat to answer — create \
                      one with `lute init --template beats <dir>`",
-                    dir.display()
+                    envelope::shown(&dir, "<DIR>"),
+                    envelope::shown(on, "<OCCASION>")
                 ))
                 .with_argument("--occasion"),
             );

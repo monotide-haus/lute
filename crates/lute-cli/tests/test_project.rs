@@ -580,3 +580,28 @@ fn a_test_gates_its_document_on_the_project_verdict_as_trace_does() {
         assert!(!t.contains("E-MAYBE-UNSET"), "{t}");
     }
 }
+
+/// A test file that does not parse is refused, and the refusal names it.
+#[test]
+fn a_test_file_that_does_not_parse_is_refused_by_name() {
+    let dir = lute_scratch::ScratchDir::named("test-malformed");
+    write_at(
+        &dir,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
+    );
+    write_at(&dir, "broken.test.yaml", "entries: [");
+    let out = Command::new(BIN)
+        .args(["test", "--json", "--project"])
+        .arg(&*dir)
+        .output()
+        .expect("run lute");
+    assert_eq!(out.status.code(), Some(2));
+    let error = support::error(&out);
+    assert_eq!(error["code"], "DOCUMENT_INVALID", "{error}");
+    assert_eq!(
+        error["x-lute"]["path"],
+        dir.join("broken.test.yaml").to_str().unwrap(),
+        "{error}"
+    );
+}

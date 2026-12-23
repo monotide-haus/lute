@@ -662,9 +662,10 @@ pub fn run_lore(dir: &Path, json: bool) -> ExitCode {
     let files = match crate::find_lute_files(dir) {
         Ok(f) => f,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             let message = format!("lute lore: cannot walk {}: {e}", dir.display());
-            return envelope::fail(CliError::io(dir, message));
+            return envelope::fail(CliError::io(dir, kind, message));
         }
     };
     // Every file reads and parses independently (desugared as every pass
@@ -704,9 +705,10 @@ pub fn run_lore(dir: &Path, json: bool) -> ExitCode {
         let (doc, errors) = match parsed {
             Ok(p) => p,
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 let message = format!("lute lore: cannot read {}: {e}", path.display());
-                return envelope::fail(CliError::io(path, message));
+                return envelope::fail(CliError::io(path, kind, message));
             }
         };
         if errors > 0 {

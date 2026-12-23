@@ -77,13 +77,16 @@ pub(crate) fn run_expr(opts: &ExprOptions<'_>) -> ExitCode {
     // project level without `paths` applies to its diagnostics.
     let policy = &gate_policy.for_project(Some(project));
     if !project.join("lute.project.yaml").is_file() {
-        let message = format!("lute expr: no lute.project.yaml in {} — pass the project directory with --project <DIR>", project.display());
+        let here = project.display().to_string();
+        let message = |dir: &str| {
+            format!("lute expr: no lute.project.yaml in {dir} — pass the project directory with --project <DIR>")
+        };
         // A directory that does not exist cannot be read; an existing one
         // without a manifest is the wrong `--project`.
         let error = if project.is_dir() {
-            CliError::usage(message).with_argument("--project")
+            CliError::usage(message(envelope::shown(&here, "<DIR>"))).with_argument("--project")
         } else {
-            CliError::io(project, message)
+            CliError::not_a_directory(project, message(&here))
         };
         return envelope::fail(error);
     }
@@ -208,6 +211,7 @@ fn project_documents(
     let mut files = find_lute_files(project).map_err(|e| {
         CliError::io(
             project,
+            e.kind(),
             format!(
                 "lute expr: cannot walk {}: {}",
                 project.display(),

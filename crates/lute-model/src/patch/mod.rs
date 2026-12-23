@@ -328,9 +328,12 @@ pub enum PatchRefusal {
     /// The project cannot be read, staged or built.
     Io {
         path: PathBuf,
+        /// The failure's own kind, which says why.
+        kind: std::io::ErrorKind,
         message: String,
     },
-    /// The patch was accepted and its result could not be written.
+    /// A file the patch writes, its staging directory or its result, could
+    /// not be written.
     Commit {
         path: PathBuf,
         message: String,
@@ -361,7 +364,7 @@ impl PatchRefusal {
                 "{}: formatting the patched regions would leave the file non-canonical",
                 path.display()
             ),
-            Self::Io { path, message } | Self::Commit { path, message } => {
+            Self::Io { path, message, .. } | Self::Commit { path, message } => {
                 format!("{}: {message}", path.display())
             }
         }
@@ -432,11 +435,17 @@ pub fn apply_patch(
     opts: &ModelOptions,
 ) -> Result<PatchReport, PatchRefusal> {
     let before_model =
-        ProjectModel::build_single_root(root, opts).map_err(|e| PatchRefusal::Io {
-            path: root.to_path_buf(),
-            message: e.to_string(),
-        })?;
+        ProjectModel::build_single_root(root, opts).map_err(|e| unbuilt(root, &e))?;
     apply_patch_to(&before_model, patch, dry_run, opts)
+}
+
+/// The refusal of a project under `path` that does not build.
+fn unbuilt(path: &Path, error: &crate::project::ModelError) -> PatchRefusal {
+    PatchRefusal::Io {
+        path: path.to_path_buf(),
+        kind: error.io_kind(),
+        message: error.to_string(),
+    }
 }
 
 /// Apply a patch against an already-built model.
@@ -461,6 +470,7 @@ pub fn apply_patch_to(
     for (path, expected) in &patch.base.files {
         let path = safe_relative(path).map_err(|error| PatchRefusal::Io {
             path: path.clone(),
+            kind: std::io::ErrorKind::InvalidInput,
             message: error.to_string(),
         })?;
         let actual = before.files.get(&path).map_or("", |f| f.sha256.as_str());
@@ -502,10 +512,7 @@ pub fn apply_patch_to(
         ));
     }
 
-    let stage = make_stage(root).map_err(|e| PatchRefusal::Io {
-        path: root.to_path_buf(),
-        message: e,
-    })?;
+    let stage = make_stage(root)?;
     let mut edits = Vec::new();
     let mut moves = Vec::new();
     for (index, operation) in patch.edits.iter().enumerate() {
@@ -545,6 +552,7 @@ pub fn apply_patch_to(
                 let source = std::fs::read_to_string(stage.root.join(&path)).map_err(|e| {
                     PatchRefusal::Io {
                         path: path.clone(),
+                        kind: e.kind(),
                         message: e.to_string(),
                     }
                 })?;
@@ -582,6 +590,7 @@ pub fn apply_patch_to(
                 let source = std::fs::read_to_string(stage.root.join(&path)).map_err(|e| {
                     PatchRefusal::Io {
                         path: path.clone(),
+                        kind: e.kind(),
                         message: e.to_string(),
                     }
                 })?;
@@ -632,6 +641,7 @@ pub fn apply_patch_to(
                 let source = std::fs::read_to_string(stage.root.join(&path)).map_err(|e| {
                     PatchRefusal::Io {
                         path: path.clone(),
+                        kind: e.kind(),
                         message: e.to_string(),
                     }
                 })?;
@@ -726,6 +736,7 @@ pub fn apply_patch_to(
         let original =
             std::fs::read_to_string(stage.root.join(file)).map_err(|e| PatchRefusal::Io {
                 path: file.clone(),
+                kind: e.kind(),
                 message: e.to_string(),
             })?;
         let mut source = original.clone();
@@ -761,14 +772,16 @@ pub fn apply_patch_to(
         }
         std::fs::write(stage.root.join(file), formatted.text).map_err(|e| PatchRefusal::Io {
             path: file.clone(),
+            kind: e.kind(),
             message: e.to_string(),
         })?;
     }
     for (index, from, to) in &moves {
         if let Some(path) =
-            stale_move_reference(&stage.root, from).map_err(|message| PatchRefusal::Io {
+            stale_move_reference(&stage.root, from).map_err(|e| PatchRefusal::Io {
                 path: from.clone(),
-                message,
+                kind: e.kind(),
+                message: e.to_string(),
             })?
         {
             return Err(PatchRefusal::Check(vec![patch_diagnostic(format!(
@@ -792,10 +805,7 @@ pub fn apply_patch_to(
     }
 
     let after_model =
-        ProjectModel::build_single_root(&stage.root, opts).map_err(|e| PatchRefusal::Io {
-            path: stage.root.clone(),
-            message: e.to_string(),
-        })?;
+        ProjectModel::build_single_root(&stage.root, opts).map_err(|e| unbuilt(&stage.root, &e))?;
     let before_errors = errors(before_model);
     let after_errors = errors(&after_model);
     let new_errors: Vec<_> = after_errors
@@ -811,6 +821,7 @@ pub fn apply_patch_to(
     }
     let diff = diff_models(before_model, &after_model).map_err(|e| PatchRefusal::Io {
         path: root.to_path_buf(),
+        kind: std::io::ErrorKind::InvalidData,
         message: e.to_string(),
     })?;
     let violations = patch
@@ -833,7 +844,8 @@ pub fn apply_patch_to(
     }
     let mut writes = changed_files(root, &stage.root).map_err(|e| PatchRefusal::Io {
         path: root.to_path_buf(),
-        message: e,
+        kind: e.kind(),
+        message: e.to_string(),
     })?;
     writes.sort();
     let report = PatchReport {
@@ -869,8 +881,8 @@ fn patch_diagnostic(message: String) -> Diagnostic {
         related: Vec::new(),
     }
 }
-fn stale_move_reference(root: &Path, from: &Path) -> Result<Option<PathBuf>, String> {
-    let from = safe_relative(from).map_err(|error| error.to_string())?;
+fn stale_move_reference(root: &Path, from: &Path) -> std::io::Result<Option<PathBuf>> {
+    let from = safe_relative(from).map_err(|error| std::io::Error::other(error.to_string()))?;
     let from_text = from
         .to_string_lossy()
         .replace(std::path::MAIN_SEPARATOR, "/");
@@ -901,6 +913,18 @@ fn stale_move_reference(root: &Path, from: &Path) -> Result<Option<PathBuf>, Str
     }
     Ok(None)
 }
+/// The temporary files of one commit, each beside its target: removed however
+/// the commit ends. One renamed into place is no longer there.
+struct Temporaries(Vec<(PathBuf, PathBuf)>);
+
+impl Drop for Temporaries {
+    fn drop(&mut self) {
+        for (_, temporary) in &self.0 {
+            let _ = std::fs::remove_file(temporary);
+        }
+    }
+}
+
 fn atomic_commit(root: &Path, stage: &Path, writes: &[PathBuf]) -> Result<(), (PathBuf, String)> {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -910,7 +934,7 @@ fn atomic_commit(root: &Path, stage: &Path, writes: &[PathBuf]) -> Result<(), (P
         .iter()
         .map(|path| (path.clone(), std::fs::read(root.join(path)).ok()))
         .collect();
-    let mut temp = Vec::new();
+    let mut temp = Temporaries(Vec::new());
     for (i, path) in writes.iter().enumerate() {
         let src = stage.join(path);
         if src.is_file() {
@@ -919,11 +943,12 @@ fn atomic_commit(root: &Path, stage: &Path, writes: &[PathBuf]) -> Result<(), (P
                 std::fs::create_dir_all(parent).map_err(|e| (path.clone(), e.to_string()))?;
             }
             let t = dst.with_extension(format!("lute-patch-{stamp}-{i}.tmp"));
+            // Listed first: a copy that fails may leave part of the file.
+            temp.0.push((path.clone(), t.clone()));
             std::fs::copy(&src, &t).map_err(|e| (path.clone(), e.to_string()))?;
-            temp.push((path.clone(), t));
         }
     }
-    for (path, t) in &temp {
+    for (path, t) in &temp.0 {
         if let Err(e) = std::fs::rename(t, root.join(path)) {
             for (restore, bytes) in &originals {
                 let target = root.join(restore);
@@ -935,9 +960,6 @@ fn atomic_commit(root: &Path, stage: &Path, writes: &[PathBuf]) -> Result<(), (P
                         let _ = std::fs::remove_file(target);
                     }
                 }
-            }
-            for (_, tmp) in &temp {
-                let _ = std::fs::remove_file(tmp);
             }
             return Err((path.clone(), e.to_string()));
         }

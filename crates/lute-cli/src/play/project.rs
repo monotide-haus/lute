@@ -162,9 +162,11 @@ pub(crate) fn manifest_gate(project_dir: &Path, cmd: &str) -> Result<(), Stop> {
             Ok(())
         }
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             Err(Stop::Refused(CliError::io(
                 project_dir,
+                kind,
                 format!(
                     "{cmd}: cannot walk {} for manifests: {e}",
                     project_dir.display()

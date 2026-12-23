@@ -367,3 +367,106 @@ fn a_patch_that_would_leave_a_clean_file_unclean_is_refused() {
         original
     );
 }
+
+/// The base revision of the project at `root`, as a patch names it.
+fn base_of(root: &std::path::Path) -> String {
+    let model = ProjectModel::build_single_root(root, &ModelOptions::default()).unwrap();
+    format!("sha256:{}", model.revisions().sha256)
+}
+
+/// Run `lute patch --json` on `root` with `edits`, the temporary directory at
+/// `temporary` when one is given. The request is written outside the project.
+fn apply(
+    root: &std::path::Path,
+    edits: serde_json::Value,
+    temporary: Option<&std::path::Path>,
+) -> std::process::Output {
+    let request = lute_scratch::ScratchDir::new();
+    let patch = request.join("patch.json");
+    let body = serde_json::json!({ "base": {"project": base_of(root)}, "edits": edits });
+    std::fs::write(&patch, serde_json::to_vec(&body).unwrap()).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_lute"));
+    command
+        .arg("patch")
+        .arg("--project")
+        .arg(root)
+        .arg(&patch)
+        .arg("--json");
+    if let Some(temporary) = temporary {
+        command.env("TMPDIR", temporary);
+    }
+    command.output().unwrap()
+}
+
+/// A staging copy that fails part way is removed.
+#[cfg(unix)]
+#[test]
+fn a_patch_that_cannot_stage_the_project_leaves_no_copy() {
+    let root = project();
+    // A link is a file the staging copy refuses.
+    std::os::unix::fs::symlink("scene.lute", root.join("alias.txt")).unwrap();
+    let temporary = lute_scratch::ScratchDir::new();
+    let output = apply(&root, serde_json::json!([]), Some(&temporary));
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_INVALID", "{error}");
+    assert_eq!(std::fs::read_dir(&*temporary).unwrap().count(), 0);
+}
+
+/// A commit that fails on a later file leaves no temporary file beside the
+/// earlier ones.
+#[cfg(unix)]
+#[test]
+fn a_patch_that_cannot_write_a_target_leaves_no_temporary_file() {
+    let root = project();
+    // A name the file system holds, and whose temporary spelling it does not.
+    let long = format!("{}.lute", "z".repeat(240));
+    let scene =
+        |id: &str| format!("---\nkind: scene\nid: {id}\n---\n\n## Opening\n\n@narrator: Hi\n");
+    let edits = serde_json::json!([
+        {"op": "createFile", "path": "a.lute", "text": scene("first")},
+        {"op": "createFile", "path": long, "text": scene("second")},
+    ]);
+    let output = apply(&root, edits, None);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+    let names: Vec<_> = std::fs::read_dir(&*root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["scene.lute"]);
+}
+
+/// A staging directory that cannot be created is a write that failed.
+#[cfg(unix)]
+#[test]
+fn a_patch_without_a_temporary_directory_is_output_failed() {
+    let root = project();
+    let scene = root.join("scene.lute");
+    // A file, under which no directory can be made.
+    let output = apply(&root, serde_json::json!([]), Some(&scene));
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}
+
+/// The code of a project file the system refuses is that failure's own, not
+/// what the project directory answers to.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_project_file_is_path_denied() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = project();
+    let art = root.join("art.bin");
+    std::fs::write(&art, "art").unwrap();
+    std::fs::set_permissions(&art, std::fs::Permissions::from_mode(0o000)).unwrap();
+    // Root reads it anyway.
+    if std::fs::File::open(&art).is_ok() {
+        return;
+    }
+    let output = apply(&root, serde_json::json!([]), None);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let error = support::error(&output);
+    assert_eq!(error["code"], "PATH_DENIED", "{error}");
+}

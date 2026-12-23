@@ -822,14 +822,12 @@ fn slot_entry(slot: &str, domain: &Domain) -> String {
     }
 }
 
-/// Assemble the full checklist for `dir`. Returns `None` when `dir` is
-/// unreadable (the only hard failure — caller exits `2`).
-fn collect_checks(dir: &Path) -> Option<Vec<Check>> {
+/// Assemble the full checklist for `dir`. `Err` when `dir` is unreadable (the
+/// only hard failure — caller exits `2`).
+fn collect_checks(dir: &Path) -> std::io::Result<Vec<Check>> {
     // Directory readability is the sole gating condition. `find_lute_files`
     // surfaces the same walk I/O errors whole-project `check` does.
-    let Ok(lute_files) = find_lute_files(dir) else {
-        return None;
-    };
+    let lute_files = find_lute_files(dir)?;
 
     let mut checks = Vec::new();
     // The run's one input cache: the manifest the provider check reads and
@@ -1051,7 +1049,7 @@ fn collect_checks(dir: &Path) -> Option<Vec<Check>> {
     checks.push(running_language_servers_check());
     checks.push(telemetry_check());
 
-    Some(checks)
+    Ok(checks)
 }
 
 /// Where local telemetry goes, or what turned it off (dsl 0.43.0 §6.5).
@@ -1127,9 +1125,12 @@ fn print_json(dir: &Path, checks: &[Check], outcome: Outcome) -> ExitCode {
 /// is exit `2` — or, with `strict` (dsl 0.26.0 §8), `1` when any check
 /// failed.
 pub fn run_doctor(dir: &Path, json: bool, strict: bool) -> ExitCode {
-    let Some(checks) = collect_checks(dir) else {
-        let err = CliError::io(dir, format!("lute doctor: cannot read `{}`", dir.display()));
-        return envelope::fail(err);
+    let checks = match collect_checks(dir) {
+        Ok(checks) => checks,
+        Err(e) => {
+            let message = format!("lute doctor: cannot read `{}`", dir.display());
+            return envelope::fail(CliError::io(dir, e.kind(), message));
+        }
     };
     let outcome = Outcome::passed(!(strict && checks.iter().any(|c| c.ok == Some(false))));
     if json {

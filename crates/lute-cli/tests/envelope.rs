@@ -319,6 +319,24 @@ fn cli_failure_02_a_malformed_command_line_says_how() {
     assert_eq!(value["error"]["suggestions"], json!(["project"]), "{value}");
 }
 
+/// A project with one occasion that is raised for no target.
+fn occasions_project(tag: &str) -> TempProject {
+    let project = TempProject::new(tag);
+    project.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: { demo.occasions: true }\n",
+    );
+    project.write(
+        "plugins/demo.occasions/plugin.yaml",
+        "id: demo.occasions\nversion: 0.3.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\nexports:\n  occasions: occasions/\n",
+    );
+    project.write(
+        "plugins/demo.occasions/occasions/game.yaml",
+        "occasions:\n  hubVisit: { select: first }\n",
+    );
+    project
+}
+
 /// A refusal of the command line names the argument and the rule, never the
 /// value: it may be a secret (ATIP-0006 1.1).
 #[test]
@@ -327,6 +345,35 @@ fn a_refused_command_line_repeats_no_value() {
     let range = format!("run.day=1..{VALUE}");
     let axes = format!("{VALUE}@run.day");
     let attached = format!("--json={VALUE}");
+    let one_word = format!("--token {VALUE}");
+    let node = format!("{VALUE}:hall");
+    let targeted = format!("hubVisit@{VALUE}");
+    let axis = format!("{VALUE}=1");
+    let cel = format!("{VALUE} (");
+
+    let project = occasions_project("envelope-refusals");
+    let scene = project.write("scene.lute", SCENE);
+    let lore = project.write(
+        format!("{VALUE}.lute"),
+        "---\nkind: lore\nid: notes\n---\n\n<entry id=\"one\" on=\"hubVisit\" category=\"bark\">\n  @narrator: hi\n</entry>\n",
+    );
+    let script = project.write("plays/x.play.yaml", "steps: []\n");
+    project.write("scenes/.keep", "");
+    let nested = project.path().join("scenes");
+    let ir = project.path().join("scene.json");
+    let lore_ir = project.path().join(format!("{VALUE}.json"));
+    for (source, artifact) in [(&scene, &ir), (&lore, &lore_ir)] {
+        let output = run_cli(["compile", path(source), "-o", path(artifact)]);
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+    }
+    let outside = TempProject::new("envelope-outside");
+    let outside_scene = outside.write(format!("{VALUE}.lute"), SCENE);
+    let outside_text = outside.write(format!("{VALUE}.txt"), "");
+    outside.write(format!("{VALUE}/scene.lute"), SCENE);
+    let outside_dir = outside.path().join(VALUE);
+    let fresh = outside.path().join("fresh");
+    let p = path(&project);
+
     let cases: &[&[&str]] = &[
         &[VALUE],
         &["loc", VALUE],
@@ -351,6 +398,66 @@ fn a_refused_command_line_repeats_no_value() {
         &["calendar", "--occasion", &axes],
         &["impact", VALUE],
         &["new", "scene", VALUE, "--dir", VALUE],
+        // An option and its value typed as one word.
+        &["check", &one_word],
+        &["check-project", &one_word],
+        // Refused by the command itself, with no name to look up.
+        &["schema", VALUE],
+        &["schema", "loc", VALUE],
+        &["beats", "--project", p, "--occasion", &targeted],
+        &["loc", "export", "--project", p, "--format", VALUE],
+        &["init", path(&fresh), "--template", VALUE],
+        &["refs", "--project", p, "--attr", VALUE],
+        &["check", path(&outside_dir)],
+        &["compile", path(&outside_scene), "--project", p],
+        &["lint", path(&outside_dir), "--project", p],
+        &["test", path(&outside_text), "--project", p],
+        &["expr", "true", "--project", path(&outside_dir)],
+        &["trace", path(&lore)],
+        &["context", path(&scene), "--project", p, "--node", &node],
+        &["new", "scene", "a", "--project", p, "--target", VALUE],
+        &[
+            "new",
+            "scene",
+            "a",
+            "--project",
+            p,
+            "--occasion",
+            "hubVisit",
+            "--target",
+            VALUE,
+        ],
+        &[
+            "new",
+            "scene",
+            "a",
+            "--project",
+            path(&outside_dir),
+            "--occasion",
+            VALUE,
+        ],
+        &["new", "scene", VALUE, "--project", path(&nested)],
+        &["calendar", "--project", p, "--axis", &axis, "--axis", &axis],
+        &[
+            "calendar",
+            "--project",
+            p,
+            "--axis",
+            "run.day=1",
+            "--where",
+            &cel,
+        ],
+        &["run", path(&lore_ir)],
+        &["run", path(&ir), "--entry", VALUE],
+        &[
+            "play",
+            "--project",
+            p,
+            "--script",
+            path(&script),
+            "--derivation",
+            VALUE,
+        ],
     ];
     for args in cases {
         let output = lute(&args.to_vec_json());
@@ -358,6 +465,92 @@ fn a_refused_command_line_repeats_no_value() {
         assert_eq!(value["error"]["refused"], true, "{args:?}: {value}");
         let line = String::from_utf8_lossy(&output.stdout).to_lowercase();
         assert!(!line.contains(VALUE), "{args:?}: {line}");
+    }
+
+    // The option is named without what was typed after it, and the known
+    // values of one that has them are listed.
+    let value = answer(&lute(&["check", &one_word, "--json"]));
+    assert_eq!(value["error"]["field"], "/token", "{value}");
+    let value = answer(&lute(&[
+        "init",
+        path(&fresh),
+        "--template",
+        VALUE,
+        "--json",
+    ]));
+    assert_eq!(
+        value["error"]["expected"],
+        json!(["minimal", "investigation", "beats"]),
+        "{value}"
+    );
+}
+
+/// `--explain` prints text, so `--json` cannot go with it: the refusal says
+/// which two options.
+#[test]
+fn explain_with_json_is_a_constraint_on_the_two_options() {
+    for args in [
+        ["--explain", "E-SET-SHAPE", "--json"],
+        ["--json", "--explain", "E-SET-SHAPE"],
+    ] {
+        let value = answer(&lute(&args));
+        assert_eq!(value["error"]["code"], "INPUT_INVALID", "{value}");
+        assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
+        assert_eq!(value["error"]["field"], "/json", "{value}");
+        let message = value["error"]["message"].as_str().unwrap();
+        assert!(message.contains("--explain"), "{value}");
+        assert!(message.contains("--json"), "{value}");
+    }
+}
+
+/// A name looked up in the project is refused under the option that carried
+/// it.
+#[test]
+fn a_name_the_project_does_not_have_is_refused_under_its_option() {
+    let arcia = "docs/examples/arcia-project";
+    let cases: [(&[&str], &str); 3] = [
+        (
+            &["beats", "--project", arcia, "--occasion", "nope"],
+            "/occasion",
+        ),
+        (
+            &[
+                "scenario",
+                "reach",
+                "--project",
+                arcia,
+                "--node",
+                "scene:nope",
+            ],
+            "/node",
+        ),
+        (&["calendar", "--project", arcia, "--where", "("], "/where"),
+    ];
+    for (args, field) in cases {
+        let value = refused(&args.to_vec_json(), "INPUT_INVALID");
+        assert_eq!(value["error"]["reason"], "INVALID_VALUE", "{value}");
+        assert_eq!(value["error"]["field"], field, "{value}");
+    }
+}
+
+/// An answer nobody can read fails a command that ran; a refusal stays one.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_answer_that_cannot_be_written_fails_the_call() {
+    let (project, _) = project("envelope-full");
+    let ran = ["check", "--project", path(&project), "--json"];
+    let refused = ["check", "--json", "--no-such-option"];
+    for (args, exit) in [(&ran[..], 1), (&refused[..], 2)] {
+        let full = std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("open /dev/full");
+        let status = Command::new(BIN)
+            .args(args)
+            .stdout(full)
+            .status()
+            .expect("run lute CLI");
+        assert_eq!(status.code(), Some(exit), "{args:?}");
     }
 }
 
@@ -446,6 +639,53 @@ fn cli_failure_04_a_path_that_cannot_be_read_is_named() {
         let value = refused(&args.to_vec_json(), code);
         let message = value["error"]["message"].as_str().unwrap();
         assert!(message.contains(named), "{args:?}: {message}");
+        // A refused patch names no file.
+        if !code.starts_with("PATCH_") {
+            assert_eq!(
+                value["error"]["x-lute"]["path"], *named,
+                "{args:?}: {value}"
+            );
+        }
+    }
+}
+
+/// A project that does not resolve fails `check --project` with the cause in
+/// the report, not only beside it.
+#[test]
+fn a_project_that_does_not_resolve_is_named_in_the_check_report() {
+    let cases = [
+        (
+            "defaultProfile: absent\nprofiles:\n  core:\n    plugins: {}\n",
+            "E-PROFILE-UNKNOWN",
+        ),
+        (
+            "pluginsDir: plugins/\ndefaultProfile: core\nprofiles:\n  core:\n    plugins: { absent.plugin: true }\n",
+            "E-PLUGIN-MISSING-ACTIVE",
+        ),
+    ];
+    for (manifest, code) in cases {
+        let project = TempProject::new("envelope-unresolved");
+        project.write("lute.project.yaml", manifest);
+        project.write("scene.lute", SCENE);
+        let output = run_cli(["check", "--project", path(&project), "--json"]);
+        assert_eq!(output.status.code(), Some(1));
+        let value = answer(&output);
+        assert_eq!(value["error"]["code"], "CHECK_FAILED", "{value}");
+        let rows = value["data"]["project_diagnostics"].as_array().unwrap();
+        let named: Vec<&Value> = rows.iter().filter(|d| d["code"] == code).collect();
+        assert_eq!(named.len(), 1, "{value}");
+        assert!(
+            named[0]["path"]
+                .as_str()
+                .unwrap()
+                .ends_with("lute.project.yaml"),
+            "{value}"
+        );
+        // What the report carries is not a warning beside it.
+        assert!(
+            !value["meta"]["warnings"].to_string().contains(code),
+            "{value}"
+        );
     }
 }
 

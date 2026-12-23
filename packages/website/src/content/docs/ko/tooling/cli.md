@@ -127,7 +127,9 @@ $ lute version --json
 | **1** | 명령이 실행되었고 결과가 부정적이거나, 끝까지 마치지 못했습니다 | `ok: false`, `refused: false`인 `error`, 그리고 `data`의 보고서 |
 | **2** | 명령이 호출을 거부했습니다. 디스크는 바뀌지 않았습니다 | `ok: false`, `refused: true`인 `error`, `data` 없음 |
 
-보고서를 만들기 전에 실패하면 종료 **1**에도 `data`가 없습니다. `OUTPUT_FAILED`, `INTERNAL`, 또는 해석되지 않는 프로젝트가 그렇습니다. 판정할 수 없는 것을 만나 멈춘 실행(`trace`, `run`, `play`)도 **1**로 끝나며, 코드는 `_FAILED`가 아니라 `_INCOMPLETE`로 끝납니다.
+보고서를 만들기 전에 실패하면 종료 **1**에도 `data`가 없습니다. `INTERNAL`, 해석되지 않는 프로젝트, 또는 답할 것이 따로 없는 명령의 `OUTPUT_FAILED`가 그렇습니다. 판정할 수 없는 것을 만나 멈춘 실행(`trace`, `run`, `play`)도 **1**로 끝나며, 코드는 `_FAILED`가 아니라 `_INCOMPLETE`로 끝납니다.
+
+쓰기에 실패해도 보고서는 남습니다. `tag`, `fix`, `fmt`, `catalog refresh`는 쓸 수 없는 파일을 건너뛰고 끝까지 진행한 뒤 `OUTPUT_FAILED`로 답하며, `data`에는 실제로 쓴 파일만 쓴 것으로 표시됩니다. `run`과 `play`는 `--conditions-output`을 쓸 수 없어도 끝낸 transcript를 남깁니다.
 
 호출자는 종료 코드로 분기한 뒤 멤버 하나를 읽습니다.
 
@@ -1488,7 +1490,7 @@ $ lute loc report [--project <DIR>] [--json]
 $ lute --explain <CODE>
 ```
 
-진단 코드 하나를 설명합니다. `file:line:col: error [CODE] message`의 대괄호 안 `CODE`를 대소문자 구분 없이 사용하며(`e-set-shape`도 동작), 심각도, 발생 조건, 근거가 되는 사양 섹션, 모든 코드를 나열하는 [diagnostics reference](/ko/reference/diagnostics/)의 해당 항목 링크를 설명합니다. 알 수 없는 코드는 사용법 오류(종료 **2**)이고, 그 밖에는 종료 **0**입니다. 이는 서브커맨드가 아닌 최상위 플래그이며, 플레이 뒤 사실의 도출을 출력하는 [`lute play --derivation <ATOM>`](#play)과는 관련이 없습니다.
+진단 코드 하나를 설명합니다. `file:line:col: error [CODE] message`의 대괄호 안 `CODE`를 대소문자 구분 없이 사용하며(`e-set-shape`도 동작), 심각도, 발생 조건, 근거가 되는 사양 섹션, 모든 코드를 나열하는 [diagnostics reference](/ko/reference/diagnostics/)의 해당 항목 링크를 설명합니다. 알 수 없는 코드는 사용법 오류(종료 **2**)이고, 그 밖에는 종료 **0**입니다. 이는 서브커맨드가 아닌 최상위 플래그이며, 플레이 뒤 사실의 도출을 출력하는 [`lute play --derivation <ATOM>`](#play)과는 관련이 없습니다. JSON 형식은 없으며, `--json`을 함께 쓰면 거부됩니다(`INPUT_INVALID`, reason `CONSTRAINT`).
 
 ```
 $ lute --explain E-LEGACY-CONTENT-SIGIL

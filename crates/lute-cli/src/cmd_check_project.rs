@@ -41,8 +41,12 @@ pub(crate) fn run_check_project(
     let policy = &gate.for_project(Some(dir));
     let matrix = match crate::EngineMatrix::load(engine) {
         Ok(matrix) => matrix,
-        Err(crate::engine_matrix::EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute check: {message}")));
+        Err(crate::engine_matrix::EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute check: {message}")));
         }
         Err(crate::engine_matrix::EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute check: {message}")));
@@ -73,9 +77,11 @@ pub(crate) fn run_check_project(
         }
         Ok(verdicts) => manifests::report_and_gate(&verdicts),
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(CliError::io(
                 dir,
+                kind,
                 format!("lute: cannot walk {} for manifests: {e}", dir.display()),
             ));
         }
@@ -444,11 +450,34 @@ pub(crate) fn run_check_project(
     match mockcheck::check_mocks_under(dir, &by_root, &inputs) {
         Ok(diags) => project_diags.extend(diags),
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(CliError::io(
                 dir,
+                kind,
                 format!("lute: cannot walk {} for mocks: {e}", dir.display()),
             ));
+        }
+    }
+
+    // A capability-resolution error that did not stop the walk (an unknown
+    // `defaultProfile`, a plugin that is not installed) is a `lute:` line in
+    // text mode; the report names it on the manifest of the root it failed.
+    if json {
+        for model in &models {
+            let manifest = model.root().join("lute.project.yaml");
+            for diag in model.documents().iter().flat_map(|doc| &doc.resolve_diags) {
+                if !diag.code.starts_with("E-") {
+                    continue;
+                }
+                let message = lute_core_span::plain_message(&diag.message);
+                if !project_diags.iter().any(|(path, d)| {
+                    *path == manifest && d.code == diag.code && d.message == *message
+                }) {
+                    let row = manifests::as_diagnostic(&diag.code, message.into_owned());
+                    project_diags.push((manifest.clone(), row));
+                }
+            }
         }
     }
 

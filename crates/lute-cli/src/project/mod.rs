@@ -43,22 +43,17 @@ pub(crate) fn model_cli_error_with_message(
     error: &lute_model::ModelError,
     display_message: String,
 ) -> CliError {
-    let detail = error.to_string();
     match error {
-        lute_model::ModelError::Io(_) => CliError::io(dir, display_message),
-        lute_model::ModelError::Input(_) => {
-            // A document the model could not read is an I/O failure on that
-            // document; any other input failure is the input's fault.
-            let unreadable = detail
-                .strip_prefix("lute: cannot read ")
-                .and_then(|rest| rest.rsplit_once(": ").map(|(path, _)| PathBuf::from(path)));
-            let missing = detail
-                .strip_prefix("missing pre-splice compile document for ")
-                .map(PathBuf::from);
-            match (unreadable, missing) {
-                (Some(path), _) => CliError::io(&path, display_message),
-                (None, Some(path)) => CliError::input(&path, display_message),
-                (None, None) => CliError::input_without_path(display_message),
+        lute_model::ModelError::Io { kind, .. } => CliError::io(dir, *kind, display_message),
+        // A document the model could not read is an I/O failure on that
+        // document; any other input failure is the input's fault.
+        lute_model::ModelError::Read(read) => {
+            CliError::io(&read.path, read.source.kind(), display_message)
+        }
+        lute_model::ModelError::Input(detail) => {
+            match detail.strip_prefix("missing pre-splice compile document for ") {
+                Some(path) => CliError::input(Path::new(path), display_message),
+                None => CliError::input_without_path(display_message),
             }
         }
         lute_model::ModelError::Resolve(_) => CliError::input_without_path(display_message),
@@ -75,9 +70,13 @@ pub(crate) fn gate_cli_error(error: lute_model::GateError) -> CliError {
             model_cli_error_with_message(&dir, &error, message)
         }
         lute_model::GateError::Unreadable(error) => error.into(),
-        lute_model::GateError::Outside { file, .. } => CliError::usage(message)
-            .with_argument("--project")
-            .with_path(&file),
+        // No `x-lute.path`: it would repeat the refused value.
+        lute_model::GateError::Outside { .. } => CliError::usage(envelope::shown(
+            &message,
+            "lute: the file is not within `--project <DIR>` (the connectivity gate requires the \
+             target to be part of the project)",
+        ))
+        .with_argument("--project"),
     }
 }
 
@@ -272,7 +271,8 @@ pub(crate) fn collect_project_inputs_in(
     ExitCode,
 > {
     let models = compiled_models_in(memo, dir, providers, permission_profile, single_root, wip)?;
-    report_project_diags(&models);
+    // In JSON mode whole-project `check` names each `E-` line in its report.
+    report_project_diags(&models, envelope::json_mode());
     let mut file_results = Vec::new();
     let mut by_root = BTreeMap::new();
     for (root, model) in &models {
@@ -335,12 +335,19 @@ fn compiled_models_in(
 }
 
 /// Print every distinct project-resolution line `models`' documents carry,
-/// in document order — what a gating command emits once per run.
-fn report_project_diags(models: &RootModels) {
+/// in document order — what a gating command emits once per run. With
+/// `errors_in_report`, the report carries the `E-` resolve lines instead.
+fn report_project_diags(models: &RootModels, errors_in_report: bool) {
     let mut reported = BTreeSet::new();
     for doc in models.iter().flat_map(|(_, model)| model.documents()) {
         for message in &doc.project_diags {
-            if reported.insert(message) {
+            let in_report = errors_in_report
+                && message.starts_with("E-")
+                && doc
+                    .resolve_diags
+                    .iter()
+                    .any(|d| message.starts_with(d.code.as_str()));
+            if !in_report && reported.insert(message) {
                 eprintln!("{}", lute_load::project_diag_line(message));
             }
         }
@@ -360,7 +367,7 @@ fn root_model_in(
     let models = if single_root {
         let models = compiled_models_in(memo, root, providers, permission_profile, true, false);
         let models = models.ok()?;
-        report_project_diags(&models);
+        report_project_diags(&models, false);
         models
     } else {
         project_models_in(memo, root, providers, permission_profile).ok()?

@@ -3150,3 +3150,103 @@ fn refused_expectation_rejects_bad_codes_and_presentation_keys() {
         assert!(text.contains(needle), "{text}");
     }
 }
+
+/// `--events` exits `1` on a project that does not compile, as `play` does.
+#[test]
+fn events_on_a_project_that_does_not_compile_exit_like_play() {
+    let dir = lute_scratch::ScratchDir::named("events-not-compiled");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
+    );
+    write(
+        &dir,
+        "scenes/broken.lute",
+        "---\nkind: scene\nid: broken\non: visit\n---\n\n## Start\n\n::nope\n",
+    );
+    let script = write(&dir, "s.play.yaml", "steps:\n  - occasion: visit\n");
+    for stream in [&[][..], &["--events"]] {
+        let out = Command::new(BIN)
+            .arg("play")
+            .arg("--project")
+            .arg(&*dir)
+            .arg("--script")
+            .arg(&script)
+            .args(stream)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1), "{stream:?}: {}", stderr(&out));
+        assert!(
+            stderr(&out).contains("refusing to play"),
+            "{stream:?}: {}",
+            stderr(&out)
+        );
+    }
+}
+
+/// A conditions dump that cannot be written fails `run` and `play` with
+/// `OUTPUT_FAILED`, and the transcript they finished is still answered.
+#[test]
+fn a_conditions_dump_that_cannot_be_written_keeps_the_transcript() {
+    let dir = lute_scratch::ScratchDir::named("dump-unwritten");
+    let scene = write(
+        &dir,
+        "scene.lute",
+        "---\nkind: scene\nid: hall\n---\n\n## Opening\n\n@narrator: Hi.\n",
+    );
+    let ir = dir.join("scene.json");
+    let compiled = Command::new(BIN)
+        .arg("compile")
+        .arg(&scene)
+        .arg("-o")
+        .arg(&ir)
+        .output()
+        .unwrap();
+    assert!(compiled.status.success(), "{}", stderr(&compiled));
+    let script = write(
+        &dir,
+        "s.play.yaml",
+        "steps:\n  - engine: { state: { run.noise: 0 } }\n",
+    );
+    let gate = fixture().join("..").join("runtime-gate-041");
+    // A directory stands where the dump would be written.
+    let run = |json: &[&str]| {
+        Command::new(BIN)
+            .arg("run")
+            .arg(&ir)
+            .arg("--conditions-output")
+            .arg(&*dir)
+            .args(json)
+            .output()
+            .unwrap()
+    };
+    let play = |json: &[&str]| {
+        Command::new(BIN)
+            .arg("play")
+            .arg("--project")
+            .arg(&gate)
+            .arg("--script")
+            .arg(&script)
+            .arg("--conditions-output")
+            .arg(&*dir)
+            .args(json)
+            .output()
+            .unwrap()
+    };
+    for out in [run(&["--json"]), play(&["--json"])] {
+        assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+        let answer = support::answer(&out);
+        assert_eq!(answer["error"]["code"], "OUTPUT_FAILED", "{answer}");
+        assert!(answer["data"].is_object(), "{answer}");
+    }
+    for out in [run(&[]), play(&[])] {
+        assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+        assert!(!out.stdout.is_empty(), "{}", stderr(&out));
+        assert!(
+            stderr(&out).contains("conditions-output"),
+            "{}",
+            stderr(&out)
+        );
+    }
+}

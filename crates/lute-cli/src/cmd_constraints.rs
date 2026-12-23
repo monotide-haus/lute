@@ -1,4 +1,4 @@
-use crate::envelope::{self, outputs, Outcome};
+use crate::envelope::{self, outputs, CliError, Outcome};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -32,6 +32,20 @@ impl ScriptSelection<'_> {
     /// Whether any script is selected at all.
     pub(crate) fn any(&self) -> bool {
         self.all || !self.scripts.is_empty()
+    }
+
+    /// Refuse a `--script` that names nothing: a missing script is an error,
+    /// not an empty selection.
+    pub(crate) fn require_scripts(&self) -> Result<(), CliError> {
+        for script in self.scripts {
+            if let Err(e) = std::fs::metadata(script) {
+                let kind = e.kind();
+                let e = lute_manifest::io_reason(&e);
+                let message = format!("lute: cannot read {}: {e}", script.display());
+                return Err(CliError::io(script, kind, message));
+            }
+        }
+        Ok(())
     }
 
     /// Whether `path` (a script found in the project) is selected.
@@ -141,6 +155,9 @@ pub(crate) fn run_constraints(
         providers,
         permission_profile: None,
     };
+    if let Err(error) = selection.require_scripts() {
+        return envelope::fail(error);
+    }
     let (memo, opts) = constraint_models(providers, selection.any());
     let models = match memo.roots_under(dir, &opts) {
         Ok(models) => models,

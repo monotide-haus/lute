@@ -112,7 +112,9 @@ pub(crate) fn placeholders(words: &[String]) -> Vec<String> {
             out.push(value_slot(operand, word));
             // The last operand is the one that can repeat.
             operand = operands.next().or(operand);
-        } else if let Some((name, value)) = word.split_once('=') {
+        } else if let Some((name, value)) = word.split_once(|c: char| c == '=' || c.is_whitespace())
+        {
+            // `--out=a.json`, or an option and its value typed as one word.
             out.push(format!(
                 "{name}={}",
                 value_slot(option(command, name), value)
@@ -186,6 +188,31 @@ pub(crate) fn operations_under(parent: &str) -> Vec<String> {
     ids
 }
 
+/// `value` in text mode, its placeholder `slot` in JSON mode: what a
+/// refusal says about a value it was given (ATIP-0006 1.1).
+pub(crate) fn shown<'a>(value: &'a str, slot: &'a str) -> &'a str {
+    if super::json_mode() {
+        slot
+    } else {
+        value
+    }
+}
+
+/// The option name `word` starts with, without a value typed into the same
+/// word after a space or `=`.
+fn option_name(word: &str) -> &str {
+    word.split(|c: char| c == '=' || c.is_whitespace())
+        .next()
+        .unwrap_or(word)
+}
+
+/// Whether `args` ask `--explain` for a code.
+fn explains(args: &[OsString]) -> bool {
+    args.iter()
+        .take_while(|a| *a != "--")
+        .any(|a| a.to_str().is_some_and(|a| option_name(a) == "--explain"))
+}
+
 /// `word` (`max-items`, `max_items`) in camelCase.
 fn camel_case(word: &str) -> String {
     let mut out = String::with_capacity(word.len());
@@ -224,7 +251,7 @@ pub(crate) fn declared_arguments(command: Option<&str>) -> Vec<String> {
 /// The contract name of the argument typed as `spelling`: `--max-items`,
 /// `-o`, or a positional's value name (`FILE`, `<FILE>...`).
 pub(crate) fn argument_name(command: Option<&str>, spelling: &str) -> String {
-    let word = spelling.split([' ', '=']).next().unwrap_or(spelling);
+    let word = option_name(spelling);
     let command = command.and_then(find);
     let mut arguments = command.iter().flat_map(Command::get_arguments);
     if let Some(long) = word.strip_prefix("--") {
@@ -338,6 +365,13 @@ pub(crate) fn refusal_from_clap(
         ErrorKind::MissingSubcommand | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
             CliError::operation_required(group, "the command line names no command")
         }
+        // `--explain` prints text: it names no command, and takes no `--json`.
+        ErrorKind::UnknownArgument
+            if command.is_none() && argument.as_deref() == Some("--json") && explains(args) =>
+        {
+            CliError::conflict("--json", "'--explain <CODE>' cannot be used with '--json'")
+                .with_hint("leave out `--json`: `lute --explain <CODE>` prints text")
+        }
         // `lute --json` names no command; clap stops at the option.
         ErrorKind::UnknownArgument if command.is_none() && given.is_empty() => {
             CliError::operation_required("", "the command line names no command")
@@ -353,8 +387,12 @@ pub(crate) fn refusal_from_clap(
                 .collect();
             let argument = argument.unwrap_or_default();
             if argument.starts_with('-') && argument != "-" {
+                // clap's message quotes the whole word, which may carry a
+                // value (`"--token x"`): only the option's name is repeated.
+                let name = option_name(&argument);
+                let message = format!("unexpected argument '{name}' found");
                 did_you_mean(
-                    CliError::unknown_argument(&argument, message()).with_suggestions(names),
+                    CliError::unknown_argument(name, message).with_suggestions(names),
                     &close,
                 )
             } else {

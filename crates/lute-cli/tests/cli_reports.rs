@@ -555,6 +555,33 @@ fn an_unreadable_file_refuses_the_tree_rewriters_before_any_write() {
 }
 
 #[test]
+fn an_unreadable_file_refuses_fmt_and_catalog_refresh_before_any_write() {
+    let dir = lute_lib_scratch("fmt-catalog-io");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
+    );
+    let messy = "## S\n@narrator: hi  \n";
+    let stale = "manifestVersion: test\nproviderVersion: \"1\"\nstale: true\nentries:\n  speakerId: [hero]\n";
+    let document = write(&dir, "a.lute", messy);
+    let snapshot = write(&dir, "catalog/a.yaml", stale);
+    std::fs::write(dir.join("bad.lute"), [0xff, 0xfe, 0x00]).unwrap();
+    std::fs::write(dir.join("catalog/bad.yaml"), [0xff, 0xfe, 0x00]).unwrap();
+    // Each command reaches the file it can rewrite before the one it cannot
+    // read.
+    for (args, file, before) in [
+        (&["fmt", "--json"][..], &document, messy),
+        (&["catalog", "refresh", "--json"][..], &snapshot, stale),
+    ] {
+        let out = lute_in(&dir, args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
+        assert_eq!(support::error(&out)["code"], "PATH_INVALID", "{args:?}");
+        assert_eq!(read(file), before, "{args:?}: nothing was written");
+    }
+}
+
+#[test]
 fn fix_counts_files_per_operand_as_before() {
     let dir = lute_lib_scratch("fix-overlap");
     write(&dir, "d/s.lute", OLD_STAMP);

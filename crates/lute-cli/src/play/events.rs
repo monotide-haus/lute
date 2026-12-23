@@ -22,6 +22,7 @@ use serde_json::Value;
 
 use super::plan::Action;
 use super::script::PlayScript;
+use super::{ScriptError, Stop};
 
 /// One answer `lute play`'s driver gave while it played the script, in the
 /// order it gave them.
@@ -72,31 +73,37 @@ pub fn script_run(
     script_path: &Path,
     no_derive: bool,
 ) -> Result<ScriptRun, ScriptRunError> {
-    script_run_with(dir, script_path, no_derive, &super::Build::default())
+    script_run_with(dir, script_path, no_derive, &super::Build::default()).map_err(
+        |why| match why {
+            NoRun::Script(error) => ScriptRunError::Script(error.message),
+            NoRun::Project(stop) => ScriptRunError::Compile {
+                dir: dir.to_path_buf(),
+                message: match stop {
+                    Stop::Refused(error) => error.to_string(),
+                    Stop::Failed => String::new(),
+                },
+            },
+            NoRun::Runtime(rejected) => ScriptRunError::Runtime(rejected),
+        },
+    )
 }
 
-/// Why [`script_run`] has no run. Each text is the one `lute play
-/// --events` prints after `lute play: `.
+/// Why [`script_run`] has no run, in `lute play`'s words.
 #[derive(Debug)]
 pub enum ScriptRunError {
-    /// The script does not load: `lute play`'s usage message.
+    /// The script does not load or plan: `lute play`'s usage message.
     Script(String),
-    /// The project at `dir` does not compile; `message` is the compiler's
-    /// (empty when it already reported to stderr).
+    /// The project at `dir` does not compile or load; `message` says why
+    /// (empty when it is already reported).
     Compile { dir: PathBuf, message: String },
     /// The runtime refused the compiled bundle.
     Runtime(Rejected),
-    /// The compiled bundle does not load for `lute play`'s report path; its
-    /// reasons are printed.
-    Load { dir: PathBuf },
-    /// The script does not plan: `lute play`'s usage message.
-    Plan(String),
 }
 
 impl std::fmt::Display for ScriptRunError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ScriptRunError::Script(message) | ScriptRunError::Plan(message) => f.write_str(message),
+            ScriptRunError::Script(message) => f.write_str(message),
             ScriptRunError::Compile { dir, message } if message.is_empty() => {
                 write!(f, "{} does not compile", dir.display())
             }
@@ -104,14 +111,21 @@ impl std::fmt::Display for ScriptRunError {
             ScriptRunError::Runtime(rejected) => {
                 write!(f, "{}: {}", rejected.code, rejected.message)
             }
-            ScriptRunError::Load { dir } => {
-                write!(f, "{} does not load", dir.display())
-            }
         }
     }
 }
 
 impl std::error::Error for ScriptRunError {}
+
+/// Why [`script_run_with`] has no run, as `lute play` would answer it.
+pub(crate) enum NoRun {
+    /// The script does not load or plan.
+    Script(ScriptError),
+    /// The project stops `lute play` before its walk.
+    Project(Stop),
+    /// The runtime refused the compiled bundle.
+    Runtime(Rejected),
+}
 
 /// [`script_run`] over a project built with `build` (providers, permission
 /// profile, `--deny` policy).
@@ -120,13 +134,9 @@ pub(crate) fn script_run_with(
     script_path: &Path,
     no_derive: bool,
     build: &super::Build,
-) -> Result<ScriptRun, ScriptRunError> {
-    let script = super::load_script(script_path).map_err(ScriptRunError::Script)?;
-    let not_compiled = |message| ScriptRunError::Compile {
-        dir: dir.to_path_buf(),
-        message,
-    };
-    super::project::require_directory(dir).map_err(not_compiled)?;
+) -> Result<ScriptRun, NoRun> {
+    let script = super::load_script(script_path).map_err(NoRun::Script)?;
+    super::play_directory(dir).map_err(NoRun::Project)?;
     let compiled = super::project::compile_bundle(
         &lute_model::ModelMemo::default(),
         dir,
@@ -134,22 +144,14 @@ pub(crate) fn script_run_with(
         &crate::EngineMatrix::reference(),
         build,
     )
-    .map_err(|stop| {
-        stop.print();
-        not_compiled(String::new())
-    })?;
+    .map_err(NoRun::Project)?;
     // The runtime loads the bundle as a host would; `lute play`'s report
     // path loads the same bundle with its report data.
-    let runtime = Runtime::load(compiled.bundle.clone()).map_err(ScriptRunError::Runtime)?;
-    let (project, needles) = compiled.load().map_err(|stop| {
-        stop.print();
-        ScriptRunError::Load {
-            dir: dir.to_path_buf(),
-        }
-    })?;
+    let runtime = Runtime::load(compiled.bundle.clone()).map_err(NoRun::Runtime)?;
+    let (project, needles) = compiled.load().map_err(NoRun::Project)?;
     let (plan, world) =
         super::plan::plan_script(&project, &needles, &script, script_path, no_derive)
-            .map_err(ScriptRunError::Plan)?;
+            .map_err(|message| NoRun::Script(message.into()))?;
     let mut driver = super::driver_for(&project, &script, None);
     let played = super::run::execute(
         &script,

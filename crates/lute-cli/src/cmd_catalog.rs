@@ -11,8 +11,9 @@ use crate::envelope::{self, outputs, CliError, Outcome};
 /// Re-stamp every provider snapshot in `dir` to the current `capabilitySnapshot`
 /// and clear `stale`, rewriting each file in place (plugin §10). A missing dir is
 /// created empty. Exit `0` on success, `2` when the directory or a snapshot
-/// cannot be read (no snapshot is rewritten then), `1` when a snapshot cannot
-/// be written.
+/// cannot be read (no snapshot is rewritten then), `1` when the directory
+/// cannot be created or a snapshot cannot be written; the other snapshots are
+/// still written.
 ///
 /// With `--project`, the stamp is the RESOLVED multi-plugin `capabilitySnapshot`
 /// (no scene ⇒ default profile, via `resolve_document_snapshot`), matching what a
@@ -53,11 +54,16 @@ pub(crate) fn run_refresh(
     };
     let dir = dir.as_path();
     if let Err(e) = std::fs::create_dir_all(dir) {
+        let kind = e.kind();
         let e = lute_manifest::io_reason(&e);
-        return envelope::fail(CliError::io(
-            dir,
-            format!("lute: cannot create {}: {e}", dir.display()),
-        ));
+        let message = format!("lute: cannot create {}: {e}", dir.display());
+        // A file where the directory should be is the argument's fault;
+        // anything else is a write that failed.
+        return envelope::fail(if kind == std::io::ErrorKind::AlreadyExists {
+            CliError::io(dir, kind, message)
+        } else {
+            CliError::output(dir, message)
+        });
     }
 
     // Under a project, stamp the resolved snapshot's version (plugin §13). A
@@ -75,9 +81,11 @@ pub(crate) fn run_refresh(
     let entries = match std::fs::read_dir(dir) {
         Ok(rd) => rd,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return envelope::fail(CliError::io(
                 dir,
+                kind,
                 format!("lute: cannot read {}: {e}", dir.display()),
             ));
         }
@@ -98,9 +106,11 @@ pub(crate) fn run_refresh(
         let raw = match std::fs::read_to_string(path) {
             Ok(r) => r,
             Err(e) => {
+                let kind = e.kind();
                 let e = lute_manifest::io_reason(&e);
                 return envelope::fail(CliError::io(
                     path,
+                    kind,
                     format!("lute: cannot read {}: {e}", path.display()),
                 ));
             }
@@ -134,33 +144,40 @@ pub(crate) fn run_refresh(
             }
         }
     }
+    let mut failure = None;
+    let mut refreshed: Vec<&Path> = Vec::with_capacity(stamped.len());
     for (path, out) in &stamped {
-        if let Err(e) = std::fs::write(path, out) {
-            let e = lute_manifest::io_reason(&e);
-            return envelope::fail(CliError::output(
-                path,
-                format!("lute: cannot write {}: {e}", path.display()),
-            ));
+        match std::fs::write(path, out) {
+            Ok(()) => refreshed.push(path),
+            Err(e) => {
+                let e = lute_manifest::io_reason(&e);
+                envelope::write_failed(
+                    &mut failure,
+                    CliError::output(path, format!("lute: cannot write {}: {e}", path.display())),
+                );
+            }
         }
     }
+    let outcome = Outcome::passed(refreshed.len() == stamped.len());
 
     if !json {
         println!(
             "refreshed {} snapshot(s) in {} (capabilitySnapshot {version})",
-            stamped.len(),
+            refreshed.len(),
             dir.display()
         );
-        return ExitCode::SUCCESS;
+        return outcome.into();
     }
-    envelope::emit_report(
+    envelope::emit_report_failing(
         &outputs::CATALOG_REFRESH,
-        Outcome::Success,
+        outcome,
+        failure,
         &serde_json::json!({
             "providers": dir.display().to_string(),
             "capabilitySnapshot": version,
-            "refreshed": stamped
+            "refreshed": refreshed
                 .iter()
-                .map(|(path, _)| path.display().to_string())
+                .map(|path| path.display().to_string())
                 .collect::<Vec<_>>(),
             "skipped": skipped,
         }),

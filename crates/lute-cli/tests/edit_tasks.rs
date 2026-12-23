@@ -87,7 +87,8 @@ fn fill(value: &mut Value, project: &str, files: &BTreeMap<String, String>) {
 }
 
 fn refusal_json(refusal: &PatchRefusal) -> Value {
-    if let PatchRefusal::Io { path, message } | PatchRefusal::Commit { path, message } = refusal {
+    if let PatchRefusal::Io { path, message, .. } | PatchRefusal::Commit { path, message } = refusal
+    {
         return json!({
             "error": {"kind": "io", "path": path, "message": message},
         });

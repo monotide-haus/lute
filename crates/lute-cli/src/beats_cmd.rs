@@ -336,9 +336,11 @@ pub(crate) fn run_beats(
             .split_once('@')
             .filter(|(name, _)| known_occasions.contains(*name))
         {
+            // `name` is the project's; the target was looked up nowhere.
+            let target = envelope::shown(target, "<TARGET>");
             let message = format!(
-                "lute beats: `--occasion {o}`: give the target on its own — `--occasion {name} \
-                 --target {target}`"
+                "lute beats: `--occasion {name}@{target}`: give the target on its own — \
+                 `--occasion {name} --target {target}`"
             );
             return envelope::fail(CliError::usage(message).with_argument("--occasion"));
         }

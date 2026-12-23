@@ -144,8 +144,9 @@ pub(crate) fn occasion_pins(
                 || {
                     let vals: Vec<&str> = axes[i].values.iter().map(|(t, _)| t.as_str()).collect();
                     format!(
-                        "`--occasion {raw}`: `{v}` is not a value of `--axis {path}` ({})",
-                        vals.join(", ")
+                        "`--occasion {raw}`: `{}` is not a value of `--axis {path}` ({})",
+                        crate::envelope::shown(v, "<VALUE>"),
+                        crate::envelope::shown(&vals.join(", "), "<VALUES>")
                     )
                 },
             )?),

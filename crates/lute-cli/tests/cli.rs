@@ -189,6 +189,62 @@ fn catalog_refresh_missing_dir_is_created() {
     std::fs::remove_dir_all(&base).unwrap();
 }
 
+/// A directory that cannot be created is a write that failed: exit 1, not a
+/// path that is missing.
+#[test]
+fn catalog_refresh_that_cannot_create_its_directory_is_output_failed() {
+    let dir = lute_scratch::ScratchDir::named("refresh-uncreatable");
+    std::fs::write(dir.join("taken"), "a file, not a directory").unwrap();
+    let out = Command::new(BIN)
+        .args(["catalog", "refresh", "--providers", "taken/new", "--json"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let error = support::error(&out);
+    assert_eq!(error["code"], "OUTPUT_FAILED", "{error}");
+}
+
+/// `catalog refresh` goes on past a snapshot it cannot write, and the report
+/// names the ones it did write.
+#[test]
+fn catalog_refresh_reports_the_snapshots_written_around_a_failed_one() {
+    let dir = lute_scratch::ScratchDir::named("refresh-write-fails");
+    let stale = "manifestVersion: old-stamp\nproviderVersion: \"1\"\nstale: true\nentries:\n  character: [marina]\n";
+    let files = ["a.yaml", "b.yaml", "c.yaml"].map(|name| dir.join(name));
+    for file in &files {
+        std::fs::write(file, stale).unwrap();
+    }
+    let mut read_only = std::fs::metadata(&files[1]).unwrap().permissions();
+    read_only.set_readonly(true);
+    std::fs::set_permissions(&files[1], read_only).unwrap();
+    // Root writes it anyway, so nothing can be made to fail.
+    if std::fs::OpenOptions::new()
+        .write(true)
+        .open(&files[1])
+        .is_ok()
+    {
+        return;
+    }
+    let out = Command::new(BIN)
+        .args(["catalog", "refresh", "--providers", ".", "--json"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let answer = support::answer(&out);
+    assert_eq!(answer["error"]["code"], "OUTPUT_FAILED", "{answer}");
+    assert_eq!(
+        answer["data"]["refreshed"],
+        serde_json::json!(["./a.yaml", "./c.yaml"]),
+        "{answer}"
+    );
+    for (file, written) in files.iter().zip([true, false, true]) {
+        let now = std::fs::read_to_string(file).unwrap();
+        assert_eq!(now != stale, written, "{}: {now}", file.display());
+    }
+}
+
 // --- 0.1.0 golden coverage: the showcase `hub-demo.lute` exercises a `<hub>`,
 // `<when is="…">` literal arms, and `{{…}}` interpolation (dsl §7.3.2, §7.3.1,
 // §7.6). A `<hub>` PASSES `lute check` AND (Plan C, IR A2) COMPILES to a `hub`

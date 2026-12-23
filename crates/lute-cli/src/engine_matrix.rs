@@ -9,8 +9,15 @@ use serde_json::Value as Json;
 /// could not be read or contained invalid input.
 #[derive(Debug)]
 pub(crate) enum EngineMatrixError {
-    Io { path: PathBuf, message: String },
-    Input { path: PathBuf, message: String },
+    Io {
+        path: PathBuf,
+        kind: std::io::ErrorKind,
+        message: String,
+    },
+    Input {
+        path: PathBuf,
+        message: String,
+    },
 }
 
 impl fmt::Display for EngineMatrixError {
@@ -52,6 +59,7 @@ impl EngineMatrix {
         };
         let text = std::fs::read_to_string(path).map_err(|e| EngineMatrixError::Io {
             path: path.to_owned(),
+            kind: e.kind(),
             message: format!("E-ENGINE-MATRIX: cannot read {}: {}", path.display(), e),
         })?;
         let matrix: Self = yaml_serde::from_str(&text).map_err(|e| EngineMatrixError::Input {

@@ -252,9 +252,11 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
             let text = match std::fs::read_to_string(path) {
                 Ok(t) => t,
                 Err(e) => {
+                    let kind = e.kind();
                     let e = lute_manifest::io_reason(&e);
                     return envelope::fail(CliError::io(
                         path,
+                        kind,
                         format!("lute calendar: cannot read {}: {e}", path.display()),
                     ));
                 }
@@ -270,17 +272,22 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
     let mut seen_paths = BTreeSet::new();
     for (path, _) in args.axes {
         if !seen_paths.insert(path.as_str()) {
+            let path = envelope::shown(path, "<PATH>");
             return usage(format!("`--axis {path}` is given twice"));
         }
     }
     if let Some(cel) = args.where_ {
         let mut arena = lute_cel::CelArena::default();
         if let Err(e) = lute_cel::parse_slot(&mut arena, cel, 0) {
-            return usage(format!("`--where {cel}` is not a CEL expression: {e:?}"));
+            return usage(format!(
+                "`--where {}` is not a CEL expression{}",
+                envelope::shown(cel, "<CEL>"),
+                envelope::shown(&format!(": {e:?}"), "")
+            ));
         }
     }
     if !dir.is_dir() {
-        return envelope::fail(CliError::io(
+        return envelope::fail(CliError::not_a_directory(
             dir,
             format!(
                 "lute calendar: {} is not a project directory",
@@ -358,9 +365,10 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         if raw.contains('@') {
             let (name, axes) = raw.split_once('@').unwrap_or((raw, ""));
             return usage(format!(
-                "`--occasion {raw}`: `--occasion` takes a bare occasion name — vary only some \
-                 axes with `--occasion-axes {}={axes}`",
-                name.trim()
+                "`--occasion {}`: `--occasion` takes a bare occasion name — vary only some \
+                 axes with `--occasion-axes {}`",
+                envelope::shown(raw, "<OCCASION>@<AXES>"),
+                envelope::shown(&format!("{}={axes}", name.trim()), "<OCCASION>=<AXES>")
             ));
         }
     }
@@ -381,16 +389,16 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         match parse_occasion(raw) {
             Ok(s) => {
                 if let Some(at) = specs.iter().position(|o| o.name == s.name) {
+                    let name = envelope::shown(s.name, "<OCCASION>");
                     return usage(if is_axes && from_axes[at] {
-                        format!("`--occasion-axes {}` is given twice", s.name)
+                        format!("`--occasion-axes {name}` is given twice")
                     } else if is_axes || from_axes[at] {
                         format!(
-                            "`--occasion {0}` and `--occasion-axes {0}=…` name the same \
-                             occasion — give it once: `--occasion-axes` alone selects it",
-                            s.name
+                            "`--occasion {name}` and `--occasion-axes {name}=…` name the same \
+                             occasion — give it once: `--occasion-axes` alone selects it"
                         )
                     } else {
-                        format!("`--occasion {}` is given twice", s.name)
+                        format!("`--occasion {name}` is given twice")
                     });
                 }
                 specs.push(s);
@@ -406,7 +414,13 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                 } else {
                     e
                 };
-                return usage(e);
+                return usage(
+                    envelope::shown(
+                        &e,
+                        "`--occasion-axes` takes <OCCASION>=<AXIS>[=<VALUE>],…, with no empty item",
+                    )
+                    .to_string(),
+                );
             }
         }
     }
@@ -422,7 +436,10 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                     let (name, axes) = spec.raw.split_once('@').unwrap_or((spec.raw, ""));
                     e = e.replace(
                         &format!("`--occasion {name}` is not an occasion"),
-                        &format!("`--occasion-axes {name}={axes}` is not an occasion"),
+                        &format!(
+                            "`--occasion-axes {}` is not an occasion",
+                            envelope::shown(&format!("{name}={axes}"), name)
+                        ),
                     );
                 }
             }
@@ -442,7 +459,10 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                 let (name, axes) = spec.raw.split_once('@').unwrap_or((spec.raw, ""));
                 return usage(e.replace(
                     &format!("`--occasion {}`", spec.raw),
-                    &format!("`--occasion-axes {name}={axes}`"),
+                    &format!(
+                        "`--occasion-axes {}`",
+                        envelope::shown(&format!("{name}={axes}"), name)
+                    ),
                 ));
             }
         };
@@ -572,7 +592,8 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                         .map(|(path, text, _)| format!("{path}={text}"))
                         .collect();
                     return usage(format!(
-                        "`--where {cel}` is unknown at the cell {}: {why}",
+                        "`--where {}` is unknown at the cell {}: {why}",
+                        envelope::shown(cel, "<CEL>"),
                         label.join(" ")
                     ));
                 }

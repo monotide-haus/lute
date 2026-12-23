@@ -121,7 +121,9 @@ The same three statuses apply in text mode and in JSON mode:
 | **1** | the command ran and its answer is negative, or it could not finish | `ok: false`, `error` with `refused: false`, and the report in `data` |
 | **2** | the command refused the call; nothing changed on disk | `ok: false`, `error` with `refused: true`, no `data` |
 
-An exit **1** has no `data` when the command failed before it had a report: `OUTPUT_FAILED`, `INTERNAL`, or a project that does not resolve. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
+An exit **1** has no `data` when the command failed before it had a report: `INTERNAL`, a project that does not resolve, or an `OUTPUT_FAILED` of a command that had nothing else to answer. A walk that stops at something it cannot decide (`trace`, `run`, `play`) also exits **1**; its code ends in `_INCOMPLETE` instead of `_FAILED`.
+
+A failed write does not drop a report. `tag`, `fix`, `fmt` and `catalog refresh` go on past a file they cannot write and answer `OUTPUT_FAILED` with `data` that counts as written only the files that were. `run` and `play` keep the finished transcript when `--conditions-output` cannot be written.
 
 A caller branches on the exit status, then reads one member:
 
@@ -1542,7 +1544,7 @@ Since 0.51 a directive's `text` attributes count like prompts: their words join 
 $ lute --explain <CODE>
 ```
 
-Explain one diagnostic code — the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case (`e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. This is a top-level flag, not a subcommand, and it is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play.
+Explain one diagnostic code — the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case (`e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. This is a top-level flag, not a subcommand, and it is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play. It has no JSON form: with `--json` it is refused (`INPUT_INVALID`, reason `CONSTRAINT`).
 
 ```
 $ lute --explain E-LEGACY-CONTENT-SIGIL

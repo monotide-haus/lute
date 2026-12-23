@@ -456,9 +456,11 @@ fn run_check_schema_yaml(file: &Path) -> Result<lute_check::CheckResult, ExitCod
     let text = match std::fs::read_to_string(file) {
         Ok(t) => t,
         Err(e) => {
+            let kind = e.kind();
             let e = lute_manifest::io_reason(&e);
             return Err(envelope::fail(CliError::io(
                 file,
+                kind,
                 format!("lute: cannot read {}: {e}", file.display()),
             )));
         }
@@ -812,19 +814,24 @@ pub(crate) fn run(files: &[PathBuf], opts: &CheckOptions<'_>) -> ExitCode {
         ));
     }
     if let Some(dir) = files.iter().find(|f| f.is_dir()) {
-        let shown = dir.display();
+        let dir = dir.display().to_string();
+        let dir = envelope::shown(&dir, "<DIR>");
         return envelope::fail(
             CliError::usage(format!(
-                "lute check: {shown} is a directory — check the whole project with lute check --project {shown}"
+                "lute check: {dir} is a directory — check the whole project with lute check --project {dir}"
             ))
             .with_argument("FILE")
-            .with_hint(format!("lute check --project {shown}")),
+            .with_hint(format!("lute check --project {dir}")),
         );
     }
     let matrix = match crate::EngineMatrix::load(opts.engine) {
         Ok(m) => m,
-        Err(crate::engine_matrix::EngineMatrixError::Io { path, message }) => {
-            return envelope::fail(CliError::io(&path, format!("lute check: {message}")));
+        Err(crate::engine_matrix::EngineMatrixError::Io {
+            path,
+            kind,
+            message,
+        }) => {
+            return envelope::fail(CliError::io(&path, kind, format!("lute check: {message}")));
         }
         Err(crate::engine_matrix::EngineMatrixError::Input { path, message }) => {
             return envelope::fail(CliError::input(&path, format!("lute check: {message}")));

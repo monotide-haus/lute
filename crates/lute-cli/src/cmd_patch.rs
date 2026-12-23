@@ -60,16 +60,16 @@ fn refusal_error(dir: &Path, refusal: PatchRefusal) -> CliError {
         PatchRefusal::Format { path } => {
             CliError::new(ErrorCode::PatchFormatInvalid, message).with_path(&path)
         }
-        PatchRefusal::Io { path, .. } => {
+        PatchRefusal::Io { path, kind, .. } => {
             // A file of the project is named by its path inside it. Every
             // other path (the root, the removed staging copy) is a fault of
             // the project.
             let inside =
                 path != dir && path.components().all(|c| matches!(c, Component::Normal(_)));
             if inside {
-                CliError::io(&dir.join(path), message)
+                CliError::io(&dir.join(path), kind, message)
             } else {
-                CliError::io(dir, message)
+                CliError::io(dir, kind, message)
             }
         }
         PatchRefusal::Commit { path, .. } => CliError::output(&dir.join(path), message),
@@ -93,6 +93,7 @@ pub(crate) fn run(
         Err(error) => {
             return envelope::fail(CliError::io(
                 patch,
+                error.kind(),
                 format!("lute patch: cannot read {}: {error}", patch.display()),
             ));
         }

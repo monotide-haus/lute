@@ -67,7 +67,7 @@ lute compile --stream scene.lute --project . \
 
 ## capability-resolution 오류가 종료 코드를 결정합니다
 
-일부 오류는 문서 위치의 span이 아니라 **프로젝트**를 설명합니다. 예를 들면 존재하지 않거나 선언된 타입에 맞지 않는 플러그인 옵션, 알 수 없는 토큰을 이름 붙인 `identity:` 템플릿, 설치되지 않은 플러그인을 활성화한 profile, 잘못된 permission 객체, 또는 빠진 `--permission-profile`입니다. `check`에서는 보고서의 일부입니다. 문서의 플러그인/profile 해석 오류는 `files[]`의 그 문서 항목(`ok: false`)과 그 `diagnostics`의 해석 진단이 되고, 전체 프로젝트 모드의 잘못된 매니페스트는 `files: []`와 `project_diagnostics`의 매니페스트 진단이 됩니다. 다른 명령은 붙일 문서 위치가 없으므로 `lute:` 채널 — stderr, `lute: <CODE>: <message>` — 에 출력합니다. `--json`이면 그 텍스트는 `error.message`이고, 명령이 계속 진행되면 `meta.warnings`의 항목입니다. 권한 설정 오류는 제한 없는 동작으로 fallback하지 않습니다.
+일부 오류는 문서 위치의 span이 아니라 **프로젝트**를 설명합니다. 예를 들면 존재하지 않거나 선언된 타입에 맞지 않는 플러그인 옵션, 알 수 없는 토큰을 이름 붙인 `identity:` 템플릿, 설치되지 않은 플러그인을 활성화한 profile, 잘못된 permission 객체, 또는 빠진 `--permission-profile`입니다. `check`에서는 보고서의 일부입니다. 문서의 플러그인/profile 해석 오류는 `files[]`의 그 문서 항목(`ok: false`)과 그 `diagnostics`의 해석 진단이 되고, 전체 프로젝트 모드의 잘못된 매니페스트는 `files: []`와 `project_diagnostics`의 매니페스트 진단이 됩니다. 전체 프로젝트 실행의 그 밖의 해석 오류는 실패가 난 `lute.project.yaml`을 가리키는 `project_diagnostics`의 행입니다. 다른 명령은 붙일 문서 위치가 없으므로 `lute:` 채널 — stderr, `lute: <CODE>: <message>` — 에 출력합니다. `--json`이면 그 텍스트는 `error.message`이고, 명령이 계속 진행되면 `meta.warnings`의 항목입니다. 권한 설정 오류는 제한 없는 동작으로 fallback하지 않습니다.
 
 0.8.0부터 이런 오류는 종료 코드를 설정합니다. 이전에는 출력만 하고 빌드가 통과했으므로, 오타 난 플러그인 옵션이 조용히 배포되었습니다:
 
@@ -81,7 +81,7 @@ $ echo $?
 
 일반 capability-resolution 동작은 `check`(파일 하나 또는 `--project`), `compile`(`--project` 포함), `context`, `trace`에서 검증됩니다. 신뢰된 `--permission-profile` 옵션은 의도적으로 더 좁으며 `check`, `compile`(`--project`와 `--stream` 포함), `context`, `trace`, `expr`, `patch`, `play`, `test`, `calendar`에 있습니다. 일반 프로젝트 조정의 유일한 의도적 예외는 `compile --project` 뒤의 강제 단일 루트 스캔입니다. 중첩된 하위 프로젝트에 속한 형제 문서가 강제 루트 아래에서 올바르게 해석되지 않는 것은 정당하며, 대상 문서의 잘못이 아닙니다.
 
-**하네스에서 중요한 결과입니다.** `lute check --json`은 `data.files[].diagnostics`(문서 하나면 `data.files[0]`)와, 전체 프로젝트 모드에서는 `data.project_diagnostics`로 읽으세요. 해석 오류는 빈 보고서가 아니라 `ok: false` 항목입니다. 다른 명령에서는 **`data` 없는** 종료 `1`이 프로젝트 수준 오류를 뜻하며 `error.message`가 그 텍스트를 담습니다. 진단만 찾아보고 "없음"을 "정상"으로 처리하는 루프는 망가진 프로젝트를 성공으로 보고합니다. 먼저 종료 코드에 따라 분기하고, 그 다음 `error.code`, 그 다음 `data`를 읽으세요.
+**하네스에서 중요한 결과입니다.** `lute check --json`은 `data.files[].diagnostics`(문서 하나면 `data.files[0]`)와, 전체 프로젝트 모드에서는 `data.project_diagnostics`로 읽으세요. 해석 오류가 빈 보고서가 되는 일은 없습니다. 문서를 지정하면 `ok: false`인 `files[]` 항목이고, `--project`에서는 `lute.project.yaml`을 가리키는 `project_diagnostics`의 `error` 행이며, 이때 `files[]` 항목은 `ok: true`일 수 있습니다. 다른 명령에서는 **`data` 없는** 종료 `1`이 프로젝트 수준 오류를 뜻하며 `error.message`가 그 텍스트를 담습니다. 진단만 찾아보고 "없음"을 "정상"으로 처리하는 루프는 망가진 프로젝트를 성공으로 보고합니다. 먼저 종료 코드에 따라 분기하고, 그 다음 `error.code`, 그 다음 `data`를 읽으세요.
 
 이 채널의 플러그인 해석 코드는 `E-PLUGIN-OPTION-UNKNOWN`, `E-PLUGIN-OPTION-TYPE`, `E-PLUGIN-MISSING-ACTIVE`, `E-IDENTITY-TEMPLATE`, 플러그인 로드/조립 계열(`E-PLUGIN-MANIFEST`, `E-PLUGIN-PARSE`, `E-PLUGIN-DUP-ID`, …)입니다. 권한 loader/profile 조회 오류도 같은 프로젝트 해석 채널을 사용하며 권한 context를 명시합니다.
 

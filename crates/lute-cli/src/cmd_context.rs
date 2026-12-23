@@ -58,6 +58,9 @@ pub(crate) fn run_context(opts: &ContextOptions<'_>) -> ExitCode {
         max_items,
         ref scripts,
     } = *opts;
+    if let Err(error) = scripts.require_scripts() {
+        return envelope::fail(error);
+    }
     if node.is_some() || at.is_some() {
         return run_task_context(
             file,
@@ -188,9 +191,14 @@ fn run_task_context(
     let key = match lute_resolve::parse_node_key(raw_target) {
         Ok(key) => key,
         Err(error) => {
+            // The parse error quotes the node's kind, which was given.
+            let detail = format!("{error:?}");
             return envelope::fail(
-                CliError::usage(format!("lute: context target refused: {error:?}"))
-                    .with_argument("--node"),
+                CliError::usage(format!(
+                    "lute: context target refused: {}",
+                    envelope::shown(&detail, "`--node` is not `<kind>:<key>` with a known kind")
+                ))
+                .with_argument("--node"),
             );
         }
     };
@@ -358,6 +366,7 @@ fn run_position_context(
         Err(error) => {
             return envelope::fail(CliError::io(
                 &path,
+                error.kind(),
                 format!("lute: cannot read {}: {error}", path.display()),
             ));
         }

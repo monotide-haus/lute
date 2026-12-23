@@ -19,6 +19,7 @@ use rayon::prelude::*;
 use crate::revision::{project_revision, ProjectRevision};
 use lute_load::{
     assemble_input_with_mode, find_lute_files, project_root_for, read_document, InputCache,
+    ReadError,
 };
 
 pub type DocGroup = Vec<(PathBuf, lute_syntax::ast::Document, FoldedEnv)>;
@@ -47,7 +48,14 @@ impl Default for ModelOptions {
 
 #[derive(Debug)]
 pub enum ModelError {
-    Io(String),
+    /// The project's files cannot be walked or hashed: the failure's kind,
+    /// and the line that says so.
+    Io {
+        kind: std::io::ErrorKind,
+        message: String,
+    },
+    /// A document of the project cannot be read.
+    Read(ReadError),
     Input(String),
     Resolve(String),
     Compile {
@@ -57,10 +65,25 @@ pub enum ModelError {
     Index(Vec<lute_compile::index::IndexError>),
 }
 
+impl ModelError {
+    /// The kind of the I/O failure behind it; `InvalidData` when no file
+    /// failed.
+    pub(crate) fn io_kind(&self) -> std::io::ErrorKind {
+        match self {
+            Self::Io { kind, .. } => *kind,
+            Self::Read(error) => error.source.kind(),
+            Self::Input(_) | Self::Resolve(_) | Self::Compile { .. } | Self::Index(_) => {
+                std::io::ErrorKind::InvalidData
+            }
+        }
+    }
+}
+
 impl fmt::Display for ModelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io(s) | Self::Input(s) | Self::Resolve(s) => f.write_str(s),
+            Self::Io { message: s, .. } | Self::Input(s) | Self::Resolve(s) => f.write_str(s),
+            Self::Read(error) => fmt::Display::fmt(error, f),
             Self::Compile { path, diagnostics } => write!(
                 f,
                 "cannot compile {} ({} diagnostics)",
@@ -154,12 +177,13 @@ impl ProjectModel {
         own_root_only: bool,
     ) -> Result<Self, ModelError> {
         let root = root.to_path_buf();
-        let files = find_lute_files(&root).map_err(|e| {
-            ModelError::Io(format!(
+        let files = find_lute_files(&root).map_err(|e| ModelError::Io {
+            kind: e.kind(),
+            message: format!(
                 "lute: cannot walk {}: {}",
                 root.display(),
                 lute_manifest::io_reason(&e)
-            ))
+            ),
         })?;
         let files: Vec<PathBuf> = if own_root_only {
             files
@@ -181,7 +205,7 @@ impl ProjectModel {
         let mut documents: Vec<ModelDocument> = files
             .into_par_iter()
             .map(|path| {
-                let text = read_document(&path).map_err(|e| ModelError::Input(e.to_string()))?;
+                let text = read_document(&path).map_err(ModelError::Read)?;
                 let (built, parsed) = assemble_input_with_mode(
                     &cache,
                     &path,
@@ -432,8 +456,13 @@ impl ProjectModel {
             .iter()
             .map(|d| (d.path.clone(), d.check.clone()))
             .collect();
-        let revisions = build_revisions(&root, &documents, manifest.as_ref(), opts)
-            .map_err(|error| ModelError::Io(error.to_string()))?;
+        let revisions =
+            build_revisions(&root, &documents, manifest.as_ref(), opts).map_err(|error| {
+                ModelError::Io {
+                    kind: std::io::ErrorKind::InvalidData,
+                    message: error.to_string(),
+                }
+            })?;
         let reconciled = ReconciledOutputs {
             checks,
             diagnostics: project_diagnostics.clone(),
@@ -530,12 +559,13 @@ impl ProjectModel {
     /// The project roots of the `.lute` files under `dir`, in order: each
     /// file's nearest manifest at or below `dir` ([`project_root_for`]).
     pub fn project_roots(dir: &Path) -> Result<BTreeSet<PathBuf>, ModelError> {
-        let files = find_lute_files(dir).map_err(|e| {
-            ModelError::Io(format!(
+        let files = find_lute_files(dir).map_err(|e| ModelError::Io {
+            kind: e.kind(),
+            message: format!(
                 "lute: cannot walk {}: {}",
                 dir.display(),
                 lute_manifest::io_reason(&e)
-            ))
+            ),
         })?;
         Ok(files
             .iter()

@@ -73,8 +73,9 @@ fn collect(path: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
 /// before any is written, so a path that cannot be read, invalid UTF-8 or a
 /// parse failure refuses the run (exit 2) with nothing written. Check mode
 /// never writes and exits 1 when at least one selected input is noncanonical;
-/// a file that cannot be written exits 1. `--json` answers one report over
-/// every selected file; text mode prints the check-mode path lines.
+/// a file that cannot be written is reported, the others are still written,
+/// and the run exits 1. `--json` answers one report over every selected file;
+/// text mode prints the check-mode path lines.
 pub(crate) fn run(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
     let roots: Vec<PathBuf> = if paths.is_empty() {
         vec![PathBuf::from(".")]
@@ -85,7 +86,7 @@ pub(crate) fn run(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
     for root in roots {
         if let Err(err) = collect(&root, &mut files) {
             let message = format!("lute fmt: {}: {err}", root.display());
-            return envelope::fail(CliError::io(&root, message));
+            return envelope::fail(CliError::io(&root, err.kind(), message));
         }
     }
     files.sort();
@@ -97,14 +98,18 @@ pub(crate) fn run(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
             Ok(bytes) => bytes,
             Err(err) => {
                 let message = format!("lute fmt: {}: {err}", path.display());
-                return envelope::fail(CliError::io(&path, message));
+                return envelope::fail(CliError::io(&path, err.kind(), message));
             }
         };
         let source = match std::str::from_utf8(&bytes) {
             Ok(source) => source,
             Err(err) => {
                 let message = format!("lute fmt: {}: invalid UTF-8 ({err})", path.display());
-                return envelope::fail(CliError::io(&path, message));
+                return envelope::fail(CliError::io(
+                    &path,
+                    std::io::ErrorKind::InvalidData,
+                    message,
+                ));
             }
         };
         let result = if is_yaml(&path) {
@@ -121,8 +126,10 @@ pub(crate) fn run(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
         };
         rows.push((path, result.changed.then_some(result.text)));
     }
-    for (path, text) in &rows {
-        let Some(text) = text else {
+    let mut failure = None;
+    let mut unwritten = false;
+    for (path, text) in &mut rows {
+        let Some(canonical) = text else {
             continue;
         };
         if check {
@@ -130,19 +137,23 @@ pub(crate) fn run(paths: &[PathBuf], check: bool, json: bool) -> ExitCode {
             if !json {
                 println!("{}", path.display());
             }
-        } else if let Err(err) = std::fs::write(path, text.as_bytes()) {
+        } else if let Err(err) = std::fs::write(&*path, canonical.as_bytes()) {
             let message = format!("lute fmt: {}: {err}", path.display());
-            return envelope::fail(CliError::output(path, message));
+            envelope::write_failed(&mut failure, CliError::output(path, message));
+            // A row says `changed` only for a file that was written.
+            *text = None;
+            unwritten = true;
         }
     }
     let changed = rows.iter().any(|(_, text)| text.is_some());
-    let outcome = Outcome::passed(!(check && changed));
+    let outcome = Outcome::passed(!(unwritten || check && changed));
     if !json {
         return outcome.into();
     }
-    envelope::emit_report(
+    envelope::emit_report_failing(
         &outputs::FMT,
         outcome,
+        failure,
         &serde_json::json!({
             "applied": !check && changed,
             "files": rows
