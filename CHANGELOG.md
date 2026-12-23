@@ -35,7 +35,7 @@ change.
 See [`docs/versioning.md`](docs/versioning.md) for the full policy and the axes
 table.
 
-## [0.54.0]
+## [0.54.0] - 2026-12-23
 
 **The CLI answers in ATIP 2.0, level L0** (spec
 [`0.54.0.md`](docs/proposals/scenario-dsl/0.54.0.md);

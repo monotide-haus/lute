@@ -1,0 +1,29 @@
+{
+  "activity": "verification",
+  "actor": {
+    "agent_id": "lute-owner-FIZZ",
+    "role": "implementer",
+    "session_id": "01a2a260-6f78-703e-9c0b-33c82ee7a8d9"
+  },
+  "at": "2026-12-23T10:37:13.514836120Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "code_tree": "eaaa7451ec14ecda9b7c459cb829db9eb2acde87",
+  "digest": "sha256:6cac44958937315df1a8fff1fb1f28e221b467789f0e5706842bcd9cb9807f44",
+  "evidence": {
+    "kind": "test-run",
+    "ref": "https://github.com/monotide-haus/lute/actions/runs/51293095069/job/158477412014"
+  },
+  "evidence_note": {
+    "summary": "cli_failure_06_a_walk_that_stops_short_keeps_its_transcript (envelope.rs): PASS in CI job 'rust / rust' at head 3df34155f, log line 4477"
+  },
+  "evidence_sha": "3df34155fbbe20b2e2f75f2add7d4286bfdc6b25",
+  "kind": "evidence",
+  "project_id": "root",
+  "proof": "package",
+  "run_seq": 5,
+  "scenario_id": "cli.failure.06",
+  "schema": 3,
+  "staging_id": "ac362ef7",
+  "verification": "faithful",
+  "worktree_dirty": false
+}

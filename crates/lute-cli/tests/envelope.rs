@@ -156,14 +156,16 @@ fn cli_json_02_a_command_with_several_outputs_names_the_one_it_gave() {
     let (project, scene) = project("envelope-outputs");
     let (dir, scene) = (path(&project), path(&scene));
     let at = format!("{scene}:7:1");
-    let mut names = std::collections::HashSet::new();
-    for select in [&[][..], &["--node", "scene:hall"], &["--at", &at]] {
+    for (select, output) in [
+        (&[][..], "surface"),
+        (&["--node", "scene:hall"], "node"),
+        (&["--at", &at], "position"),
+    ] {
         let base = ["context", scene, "--project", dir, "--json"];
         let value = answer(&run_cli([&base[..], select].concat()));
         assert_eq!(value["ok"], true, "{select:?}: {value}");
-        names.insert(value["meta"]["output"].as_str().unwrap().to_string());
+        assert_eq!(value["meta"]["output"], output, "{select:?}: {value}");
     }
-    assert_eq!(names.len(), 3, "each output has its own name: {names:?}");
 
     let single = answer(&run_cli(["check", scene, "--json"]));
     assert!(single["meta"].get("output").is_none(), "{single}");
@@ -245,10 +247,17 @@ fn cli_json_06_a_stream_is_refused_in_json_mode() {
         assert!(event.get("output").is_some(), "{line}");
     }
 
-    let value = answer(&lute(&[&play[..], &["--events", "--json"]].concat()));
-    assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
-    let value = answer(&lute(&["compile", "--stream", "a.lute", "--json"]));
-    assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
+    let play = [&play[..], &["--events", "--json"]].concat();
+    for args in [
+        play.as_slice(),
+        &["compile", "--stream", "a.lute", "--json"],
+    ] {
+        let output = lute(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        let value = answer(&output);
+        assert_eq!(value["error"]["code"], "INPUT_INVALID", "{value}");
+        assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
+    }
 }
 
 /// cli.failure.01
@@ -688,23 +697,16 @@ fn cli_failure_04_a_path_that_cannot_be_read_is_named() {
             "DOCUMENT_INVALID",
             malformed,
         ),
-        (
-            &["patch", "--project", dir, ir],
-            "PATCH_EDIT_INVALID",
-            "invalid patch JSON",
-        ),
+        (&["patch", "--project", dir, ir], "PATCH_EDIT_INVALID", ir),
     ];
     for (args, code, named) in cases {
         let value = refused(&args.to_vec_json(), code);
         let message = value["error"]["message"].as_str().unwrap();
         assert!(message.contains(named), "{args:?}: {message}");
-        // A refused patch names no file.
-        if !code.starts_with("PATCH_") {
-            assert_eq!(
-                value["error"]["x-lute"]["path"], *named,
-                "{args:?}: {value}"
-            );
-        }
+        assert_eq!(
+            value["error"]["x-lute"]["path"], *named,
+            "{args:?}: {value}"
+        );
     }
 }
 

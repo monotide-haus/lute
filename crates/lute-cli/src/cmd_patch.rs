@@ -113,8 +113,12 @@ pub(crate) fn run(
             return envelope::fail(
                 CliError::new(
                     ErrorCode::PatchEditInvalid,
-                    format!("lute patch: E-PATCH-EDIT: invalid patch JSON: {error}"),
+                    format!(
+                        "lute patch: {}: E-PATCH-EDIT: invalid patch JSON: {error}",
+                        patch.display()
+                    ),
                 )
+                .with_path(patch)
                 .with_extra("reason", error.to_string()),
             );
         }
