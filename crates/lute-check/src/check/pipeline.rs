@@ -164,6 +164,8 @@ const STRUCTURAL_CODES: &[&str] = &[
     // FL1 (dsl 0.5.0 §2.1/§2.2): split off E-UNCLASSIFIED — same drop-the-line
     // node-stream corruption as its former residual bucket.
     "E-LEGACY-CONTENT-SIGIL",
+    // Everything past the nesting limit is missing from the node stream.
+    "E-NESTING-DEPTH",
 ];
 
 /// Statically validate a `.lute` document and return its structured result.
@@ -192,6 +194,9 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
     // `questTier` default, the keys `chapters:` derives and beat
     // templates (dsl 0.27.0 §6): ordinary beats before any pass reads them.
     parse_diags.extend(crate::desugar_document(&mut doc, input));
+    // Before anything expands a `::use`: one that would nest past the limit
+    // is reported and removed.
+    crate::nesting::bound_document(&mut doc, &input.components.table, &mut parse_diags);
     // dsl 0.24.0 §4: each `::use` of an `effects: true` component performs
     // its body's writes HERE, in this document — splice them in (anchored at
     // the `::use`) so every pass below judges them against this document's

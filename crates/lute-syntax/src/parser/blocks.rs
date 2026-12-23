@@ -9,8 +9,8 @@
 
 use super::attrs::{take_cel, take_flag, take_str, take_str_spanned, ListEnd};
 use super::{
-    close_tag_name, is_write_head, open_tag_name, Parser, E_LOGIC_CONTENT, E_TAG_INLINE_BODY,
-    E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT, E_UNCLOSED_TAG,
+    close_tag_name, is_write_head, open_tag_name, Parser, E_LOGIC_CONTENT, E_NESTING_DEPTH,
+    E_TAG_INLINE_BODY, E_TAG_NOT_ONE_LINE, E_TIMELINE_CONTENT, E_UNCLOSED_TAG, MAX_NESTING_DEPTH,
 };
 use crate::ast::{
     Arm, Attr, AttrValue, Branch, BundleBeat, CelKind, CelSlot, Choice, Clip, ClipAt, ClipNode,
@@ -728,9 +728,9 @@ impl Parser<'_> {
     /// Skip a mistaken `<tag>` block inside `parent` whole — its open line,
     /// its body and its `</tag>` — after the caller reported it once.
     fn skip_block(&mut self, parent: &OpenTag, parent_tag: &str, tag: &str, trimmed: &str) {
-        let one_line = trimmed.ends_with("/>") || trimmed.contains(&format!("</{tag}>"));
+        let has_body = opens_body(trimmed, tag);
         self.skip_stray();
-        if !one_line {
+        if has_body {
             loop {
                 self.skip_blanks();
                 if self.block_body_done(parent) || self.at_close(parent_tag) {
@@ -1204,8 +1204,61 @@ impl Parser<'_> {
     /// the author's next well-formed sibling as this element's stray child and
     /// misreporting it — with the arm/child stream left intact, the checker
     /// also keeps a basis for the verdicts it draws from it.
-    fn block_body_done(&self, open: &OpenTag) -> bool {
-        open.inline_closed || self.cursor >= self.lines.len() || self.stop_at_heading()
+    ///
+    /// Every child scan asks this before it reads a child, so it is also where
+    /// a child past [`MAX_NESTING_DEPTH`] is passed over.
+    fn block_body_done(&mut self, open: &OpenTag) -> bool {
+        if open.inline_closed {
+            return true;
+        }
+        self.skip_too_deep();
+        self.cursor >= self.lines.len() || self.stop_at_heading()
+    }
+
+    /// At the opener of a block one level past [`MAX_NESTING_DEPTH`]: report it
+    /// and move to the close of the block it is in, reading nothing between,
+    /// so nothing recurses and there is one report for that block.
+    fn skip_too_deep(&mut self) {
+        if self.open_blocks.len() < MAX_NESTING_DEPTH || self.cursor >= self.lines.len() {
+            return;
+        }
+        let trimmed = self.trimmed(self.cursor);
+        let Some(tag) = open_tag_name(&trimmed).filter(|t| is_block_tag(t)) else {
+            return;
+        };
+        let Some((parent, _)) = self.open_blocks.last() else {
+            return;
+        };
+        // A self-closing or one-line element holds nothing, and a sibling arm
+        // ends the arm that is open rather than nesting in it.
+        if !opens_body(&trimmed, &tag) || self.at_sibling_arm(parent) {
+            return;
+        }
+        let parent = parent.clone();
+        self.emit_line(
+            E_NESTING_DEPTH,
+            &format!(
+                "`<{tag}>` is nested too deeply: at most {MAX_NESTING_DEPTH} blocks may be open \
+                 at once, so nothing more of the `<{parent}>` it is in is read"
+            ),
+            self.cursor,
+            Layer::Logic,
+        );
+        let mut inner = 0usize;
+        while self.cursor < self.lines.len() && !self.stop_at_heading() {
+            let line = self.trimmed(self.cursor);
+            if close_tag_name(&line).as_deref() == Some(parent.as_str()) {
+                if inner == 0 {
+                    break;
+                }
+                inner -= 1;
+            } else if open_tag_name(&line).as_deref() == Some(parent.as_str())
+                && opens_body(&line, &parent)
+            {
+                inner += 1;
+            }
+            self.cursor += 1;
+        }
     }
 
     /// True if `cursor` sits on a shot heading (`## `) — a hard block terminator.
@@ -1217,6 +1270,33 @@ impl Parser<'_> {
     fn skip_stray(&mut self) {
         self.cursor += 1;
     }
+}
+
+/// The tags whose body the parser reads by recursing.
+fn is_block_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "branch"
+            | "choice"
+            | "hub"
+            | "return"
+            | "match"
+            | "when"
+            | "otherwise"
+            | "on"
+            | "objective"
+            | "timeline"
+            | "track"
+            | "quest"
+            | "entry"
+            | "beat"
+    )
+}
+
+/// Whether the opener line `trimmed` of a `<tag>` leaves it open: it is not
+/// self-closing and does not hold its own `</tag>`.
+fn opens_body(trimmed: &str, tag: &str) -> bool {
+    !trimmed.ends_with("/>") && !trimmed.contains(&format!("</{tag}>"))
 }
 
 /// True if `rest` — the text following a `<tag …>` opener's `>` on the opener's

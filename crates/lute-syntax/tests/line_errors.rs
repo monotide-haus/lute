@@ -1,7 +1,7 @@
 //! A `{` or a quoted value that its line never closes is one error at the
 //! opening delimiter, text a directive line would drop is one error at its
-//! first character, and an escape before a multi-byte character spans the
-//! whole character.
+//! first character, an escape before a multi-byte character spans the whole
+//! character, and nesting past the limit is one error.
 
 use lute_core_span::Diagnostic;
 use lute_syntax::incremental::IncrementalContinuationParser;
@@ -123,4 +123,45 @@ fn text_a_directive_line_would_drop_is_one_error_at_its_first_character() {
         let found: Vec<_> = diags.iter().map(|d| d.code.as_str()).collect();
         assert_eq!(found, codes, "{line}");
     }
+}
+
+/// `pairs` of `<branch>`/`<choice>`, two levels each, around one line.
+fn nested(pairs: usize) -> String {
+    let mut src = String::from("## S\n");
+    for i in 0..pairs {
+        src.push_str(&format!(
+            "<branch id=\"b{i}\">\n<choice id=\"c\" text=\"t\">\n"
+        ));
+    }
+    src.push_str("@narrator: Deep.\n");
+    for _ in 0..pairs {
+        src.push_str("</choice>\n</branch>\n");
+    }
+    src.push_str("@narrator: After.\n");
+    src
+}
+
+#[test]
+fn a_block_past_the_nesting_limit_is_one_error() {
+    let (doc, diags) = parse(&nested(50));
+    assert!(diags.is_empty(), "{diags:#?}");
+    assert_eq!(doc.sections[0].body.len(), 2);
+
+    let src = nested(5000);
+    let (doc, diags) = parse(&src);
+    assert_eq!(
+        reported(&src, &diags),
+        [("E-NESTING-DEPTH".to_string(), "<branch id=\"b50\">")]
+    );
+    // What follows the outermost block is read as usual.
+    assert_eq!(doc.sections[0].body.len(), 2);
+
+    let src = format!(
+        "## S\n@narrator: {}x{}\n",
+        ":a[".repeat(5000),
+        "]".repeat(5000)
+    );
+    let (_, diags) = parse(&src);
+    let found: Vec<_> = diags.iter().map(|d| d.code.as_str()).collect();
+    assert_eq!(found, ["E-NESTING-DEPTH"]);
 }

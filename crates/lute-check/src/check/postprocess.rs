@@ -115,6 +115,8 @@ pub(crate) fn suppress_dead_arm_overlaps(diags: &mut Vec<Diagnostic>) {
 /// `E-CONTENT-LINE-BRACKET`/`E-LEGACY-CONTENT-SIGIL` (they cost a child's own
 /// BODY line, never the child) — for those the verdict is still earned.
 const CHILD_PARSE_FAILURE_CODES: &[&str] = &[
+    // The children past the nesting limit are not read.
+    "E-NESTING-DEPTH",
     "E-TAG-INLINE-BODY",
     "E-TAG-NOT-ONE-LINE",
     "E-UNCLASSIFIED",

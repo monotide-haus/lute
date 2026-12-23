@@ -1012,6 +1012,12 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 명세: [dsl 0.37.0 §3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
 
+### E-NESTING-DEPTH
+
+100단계를 넘게 중첩했습니다. 동시에 열려 있는 블록 요소(`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` 등이며, `::use`마다 한 단계와 그 컴포넌트의 블록이 더해집니다), 한 줄 안의 인라인 수식어 구간, 또는 CEL 식 하나의 괄호가 대상입니다. 한계를 넘는 부분은 읽지 않습니다.
+
+명세: [dsl §7.3](/ko/spec/)
+
 ### E-NONEXHAUSTIVE
 
 `<match>`에 `<otherwise>`가 없고 주어의 도메인이 `<when>` 분기들로 완전히 덮이지 않았습니다 — 메시지에 빠진 값이나 처음 덮이지 않은 구간이 표시됩니다.

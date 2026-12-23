@@ -1,6 +1,6 @@
 //! What `check` reports for a cut-off line, text left on a directive line, an
-//! escape before a multi-byte character, and a line `variant` that is not an
-//! integer.
+//! escape before a multi-byte character, a line `variant` that is not an
+//! integer, and nesting past the limit.
 
 use lute_check::{check, CheckInput, Mode, SchemaImports};
 use lute_core_span::{Diagnostic, Severity};
@@ -147,4 +147,29 @@ fn a_def_read_into_variant_must_be_an_integer() {
     let src = with_def("{ type: string, cel: \"'b'\" }");
     let codes: Vec<_> = errors(&src).into_iter().map(|d| d.code).collect();
     assert!(codes.iter().any(|c| c == "E-REF-TYPE"), "{codes:?}");
+}
+
+#[test]
+fn nesting_past_the_limit_is_exactly_one_error() {
+    // `<branch>`/`<choice>` pairs, two levels each.
+    let nested = |pairs: usize| {
+        let mut body = String::new();
+        for i in 0..pairs {
+            body.push_str(&format!(
+                "<branch id=\"b{i}\">\n<choice id=\"c\" text=\"t\">\n"
+            ));
+        }
+        body.push_str("@narrator: Deep.\n");
+        body.push_str(&"</choice>\n</branch>\n".repeat(pairs));
+        scene(&body)
+    };
+    let diags = errors(&nested(50));
+    assert!(diags.is_empty(), "{diags:#?}");
+    let codes: Vec<_> = errors(&nested(5000)).into_iter().map(|d| d.code).collect();
+    assert_eq!(codes, ["E-NESTING-DEPTH"]);
+
+    let deep = format!("{}true{}", "(".repeat(5000), ")".repeat(5000));
+    let src = scene(&format!("@narrator{{when=\"{deep}\"}}: hi\n"));
+    let codes: Vec<_> = errors(&src).into_iter().map(|d| d.code).collect();
+    assert_eq!(codes, ["E-NESTING-DEPTH"]);
 }

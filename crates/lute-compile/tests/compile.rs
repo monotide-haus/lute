@@ -1229,6 +1229,7 @@ fn hub_choice_use_expands_component_records_with_source_stamp() {
             body: comp_body,
             src: std::path::PathBuf::from("test://greet"),
             text: String::new(),
+            height: 0,
         },
     );
     let comps = lute_check::ComponentSet {

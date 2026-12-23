@@ -307,6 +307,7 @@ params: {}
                 body: component,
                 src: PathBuf::from("sound.component.lute"),
                 text: String::new(),
+                height: 0,
             },
         )]),
         diags: Vec::new(),

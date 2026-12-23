@@ -262,6 +262,7 @@ static TABLE: LazyLock<Vec<(&'static str, DiagnosticClass)>> = LazyLock::new(|| 
         ("E-MOCK-SUBJECT", DiagnosticClass::SourceError),
         ("E-MONO-NO-POV", DiagnosticClass::SourceError),
         ("E-MONO-POV", DiagnosticClass::SourceError),
+        ("E-NESTING-DEPTH", DiagnosticClass::SourceError),
         (
             "E-NONEXHAUSTIVE",
             DiagnosticClass::Analysis {

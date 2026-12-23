@@ -48,6 +48,7 @@ pub mod loop_walk;
 pub mod lore;
 pub mod match_check;
 pub mod meta;
+pub(crate) mod nesting;
 pub mod next_labels;
 pub mod occasion_bind;
 pub mod on;

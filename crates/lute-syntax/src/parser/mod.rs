@@ -46,6 +46,13 @@ pub const E_UNCLOSED_BRACE: &str = "E-UNCLOSED-BRACE";
 /// span is the opening quote. It is the one report when the same list also
 /// lost its `}` or `>` to the open quote.
 pub const E_UNCLOSED_QUOTE: &str = "E-UNCLOSED-QUOTE";
+/// Diagnostic code: something nests deeper than [`MAX_NESTING_DEPTH`].
+pub const E_NESTING_DEPTH: &str = "E-NESTING-DEPTH";
+/// How deep a document may nest: block elements open at once (a `::use`
+/// counts as one level, plus the blocks of its component), inline modifier
+/// spans in one line, and brackets in one CEL expression. Every pass over a
+/// document recurses once per level, and a stack overflow cannot be caught.
+pub const MAX_NESTING_DEPTH: usize = 100;
 /// Diagnostic code: non-staging content inside a `<timeline>`/`<track>` (§7.4).
 pub const E_TIMELINE_CONTENT: &str = "E-TIMELINE-CONTENT";
 /// Diagnostic code: a `<branch>` body held a non-`<choice>` child, or a
@@ -364,7 +371,9 @@ pub fn parse_inline_text(text: &str) -> (Vec<InlineNode>, Vec<Diagnostic>) {
         hoisted: Vec::new(),
         open_blocks: Vec::new(),
     };
-    let nodes = parser.parse_inline_nodes(text, 0, 0, None, false).0;
+    let nodes = parser
+        .parse_inline_nodes(text, 0, 0, None, false, 0)
+        .map_or_else(Vec::new, |(nodes, _)| nodes);
     (nodes, parser.diags)
 }
 

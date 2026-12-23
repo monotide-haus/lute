@@ -3,7 +3,7 @@ use super::{
     attrs, interp_from_inner, is_ident_byte, leading_ws, CelKind, Fixit, InlineAttr,
     InlineModifier, InlineNode, Interp, Layer, Line, Node, Parser, TextEdit,
     E_CONTENT_LINE_BRACKET, E_INTERP_BRACE, E_INTERP_UNTERMINATED, E_LEGACY_CONTENT_SIGIL,
-    E_TEXT_ESCAPE, E_TEXT_MODIFIER, E_UNCLASSIFIED,
+    E_NESTING_DEPTH, E_TEXT_ESCAPE, E_TEXT_MODIFIER, E_UNCLASSIFIED, MAX_NESTING_DEPTH,
 };
 
 impl Parser<'_> {
@@ -136,10 +136,14 @@ impl Parser<'_> {
         }))
     }
     fn parse_inline(&mut self, text: &str, base: usize) -> Vec<InlineNode> {
-        let (nodes, _) = self.parse_inline_nodes(text, base, 0, None, false);
-        nodes
+        self.parse_inline_nodes(text, base, 0, None, false, 0)
+            .map_or_else(Vec::new, |(nodes, _)| nodes)
     }
 
+    /// The inline nodes of `text` from `j` to `terminator`, and where they
+    /// end; `depth` counts the modifier spans open around them. `None` when a
+    /// span nests past [`MAX_NESTING_DEPTH`]: that is reported, and the rest
+    /// of the text is not read.
     pub(crate) fn parse_inline_nodes(
         &mut self,
         text: &str,
@@ -147,7 +151,8 @@ impl Parser<'_> {
         mut j: usize,
         terminator: Option<u8>,
         in_modifier: bool,
-    ) -> (Vec<InlineNode>, usize) {
+        depth: usize,
+    ) -> Option<(Vec<InlineNode>, usize)> {
         let b = text.as_bytes();
         let mut nodes = Vec::new();
         let mut plain_start = j;
@@ -162,7 +167,7 @@ impl Parser<'_> {
         while j < b.len() {
             if terminator == Some(b[j]) {
                 flush(self, &mut nodes, &mut plain_start, j);
-                return (nodes, j + 1);
+                return Some((nodes, j + 1));
             }
             if b[j] == b'\\' {
                 let mut run = j;
@@ -232,9 +237,28 @@ impl Parser<'_> {
                     flush(self, &mut nodes, &mut plain_start, j);
                     let name = text[name_start..k].to_string();
                     let (children, after_content, content_span) = if b[k] == b'[' {
+                        if depth == MAX_NESTING_DEPTH {
+                            self.emit_o(
+                                E_NESTING_DEPTH,
+                                format!(
+                                    "inline modifiers are nested too deeply: at most \
+                                     {MAX_NESTING_DEPTH} spans may be open at once"
+                                ),
+                                self.orig(base + j),
+                                self.orig(base + k + 1),
+                                Layer::Content,
+                            );
+                            return None;
+                        }
                         let content_start = k + 1;
-                        let (children, after) =
-                            self.parse_inline_nodes(text, base, content_start, Some(b']'), true);
+                        let (children, after) = self.parse_inline_nodes(
+                            text,
+                            base,
+                            content_start,
+                            Some(b']'),
+                            true,
+                            depth + 1,
+                        )?;
                         let content_span =
                             (after > content_start && after <= b.len() && b[after - 1] == b']')
                                 .then(|| self.span(base + content_start, base + after - 1));
@@ -289,7 +313,7 @@ impl Parser<'_> {
                 );
             }
         }
-        (nodes, j)
+        Some((nodes, j))
     }
 
     fn parse_inline_attrs(

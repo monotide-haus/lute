@@ -862,6 +862,11 @@ pub(crate) const CODES: &[Code] = &[
         spec: &["dsl 0.37.0 §3.4"],
     },
     Code {
+        code: "E-NESTING-DEPTH",
+        summary: "Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.",
+        spec: &["dsl §7.3"],
+    },
+    Code {
         code: "E-NONEXHAUSTIVE",
         summary: "A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms — the message names the missing values or the first uncovered gap.",
         spec: &["dsl 0.18.0 §4", "dsl §11.2"],
