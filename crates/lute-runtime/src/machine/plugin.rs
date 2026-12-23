@@ -651,8 +651,7 @@ fn fact_record(f: &Json) -> (String, Vec<String>) {
     let args = f
         .get("args")
         .and_then(Json::as_array)
-        .map(|a| a.iter().map(json_arg_to_string).collect())
-        .unwrap_or_default();
+        .map_or_default(|a| a.iter().map(json_arg_to_string).collect());
     (rel, args)
 }
 

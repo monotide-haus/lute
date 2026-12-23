@@ -67,8 +67,7 @@ impl<'a> DocCmds<'a> {
             .get(document)
             .and_then(|d| d.get("commands"))
             .and_then(Json::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+            .map_or_default(Vec::as_slice);
         let at = list
             .iter()
             .enumerate()
@@ -199,14 +198,11 @@ fn skipped(g: Guarded<'_>, cmds: &DocCmds<'_>) -> String {
 /// A lowered record as `::<kind>{attrs}` — the `--ir` view (an injected one
 /// names what injected it).
 fn lowered(kind: &str, orig: Option<&Json>) -> String {
-    let attrs = orig
-        .map(|c| render_attrs(c, &["position", "kind", "family"]))
-        .unwrap_or_default();
+    let attrs = orig.map_or_default(|c| render_attrs(c, &["position", "kind", "family"]));
     let injected = orig
         .filter(|c| is_injected(c))
         .and_then(|c| c.get("provenance"))
-        .map(|p| format!("        (injected: {})", str_of(p, "by")))
-        .unwrap_or_default();
+        .map_or_default(|p| format!("        (injected: {})", str_of(p, "by")));
     if attrs.is_empty() {
         format!("::{kind}{injected}")
     } else {
@@ -257,7 +253,7 @@ fn render_record(rec: &Json, cmds: &DocCmds<'_>) -> Option<String> {
                 "set" => format!(
                     "  set {} = {}{effect}",
                     str_of(rec, "path"),
-                    rec.get("value").map(Json::to_string).unwrap_or_default()
+                    rec.get("value").map_or_default(Json::to_string)
                 ),
                 "assert" => format!("  assert {}{effect}", str_of(rec, "fact")),
                 _ => format!("  retract {}{effect}", str_of(rec, "pattern")),
@@ -362,8 +358,7 @@ fn render_record(rec: &Json, cmds: &DocCmds<'_>) -> Option<String> {
             let ignored = rec
                 .get("ignored")
                 .and_then(Json::as_str)
-                .map(|s| format!(" ({s} — ignored)"))
-                .unwrap_or_default();
+                .map_or_default(|s| format!(" ({s} — ignored)"));
             // dsl 0.24.0 §2: a queued accept applies at the next run start.
             let queued = if str_of(rec, "at") == "nextRun" {
                 " (queued: applies after the next newRun)"
@@ -467,8 +462,7 @@ fn render_record(rec: &Json, cmds: &DocCmds<'_>) -> Option<String> {
             let target = reward
                 .get("target")
                 .and_then(Json::as_str)
-                .map(|t| format!(" -> {t}"))
-                .unwrap_or_default();
+                .map_or_default(|t| format!(" -> {t}"));
             let on_failed = if rec.get("onFailed").and_then(Json::as_bool) == Some(true) {
                 " (outcome=\"failed\")"
             } else {
@@ -479,7 +473,7 @@ fn render_record(rec: &Json, cmds: &DocCmds<'_>) -> Option<String> {
                 Some(c) => format!(
                     " (credits {} = {})",
                     str_of(c, "path"),
-                    c.get("value").map(Json::to_string).unwrap_or_default()
+                    c.get("value").map_or_default(Json::to_string)
                 ),
                 None => String::new(),
             };
@@ -572,7 +566,7 @@ fn render_write(rec: &Json) -> String {
         "set" => format!(
             "  set {} = {}",
             str_of(rec, "path"),
-            rec.get("value").map(Json::to_string).unwrap_or_default()
+            rec.get("value").map_or_default(Json::to_string)
         ),
         "assert" => format!("  assert {}", str_of(rec, "fact")),
         // dsl 0.26.0 §7 (T2-9).
@@ -760,10 +754,7 @@ pub(crate) fn render_human(p: &ExecProject, play: &Playthrough, view: View) -> S
         }
     }
     for (n, label) in &play.skipped {
-        let label = label
-            .as_ref()
-            .map(|l| format!(" ({l})"))
-            .unwrap_or_default();
+        let label = label.as_ref().map_or_default(|l| format!(" ({l})"));
         out.push_str(&format!(
             "── step {n}{label} · skipped (the playthrough ended) {RULE}\n"
         ));

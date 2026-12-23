@@ -115,12 +115,6 @@ jobs:
       - name: Build lute-cli + lute-lsp binaries
         run: cargo build --locked --release -p lute-cli -p lute-lsp --target ${{ matrix.settings.target }}
 
-      - name: Strip binaries
-        if: matrix.settings.binary_ext == ''
-        run: |
-          strip "target/${{ matrix.settings.target }}/release/lute"
-          strip "target/${{ matrix.settings.target }}/release/lute-lsp"
-
       - name: Upload binary artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

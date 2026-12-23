@@ -2851,8 +2851,7 @@ fn an_include_choose_is_local_to_each_repetition() {
             presented(&v, n)
                 .iter()
                 .find(|r| r["kind"] == "choice")
-                .map(|r| r["chose"].clone())
-                .unwrap_or_default()
+                .map_or_default(|r| r["chose"].clone())
         })
         .collect();
     assert_eq!(chose, ["notYet", "notYet", "accept"], "{v}");

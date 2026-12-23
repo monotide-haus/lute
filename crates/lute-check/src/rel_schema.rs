@@ -975,8 +975,7 @@ pub fn build_rel_vocab(
                             .filter(|n| *n != name.as_str()),
                         2,
                     )
-                    .map(|s| format!(" — did you mean `{s}`?"))
-                    .unwrap_or_default();
+                    .map_or_default(|s| format!(" — did you mean `{s}`?"));
                     format!("`{other}` is not a declared relation{hint}")
                 }
                 Some(od) if od.args != decl.args => format!(
@@ -1391,8 +1390,7 @@ pub(crate) fn apply_kind_adds(
         let kind = add.kind.as_str();
         let Some(decl) = kinds.get_mut(kind) else {
             let hint = lute_manifest::suggest::nearest(kind, kinds.keys().map(String::as_str), 2)
-                .map(|s| format!(" — did you mean `{s}`?"))
-                .unwrap_or_default();
+                .map_or_default(|s| format!(" — did you mean `{s}`?"));
             out.push(report(format!(
                 "entity kind `{kind}` has an `add:` list, but no schema import declares `{kind}`{hint}; exactly one schema declares a kind with `members:`, and others `add:` to it (dsl 0.26.0 §2.3)"
             ), None));

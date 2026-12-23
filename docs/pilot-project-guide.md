@@ -53,7 +53,7 @@ project/
 
 ## 4. 저작 규칙 (check를 통과하는 형태)
 
-- 프론트매터: `kind: scene`, `mode: inline`, `luteVersion: "0.54.0"`(= 현재 언어 버전; 낮게 스탬프하면 `W-LUTE-VERSION-STALE`), `profile: <capability profile>`. 상태 선언의 enum 스칼라는 `{ type: { enum: [...] }, default: ... }` 형태(`values:`/`domain:` 아님).
+- 프론트매터: `kind: scene`, `mode: inline`, `luteVersion: "0.54.1"`(= 현재 언어 버전; 낮게 스탬프하면 `W-LUTE-VERSION-STALE`), `profile: <capability profile>`. 상태 선언의 enum 스칼라는 `{ type: { enum: [...] }, default: ... }` 형태(`values:`/`domain:` 아님).
 - 관계 선언: `relations: { persuaded: { args: [character, route], tier: run, key: [0] } }` + `entities`/`enums`. `::assert{rel(a,b)}`로 기록, 퀘스트 objective에서 `count('persuaded', [_, _]) >= 7`로 판정 — 이 패턴은 0.7에서 완전 동작한다.
 - number 대상 `<match subject=...>`은 범위 패턴으로 쓴다: `<when is="4..">` (0.18.0 — 양 끝 포함, `..0`·`1..3`도 가능). `<when test="$ >= 4">`도 동작하지만 `W-WHEN-TEST-LITERAL` 경고가 나고 `lute fix`가 `is=`로 바꿔 준다.
 - 대사 `emotion=`은 **lute 내장 enum**(neutral, surprised, delighted, shy, content, angry, sad)만 허용된다. 엔진 포트레이트 키(serious/soft 등)와 다르면 엔진 쪽에서 매핑 테이블을 둬라.

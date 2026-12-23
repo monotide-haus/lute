@@ -34,20 +34,17 @@ impl<D: Driver> Machine<D> {
     ) -> (MenuText, Vec<String>) {
         let rendered = self.render_markers(raw, placeholders);
         let text = substitute_markers(raw, &rendered, &mut 0);
-        let texts = texts
-            .and_then(Json::as_object)
-            .map(|locales| {
-                locales
-                    .iter()
-                    .filter_map(|(locale, t)| {
-                        Some((
-                            locale.clone(),
-                            substitute_by_marker(t.as_str()?, raw, &rendered),
-                        ))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let texts = texts.and_then(Json::as_object).map_or_default(|locales| {
+            locales
+                .iter()
+                .filter_map(|(locale, t)| {
+                    Some((
+                        locale.clone(),
+                        substitute_by_marker(t.as_str()?, raw, &rendered),
+                    ))
+                })
+                .collect()
+        });
         (MenuText { text, texts }, rendered)
     }
 
@@ -67,7 +64,7 @@ impl<D: Driver> Machine<D> {
         text: &str,
         placeholders: Option<&Vec<Json>>,
     ) -> Vec<String> {
-        let phs: &[Json] = placeholders.map(Vec::as_slice).unwrap_or_default();
+        let phs: &[Json] = placeholders.map_or_default(Vec::as_slice);
         let mut out = Vec::new();
         let mut it = phs.iter();
         for marker in markers(text) {

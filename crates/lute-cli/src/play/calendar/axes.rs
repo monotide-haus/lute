@@ -213,8 +213,7 @@ pub(crate) fn resolve_family_axis(
             .filter(|f| state_family(p, f).is_some())
             .collect();
         let hint = lute_manifest::suggest::nearest(family, families.iter().copied(), 3)
-            .map(|k| format!(" — did you mean `{k}`?"))
-            .unwrap_or_default();
+            .map_or_default(|k| format!(" — did you mean `{k}`?"));
         return Err(format!(
             "`{family}` is no `per:` state family of this project{hint}"
         ));
@@ -239,8 +238,7 @@ pub(crate) fn resolve_family_axis(
         .filter(|_| by != CLOCK_AXIS)
         .ok_or_else(|| {
             let hint = lute_manifest::suggest::nearest(by, others.iter().copied(), 3)
-                .map(|k| format!(" — did you mean `{k}`?"))
-                .unwrap_or_default();
+                .map_or_default(|k| format!(" — did you mean `{k}`?"));
             let names = if others.is_empty() {
                 "none".to_string()
             } else {
@@ -349,8 +347,7 @@ pub(crate) fn resolve_axis(
             }
             let hint =
                 lute_manifest::suggest::nearest(path, p.state_table.keys().map(String::as_str), 3)
-                    .map(|k| format!(" — did you mean `{k}`?"))
-                    .unwrap_or_default();
+                    .map_or_default(|k| format!(" — did you mean `{k}`?"));
             return Err(unsupported(format!(
                 "`{path}` is not a declared state path in this project{hint}"
             )));
@@ -455,14 +452,8 @@ pub(crate) fn resolve_clock_axis(p: &ExecProject, days: &[String]) -> Result<Axi
             if clock.is_past_end(at) {
                 break;
             }
-            let label = clock
-                .weekday_label(day)
-                .map(|l| format!(" {l}"))
-                .unwrap_or_default();
-            let name = clock
-                .slot_name(slot)
-                .map(|n| format!(" {n}"))
-                .unwrap_or_default();
+            let label = clock.weekday_label(day).map_or_default(|l| format!(" {l}"));
+            let name = clock.slot_name(slot).map_or_default(|n| format!(" {n}"));
             values.push((format!("{day}{label}{name}"), Value::Int(clock.index(at))));
         }
     }

@@ -365,8 +365,7 @@ pub(crate) fn legacy_fact_hint(c: &cel_parser::ast::CallExpr) -> Option<String> 
         "validAt" => c
             .args
             .get(1)
-            .map(|arg| format!(", {}", crate::cel_types::show(&arg.expr)))
-            .unwrap_or_default(),
+            .map_or_default(|arg| format!(", {}", crate::cel_types::show(&arg.expr))),
         "countDistinct" => {
             let column = c.args.get(1).and_then(|arg| match &arg.expr {
                 Expr::Ident(name) => pattern

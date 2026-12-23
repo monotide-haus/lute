@@ -78,7 +78,7 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## Machine-readable output
 
-`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim.
+`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, give `-o` a real file: `-o /dev/stdout` mixes that output with the envelope.
 
 Text is the default everywhere. A call is in **JSON mode** when `--json` stands anywhere before the first `--`, even when the rest of the command line is invalid. Neither a terminal nor a configuration file nor an environment variable changes the mode.
 
@@ -88,7 +88,7 @@ In JSON mode a command prints exactly one line on stdout: compact UTF-8 JSON, th
 
 ```console
 $ lute version --json
-{"ok":true,"data":{"ir":"0.54.0","language":"0.54.0","toolchain":"0.54.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.0"}}
+{"ok":true,"data":{"ir":"0.54.1","language":"0.54.1","toolchain":"0.54.1"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
 ```
 
 | Member | Present | Content |
@@ -141,13 +141,13 @@ esac
 `lute check missing.lute --json` exits **2** and prints:
 
 ```json
-{"ok":false,"error":{"code":"PATH_NOT_FOUND","message":"lute: cannot read missing.lute: no such file or directory","refused":true,"retryable":false,"x-lute":{"path":"missing.lute"}},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.0"}}
+{"ok":false,"error":{"code":"PATH_NOT_FOUND","message":"lute: cannot read missing.lute: no such file or directory","refused":true,"retryable":false,"x-lute":{"path":"missing.lute"}},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
 ```
 
 `lute check scenes/a.lute --wip --json` names the argument at fault:
 
 ```json
-{"ok":false,"error":{"code":"INPUT_INVALID","field":"/wip","message":"lute check: --wip belongs to the whole-project mode — drop the document operands (lute check --wip [--project <DIR>])","reason":"CONSTRAINT","refused":true,"retryable":false},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.0"}}
+{"ok":false,"error":{"code":"INPUT_INVALID","field":"/wip","message":"lute check: --wip belongs to the whole-project mode — drop the document operands (lute check --wip [--project <DIR>])","reason":"CONSTRAINT","refused":true,"retryable":false},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
 ```
 
 | Member of `error` | Present | Content |
@@ -274,7 +274,7 @@ The data comes from the parser's own definition, so it cannot drift from `--help
 Each `lute` command that runs (exit **0** or **1**) appends one line to `telemetry.jsonl` in Lute's state directory — `$XDG_STATE_HOME/lute` when that is an absolute path, else `$HOME/.local/state/lute`; `%LOCALAPPDATA%\lute` on Windows:
 
 ```json
-{"v":1,"ts":1760400000000,"lute":"0.54.0","command":"check","json":true,"exit":0,"durationMs":12}
+{"v":1,"ts":1760400000000,"lute":"0.54.1","command":"check","json":true,"exit":0,"durationMs":12}
 ```
 
 A refused call (exit **2**), `--help`, `--version` and `lute schema` record nothing. The line above is the whole record: the command id (or `null`), whether the run was in JSON mode, the exit code, the wall time and the toolchain version. No argument or flag value, path, file content, output or environment is recorded, and nothing is sent anywhere — the file stays on your machine. It is rotated to `telemetry.jsonl.1` at 1 MiB; recording is best-effort and never changes a command's output or exit code. Turn it off with `LUTE_TELEMETRY=0` (or `false`, `off`, `no`) or `DO_NOT_TRACK=1`; `lute doctor` shows which (`• Telemetry: off (LUTE_TELEMETRY)`, or the file path when it is on). The repository's own tests, scripts and CI run with it off.
@@ -587,7 +587,7 @@ calendar aggregate results also carry `scope`. Parse, type, and declaration
 errors omit evidence.
 
 The impact and constraints sections were introduced in the historical 0.34.0
-contract; the repository's current release is 0.54.0 and the AI edit-loop
+contract; the repository's current release is 0.54.1 and the AI edit-loop
 commands are documented below.
 
 ## compile
@@ -762,7 +762,7 @@ With `--json`, `data` holds the compiled condition: `cel`, `authored` when it di
 
 ```console
 $ lute expr "@at(3, 'night')" --json
-{"ok":true,"data":{"cel":"(run.day == 3 && run.slot == 'night')","authored":"@at(3, 'night')","expr":{"op":"&&","l":{"op":"==","l":{"path":"run.day"},"r":{"int":3}},"r":{"op":"==","l":{"path":"run.slot"},"r":{"string":"night"}}},"diagnostics":[]},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"expr","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.0"}}
+{"ok":true,"data":{"cel":"(run.day == 3 && run.slot == 'night')","authored":"@at(3, 'night')","expr":{"op":"&&","l":{"op":"==","l":{"path":"run.day"},"r":{"int":3}},"r":{"op":"==","l":{"path":"run.slot"},"r":{"string":"night"}}},"diagnostics":[]},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"expr","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
 ```
 
 ## trace
@@ -1249,9 +1249,9 @@ Diagnose the local toolchain and project setup: the version axes, the project ma
 
 ```console
 $ lute doctor --project .
-  • toolchain version: 0.54.0
-  • language version: 0.54.0
-  • IR schema version: 0.54.0
+  • toolchain version: 0.54.1
+  • language version: 0.54.1
+  • IR schema version: 0.54.1
   ✓ lute.project.yaml: found at ./lute.project.yaml
   ✓ content documents: 7 `.lute` file(s) under .
   • play scripts: 1 `*.play.yaml`
@@ -1261,7 +1261,7 @@ $ lute doctor --project .
   • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), talk (4), townVisit (2)
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
-  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.0
+  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.1
       → reinstall the language server from this toolchain (`cargo install --path crates/lute-lsp`) and restart the editor
   …
 ```
@@ -1303,7 +1303,7 @@ $ lute play --script <FILE> [--project <DIR>] [--providers <DIR>] [--permission-
 Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which are applied and settled before the clock moves, so every `dayEnd` / `dayStart` on the way and the final raise read them), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
 
 Since dsl 0.26.0: `advance: { to: <slot> }` / `advance: { to: { weekday, slot } }` moves the clock to the next such position (forward only, never zero steps), and a step `expect:` takes `clock: { weekday, slot, day }` (since 0.28, also `ended`); `engine: { accept: [quest ids] }` accepts an accept-driven quest mid-play (`quest <id> accepted (engine)`); an entry may be named `<document id>.<entry id>` in `pick:`, `entriesRead:` and the selection expectations; a beat targeting `kind:<kind>` answers every member of the kind; a guarded directive that did not run prints `skip ::give{item="potion"} — when: false`; a bridge answer is typed by its result slot or the capability's `result:`, and an untyped one is refused (exit **2**); and a project whose documents declare one state path with two types is refused (exit **1**). The project loads once per play — on Monster League a play load fell from about 12 s to about 1.5 s. See [Playing a story](/tooling/play/).
-`--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.54.0"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
+`--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.54.1"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
 
 `--no-derive` (or the script's `derive: false`; the flag wins) stops applying the project's Datalog rules, so an unmocked derived atom is unknown and halts the walk incomplete. `--derivation <ATOM>` (repeatable) prints, after the play, the derivation tree of a ground atom — the rule used and each premise's own support (seed fact, asserted, or derived in turn), negated premises shown `(absent)` — or, when it does not hold, every rule that could conclude it with its failing premises; `--json` carries the same tree under `explain`.
 
@@ -1702,7 +1702,7 @@ With `--at`, `data` is the position result: the expected type, the cursor kind a
 
 ## Removed in 0.48
 
-Every spelling below was valid in 0.47.2 and is gone. Each is refused (exit **2**) with a message that names the replacement and, where the rest of the command line allows, the full rewritten command — ``lute check-project docs/x`` answers ``lute check-project is now `lute check --project docs/x` ``. In JSON mode the rewritten command is `error.hint.text`, with placeholders for the values (`lute check --project <DIR> --json`). A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
+Every spelling below was valid in 0.47.2 and is gone. The releases 0.48 to 0.54.0 named the replacement in the refusal; since 0.54.1 each is refused (exit **2**) as any unknown spelling is, so use this table. A removed spelling is `INPUT_INVALID`: an option has reason `UNKNOWN_ARGUMENT`, a value of an option that is still there has `INVALID_VALUE`, and `error.field` names the option; an operand has `SYNTAX`. A removed command is not a command: it is `OPERATION_NOT_FOUND`, and `meta` has no `operation`.
 
 | Removed | Replacement |
 |---|---|

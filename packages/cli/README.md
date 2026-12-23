@@ -7,9 +7,9 @@ On macOS and Linux with Node 26.1 or newer (or Bun) the launcher replaces its ow
 ## Install
 
 ```sh
-npm install --save-dev @lute-lang/lute@0.54.0
-# bun add -d @lute-lang/lute@0.54.0
-# or once, globally: npm install -g @lute-lang/lute@0.54.0
+npm install --save-dev @lute-lang/lute@0.54.1
+# bun add -d @lute-lang/lute@0.54.1
+# or once, globally: npm install -g @lute-lang/lute@0.54.1
 ```
 
 Then run it through your package manager (`npx lute …`, `bunx lute …`) or, installed globally, as `lute`. The package also installs `lute-lsp` for editors. `lute version` prints the toolchain, language, and IR versions this install implements; `lute doctor` checks the toolchain and the project around you.
@@ -44,7 +44,7 @@ Most commands exit `0` on success, `1` on a diagnostic error, and `2` when it re
 - [Playing a story (`lute play`)](https://lute-lang.vercel.app/tooling/play/)
 - [Diagnostics reference](https://lute-lang.vercel.app/reference/diagnostics/)
 - [Installation](https://lute-lang.vercel.app/getting-started/installation/) and [your first scene](https://lute-lang.vercel.app/getting-started/first-scene/)
-- [Changelog and migration notes for 0.54.0](https://github.com/journeyWorker/lute/blob/v0.54.0/CHANGELOG.md#0540)
-- [Versioning policy](https://github.com/journeyWorker/lute/blob/v0.54.0/docs/versioning.md)
+- [Changelog and migration notes for 0.54.1](https://github.com/journeyWorker/lute/blob/v0.54.1/CHANGELOG.md#0541)
+- [Versioning policy](https://github.com/journeyWorker/lute/blob/v0.54.1/docs/versioning.md)
 
 Source, issues, and releases: [github.com/journeyWorker/lute](https://github.com/journeyWorker/lute).

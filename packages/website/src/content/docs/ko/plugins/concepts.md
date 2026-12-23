@@ -24,7 +24,7 @@ Lute에는 **고정된 문법**과 **전체적이며 튜링 완전하지 않은(
 
 이름 붙여야 할 함정은 이렇습니다. 작성자가 가장 원하는 것은 어휘처럼 *느껴지지만* 실제로는 컴파일러 동작인 것들입니다 — "그녀가 자연스럽게 떠나게 하기", "분위기가 바뀌지 않는 한 같은 포즈 유지하기", "줄이 나타나는 정확한 순간에 이 SFX 재생하기". 이런 기능은 가능하다면 디렉티브마다 golden 테스트로 보호되는 코어의 **이름 붙은 내장 낮춤 훅**으로 제공됩니다. **디렉티브가 깔끔한 golden 테스트를 얻을 수 없다면, 그것은 데이터만이 아니라 코드입니다.**
 
-[캐릭터/캐스트](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability가 대표적인 예입니다. `cast:` 프런트매터 키, `character` provider, `scene.cast.<id>.*` 상태, `CH` 아티팩트 종류, `::seal` / `::reveal` / `::wear` 디렉티브를 추가하지만 — 모두 새로운 의미론 없이 `::set`으로 순수하게 디슈거링합니다.
+[캐릭터/캐스트](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability가 대표적인 예입니다. 아직 어느 릴리스에도 없는 초안이며([스키마 문서의 `cast:`](/ko/language/dialogue-and-cast/#캐스트)는 화자만 선언합니다), 장면의 `cast:` 키, `character` provider, `scene.cast.<id>.*` 상태, `CH` 아티팩트 종류, `::seal` / `::reveal` / `::wear` 디렉티브를 추가하자는 제안입니다. 모두 새로운 의미론 없이 `::set`으로 디슈거링합니다.
 
 ## 선언은 신뢰되는 것이 아니라 검사됩니다
 

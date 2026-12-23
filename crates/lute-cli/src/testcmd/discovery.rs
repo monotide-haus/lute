@@ -24,16 +24,13 @@ fn unknown_key_line(where_: &str, key: &str, allowed: &[&str]) -> String {
             .contains(&key)
             .then_some("a play step's `expect:`")
     };
-    let hint = play
-        .map(|p| {
-            let ours = TEST_SPELLING_OF_STEP_KEYS
-                .iter()
-                .find(|(k, _)| where_ == "top-level" && *k == key)
-                .map(|(_, ours)| format!("; a test {ours}"))
-                .unwrap_or_default();
-            format!(" (`{key}:` belongs to {p}, in a `*.play.yaml`{ours})")
-        })
-        .unwrap_or_default();
+    let hint = play.map_or_default(|p| {
+        let ours = TEST_SPELLING_OF_STEP_KEYS
+            .iter()
+            .find(|(k, _)| where_ == "top-level" && *k == key)
+            .map_or_default(|(_, ours)| format!("; a test {ours}"));
+        format!(" (`{key}:` belongs to {p}, in a `*.play.yaml`{ours})")
+    });
     format!(
         "error [E-TEST-KEY] unknown {where_} key `{key}` in a `*.test.yaml`{sugg}{hint} (legal: {})",
         allowed.join(", ")
@@ -90,11 +87,10 @@ pub(crate) fn closed_key_violations(
                                      ends{} (one of: {})",
                                     at(&[Key("expect"), Key("end"), Value]),
                                     got.unwrap_or("?"),
-                                    got.map(|g| lute_manifest::suggest::did_you_mean(
+                                    got.map_or_default(|g| lute_manifest::suggest::did_you_mean(
                                         g,
                                         ends.iter().copied()
-                                    ))
-                                    .unwrap_or_default(),
+                                    )),
                                     ends.join(", ")
                                 )),
                             }
@@ -150,7 +146,8 @@ pub(crate) fn static_context_references(path: &Path) -> Result<Vec<String>, Stri
     if let Some(id) = map.get("entry").and_then(yaml_serde::Value::as_str) {
         refs.insert(id.to_string());
     }
-    for key in ["entries"] {
+    {
+        let key = "entries";
         if let Some(ids) = map.get(key).and_then(yaml_serde::Value::as_sequence) {
             refs.extend(ids.iter().filter_map(|id| id.as_str().map(str::to_string)));
         }

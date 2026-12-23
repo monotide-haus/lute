@@ -175,9 +175,7 @@ pub(crate) fn when_text(
         let bare = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
         mocks.facts.iter().any(|s| bare(s) == bare(f))
     };
-    let conjuncts = lowered(raw)
-        .map(|cond| m.false_conjuncts(&cond))
-        .unwrap_or_default();
+    let conjuncts = lowered(raw).map_or_default(|cond| m.false_conjuncts(&cond));
     let authored = authored.trim();
     // What one false conjunct read, ` (…)`, or nothing.
     let found = |reads: &[GuardRead]| {

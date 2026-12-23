@@ -307,10 +307,7 @@ pub fn check_project_never_raised(
         if !declared_only(beat.folded, beat.on) || table.reaches_any(&beat) {
             continue;
         }
-        let target = beat
-            .target
-            .map(|t| format!(" for `{t}`"))
-            .unwrap_or_default();
+        let target = beat.target.map_or_default(|t| format!(" for `{t}`"));
         let declarer = beat
             .folded
             .snapshot
@@ -815,8 +812,7 @@ pub fn check_project_raise_targets(
             })
             .collect();
         let hint = lute_manifest::suggest::nearest(target, answered.iter().copied(), 2)
-            .map(|s| format!(" — did you mean `{s}`?"))
-            .unwrap_or_default();
+            .map_or_default(|s| format!(" — did you mean `{s}`?"));
         out.push((
             site.path.to_path_buf(),
             diag(
@@ -874,8 +870,7 @@ fn outside_domain(
         return None;
     }
     let near = lute_manifest::suggest::nearest(member, legal.iter().map(String::as_str), 2)
-        .map(|s| format!(" — did you mean `{prefix}.{s}`?"))
-        .unwrap_or_default();
+        .map_or_default(|s| format!(" — did you mean `{prefix}.{s}`?"));
     let why = if members.is_some() && in_kind {
         format!(
             "`{}` is raised only for {} (its `members:`)",

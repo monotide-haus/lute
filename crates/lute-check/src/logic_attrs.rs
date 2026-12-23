@@ -966,8 +966,7 @@ fn close(
                 // The stamps the element admits join its own table, in the
                 // spelling neighbours and in the listing (0.50.0 §3.4).
                 let admitted: Vec<&lute_manifest::stamps::StampAttrDecl> = stamps
-                    .map(|s| s.cx.snapshot.stamp_attrs.for_surface(s.surface).collect())
-                    .unwrap_or_default();
+                    .map_or_default(|s| s.cx.snapshot.stamp_attrs.for_surface(s.surface).collect());
                 let kind_attrs = kind.map_or(&[][..], |k| k.attrs.as_slice());
                 let near = lute_manifest::suggest::did_you_mean(
                     key,

@@ -482,13 +482,12 @@ fn validate_value(key: &str, v: &Yaml) -> Vec<ExpectError> {
                         format!(
                             "`expect.quests.{id}` must be one of: {}{}",
                             QUEST_STATES.join(", "),
-                            got.map(|s| {
+                            got.map_or_default(|s| {
                                 lute_manifest::suggest::did_you_mean(
                                     &s,
                                     QUEST_STATES.iter().copied(),
                                 )
                             })
-                            .unwrap_or_default()
                         ),
                     )),
                 }

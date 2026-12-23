@@ -455,7 +455,7 @@ fn refuse_position(detail: &str) -> ExitCode {
 
 /// The entries of a report's array; none when it is not one.
 fn rows(value: &serde_json::Value) -> &[serde_json::Value] {
-    value.as_array().map(Vec::as_slice).unwrap_or_default()
+    value.as_array().map_or_default(Vec::as_slice)
 }
 
 /// A report value as a line shows it: a string without its quotes.
@@ -557,8 +557,7 @@ fn node_outline(report: &serde_json::Value) -> String {
     for item in affected {
         let speaker = item["speaker"]
             .as_str()
-            .map(|speaker| format!(" @{speaker}"))
-            .unwrap_or_default();
+            .map_or_default(|speaker| format!(" @{speaker}"));
         let _ = writeln!(
             out,
             "  {} [{}]{speaker}{}",
@@ -613,8 +612,7 @@ fn node_outline(report: &serde_json::Value) -> String {
     for record in omitted {
         let limit = record["limit"]
             .as_u64()
-            .map(|limit| format!(", limit {limit}"))
-            .unwrap_or_default();
+            .map_or_default(|limit| format!(", limit {limit}"));
         let _ = writeln!(
             out,
             "  {}: {} of {} omitted ({}{limit})",
@@ -655,8 +653,7 @@ fn position_outline(report: &serde_json::Value) -> String {
     for symbol in symbols {
         let ty = symbol["type"]
             .as_str()
-            .map(|ty| format!(": {ty}"))
-            .unwrap_or_default();
+            .map_or_default(|ty| format!(": {ty}"));
         let members = if symbol["members"].is_array() {
             format!(" [{}]", listed(&symbol["members"]))
         } else {
@@ -1578,46 +1575,35 @@ single quotes are required inside double-quoted attributes\n",
         let _ = writeln!(out, "directives ({}):", dirs.len());
         for d in dirs {
             let name = d["name"].as_str().unwrap_or("");
-            let layer = d["layer"]
-                .as_str()
-                .map(|l| format!(" [{l}]"))
-                .unwrap_or_default();
+            let layer = d["layer"].as_str().map_or_default(|l| format!(" [{l}]"));
             // The attribute types the checker holds each value to.
-            let attrs: Vec<String> = d["attrs"]
-                .as_array()
-                .map(|a| {
-                    a.iter()
-                        .map(|x| {
-                            let dom = x["domain"]
-                                .as_array()
-                                .map(|d| {
-                                    let m: Vec<&str> =
-                                        d.iter().filter_map(|v| v.as_str()).collect();
-                                    format!("[{}]", m.join(", "))
-                                })
-                                .unwrap_or_default();
-                            let req = if x["required"].as_bool().unwrap_or(false) {
-                                " (required)"
-                            } else {
-                                ""
-                            };
-                            format!(
-                                "{}: {}{dom}{req}",
-                                x["name"].as_str().unwrap_or(""),
-                                x["type"].as_str().unwrap_or("")
-                            )
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let attrs: Vec<String> = d["attrs"].as_array().map_or_default(|a| {
+                a.iter()
+                    .map(|x| {
+                        let dom = x["domain"].as_array().map_or_default(|d| {
+                            let m: Vec<&str> = d.iter().filter_map(|v| v.as_str()).collect();
+                            format!("[{}]", m.join(", "))
+                        });
+                        let req = if x["required"].as_bool().unwrap_or(false) {
+                            " (required)"
+                        } else {
+                            ""
+                        };
+                        format!(
+                            "{}: {}{dom}{req}",
+                            x["name"].as_str().unwrap_or(""),
+                            x["type"].as_str().unwrap_or("")
+                        )
+                    })
+                    .collect()
+            });
             // #32 / T2.5: `--json` has always carried these and the human
             // outline dropped them. `mayExitCharacter` is the machine-readable
             // statement that `::actor` is the construct that ends a presence,
             // and it is on no page of the shipped website.
             let semantics: Vec<&str> = d["semantics"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
-                .unwrap_or_default();
+                .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
             let sem = if semantics.is_empty() {
                 String::new()
             } else {
@@ -1732,8 +1718,7 @@ single quotes are required inside double-quoted attributes\n",
             }
             let description = o["description"]
                 .as_str()
-                .map(|d| format!(" — {d}"))
-                .unwrap_or_default();
+                .map_or_default(|d| format!(" — {d}"));
             let _ = writeln!(
                 out,
                 "  {name} (select: {select}{target}{extra}){description}"
@@ -1752,8 +1737,7 @@ single quotes are required inside double-quoted attributes\n",
         for (name, members) in enums {
             let member_strs: Vec<&str> = members
                 .as_array()
-                .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
-                .unwrap_or_default();
+                .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
             let _ = writeln!(out, "  {name}: {}", member_strs.join(", "));
         }
     }
@@ -1762,17 +1746,13 @@ single quotes are required inside double-quoted attributes\n",
         for s in state {
             let path = crate::output::spelled_path(s["path"].as_str().unwrap_or(""));
             let ty = s["type"].as_str().unwrap_or("");
-            let dom = s["domain"]
-                .as_array()
-                .map(|d| {
-                    let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
-                    format!(" [{}]", members.join(", "))
-                })
-                .unwrap_or_default();
+            let dom = s["domain"].as_array().map_or_default(|d| {
+                let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
+                format!(" [{}]", members.join(", "))
+            });
             let owner = s["owner"]
                 .as_str()
-                .map(|o| format!(" (owner: {o})"))
-                .unwrap_or_default();
+                .map_or_default(|o| format!(" (owner: {o})"));
             let _ = writeln!(out, "  {path}: {ty}{dom}{owner}");
         }
     }
@@ -1788,13 +1768,10 @@ single quotes are required inside double-quoted attributes\n",
             for s in reserved {
                 let path = crate::output::spelled_path(s["path"].as_str().unwrap_or(""));
                 let ty = s["type"].as_str().unwrap_or("");
-                let dom = s["domain"]
-                    .as_array()
-                    .map(|d| {
-                        let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
-                        format!(" [{}]", members.join(", "))
-                    })
-                    .unwrap_or_default();
+                let dom = s["domain"].as_array().map_or_default(|d| {
+                    let members: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
+                    format!(" [{}]", members.join(", "))
+                });
                 let _ = writeln!(out, "  {path}: {ty}{dom}");
             }
         }
@@ -1853,18 +1830,15 @@ single quotes are required inside double-quoted attributes\n",
                 let shape = e["shape"].as_str().unwrap_or("");
                 if shape == "members" {
                     // dsl 0.27.0 §7: a labelled member shows its display text.
-                    let members: Vec<String> = e["members"]
-                        .as_array()
-                        .map(|a| {
-                            a.iter()
-                                .filter_map(|x| x.as_str())
-                                .map(|m| match e["labels"][m].as_str() {
-                                    Some(label) => format!("{m} ({label:?})"),
-                                    None => m.to_string(),
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default();
+                    let members: Vec<String> = e["members"].as_array().map_or_default(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str())
+                            .map(|m| match e["labels"][m].as_str() {
+                                Some(label) => format!("{m} ({label:?})"),
+                                None => m.to_string(),
+                            })
+                            .collect()
+                    });
                     let _ = writeln!(out, "  {name}: {}", members.join(", "));
                 } else {
                     let _ = writeln!(out, "  {name}: {shape}");
@@ -1880,8 +1854,7 @@ single quotes are required inside double-quoted attributes\n",
                 let arity = r["arity"].as_u64().unwrap_or(0);
                 let args: Vec<&str> = r["args"]
                     .as_array()
-                    .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
-                    .unwrap_or_default();
+                    .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
                 // `[derive]`, or the write tier plus `reserved` (engine-asserted).
                 let tag = if r["derive"].as_bool().unwrap_or(false) {
                     " [derive]".to_string()
@@ -1919,8 +1892,7 @@ single quotes are required inside double-quoted attributes\n",
             for (name, members) in penums {
                 let member_strs: Vec<&str> = members
                     .as_array()
-                    .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
-                    .unwrap_or_default();
+                    .map_or_default(|a| a.iter().filter_map(|x| x.as_str()).collect());
                 let _ = writeln!(out, "  {name}: {}", member_strs.join(", "));
             }
         }
@@ -1930,38 +1902,31 @@ single quotes are required inside double-quoted attributes\n",
             // Signatures, not just names: `::use` binds these by name.
             let _ = writeln!(out, "components ({}):", comps.len());
             for c in comps {
-                let params: Vec<String> = c["params"]
-                    .as_array()
-                    .map(|ps| {
-                        ps.iter()
-                            .map(|p| {
-                                let dom = p["domain"]
-                                    .as_array()
-                                    .map(|d| {
-                                        let m: Vec<&str> =
-                                            d.iter().filter_map(|x| x.as_str()).collect();
-                                        format!("[{}]", m.join(", "))
-                                    })
-                                    .unwrap_or_default();
-                                // `= <default>`: a string default quoted,
-                                // anything else (enum member, number, `@def`)
-                                // as written.
-                                let default = match p["default"].as_str() {
-                                    Some(d) if p["type"] == "string" && !d.starts_with('@') => {
-                                        format!(" = {d:?}")
-                                    }
-                                    Some(d) => format!(" = {d}"),
-                                    None => String::new(),
-                                };
-                                format!(
-                                    "{}: {}{dom}{default}",
-                                    p["name"].as_str().unwrap_or(""),
-                                    p["type"].as_str().unwrap_or("")
-                                )
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                let params: Vec<String> = c["params"].as_array().map_or_default(|ps| {
+                    ps.iter()
+                        .map(|p| {
+                            let dom = p["domain"].as_array().map_or_default(|d| {
+                                let m: Vec<&str> = d.iter().filter_map(|x| x.as_str()).collect();
+                                format!("[{}]", m.join(", "))
+                            });
+                            // `= <default>`: a string default quoted,
+                            // anything else (enum member, number, `@def`)
+                            // as written.
+                            let default = match p["default"].as_str() {
+                                Some(d) if p["type"] == "string" && !d.starts_with('@') => {
+                                    format!(" = {d:?}")
+                                }
+                                Some(d) => format!(" = {d}"),
+                                None => String::new(),
+                            };
+                            format!(
+                                "{}: {}{dom}{default}",
+                                p["name"].as_str().unwrap_or(""),
+                                p["type"].as_str().unwrap_or("")
+                            )
+                        })
+                        .collect()
+                });
                 let mut tags = Vec::new();
                 if c["template"].as_bool() == Some(true) {
                     tags.push(format!(

@@ -168,12 +168,11 @@ fn kind_shape(v: &Value) -> KindShape {
             let members = v
                 .get("members")
                 .and_then(|m| m.as_sequence())
-                .map(|seq| {
+                .map_or_default(|seq| {
                     seq.iter()
                         .filter_map(|m| m.as_str().map(str::to_string))
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             KindShape::Members(members)
         }
         (false, true) => KindShape::Open,
@@ -496,7 +495,7 @@ fn relation_decl(v: &Value) -> RelationDecl {
                 if let Some(seq) = val.as_sequence() {
                     decl.args = seq
                         .iter()
-                        .map(|a| a.as_str().map(str::to_string).unwrap_or_default())
+                        .map(|a| a.as_str().map_or_default(str::to_string))
                         .collect();
                 } else {
                     decl.malformed_fields.push("args".to_string());
@@ -527,7 +526,7 @@ fn relation_decl(v: &Value) -> RelationDecl {
                 if let Some(seq) = val.as_sequence() {
                     decl.changed_on = seq
                         .iter()
-                        .map(|a| a.as_str().map(str::to_string).unwrap_or_default())
+                        .map(|a| a.as_str().map_or_default(str::to_string))
                         .collect();
                 } else {
                     decl.malformed_fields.push("changedOn".to_string());
@@ -544,7 +543,7 @@ fn relation_decl(v: &Value) -> RelationDecl {
                 if let Some(seq) = val.as_sequence() {
                     decl.excludes = seq
                         .iter()
-                        .map(|a| a.as_str().map(str::to_string).unwrap_or_default())
+                        .map(|a| a.as_str().map_or_default(str::to_string))
                         .collect();
                 } else {
                     decl.malformed_fields.push("excludes".to_string());

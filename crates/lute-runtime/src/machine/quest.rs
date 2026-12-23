@@ -1185,7 +1185,7 @@ fn parse_quest(code: &Code, cmd: &Json) -> QuestDecl {
     let objectives = cmd
         .get("objectives")
         .and_then(Json::as_array)
-        .map(|arr| {
+        .map_or_default(|arr| {
             arr.iter()
                 .map(|o| Obj {
                     id: o.get("id").and_then(Json::as_str).unwrap_or("").to_string(),
@@ -1202,8 +1202,7 @@ fn parse_quest(code: &Code, cmd: &Json) -> QuestDecl {
                     until: code.slot(o.get("until")),
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     QuestDecl {
         id,
         start: code.slot(cmd.get("start")),
@@ -1227,8 +1226,7 @@ fn parse_rewards(code: &Code, owner: &Json) -> Vec<RewardRec> {
     owner
         .get("rewards")
         .and_then(Json::as_array)
-        .map(|arr| arr.iter().map(|r| parse_reward(code, r)).collect())
-        .unwrap_or_default()
+        .map_or_default(|arr| arr.iter().map(|r| parse_reward(code, r)).collect())
 }
 
 fn parse_reward(code: &Code, r: &Json) -> RewardRec {
@@ -1280,8 +1278,7 @@ fn fact_records(records: Option<&Json>) -> Vec<(String, Vec<String>)> {
             let args = f
                 .get("args")
                 .and_then(Json::as_array)
-                .map(|a| a.iter().map(crate::store::json_arg_to_string).collect())
-                .unwrap_or_default();
+                .map_or_default(|a| a.iter().map(crate::store::json_arg_to_string).collect());
             (rel.to_string(), args)
         })
         .collect()

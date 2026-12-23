@@ -139,9 +139,9 @@ re-declaration must re-declare a superset of the imported base's members
 $ lute init demo && lute doctor --project demo
 …
 lute doctor — demo
-  • toolchain version: 0.54.0
-  • language version: 0.54.0
-  • IR schema version: 0.54.0
+  • toolchain version: 0.54.1
+  • language version: 0.54.1
+  • IR schema version: 0.54.1
   ✓ lute.project.yaml: found at demo/lute.project.yaml
   ✓ content documents: 1 `.lute` file(s) under demo
   • play scripts: 0 `*.play.yaml`

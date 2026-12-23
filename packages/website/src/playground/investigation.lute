@@ -1,0 +1,44 @@
+---
+kind: scene
+character: detective
+season: 1
+episode: 1
+title: The Study
+pov: detective
+state:
+  run.caseProgress: { type: int, default: 0 }
+entities:
+  clue: { members: [ledger, cufflink] }
+relations:
+  found: { args: [clue], tier: run }
+---
+
+## Search the Room
+
+@narrator: The lamp still burned. The ledger had already given you one name.
+::assert{ found(ledger) }
+
+/* A <hub> re-presents its choices until an `exit` choice is taken. A choice is
+   offered only when its `when` guard holds; `once` drops after one pick. */
+<hub id="investigate">
+  <choice id="desk" text="Search the writing desk" once>
+    @detective: A cufflink, wedged behind the drawer.
+    ::assert{ found(cufflink) }
+  </choice>
+  <choice id="confront" text="Confront Mireille with the ledger" when="holds('found', ['ledger'])">
+    @mireille: ...You've read it, then. Fine.
+    ::set{run.caseProgress += 1}
+  </choice>
+  <choice id="leave" text="Step back into the hall" exit>
+    @detective: Enough for now.
+  </choice>
+</hub>
+
+<match subject="run.caseProgress">
+  <when is="1..">
+    @detective{mono}: A name, a motive. The case has a spine now.
+  </when>
+  <otherwise>
+    @detective{mono}: Still only shadows. Keep looking.
+  </otherwise>
+</match>

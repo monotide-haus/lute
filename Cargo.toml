@@ -3,9 +3,11 @@ resolver = "2"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.54.0"
+version = "0.54.1"
 edition = "2021"
-rust-version = "1.85"
+# The toolchain of rust-toolchain.toml: the one CI builds and tests with. No
+# crate is published, so this only tells who builds from source what works.
+rust-version = "1.100.1"
 license = "MIT"
 publish = false
 
@@ -32,7 +34,6 @@ tower-lsp-server = "0.23.0"
 windows-sys = "0.61"
 
 # Internal crates.
-lute-bench = { path = "crates/lute-bench" }
 lute-cel = { path = "crates/lute-cel" }
 lute-check = { path = "crates/lute-check" }
 lute-cli = { path = "crates/lute-cli" }
@@ -46,13 +47,11 @@ lute-manifest = { path = "crates/lute-manifest" }
 lute-model = { path = "crates/lute-model" }
 lute-resolve = { path = "crates/lute-resolve" }
 lute-runtime = { path = "crates/lute-runtime" }
-lute-runtime-wasm = { path = "crates/lute-runtime-wasm" }
 lute-scratch = { path = "crates/lute-scratch" }
 lute-semantic = { path = "crates/lute-semantic" }
 lute-syntax = { path = "crates/lute-syntax" }
 lute-test-vocab = { path = "crates/lute-test-vocab" }
 lute-trace = { path = "crates/lute-trace" }
-lute-wasm = { path = "crates/lute-wasm" }
 
 # Rust coding rules §1 (docs/design/rust-coding-rules.md). 0.49.1 enables each
 # lint in the slice that brings it to zero; the note's full block is in place
@@ -112,12 +111,24 @@ wildcard_imports = "warn"
 # Tests, CI gates and the conformance harness run the dev binary over every
 # dogfood game; at opt-level 0 their runtime dwarfs the compile. Level 1 keeps
 # debug assertions and overflow checks and runs the corpus several times faster.
-# Debug info: line tables for our crates (backtraces keep file:line), none for
-# dependencies (canon, `cargo test --workspace --no-run` from scratch: 22.6 GB of
-# target with full debug info, 15.4 GB with this; forca-rust sandbox, 2026-10-28).
+# No debug info: with line tables for our crates, `cargo build` peaked at 2.3 GB
+# instead of 1.8 GB and the target directory after a test run was twice as large
+# (8 jobs, 2026-12-23). A panic still names its file and line, a backtrace its
+# functions. For a debugger: `CARGO_PROFILE_DEV_DEBUG=full cargo build`.
 [profile.dev]
 opt-level = 1
-debug = "line-tables-only"
+debug = "none"
 
-[profile.dev.package."*"]
-debug = false
+# The binaries people install. With "s" they are a third smaller again (`lute`
+# 17 MB instead of 25), but writing JSON takes twice as long: serde_json's code is
+# compiled in the crate that calls it, so a package override of serde_json alone
+# does not help. At 2 every phase of the A/B benchmark is as fast as in the
+# default profile or faster, at 3 up to 3% faster still for 1.5 MB more. Linking
+# takes more memory than the default, so daily work stays on the dev profile.
+# `panic = "abort"` is not set: the CLI answers a panic as `INTERNAL`, and a
+# parser panic on malformed CEL is caught (`catch_unwind`).
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true

@@ -433,10 +433,7 @@ impl ClockDecl {
 
     /// The occasions an advance raises (all `None` without a `raise:`).
     pub fn raises(&self) -> RaiseMoments {
-        self.raise
-            .as_ref()
-            .map(ClockRaise::moments)
-            .unwrap_or_default()
+        self.raise.as_ref().map_or_default(ClockRaise::moments)
     }
 
     /// `clock.weekday` of `day` (`None` without a `week:`).

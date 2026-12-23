@@ -69,11 +69,11 @@ pub fn parse_prereq(raw: &str, span: Span) -> (Option<PrereqFormula>, Vec<Diagno
         ));
         return (None, diags);
     }
-    if lute_cel::bracket_past_depth(raw).is_some() {
+    if lute_cel::past_depth(raw).is_some() {
         let mut d = diag(
             format!(
-                "`after` is nested too deeply: at most {MAX_NESTING_DEPTH} brackets may be \
-                 open at once"
+                "`after` is nested too deeply: brackets may nest at most \
+                 {MAX_NESTING_DEPTH} levels"
             ),
             span,
         );

@@ -614,8 +614,7 @@ impl<'a> StageFlow<'a> {
                     .components
                     .and_then(|set| set.table.get(name))
                     .filter(|def| has_bounded_jump(&def.body))
-                    .map(|def| crate::next_labels::check_next_labels(&def.body).loops)
-                    .unwrap_or_default();
+                    .map_or_default(|def| crate::next_labels::check_next_labels(&def.body).loops);
                 self.component_loops.insert(name.to_string(), loops.clone());
                 loops
             }

@@ -57,12 +57,11 @@ pub fn parse_enums(value: &Value) -> BTreeMap<String, Domain> {
             let strings = |key: &str| -> Vec<String> {
                 long.get(Value::from(key))
                     .and_then(Value::as_sequence)
-                    .map(|s| {
+                    .map_or_default(|s| {
                         s.iter()
                             .filter_map(|m| m.as_str().map(str::to_string))
                             .collect()
                     })
-                    .unwrap_or_default()
             };
             let members = strings("members");
             // TOTAL, like the rest of this module: a long form with no usable
@@ -83,14 +82,13 @@ pub fn parse_enums(value: &Value) -> BTreeMap<String, Domain> {
                 labels: long
                     .get(Value::from("labels"))
                     .and_then(Value::as_mapping)
-                    .map(|m| {
+                    .map_or_default(|m| {
                         m.iter()
                             .filter_map(|(k, v)| {
                                 Some((k.as_str()?.to_string(), v.as_str()?.to_string()))
                             })
                             .collect()
-                    })
-                    .unwrap_or_default(),
+                    }),
             }
         } else {
             continue;

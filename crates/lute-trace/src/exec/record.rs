@@ -81,7 +81,7 @@ pub fn line_head(speaker: &str, cmd: Option<&Json>) -> String {
         Some(flag @ ("mono" | "vo" | "os")) => Some(flag),
         _ => None,
     };
-    let attrs = cmd.map(|c| render_attrs(c, &HEAD_SKIP)).unwrap_or_default();
+    let attrs = cmd.map_or_default(|c| render_attrs(c, &HEAD_SKIP));
     let inner: Vec<&str> = flag
         .into_iter()
         .chain((!attrs.is_empty()).then_some(attrs.as_str()))
@@ -478,8 +478,7 @@ pub fn needle_vocab(input: &lute_check::CheckInput, meta: &lute_check::TypedMeta
 pub fn needle_problem(needle: &str, vocab: &NeedleVocab) -> Option<String> {
     let near = |s: &str, known: &[&str]| {
         lute_manifest::suggest::nearest(s, known.iter().copied(), 2)
-            .map(|k| format!(" — did you mean `{k}`?"))
-            .unwrap_or_default()
+            .map_or_default(|k| format!(" — did you mean `{k}`?"))
     };
     let keys = vocab.keys();
     for line in needle.split('\n') {

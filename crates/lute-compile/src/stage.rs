@@ -572,14 +572,13 @@ fn prompt_placeholders(attrs: &[lute_syntax::ast::Attr]) -> Vec<crate::ir::Place
     attrs
         .iter()
         .find(|a| a.key == "prompt")
-        .map(|a| match &a.value {
+        .map_or_default(|a| match &a.value {
             AttrValue::Str(s) => lute_syntax::scan_label_interps(s, a.value_span)
                 .iter()
                 .map(placeholder_from_interp)
                 .collect(),
             AttrValue::Ref(_) | AttrValue::BoolTrue => Vec::new(),
         })
-        .unwrap_or_default()
 }
 
 fn walk_branch(
@@ -1400,11 +1399,7 @@ pub fn walk_bundle_beat(
     let mut cmd = Command::Beat(BeatCmd {
         position: String::new(),
         id: key.to_string(),
-        on: beat
-            .on
-            .as_ref()
-            .map(|(on, _)| on.clone())
-            .unwrap_or_default(),
+        on: beat.on.as_ref().map_or_default(|(on, _)| on.clone()),
         target: beat.target.as_ref().map(|(t, _)| t.clone()),
         title_line_id: title.as_ref().map(|_| format!("{key}.title")),
         title,

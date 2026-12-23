@@ -155,7 +155,7 @@ impl Driver for TraceDriver<'_> {
             .snapshot
             .directives
             .get(call.tag)
-            .map(|decl| {
+            .map_or_default(|decl| {
                 let writes = lute_runtime::bridge_result_writes(decl);
                 // A read the textual scan cannot see (a component body) still
                 // halts on UNKNOWN; its hint then names every field.
@@ -167,8 +167,7 @@ impl Driver for TraceDriver<'_> {
                         .filter(|(f, _)| read.is_empty() || read.contains(f.as_str()))
                         .map(|(f, p)| (f.as_str(), decls.get(p).map(|d| &d.ty))),
                 )
-            })
-            .unwrap_or_default();
+            });
         for (field, path) in call.reads {
             let answered = answer
                 .as_ref()

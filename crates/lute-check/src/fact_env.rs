@@ -688,15 +688,11 @@ impl MaySet {
             {
                 continue;
             }
-            let rows: Vec<Vec<&str>> = self
-                .facts
-                .get(&atom.relation)
-                .map(|set| {
-                    set.iter()
-                        .map(|row| row.iter().map(String::as_str).collect())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let rows: Vec<Vec<&str>> = self.facts.get(&atom.relation).map_or_default(|set| {
+                set.iter()
+                    .map(|row| row.iter().map(String::as_str).collect())
+                    .collect()
+            });
             let next: Vec<BTreeMap<&str, &str>> = bindings
                 .iter()
                 .flat_map(|b| rows.iter().filter_map(|row| unify(&atom.terms, row, b)))
@@ -903,16 +899,11 @@ impl MaySet {
             if self.unbounded.contains(&atom.relation) {
                 return None;
             }
-            return Some(
-                self.facts
-                    .get(&atom.relation)
-                    .map(|set| {
-                        set.iter()
-                            .map(|row| row.iter().map(String::as_str).collect())
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-            );
+            return Some(self.facts.get(&atom.relation).map_or_default(|set| {
+                set.iter()
+                    .map(|row| row.iter().map(String::as_str).collect())
+                    .collect()
+            }));
         }
         if atom.terms.len() != 1 {
             return None;

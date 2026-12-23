@@ -229,4 +229,4 @@ export const removeActor = (
   action: EffectSpec | undefined,
   instant = false,
 ): Effect.Effect<void> =>
-  actor.play(action, instant).pipe(Effect.tap(() => Effect.sync(() => actor.destroy())));
+  actor.play(action, instant).pipe(Effect.ensuring(Effect.sync(() => actor.destroy())));

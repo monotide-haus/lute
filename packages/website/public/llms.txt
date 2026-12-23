@@ -1,6 +1,6 @@
 # Lute
 
-> Lute is a statically analyzable narrative language for branching games: `.lute` documents compile to a versioned JSON IR plus CEL. Write dialogue, quests, cinematic beats, and relational world state; check reachability, simulate outcomes, and compile before you ship. The current language version is **0.54.0** and the current IR version is **0.54.0**.
+> Lute is a statically analyzable narrative language for branching games: `.lute` documents compile to a versioned JSON IR plus CEL. Write dialogue, quests, cinematic beats, and relational world state; check reachability, simulate outcomes, and compile before you ship. The current language version is **0.54.1** and the current IR version is **0.54.1**.
 
 Lute is deliberately non-Turing: every document is a finite, terminating artifact, so the checker can prove reachability, definite-assignment, and envelope properties instead of guessing. The CLI (`lute`) is a headless checker, compiler, and preview tool; `lute context --json` emits the project-resolved authoring surface an AI or human needs to write valid Lute, and `lute check --json` gives a machine-readable diagnostic loop. With `--json`, every command prints one line, `{ok, data | error, meta}` (`ATIP 2.0 CLI L0`), and leaves stderr empty. Exit 0 is success with the report in `data`; exit 1 is a negative answer, with `error.code` such as `CHECK_FAILED` or `TRACE_INCOMPLETE` and the report in `data`; exit 2 is a refused call, with `error.code` such as `INPUT_INVALID` or `PATH_NOT_FOUND`. `compile --stream` and `play --events` keep their own NDJSON protocols.
 
@@ -73,10 +73,10 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 - [Typed bridge directives](https://lute-lang.vercel.app/plugins/bridge/): How a plugin declares a typed runtime bridge, the directive that invokes it, the declared result state it writes, sync semantics, and the match over its result slot.
 - [Profiles & activation](https://lute-lang.vercel.app/plugins/profiles/): Selecting capability plugins with a source profile, layering typed options, and distinguishing activation from trusted project/host permission ceilings.
 
-### Specification 0.54.0
+### Specification 0.54.1
 
-- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.0 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
-- [Specification index](https://lute-lang.vercel.app/spec/): Versioned proposal stack through 0.54.0, including the player contract and volume bindings release.
+- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.1 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
+- [Specification index](https://lute-lang.vercel.app/spec/): Versioned proposal stack through 0.54.1, including the player contract and volume bindings release.
 
 ### Specification 0.41.1 (historical)
 
@@ -84,7 +84,7 @@ the [0.33.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 ## Specification
 
-- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.0 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
+- [Current specification](https://lute-lang.vercel.app/spec/current/): The consolidated index of what the Lute language and execution contract enforce today at version 0.54.1 — each language area mapped to the versioned proposal that introduced or last changed it, all pointing back to the normative repository sources.
 - [Specification index](https://lute-lang.vercel.app/spec/): The versioned Lute spec stack — every scenario-DSL revision plus the plugin-system and character-cast capability proposals, with links to the normative repository sources.
 - [Normative proposals](https://github.com/journeyWorker/lute/tree/main/docs/proposals): The repository proposal files are the normative source of truth; the website is the readable companion.
 
@@ -127,7 +127,7 @@ Lute 0.36 identity: authored `::use` instance keys, `identity.requireStable`,
 `lute tag` back-fill, `identity.renames`/`identityRenames`, and `lute diff`
 `renamed`/`unmappedIdentity` results are documented in the full reference.
 
-## Player (0.54.0)
+## Player (0.54.1)
 
 - [Player overview](https://lute-lang.vercel.app/player/overview/): The renderer-free `@lute-lang/player` core and PixiJS/Web Audio `@lute-lang/player-web` browser player, their architecture and package boundaries.
 - [Player getting started](https://lute-lang.vercel.app/player/getting-started/): Compile a project, validate `player.bindings.yaml` with whole-project `lute check`, serve bundle/wasm/assets, and mount with `mountPlayer`.

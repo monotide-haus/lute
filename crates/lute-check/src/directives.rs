@@ -295,8 +295,7 @@ pub fn check_directive(
             }
             let elsewhere = surface
                 .as_ref()
-                .map(|s| snapshot.stamp_attrs.scoped_elsewhere(s, &attr.key))
-                .unwrap_or_default();
+                .map_or_default(|s| snapshot.stamp_attrs.scoped_elsewhere(s, &attr.key));
             diags.push(diag(
                 "E-UNKNOWN-ATTR",
                 Severity::Error,

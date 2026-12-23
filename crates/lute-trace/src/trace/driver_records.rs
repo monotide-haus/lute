@@ -95,10 +95,7 @@ impl<'a> TraceDriver<'a> {
             self.enter_unit(unit);
             self.unit = Some(unit);
         }
-        let before = self
-            .info(addr)
-            .map(|i| i.before.clone())
-            .unwrap_or_default();
+        let before = self.info(addr).map_or_default(|i| i.before.clone());
         for mk in &before {
             self.marker(mk);
         }
@@ -389,7 +386,7 @@ impl<'a> TraceDriver<'a> {
             guard,
             forced: seen.as_ref().and_then(|s| s.forced.as_deref()) == Some(chose),
             auto: seen.as_ref().is_some_and(|s| s.auto),
-            eligible: seen.map(|s| s.eligible).unwrap_or_default(),
+            eligible: seen.map_or_default(|s| s.eligible),
             authored_id: None,
             authored_guard,
             component: None,

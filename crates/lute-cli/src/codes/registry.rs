@@ -868,7 +868,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-NESTING-DEPTH",
-        summary: "Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets in one CEL expression. What lies past the limit is not read.",
+        summary: "Something nests more than 100 levels deep: block elements open at once (`<branch>`, `<choice>`, `<match>`, `<when>`, `<quest>` and the rest, plus each `::use` and the blocks of its component), inline modifier spans in one line, or brackets, `? :` and chained operators (`1+1+…`) in one CEL expression; a chain of `&&` or `||` does not nest. What lies past the limit is not read.",
         spec: &["dsl §7.3"],
     },
     Code {

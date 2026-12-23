@@ -1,0 +1,5 @@
+# Seed the state that satisfies start + both objectives → questComplete.
+state:
+  run.act: 1
+  run.region: grove
+  run.npc.halsin.freed: true

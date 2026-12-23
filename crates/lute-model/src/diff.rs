@@ -979,8 +979,7 @@ fn locations(model: &ProjectModel, graph: &SemanticGraph, key: &NodeKey) -> Vec<
     };
     let file = relative_node_path(model.root(), file);
     node.span
-        .map(|span| vec![SourceLocation { file, span }])
-        .unwrap_or_default()
+        .map_or_default(|span| vec![SourceLocation { file, span }])
 }
 fn relative_node_path(root: &std::path::Path, path: &std::path::Path) -> PathBuf {
     let canonical_root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
@@ -1446,16 +1445,12 @@ pub fn diff_models(before: &ProjectModel, after: &ProjectModel) -> Result<Semant
     }
     changes.sort_by(|a, b| {
         let location_key = |change: &SemanticChange| {
-            change
-                .locations
-                .first()
-                .map(|location| {
-                    (
-                        location.file.to_string_lossy().into_owned(),
-                        location.span.byte_start,
-                    )
-                })
-                .unwrap_or_default()
+            change.locations.first().map_or_default(|location| {
+                (
+                    location.file.to_string_lossy().into_owned(),
+                    location.span.byte_start,
+                )
+            })
         };
         a.node
             .cmp(&b.node)

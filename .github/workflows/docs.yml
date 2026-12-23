@@ -15,7 +15,8 @@ name: Docs
 #                 a trigger that fires on files nothing reads advertises
 #                 coverage it does not provide.
 #   website     — build the Astro/Starlight site under Bun so a broken page
-#                 or link is caught before merge.
+#                 or link is caught before merge, and run the committed
+#                 playground WebAssembly over the examples its page offers.
 
 on:
   workflow_dispatch:
@@ -46,7 +47,6 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  CARGO_PROFILE_DEV_DEBUG: "none"
 
 permissions:
   contents: read
@@ -180,6 +180,12 @@ jobs:
 
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
+
+      # The playground's WebAssembly is committed. This fails when it is of
+      # another version than the crates, or when an example of the page has a
+      # diagnostic: run crates/lute-wasm/build.sh.
+      - name: Playground build and examples
+        run: bun crates/lute-wasm/smoke.mjs
 
       # A missing syntax highlighter is only a WARNING to expressive-code: the
       # block still renders, silently unhighlighted. That is how every ```lute

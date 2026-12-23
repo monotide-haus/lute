@@ -1,7 +1,7 @@
 //! The `lute` command line: the clap argument/subcommand definitions and
 //! the flag value parsers they use.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::{Parser, Subcommand};
 
@@ -894,6 +894,26 @@ pub(crate) enum Command {
 }
 
 impl Command {
+    /// The `--providers` directory the command resolves ids against.
+    /// `catalog refresh` creates the one it is given.
+    pub(crate) fn ids_dir(&self) -> Option<&Path> {
+        match self {
+            Command::Check { providers, .. }
+            | Command::Impact { providers, .. }
+            | Command::Constraints { providers, .. }
+            | Command::Lint { providers, .. }
+            | Command::Compile { providers, .. }
+            | Command::Context { providers, .. }
+            | Command::Patch { providers, .. }
+            | Command::Trace { providers, .. }
+            | Command::Play { providers, .. }
+            | Command::Test { providers, .. }
+            | Command::Scenario { providers, .. }
+            | Command::Calendar { providers, .. } => providers.providers.as_deref(),
+            _ => None,
+        }
+    }
+
     /// The command id (dsl 0.43.0 §3.1): the subcommand path as typed.
     pub(crate) fn id(&self) -> &'static str {
         match self {

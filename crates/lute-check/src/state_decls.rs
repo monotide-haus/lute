@@ -164,7 +164,7 @@ pub fn check_project_state_decls(
         let doc = item.doc;
         let typed = item.meta;
         if let Ok(canon) = std::fs::canonicalize(file) {
-            let dir = canon.parent().map(Path::to_path_buf).unwrap_or_default();
+            let dir = canon.parent().map_or_default(Path::to_path_buf);
             let bases = typed
                 .extends
                 .iter()
@@ -340,7 +340,7 @@ fn declared_extends(file: &Path) -> Vec<PathBuf> {
     let Ok(value) = yaml_serde::from_str::<yaml_serde::Value>(yaml) else {
         return Vec::new();
     };
-    let dir = file.parent().map(Path::to_path_buf).unwrap_or_default();
+    let dir = file.parent().map_or_default(Path::to_path_buf);
     let entries: Vec<&str> = match value.get("extends") {
         Some(yaml_serde::Value::String(s)) => vec![s.as_str()],
         Some(yaml_serde::Value::Sequence(v)) => v.iter().filter_map(|e| e.as_str()).collect(),

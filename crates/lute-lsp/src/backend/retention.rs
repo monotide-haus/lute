@@ -222,7 +222,7 @@ impl ProjectInputs {
         inner
             .roots
             .get(&root.map(Path::to_path_buf))
-            .map(|e| {
+            .map_or_default(|e| {
                 let mut all: Vec<Configuration> = Vec::new();
                 for c in e.live.values().chain(&e.superseded).chain(e.pins.values()) {
                     if !all.contains(c) {
@@ -231,7 +231,6 @@ impl ProjectInputs {
                 }
                 all
             })
-            .unwrap_or_default()
     }
 }
 

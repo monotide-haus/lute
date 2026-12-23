@@ -146,8 +146,7 @@ fn relative_display(file: &Path, root: &Path) -> PathBuf {
             if rel.as_os_str().is_empty() {
                 PathBuf::from(
                     file.file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default(),
+                        .map_or_default(|n| n.to_string_lossy().into_owned()),
                 )
             } else {
                 // Normalize to forward slashes so `ignore:` globs written

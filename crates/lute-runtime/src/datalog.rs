@@ -179,8 +179,7 @@ impl Program {
     pub fn from_ir(rules: Option<&Json>) -> Self {
         let rules = rules
             .and_then(Json::as_array)
-            .map(|arr| arr.iter().filter_map(ir_rule).collect())
-            .unwrap_or_default();
+            .map_or_default(|arr| arr.iter().filter_map(ir_rule).collect());
         Self::new(rules)
     }
 
@@ -613,8 +612,7 @@ fn ir_rule(r: &Json) -> Option<Rule> {
     let body = r
         .get("body")
         .and_then(Json::as_array)
-        .map(|b| b.iter().filter_map(ir_lit).collect())
-        .unwrap_or_default();
+        .map_or_default(|b| b.iter().filter_map(ir_lit).collect());
     let raw = r
         .get("raw")
         .and_then(Json::as_str)
@@ -628,8 +626,7 @@ fn ir_atom(a: &Json) -> Option<Atom> {
     let terms = a
         .get("terms")
         .and_then(Json::as_array)
-        .map(|ts| ts.iter().filter_map(ir_term).collect())
-        .unwrap_or_default();
+        .map_or_default(|ts| ts.iter().filter_map(ir_term).collect());
     Some(Atom { rel, terms })
 }
 
@@ -663,12 +660,11 @@ fn ir_lit(l: &Json) -> Option<Lit> {
             distinct: l
                 .get("distinct")
                 .and_then(Json::as_array)
-                .map(|vs| {
+                .map_or_default(|vs| {
                     vs.iter()
                         .filter_map(|v| v.as_str().map(str::to_string))
                         .collect()
-                })
-                .unwrap_or_default(),
+                }),
             op: CountOp::parse(l.get("op").and_then(Json::as_str)?)?,
             n: l.get("n").and_then(Json::as_u64)?,
         }),
@@ -857,24 +853,21 @@ pub fn closed_kinds(kinds: &BTreeMap<String, lute_manifest::relations::EntityKin
 /// The closed kinds of an artifact / project-index `entities` array (IR
 /// `EntityKindEntry`: `{name, members?, open}`).
 pub fn ir_kinds(entities: Option<&Json>) -> Kinds {
-    entities
-        .and_then(Json::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|e| {
-                    let name = e.get("name").and_then(Json::as_str)?;
-                    let members = e.get("members").and_then(Json::as_array)?;
-                    Some((
-                        name.to_string(),
-                        members
-                            .iter()
-                            .filter_map(|m| m.as_str().map(str::to_string))
-                            .collect(),
-                    ))
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+    entities.and_then(Json::as_array).map_or_default(|arr| {
+        arr.iter()
+            .filter_map(|e| {
+                let name = e.get("name").and_then(Json::as_str)?;
+                let members = e.get("members").and_then(Json::as_array)?;
+                Some((
+                    name.to_string(),
+                    members
+                        .iter()
+                        .filter_map(|m| m.as_str().map(str::to_string))
+                        .collect(),
+                ))
+            })
+            .collect()
+    })
 }
 
 /// A filter literal under `b`: a negated atom (absent from `facts`), a

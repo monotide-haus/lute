@@ -457,8 +457,7 @@ pub fn clock_problems(
             None if !occasions.is_empty() => {
                 let hint =
                     lute_manifest::suggest::nearest(raise, occasions.keys().map(String::as_str), 2)
-                        .map(|n| format!(" — did you mean `{n}`?"))
-                        .unwrap_or_default();
+                        .map_or_default(|n| format!(" — did you mean `{n}`?"));
                 out.push(format!("`{key}: {raise}` is not a declared occasion{hint}"));
             }
             // A clock raise hands over nothing: its beats would read an
@@ -515,9 +514,8 @@ pub fn reserved_decls(clock: &ClockDecl, schema: &crate::StateView) -> Vec<(Stri
         (Some(Literal::Int(d)), Some(Some(Literal::Str(s)))) => clock.at(*d as f64, Some(s)),
         _ => None,
     };
-    let values: BTreeMap<&str, lute_manifest::clock::ClockValue> = at
-        .map(|at| clock.values(at).into_iter().collect())
-        .unwrap_or_default();
+    let values: BTreeMap<&str, lute_manifest::clock::ClockValue> =
+        at.map_or_default(|at| clock.values(at).into_iter().collect());
     clock
         .reserved_paths()
         .into_iter()
@@ -534,13 +532,9 @@ pub fn reserved_decls(clock: &ClockDecl, schema: &crate::StateView) -> Vec<(Stri
                 ClockPathType::Int => Type::Int,
                 ClockPathType::Bool => Type::Bool,
                 ClockPathType::Slot => Type::Enum(clock.slots.clone()),
-                ClockPathType::WeekdayLabel => Type::Enum(
-                    clock
-                        .week
-                        .as_ref()
-                        .map(|w| w.labels.clone())
-                        .unwrap_or_default(),
-                ),
+                ClockPathType::WeekdayLabel => {
+                    Type::Enum(clock.week.as_ref().map_or_default(|w| w.labels.clone()))
+                }
             };
             (
                 path.to_string(),

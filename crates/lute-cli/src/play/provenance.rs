@@ -45,11 +45,7 @@ pub(crate) fn fact_origins(play: &Playthrough, initial: &BTreeSet<Fact>) -> BTre
         };
         // dsl 0.27.0 §3: a kind / `for` beat names the member it ran for.
         let beat = |p: &Presented| {
-            let member = p
-                .member
-                .as_deref()
-                .map(|m| format!(" for {m}"))
-                .unwrap_or_default();
+            let member = p.member.as_deref().map_or_default(|m| format!(" for {m}"));
             format!("{} `{}`{member}, {step}", kind_label(p.kind), p.id)
         };
         match &s.body {

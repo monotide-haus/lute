@@ -402,7 +402,7 @@ pub use lute_check::LUTE_LANG_VERSION;
 /// strings. `schemas/lute-ir-0.29.schema.json` is renamed to
 /// `schemas/lute-ir-0.30.schema.json` per the release-line rule, its name
 /// patterns widened to the name rule.
-pub const LUTE_IR_VERSION: &str = "0.54.0";
+pub const LUTE_IR_VERSION: &str = "0.54.1";
 
 /// Compile a checked document to its artifact. `Err` carries the gating
 /// diagnostics: the full `check()` stream when any Error is present (D6), or
@@ -1211,8 +1211,7 @@ fn artifact_meta(
     };
     let plugin = raw
         .as_ref()
-        .map(|m| plugin_frontmatter(m, snapshot))
-        .unwrap_or_default();
+        .map_or_default(|m| plugin_frontmatter(m, snapshot));
     SceneMeta {
         id,
         character,
@@ -1411,8 +1410,7 @@ fn quest_meta(doc: &Document, folded: &FoldedEnv, snapshot: &CapabilitySnapshot)
     };
     let plugin = raw
         .as_ref()
-        .map(|m| plugin_frontmatter(m, snapshot))
-        .unwrap_or_default();
+        .map_or_default(|m| plugin_frontmatter(m, snapshot));
     QuestMeta {
         id: folded.typed.id.clone(),
         title: lookup("title"),
@@ -1595,19 +1593,16 @@ impl<'a> RowInputs<'a> {
             // type to the checker) carries that domain's member labels,
             // so an engine renders `{{path}}` from this one entry.
             labels: match &decl.ty {
-                Type::Domain(name) | Type::Entity(name) => self
-                    .domains
-                    .get(name)
-                    .map(|d| d.labels.clone())
-                    .unwrap_or_default(),
+                Type::Domain(name) | Type::Entity(name) => {
+                    self.domains.get(name).map_or_default(|d| d.labels.clone())
+                }
                 _ => BTreeMap::new(),
             },
             label_forms: match &decl.ty {
                 Type::Domain(name) | Type::Entity(name) => self
                     .kinds
                     .get(name)
-                    .map(|k| lute_ir::LabelForms::of(&k.labels))
-                    .unwrap_or_default(),
+                    .map_or_default(|k| lute_ir::LabelForms::of(&k.labels)),
                 _ => BTreeMap::new(),
             },
             member_domain: self
@@ -1844,7 +1839,7 @@ mod tests {
     fn lang_and_ir_version_stamps() {
         // 0.41.0 axis alignment (docs/versioning.md): a breaking minor that
         // moves language and IR together with the toolchain.
-        assert_eq!(super::LUTE_IR_VERSION, "0.54.0");
+        assert_eq!(super::LUTE_IR_VERSION, "0.54.1");
     }
 
     #[test]
@@ -1853,8 +1848,8 @@ mod tests {
         let input = test_input(text);
         let art = super::compile(&input).expect("compiles");
         let v = serde_json::to_value(&art).unwrap();
-        assert_eq!(v["lute"], "0.54.0");
-        assert_eq!(v["irVersion"], "0.54.0");
+        assert_eq!(v["lute"], "0.54.1");
+        assert_eq!(v["irVersion"], "0.54.1");
         assert_eq!(v["entities"][0]["name"], "c");
         assert_eq!(v["entities"][1]["open"], true);
         assert_eq!(v["enums"][0]["name"], "trust");

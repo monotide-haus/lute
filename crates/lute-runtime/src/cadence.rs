@@ -379,7 +379,7 @@ pub fn spent_by<D: crate::Driver>(
     if let Some(reason) = latched(p, w, beat, member) {
         return Ok(Some(reason));
     }
-    let who = member.map(|m| format!(" for {m}")).unwrap_or_default();
+    let who = member.map_or_default(|m| format!(" for {m}"));
     Ok(eval
         .eval_guard(cond)?
         .then(|| format!("spentBy: `{}` holds{who}", cond.raw())))
@@ -420,7 +420,7 @@ pub fn latched(
     if !latch_live(p, w, &once, at.as_ref()) {
         return None;
     }
-    let who = member.map(|m| format!(" for {m}")).unwrap_or_default();
+    let who = member.map_or_default(|m| format!(" for {m}"));
     let period = match &once {
         BeatOnce::Run | BeatOnce::None => "this run".to_string(),
         BeatOnce::User => "for good (`once: user`)".to_string(),

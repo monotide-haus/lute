@@ -1450,8 +1450,7 @@ fn select<'a>(
                 })
                 .collect();
             let hint = lute_manifest::suggest::nearest(n, handles.iter().copied(), 3)
-                .map(|s| format!(" — did you mean `{s}`?"))
-                .unwrap_or_default();
+                .map_or_default(|s| format!(" — did you mean `{s}`?"));
             return Err(format!(
                 "`--node {n}` names no fact-guarded condition (a scene, bundle beat, entry, \
                  `quest:<id>`, `<quest>.<objective>` or `<scene>#<branch>.<choice>`){hint}"

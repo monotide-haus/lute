@@ -6,28 +6,28 @@
       "id": "toolchain",
       "axis": "Toolchain",
       "location": "Cargo workspace version (`CARGO_PKG_VERSION`); `lute version`",
-      "current": "`0.54.0`",
+      "current": "`0.54.1`",
       "bumpMeaning": "A release of the CLI, checker, compiler, and LSP shipping together, and the npm launcher that distributes them. Tracked in [`CHANGELOG.md`](../../CHANGELOG.md)."
     },
     {
       "id": "language",
       "axis": "Language",
       "location": "[`lute_check::LUTE_LANG_VERSION`](../../crates/lute-check/src/lib.rs); `luteVersion:` frontmatter",
-      "current": "`0.54.0`",
+      "current": "`0.54.1`",
       "bumpMeaning": "A change to the grammar or static semantics the checker enforces. History is the versioned spec stack under [`docs/proposals/scenario-dsl/`](../proposals/scenario-dsl/)."
     },
     {
       "id": "ir",
       "axis": "IR",
       "location": "`irVersion` field of every compiled artifact ([`lute_compile::LUTE_IR_VERSION`](../../crates/lute-compile/src/lib.rs))",
-      "current": "`0.54.0`",
+      "current": "`0.54.1`",
       "bumpMeaning": "A change to the compiled JSON artifact schema ([`schemas/lute-ir-0.54.schema.json`](../../schemas/lute-ir-0.54.schema.json)). Before 1.0, consuming engines gate on exact major.minor; from 1.0, they gate on MAJOR only."
     },
     {
       "id": "event",
       "axis": "Event",
       "location": "`eventVersion` in runtime outputs; `snapshotVersion` in snapshots",
-      "current": "`0.54.0`",
+      "current": "`0.54.1`",
       "bumpMeaning": "A change to the runtime input, output, or snapshot JSON ([event contract](../runtime/event-contract.md), [`schemas/lute-events-0.54.schema.json`](../../schemas/lute-events-0.54.schema.json), [`schemas/lute-snapshot-0.54.schema.json`](../../schemas/lute-snapshot-0.54.schema.json)). Before 1.0, hosts gate on exact major.minor."
     },
     {
@@ -48,7 +48,7 @@
       "id": "player-packages",
       "axis": "Player packages",
       "location": "[`packages/player`](../../packages/player) and [`packages/player-web`](../../packages/player-web)",
-      "current": "`0.54.0`",
+      "current": "`0.54.1`",
       "bumpMeaning": "Renderer-free core and browser player released in lockstep with the toolchain; their public contracts are documented under [`packages/website/src/content/docs/player/`](../../packages/website/src/content/docs/player/)."
     }
   ]

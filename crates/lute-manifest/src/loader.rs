@@ -2315,8 +2315,7 @@ fn read_docs(path: &Path, sink: &crate::deps::DependencySink, docs: &mut BTreeMa
         vec![path.to_path_buf()]
     } else {
         sink.list(path, crate::deps::ListFilter::Markdown)
-            .map(|listing| listing.entries.into_iter().map(|e| e.path).collect())
-            .unwrap_or_default()
+            .map_or_default(|listing| listing.entries.into_iter().map(|e| e.path).collect())
     };
     for file in files {
         let Some(name) = file.file_stem().and_then(std::ffi::OsStr::to_str) else {

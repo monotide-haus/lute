@@ -489,8 +489,7 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                 .args
                 .first()
                 .and_then(|d| domain_members(&p, d))
-                .map(<[String]>::to_vec)
-                .unwrap_or_default(),
+                .map_or_default(<[String]>::to_vec),
             args: r.args.clone(),
         });
     }

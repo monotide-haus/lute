@@ -291,8 +291,7 @@ impl Presence<'_> {
             }
             [_, _] if n == "holds" && crate::cel_resolve::is_profile_fact_query(c) => {
                 crate::fact_env::QueryPattern::from_call(c)
-                    .map(|q| self.required_rel(&q.relation, depth))
-                    .unwrap_or_default()
+                    .map_or_default(|q| self.required_rel(&q.relation, depth))
             }
             [a, b] => {
                 // `count(R) >= k` (k ≥ 1), `> k` (k ≥ 0), `== k` (k ≥ 1), either way round.

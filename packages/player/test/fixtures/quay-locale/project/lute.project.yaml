@@ -4,6 +4,6 @@ profiles:
   quay:
     plugins: { quay.occasions: true }
 defaults:
-  luteVersion: "0.54.0"
+  luteVersion: "0.54.1"
   contentLang: en-US
   uses: [world.schema.yaml]

@@ -19,9 +19,7 @@ mod argv;
 pub(crate) mod outputs;
 mod registry;
 
-pub(crate) use argv::{
-    command_id_in, is_display, json_mode_in, placeholders, refusal_from_clap, shown,
-};
+pub(crate) use argv::{command_id_in, is_display, json_mode_in, refusal_from_clap, shown};
 pub(crate) use outputs::{outputs, Output};
 pub(crate) use registry::{ErrorCode, Reason};
 

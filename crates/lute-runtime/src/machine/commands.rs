@@ -362,8 +362,7 @@ impl<D: Driver> Machine<D> {
         let mut args: Vec<String> = cmd
             .get("args")
             .and_then(Json::as_array)
-            .map(|a| a.iter().map(json_arg_to_string).collect())
-            .unwrap_or_default();
+            .map_or_default(|a| a.iter().map(json_arg_to_string).collect());
         if args
             .iter()
             .any(|a| a == lute_manifest::semantics::beats::OCCASION_TARGET)
@@ -455,7 +454,7 @@ impl<D: Driver> Machine<D> {
                     .get("args")
                     .and_then(Json::as_array)
                     .map(|a| a.iter().map(json_arg_to_string).collect())
-                    .map(|args: Vec<String>| match &member {
+                    .map_or_default(|args: Vec<String>| match &member {
                         Some(m) => args
                             .into_iter()
                             .map(|a| {
@@ -467,8 +466,7 @@ impl<D: Driver> Machine<D> {
                             })
                             .collect(),
                         None => args,
-                    })
-                    .unwrap_or_default();
+                    });
                 let key = if kind == "assert" { "fact" } else { "pattern" };
                 rec.insert(key.into(), Json::String(render_fact(rel, &args)));
             }

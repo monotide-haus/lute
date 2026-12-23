@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: reachability
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: Reachability
 uses: ./schema.yaml
 ---

@@ -87,73 +87,6 @@ fn takes_value(arg: &Arg) -> bool {
     arg.get_action().takes_values() && !arg.is_require_equals_set()
 }
 
-/// The command line `words` (without the program name) with every value the
-/// caller gave replaced by its name: `check --project docs` is
-/// `check --project <DIR>`. A value the option itself lists (`--format csv`)
-/// stays.
-pub(crate) fn placeholders(words: &[String]) -> Vec<String> {
-    let mut root = Cli::command();
-    root.build();
-    let mut command = &root;
-    let mut out = Vec::with_capacity(words.len());
-    let mut words = words.iter().peekable();
-    while let Some(word) = words.peek() {
-        let Some(sub) = command.find_subcommand(word.as_str()) else {
-            break;
-        };
-        command = sub;
-        out.push(sub.get_name().to_string());
-        words.next();
-    }
-    let mut operands = command.get_positionals();
-    let mut operand = operands.next();
-    while let Some(word) = words.next() {
-        if !word.starts_with('-') || word == "-" {
-            out.push(value_slot(operand, word));
-            // The last operand is the one that can repeat.
-            operand = operands.next().or(operand);
-        } else if option_name(word) != word {
-            // `--out=a.json`, or an option and its value typed as one word.
-            let name = option_name(word);
-            let value = word[name.len()..].trim_start_matches(['=', ' ']);
-            out.push(format!(
-                "{name}={}",
-                value_slot(option(command, name), value)
-            ));
-        } else if !word.starts_with("--") && word.chars().count() > 2 {
-            // `-oout`
-            let short: String = word.chars().take(2).collect();
-            let slot = value_slot(option(command, &short), "");
-            out.push(format!("{short}{slot}"));
-        } else {
-            out.push(word.clone());
-            let option = option(command, word);
-            if option.is_some_and(takes_value) {
-                out.extend(words.next().map(|value| value_slot(option, value)));
-            }
-        }
-    }
-    out
-}
-
-/// The placeholder of `arg`'s value; `value` itself when `arg` lists it.
-fn value_slot(arg: Option<&Arg>, value: &str) -> String {
-    let Some(arg) = arg else {
-        return "<VALUE>".to_string();
-    };
-    if arg
-        .get_possible_values()
-        .iter()
-        .any(|p| p.matches(value, false))
-    {
-        return value.to_string();
-    }
-    match arg.get_value_names().and_then(<[_]>::first) {
-        Some(name) => format!("<{name}>"),
-        None => format!("<{}>", arg.get_id().as_str().to_ascii_uppercase()),
-    }
-}
-
 /// A command id as the contract spells it: `scenario reach` is
 /// `scenario.reach`.
 pub(crate) fn operation_id(command: &str) -> String {
@@ -499,38 +432,6 @@ mod tests {
         assert_eq!(id(&[]), None);
         // The value of an option is no command.
         assert_eq!(id(&["--project", "check", "loc"]).as_deref(), Some("loc"));
-    }
-
-    #[test]
-    fn a_placeholder_line_keeps_the_options_and_no_value() {
-        let line = |words: &[&str]| {
-            let words: Vec<String> = words.iter().map(|w| (*w).to_string()).collect();
-            placeholders(&words).join(" ")
-        };
-        assert_eq!(
-            line(&[
-                "scenario",
-                "reach",
-                "--project",
-                "d",
-                "--node",
-                "x",
-                "--json"
-            ]),
-            "scenario reach --project <DIR> --node <NODE> --json"
-        );
-        assert_eq!(
-            line(&["compile", "a.lute", "--locale-bundle=b.json", "-oout"]),
-            "compile <FILE> --locale-bundle=<FILE> -o<PATH>"
-        );
-        assert_eq!(
-            line(&["calendar", "--format", "csv", "--axis", "a=1..2"]),
-            "calendar --format csv --axis <AXIS=VALUES>"
-        );
-        assert_eq!(
-            line(&["version", "--token", "s", "--key=s"]),
-            "version --token <VALUE> --key=<VALUE>"
-        );
     }
 
     #[test]

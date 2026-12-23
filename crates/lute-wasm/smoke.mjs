@@ -1,8 +1,9 @@
-// Smoke test for the committed lute-wasm playground pkg. Reads the wasm bytes,
-// initializes the wasm-pack `--target web` glue with them, and exercises all
-// four contract functions on valid + invalid inputs. No throws expected for
+// Smoke test for the committed lute-wasm playground pkg (built by build.sh).
+// Reads the wasm bytes, initializes the wasm-bindgen `--target web` glue with
+// them, exercises all four contract functions on valid + invalid inputs, and
+// checks and traces every example the page offers. No throws expected for
 // user-input errors.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const pkgDir = fileURLToPath(
@@ -38,8 +39,6 @@ title: The gated line
 state:
   run.metHelpfully: { type: bool, default: false }
 ---
-
-# The gated line
 
 ## The Sugar Form
 
@@ -125,6 +124,25 @@ assert(Array.isArray(trBadMock.report.diagnostics) && trBadMock.report.diagnosti
 const trBadDoc = section("trace_source(INVALID, MOCK)", glue.trace_source(INVALID, MOCK));
 assert(trBadDoc.exit === "refused", "invalid doc trace -> refused");
 assert(Array.isArray(trBadDoc.report.diagnostics), "invalid-doc refusal carries diagnostics");
+
+// The page's examples: clean, without a warning, and played to the end by their
+// own mock.
+const exampleDir = fileURLToPath(
+  new URL("../../packages/website/src/playground/", import.meta.url),
+);
+const examples = readdirSync(exampleDir).filter((file) => file.endsWith(".lute"));
+assert(examples.length > 0, "the playground has examples");
+for (const file of examples) {
+  const source = readFileSync(exampleDir + file, "utf8");
+  const mock = readFileSync(exampleDir + file.replace(/\.lute$/, ".mock.yaml"), "utf8");
+  const checked = JSON.parse(glue.check_source(source));
+  assert(
+    checked.ok === true && checked.diagnostics.length === 0,
+    `${file} checks clean: ${JSON.stringify(checked.diagnostics)}`,
+  );
+  const traced = JSON.parse(glue.trace_source(source, mock));
+  assert(traced.exit === "complete", `${file} traces to the end, got ${traced.exit}`);
+}
 
 console.log(`\n===== SMOKE ${failures === 0 ? "PASS" : "FAIL (" + failures + ")"} =====`);
 process.exit(failures === 0 ? 0 : 1);

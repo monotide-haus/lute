@@ -433,7 +433,7 @@ fn step_input(action: &Action, project: &ExecProject) -> Option<Input> {
                 })
                 .collect(),
             pick: pick.as_ref().map(pick_input),
-            writes: writes.as_ref().map(writes_input).unwrap_or_default(),
+            writes: writes.as_ref().map_or_default(writes_input),
         },
         Action::Advance {
             by, writes, pick, ..

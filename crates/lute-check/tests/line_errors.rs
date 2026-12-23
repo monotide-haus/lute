@@ -168,10 +168,16 @@ fn nesting_past_the_limit_is_exactly_one_error() {
     let codes: Vec<_> = errors(&nested(5000)).into_iter().map(|d| d.code).collect();
     assert_eq!(codes, ["E-NESTING-DEPTH"]);
 
-    let deep = format!("{}true{}", "(".repeat(5000), ")".repeat(5000));
-    let src = scene(&format!("@narrator{{when=\"{deep}\"}}: hi\n"));
-    let codes: Vec<_> = errors(&src).into_iter().map(|d| d.code).collect();
-    assert_eq!(codes, ["E-NESTING-DEPTH"]);
+    for deep in [
+        format!("{}true{}", "(".repeat(5000), ")".repeat(5000)),
+        format!("{}true", "!".repeat(5000)),
+        format!("1{} == 5001", "+1".repeat(5000)),
+        format!("{}true", "true ? true : ".repeat(5000)),
+    ] {
+        let src = scene(&format!("@narrator{{when=\"{deep}\"}}: hi\n"));
+        let codes: Vec<_> = errors(&src).into_iter().map(|d| d.code).collect();
+        assert_eq!(codes, ["E-NESTING-DEPTH"], "{}", &deep[..20]);
+    }
 }
 
 #[test]

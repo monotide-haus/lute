@@ -20,21 +20,20 @@ pub(crate) fn check_beat_when(
 ) -> Vec<Diagnostic> {
     let mut diags = check_cel_slot(slot, arena, ctx, Some(&ExpectedType::Bool));
     diags.extend(check_quest_guard_defassign(slot, scope));
-    let mut scene_paths: Vec<String> = slot
-        .ast
-        .clone()
-        .and_then(|h| arena.get(h))
-        .map(|root| {
-            crate::cel_paths::collect_path_uses(&root.expr)
-                .into_iter()
-                .map(|u| u.path)
-                .filter(|p| p == "scene" || p.starts_with("scene."))
-                // A member named `scene`, already refused where it is
-                // declared, is not a scene read to judge again.
-                .filter(|p| !ctx.env.state.is_faulty(p))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut scene_paths: Vec<String> =
+        slot.ast
+            .clone()
+            .and_then(|h| arena.get(h))
+            .map_or_default(|root| {
+                crate::cel_paths::collect_path_uses(&root.expr)
+                    .into_iter()
+                    .map(|u| u.path)
+                    .filter(|p| p == "scene" || p.starts_with("scene."))
+                    // A member named `scene`, already refused where it is
+                    // declared, is not a scene read to judge again.
+                    .filter(|p| !ctx.env.state.is_faulty(p))
+                    .collect()
+            });
     scene_paths.sort();
     scene_paths.dedup();
     if !scene_paths.is_empty() {

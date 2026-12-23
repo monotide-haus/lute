@@ -12,7 +12,7 @@ profiles:
 identity:
   requireStable: true
 defaults:
-  luteVersion: "0.54.0"
+  luteVersion: "0.54.1"
   # world contract, split by concern (a name may be declared in only one)
   uses:
     - schema/world.schema.yaml

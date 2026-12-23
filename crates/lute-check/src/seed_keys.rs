@@ -77,7 +77,7 @@ pub fn key_conflict_message(
         .filter_map(|&i| later.get(i))
         .map(String::as_str)
         .collect();
-    let home = |file: Option<&str>| file.map(|f| format!(" in `{f}`")).unwrap_or_default();
+    let home = |file: Option<&str>| file.map_or_default(|f| format!(" in `{f}`"));
     format!(
         "seed fact `{relation}({})`{} has the same `key:` ({}) as the earlier seed \
          `{relation}({})`{}, and relation `{relation}` holds one fact per key; remove one of \

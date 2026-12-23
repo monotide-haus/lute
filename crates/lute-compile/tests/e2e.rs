@@ -25,10 +25,7 @@ fn input_for(path: &str, project_dir: Option<&str>) -> CheckInput {
         &meta0.plugins,
     );
     let base = file.parent().unwrap_or_else(|| Path::new("."));
-    let defaults = project
-        .as_ref()
-        .map(|p| p.defaults.clone())
-        .unwrap_or_default();
+    let defaults = project.as_ref().map_or_default(|p| p.defaults.clone());
     let mut uses = meta0.uses.clone();
     if uses.is_empty() {
         if let Some(values) = defaults

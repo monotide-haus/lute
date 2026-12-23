@@ -1,0 +1,6 @@
+# Each test is a process, and the largest hold 0.4 to 0.9 GB: with 8 at once a run
+# of the workspace peaked at 3.3 GB, with 4 at 2.1 GB. More on a machine of your
+# own: `--test-threads 16`. `cargo test` runs a binary's tests as threads of one
+# process and does not read this file.
+[profile.default]
+test-threads = 4

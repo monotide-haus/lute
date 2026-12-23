@@ -239,7 +239,7 @@ fn points_pattern(lits: &[Lit]) -> Option<String> {
 }
 
 fn range_pattern(range: NumRange) -> Option<String> {
-    let fmt = |b: Option<f64>| b.map(format_num).unwrap_or_default();
+    let fmt = |b: Option<f64>| b.map_or_default(format_num);
     let pattern = format!("{}..{}", fmt(range.lo), fmt(range.hi));
     matches!(classify_is_literal(&pattern), Ok(IsLiteral::Range(r)) if r == range)
         .then_some(pattern)

@@ -713,8 +713,7 @@ fn validate_effect_raises(d: &DirectiveDecl, errs: &mut Vec<ManifestError>) {
             continue;
         }
         let hint = crate::suggest::nearest(attr, d.attrs.iter().map(|a| a.name.as_str()), 2)
-            .map(|s| format!("; did you mean `@{s}`?"))
-            .unwrap_or_default();
+            .map_or_default(|s| format!("; did you mean `@{s}`?"));
         let declared: Vec<&str> = d.attrs.iter().map(|a| a.name.as_str()).collect();
         errs.push(ManifestError::EffectRaise {
             directive: d.name.clone(),
@@ -748,8 +747,7 @@ fn validate_effect_writes(d: &DirectiveDecl, errs: &mut Vec<ManifestError>) {
             None => {
                 let hint =
                     crate::suggest::nearest(attr, d.attrs.iter().map(|a| a.name.as_str()), 2)
-                        .map(|s| format!("; did you mean `{s}`?"))
-                        .unwrap_or_default();
+                        .map_or_default(|s| format!("; did you mean `{s}`?"));
                 let declared: Vec<&str> = d.attrs.iter().map(|a| a.name.as_str()).collect();
                 format!(
                     "a write reads `fromAttr: {attr}`, but the directive declares no such attr \
@@ -799,8 +797,7 @@ fn validate_effect_facts(d: &DirectiveDecl, errs: &mut Vec<ManifestError>) {
             for attr in faults.foreign {
                 let hint =
                     crate::suggest::nearest(attr, d.attrs.iter().map(|a| a.name.as_str()), 2)
-                        .map(|s| format!("; did you mean `@{s}`?"))
-                        .unwrap_or_default();
+                        .map_or_default(|s| format!("; did you mean `@{s}`?"));
                 let declared: Vec<&str> = d.attrs.iter().map(|a| a.name.as_str()).collect();
                 errs.push(ManifestError::EffectFact {
                     directive: d.name.clone(),
@@ -913,8 +910,7 @@ pub fn validate_reward_effects(kind: &RewardKindDecl) -> Vec<ManifestError> {
     // target, rarity); did you mean `@rarity`?`
     let undeclared = |attr: &str| {
         let hint = crate::suggest::nearest(attr, declared.iter().copied(), 2)
-            .map(|s| format!("; did you mean `@{s}`?"))
-            .unwrap_or_default();
+            .map_or_default(|s| format!("; did you mean `@{s}`?"));
         format!(
             "`@{attr}`, but the kind declares no such attribute (declared: {}){hint}",
             declared.join(", ")

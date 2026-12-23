@@ -90,16 +90,13 @@ impl Outcome {
 fn subject(c: &ConstraintDecl) -> String {
     match c.kind {
         ConstraintKind::Reachable => c.node.clone().unwrap_or_default(),
-        ConstraintKind::Completable | ConstraintKind::NoSingleSlotProgress => c
-            .quest
-            .as_deref()
-            .map(|q| format!("quest:{q}"))
-            .unwrap_or_default(),
+        ConstraintKind::Completable | ConstraintKind::NoSingleSlotProgress => {
+            c.quest.as_deref().map_or_default(|q| format!("quest:{q}"))
+        }
         ConstraintKind::SpeaksOnlyWhen => c
             .speaker
             .as_deref()
-            .map(|s| format!("speaker:{s}"))
-            .unwrap_or_default(),
+            .map_or_default(|s| format!("speaker:{s}")),
     }
 }
 
@@ -459,10 +456,9 @@ fn target_guard(
         )
         .ok()?;
         (String::new(), members)
-    } else if let Some(target) = target {
-        return Some(format!("occasion.target == '{target}'"));
     } else {
-        return None;
+        let target = target?;
+        return Some(format!("occasion.target == '{target}'"));
     };
     let values = members
         .iter()

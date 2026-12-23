@@ -8,11 +8,11 @@ Lute tracks three independent version axes; this file covers only the first:
 - **Toolchain** — this changelog. The version of the CLI, checker, compiler,
   LSP, and npm launcher that ship together, stamped from the Cargo workspace
   (`CARGO_PKG_VERSION`) and printed by `lute version`.
-- **Language** — currently `0.54.0`, the grammar and semantics the checker
+- **Language** — currently `0.54.1`, the grammar and semantics the checker
   enforces. Its history lives in the versioned spec stack under
   [`docs/proposals/scenario-dsl/`](docs/proposals/scenario-dsl), not here.
 - **IR** — the compiled JSON artifact schema, stamped as `irVersion` in every
-  artifact (currently `0.54.0`) and gated on by consuming engines.
+  artifact (currently `0.54.1`) and gated on by consuming engines.
 
 Every release holds all three axes **aligned** at one visible number, so a
 release presents one number and nobody has to reconcile three. Alignment is a
@@ -34,6 +34,245 @@ unchanged) under the same precedent `0.7.0` set for a minor move with no shape
 change.
 See [`docs/versioning.md`](docs/versioning.md) for the full policy and the axes
 table.
+
+## [0.54.1] - 2026-12-24
+
+**Patch on the 0.54 line: documented rules enforced, answers of the commands,
+web player input** (spec
+[`0.54.1.md`](docs/proposals/scenario-dsl/0.54.1.md)). An audit compared every
+page and proposal with what the tools do; this release closes 75 of its issues.
+No keyword, element or syntax is added, and the IR, Event and snapshot shapes do
+not change.
+
+**Check a project before you upgrade its CI.** The checker reports text it used
+to lose and values it used to take for granted, so a project that passed 0.54.0
+can fail. [What to change](docs/proposals/scenario-dsl/0.54.1.md#8-breaking-changes-and-migration)
+lists every case with its fix.
+
+Which axes moved substantively:
+
+- **Toolchain: yes.** The checker, the commands, the language server and the
+  editor packages.
+- **Language: enforcement only.** The proposals already said it.
+- **IR, Event, snapshot: stamp only.** The schema files stay `-0.54` and
+  `bindingsVersion` stays `"0.54"`. A `retract` record may carry
+  `superseded: true`.
+- **Player: input, saved settings and the save screen.** The save and profile
+  format stays `"0.54"`; the host API changes in three places.
+
+### Syntax
+
+- None.
+
+### IR
+
+- None (stamp only; the descriptions of `once`, `spentBy` and `forKind` are
+  corrected).
+
+### Semantics
+
+- `=` in a rule binds a variable, in any literal order. (#339)
+
+### Plugin
+
+- A state template opens its slot; an unknown shape is `E-PLUGIN-UNKNOWN-SHAPE`.
+  (#336)
+- A bridge binding to a missing operation or result field, or to a slot of
+  another type, is `E-PLUGIN-BRIDGE-BINDING`. (#352)
+- A `plugins:` entry that is neither `true` nor a map is
+  `E-PROFILE-PLUGIN-VALUE`; it used to switch the plugin on. Remove the entry.
+  (#354)
+- `idShape` is enforced: an unknown shape is `E-PLUGIN-PARSE`, a catalog id
+  outside it `E-PROVIDER-ID-SHAPE`. (#355)
+
+### CLI
+
+- `lute calendar`: a cell notes a `holds(…)` axis whose fact another axis
+  replaces on the same `key:`. (#323)
+- `lute context`: `builtinDirectives` leaves out what the `directives`
+  permission ceiling denies. (#314)
+- `context`, `patch`: a scene another file refers to first is no longer refused
+  as ambiguous. (#361)
+- `lute context`: `--node` and `--at` print an outline without `--json` (#371);
+  a refused query carries `E-CONTEXT-TARGET` or `E-CONTEXT-POSITION` in
+  `error["x-lute"].diagnostics` (#372).
+- `lute impact`: `occasion:<name>` lists every beat, entry and objective on it
+  and refuses an unknown name (#332); `relation:<name>` follows frontmatter
+  gates, rules and what they derive (#341).
+- `lute scenario`: `reach` prints a bundle beat's `[raises]` anchor (#330);
+  `knowledge` reads `'_'` as a wildcard (#340).
+- `beats`, `scenario`, `lore`, `impact`, `context`: a manifest that does not
+  load is a failure, exit 1, with its diagnostics. New codes `BEATS_FAILED`,
+  `SCENARIO_FAILED`, `LORE_FAILED`, `IMPACT_FAILED`. (#349)
+- `lute diff`: a side that does not parse or compile is refused, exit 2; `patch`
+  refuses a manifest that does not load. (#337)
+- `diff`, `patch`: a changed, added or removed directive is a `directives`
+  change (#312); an option's text is `choiceText`, apart from `choiceEffects`,
+  and its condition is `guard` (#362).
+- `lute patch`: `replaceAttr` edits only the node's own tag or line head. (#313)
+- `lute fix`: renames snake_case attribute and frontmatter keys that no plugin
+  declares (#366); migrates `as=` with `persist="run"` in one run (#367).
+- `lute fmt`: refuses YAML and frontmatter that do not parse, and then writes
+  nothing (#357); `E-FMT` and `E-FMT-CHECK` give file, line and column, and `fmt
+  --json --check` rows gain `diagnostic`, output 1.1 (#368).
+- `trace`, `play`: an `is=` arm that cannot be compared with the subject is not
+  satisfied, so `<otherwise>` runs (#334); the `✗ exclusive` footer appears only
+  with such a line (#358).
+- `lute run`: a mock bridge answer outside the slot's enum is refused, exit 2
+  (#335); a plugin directive's declared effects may write `owner: engine` paths
+  and reserved relations (#338).
+- `lute new quest`: the template no longer suggests `::accept` in a lore entry.
+  (#379)
+- `--providers <DIR>` and the `--project` of `catalog refresh` are refused when
+  the directory does not exist, exit 2; they were ignored or created. Only
+  `catalog refresh --providers` still creates its output directory. (#413)
+- The spellings 0.48 removed are refused as any unknown spelling is. The hint
+  that named the replacement was for one minor release (#365), and could name
+  `--project` twice (#412). The [CLI page] keeps the table.
+
+[CLI page]: https://lute-lang.vercel.app/tooling/cli/#removed-in-048
+
+### Runtime
+
+- A second fact on the same `key:` left both live; now it replaces the first,
+  and the transcript shows a `retract` with `superseded: true`. Goldens that
+  read records change. (#323)
+
+### Player
+
+- The saved skip mode and rollback depth apply from boot, a changed depth at
+  once. `boot.ready` requires `skipMode`; a host that drives `playerMachine`
+  itself sends it. (#342, #343)
+- `fadeOut` of music fades over 1 s also when it is listed in `stops:`. (#344)
+- With the UI hidden, a new line, a tick or a save no longer shows it again, and
+  a choice picked while hidden is taken. (#347)
+- The save screen shows the new list after a save (#394); a timed choice's
+  countdown resumes after a confirmed overwrite or delete (#398).
+- Buttons, cards and sliders of a screen take a click wherever they are drawn; a
+  press on a widget no longer advances the story. (#392, #393)
+- Any press gives the player the keyboard (#399); the gamepad's D-pad and left
+  stick move between options and on screens (#395). On a slider, Up and Down
+  move the focus.
+- Dragging the backlog moves the rows with the pointer at any size. (#400)
+- Headings have the size and weight their screens ask for; the quick bar's
+  captions are 15 px; a save shows its time in the player's locale and the
+  reader's time zone (`SaveLoad` model gains `locale`); no "Continue" heading
+  over what can be started. (#407)
+- Music plays on when the batch that started it ends. It stopped there, once the
+  batch let go of its files.
+- Music fades, cue delays and timeline offsets last the seconds the script
+  gives; they were over about a thousand times too soon. A `fadeOut` of music
+  now holds the next choice until it ends, as the player page says. A stop or a
+  new track that comes during a fade takes over from it.
+- Closing a web player stops its music and other sounds at once and leaves the
+  sounds of other players on the page alone.
+- Music that is changed or stopped while the window is unfocused no longer comes
+  back with the focus, and music started then no longer plays twice.
+- The quick bar answers clicks also when the game starts before the player
+  listens to it. Its buttons did nothing until the bar was drawn anew.
+- Going to the title, loading or rolling back from an open choice closes its
+  menu. It stayed up unseen and took the first Enter of the next game.
+- Unmounting one web player no longer breaks the drawing of another PixiJS
+  application on the page.
+- An actor whose exit action is skipped leaves the stage. It could stay visible
+  until the next load or rollback.
+- Actors no longer stay hidden after a `flash`, neither as their own action nor
+  as a camera `move` that ends, is skipped or is followed by another camera
+  cue. Of two camera moves that overlap in time, the later one wins.
+- A page that denies the Gamepad API no longer throws on every frame; skipping
+  ends a screen effect that is still running; the first sound waits for the
+  audio unlock of its press, 500 ms at most.
+- **Host API (breaking)**: `Input.layer` is `(element, map, uiConsumes, uiKey,
+  choiceKey)`, and a choice takes keys only while the player element has the
+  focus.
+
+### Editors
+
+- Hover on a plugin's declaration shows its `docs/<name>.md`. (#369)
+- Completion offers unused line attributes anywhere in `@speaker{…}` (#373), and
+  an attribute's own values inside quest and lore quotes (#374).
+- Go-to-definition and references reach imported schemas and components, and a
+  `per:` family's key. (#375)
+- `lute.plugin.json` accepts `cast` exports, combined state files and directives
+  without `attrs`, and refuses the keys the loader refuses. (#370)
+- Neovim queries load with the current grammar (#376); VS Code highlights every
+  tag and `//` comments (#377) and ships the schemas, with `redhat.vscode-yaml`
+  as a dependency (#378).
+
+### Diagnostics
+
+- A backslash before a non-ASCII character crashed `check` and `compile`; now
+  `E-STRING-ESCAPE` or `E-TEXT-ESCAPE`. Write `\\` for a literal backslash.
+  (#320)
+- An unclosed `{` or quoted value was accepted and the rest of the line lost;
+  now `E-UNCLOSED-BRACE` / `E-UNCLOSED-QUOTE`. Close it on the same line. A
+  missing `}` on `::assert` or `::retract` moves from `E-DATALOG-PARSE`. (#311)
+- Text after a directive's name or `}` was dropped, `{…}` after a space
+  included; now `E-UNCLASSIFIED`. Put `{` directly after the name, remove the
+  extra text or make it a comment (`// …` or `/* … */`). (#397)
+- A non-integer line `variant` passed and compiled to none; now `E-ATTR-TYPE`
+  (`E-REF-TYPE` for a wrongly typed @ref). (#351)
+- `visited()` carried `tier: run` and season facts as guaranteed; now only
+  `user` and `app` facts and seeds. Put a removed guard back, or make the
+  relation `tier: user`. (#328)
+- `holds`, `count` and `countDistinct` over one pattern could be judged
+  contradictory (`E-ARM-DEAD`); they are separate now. (#363)
+- Very deeply nested input aborted `check`, `fmt`, `compile` and `trace` with a
+  stack overflow; nesting past 100 levels is now `E-NESTING-DEPTH`. Flatten the
+  blocks. (#404) Chained operators and `? :` count too. (#405)
+- `variant="{{@n}}"` (and `wait`) is `E-ATTR-TYPE` and says to write
+  `variant=@n`. (#351)
+- Two `facts:` seeds that differ on one `key:` stayed live together; now
+  `E-FACT-KEY-CONFLICT`, across documents too. Remove one. (#323)
+- A self-closing `<choice/>` or `<branch/>` is a complete, empty element. (#404)
+- Reading a defaulted result after `wait="false"` is `W-BRIDGE-STALE-READ`. Drop
+  `wait="false"` to branch on the result. (#353)
+- A `run.*` value set behind `after: visited()` no longer counts as set, because
+  a new run clears it; a read is `E-MAYBE-UNSET`. Give the path a default, guard
+  it with `has()`, or keep it in `user.*`. (#401)
+- `speaksOnlyWhen` compares guards by meaning, not by text. (#333)
+- A single file reports lowering errors such as `E-WHEN-UNSET-SUBJECT`, as
+  `compile` does. (#350)
+- `W-OBJECTIVE-STRANDED` looks across files, and stays silent when something
+  else can complete the objective. (#356)
+- A refused `state:` row is reported once, without "undeclared" errors after it.
+  (#359)
+- `E-META-VALUE` for an `extra:` entry points at that entry. (#360)
+
+### Identity
+
+- None. Line ids and voice keys do not move; `eventVersion` and
+  `snapshotVersion` read `0.54.1`. A bundle recompiled with the 0.54.1 stamps
+  gets a new project fingerprint (the snapshot hashes `irVersion`), as any
+  recompile does.
+
+### Documentation
+
+- `spentBy`, `select: sequence`, candidates, record stamps, `failedBy:
+  subquest`, narrative time and the CLI samples say what the tools do. (#381,
+  #382, #383, #384, #385)
+- The playground checks this version, and its three examples are clean (#380);
+  its errors are readable in both themes (#388).
+
+### Repository
+
+- Conformance: fixtures that did not contain the behaviour they are named for now
+  show it. Ten moved to `conformance/session/`, five are rewritten in place, and
+  `knowledge-validAt-now` and `knowledge-validity-half-open` are gone, because
+  the reference runner has no narrative time history to show. An engine that
+  replays the corpus takes the new files. (#386) The expectations written in the
+  session scripts are judged when they are recorded and in CI; one in
+  `hub-leave` could never hold. (#414)
+- Pull requests check the crates they reach, build `lute` once and run the long
+  suites side by side; benchmarks and native builds start when a pull request is
+  ready.
+- Rust 1.100.1, pinned in `rust-toolchain.toml` alone. A build runs four jobs
+  and `cargo nextest` four tests at once, and the dev profile has no debug info,
+  so a build and test run peaks lower in memory and leaves a target directory a
+  quarter of the size. `CARGO_BUILD_JOBS`, `--test-threads` and
+  `CARGO_PROFILE_DEV_DEBUG=full` change that.
+- The released `lute` and `lute-lsp` are a fifth smaller, and `check` and
+  `compile` take about 6% less time.
 
 ## [0.54.0] - 2026-12-23
 

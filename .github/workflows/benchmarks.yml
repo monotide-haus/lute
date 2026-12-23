@@ -30,7 +30,6 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  CARGO_PROFILE_DEV_DEBUG: "none"
 
 jobs:
   # The merge base and the head, each built in its own job.

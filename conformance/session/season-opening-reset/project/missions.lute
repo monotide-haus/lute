@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: missions
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: Harvest missions
 ---
 <quest id="missions" title="Harvest missions" tier="season:harvest" accept="external">

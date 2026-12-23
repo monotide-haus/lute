@@ -238,7 +238,7 @@ pub(crate) fn render_text(dir: &Path, r: &Report<'_>) -> String {
         row.extend(
             cell.outcomes
                 .iter()
-                .map(|o| o.as_ref().map(cell_text).unwrap_or_default()),
+                .map(|o| o.as_ref().map_or_default(cell_text)),
         );
         rows.push(row);
     }

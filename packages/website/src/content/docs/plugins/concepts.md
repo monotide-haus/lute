@@ -24,7 +24,7 @@ Grammar productions, new bracket forms, new block kinds, new control flow, or an
 
 The trap to name: authors most want things that *feel* like vocabulary but are compiler behavior — "have her leave naturally", "keep the same pose unless mood changes", "hit this SFX exactly as the line appears". Those are served, if at all, by a **named builtin lowering hook** added to the core, gated by a golden test per directive. **If a directive can't get a clean golden test, it isn't just data — it's code.**
 
-The [character/cast](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability is the canonical example: it adds the `cast:` frontmatter key, a `character` provider, `scene.cast.<id>.*` state, the `CH` asset kind, and the `::seal` / `::reveal` / `::wear` directives — all pure desugaring to `::set`, no new semantics.
+The [character/cast](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) capability is the canonical example. It is a draft that no release ships (the `cast:` of a [schema document](/language/dialogue-and-cast/#the-cast) only declares speakers): it would add a `cast:` key to scenes, a `character` provider, `scene.cast.<id>.*` state, the `CH` asset kind, and the `::seal` / `::reveal` / `::wear` directives — all pure desugaring to `::set`, no new semantics.
 
 ## A declaration is checked, not trusted
 

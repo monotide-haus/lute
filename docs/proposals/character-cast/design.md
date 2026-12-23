@@ -1,5 +1,5 @@
 ---
-status: Implemented
+status: Draft
 ---
 
 # Design — Character identity, display label, costume, reveal & voice

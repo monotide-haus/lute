@@ -50,8 +50,7 @@ pub(crate) fn lookup(code: &str) -> Option<&'static Code> {
 /// else nothing.
 fn code_suggestion(raw: &str) -> String {
     lute_manifest::suggest::nearest(raw, CODES.iter().map(|c| c.code), 3)
-        .map(|c| format!(" — did you mean `{c}`?"))
-        .unwrap_or_default()
+        .map_or_default(|c| format!(" — did you mean `{c}`?"))
 }
 
 /// clap `value_parser` for `--deny <CODE>`: any registered code (spec §5). A

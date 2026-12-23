@@ -738,8 +738,7 @@ fn seed_facts(art: &Json, derive: bool) -> BTreeSet<Fact> {
         let args: Vec<String> = s
             .get("args")
             .and_then(Json::as_array)
-            .map(|a| a.iter().map(json_arg_to_string).collect())
-            .unwrap_or_default();
+            .map_or_default(|a| a.iter().map(json_arg_to_string).collect());
         if !rel.is_empty() {
             base.insert((rel.to_string(), args));
         }

@@ -540,7 +540,7 @@ pub(crate) fn beat_when_note(
         Some(cond) => m.eval_guard(&cond),
         None => Err(Vec::new()),
     };
-    let raw = beat.when.as_ref().map(|s| s.raw.trim()).unwrap_or_default();
+    let raw = beat.when.as_ref().map_or_default(|s| s.raw.trim());
     match v {
         Ok(false) => Some(format!(
             "{NOTE_BEAT_WHEN} ({raw}) is false under these mocks — the `{}` selector would never \

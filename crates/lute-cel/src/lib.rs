@@ -51,27 +51,244 @@ pub struct CelParseError {
     pub too_deep: bool,
 }
 
-/// The byte offset of the first bracket of `raw` that opens a level past
-/// [`MAX_NESTING_DEPTH`]. cel-parser and every walker of its tree recurse once
-/// per level, and a stack overflow cannot be caught.
-pub fn bracket_past_depth(raw: &str) -> Option<usize> {
+/// The byte offset at which `raw` nests past [`MAX_NESTING_DEPTH`] levels.
+/// cel-parser and every walker of its tree recurse once per level, and a stack
+/// overflow cannot be caught. Brackets nest, and so does each operator, member
+/// or index step applied to the result of the one before it (`1+1+1`, `a[0][0]`)
+/// and each `? :`. A chain of `&&` or `||` does not: the parser balances it.
+pub fn past_depth(raw: &str) -> Option<usize> {
+    /// One open bracket, or the whole text.
+    #[derive(Default)]
+    struct Level {
+        /// The height of the tallest finished list item or argument.
+        items: usize,
+        /// The height of the tallest finished operand of `&&`, `||` or `? :` in
+        /// the item being read, and its `?` so far.
+        ended: usize,
+        choices: usize,
+        /// The tallest term of the operand being read, and its operators.
+        terms: usize,
+        operators: usize,
+        /// The bracket inside the term being read, and its `.a` and `[i]`.
+        inner: usize,
+        members: usize,
+    }
+    impl Level {
+        fn operand(&self) -> usize {
+            self.terms.max(self.inner + self.members) + self.operators
+        }
+        fn height(&self) -> usize {
+            self.items
+                .max(self.ended.max(self.operand()) + self.choices)
+        }
+        fn end_term(&mut self) {
+            self.terms = self.terms.max(self.inner + self.members);
+            self.inner = 0;
+            self.members = 0;
+            self.operators += 1;
+        }
+        fn end_operand(&mut self) {
+            *self = Level {
+                items: self.items,
+                ended: self.ended.max(self.operand()),
+                choices: self.choices,
+                ..Level::default()
+            };
+        }
+        fn end_item(&mut self) {
+            *self = Level {
+                items: self.height(),
+                ..Level::default()
+            };
+        }
+    }
     if raw.len() <= MAX_NESTING_DEPTH {
         return None;
     }
-    let mask = cel_string_mask(raw);
-    let mut depth = 0usize;
-    for (i, c) in raw.bytes().enumerate() {
-        if mask[i] {
-            continue;
+    let text = raw.as_bytes();
+    // The open brackets with the level each interrupts, and how deep those
+    // levels are when they close.
+    let mut outer: Vec<(u8, Level)> = Vec::new();
+    let mut above = 0;
+    let mut level = Level::default();
+    // The last token ends an operand. A separator elsewhere is an error, and
+    // the parser drops it and nests on.
+    let mut operand = false;
+    let mut next = 0;
+    while next < text.len() {
+        let at = next;
+        next = token_end(text, at);
+        let mut ends_operand = false;
+        match &text[at..next] {
+            [open @ (b'(' | b'[' | b'{')] => {
+                above += level.operators + level.choices + 1;
+                outer.push((*open, std::mem::take(&mut level)));
+            }
+            [close @ (b')' | b']' | b'}')] => {
+                let pair = match close {
+                    b')' => b'(',
+                    b']' => b'[',
+                    _ => b'{',
+                };
+                let Some((_, parent)) = outer.pop_if(|(open, _)| *open == pair) else {
+                    continue;
+                };
+                let height = level.height() + 1;
+                level = parent;
+                above -= level.operators + level.choices + 1;
+                level.inner = level.inner.max(height);
+                level.members += usize::from(*close == b']');
+                ends_operand = true;
+            }
+            b"," if operand && !outer.is_empty() => level.end_item(),
+            b"&&" | b"||" | b":" if operand => level.end_operand(),
+            b"?" => {
+                level.end_operand();
+                level.choices += 1;
+            }
+            b"." => level.members += 1,
+            b"+" | b"-" | b"*" | b"/" | b"%" | b"!" | b"<" | b">" | b"==" | b"!=" | b"<="
+            | b">=" | b"in" => level.end_term(),
+            [b'/', b'/', ..] => continue,
+            [first, ..] if first.is_ascii_alphanumeric() || b"_.\"'`$".contains(first) => {
+                operand = true;
+                continue;
+            }
+            _ => continue,
         }
-        match c {
-            b'(' | b'[' | b'{' if depth == MAX_NESTING_DEPTH => return Some(i),
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth = depth.saturating_sub(1),
-            _ => {}
+        operand = ends_operand;
+        if above + level.height() > MAX_NESTING_DEPTH {
+            return Some(at);
         }
     }
     None
+}
+
+/// The end of the token at `at`, cut as the CEL lexer cuts it: the longest
+/// match, a string or comment whole, and text it rejects up to and with the
+/// byte it stops at, because the parser goes on after that one.
+fn token_end(text: &[u8], at: usize) -> usize {
+    let second = text.get(at + 1).copied();
+    let end = match text[at] {
+        b'"' | b'\'' => string_end(text, at),
+        b'/' if second == Some(b'/') => run_end(text, at, |c| c != b'\n'),
+        b'`' => {
+            run_end(text, at + 1, |c| {
+                c.is_ascii_alphanumeric() || b"_.-/ ".contains(&c)
+            }) + 1
+        }
+        b'&' | b'|' | b'=' => at + 2,
+        b'!' | b'<' | b'>' if second == Some(b'=') => at + 2,
+        b'.' if second.is_some_and(|c| c.is_ascii_digit()) => number_end(text, at),
+        c if c.is_ascii_digit() => number_end(text, at),
+        c if c.is_ascii_alphabetic() || c == b'_' => {
+            let end = run_end(text, at, |c| c.is_ascii_alphanumeric() || c == b'_');
+            match text[at..end].to_ascii_lowercase().as_slice() {
+                b"r" | b"br" => raw_string_end(text, end).unwrap_or(end),
+                _ => end,
+            }
+        }
+        _ => at + 1,
+    };
+    end.min(text.len())
+}
+
+/// The end of the bytes from `at` that `keep` accepts.
+fn run_end(text: &[u8], at: usize, keep: impl Fn(u8) -> bool) -> usize {
+    at + text[at.min(text.len())..]
+        .iter()
+        .take_while(|c| keep(**c))
+        .count()
+}
+
+fn number_end(text: &[u8], at: usize) -> usize {
+    let digits = |from: usize| run_end(text, from, |c| c.is_ascii_digit());
+    let mut end = digits(at);
+    if text[at..].starts_with(b"0x") {
+        let hex = run_end(text, at + 2, |c| c.is_ascii_hexdigit());
+        end = if hex > at + 2 { hex } else { end };
+    } else {
+        if text.get(end) == Some(&b'.') && digits(end + 1) > end + 1 {
+            end = digits(end + 1);
+        }
+        if matches!(text.get(end), Some(b'e' | b'E')) {
+            let power = end + 1 + usize::from(matches!(text.get(end + 1), Some(b'+' | b'-')));
+            end = if digits(power) > power {
+                digits(power)
+            } else {
+                end
+            };
+        }
+    }
+    end + usize::from(matches!(text.get(end), Some(b'u' | b'U')))
+}
+
+fn string_end(text: &[u8], at: usize) -> usize {
+    let quote = text[at];
+    let triple = [quote; 3];
+    if text[at..].starts_with(&triple) {
+        let mut i = at + 3;
+        while i < text.len() {
+            if text[i..].starts_with(&triple) {
+                return i + 3;
+            }
+            i = match text[i] {
+                b'\\' => match escape_end(text, i) {
+                    Ok(end) => end,
+                    Err(_) => break,
+                },
+                _ => i + 1,
+            };
+        }
+        // Never closed: an empty string, and another begins.
+    }
+    let mut i = at + 1;
+    while i < text.len() {
+        match text[i] {
+            b'\\' => match escape_end(text, i) {
+                Ok(end) => i = end,
+                Err(end) => return end,
+            },
+            c if c == quote || c == b'\n' || c == b'\r' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    i
+}
+
+/// The end of the escape at `at`, or of the text the lexer rejects in it.
+fn escape_end(text: &[u8], at: usize) -> Result<usize, usize> {
+    let (digits, octal) = match text.get(at + 1) {
+        Some(b'a' | b'b' | b'f' | b'n' | b'r' | b't' | b'v') => return Ok(at + 2),
+        Some(b'"' | b'\'' | b'\\' | b'?' | b'`') => return Ok(at + 2),
+        Some(b'x' | b'X') => (2, false),
+        Some(b'u') => (4, false),
+        Some(b'U') => (8, false),
+        Some(b'0'..=b'3') => (2, true),
+        _ => return Err(at + 2),
+    };
+    let from = at + 2;
+    let end = run_end(text, from, |c| {
+        c.is_ascii_hexdigit() && (!octal || c < b'8')
+    });
+    if end >= from + digits {
+        Ok(from + digits)
+    } else {
+        Err(end + 1)
+    }
+}
+
+/// The end of the raw string whose quotes open at `at`: `\` escapes nothing.
+fn raw_string_end(text: &[u8], at: usize) -> Option<usize> {
+    let quote = *text.get(at).filter(|c| matches!(c, b'"' | b'\''))?;
+    if text[at..].starts_with(&[quote; 3]) {
+        let body = &text[at + 3..];
+        if let Some(n) = body.windows(3).position(|w| w == [quote; 3]) {
+            return Some(at + 3 + n + 3);
+        }
+    }
+    let end = run_end(text, at + 1, |c| c != quote && c != b'\n' && c != b'\r');
+    (text.get(end) == Some(&quote)).then_some(end + 1)
 }
 
 /// The backend's message; the span is located by the caller.
@@ -334,8 +551,8 @@ pub fn parse_slot(
         }),
         Parsed::TooDeep(at) => Err(CelParseError {
             message: format!(
-                "this expression is nested too deeply: at most {MAX_NESTING_DEPTH} brackets \
-                 may be open at once"
+                "this expression is nested too deeply: brackets and chained operators may \
+                 nest at most {MAX_NESTING_DEPTH} levels"
             ),
             span: Span {
                 byte_start: base_byte + at,
@@ -359,8 +576,8 @@ enum Parsed {
     Error(Option<(String, (isize, isize))>),
     /// The antlr4rust backend panicked instead of returning an error.
     Panic,
-    /// Not handed to the backend: the bracket at this byte offset is one
-    /// level past [`MAX_NESTING_DEPTH`].
+    /// Not handed to the backend: at this byte offset the text nests past
+    /// [`MAX_NESTING_DEPTH`].
     TooDeep(usize),
 }
 
@@ -398,7 +615,7 @@ fn parse_prepared(prepared: &str) -> Parsed {
     if let Some(hit) = MEMO.with_borrow(|m| m.get(prepared).cloned()) {
         return hit;
     }
-    if let Some(at) = bracket_past_depth(prepared) {
+    if let Some(at) = past_depth(prepared) {
         return Parsed::TooDeep(at);
     }
     silence_antlr_panic();
@@ -545,6 +762,74 @@ fn substitute_dsl_tokens(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn past_depth_counts_what_the_parser_nests() {
+        let chain = |term: &str, by: &str, n: usize| vec![term; n].join(by);
+        for (at_limit, past) in [
+            (chain("1", "+", 101), chain("1", "+", 102)),
+            (chain("1", " == ", 101), chain("1", " == ", 102)),
+            (chain("a", " in ", 101), chain("a", " in ", 102)),
+            (chain("a", ".", 101), chain("a", ".", 102)),
+            (
+                format!("a{}", "[0]".repeat(99)),
+                format!("a{}", "[0]".repeat(101)),
+            ),
+            (
+                format!("{}1", "a ? 1 : ".repeat(100)),
+                format!("{}1", "a ? 1 : ".repeat(101)),
+            ),
+            (
+                format!("{}true", "!".repeat(100)),
+                format!("{}true", "!".repeat(101)),
+            ),
+            (
+                format!("{}1{}", "(".repeat(50), "+1)".repeat(50)),
+                format!("{}1{}", "(".repeat(51), "+1)".repeat(51)),
+            ),
+            // What a string or a comment holds is no operator and no bracket.
+            (
+                format!(r"r'\' == 'a' || {}", chain("1", "+", 101)),
+                format!(r"r'\' == 'a' || {}", chain("1", "+", 102)),
+            ),
+            (
+                format!("'''a'b''' == a || {}", chain("1", "+", 101)),
+                format!("'''a'b''' == a || {}", chain("1", "+", 102)),
+            ),
+            (
+                format!("// it's\n{}", chain("1", "+", 101)),
+                format!("// it's\n{}", chain("1", "+", 102)),
+            ),
+            (
+                format!("{}1{}", "(1 + // )\n".repeat(50), ")".repeat(50)),
+                format!("{}1{}", "(1 + // )\n".repeat(51), ")".repeat(51)),
+            ),
+            (chain("1", "in ", 101), chain("1", "in ", 102)),
+            // Broken text: the parser drops the stray token and nests on.
+            (chain("1", "+,", 101), chain("1", "+,", 102)),
+            ("(]".repeat(99), "(]".repeat(101)),
+            ("1+(".repeat(49), "1+(".repeat(51)),
+        ] {
+            assert_eq!(past_depth(&at_limit), None, "{at_limit}");
+            assert!(past_depth(&past).is_some(), "{past}");
+            let mut arena = CelArena::default();
+            assert!(parse_slot(&mut arena, &past, 0).unwrap_err().too_deep);
+        }
+        // Wide, not deep.
+        for wide in [
+            chain("run.score.alice == 1", " && ", 400),
+            chain("run.score.alice > 1", " || ", 400),
+            format!("[{}]", chain("run.a.b + 1.5", ", ", 400)),
+            chain("run.score.alice", " + ", 90),
+            format!("[{}]", chain("run.a ? 1 : 0", ", ", 400)),
+            format!("1 // {}", "-".repeat(400)),
+            format!("'{}' == run.a", "(+!".repeat(400)),
+        ] {
+            assert_eq!(past_depth(&wide), None, "{wide}");
+            let mut arena = CelArena::default();
+            assert!(parse_slot(&mut arena, &wide, 0).is_ok(), "{wide}");
+        }
+    }
 
     #[test]
     fn parses_valid_cel_and_records_ast() {

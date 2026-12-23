@@ -435,8 +435,7 @@ fn reach_json(dir: &Path, models: &crate::project::RootModels, node_id_raw: &str
         .graph
         .nodes
         .get(&node_id)
-        .map(|i| i.referenced(&scenario.graph.nodes))
-        .unwrap_or_default();
+        .map_or_default(|i| i.referenced(&scenario.graph.nodes));
     if !targets.is_empty() {
         let referenced: Vec<Value> = targets
             .iter()
@@ -560,8 +559,7 @@ fn envelope_json(
     // arrival).
     if let NodeRef::Scene(_) | NodeRef::Beat(_) = &node_ref {
         let facts: Vec<Value> = facts
-            .map(Vec::as_slice)
-            .unwrap_or_default()
+            .map_or_default(Vec::as_slice)
             .iter()
             .map(|m| {
                 let mut f = Map::new();

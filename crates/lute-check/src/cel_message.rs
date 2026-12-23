@@ -324,14 +324,12 @@ pub fn translate_cel_parse(
     .then_some(backend.span);
     // 0.49.0 §5.3 (#180): `has(<family>["<m>"])` — `has()` takes a field
     // select, and a member that is not an identifier is tested with `in`.
-    let hint = scan_has_index(raw, &mask)
-        .map(|(family, member)| {
-            format!(
-                " — `has()` takes a field; for a member that is not an identifier write \
+    let hint = scan_has_index(raw, &mask).map_or_default(|(family, member)| {
+        format!(
+            " — `has()` takes a field; for a member that is not an identifier write \
                  `'{member}' in {family}`"
-            )
-        })
-        .unwrap_or_default();
+        )
+    });
     Translation {
         code: E_CEL_PARSE,
         message: format!("not a valid condition expression: `{raw}`{hint} (dsl 0.4 §8.1)"),

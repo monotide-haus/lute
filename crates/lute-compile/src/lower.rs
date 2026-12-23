@@ -416,10 +416,7 @@ pub fn lower_directive(
         // (`E-ACCEPT-TARGET`), so the quoted value lands verbatim.
         lute_syntax::ast::ACCEPT_DIRECTIVE => Command::Accept(AcceptCmd {
             position: String::new(),
-            quest: dir
-                .accept_quest()
-                .map(|(q, _)| q.to_string())
-                .unwrap_or_default(),
+            quest: dir.accept_quest().map_or_default(|(q, _)| q.to_string()),
             // dsl 0.24.0 §2: the checker admits only `at="nextRun"`.
             applies: dir
                 .accept_at()
@@ -529,7 +526,7 @@ pub fn lower_directive(
             // 0.41.0 §5.5: an omitted attr with a declared `default` ships
             // that default, typed as the authored value would be — the
             // runtime has no directive declarations to fill it from.
-            for ad in decl.map(|d| d.attrs.as_slice()).unwrap_or_default() {
+            for ad in decl.map_or_default(|d| d.attrs.as_slice()) {
                 if let Some(default) = ad
                     .default
                     .as_ref()
@@ -544,52 +541,48 @@ pub fn lower_directive(
             // into artifact-local bindings (fromAttr templates substituted).
             let effects = decl
                 .and_then(|d| d.effects.as_ref().map(|eff| (d, eff)))
-                .map(|(d, eff)| {
+                .map_or_default(|(d, eff)| {
                     eff.writes
                         .iter()
                         .filter_map(|w| resolve_effect(w, dir, d, snapshot))
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             // dsl 0.27.0 §4: the declared `effects.retracts` / `asserts`,
             // each `@attr` bound to the call's value or its declared default
             // (the checker's own resolution). A fact whose attr stays unbound
             // is not written.
-            let facts = decl
-                .map(|d| lute_check::directive_facts::call_facts(d, dir))
-                .unwrap_or_default();
+            let facts = decl.map_or_default(|d| lute_check::directive_facts::call_facts(d, dir));
             // 0.51.0 §4.6: the declared `effects.raises`, each target
             // resolved as the checker's raise table resolves it (authored,
             // then the attribute's `default:`); an unbound one is not written.
             let raises = decl
-                .map(|d| lute_check::raises::call_raises(d, &snapshot.occasions, &dir.attrs))
-                .unwrap_or_default()
+                .map_or_default(|d| {
+                    lute_check::raises::call_raises(d, &snapshot.occasions, &dir.attrs)
+                })
                 .into_iter()
                 .map(RaiseRecord::from)
                 .collect();
             // 0.51.0 §5.4: each authored `text` attribute's localization;
             // addressing fills its `lineId` from `text_identity`.
             let text_decl = decl.filter(|d| d.has_text_attr());
-            let localized = text_decl
-                .map(|_| {
-                    lute_check::directives::text_values(dir, snapshot)
-                        .map(|(a, text)| {
-                            let placeholders = lute_syntax::scan_label_interps(text, a.value_span)
-                                .iter()
-                                .map(placeholder_from_interp)
-                                .collect();
-                            (
-                                a.key.clone(),
-                                LocalizedText {
-                                    line_id: String::new(),
-                                    placeholders,
-                                    texts: BTreeMap::new(),
-                                },
-                            )
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let localized = text_decl.map_or_default(|_| {
+                lute_check::directives::text_values(dir, snapshot)
+                    .map(|(a, text)| {
+                        let placeholders = lute_syntax::scan_label_interps(text, a.value_span)
+                            .iter()
+                            .map(placeholder_from_interp)
+                            .collect();
+                        (
+                            a.key.clone(),
+                            LocalizedText {
+                                line_id: String::new(),
+                                placeholders,
+                                texts: BTreeMap::new(),
+                            },
+                        )
+                    })
+                    .collect()
+            });
             // An untagged component call carries its source-order back-fill
             // (`normalize::backfill_component_directive_codes`); an authored
             // code wins.

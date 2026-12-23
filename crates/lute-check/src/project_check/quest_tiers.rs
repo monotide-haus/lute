@@ -375,8 +375,7 @@ pub fn check_quest_tier_implicit(
         while let Some(id) = stack.pop() {
             let near = own
                 .get(id)
-                .map(|(_, cs)| cs.clone())
-                .unwrap_or_default()
+                .map_or_default(|(_, cs)| cs.clone())
                 .into_iter()
                 .chain(parents_of(id));
             for n in near {

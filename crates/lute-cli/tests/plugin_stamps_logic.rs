@@ -105,8 +105,7 @@ fn a_string_def_satisfies_a_string_stamp() {
 fn records<'a>(ir: &'a Json, kind: &str) -> Vec<&'a Json> {
     ir["commands"]
         .as_array()
-        .map(|cmds| cmds.iter().filter(|c| c["kind"] == kind).collect())
-        .unwrap_or_default()
+        .map_or_default(|cmds| cmds.iter().filter(|c| c["kind"] == kind).collect())
 }
 
 #[test]

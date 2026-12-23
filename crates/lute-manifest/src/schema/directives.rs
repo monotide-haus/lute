@@ -256,8 +256,7 @@ impl TryFrom<yaml_serde::Value> for RaiseDecl {
                 (key, _) => {
                     let key = key.map_or_else(|| shown_yaml(k), str::to_string);
                     let hint = crate::suggest::nearest(&key, ["occasion", "target"], 2)
-                        .map(|s| format!(" (did you mean `{s}`?)"))
-                        .unwrap_or_default();
+                        .map_or_default(|s| format!(" (did you mean `{s}`?)"));
                     return bad(format!("entry has the unknown key `{key}`{hint}"));
                 }
             }
@@ -668,8 +667,7 @@ impl TryFrom<RawLowering> for Lowering {
                 if !BUILTIN_LOWERING_HOOKS.contains(&name.as_str()) {
                     let max = (name.chars().count() / 3).clamp(1, 3);
                     let hint = crate::suggest::nearest(&name, BUILTIN_LOWERING_HOOKS.iter().copied(), max)
-                        .map(|s| format!(" (did you mean `{s}`?)"))
-                        .unwrap_or_default();
+                        .map_or_default(|s| format!(" (did you mean `{s}`?)"));
                     return Err(SchemaError::Lowering(format!(
                         "`{name}` is not a builtin lowering hook{hint}; the core registers {}; {OMIT_LOWER}",
                         BUILTIN_LOWERING_HOOKS.join(", ")

@@ -146,7 +146,7 @@ from the core language):
 ---
 kind: scene
 id: marina.s01ep05
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 profile: date-minigame
 extra:
   arc: main
@@ -273,8 +273,8 @@ Lute's status splits along three independent axes, held aligned at one visible n
 release (see [`docs/versioning.md`](docs/versioning.md) for the full policy and per-release
 history):
 
-- **Language: implemented at 0.54.0.** The normative surface is the versioned spec stack: the [`0.1.0`](docs/proposals/scenario-dsl/0.1.0.md) base plus every delta through [`0.54.0`](docs/proposals/scenario-dsl/0.54.0.md). Release `0.37.0` cleaned up the surface syntax with `##` sections with optional `{#id}` identity, renamed directives (`::actor`, `::cg`, `::sequence`, `::jump`, `::label`), domain-valued camera vocabulary (`framing`, `move`, `transition`), inline text modifiers, `{mono}` judged against the scene's POV, `<reward id=…>` ids, and lowerCamelCase authoring keys. Run `lute fix` to migrate lossless `0.36` forms; components and templates remain compile-time expansion with no separate engine id.
-- **IR: 0.54.0.** Every command carries `kind`, `family`, and `position` (formerly `addr`), with timing nested under `timing`; the envelope carries `capabilitySnapshot` and a `sections` table, alongside the compiler-derived, sorted `requiredSemantics`. Engines gate the exact major.minor line, compare `requiredSemantics` with the immutable `lute.engine.yaml` matrix, and refuse removed 0.36 fields (`E-IR-REMOVED-FIELD`). Artifacts are otherwise unchanged from 0.37.0.
+- **Language: implemented at 0.54.1.** The normative surface is the versioned spec stack: the [`0.1.0`](docs/proposals/scenario-dsl/0.1.0.md) base plus every delta through [`0.54.1`](docs/proposals/scenario-dsl/0.54.1.md). Release `0.37.0` cleaned up the surface syntax with `##` sections with optional `{#id}` identity, renamed directives (`::actor`, `::cg`, `::sequence`, `::jump`, `::label`), domain-valued camera vocabulary (`framing`, `move`, `transition`), inline text modifiers, `{mono}` judged against the scene's POV, `<reward id=…>` ids, and lowerCamelCase authoring keys. Run `lute fix` to migrate lossless `0.36` forms; components and templates remain compile-time expansion with no separate engine id.
+- **IR: 0.54.1.** Every command carries `kind`, `family`, and `position` (formerly `addr`), with timing nested under `timing`; the envelope carries `capabilitySnapshot` and a `sections` table, alongside the compiler-derived, sorted `requiredSemantics`. Engines gate the exact major.minor line, compare `requiredSemantics` with the immutable `lute.engine.yaml` matrix, and refuse removed 0.36 fields (`E-IR-REMOVED-FIELD`). Artifacts are otherwise unchanged from 0.37.0.
 - **Implementation: shipped.** The checker, compiler, provider/plugin resolver, reference runtime, LSP, and CLI are implemented, tested Rust crates under [`crates/`](crates), with editor clients under [`editors/`](editors) and npm distribution under [`packages/`](packages). Run `lute version` to print all three axes.
 
 The toolchain is MIT-licensed ([`LICENSE`](LICENSE)); releases are tracked in

@@ -348,8 +348,7 @@ fn unset_literal_message(
             let mut chars = in_match.chars();
             chars
                 .next()
-                .map(|c| c.to_uppercase().chain(chars).collect())
-                .unwrap_or_default()
+                .map_or_default(|c| c.to_uppercase().chain(chars).collect())
         }
     };
     format!(

@@ -131,22 +131,19 @@ pub fn validate_manifests_under(dir: &Path) -> std::io::Result<Vec<ManifestVerdi
             Err(e) => (None, Some(e)),
         };
         let text = std::fs::read_to_string(&path).unwrap_or_default();
-        let diags = config
-            .as_ref()
-            .map(|c| {
-                // dsl 0.50.0 §6.1: `E-DIAGNOSTICS-CONFIG`, once per manifest,
-                // beside `defaults:`.
-                let levels = lute_check::diagnostics_config::diagnostics_config_diags(c);
-                c.key_diags
-                    .iter()
-                    .chain(c.profile_diags.iter())
-                    .chain(c.identity_diags.iter())
-                    .chain(c.defaults_diags.iter())
-                    .chain(levels.iter())
-                    .map(|d| located_diagnostic(&text, &d.code, d.message.clone(), d.span.as_ref()))
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+        let diags = config.as_ref().map_or_default(|c| {
+            // dsl 0.50.0 §6.1: `E-DIAGNOSTICS-CONFIG`, once per manifest,
+            // beside `defaults:`.
+            let levels = lute_check::diagnostics_config::diagnostics_config_diags(c);
+            c.key_diags
+                .iter()
+                .chain(c.profile_diags.iter())
+                .chain(c.identity_diags.iter())
+                .chain(c.defaults_diags.iter())
+                .chain(levels.iter())
+                .map(|d| located_diagnostic(&text, &d.code, d.message.clone(), d.span.as_ref()))
+                .collect::<Vec<_>>()
+        });
         out.push(ManifestVerdict {
             path,
             dir: root,
@@ -299,8 +296,8 @@ fn manifest_surface(
     lute_manifest::project::MetaDefaults,
 ) {
     let snapshot = resolve_snapshot(cfg);
-    let identity = cfg.map(|c| c.identity.clone()).unwrap_or_default();
-    let defaults = cfg.map(|c| c.defaults.clone()).unwrap_or_default();
+    let identity = cfg.map_or_default(|c| c.identity.clone());
+    let defaults = cfg.map_or_default(|c| c.defaults.clone());
     (snapshot.version, identity, defaults)
 }
 

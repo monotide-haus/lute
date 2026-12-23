@@ -13,8 +13,7 @@ impl<'a> TraceDriver<'a> {
                     // §3.2: a terminal quest's objectives "can no longer
                     // affect any outcome" — their unresolved entries go.
                     let spans: Vec<Span> = quest_src
-                        .map(|q| q.objectives.values().map(|o| o.span).collect())
-                        .unwrap_or_default();
+                        .map_or_default(|q| q.objectives.values().map(|o| o.span).collect());
                     self.unresolved
                         .retain(|u| !(u.construct == "objective" && spans.contains(&u.span)));
                 }

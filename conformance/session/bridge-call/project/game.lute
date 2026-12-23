@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: game
-luteVersion: "0.54.0"
+luteVersion: "0.54.1"
 title: Game
 on: chapter
 state:

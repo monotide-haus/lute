@@ -735,8 +735,7 @@ pub(crate) fn per_family(
     };
     for key in map.keys().filter(|k| *k != "_" && !members.contains(k)) {
         let hint = lute_manifest::suggest::nearest(key, members.iter().map(String::as_str), 2)
-            .map(|n| format!(" — did you mean `{n}`?"))
-            .unwrap_or_default();
+            .map_or_default(|n| format!(" — did you mean `{n}`?"));
         bad(format!(
             "`default:` names `{key}`, which is not a member of entity kind `{kind}` [{}]{hint}",
             members.join(", ")
