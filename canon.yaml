@@ -25,6 +25,13 @@ write:
   # `canon divergences add`) promote in the same run. `manual` keeps
   # them staged until `canon gate promote`; `--no-promote` keeps one.
   promote: auto
+briefs:
+  # A new brief cites the section of the design it builds, as `path#section`:
+  # the design documents or, for the language, its proposals.
+  require_refs:
+    design:
+      paths: ["docs/design/**/*.md", "docs/proposals/**/*.md"]
+      anchor: true
 # approval:
 #   # An agent may record the answer a human gave in the conversation for
 #   # `canon briefs approve`, `canon policy approve`, `canon divergences accept`
