@@ -64,6 +64,7 @@ fn backdrop_plugin(lower: Lowering) -> LoadedPlugin {
         host_tokens: BTreeMap::new(),
         sites: Default::default(),
         invalid: Vec::new(),
+        docs: BTreeMap::new(),
     }
 }
 

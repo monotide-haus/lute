@@ -6,7 +6,7 @@ use lute_manifest::snapshot::CapabilitySnapshot;
 use lute_manifest::types::{Literal, Type};
 use lute_syntax::ast::{
     Arm, Attr, AttrValue, BundleBeat, CelSlot, ClipNode, Directive, Document, Entry, Hub, Interp,
-    InterpKind, Line, Node, Objective, On, Quest, Set,
+    InterpKind, Line, Node, Objective, On, Quest, Reward, Set,
 };
 
 /// Merge imported schema (dsl §9.2) into a document's typed frontmatter so the
@@ -148,17 +148,12 @@ pub fn resolve(doc: &Document, off: usize) -> Option<Cursor<'_>> {
     None
 }
 
-/// Resolve a cursor inside a lore `<entry>` (dsl 0.19.0 §3): its `when`
-/// eligibility guard, then its body, then its residual attrs — falling back
+/// Resolve a cursor inside a lore `<entry>` (dsl 0.19.0 §3): its `when` and
+/// `spentBy` guards, then its body, then its residual attrs — falling back
 /// to a construct attr-area cursor. Mirrors [`resolve_quest`].
 fn resolve_entry(e: &Entry, off: usize) -> Option<Cursor<'_>> {
-    if let Some(w) = &e.when {
-        if span_contains(w.span, off) {
-            return Some(Cursor::Cel {
-                slot: w,
-                in_match_subject: false,
-            });
-        }
+    if let Some(c) = guard_at(off, e.when.iter().chain(&e.spent_by)) {
+        return Some(c);
     }
     if let Some(c) = resolve_nodes(&e.body, off) {
         return Some(c);
@@ -172,16 +167,11 @@ fn resolve_entry(e: &Entry, off: usize) -> Option<Cursor<'_>> {
 }
 
 /// Resolve a cursor inside a lore `<beat>` bundle (dsl 0.23.0 §4), exactly
-/// like [`resolve_entry`]: its `when` guard, its body, its residual attrs, then
+/// like [`resolve_entry`]: its guards, its body, its residual attrs, then
 /// the construct attr area.
 fn resolve_bundle_beat(b: &BundleBeat, off: usize) -> Option<Cursor<'_>> {
-    if let Some(w) = &b.when {
-        if span_contains(w.span, off) {
-            return Some(Cursor::Cel {
-                slot: w,
-                in_match_subject: false,
-            });
-        }
+    if let Some(c) = guard_at(off, b.when.iter().chain(&b.spent_by)) {
+        return Some(c);
     }
     if let Some(c) = resolve_nodes(&b.body, off) {
         return Some(c);
@@ -195,27 +185,15 @@ fn resolve_bundle_beat(b: &BundleBeat, off: usize) -> Option<Cursor<'_>> {
 }
 
 /// Resolve a cursor inside a `<quest>` (dsl 0.2.0 §6.3): its header CEL guards
-/// (`start`/`fail`), then its body, then its own residual attrs — falling
-/// back to a construct attr-area cursor (mirrors `resolve_node`'s
-/// `Node::On`/`Node::Objective` handling below; `Quest` is not a [`Node`], so
-/// it needs its own entry point). Always `Some` — the caller only descends
-/// here when `off` is within the quest's span.
+/// (`start`/`fail`/`rearm`) and its rewards' `when`, then its body, then its
+/// own residual attrs — falling back to a construct attr-area cursor (mirrors
+/// `resolve_node`'s `Node::On`/`Node::Objective` handling below; `Quest` is
+/// not a [`Node`], so it needs its own entry point). Always `Some` — the
+/// caller only descends here when `off` is within the quest's span.
 fn resolve_quest(q: &Quest, off: usize) -> Option<Cursor<'_>> {
-    if let Some(s) = &q.start {
-        if span_contains(s.span, off) {
-            return Some(Cursor::Cel {
-                slot: s,
-                in_match_subject: false,
-            });
-        }
-    }
-    if let Some(fl) = &q.fail {
-        if span_contains(fl.span, off) {
-            return Some(Cursor::Cel {
-                slot: fl,
-                in_match_subject: false,
-            });
-        }
+    let header = q.start.iter().chain(&q.fail).chain(&q.rearm);
+    if let Some(c) = guard_at(off, header.chain(reward_guards(&q.rewards))) {
+        return Some(c);
     }
     if let Some(c) = resolve_nodes(&q.body, off) {
         return Some(c);
@@ -367,19 +345,38 @@ fn resolve_node(node: &Node, off: usize) -> Option<Cursor<'_>> {
     }
 }
 
+/// The CEL cursor of the first of `slots` — a construct's guards — holding
+/// `off`.
+fn guard_at<'a>(off: usize, slots: impl IntoIterator<Item = &'a CelSlot>) -> Option<Cursor<'a>> {
+    slots
+        .into_iter()
+        .find(|slot| span_contains(slot.span, off))
+        .map(|slot| Cursor::Cel {
+            slot,
+            in_match_subject: false,
+        })
+}
+
+/// The `when` guard of each `<reward>` that has one (dsl 0.16.0 §2).
+fn reward_guards(rewards: &[Reward]) -> impl Iterator<Item = &CelSlot> {
+    rewards.iter().filter_map(|r| r.when.as_ref())
+}
+
+/// Whether the parser put `span` in place of a value the open tag does not
+/// write: an empty `value` spanning the whole tag. A written `key=""` has an
+/// empty span.
+fn is_unwritten(value: &str, span: Span) -> bool {
+    value.is_empty() && span.byte_start != span.byte_end
+}
+
 /// An `<on>` resolves to: its `when` guard, its `event` value, a hit inside
 /// its body, a residual attr, or — as the final fallback — the construct
 /// attr-area (dsl 0.2.0 §4). Always `Some`, mirroring `resolve_directive`.
 fn resolve_on(o: &On, off: usize) -> Cursor<'_> {
-    if let Some(w) = &o.when {
-        if span_contains(w.span, off) {
-            return Cursor::Cel {
-                slot: w,
-                in_match_subject: false,
-            };
-        }
+    if let Some(c) = guard_at(off, &o.when) {
+        return c;
     }
-    if span_contains(o.event_span, off) {
+    if !is_unwritten(&o.event, o.event_span) && span_contains(o.event_span, off) {
         return Cursor::OnEventValue(&o.event);
     }
     if let Some(c) = resolve_nodes(&o.body, off) {
@@ -393,24 +390,19 @@ fn resolve_on(o: &On, off: usize) -> Cursor<'_> {
     }
 }
 
-/// An `<objective>` resolves to: its `done` predicate, its `when` guard, a
-/// hit inside its body (empty for the self-closing form), a residual attr, or
-/// — as the final fallback — the construct attr-area (dsl 0.2.0 §6.4). Always
-/// `Some`, mirroring `resolve_directive`.
+/// An `<objective>` resolves to: its `done`, `visibleWhen`, `by`, `until` and
+/// reward guards, a hit inside its body (empty for the self-closing form), a
+/// residual attr, or — as the final fallback — the construct attr-area (dsl
+/// 0.2.0 §6.4). Always `Some`, mirroring `resolve_directive`.
 fn resolve_objective(ob: &Objective, off: usize) -> Cursor<'_> {
-    if span_contains(ob.done.span, off) {
-        return Cursor::Cel {
-            slot: &ob.done,
-            in_match_subject: false,
-        };
-    }
-    if let Some(w) = &ob.visible_when {
-        if span_contains(w.span, off) {
-            return Cursor::Cel {
-                slot: w,
-                in_match_subject: false,
-            };
-        }
+    let done = (!is_unwritten(&ob.done.raw, ob.done.span)).then_some(&ob.done);
+    let header = done
+        .into_iter()
+        .chain(&ob.visible_when)
+        .chain(&ob.by)
+        .chain(&ob.until);
+    if let Some(c) = guard_at(off, header.chain(reward_guards(&ob.rewards))) {
+        return c;
     }
     if let Some(c) = resolve_nodes(&ob.body, off) {
         return c;

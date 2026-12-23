@@ -2,7 +2,9 @@ use super::positions::position_to_byte;
 use super::{span_to_range, Backend, DocumentSnapshot};
 use crate::code_action;
 use crate::features::{completion, folding, hover, nav, semtok, symbols};
+use lute_check::CheckInput;
 use lute_core_span::TextIndex;
+use lute_syntax::ast::Document;
 use tower_lsp_server::jsonrpc::Result;
 use tower_lsp_server::ls_types::{
     CodeActionOrCommand, CodeActionParams, CodeActionProviderCapability, CodeActionResponse,
@@ -17,9 +19,39 @@ use tower_lsp_server::ls_types::{
     SemanticTokensOptions, SemanticTokensParams, SemanticTokensResult,
     SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, TextDocumentSyncCapability,
     TextDocumentSyncKind, TextDocumentSyncOptions, TextDocumentSyncSaveOptions,
-    TextEdit as LspTextEdit, WorkDoneProgressOptions,
+    TextEdit as LspTextEdit, Uri, WorkDoneProgressOptions,
 };
 use tower_lsp_server::LanguageServer;
+
+impl Backend {
+    /// Where the symbol at `off` is declared when that is another file (an
+    /// imported schema or component): the file's URI, as the client spells it
+    /// while it is open, and the UTF-16 range there.
+    fn imported_location(
+        &self,
+        doc: &Document,
+        input: &CheckInput,
+        off: usize,
+    ) -> Option<Location> {
+        let origin = nav::imported_definition_at(
+            doc,
+            input.snapshot(),
+            input.imports(),
+            &input.components,
+            off,
+        )?;
+        // The span indexes the file on disk, which the check read.
+        let text = std::fs::read_to_string(&origin.file).ok()?;
+        text.get(origin.span.byte_start..origin.span.byte_end)?;
+        let uri = self
+            .open_uri_of(&origin.file)
+            .or_else(|| Uri::from_file_path(&origin.file))?;
+        Some(Location {
+            uri,
+            range: span_to_range(&origin.span, &TextIndex::new(&text)),
+        })
+    }
+}
 
 impl LanguageServer for Backend {
     async fn initialize(&self, params: InitializeParams) -> Result<InitializeResult> {
@@ -192,14 +224,13 @@ impl LanguageServer for Backend {
         let imports = built.input.imports();
         let idx = TextIndex::new(&text);
         let off = position_to_byte(&text, pos.position);
-        Ok(
-            nav::definition_at(&doc, snapshot, imports, off).map(|span| {
-                GotoDefinitionResponse::Scalar(Location {
-                    uri,
-                    range: span_to_range(&span, &idx),
-                })
-            }),
-        )
+        let location = nav::definition_at(&doc, snapshot, imports, off)
+            .map(|span| Location {
+                uri,
+                range: span_to_range(&span, &idx),
+            })
+            .or_else(|| self.imported_location(&doc, &built.input, off));
+        Ok(location.map(GotoDefinitionResponse::Scalar))
     }
 
     async fn references(&self, params: ReferenceParams) -> Result<Option<Vec<Location>>> {
@@ -218,19 +249,19 @@ impl LanguageServer for Backend {
         let imports = built.input.imports();
         let idx = TextIndex::new(&text);
         let off = position_to_byte(&text, pos.position);
-        let locs: Vec<Location> = nav::references_at(
-            &doc,
-            snapshot,
-            imports,
-            off,
-            params.context.include_declaration,
-        )
-        .into_iter()
-        .map(|span| Location {
-            uri: uri.clone(),
-            range: span_to_range(&span, &idx),
-        })
-        .collect();
+        let include_declaration = params.context.include_declaration;
+        let mut locs: Vec<Location> =
+            nav::references_at(&doc, snapshot, imports, off, include_declaration)
+                .into_iter()
+                .map(|span| Location {
+                    uri: uri.clone(),
+                    range: span_to_range(&span, &idx),
+                })
+                .collect();
+        // A declaration in another file is no in-document span.
+        if include_declaration {
+            locs.extend(self.imported_location(&doc, &built.input, off));
+        }
         if locs.is_empty() {
             return Ok(None);
         }

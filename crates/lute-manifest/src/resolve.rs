@@ -747,6 +747,7 @@ mod tests {
             host_tokens: Default::default(),
             sites: Default::default(),
             invalid: Vec::new(),
+            docs: Default::default(),
         }
     }
 

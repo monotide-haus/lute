@@ -12,14 +12,18 @@ name: Test
 # in the Rust source, which is why `crates/**` (and
 # therefore `crates/lute-manifest/**`) must stay in the trigger set below.
 # The same job also owns the nvim query mirror gate:
-# `scripts/check-nvim-query-sync.py` asserts that every
-# `(quest`/`(on`/`(objective`/`(entry` pattern the CANONICAL grammar queries
-# (`tree-sitter-lute/queries/*.scm`) match is also matched by the shipped
-# editor mirror (`editors/nvim/queries/lute/*.scm`), so a node added to one
-# and forgotten in the other cannot ship. It is stdlib python: it needs neither
-# cargo, `lute` nor bun. Its inputs are the script and the two query trees,
-# which is why all three are in the trigger set below; a filter on only one
-# side would let the mirror rot whenever the canonical side moved.
+# `scripts/check-nvim-query-sync.py` asserts that each shipped editor query
+# (`editors/nvim/queries/lute/*.scm`) is byte-for-byte the grammar query
+# (`tree-sitter-lute/queries/*.scm`) of the same name, and that every node
+# those name is in `tree-sitter-lute/src/node-types.json`. It is stdlib
+# python: it needs neither cargo, `lute` nor bun. Its inputs are the script,
+# the two query trees and `node-types.json`, which is why all four are in the
+# trigger set below; a filter on only one side would let the mirror rot
+# whenever the canonical side moved.
+# The same job runs the VS Code extension's own tests
+# (`editors/vscode/test`): bun and files of the checkout only, so no `npm ci`
+# and nothing `vscode:prepublish` writes. Besides the extension they read
+# `tree-sitter-lute/grammar.js`, the list of tags the TextMate grammar scopes.
 # `launcher-typecheck` compiles the `@lute-lang/lute` JS launcher
 # (packages/cli) under `tsc --noEmit` so a type regression in the
 # platform-detection / binary-resolution logic is caught without a native
@@ -88,8 +92,11 @@ on:
       - "editors/nvim/queries/**"
       - "tree-sitter-lute/test/json_schema.test.js"
       - "scripts/check-nvim-query-sync.py"
+      - "tree-sitter-lute/src/node-types.json"
       - "tree-sitter-lute/package.json"
       - "tree-sitter-lute/bun.lock"
+      - "tree-sitter-lute/grammar.js"
+      - "editors/vscode/**"
       - ".github/workflows/test.yml"
       - "scripts/check-public-api.py"
       - "scripts/check-visibility.py"
@@ -219,6 +226,10 @@ jobs:
 
       - name: nvim query mirror gate (editors/nvim vs tree-sitter-lute queries)
         run: python3 scripts/check-nvim-query-sync.py
+
+      - name: VS Code extension tests (editors/vscode)
+        working-directory: editors/vscode
+        run: bun test test
 
       # Reuses `target/debug/lute` built above. Verified to have teeth: adding
       # one attribute to a `lute.core` staging directive moves

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/monotide-haus/lute/schemas/lute.schema.json",
   "title": "Lute project declaration document (state/defs/enums/entities)",
-  "description": "STRUCTURE-only schema for a Lute project declaration doc (dsl §9.2/§9.3, data-catalog foundation A3/B4): the `.yaml` form (B4) of what is today a kind-less `.lute` frontmatter block imported via `uses:`/`extends:`. Mirrors `crates/lute-check/src/meta.rs::{UNIVERSAL_KEYS,parse_meta_kind}` (top-level keys, `state:`), `crates/lute-manifest/src/entities.rs` (`enums:`/`entities:`), and `crates/lute-manifest/src/types.rs::TypeDef` (the `type:` tagged forms). Does NOT validate CEL body validity, state-path resolution, or domain membership — those stay in the Lute checker (B3).",
+  "description": "STRUCTURE-only schema for a Lute project declaration doc (dsl §9.2/§9.3, data-catalog foundation A3/B4): the `.yaml` form (B4) of what is today a kind-less `.lute` frontmatter block imported via `uses:`/`extends:`. Mirrors `crates/lute-check/src/meta/kind.rs::{UNIVERSAL_KEYS,SCHEMA_KEYS}` (top-level keys), `crates/lute-manifest/src/entities.rs` (`enums:`), `crates/lute-manifest/src/relations.rs` (`entities:`/`relations:`), and `crates/lute-manifest/src/types.rs::TypeDef` (the `type:` tagged forms). Does NOT validate CEL or Datalog bodies, state-path resolution, or domain membership — those stay in the Lute checker (B3).",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -57,6 +57,53 @@
       "additionalProperties": {
         "$ref": "#/$defs/entityDecl"
       }
+    },
+    "relations": {
+      "type": "object",
+      "description": "dsl 0.3.0 §4: relation name -> declaration (relations.rs::RELATION_KEYS; any other key is reported).",
+      "additionalProperties": {
+        "$ref": "#/$defs/relationDecl"
+      }
+    },
+    "facts": {
+      "type": "array",
+      "description": "dsl 0.3.0 §4: ground facts, each a quoted string `relation(member, …)`.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "dsl 0.3.0 §4: Datalog rules, each a quoted string `head(…) :- body`.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seasons": {
+      "type": "object",
+      "description": "dsl 0.27.0 §5: season name -> the condition that holds while it is open, as `{ live: \"<condition>\" }` or the condition string itself.",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "live"
+            ],
+            "properties": {
+              "live": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "codesLocked": {
+      "description": "`lute tag` leaves the line codes of this file alone unless `false`."
     },
     "cast": {
       "type": "object",
@@ -319,10 +366,54 @@
               "items": {
                 "type": "string"
               }
+            },
+            "labels": {
+              "type": "object",
+              "description": "dsl 0.27.0 §7: display text for the members this entry brings."
             }
           }
         }
       ]
+    },
+    "relationDecl": {
+      "description": "relations.rs::relation_decl — one `relations:` entry.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tier": {
+          "type": "string"
+        },
+        "derive": {
+          "type": "boolean"
+        },
+        "reserved": {
+          "type": "boolean"
+        },
+        "changedOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "key": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "excludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "stateDecl": {
       "description": "meta.rs::StateDeclRaw — { type, default? }.",

@@ -110,6 +110,20 @@ function validateAgainst(ajv, schemaId, doc) {
   return { ok, errors: validate.errors };
 }
 
+/** Every YAML file under `cwd` that matches `pattern` validates against `schemaId`. */
+function expectAllValid(ajv, schemaId, cwd, pattern) {
+  const files = [...new Bun.Glob(pattern).scanSync({ cwd })];
+  expect(files.length).toBeGreaterThan(0);
+  const results = ajv.validateBatch(
+    files.map((file) => ({
+      schema: { $ref: schemaId },
+      doc: Bun.YAML.parse(readFileSync(`${cwd}/${file}`, "utf8")),
+    })),
+  );
+  const invalid = files.flatMap((file, i) => (results[i].ok ? [] : [{ file, errors: results[i].errors }]));
+  expect(invalid, JSON.stringify(invalid)).toEqual([]);
+}
+
 /** Absolute path to a `lute` binary, preferring an already-built one so the
  * common case costs a stat instead of a cargo invocation. */
 function luteBin() {
@@ -426,6 +440,13 @@ entities:
     const doc = Bun.YAML.parse("entities:\n  npc: { open: false }\n");
     const { ok, errors } = validateAgainst(ajv, declSchema.$id, doc);
     expect(ok, JSON.stringify(errors)).toBe(true);
+  });
+
+  // A project's schema files carry the relational layer and seasons beside
+  // `state:`; the schema refused those keys, so every such file was flagged.
+  test("every shipped `*.schema.yaml` validates", () => {
+    const { ajv, declSchema } = loadAjv();
+    expectAllValid(ajv, declSchema.$id, `${ROOT}/docs/examples`, "**/*.schema.yaml");
   });
 });
 
@@ -754,11 +775,12 @@ options:
     expect(ok).toBe(false);
   });
 
-  test("broken DirectivesFile: directive missing required `attrs`", () => {
+  test("a directive may omit `attrs:`, and still needs `name:`", () => {
     const { ajv, pluginSchema } = loadAjv();
-    const doc = Bun.YAML.parse("directives:\n  - name: bad\n");
-    const { ok } = validateAgainst(ajv, pluginSchema.$id, doc);
-    expect(ok).toBe(false);
+    const check = (text) => validateAgainst(ajv, pluginSchema.$id, Bun.YAML.parse(text));
+    const { ok, errors } = check("directives:\n  - name: ping\n");
+    expect(ok, JSON.stringify(errors)).toBe(true);
+    expect(check("directives:\n  - attrs: []\n").ok).toBe(false);
   });
 
   test("good StampAttrsFile (plugin §14.1 `stampAttrs` export) validates", () => {
@@ -796,6 +818,85 @@ options:
     const doc = Bun.YAML.parse("stampAttrs:\n  - { name: bonusId }\n");
     const { ok } = validateAgainst(ajv, pluginSchema.$id, doc);
     expect(ok).toBe(false);
+  });
+
+  test("a `cast:` export validates, and an entry with an unknown key does not", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    const check = (text) => validateAgainst(ajv, pluginSchema.$id, Bun.YAML.parse(text));
+    const { ok, errors } = check(
+      'cast:\n  mira: { name: Mira, present: "true", emotions: [calm], assume: true, sharedName: false }\n  pov: {}\n',
+    );
+    expect(ok, JSON.stringify(errors)).toBe(true);
+    expect(check("cast:\n  mira: { nmae: Mira }\n").ok).toBe(false);
+  });
+
+  test("one state file may hold both `stateShapes:` and `stateTemplates:`", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    const check = (text) => validateAgainst(ajv, pluginSchema.$id, Bun.YAML.parse(text));
+    const { ok, errors } = check(`
+stateShapes:
+  - name: askResult
+    fields:
+      - { name: rank, type: int, default: 0 }
+stateTemplates:
+  - { name: askDefault, scope: scene, path: [ask, default], shape: askResult }
+`);
+    expect(ok, JSON.stringify(errors)).toBe(true);
+    expect(check("{}\n").ok).toBe(false);
+  });
+
+  test("an unknown key is rejected in an export file, as the loader rejects it", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    for (const text of [
+      "stateShapes: []\nstateTemplate: []\n",
+      "directives:\n  - { name: ping, atrs: [] }\n",
+      "providers:\n  - { name: items, snapshot: items.yaml, idShpe: x }\n",
+      "defs:\n  - { name: a, type: bool, cel: 'true', hots: true }\n",
+      "events:\n  - { name: a, nmae: b }\n",
+      "assetKinds:\n  - { kind: CH, seperator: '-' }\n",
+      "occasions:\n  a: { target: { prefix: p, entity: e, member: [] } }\n",
+      "directives:\n  - { name: ping, lower: { record: a, fields: {}, kind: builtin } }\n",
+    ]) {
+      expect(validateAgainst(ajv, pluginSchema.$id, Bun.YAML.parse(text)).ok, text).toBe(false);
+    }
+  });
+
+  test("a write's `value:` is a scalar, `fromAttr`, `fromBridgeResult` or an op", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    const writes = (value) => ({
+      directives: [{ name: "pay", effects: { writes: [{ scope: "run", path: ["coins"], value }] } }],
+    });
+    for (const value of [
+      1,
+      "a",
+      false,
+      { fromAttr: "n" },
+      { fromBridgeResult: "score" },
+      { op: "increment", by: { fromAttr: "n" } },
+    ]) {
+      const { ok, errors } = validateAgainst(ajv, pluginSchema.$id, writes(value));
+      expect(ok, `${JSON.stringify(value)}: ${JSON.stringify(errors)}`).toBe(true);
+    }
+    for (const value of [[1], { amount: 1 }, { op: "multiply", by: 2 }]) {
+      expect(validateAgainst(ajv, pluginSchema.$id, writes(value)).ok, JSON.stringify(value)).toBe(false);
+    }
+  });
+
+  test("an enum's `stops:` and a `narrativeTime` shape field validate", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    for (const text of [
+      "enums:\n  musicPlayback: { members: [start, stop], stops: [stop] }\n",
+      "stateShapes:\n  - { name: a, fields: [ { name: at, type: narrativeTime } ] }\n",
+    ]) {
+      const { ok, errors } = validateAgainst(ajv, pluginSchema.$id, Bun.YAML.parse(text));
+      expect(ok, `${text}: ${JSON.stringify(errors)}`).toBe(true);
+    }
+  });
+
+  test("every shipped plugin export file validates", () => {
+    const { ajv, pluginSchema } = loadAjv();
+    expectAllValid(ajv, pluginSchema.$id, `${ROOT}/docs/examples`, "**/plugins/**/*.yaml");
+    expectAllValid(ajv, pluginSchema.$id, `${ROOT}/crates/lute-manifest/assets/lute.core`, "**/*.yaml");
   });
 });
 

@@ -687,3 +687,276 @@ async fn analyze_relates_a_pair_lint_to_its_open_row_in_the_buffer() {
     assert_eq!(related[0]["location"]["range"]["start"]["line"], 7);
     assert_eq!(related[0]["message"], "the pair opened here");
 }
+
+/// `files` (relative path, text) written into a fresh directory.
+fn scratch_project(files: &[(&str, &str)]) -> (lute_scratch::ScratchDir, std::path::PathBuf) {
+    let scratch = lute_scratch::ScratchDir::new();
+    let root = scratch.join("project");
+    for (path, text) in files {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    (scratch, root)
+}
+
+/// A server that has opened one document, for requests on it.
+struct Opened {
+    service: tower_lsp_server::LspService<Backend>,
+    /// Held so the server's notifications keep a reader.
+    _socket: tower_lsp_server::ClientSocket,
+    uri: String,
+    text: String,
+}
+
+impl Opened {
+    async fn new(path: &std::path::Path) -> Self {
+        use tower::{Service, ServiceExt};
+        use tower_lsp_server::jsonrpc::Request as RpcRequest;
+        let text = std::fs::read_to_string(path).unwrap();
+        let (mut service, mut socket) = tower_lsp_server::LspService::new(Backend::new);
+        let init = RpcRequest::build("initialize")
+            .params(serde_json::json!({ "capabilities": {} }))
+            .id(1)
+            .finish();
+        service.ready().await.unwrap().call(init).await.unwrap();
+        published_on_open(&mut service, &mut socket, path, &text).await;
+        Self {
+            service,
+            _socket: socket,
+            uri: format!("file://{}", path.display()),
+            text,
+        }
+    }
+
+    /// The `result` of `method` with the cursor right after `before`.
+    async fn ask(&mut self, method: &'static str, before: &str) -> serde_json::Value {
+        use tower::{Service, ServiceExt};
+        use tower_lsp_server::jsonrpc::Request as RpcRequest;
+        let found = self.text.find(before);
+        let off = found.unwrap_or_else(|| panic!("no `{before}`")) + before.len();
+        let at = TextIndex::new(&self.text).position(off);
+        let mut params = serde_json::json!({
+            "textDocument": { "uri": self.uri },
+            "position": { "line": at.line - 1, "character": at.utf16_col }
+        });
+        if method == "textDocument/references" {
+            params["context"] = serde_json::json!({ "includeDeclaration": true });
+        }
+        let request = RpcRequest::build(method).params(params).id(2).finish();
+        let ready = self.service.ready().await.unwrap();
+        let response = ready.call(request).await.unwrap();
+        response
+            .and_then(|r| r.result().cloned())
+            .unwrap_or_else(|| panic!("{method} answered no result"))
+    }
+
+    async fn completions(&mut self, before: &str) -> Vec<String> {
+        self.ask("textDocument/completion", before)
+            .await
+            .as_array()
+            .expect("completion items")
+            .iter()
+            .map(|item| item["label"].as_str().unwrap().to_string())
+            .collect()
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn hover_shows_the_docs_a_plugin_ships_for_its_directive() {
+    let (_scratch, root) = scratch_project(&[
+        (
+            "lute.project.yaml",
+            "pluginsDir: plugins/\ndefaultProfile: kit\nprofiles:\n  global:\n    \
+             plugins: { lute.core: true }\n  kit:\n    extends: global\n    \
+             plugins: { acme.kit: true }\n",
+        ),
+        (
+            "plugins/acme.kit/plugin.yaml",
+            "id: acme.kit\nversion: 0.1.0\nkind: capability\n\
+             depends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+             exports:\n  directives: directives/\n  docs: docs/\n",
+        ),
+        (
+            "plugins/acme.kit/directives/d.yaml",
+            "directives:\n  - name: banner\n    attrs:\n      \
+             - { name: title, required: true, type: string }\n",
+        ),
+        ("plugins/acme.kit/docs/banner.md", "Shows a banner.\n"),
+        (
+            "scenes/s.lute",
+            "---\nkind: scene\nid: intro\n---\n\n## Start\n\n::banner{title=\"Hi\"}\n",
+        ),
+    ]);
+    let mut scene = Opened::new(&root.join("scenes/s.lute")).await;
+    let hover = scene.ask("textDocument/hover", "::ban").await;
+    let shown = hover["contents"]["value"].as_str().expect("markdown hover");
+    assert!(shown.contains("Shows a banner."), "{shown}");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn completion_offers_unused_line_attributes_anywhere_in_the_braces() {
+    let (_scratch, root) = scratch_project(&[(
+        "shop.lute",
+        "---\nkind: scene\nid: shop\n---\n\n## Start\n\n@mira{}: A\n@mira{code=\"0020\" }: B\n",
+    )]);
+    let mut scene = Opened::new(&root.join("shop.lute")).await;
+
+    let got = scene.completions("@mira{").await;
+    assert!(got.iter().any(|l| l == "code"), "{got:?}");
+    assert!(got.iter().any(|l| l == "emotion"), "{got:?}");
+
+    let got = scene.completions("code=\"0020\" ").await;
+    assert!(got.iter().any(|l| l == "emotion"), "{got:?}");
+    assert!(!got.iter().any(|l| l == "code"), "already used: {got:?}");
+
+    let got = scene.completions("@mira{}: A").await;
+    assert!(!got.iter().any(|l| l == "emotion"), "in the text: {got:?}");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn completion_inside_a_construct_value_offers_values_and_no_attribute_names() {
+    let (_scratch, root) = scratch_project(&[
+        (
+            "quests/q.lute",
+            "---\nkind: quest\nid: errands\nstate:\n  \
+             run.bread: { type: bool, default: false }\n---\n\n\
+             <quest id=\"bread\" title=\"Bread\" tier=\"run\" rearm=\"run.bread\">\n  \
+             <objective id=\"buy\" >\n  </objective>\n</quest>\n",
+        ),
+        (
+            "lore/notes.lute",
+            "---\nkind: lore\nid: notes\n---\n\n<entry id=\"one\" once=\"run\">\n  \
+             @narrator: A note.\n</entry>\n",
+        ),
+    ]);
+    let names = ["id", "title", "tier", "rearm", "once", "target"];
+    let mut quest = Opened::new(&root.join("quests/q.lute")).await;
+    let mut lore = Opened::new(&root.join("lore/notes.lute")).await;
+
+    let tier = quest.completions("tier=\"ru").await;
+    let rearm = quest.completions("rearm=\"run.").await;
+    let once = lore.completions("once=\"ru").await;
+    for (got, value) in [(&tier, "user"), (&rearm, "run.bread"), (&once, "false")] {
+        assert!(got.iter().any(|l| l == value), "no {value}: {got:?}");
+        assert!(!got.iter().any(|l| names.contains(&l.as_str())), "{got:?}");
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn an_objective_without_done_completes_attribute_names() {
+    let (_scratch, root) = scratch_project(&[(
+        "q.lute",
+        "---\nkind: quest\nid: errands\nstate:\n  \
+         run.bread: { type: bool, default: false }\n---\n\n\
+         <quest id=\"bread\">\n  <objective id=\"buy\" >\n  </objective>\n</quest>\n",
+    )]);
+    let mut quest = Opened::new(&root.join("q.lute")).await;
+    let got = quest.completions("<objective id=\"buy\" ").await;
+    assert!(got.iter().any(|l| l == "done"), "{got:?}");
+    assert!(!got.iter().any(|l| l == "run.bread"), "{got:?}");
+}
+
+/// The file a `Location` names (canonical) and the text its one-line range
+/// covers there; the file is ASCII.
+fn located(location: &serde_json::Value) -> (std::path::PathBuf, String) {
+    use std::str::FromStr;
+    let uri = Uri::from_str(location["uri"].as_str().expect("a location")).unwrap();
+    let path = uri_to_path(&uri).expect("a file URI");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (start, end) = (&location["range"]["start"], &location["range"]["end"]);
+    assert_eq!(start["line"], end["line"], "{location}");
+    let at = |v: &serde_json::Value| usize::try_from(v.as_u64().unwrap()).unwrap();
+    let line = text.lines().nth(at(&start["line"])).unwrap();
+    let covered = line[at(&start["character"])..at(&end["character"])].to_string();
+    (std::fs::canonicalize(path).unwrap(), covered)
+}
+
+/// A scene whose defs, state and component live in other files, with one
+/// `per:` family of its own.
+fn split_project() -> (lute_scratch::ScratchDir, std::path::PathBuf) {
+    scratch_project(&[
+        (
+            "world.schema.yaml",
+            "entities:\n  site: { members: [lab-b2, atrium] }\nstate:\n  \
+             run.gold: { type: int, default: 0 }\n  \
+             run.visits: { type: int, per: site, default: 0 }\ndefs:\n  \
+             rich: { type: bool, cel: \"run.gold > 10\" }\n",
+        ),
+        (
+            "components/greet.lute",
+            "---\ncomponent: greet\n---\n\n## Hi\n\n@mira: Welcome.\n",
+        ),
+        (
+            "scenes/shop.lute",
+            "---\nkind: scene\nid: shop\nuses: ../world.schema.yaml\ncomponents:\n  \
+             - ../components/greet.lute\nstate:\n  \
+             run.seen: { type: int, per: site, default: 0 }\n---\n\n## Start\n\n\
+             ::set{run.gold += 1}\n::set{run.seen[\"lab-b2\"] = 2}\n<match>\n  \
+             <when test=\"@rich\">\n    ::use{component=\"greet\" instance=\"a\"}\n  \
+             </when>\n  <when test=\"run.visits[\\\"lab-b2\\\"] > 0\">\n    \
+             @mira: Back.\n  </when>\n  <otherwise>\n    \
+             ::use{component=\"nobody\" instance=\"b\"}\n    ::set{run.ghost = 1}\n  \
+             </otherwise>\n</match>\n",
+        ),
+    ])
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn definition_reaches_declarations_in_imported_files() {
+    let (_scratch, root) = split_project();
+    let mut scene = Opened::new(&root.join("scenes/shop.lute")).await;
+    let schema = std::fs::canonicalize(root.join("world.schema.yaml")).unwrap();
+    let component = std::fs::canonicalize(root.join("components/greet.lute")).unwrap();
+    for (before, file, symbol) in [
+        ("test=\"@r", &schema, "rich"),
+        ("::set{run.g", &schema, "run.gold"),
+        ("test=\"run.v", &schema, "run.visits"),
+        ("component=\"gr", &component, "greet"),
+    ] {
+        let got = scene.ask("textDocument/definition", before).await;
+        assert_eq!(
+            located(&got),
+            (file.clone(), symbol.to_string()),
+            "{before}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn references_of_a_component_include_its_declaration() {
+    let (_scratch, root) = split_project();
+    let mut scene = Opened::new(&root.join("scenes/shop.lute")).await;
+    let got = scene.ask("textDocument/references", "component=\"gr").await;
+    let got: Vec<_> = got
+        .as_array()
+        .expect("locations")
+        .iter()
+        .map(located)
+        .collect();
+    let here = std::fs::canonicalize(root.join("scenes/shop.lute")).unwrap();
+    let there = std::fs::canonicalize(root.join("components/greet.lute")).unwrap();
+    assert_eq!(
+        got,
+        [(here, "greet".to_string()), (there, "greet".to_string())]
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn definition_of_a_per_member_is_its_family_key_in_this_file() {
+    let (_scratch, root) = split_project();
+    let mut scene = Opened::new(&root.join("scenes/shop.lute")).await;
+    let got = scene.ask("textDocument/definition", "::set{run.se").await;
+    let here = std::fs::canonicalize(root.join("scenes/shop.lute")).unwrap();
+    assert_eq!(located(&got), (here, "run.seen".to_string()));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn an_unknown_symbol_has_no_definition() {
+    let (_scratch, root) = split_project();
+    let mut scene = Opened::new(&root.join("scenes/shop.lute")).await;
+    for before in ["component=\"nob", "::set{run.gh"] {
+        let got = scene.ask("textDocument/definition", before).await;
+        assert!(got.is_null(), "{before}: {got}");
+    }
+}

@@ -5,7 +5,7 @@
     {
       "id": "vs-code",
       "editor": "**VS Code**",
-      "setup": "[`vscode/`](../../editors/vscode) — `npm install`, then <kbd>F5</kbd> or `vsce package` + `code --install-extension`. See [`vscode/README.md`](../../editors/vscode/README.md).",
+      "setup": "[`vscode/`](../../editors/vscode) — `npm install`; then either <kbd>F5</kbd>, after `npm run vscode:prepublish` and `code --install-extension redhat.vscode-yaml`, or `vsce package` + `code --install-extension`. See [`vscode/README.md`](../../editors/vscode/README.md).",
       "highlighting": "TextMate grammar ([`vscode/syntaxes/lute.tmLanguage.json`](../../editors/vscode/syntaxes/lute.tmLanguage.json)) + LSP semantic tokens"
     },
     {
