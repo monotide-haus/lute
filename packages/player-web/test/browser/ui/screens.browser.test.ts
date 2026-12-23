@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { Effect, Fiber, Stream } from "effect";
-import { Container, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import { Container, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from "pixi.js";
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
 import { PixiApp } from "../../../src/engine/app.js";
@@ -18,7 +18,14 @@ import {
 import { SaveLoadScreen } from "../../../src/ui/screens/save-load.js";
 import { SettingsScreen } from "../../../src/ui/screens/settings.js";
 import { Ui } from "../../../src/ui/ui.js";
-import { Button, Panel, Segmented, Slider, Toggle } from "../../../src/ui/widgets/index.js";
+import {
+  Button,
+  Panel,
+  ScrollList,
+  Segmented,
+  Slider,
+  Toggle,
+} from "../../../src/ui/widgets/index.js";
 const theme = {
   font: "sans-serif",
   text: 0xffffff,
@@ -231,6 +238,32 @@ it("A click on a backlog row's Voice button reaches it through the scroll list",
   );
   element.remove();
   expect(value.values).toEqual([{ type: "replayVoice", lineId: "l1", voiceKey: "v" }]);
+});
+
+it("keeps the dragged backlog row under the pointer in a scaled player", () => {
+  const list = new ScrollList(
+    Array.from({ length: 40 }, (_, index) => index),
+    theme,
+    () => new Container(),
+    20,
+    100,
+    200,
+  );
+  const player = new Container();
+  player.scale.set(0.5);
+  player.addChild(list);
+  const at = (type: "pointerdown" | "pointermove", y: number): void => {
+    list.emit(type, {
+      button: 0,
+      getLocalPosition: (node: Container) => node.toLocal({ x: 0, y }),
+      stopPropagation: () => {},
+      nativeEvent: {},
+    } as unknown as FederatedPointerEvent);
+  };
+  at("pointerdown", 40);
+  at("pointermove", 10);
+  // 30 pixels on the screen are 60 in the list.
+  expect(list.scrollOffset).toBe(60);
 });
 
 it("draws no backlog row over the heading", async () => {

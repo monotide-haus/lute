@@ -65,11 +65,13 @@ export class ScrollList<T> extends Widget {
     });
     this.on("pointerdown", (event) => {
       this.dragging = true;
-      this.dragStart = event.global.y;
+      this.dragStart = event.getLocalPosition(this).y;
       this.dragOffset = this.offset;
     });
     this.on("pointermove", (event) => {
-      if (this.dragging) this.setOffset(this.dragOffset + this.dragStart - event.global.y);
+      // In the list's own coordinates: a scaled player moves the rows with the pointer.
+      if (this.dragging)
+        this.setOffset(this.dragOffset + this.dragStart - event.getLocalPosition(this).y);
     });
     // Capture: a release over a row's button ends the drag too.
     this.on("pointerupcapture", () => {
