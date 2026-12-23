@@ -148,10 +148,6 @@ fn index_defs() -> BTreeMap<String, Value> {
     root.remove("title");
     let mut defs: BTreeMap<String, Value> = found.into_iter().collect();
     defs.insert("projectIndex".into(), Value::Object(root));
-    #[expect(
-        clippy::incompatible_msrv,
-        reason = "dev-only schema generator behind `json-schema`, built with the pinned CI toolchain"
-    )]
     let helpers: BTreeMap<String, Value> = defs
         .extract_if(.., |name, _| !INDEX_DEFS.contains(&name.as_str()))
         .collect();
@@ -208,13 +204,12 @@ fn drop_null_options(value: &mut Value) {
             let required: Vec<String> = object
                 .get("required")
                 .and_then(Value::as_array)
-                .map(|r| {
+                .map_or_default(|r| {
                     r.iter()
                         .filter_map(Value::as_str)
                         .map(str::to_string)
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             if let Some(Value::Object(properties)) = object.get_mut("properties") {
                 for (name, property) in properties.iter_mut() {
                     if !required.contains(name) {
