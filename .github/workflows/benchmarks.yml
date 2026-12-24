@@ -1,13 +1,26 @@
 name: Benchmarks
 
-# Ready pull requests only: marking a draft ready starts both jobs on its head,
-# and so does every later push. A draft's run skips them.
+# Runs on a pull request that changes what the benchmarks measure with, and on
+# every push to main that touches a crate. A pull request from a `release/`
+# branch starts it when it changes one of the paths below, as a version bump
+# does. A draft's run skips the jobs; marking it ready starts them on its head.
+#
+# What may be published is compared with the last release: a `release/` pull
+# request, a run started by hand, and main from a version bump until that
+# version is on npm. Any other push to main is compared with the commit before
+# it, which names the culprit (`scripts/release-checks.py base`).
+#
+# `publish.yml` publishes only a commit this workflow and `build-native.yml`
+# passed on. A commit on main without a run gets one by `workflow_dispatch`.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+  push:
+    branches: [main]
     paths:
       - "crates/**"
       - "Cargo.*"
+      - "rust-toolchain.toml"
+      - ".cargo/config.toml"
       - "docs/examples/games/ledger/**"
       - "docs/examples/games/drowned-crown/**"
       - "docs/examples/games/monster-league/**"
@@ -15,11 +28,29 @@ on:
       - "scripts/vocab-grid.py"
       - "scripts/compare-bench.py"
       - ".github/workflows/benchmarks.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A release raises the version in Cargo.toml. For any other change to that
+    # file the `plan` job decides; it repeats the rest of this list.
+    paths:
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".cargo/config.toml"
+      - "crates/lute-bench/**"
+      - "docs/examples/games/ledger/**"
+      - "docs/examples/games/drowned-crown/**"
+      - "docs/examples/games/monster-league/**"
+      - "scripts/bench-ab.py"
+      - "scripts/vocab-grid.py"
+      - "scripts/compare-bench.py"
+      - "scripts/release-checks.py"
+      - ".github/workflows/benchmarks.yml"
 
-# A new push supersedes an older benchmark run for the same pull request.
+# A new push supersedes an older run for the same pull request. On main every
+# commit has a group of its own, so each keeps its result.
 concurrency:
-  group: benchmarks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: benchmarks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -30,12 +61,50 @@ env:
   LUTE_TELEMETRY: "0"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  # The merge base and the head, each built in its own job.
+  plan:
+    name: Plan the benchmarks
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      base: ${{ steps.base.outputs.base }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # A pull request checks out its merge commit: the first parent is its
+          # target. The choice of the base needs the tags and the whole history.
+          fetch-depth: 0
+      - name: Is this a release, or a change to what is measured?
+        id: plan
+        shell: bash # with pipefail, which the default lacks
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          python3 scripts/release-checks.py plan --event "$GITHUB_EVENT_NAME" --head-ref "$HEAD_REF" -- \
+            rust-toolchain.toml .cargo/config.toml crates/lute-bench \
+            docs/examples/games/ledger docs/examples/games/drowned-crown docs/examples/games/monster-league \
+            scripts/bench-ab.py scripts/vocab-grid.py scripts/compare-bench.py scripts/release-checks.py \
+            .github/workflows/benchmarks.yml | tee -a "$GITHUB_OUTPUT"
+      - name: Choose what the head is compared with
+        id: base
+        if: steps.plan.outputs.run == 'true'
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          ONTO: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 scripts/release-checks.py base --event "$GITHUB_EVENT_NAME" --head-ref "$HEAD_REF" \
+            --head "$HEAD_SHA" --onto "$ONTO" | tee -a "$GITHUB_OUTPUT"
+
+  # The base and the head, each built in its own job.
   benchmark-build:
     name: Build benchmark (${{ matrix.side }})
-    if: github.event.pull_request.draft == false
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -47,21 +116,19 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
 
-      # One toolchain for both revisions: the merge base may name another, so
+      # One toolchain for both revisions: the base may name another, so
       # RUSTUP_TOOLCHAIN carries the head's into its checkout.
       - name: Install Rust
         run: |
           rustup toolchain install --profile minimal
           echo "RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
-      - name: Check out the merge base
+      - name: Check out the base
         if: matrix.side == 'base'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git checkout --detach "$(git merge-base "$BASE_SHA" HEAD)"
+        run: git checkout --detach "${{ needs.plan.outputs.base }}"
 
       - name: Cache Cargo registry and benchmark target
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -90,7 +157,7 @@ jobs:
   # of a cell alternate on one machine, and only they are compared.
   benchmark-samples:
     name: A/B samples (${{ matrix.part }})
-    needs: benchmark-build
+    needs: [plan, benchmark-build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -102,13 +169,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
 
-      - name: Create merge-base worktree
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git worktree add --detach "$RUNNER_TEMP/base" "$(git merge-base "$BASE_SHA" HEAD)"
+      - name: Create the base worktree
+        run: git worktree add --detach "$RUNNER_TEMP/base" "${{ needs.plan.outputs.base }}"
 
       - name: Get both binaries
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
@@ -143,9 +208,9 @@ jobs:
 
   benchmark:
     name: A/B benchmark gate
-    needs: benchmark-samples
+    needs: [plan, benchmark-samples]
     # Not skipped when a part failed: a skipped check reads as a passed one.
-    if: ${{ always() && github.event.pull_request.draft == false }}
+    if: ${{ always() && needs.plan.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -175,12 +240,16 @@ jobs:
       # note naming the affected cell, e.g. `performance-approved:
       # large/analysis`. Reports stay uploaded below either way. Label and
       # body are read live, not from the event payload: a label added after
-      # the PR opened (or a body edited since) counts on a re-run.
+      # the PR opened (or a body edited since) counts on a re-run. On main the
+      # pull request is the one the commit was merged by. A regression since the
+      # last release is approved on the release pull request: its run and the one
+      # of its merged commit show the same comparison.
       - name: Enforce benchmark gate or approved exception
         if: steps.compare.outputs.status != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+        shell: bash
         run: |
           set -euo pipefail
           status="${{ steps.compare.outputs.status }}"
@@ -188,12 +257,20 @@ jobs:
             echo "Benchmark collection/comparison failed; only a ratio failure can use the exception." >&2
             exit 1
           fi
+          if [[ -z "$PR" ]]; then
+            PR=$(gh api "repos/${{ github.repository }}/commits/$HEAD_SHA/pulls" --jq 'map(select(.merged_at)) | .[0].number // empty')
+          fi
+          if [[ -z "$PR" ]]; then
+            echo "No merged pull request brought this commit, so nothing can approve the regression." >&2
+            exit 1
+          fi
           pr_json=$(gh api "repos/${{ github.repository }}/pulls/$PR")
           if ! jq -e '.labels | map(.name) | index("performance-approved")' <<<"$pr_json" >/dev/null; then
             echo "A performance regression requires the performance-approved label." >&2
             exit 1
           fi
-          if ! jq -r '.body // ""' <<<"$pr_json" | grep -Eiq 'performance-approved:[[:space:]]*(tiny|medium|large)/(cold-load|project-resolution|analysis|serialization|playback|play-assembly|play-replay)'; then
+          body=$(jq -r '.body // ""' <<<"$pr_json")
+          if ! grep -Eiq 'performance-approved:[[:space:]]*(tiny|medium|large)/(cold-load|project-resolution|analysis|serialization|playback|play-assembly|play-replay)' <<<"$body"; then
             echo "The PR body must name an approved tier/phase (performance-approved: tier/phase)." >&2
             exit 1
           fi
@@ -201,7 +278,8 @@ jobs:
 
   vocab-grid:
     name: Project-model cost gate (vocab-grid.py)
-    if: github.event.pull_request.draft == false
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

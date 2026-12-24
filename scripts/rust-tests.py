@@ -44,12 +44,13 @@ INJECTED = {
 }
 _INJECTED = " | ".join(f"(package(={crate}) & test(/{tests}/))" for crate, tests in INJECTED.items())
 # The resumable-runtime tests, most of the workspace's test time. Their snapshot
-# tests, about equal in time, run in parts of their own, one per processor of a runner.
+# tests, about equal in time, run in parts of their own, two in each: on a
+# slow runner every further test adds about 25 seconds to a part.
 _RUNTIME = "kind(test) & test(/^runtime_step::/)"
 _SNAPSHOTS = f"{_RUNTIME} & test(/_input_points_[0-9]+$/)"
 _SNAPSHOT_PARTS = {
-    f"cli-snapshots-{part}": ({"lute-cli"}, ["--test", "integration"], f"{_RUNTIME} & test(/_input_points_({numbers})$/)")
-    for part, numbers in [(1, "0|1|2|3"), (2, "4|5|6|7"), (3, "8|9|10|11"), (4, "12|13|14|15")]
+    f"cli-snapshots-{part}": ({"lute-cli"}, ["--test", "integration"], f"{_RUNTIME} & test(/_input_points_({2 * part - 2}|{2 * part - 1})$/)")
+    for part in range(1, 9)
 }
 
 # part -> (its crates, or None for every crate no other part names; extra arguments; filterset).

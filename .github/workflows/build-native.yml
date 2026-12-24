@@ -8,26 +8,38 @@ name: Build Native (Test Only)
 # added whose triple doesn't match any available runner's native arch.
 
 # Each target builds its two binaries in two jobs; the release (publish.yml)
-# builds them in one. The push to main only saves the compiled dependencies,
-# which a pull request restores, so it runs when those change.
+# builds them in one. A pull request restores the compiled dependencies a run
+# on main saved.
 #
-# Ready pull requests only: marking a draft ready starts the builds on its head,
-# and so does every later push. A draft's run skips them.
+# Runs on a pull request that changes how or from what the binaries are built,
+# and on every push to main that touches a crate. A pull request from a
+# `release/` branch starts it when it changes one of the paths below, as a
+# version bump does. A draft's run skips the jobs; marking it ready starts them
+# on its head.
+#
+# `publish.yml` publishes only a commit this workflow and `benchmarks.yml`
+# passed on. A commit on main without a run gets one by `workflow_dispatch`.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "Cargo.lock"
+      - "crates/**"
+      - "Cargo.*"
       - "rust-toolchain.toml"
+      - ".cargo/config.toml"
       - ".github/workflows/build-native.yml"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    # A release raises the version in Cargo.toml. For any other change to that
+    # file the `safety` job decides; it repeats the rest of this list.
     paths:
-      - "crates/**"
       - "Cargo.toml"
-      - "rust-toolchain.toml"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".cargo/config.toml"
+      - "scripts/release-checks.py"
+      - ".github/workflows/build-native.yml"
 
 env:
   # CI never writes Lute telemetry (dsl 0.43.0 §6).
@@ -35,8 +47,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
+# A new push supersedes an older run for the same pull request. On main every
+# commit has a group of its own, so each keeps its result.
 concurrency:
-  group: build-native-${{ github.ref }}
+  group: build-native-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -48,18 +62,33 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
       # matrix / env drifts from publish.yml's, or from the platform
       # package manifests. Dependency-free (stdlib python3).
       - name: Check release workflow safety
         run: python3 scripts/check-release-workflow-safety.py
+      - name: Is this a release, or a change to how the binaries are built?
+        id: plan
+        shell: bash # with pipefail, which the default lacks
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          python3 scripts/release-checks.py plan --event "$GITHUB_EVENT_NAME" --head-ref "$HEAD_REF" -- \
+            Cargo.lock rust-toolchain.toml .cargo/config.toml scripts/release-checks.py \
+            .github/workflows/build-native.yml | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.package }} - ${{ matrix.settings.target }}
     runs-on: ${{ matrix.settings.host }}
     timeout-minutes: 30
     needs: safety
+    if: needs.safety.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +138,19 @@ jobs:
         if: matrix.package == 'lute-cli'
         shell: bash
         run: '"packages/${{ matrix.settings.package_dir }}/bin/$BIN" --version'
+
+      # On Windows git checks the example out with CRLF line endings, as it does
+      # for a person with its default settings; `lute` must read it all the same.
+      - name: Check an example
+        if: matrix.package == 'lute-cli'
+        shell: bash
+        env:
+          EXAMPLE: docs/examples/choice-persist.lute
+        run: |
+          eol=$(git ls-files --eol "$EXAMPLE")
+          echo "$eol"
+          if [ "$RUNNER_OS" = Windows ]; then [[ "$eol" == *w/crlf* ]]; fi
+          "packages/${{ matrix.settings.package_dir }}/bin/$BIN" check "$EXAMPLE"
 
       - name: Upload artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

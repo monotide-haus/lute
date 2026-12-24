@@ -1,0 +1,51 @@
+name: CodeQL
+
+# Code scanning with the default query suite. The analysis of the Rust sources
+# takes longer than every other check of a pull request, so it runs on main and
+# weekly only. Main analyzes every language: its results are what a pull
+# request's are compared with. The weekly run applies new queries to old code.
+#
+# GitHub rejects these results while the repository's default setup is on.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"
+
+# A new push supersedes an older run for the same pull request. On main every
+# commit has a group of its own.
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '["actions", "c-cpp", "go", "javascript-typescript", "python"]'
+          || '["actions", "c-cpp", "go", "javascript-typescript", "python", "rust"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          # Go is the one language here that CodeQL has to build.
+          build-mode: ${{ matrix.language == 'go' && 'autobuild' || 'none' }}
+          dependency-caching: true
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          # Alerts are tracked per category.
+          category: /language:${{ matrix.language }}
