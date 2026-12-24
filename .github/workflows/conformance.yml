@@ -35,7 +35,7 @@ jobs:
           cache-dependency-path: conformance/harness/js/package-lock.json
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: '1.23'
+          go-version: '1.27'
           cache-dependency-path: conformance/harness/go/go.sum
       # `build` of test.yml keeps its output under this key, and saves on main
       # the dependencies of the shared key. The latter covers the `CARGO_*`
