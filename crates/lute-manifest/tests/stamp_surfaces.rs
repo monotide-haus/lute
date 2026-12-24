@@ -512,7 +512,11 @@ fn a_surface_fault_points_at_its_own_entry() {
     assert!(load.is_empty(), "{load:?}");
     assert_eq!(errs.len(), 1, "{errs:?}");
     let shown = errs[0].to_string();
-    assert!(shown.contains("stampattrs/s.yaml:3:"), "{shown}");
+    let at = |file: &str, line: u32| {
+        let path = Path::new("stampattrs").join(file);
+        format!("{}:{line}:", path.display())
+    };
+    assert!(shown.contains(&at("s.yaml", 3)), "{shown}");
     // Across two export files of one package: the second file's entry.
     let (_, load, errs) = assemble_with(
         &[Pkg {
@@ -531,7 +535,7 @@ fn a_surface_fault_points_at_its_own_entry() {
     assert!(load.is_empty(), "{load:?}");
     assert_eq!(errs.len(), 1, "{errs:?}");
     let shown = errs[0].to_string();
-    assert!(shown.contains("stampattrs/t.yaml:2:"), "{shown}");
+    assert!(shown.contains(&at("t.yaml", 2)), "{shown}");
 }
 
 /// S1 review R2: an overlap names the entry it overlaps, within a package
@@ -577,9 +581,9 @@ fn an_overlap_names_the_entry_it_overlaps() {
     };
     let site = site.as_deref().unwrap_or_default();
     let first_site = first_site.as_deref().unwrap_or_default();
-    assert!(site.contains("b.two/stampattrs/s.yaml:3:"), "{site}");
-    assert!(
-        first_site.ends_with("a.one/stampattrs/s.yaml:3"),
-        "{first_site}"
-    );
+    let file = |id: &str| Path::new(id).join("stampattrs").join("s.yaml");
+    let later = format!("{}:3:", file("b.two").display());
+    assert!(site.contains(&later), "{site}");
+    let first = format!("{}:3", file("a.one").display());
+    assert!(first_site.ends_with(&first), "{first_site}");
 }

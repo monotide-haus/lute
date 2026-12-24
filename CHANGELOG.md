@@ -37,6 +37,11 @@ table.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, a plugin diagnostic no longer puts the `/` of a manifest path between `\`, as in `.\plugins/b.two\stampattrs/s.yaml`; a project path typed with `/` stays as typed. A duplicate plugin id names the first `plugin.yaml` with `/`. (#423)
+- A CEL expression with a `,` or `:` where the grammar has none is refused with `E-NESTING-DEPTH` once it nests past 100 levels, like any other; the separator used to restart the count. (#418)
+
 ### Runtime
 
 - `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.

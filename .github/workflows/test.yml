@@ -693,7 +693,7 @@ jobs:
       - name: Check the player demo project and bindings
         run: ./target/debug/lute check --project examples/player-demo && ./target/debug/lute test --project examples/player-demo
 
-      - name: Every browser suite runs, and every test is in one
+      - name: Every browser suite and part of the demo runs, and every test is in one
         run: bun scripts/check-browser-suites.ts
 
       - name: Typecheck player core
@@ -735,7 +735,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ending-dawn, ending-others, camera, input, lineage, saves, rest]
+        suite:
+          - ending-dawn
+          - ending-others
+          - camera-demo
+          - camera-stage
+          - input-keys
+          - input-pointer
+          - lineage
+          - music
+          - saves
+          - rest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get lute and the runtime wasm
@@ -771,12 +781,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The parts of `packages/player-web/test/e2e/parts.ts`.
   player-demo:
-    name: Player demo end to end (Chromium)
+    name: Player demo end to end (${{ matrix.part }})
     needs: [build, build-wasm]
     if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ending, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get lute and the runtime wasm
@@ -796,12 +811,14 @@ jobs:
 
       - name: Play the demo end to end in Chromium
         working-directory: packages/player-web
+        env:
+          LUTE_DEMO_PART: ${{ matrix.part }}
         run: bun run test:e2e
 
       - name: Upload E2E screenshots and traces
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: player-e2e-results
+          name: player-e2e-results-${{ matrix.part }}
           path: packages/player-web/test-results/
           retention-days: 7

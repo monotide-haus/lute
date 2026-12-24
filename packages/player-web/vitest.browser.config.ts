@@ -14,7 +14,7 @@ const suite = process.env.LUTE_BROWSER_SUITE;
 const named = suite === undefined || suite === "rest" ? undefined : suites[suite];
 if (suite !== undefined && suite !== "rest" && named === undefined)
   throw new Error(`LUTE_BROWSER_SUITE: no suite \`${suite}\` (${Object.keys(suites)}, rest)`);
-const testNamePattern = named?.only ?? (named?.except && `^(?!.*${named.except})`);
+const testNamePattern = named?.only ?? (named?.except && `^(?!.*(?:${named.except}))`);
 
 export default defineConfig({
   root: packageRoot,

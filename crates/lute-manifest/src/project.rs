@@ -1687,8 +1687,14 @@ pub fn load_project_in(
         profiles,
         default_profile: raw.default_profile,
     };
-    let plugins_dir = project_dir.join(raw.plugins_dir.as_deref().unwrap_or("plugins/"));
-    let catalog_dir = project_dir.join(raw.catalog_dir.as_deref().unwrap_or("catalog/"));
+    let plugins_dir = crate::join_authored(
+        project_dir,
+        raw.plugins_dir.as_deref().unwrap_or("plugins/"),
+    );
+    let catalog_dir = crate::join_authored(
+        project_dir,
+        raw.catalog_dir.as_deref().unwrap_or("catalog/"),
+    );
     if sink.is_recording() {
         sink.exists(&plugins_dir);
         sink.exists(&catalog_dir);
@@ -1937,12 +1943,8 @@ mod tests {
     #[test]
     fn identity_rename_mapping_is_loaded_with_source_location() {
         let root_scratch = lute_scratch::ScratchDir::new();
-        let root = root_scratch.join(format!(
-            "lute-identity-renames-{}-{}",
-            std::process::id(),
-            std::thread::current().name().unwrap_or("test")
-        ));
-        let _ = std::fs::create_dir_all(&root);
+        let root = root_scratch.join("identity-renames");
+        std::fs::create_dir_all(&root).unwrap();
         let path = root.join("lute.project.yaml");
         std::fs::write(
             &path,

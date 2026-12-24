@@ -46,7 +46,7 @@ pub(crate) fn export_files(plugins_dir: &Path, export: &str) -> Vec<PathBuf> {
         else {
             continue;
         };
-        out.extend(yaml_files(sub.join(rel)));
+        out.extend(yaml_files(lute_manifest::join_authored(&sub, rel)));
     }
     out
 }

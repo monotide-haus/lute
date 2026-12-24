@@ -158,3 +158,15 @@ jobs:
           name: ${{ matrix.package }}-binary-${{ matrix.settings.target }}
           path: target/${{ matrix.settings.target }}/release/${{ env.BIN }}
           if-no-files-found: error
+
+      # `test.yml` runs the tests on Linux alone. These two crates build paths
+      # and report OS errors, which differ on Windows.
+      - name: Install cargo-nextest
+        if: runner.os == 'Windows' && matrix.package == 'lute-cli'
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-nextest
+
+      - name: Test the manifest and load crates
+        if: runner.os == 'Windows' && matrix.package == 'lute-cli'
+        run: cargo nextest run --locked -p lute-manifest -p lute-load --target ${{ matrix.settings.target }} --no-fail-fast

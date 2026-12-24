@@ -62,7 +62,7 @@ bun run test:e2e       # Playwright over `bun run demo`
 ```
 
 The suites build the CLI with `cargo build -q -p lute-cli` unless `LUTE_BIN` names a `lute` executable.
-`LUTE_BROWSER_SUITE` limits `test:browser` to one of the suites named in `test/browser/suites.ts`, or to `rest`, every file they leave out.
+`LUTE_BROWSER_SUITE` limits `test:browser` to one of the suites named in `test/browser/suites.ts`, or to `rest`, every file they leave out. `LUTE_DEMO_PART` limits `test:e2e` to one of the parts in `test/e2e/parts.ts`.
 
 Player behaviour is tested against real runtime output, never a hand-written view, record or bundle:
 

@@ -1477,11 +1477,13 @@ fn duplicate_cast_id_is_located_and_the_package_still_loads() {
     };
     let shown = err.to_string();
     assert_eq!(err.code(), "E-PLUGIN-DUP-ID");
+    let file = std::path::Path::new("t.plug").join("cast").join("b.yaml");
     assert!(
-        shown.ends_with(
-            "t.plug/cast/b.yaml:3:3: cast `orla` is already declared at cast/a.yaml:3; \
-             this declaration is ignored — rename or remove one"
-        ),
+        shown.ends_with(&format!(
+            "{}:3:3: cast `orla` is already declared at cast/a.yaml:3; \
+             this declaration is ignored — rename or remove one",
+            file.display()
+        )),
         "{shown}"
     );
     let loaded = &reg

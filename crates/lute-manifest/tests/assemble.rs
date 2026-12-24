@@ -857,8 +857,9 @@ fn cross_plugin_duplicate_names_both_files() {
     let [msg] = msgs.as_slice() else {
         panic!("expected one duplicate, got {msgs:?}");
     };
-    let later = root.join("isles/cast/c.yaml").display().to_string();
-    let first = root.join("east/cast/c.yaml").display().to_string();
+    let file = |id: &str| root.join(id).join("cast").join("c.yaml");
+    let (later, first) = (file("isles"), file("east"));
+    let (later, first) = (later.display(), first.display());
     assert!(
         msg.starts_with(&format!(
             "{later}:3:3: cast `orla` is declared by both `east` (at {first}:3) and `isles`"

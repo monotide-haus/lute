@@ -510,7 +510,7 @@ fn load_package(
             });
             continue;
         }
-        let path = dir.join(rel);
+        let path = crate::join_authored(dir, rel);
         if !sink.exists(&path) {
             errs.push(LoadError::MissingExportDir {
                 export: export.clone(),
@@ -1718,11 +1718,9 @@ pub fn load_plugins_dir_in(
                 };
                 match reg.by_id.entry(id) {
                     std::collections::btree_map::Entry::Occupied(e) => {
-                        let first = homes.get(e.key()).map(|home| {
-                            let line = id_at(home).map_or(String::new(), |(l, _)| format!(":{l}"));
-                            let rel = home.strip_prefix(dir).unwrap_or(home);
-                            format!("{}{line}", rel.display())
-                        });
+                        let first = homes
+                            .get(e.key())
+                            .map(|home| rel_site(dir, home, id_at(home)));
                         errs.push(LoadError::DuplicateId {
                             kind: "plugin".into(),
                             id: e.key().clone(),
@@ -1766,9 +1764,9 @@ pub fn load_plugins_dir_in(
 }
 
 /// `file:line` (or `file`) with `file` relative to `base`, `/`-separated.
-fn rel_site(base: &Path, file: &str, at: At) -> String {
-    let rel = Path::new(file).strip_prefix(base).map_or_else(
-        |_| file.to_string(),
+fn rel_site(base: &Path, file: &Path, at: At) -> String {
+    let rel = file.strip_prefix(base).map_or_else(
+        |_| file.display().to_string(),
         |rel| {
             rel.components()
                 .map(|c| c.as_os_str().to_string_lossy().into_owned())
@@ -1792,11 +1790,13 @@ impl LoadError {
             | LoadError::TypeNumber { file, at, .. }
             | LoadError::BridgeNoResultWrite { file, at, .. }
             | LoadError::DuplicateId { file, at, .. }
-            | LoadError::UnknownExport { file, at, .. } => Some(rel_site(base, file, *at)),
-            LoadError::MissingExportDir { path, .. } | LoadError::Io { path, .. } => {
-                Some(rel_site(base, path, None))
+            | LoadError::UnknownExport { file, at, .. } => {
+                Some(rel_site(base, Path::new(file), *at))
             }
-            LoadError::AssetSegmentType { file, .. } => Some(rel_site(base, file, None)),
+            LoadError::MissingExportDir { path, .. } | LoadError::Io { path, .. } => {
+                Some(rel_site(base, Path::new(path), None))
+            }
+            LoadError::AssetSegmentType { file, .. } => Some(rel_site(base, Path::new(file), None)),
         }
     }
 }

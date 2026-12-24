@@ -57,9 +57,35 @@ pub struct CelParseError {
 /// or index step applied to the result of the one before it (`1+1+1`, `a[0][0]`)
 /// and each `? :`. A chain of `&&` or `||` does not: the parser balances it.
 pub fn past_depth(raw: &str) -> Option<usize> {
+    /// What a `,` or `:` does between a level's brackets.
+    #[derive(Clone, Copy, Default)]
+    enum Sep {
+        /// Nothing: grouping, an index, the whole text.
+        #[default]
+        Nothing,
+        /// A list or a call: `,` ends an item.
+        Item,
+        /// A map or a message, before the `:` of an entry and after it.
+        Key,
+        Value,
+    }
+    /// What the last token ends.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Last {
+        NoOperand,
+        /// An identifier: a `(` after it opens a call.
+        Name,
+        Operand,
+    }
     /// One open bracket, or the whole text.
     #[derive(Default)]
     struct Level {
+        sep: Sep,
+        /// A `,` that ends the item once another begins. Before a binary
+        /// operator the parser closes the list there and nests on.
+        comma: bool,
+        /// The `?` still waiting for their `:`.
+        open: usize,
         /// The height of the tallest finished list item or argument.
         items: usize,
         /// The height of the tallest finished operand of `&&`, `||` or `? :` in
@@ -82,21 +108,22 @@ pub fn past_depth(raw: &str) -> Option<usize> {
                 .max(self.ended.max(self.operand()) + self.choices)
         }
         fn end_term(&mut self) {
+            self.comma = false;
             self.terms = self.terms.max(self.inner + self.members);
             self.inner = 0;
             self.members = 0;
             self.operators += 1;
         }
         fn end_operand(&mut self) {
-            *self = Level {
-                items: self.items,
-                ended: self.ended.max(self.operand()),
-                choices: self.choices,
-                ..Level::default()
-            };
+            self.ended = self.ended.max(self.operand());
+            (self.terms, self.operators, self.inner, self.members) = (0, 0, 0, 0);
         }
         fn end_item(&mut self) {
             *self = Level {
+                sep: match self.sep {
+                    Sep::Value => Sep::Key,
+                    sep => sep,
+                },
                 items: self.height(),
                 ..Level::default()
             };
@@ -111,18 +138,38 @@ pub fn past_depth(raw: &str) -> Option<usize> {
     let mut outer: Vec<(u8, Level)> = Vec::new();
     let mut above = 0;
     let mut level = Level::default();
-    // The last token ends an operand. A separator elsewhere is an error, and
-    // the parser drops it and nests on.
-    let mut operand = false;
+    // A separator where the grammar has none is an error: the parser may drop
+    // it and nest on, so it ends nothing.
+    let mut last = Last::NoOperand;
     let mut next = 0;
     while next < text.len() {
         let at = next;
         next = token_end(text, at);
-        let mut ends_operand = false;
-        match &text[at..next] {
+        let token = &text[at..next];
+        if level.comma
+            && match token {
+                b"in" => false,
+                b"(" | b"[" | b"{" | b"-" | b"!" => true,
+                [first, ..] => first.is_ascii_alphanumeric() || b"_.\"'`$".contains(first),
+                [] => false,
+            }
+        {
+            level.end_item();
+        }
+        let mut ends = Last::NoOperand;
+        match token {
             [open @ (b'(' | b'[' | b'{')] => {
+                let sep = match (open, last) {
+                    (b'(', Last::Name) | (b'[', Last::NoOperand) => Sep::Item,
+                    (b'{', Last::Name | Last::NoOperand) => Sep::Key,
+                    _ => Sep::Nothing,
+                };
                 above += level.operators + level.choices + 1;
-                outer.push((*open, std::mem::take(&mut level)));
+                let inside = Level {
+                    sep,
+                    ..Level::default()
+                };
+                outer.push((*open, std::mem::replace(&mut level, inside)));
             }
             [close @ (b')' | b']' | b'}')] => {
                 let pair = match close {
@@ -138,25 +185,43 @@ pub fn past_depth(raw: &str) -> Option<usize> {
                 above -= level.operators + level.choices + 1;
                 level.inner = level.inner.max(height);
                 level.members += usize::from(*close == b']');
-                ends_operand = true;
+                ends = Last::Operand;
             }
-            b"," if operand && !outer.is_empty() => level.end_item(),
-            b"&&" | b"||" | b":" if operand => level.end_operand(),
+            b"," => {
+                level.comma |= last != Last::NoOperand
+                    && level.open == 0
+                    && matches!(level.sep, Sep::Item | Sep::Value);
+            }
+            b":" if last != Last::NoOperand => {
+                if level.open > 0 {
+                    level.open -= 1;
+                    level.end_operand();
+                } else if matches!(level.sep, Sep::Key) {
+                    level.sep = Sep::Value;
+                    level.end_operand();
+                }
+            }
+            b"&&" | b"||" if last != Last::NoOperand => level.end_operand(),
             b"?" => {
                 level.end_operand();
                 level.choices += 1;
+                level.open += 1;
             }
             b"." => level.members += 1,
             b"+" | b"-" | b"*" | b"/" | b"%" | b"!" | b"<" | b">" | b"==" | b"!=" | b"<="
             | b">=" | b"in" => level.end_term(),
             [b'/', b'/', ..] => continue,
-            [first, ..] if first.is_ascii_alphanumeric() || b"_.\"'`$".contains(first) => {
-                operand = true;
+            [first, rest @ ..] if first.is_ascii_alphanumeric() || b"_.\"'`$".contains(first) => {
+                // Not a number, a string (`r'…'`) or a keyword value.
+                let name = (first.is_ascii_alphabetic() || b"_$".contains(first))
+                    && !matches!(rest.last(), Some(b'"' | b'\''))
+                    && !matches!(token, b"true" | b"false" | b"null");
+                last = if name { Last::Name } else { Last::Operand };
                 continue;
             }
             _ => continue,
         }
-        operand = ends_operand;
+        last = ends;
         if above + level.height() > MAX_NESTING_DEPTH {
             return Some(at);
         }
@@ -766,6 +831,10 @@ mod tests {
     #[test]
     fn past_depth_counts_what_the_parser_nests() {
         let chain = |term: &str, by: &str, n: usize| vec![term; n].join(by);
+        // Two sums of 50 and `n` operators around a separator.
+        let split = |open: &str, sep: &str, close: &str, n: usize| {
+            format!("{open}1{}{sep}{}{close}", "+1".repeat(50), "+1".repeat(n))
+        };
         for (at_limit, past) in [
             (chain("1", "+", 101), chain("1", "+", 102)),
             (chain("1", " == ", 101), chain("1", " == ", 102)),
@@ -809,6 +878,13 @@ mod tests {
             (chain("1", "+,", 101), chain("1", "+,", 102)),
             ("(]".repeat(99), "(]".repeat(101)),
             ("1+(".repeat(49), "1+(".repeat(51)),
+            // So it does past a `,` or `:` the grammar has no place for.
+            (split("(", ",", ")", 49), split("(", ",", ")", 50)),
+            (split("(", ":", ")", 49), split("(", ":", ")", 50)),
+            // A closed `[` counts one more, as a step.
+            (split("a[", ",", "]", 48), split("a[", ",", "]", 49)),
+            (split("[", ",", "]", 48), split("[", ",", "]", 49)),
+            (split("{1:", ":", "}", 49), split("{1:", ":", "}", 50)),
         ] {
             assert_eq!(past_depth(&at_limit), None, "{at_limit}");
             assert!(past_depth(&past).is_some(), "{past}");
@@ -816,6 +892,7 @@ mod tests {
             assert!(parse_slot(&mut arena, &past, 0).unwrap_err().too_deep);
         }
         // Wide, not deep.
+        let long = chain("1", "+", 60);
         for wide in [
             chain("run.score.alice == 1", " && ", 400),
             chain("run.score.alice > 1", " || ", 400),
@@ -824,6 +901,11 @@ mod tests {
             format!("[{}]", chain("run.a ? 1 : 0", ", ", 400)),
             format!("1 // {}", "-".repeat(400)),
             format!("'{}' == run.a", "(+!".repeat(400)),
+            // Separators the grammar has, each between sums of 60.
+            format!("f({long}, {long})"),
+            format!("x.f({long}, [{long}, {long},], {long})"),
+            format!("{{{long}: {long}, a ? b : c: {long},}}"),
+            format!("a.B{{x: {long}, y: b ? {long} : {long}}}"),
         ] {
             assert_eq!(past_depth(&wide), None, "{wide}");
             let mut arena = CelArena::default();
