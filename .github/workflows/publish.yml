@@ -9,7 +9,8 @@ run-name: "release ${{ github.ref_name }}"
 #
 # Version source of truth: the root Cargo.toml's [workspace.package]
 # version — this workflow reads it, never bumps it. A release is cut by
-# bumping Cargo.toml's version in a normal PR, merging, then pushing a
+# bumping Cargo.toml's version in a normal PR, merging, waiting for the
+# Build Native and Benchmarks runs of the merged commit, then pushing a
 # matching `vX.Y.Z` tag; that tag is this workflow's trigger and is
 # verified against Cargo.toml before anything publishes.
 #
@@ -18,6 +19,10 @@ run-name: "release ${{ github.ref_name }}"
 # GitHub Actions does not start a job that `needs` a matrix job until every
 # row of that matrix has passed — so a single failed target row blocks
 # every publish step, never just its own platform package.
+#
+# The first job also stops unless both of those workflows succeeded on exactly
+# the commit to publish (`scripts/release-checks.py results`). It names what is
+# missing and the commands that run it.
 
 on:
   push:
@@ -44,6 +49,9 @@ jobs:
     name: Read workspace version
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
     outputs:
       version: ${{ steps.read.outputs.version }}
     steps:
@@ -51,6 +59,11 @@ jobs:
       # matrix/env/manifest drift blocks the publish before any build.
       - name: Check release workflow safety
         run: python3 scripts/check-release-workflow-safety.py --self-test
+
+      - name: Build Native and Benchmarks passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release-checks.py results --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" --ref "$GITHUB_REF_NAME"
 
       - name: Read [workspace.package] version from Cargo.toml
         id: read

@@ -294,7 +294,7 @@ jobs:
         uses: ./.github/actions/prebuilt
       - name: Self-tests of the check scripts
         run: |
-          for check in check-visibility check-clippy-config check-test-roots cli-snapshot rust-tests; do
+          for check in check-visibility check-clippy-config check-test-roots cli-snapshot rust-tests release-checks; do
             python3 "scripts/$check.py" --self-test
           done
           python3 scripts/check-release-workflow-safety.py --self-test
