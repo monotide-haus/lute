@@ -47,6 +47,17 @@ pub fn io_reason(e: &std::io::Error) -> String {
         .map_or_else(String::new, |c| c.to_lowercase().chain(chars).collect())
 }
 
+/// `base` joined with `rel`, a path as a manifest writes it (with `/`), in the
+/// platform's separator only: Windows opens a path that mixes `\` and `/`, but
+/// every diagnostic naming the file would print both.
+pub fn join_authored(base: &std::path::Path, rel: &str) -> std::path::PathBuf {
+    if cfg!(windows) {
+        base.join(rel.replace('/', "\\"))
+    } else {
+        base.join(rel)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -56,6 +67,11 @@ mod tests {
     )]
     fn io_reason_drops_the_os_error_number() {
         let e = std::fs::read("/definitely/not/here/lute").unwrap_err();
-        assert_eq!(super::io_reason(&e), "no such file or directory");
+        let reason = if cfg!(windows) {
+            "the system cannot find the path specified."
+        } else {
+            "no such file or directory"
+        };
+        assert_eq!(super::io_reason(&e), reason);
     }
 }

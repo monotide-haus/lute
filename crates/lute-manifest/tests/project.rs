@@ -778,7 +778,13 @@ fn defaults_uses_globs_expand_in_path_order_once() {
     let proj = lute_manifest::project::load_project(&dir).unwrap().unwrap();
     assert!(proj.defaults_diags.is_empty(), "{:?}", proj.defaults_diags);
     let uses = uses_names(&proj);
-    let tails: Vec<&str> = uses.iter().map(|u| u.rsplit('/').next().unwrap()).collect();
+    let tails: Vec<&str> = uses
+        .iter()
+        .map(|u| {
+            let name = std::path::Path::new(u).file_name().unwrap();
+            name.to_str().unwrap()
+        })
+        .collect();
     assert_eq!(
         tails,
         [
@@ -808,8 +814,10 @@ fn defaults_uses_double_star_and_empty_match() {
     assert!(proj.defaults_diags.is_empty(), "{:?}", proj.defaults_diags);
     let uses = uses_names(&proj);
     assert_eq!(uses.len(), 2, "{uses:?}");
-    assert!(uses[0].ends_with("deep/er/x.schema.yaml"), "{uses:?}");
-    assert!(uses[1].ends_with("schema/top.schema.yaml"), "{uses:?}");
+    // `Path::ends_with` compares whole components, whatever separates them.
+    let ends_with = |u: &str, tail: &str| std::path::Path::new(u).ends_with(tail);
+    assert!(ends_with(&uses[0], "deep/er/x.schema.yaml"), "{uses:?}");
+    assert!(ends_with(&uses[1], "schema/top.schema.yaml"), "{uses:?}");
 }
 
 /// Prerelease N7: a glob whose fixed directory does not exist yet (an area
@@ -828,7 +836,10 @@ fn defaults_uses_glob_under_a_missing_directory_matches_nothing() {
     assert!(proj.defaults_diags.is_empty(), "{:?}", proj.defaults_diags);
     let uses = uses_names(&proj);
     assert_eq!(uses.len(), 1, "{uses:?}");
-    assert!(uses[0].ends_with("schema/world.schema.yaml"), "{uses:?}");
+    assert!(
+        std::path::Path::new(&uses[0]).ends_with("schema/world.schema.yaml"),
+        "{uses:?}"
+    );
 
     let literal = write_manifest(
         "glob3-literal",

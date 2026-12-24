@@ -1257,7 +1257,7 @@ fn plugin_cast_home(plugins_dir: &Path, id: &str) -> Option<(PathBuf, Span)> {
         else {
             continue;
         };
-        let export = package.join(rel);
+        let export = lute_manifest::join_authored(&package, rel);
         let mut files: Vec<PathBuf> = if export.is_dir() {
             let Ok(entries) = std::fs::read_dir(export) else {
                 continue;
