@@ -8,7 +8,7 @@ and replay input logs, on Bun and in browsers.
 ```console
 bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
 # For a local pack, use the runtime tarball path printed by scripts/pack-local.sh:
-# bun add @lute-lang/runtime@file:/path/to/lute-lang-runtime-<version>.tgz effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
+# bun add @lute-lang/runtime@file:/path/to/lute-lang-runtime-<version>.tgz effect@4.2.2 @effect/platform-bun@4.2.2 @effect/platform-node-shared@4.2.2
 # or use the dependencies and overrides printed by scripts/pack-local.sh.
 # or, for a browser application:
 bun add @lute-lang/runtime effect@4.0.2 @effect/platform-browser@4.0.2

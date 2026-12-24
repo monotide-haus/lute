@@ -47,15 +47,15 @@ bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platf
 
 For local packed tarballs, replace `@lute-lang/runtime` with the
 `file:<runtime-tarball>` printed by `scripts/pack-local.sh` (and paste its
-printed `dependencies` and `overrides` entries), then keep the same
-`effect@4.0.2`, `@effect/platform-bun@4.0.2`, and
-`@effect/platform-node-shared@4.0.2` arguments.
+printed `dependencies` and `overrides` entries), then pass
+`effect@4.2.2`, `@effect/platform-bun@4.2.2`, and
+`@effect/platform-node-shared@4.2.2` arguments instead (the checkout's peers).
 
 To try an unreleased checkout in a host, run `bash scripts/pack-local.sh
 [--web] [OUT_DIR]` in the Lute repository: it packs the runtime and player
 (and `player-web` with `--web`) with `bun pm pack` and prints the
 `dependencies` and `overrides` entries (`file:<tarball>`) to paste into the
-host's `package.json`; the host keeps its own `effect` `4.0.2`. Do not link
+host's `package.json`; the host keeps its own `effect` `4.2.2`. Do not link
 `file:../lute/packages/*` directories: they resolve the Lute repository's own
 `effect`, giving the host two `effect` instances. See
 [Local dogfooding](https://github.com/journeyWorker/lute/blob/main/docs/runtime/typescript-runtime.md#local-dogfooding).

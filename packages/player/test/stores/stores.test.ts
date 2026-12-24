@@ -74,6 +74,7 @@ const kvLayer = (values = new Map<string, string>()) => {
       values.clear();
     }),
     size: Effect.sync(() => values.size),
+    keys: Effect.sync(() => [...values.keys()]),
   });
   return { layer: Layer.succeed(KeyValueStore.KeyValueStore, store), values };
 };

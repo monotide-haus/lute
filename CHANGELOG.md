@@ -35,6 +35,12 @@ change.
 See [`docs/versioning.md`](docs/versioning.md) for the full policy and the axes
 table.
 
+## [Unreleased]
+
+### Runtime
+
+- `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.
+
 ## [0.54.1] - 2026-12-24
 
 **Patch on the 0.54 line: documented rules enforced, answers of the commands,

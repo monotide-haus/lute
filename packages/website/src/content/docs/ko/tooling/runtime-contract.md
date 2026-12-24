@@ -45,14 +45,14 @@ bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platf
 
 로컬 tarball을 사용한다면 `scripts/pack-local.sh`가 출력한
 `file:<runtime-tarball>`로 `@lute-lang/runtime`을 바꾸고, 출력된
-`dependencies`와 `overrides` 항목을 붙여 넣으세요. 그 뒤에도
-`effect@4.0.2`, `@effect/platform-bun@4.0.2`,
-`@effect/platform-node-shared@4.0.2`를 함께 지정합니다.
+`dependencies`와 `overrides` 항목을 붙여 넣으세요. 이때는 체크아웃의 peer인
+`effect@4.2.2`, `@effect/platform-bun@4.2.2`,
+`@effect/platform-node-shared@4.2.2`를 대신 지정합니다.
 
 릴리스되지 않은 체크아웃을 호스트에서 시험하려면 Lute 저장소에서 `bash scripts/pack-local.sh
 [--web] [OUT_DIR]`를 실행하세요. 런타임과 player(`--web`이면 `player-web`도)를 `bun pm pack`으로 묶고,
 호스트의 `package.json`에 붙여 넣을 `dependencies`와 `overrides` 항목(`file:<tarball>`)을 출력합니다.
-호스트는 자신의 `effect` `4.0.2`를 유지합니다. `file:../lute/packages/*` 디렉터리 링크는 쓰지 마세요.
+호스트는 자신의 `effect` `4.2.2`를 유지합니다. `file:../lute/packages/*` 디렉터리 링크는 쓰지 마세요.
 Lute 저장소 자신의 `effect`로 해석되어 호스트에 `effect` 인스턴스가 두 개 생깁니다.
 [로컬 도그푸딩](https://github.com/journeyWorker/lute/blob/main/docs/runtime/typescript-runtime.md#local-dogfooding)을
 참고하세요.

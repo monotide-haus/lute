@@ -23,7 +23,7 @@ hosts need both platform peers on the same exact Effect release line:
 ```console
 bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
 # For a local pack, use the runtime tarball path printed by scripts/pack-local.sh:
-# bun add @lute-lang/runtime@file:/path/to/lute-lang-runtime-<version>.tgz effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
+# bun add @lute-lang/runtime@file:/path/to/lute-lang-runtime-<version>.tgz effect@4.2.2 @effect/platform-bun@4.2.2 @effect/platform-node-shared@4.2.2
 ```
 
 For a browser application:
@@ -32,7 +32,8 @@ For a browser application:
 bun add @lute-lang/runtime effect@4.0.2 @effect/platform-browser@4.0.2
 ```
 
-`effect` is an exact peer dependency at `4.0.2`; the Bun, browser, and
+`effect` is an exact peer dependency: `4.0.2` for the release on npm, `4.2.2`
+for a pack of this checkout. The Bun, browser, and
 node-shared platform peers are optional, but the selected platform layer
 requires its matching packages. `@lute-lang/runtime` is released in lockstep
 with the Lute toolchain. To run a host against an unreleased checkout, pack
@@ -392,7 +393,7 @@ The script builds `@lute-lang/runtime` (`bun run wasm:build`, then
   }
 ```
 
-Keep the host's own `effect` at `4.0.2` (an exact peer of every package) and
+Keep the host's own `effect` at `4.2.2` (an exact peer of every package) and
 its platform package (`@effect/platform-bun` or `@effect/platform-browser`),
 then `bun install`. The `overrides` make every transitive `@lute-lang/*`
 reference resolve to the same tarball, so the host loads one runtime and one
