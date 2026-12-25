@@ -193,8 +193,8 @@ Feature: facts tiers
     And a speaker present only without a reserved scene fact that nothing writes
     When `lute check --project` runs
     Then it reports `W-CAST-ABSENT` for both speakers' lines
-    When a speaker's line follows a call with a bridge result
-    Then a reserved scene fact may hold and the line is not reported
+    When a speaker present only without a reserved scene fact speaks before and after a call with a bridge result
+    Then only the line after the call is reported
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:58Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers

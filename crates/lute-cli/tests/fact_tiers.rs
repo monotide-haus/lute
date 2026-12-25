@@ -860,26 +860,25 @@ fn facts_tiers_17_a_speakers_absence_assumes_no_scene_fact_at_the_start() {
             "{file}: {out}"
         );
     }
-    // After a call with a bridge result the answer may have written `drawn`.
+    // `drawn(bo)` is absent at the start, and a call with a bridge result may
+    // write it: only the line after the call is warned.
     let answered = bridge_project("tiers-17-answered");
     answered.write(
         "world.schema.yaml",
         &schema_with(
             "  drawn: { args: [person], tier: scene, reserved: true }\n",
-            "cast:\n  bo: { name: Bo, present: \"holds('drawn', ['bo'])\" }\n",
+            "cast:\n  bo: { name: Bo, present: \"!holds('drawn', ['bo'])\" }\n",
         ),
     );
     answered.write(
         "a.lute",
         "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\nplugins:\n  acme: {}\n\
          state:\n  scene.ping.a.ok: { type: bool, default: false }\n---\n\n## S\n\n\
-         ::ping{resultKey=\"a\"}\n@bo: Yo.\n",
+         @bo: Hi.\n::ping{resultKey=\"a\"}\n@bo: Yo.\n",
     );
     let out = check(&answered);
-    assert!(
-        out.contains("file(s)") && !out.contains("W-CAST-ABSENT"),
-        "{out}"
-    );
+    assert_eq!(out.matches("[W-CAST-ABSENT]").count(), 1, "{out}");
+    assert!(out.contains("a.lute:16:"), "{out}");
 }
 
 #[test]
