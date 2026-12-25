@@ -5,11 +5,11 @@ The renderer-free Lute 0.55 visual-novel player core. It drives a compiled Lute 
 ## Install
 
 ```sh
-bun add @lute-lang/player@0.55.0 @lute-lang/runtime@0.55.0 effect@4.0.2
-# npm install @lute-lang/player@0.55.0 @lute-lang/runtime@0.55.0 effect@4.0.2
+bun add @lute-lang/player@0.55.0 @lute-lang/runtime@0.55.0 effect@4.2.2
+# npm install @lute-lang/player@0.55.0 @lute-lang/runtime@0.55.0 effect@4.2.2
 ```
 
-`@lute-lang/runtime` (the same release version) and `effect@4.0.2` are **peer dependencies**: the host installs them once, so the player, the runtime and the host share one `effect` and one runtime. For unreleased local builds, depend on packed tarballs (`scripts/pack-local.sh`), not `file:` directory links — see "Local dogfooding" in `docs/runtime/typescript-runtime.md`.
+`@lute-lang/runtime` (the same release version) and `effect@4.2.2` are **peer dependencies**: the host installs them once, so the player, the runtime and the host share one `effect` and one runtime. For unreleased local builds, depend on packed tarballs (`scripts/pack-local.sh`), not `file:` directory links — see "Local dogfooding" in `docs/runtime/typescript-runtime.md`.
 
 ## Minimal usage
 

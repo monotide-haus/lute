@@ -21169,7 +21169,7 @@ For a Bun host, install the runtime with both optional platform peers pinned to
 the same Effect release:
 
 ```sh
-bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
+bun add @lute-lang/runtime effect@4.2.2 @effect/platform-bun@4.2.2 @effect/platform-node-shared@4.2.2
 ```
 
 For local packed tarballs, replace `@lute-lang/runtime` with the

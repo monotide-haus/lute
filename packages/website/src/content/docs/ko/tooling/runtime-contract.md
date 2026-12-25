@@ -40,7 +40,7 @@ Bun 호스트는 선택적 플랫폼 peer도 같은 Effect 릴리스에 정확�
 런타임과 함께 설치해야 합니다:
 
 ```sh
-bun add @lute-lang/runtime effect@4.0.2 @effect/platform-bun@4.0.2 @effect/platform-node-shared@4.0.2
+bun add @lute-lang/runtime effect@4.2.2 @effect/platform-bun@4.2.2 @effect/platform-node-shared@4.2.2
 ```
 
 로컬 tarball을 사용한다면 `scripts/pack-local.sh`가 출력한
