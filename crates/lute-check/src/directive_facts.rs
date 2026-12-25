@@ -216,9 +216,16 @@ pub fn check_call(
         {
             continue;
         }
-        let origin = if fact.attrs().next().is_none() {
-            ctx.env
-                .rel_vocab
+        let vocab = &ctx.env.rel_vocab;
+        // A quest-tier write outside a quest is a fault of the call, not of
+        // the declaration.
+        let misplaced = !ctx.env.quest_writes
+            && vocab
+                .relations
+                .get(&pattern.relation)
+                .is_some_and(|r| vocab.tier_of(r) == Some("quest"));
+        let origin = if fact.attrs().next().is_none() && !misplaced {
+            vocab
                 .effect_origins
                 .get(&crate::rel_schema::effect_origin_key(
                     &decl.name,
