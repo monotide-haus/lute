@@ -973,14 +973,18 @@
         },
         "deferredHandlers": {
           "items": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
               {
                 "type": "string"
               },
               {
                 "type": "string"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
               }
             ],
             "type": "array"
@@ -1029,6 +1033,17 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "questFacts": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "description": "0.55.0 §3.3: each live quest-tier fact with the quests that hold it.",
+          "type": "object"
         },
         "questInstances": {
           "additionalProperties": {

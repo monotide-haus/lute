@@ -34,6 +34,15 @@ Play-script saves persist these counters with the top-level
 resets then increment it rather than restarting at one. Omitting the mapping
 preserves the default first-activation behavior.
 
+### Quest-tier facts
+
+A fact of a `tier: quest` relation belongs to the quest whose body or reward
+wrote it; asserting a fact that already holds adds a second holder. Completion
+and failure keep it. When a quest returns to `unset` it stops holding its
+facts, and a fact with no holder left is removed. `::retract` and a `key:`
+replacement remove a fact with all its holders. A handler body selected before
+its quest was last reset leaves no holder behind (dsl 0.55.0 §3).
+
 ### Why a quest failed — `quest.<id>.failedBy`
 
 On every `→ failed` transition the engine records the reason in the reserved

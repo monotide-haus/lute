@@ -613,8 +613,8 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-FACT-TIER-WRITE",
-        summary: "Content asserts or retracts an `app`-tier base relation, though it is engine-owned/read-only to content, exactly like `app.*` scalar state.",
-        spec: &["dsl 0.3.0 §5", "dsl 0.3.0 §9.5"],
+        summary: "Content asserts or retracts an `app`-tier base relation, which is engine-owned/read-only to content like `app.*` scalar state; or a `quest`-tier relation is written outside a quest body or seeded by `facts:`, so no quest would ever clear the fact.",
+        spec: &["dsl 0.3.0 §5", "dsl 0.3.0 §9.5", "dsl 0.55.0 §4"],
     },
     Code {
         code: "E-FLAG-VALUE",

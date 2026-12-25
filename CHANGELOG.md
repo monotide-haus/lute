@@ -39,6 +39,13 @@ table.
 
 ### Fixed
 
+- Facts of `tier: scene` and `tier: quest` relations are now cleared at run time: a scene fact goes with its presentation (and the relation's `facts:` seeds hold again), a quest fact when every quest that wrote it has returned to `unset`. (#327)
+
+### Changed
+
+- **Breaking.** `E-FACT-TIER-WRITE` now also refuses a `quest`-tier write outside a quest body and a `quest`-tier `facts:` seed. `lute play` `engine:`/`newRun:` writes, host writes and starting facts of `scene`- and `quest`-tier relations are refused.
+- The world view, snapshots, a runtime seed's `save` and a play script gain `questFacts`, the quests that hold each quest-tier fact.
+
 - On Windows, a plugin diagnostic no longer puts the `/` of a manifest path between `\`, as in `.\plugins/b.two\stampattrs/s.yaml`; a project path typed with `/` stays as typed. A duplicate plugin id names the first `plugin.yaml` with `/`. (#423)
 - A CEL expression with a `,` or `:` where the grammar has none is refused with `E-NESTING-DEPTH` once it nests past 100 levels, like any other; the separator used to restart the count. (#418)
 
