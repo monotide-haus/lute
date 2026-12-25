@@ -1,0 +1,17 @@
+{
+  "actor": {
+    "agent_id": "canon-plan-import-canon"
+  },
+  "at": "2026-12-25T14:35:39.854591378Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "digest": "sha256:286914b13c0ec94c3e70bb33fb47be25ab3611796dc5305d3c0fe307e4fb6817",
+  "kind": "change",
+  "schema": 3,
+  "status": "proposed",
+  "subject_ids": [
+    "fact-tiers"
+  ],
+  "summary": "Clear scene and quest facts",
+  "title": "fact-tiers"
+}
