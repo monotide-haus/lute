@@ -78,7 +78,7 @@ fn facts_tiers_02_a_scene_fact_goes_with_its_scene_and_a_quest_fact_with_a_new_r
             ),
             (
                 "q.lute",
-                &quests(&[quest("audit", "", "::assert{noted(ada)}")]),
+                &quests(&[quest("audit", "tier=\"run\"", "::assert{noted(ada)}")]),
             ),
         ],
     );
