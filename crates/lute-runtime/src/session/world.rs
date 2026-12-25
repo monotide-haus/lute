@@ -12,7 +12,9 @@ use serde_json::{Value as Json, json};
 
 use super::present::{share_of, spend_shared};
 use super::project::ExecProject;
-use super::resolve::{ever_read_path, resolve_fact, resolve_ownerless_fact, resolve_state};
+use super::resolve::{
+    ResolveError, ever_read_path, resolve_fact, resolve_ownerless_fact, resolve_state,
+};
 use crate::datalog::Fact;
 use crate::{
     BridgeCall, BridgeReply, Carry, Driver, EvalSnapshot, Forced, Machine, Menu, MockSet,
@@ -562,19 +564,39 @@ pub fn seed_world<B, C>(
             Ok(fact) => {
                 p.assert_fact(&mut w.facts, fact);
             }
-            Err(e) => errs.push(SeedError::item(
-                &["facts"],
-                i,
-                format!("`facts:` entry `{f}` {e}"),
-            )),
+            Err(e) => {
+                // A saved quest fact has a place of its own (0.55.0 §3.3).
+                let hint = match e {
+                    ResolveError::Ownerless { tier: "quest", .. } => {
+                        "; a save gives it under `questFacts:`, with the quests that hold it"
+                    }
+                    _ => "",
+                };
+                errs.push(SeedError::item(
+                    &["facts"],
+                    i,
+                    format!("`facts:` entry `{f}` {e}{hint}"),
+                ));
+            }
         }
     }
     for (atom, owners) in &save.quest_facts {
         match seed_quest_fact(p, &w, atom, owners) {
             Ok(fact) => {
+                let rendered = render_fact(&fact);
+                // Two saved facts on one `key:` cannot both be live.
+                if let Some(other) = p.assert_fact(&mut w.facts, fact).first() {
+                    errs.push(SeedError::at(
+                        &["questFacts", atom],
+                        format!(
+                            "`questFacts.{atom}` and `questFacts.{}` share a `key:`, so a save \
+                             can hold only one of them",
+                            render_fact(other)
+                        ),
+                    ));
+                }
                 w.quest_facts
-                    .insert(render_fact(&fact), owners.iter().cloned().collect());
-                p.assert_fact(&mut w.facts, fact);
+                    .insert(rendered, owners.iter().cloned().collect());
             }
             Err(why) => errs.push(SeedError::at(&["questFacts", atom], why)),
         }

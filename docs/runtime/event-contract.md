@@ -132,7 +132,7 @@ when there is none. The world view carries it beside `quests`, the snapshot's
 `world` carries it, and a seed's `save` MAY give it with the quest statuses. A
 seed is refused when a `questFacts` atom is not a ground fact of a `tier: quest`
 relation, lists no holder, or names a quest that is unknown or `unset` in that
-save.
+save, and when two of its atoms share a `key:`.
 
 A write that answers no call (the starting `facts` of a seed, and the `writes`
 of `hostWrite`, `raiseOccasion`, `advanceClock` and `newRun`) MUST NOT name a
