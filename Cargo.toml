@@ -24,7 +24,7 @@ clap = { version = "4", features = ["derive"] }
 proptest = "1"
 rayon = "1.12"
 tokio = { version = "1.52.3", features = ["full"] }
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
 console_error_panic_hook = "0.1"
 dashmap = "6.2.1"
 futures = "0.3.32"
