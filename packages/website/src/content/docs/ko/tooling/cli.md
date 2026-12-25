@@ -545,7 +545,7 @@ constraints:
 - `counterexamples`와 `related`(`E-CONSTRAINT-VIOLATED`)는 `violated`일 때만 비어 있지 않습니다.
 - `reachable`과 `scenario reach`는 하나의 도달 가능성 주장을 씁니다. 앵커가 없는 퀘스트는 `reachable holds [proven]`입니다([도달 가능성](/ko/connectivity/reachability/) 참고).
 - `E-CONSTRAINT-DECL` 항목은 `constraints`가 아니라 `diagnostics`에 있습니다.
-- `lute.project.yaml`이 있지만 불러오지 못하는 루트는 전체 프로젝트 `check`가 출력하는 매니페스트 진단을 출력하고 종료 코드 `1`로 끝납니다. `--json`이면 `data`는 `constraints: []`와 진단(`path` = 매니페스트)을 담습니다. 선언된 제약은 진단 없이 생략되지 않습니다.
+- `lute.project.yaml`이 있지만 불러오지 못하거나, 프로필이나 플러그인에 `check`를 멈추는 오류가 있는 루트는 전체 프로젝트 `check`가 내는 진단을 출력하고 종료 코드 `1`로 끝납니다. `--json`이면 `data`는 `constraints: []`와 진단(`path` = 매니페스트)을 담습니다. 선언된 제약은 진단 없이 생략되지 않습니다.
 
 ## Evidence levels
 
@@ -781,7 +781,7 @@ $ lute beats [--project <DIR>] [--occasion <OCCASION>]… [--target <TARGET>]…
 
 추가로 dsl 0.28.0부터 [종류 비트](/ko/tooling/play/#종류-대상) 또는 `for=` beat의 `when`이 일부 멤버에게 작성된 형태로 절대 성립하지 않거나(`occasion.target != 'village'`), 해당 멤버에 필요한 팩트를 생성하는 것이 아무것도 없으면 판정 열에 `never for <member>`를 표시합니다. 종류 beat는 해당 멤버의 사다리에, `for=` beat는 계기의 사다리에 표시합니다(`--json`에서는 `neverFor`). beat는 다른 멤버에게는 여전히 재생되므로 전체 프로젝트 `check`는 아무것도 보고하지 않습니다.
 
-`lute.project.yaml`이 있지만 로드되지 않는 프로젝트에는 보고할 사다리가 없습니다. `beats`는 `scenario`, `lore`, `impact`와 마찬가지로 매니페스트 진단을 출력하고 `1`로 종료합니다. `--json`에서는 `ok: false`로 답하며 `data.diagnostics`에 [`constraints`](#constraints)와 같은 형태의 `E-MANIFEST` 진단(`path`는 매니페스트)이 담깁니다.
+`lute.project.yaml`이 있지만 로드되지 않거나, 프로필이나 플러그인에 `check`를 멈추는 오류가 있는 프로젝트에는 보고할 사다리가 없습니다. `beats`는 `scenario`, `lore`, `impact`와 마찬가지로 전체 프로젝트 `check`가 내는 진단을 출력하고 `1`로 종료합니다. `--json`에서는 `ok: false`로 답하며 `data.diagnostics`에 [`constraints`](#constraints)와 같은 형태의 `E-MANIFEST`나 `E-PLUGIN-…` 진단(`path`는 매니페스트)이 담깁니다.
 
 ## calendar
 

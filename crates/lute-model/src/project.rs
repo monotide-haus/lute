@@ -601,6 +601,35 @@ impl ProjectModel {
         model.reconciled.diagnostics = model.project_diagnostics.clone();
         Ok(model)
     }
+    /// Why the model lacks some of what its manifest configures, each error
+    /// once: a manifest that does not load, or else a profile or plugin that
+    /// does not. A name declared twice is none of them: the first declaration
+    /// stands ([`ResolveDiag::stops_checking`]). Each comes with the line
+    /// whole-project `check` prints.
+    ///
+    /// [`ResolveDiag::stops_checking`]: lute_manifest::project::ResolveDiag::stops_checking
+    pub fn load_errors(&self) -> Vec<(String, Diagnostic)> {
+        if let Some(error) = self.manifest_error() {
+            return vec![(error.line.clone(), error.diagnostic.clone())];
+        }
+        let errors: BTreeSet<(&str, &str)> = self
+            .documents
+            .iter()
+            .flat_map(|document| &document.resolve_diags)
+            .filter(|diag| diag.stops_checking())
+            .map(|diag| (diag.code.as_str(), diag.message.as_str()))
+            .collect();
+        errors
+            .into_iter()
+            .map(|(code, message)| {
+                let raw = format!("{code}: {}", lute_core_span::plain_message(message));
+                (
+                    lute_load::project_diag_line(&raw),
+                    resolution_diagnostic(&raw),
+                )
+            })
+            .collect()
+    }
     pub fn has_resolution_errors(&self) -> bool {
         self.documents.iter().any(|document| document.resolve_error)
     }

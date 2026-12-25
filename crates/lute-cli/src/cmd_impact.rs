@@ -33,7 +33,7 @@ pub(crate) fn run_impact(
             ));
         }
     };
-    if let Some(code) = crate::project::manifest_failure([&model], None) {
+    if let Some(code) = crate::project::load_failure([&model], None) {
         return code;
     }
     if let Err(e) = impact::validate(&model, &query_target) {
