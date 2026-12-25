@@ -1,0 +1,29 @@
+{
+  "activity": "verification",
+  "actor": {
+    "agent_id": "lute-owner-FIZZ",
+    "role": "implementer",
+    "session_id": "01a29f98-7305-777a-bb2d-f58de124ee35"
+  },
+  "at": "2026-12-25T19:32:18.457038098Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "code_tree": "67c7a3cdefe44b72046aa30430af3a1b2a5cc8ee",
+  "digest": "sha256:1c4ab4bb9dd485f8d0e3de82b811fd02998a5157a30471274ea17dbecc0e8eba",
+  "evidence": {
+    "kind": "test-run",
+    "ref": "https://github.com/monotide-haus/lute/actions/runs/51835830621/job/160255048433"
+  },
+  "evidence_note": {
+    "summary": "CI job 'rust / tests (cli)' at 141763816: lute-cli integration test fact_tiers::facts_tiers_13_saved_quest_facts_come_back_with_their_owners passed (nextest 639/1515; 1515 run, 0 failed)"
+  },
+  "evidence_sha": "1417638162fa4dd3e7e5e1c7731132c4cf38b0b0",
+  "kind": "evidence",
+  "project_id": "root",
+  "proof": "package",
+  "run_seq": 13,
+  "scenario_id": "facts.tiers.13",
+  "schema": 3,
+  "staging_id": "acd78407",
+  "verification": "faithful",
+  "worktree_dirty": false
+}
