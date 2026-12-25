@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:45:26.617493763Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:e5fd37b5c6568d4dfdd9c95b1d48ab99c511c43c315625cf4a4dd762431a79d1",
+  "disposition": "open",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §5 (lines 100-110); brief F4 (lines 53-57) and line 82",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 1,
+  "severity": "blocker",
+  "stage": "plan",
+  "summary": "P1. Refusing quest-tier starting facts leaves a host no way to carry them across a bundle change. 'A host that resumes a game restores the snapshot' is false there: restore rejects any other bundle fingerprint or contract minor (0.38.0 §7.2; Runtime::restore), so after a content patch, and on the 0.54 to 0.55 upgrade, the only path is begin(seed) with facts plus save.quests, and §5 refuses the facts. Facts of a user-tier quest without rearm, which §3.2.4 keeps across every run, are silently lost or the seed is rejected. Smallest change: let the save part of a runtime seed and of a play script carry questFacts in the shape world uses (every owner a declared quest), let a host read it, keep refusing quest facts with no owner, and correct §5's last sentence, the brief's assumption and the Out of scope line; add an acceptance line: save, change the bundle, seed, the fact holds and is cleared by its owner's rearm; an unknown owner is refused.",
+  "worktree_dirty": false
+}
