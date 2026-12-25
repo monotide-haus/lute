@@ -472,12 +472,14 @@ fn bridge_project(tag: &str) -> TempProject {
             (
                 "a.lute",
                 "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\nplugins:\n  acme: {}\n\
+                 state:\n  scene.ping.a.ok: { type: bool, default: false }\n\
                  ---\n\n## S\n\n::ping{resultKey=\"a\"}\n\
                  @narrator: Asked.\n",
             ),
             (
                 "q.lute",
-                "---\nkind: quest\nid: qs\nuses: world.schema.yaml\nplugins:\n  acme: {}\n---\n\n\
+                "---\nkind: quest\nid: qs\nuses: world.schema.yaml\nplugins:\n  acme: {}\n\
+                 state:\n  scene.ping.b.ok: { type: bool, default: false }\n---\n\n\
                  <quest id=\"audit\" title=\"A\" start=\"run.go\" rearm=\"run.resetA\">\n  \
                  <objective id=\"o\" title=\"O\" done=\"true\">\n    ::ping{resultKey=\"b\"}\n  \
                  </objective>\n</quest>\n",
@@ -526,4 +528,83 @@ fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
         ),
     );
     assert!(text.contains("`tier: quest`"), "{text}");
+}
+
+/// `lute check --project` over `dir`.
+fn check(dir: &Path) -> String {
+    let out = run_cli(["check".as_ref(), "--project".as_ref(), dir.as_os_str()]);
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[test]
+fn facts_tiers_01_the_reported_project_is_refused_for_its_quest_write_in_a_scene() {
+    let dir = project(
+        "tiers-01",
+        "",
+        &[(
+            "a.lute",
+            "---\nkind: scene\nid: s1\non: visit\nuses: world.schema.yaml\n---\n\n## S\n\n\
+             ::assert{here(ada)}\n::assert{noted(ada)}\n@narrator: Hi.\n",
+        )],
+    );
+    let out = check(&dir);
+    assert_eq!(out.matches("[E-FACT-TIER-WRITE]").count(), 1, "{out}");
+    assert!(out.contains("`noted` is `quest`-tier"), "{out}");
+}
+
+#[test]
+fn facts_tiers_10_a_quest_write_outside_a_quest_is_refused() {
+    let dir = project(
+        "tiers-10",
+        "facts:\n  - noted(bo)\n",
+        &[
+            (
+                "l.lute",
+                "---\nkind: lore\nid: l\ntitle: L\nuses: world.schema.yaml\n---\n\
+                 <beat id=\"b\" on=\"visit\">\n  ::retract{noted(ada)}\n  @narrator: Beat.\n</beat>\n\
+                 <entry id=\"e\" on=\"read\">\n  ::assert{noted(ada)}\n  @narrator: Entry.\n</entry>\n",
+            ),
+            (
+                "q.lute",
+                &quests(&[quest("audit", "tier=\"run\"", "::assert{noted(ada)}")]),
+            ),
+        ],
+    );
+    let out = check(&dir);
+    let refused: Vec<&str> = out
+        .lines()
+        .filter(|l| l.contains("[E-FACT-TIER-WRITE]"))
+        .collect();
+    assert!(!refused.iter().any(|l| l.contains("q.lute")), "{out}");
+    assert_eq!(
+        refused.iter().filter(|l| l.contains("l.lute")).count(),
+        2,
+        "{out}"
+    );
+    assert!(out.contains("seed fact `noted(bo)`"), "{out}");
+}
+
+#[test]
+fn facts_tiers_18_two_beats_told_apart_by_a_scene_fact_do_not_tie() {
+    let beat = |id: &str, when: &str| {
+        format!(
+            "---\nkind: scene\nid: {id}\non: visit\nuses: world.schema.yaml\n{when}---\n\n## S\n\n\
+             @narrator: {id}.\n"
+        )
+    };
+    let dir = project(
+        "tiers-18",
+        "",
+        &[
+            ("a.lute", &beat("s.a", "when: \"holds('here', ['ada'])\"\n")),
+            ("b.lute", &beat("s.b", "")),
+            (
+                "c.lute",
+                "---\nkind: scene\nid: s.c\non: other\nuses: world.schema.yaml\n---\n\n## S\n\n\
+                 ::assert{here(ada)}\n@narrator: C.\n",
+            ),
+        ],
+    );
+    let out = check(&dir);
+    assert!(!out.contains("W-BEAT-PRIORITY-TIE"), "{out}");
 }

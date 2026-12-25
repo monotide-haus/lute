@@ -420,6 +420,7 @@ fn component_env(params: &[(String, Type)], host: &Env) -> Env {
         seasons: Default::default(),
         occasion_scopes: Default::default(),
         host_tokens: std::sync::Arc::clone(&host.host_tokens),
+        quest_writes: true,
     }
 }
 

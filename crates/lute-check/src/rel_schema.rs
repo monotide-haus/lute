@@ -1253,6 +1253,22 @@ fn check_seeds(
         if !sound {
             continue;
         }
+        let tier = vocab
+            .relations
+            .get(&f.fact.relation)
+            .and_then(|decl| vocab.tier_of(decl));
+        if tier == Some("quest") {
+            let message = format!(
+                "seed fact `{}`: `{}` is `quest`-tier, and a seed has no quest to hold it, so \
+                 nothing could reset or restore it (dsl 0.55.0 §4)",
+                f.raw, f.fact.relation
+            );
+            diags.push(at_origin(
+                crate::fact_write::diag(crate::fact_write::E_FACT_TIER_WRITE, message, f.span),
+                origin,
+            ));
+            continue;
+        }
         let Some((key, fact)) = keyed_seed(vocab, &f.fact) else {
             continue;
         };

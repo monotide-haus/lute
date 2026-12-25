@@ -174,6 +174,18 @@ fn check_write(
         )];
     }
 
+    if vocab.tier_of(decl) == Some("quest") && !ctx.env.quest_writes {
+        return vec![diag(
+            E_FACT_TIER_WRITE,
+            format!(
+                "relation `{}` is `quest`-tier: only a quest body can write it, since its facts \
+                 are held by the quests that write them (dsl 0.55.0 §4)",
+                pattern.relation
+            ),
+            span,
+        )];
+    }
+
     // Author-writable (`scene`/`run`/`user`/`quest`-scratch base relation):
     // arity/domain/wildcard-legality validation via the shared closure
     // checker (Task 7).
@@ -189,7 +201,7 @@ fn check_write(
 
 /// Build a `Layer::Staging` error diagnostic (`::assert`/`::retract` are
 /// staging directives, dsl 0.3.0 §5 — Global Constraints' layer table).
-fn diag(code: &str, message: String, span: Span) -> Diagnostic {
+pub(crate) fn diag(code: &str, message: String, span: Span) -> Diagnostic {
     Diagnostic {
         code: code.to_string(),
         severity: Severity::Error,

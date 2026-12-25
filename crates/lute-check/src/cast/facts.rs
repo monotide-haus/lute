@@ -352,14 +352,28 @@ pub(crate) fn unit_facts(
             continue;
         };
         let tier = decl.tier.as_deref().unwrap_or("run");
-        for (_, _, args) in sites.iter().filter(|(p, k, _)| here(p, *k)) {
+        // 0.55.0 §6: a scene fact does not hold when a presentation starts,
+        // whoever asserts it, unless a seed names it.
+        let scene = tier == "scene";
+        for (_, _, args) in sites.iter().filter(|(p, k, _)| scene || here(p, *k)) {
             let Some(ground) = args.iter().cloned().collect::<Option<Vec<String>>>() else {
                 continue;
             };
             let fact = format!("{rel}({})", ground.join(", "));
+            if scene && out.iter().any(|f: &UnitFact| f.key == fact) {
+                continue;
+            }
+            let seeded = || {
+                vocab
+                    .facts
+                    .iter()
+                    .any(|f| f.fact.relation == *rel && unifiable(&pattern_args(&f.fact), args))
+            };
             let spent_by_run = matches!(once, BeatOnce::Run | BeatOnce::User);
             let persists = if decl.derive {
                 Some(format!("rules may derive `{fact}` too"))
+            } else if scene {
+                seeded().then(|| format!("`{fact}` is a `facts:` seed"))
             } else if decl.reserved {
                 Some(format!(
                     "the engine may assert `{fact}` (a reserved relation)"
@@ -388,11 +402,7 @@ pub(crate) fn unit_facts(
                 .find(|(p, k, a)| !here(p, *k) && unifiable(a, args))
             {
                 Some(format!("`{fact}` is also asserted in {}", other.display()))
-            } else if vocab
-                .facts
-                .iter()
-                .any(|f| f.fact.relation == *rel && unifiable(&pattern_args(&f.fact), args))
-            {
+            } else if seeded() {
                 Some(format!("`{fact}` is a `facts:` seed"))
             } else {
                 None
