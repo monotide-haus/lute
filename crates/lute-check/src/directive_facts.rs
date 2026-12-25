@@ -372,38 +372,44 @@ pub fn effect_only_blocker(snapshot: &CapabilitySnapshot, tag: &str) -> Option<&
     })
 }
 
+/// Whether a call of `tag` declares a bridge result: its answer may then
+/// write facts (0.55.0 §5.1).
+pub(crate) fn has_bridge_result(snapshot: &CapabilitySnapshot, tag: &str) -> bool {
+    use lute_manifest::schema::WriteValue;
+    snapshot
+        .directive(tag)
+        .and_then(|decl| decl.effects.as_ref())
+        .is_some_and(|e| {
+            e.writes
+                .iter()
+                .any(|w| matches!(w.value, WriteValue::FromBridgeResult { .. }))
+        })
+}
+
 /// 0.55.0 §6.3: which of the `scene` and `quest` tiers, in that order, some
 /// bridge answer of `docs` can write. Only a call with a bridge result is
 /// answered: in a quest body its answer writes both tiers, elsewhere scene
-/// facts only. A component's call counts for both, since a quest body may
-/// `::use` it.
+/// facts only. A component's calls count where its hosts `::use` it, which
+/// splices them there.
 pub(crate) fn bridge_written_tiers(docs: &[crate::ProjectDoc<'_>]) -> (bool, bool) {
     use crate::cast::{doc_bodies, visit};
-    use lute_manifest::schema::WriteValue;
     let mut scene = false;
     for item in docs {
+        if crate::meta::infer_meta_kind_from_shape(&item.doc.meta, true)
+            == Some(crate::meta::MetaKind::Component)
+        {
+            continue;
+        }
         let answered = |body: &Vec<Node>| {
             let mut found = false;
             visit(body, &mut |node| {
                 if let Node::Directive(d) = node {
-                    found |= item
-                        .snapshot
-                        .directive(&d.tag)
-                        .and_then(|decl| decl.effects.as_ref())
-                        .is_some_and(|e| {
-                            e.writes
-                                .iter()
-                                .any(|w| matches!(w.value, WriteValue::FromBridgeResult { .. }))
-                        });
+                    found |= has_bridge_result(item.snapshot, &d.tag);
                 }
             });
             found
         };
-        let component = crate::meta::infer_meta_kind_from_shape(&item.doc.meta, true)
-            == Some(crate::meta::MetaKind::Component);
-        if item.doc.quests.iter().any(|q| answered(&q.body))
-            || (component && doc_bodies(item.doc).any(answered))
-        {
+        if item.doc.quests.iter().any(|q| answered(&q.body)) {
             return (true, true);
         }
         scene = scene || doc_bodies(item.doc).any(answered);

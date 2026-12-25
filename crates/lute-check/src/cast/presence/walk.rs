@@ -1,7 +1,9 @@
 use super::{
-    Arm, ClipNode, Directive, EXPAND_DEPTH, Expr, FactPattern, Match, Node, Presence, affected,
-    call, is_condition, literal_attr, op, pattern_args, subject_text, visit, write_effects,
+    Arm, ClipNode, Directive, EXPAND_DEPTH, Effect, Expr, FactPattern, Match, Node, Presence,
+    affected, call, is_condition, literal_attr, op, pattern_args, subject_text, visit,
+    write_effects,
 };
+use crate::directive_facts::has_bridge_result;
 use crate::reward_effects::{GrantEffect, GrantPoint};
 
 impl Presence<'_> {
@@ -200,6 +202,9 @@ impl Presence<'_> {
                 self.kill_fact(pattern, up);
             }
         }
+        if has_bridge_result(&self.folded.snapshot, &d.tag) {
+            self.kill_answerable();
+        }
     }
 
     /// 0.50.0 §5.4: reward effects, each a write like the `::assert` /
@@ -348,9 +353,29 @@ impl Presence<'_> {
         }
         let args = pattern_args(pattern);
         let effects = write_effects(&self.folded.env.rel_vocab, &pattern.relation, args, up);
+        self.kill_affected(&effects);
+    }
+
+    fn kill_affected(&mut self, effects: &[Effect]) {
         for g in &mut self.guards {
-            if g.live && affected(&effects, g) {
+            if g.live && affected(effects, g) {
                 g.live = false;
+            }
+        }
+    }
+
+    /// 0.55.0 §6.3: a bridge answer may assert or retract any fact of a
+    /// `reserved:` scene relation, so no guard resting on one counts after
+    /// the call.
+    fn kill_answerable(&mut self) {
+        let folded = self.folded;
+        let vocab = &folded.env.rel_vocab;
+        for (name, decl) in &vocab.relations {
+            if decl.reserved && decl.tier.as_deref() == Some("scene") {
+                for up in [true, false] {
+                    let any = vec![None; decl.args.len()];
+                    self.kill_affected(&write_effects(vocab, name, any, up));
+                }
             }
         }
     }
@@ -361,6 +386,7 @@ impl Presence<'_> {
         let mut facts = Vec::new();
         let mut quests = Vec::new();
         let mut calls = Vec::new();
+        let mut answered = false;
         let folded = self.folded;
         let vocab = &folded.env.rel_vocab;
         let mut directive = |d: &Directive| {
@@ -370,6 +396,7 @@ impl Presence<'_> {
             if let Some(facts) = vocab.call_facts(d) {
                 calls.push(facts);
             }
+            answered |= has_bridge_result(&folded.snapshot, &d.tag);
         };
         visit(nodes, &mut |node| match node {
             Node::Set(s) => paths.push(s.path.clone()),
@@ -398,6 +425,9 @@ impl Presence<'_> {
             for (pattern, up) in facts.writes() {
                 self.kill_fact(pattern, up);
             }
+        }
+        if answered {
+            self.kill_answerable();
         }
     }
 }
