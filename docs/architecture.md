@@ -641,6 +641,9 @@ Closed vocabulary blocks in frontmatter, unioned across `uses`/`extends` composi
 - `relations:`: `name: { args: [Kind|Enum|bool, …], tier?, derive?, reserved?, key? }`. `tier`
   defaults to `run`; `derive: true` marks a relation as engine-computed by `rules:` (never
   author-written); `reserved: true` marks a relation as engine-populated by non-Datalog means.
+  The runtime bounds `scene` and `quest` facts (0.55.0 §3): a `scene` fact ends with its
+  presentation and the seeds hold again; a `quest` fact is held by the quests that wrote it
+  (`questFacts`) and ends when the last of them returns to `unset`.
 - `facts:`: ground seed facts, checked exactly like a seeded `::assert` (D12: no wildcards).
 - `rules:`. Horn clauses, `Head :- Body` (spec Appendix C grammar).
 
@@ -656,7 +659,8 @@ arms): **NOT inside `<track>` clips** (D9; an `::assert` there parses as an unkn
 
 Write policy (`fact_write.rs`), checked in order: `derive: true` → `E-DERIVED-WRITE` (it's
 `rules:`-computed); `reserved: true` → `E-RELATION-RESERVED-WRITE`; `app`-tier → `E-FACT-TIER-WRITE`
-(mirrors `E-APP-READONLY` for scalar state); otherwise the pattern's arity/domain is validated by
+(mirrors `E-APP-READONLY` for scalar state); `quest`-tier outside a quest body → the same code,
+since no quest would clear the fact (0.55.0 §4); otherwise the pattern's arity/domain is validated by
 the same closure checker seed facts use. Lowered to `Command::Assert`/`Command::Retract`
 (`AssertCmd`/`RetractCmd`): ground-literal patterns, position-ordered alongside every other command.
 

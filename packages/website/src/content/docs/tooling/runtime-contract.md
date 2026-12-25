@@ -82,6 +82,12 @@ const hud = Effect.gen(function* () {
 Keep the numeric position for ordering, and use `ClockView.slot` and
 `ClockView.weekdayLabel` for display text.
  
+## 0.55 runtime additions
+
+**Breaking.** The facts of `tier: scene` and `tier: quest` relations are cleared at run time; an engine that keeps its own fact base MUST do the same. A scene fact ends with its presentation and the relation's seed facts hold again. A quest fact is held by the quests whose bodies or rewards wrote it and ends when the last of them returns to `unset`; `::retract` and a `key:` replacement remove it with all its holders. Clearing emits no `retract` record.
+
+The world view, the snapshot's `world` and a seed's `save` gain `questFacts` (fact → sorted holding quest ids), and each entry of `world.deferredHandlers` gains the quest instance. A write that answers no call may not name a `scene`- or `quest`-tier relation, and `bridgeResult.writes` take the tiers their call can hold. A `0.54` snapshot is refused by the version check. See the [runtime event contract](https://github.com/journeyWorker/lute/blob/main/docs/runtime/event-contract.md#scene-and-quest-facts-055). No IR field changes.
+
 ## 0.52 additions
 
 Every 0.52 IR change is additive: a project that uses none of the new constructs compiles to byte-identical artifacts, `capabilitySnapshot` included. The contract schemas are renamed to the `-0.52` line. One event shape changes: the `awaitChoice` menu carries rendered text.

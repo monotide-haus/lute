@@ -80,6 +80,12 @@ const hud = Effect.gen(function* () {
 정렬에는 숫자 위치를 사용하고, 표시 문자열에는 `ClockView.slot`과
 `ClockView.weekdayLabel`을 사용하세요.
  
+## 0.55 런타임 추가 사항
+
+**호환되지 않는 변경.** `tier: scene`과 `tier: quest` 관계의 사실을 실행 중에 지웁니다. 자체 사실 저장소를 두는 엔진도 그렇게 해야 합니다. scene 사실은 표시(presentation)가 끝날 때 사라지고 그 관계의 시드 사실이 다시 성립합니다. quest 사실은 그것을 쓴 본문이나 보상의 퀘스트가 보유하며, 마지막 보유 퀘스트가 `unset`으로 돌아가면 사라집니다. `::retract`와 `key:` 교체는 모든 보유자와 함께 지웁니다. 지울 때 `retract` 레코드는 나오지 않습니다.
+
+world view, 스냅숏의 `world`, 시드의 `save`에 `questFacts`(사실 → 정렬된 보유 퀘스트 id)가 생기고, `world.deferredHandlers`의 각 항목에 퀘스트 인스턴스가 더해집니다. 어떤 호출에도 답하지 않는 쓰기는 `scene`이나 `quest` 등급 관계를 적을 수 없고, `bridgeResult.writes`는 그 호출이 보유할 수 있는 등급만 받습니다. `0.54` 스냅숏은 버전 검사에서 거부됩니다. [런타임 이벤트 계약](https://github.com/journeyWorker/lute/blob/main/docs/runtime/event-contract.md#scene-and-quest-facts-055)을 참고하세요. IR 필드는 바뀌지 않습니다.
+
 ## 0.52 추가 사항
 
 0.52의 IR 변경은 모두 추가형입니다. 새 구성을 쓰지 않는 프로젝트는 `capabilitySnapshot`을 포함해 바이트 단위로 같은 아티팩트로 컴파일됩니다. 계약 스키마의 이름은 `-0.52` 계열로 바뀝니다. 이벤트 형태는 하나 바뀝니다. `awaitChoice` 메뉴가 렌더링된 텍스트를 담습니다.

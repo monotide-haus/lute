@@ -52,6 +52,7 @@ This example is a `Seed`:
     "visited": ["prologue"],
     "presented": {"user": ["mira.intro"], "run": []},
     "quests": {"findTheKey": "active"},
+    "questFacts": {"clue(ledger)": ["findTheKey"]},
     "questInstances": {"findTheKey": 2},
     "entriesRead": {"user": [], "run": []}
   }
@@ -117,6 +118,32 @@ Each of the following examples is an `Input`:
 ```json
 {"type": "newRun", "writes": {"accept": ["findTheKey"]}}
 ```
+
+### Scene and quest facts (0.55)
+
+A fact of a `tier: scene` relation ends with the presentation that holds it, and
+the relation's seed facts hold again. A fact of a `tier: quest` relation is held
+by the quests whose bodies or rewards wrote it and ends when the last of them
+returns to `unset`. Neither emits a `retract` record, so a host reads `facts`
+and `questFacts` from the world view instead of copying records.
+
+`questFacts` maps each live quest-tier fact to its holders, sorted. It is absent
+when there is none. The world view carries it beside `quests`, the snapshot's
+`world` carries it, and a seed's `save` MAY give it with the quest statuses. A
+seed is refused when a `questFacts` atom is not a ground fact of a `tier: quest`
+relation, lists no holder, or names a quest that is unknown or `unset` in that
+save.
+
+A write that answers no call (the starting `facts` of a seed, and the `writes`
+of `hostWrite`, `raiseOccasion`, `advanceClock` and `newRun`) MUST NOT name a
+`scene`- or `quest`-tier relation. The `writes` of `bridgeResult` follow the
+call: a call in a scene, beat or entry accepts `scene` facts; a call in a quest
+body accepts `scene` and `quest` facts, the latter held by that quest. Each
+refusal is `E-RUNTIME-INPUT` with the state unchanged.
+
+Each entry of the snapshot's `world.deferredHandlers` is `[document, body,
+quest instance]`: a body selected before its quest's last reset leaves no fact
+held.
 
 ### Writes that belong to the ending (0.44)
 
