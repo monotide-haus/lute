@@ -46,7 +46,7 @@ const runtime: SaveRuntime = {
     continuation: null,
     project,
     request: 0,
-    snapshotVersion: "0.54",
+    snapshotVersion: "0.55",
     world,
   },
   log: [],
@@ -171,7 +171,7 @@ describe("SaveStore", () => {
         ],
         [
           "save:2:metadata",
-          JSON.stringify({ saveVersion: "0.54", project: "other", savedAt: "", label: "theirs" }),
+          JSON.stringify({ saveVersion: "0.55", project: "other", savedAt: "", label: "theirs" }),
         ],
         ["save:3:metadata", "not-json"],
       ]),

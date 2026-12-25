@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: errand
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 title: Errand
 ---
 <quest id="errand" title="Errand" start="true" rearm="run.restock">

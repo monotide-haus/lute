@@ -36,9 +36,9 @@ use crate::session::{
 };
 
 /// The event contract version outputs and snapshots are stamped with.
-pub const EVENT_VERSION: &str = "0.54.1";
+pub const EVENT_VERSION: &str = "0.55.0";
 /// The execution IR version this runtime executes (major.minor gate).
-pub const IR_VERSION: &str = "0.54.1";
+pub const IR_VERSION: &str = "0.55.0";
 
 #[cfg_attr(feature = "json-schema", derive(schemars::JsonSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]

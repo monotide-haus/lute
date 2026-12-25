@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: repeat
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 title: Repeat
 ---
 <quest id="repeat" title="Repeat" tier="run" start="true">

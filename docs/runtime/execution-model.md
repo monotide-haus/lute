@@ -3,7 +3,7 @@
 This directory is the **runtime contract**: what an engine must implement to
 *consume* a compiled Lute artifact. Lute itself is a total, side-effect-free
 compiler — it checks a `.lute` document and lowers it to the execution IR
-described by the current schema (`schemas/lute-ir-0.54.schema.json`). It runs
+described by the current schema (`schemas/lute-ir-0.55.schema.json`). It runs
 no CEL, no Datalog fixpoint, keeps no fact store, and fires no bridge at
 compile time. Everything on the far side of the execution IR is the engine's
 job.
@@ -86,7 +86,7 @@ loads, exactly as it concatenates the command streams.
 
 `lute compile --project` writes that union, plus the document table and the
 project-wide capability vocabulary, as `project.index.json`. Its shape is the
-`projectIndex` definition of `schemas/lute-ir-0.54.schema.json`: the index
+`projectIndex` definition of `schemas/lute-ir-0.55.schema.json`: the index
 `$defs` (`projectIndex`, `indexDocument`, `indexEntry`, `indexBeat`,
 `indexOccasion`, `indexStateDomain`, `indexDef`, `fieldType`) are generated
 from the Rust index types by `lute-contract-schema` and `$ref` the hand-written

@@ -282,7 +282,7 @@ diagnostics, the compiled JSON IR, and a mock-driven trace, all in your browser.
 # Installation
 
 Lute ships as a single command-line tool, `lute`. It reads `.lute` scenario files and checks,
-compiles, traces, and inspects them. The current language version is **0.54.1**.
+compiles, traces, and inspects them. The current language version is **0.55.0**.
 
 ## Quick start with `bunx`
 
@@ -338,9 +338,9 @@ Whichever route you took, confirm the tool is on your `PATH`:
 
 ```
 $ lute version
-lute toolchain 0.54.1
-language      0.54.1
-IR schema     0.54.1
+lute toolchain 0.55.0
+language      0.55.0
+IR schema     0.55.0
 ```
 
 The three lines are the **toolchain** (this CLI), the **language** the checker enforces, and the
@@ -353,10 +353,10 @@ For scripts and CI, `--json` answers with one line, and the same three axes are 
 
 ```
 $ lute version --json
-{"ok":true,"data":{"ir":"0.54.1","language":"0.54.1","toolchain":"0.54.1"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":true,"data":{"ir":"0.55.0","language":"0.55.0","toolchain":"0.55.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
-(`lute --version` also works and prints just `lute 0.54.1` — the toolchain axis alone.)
+(`lute --version` also works and prints just `lute 0.55.0` — the toolchain axis alone.)
 
 If your editor runs the language server, check that it is the same build: `lute-lsp --version`
 prints `lute-lsp <version>`, and `lute doctor` compares the `lute-lsp` first on your `PATH` with
@@ -385,7 +385,7 @@ whole-project `lute check`, `lute test`, and `lute play` pass as scaffolded.
 This is the "start here" for a scenario writer who has never touched Lute — no compiler background
 required. It builds **one small real scene** from an empty file, step by step, running the actual
 `lute` tool at every step so you can see exactly what it says. It targets language version
-**0.54.1**.
+**0.55.0**.
 
 You need a plain-text editor, a terminal, and the `lute` command
 ([install it first](/getting-started/installation/)). Everything you write here is **core Lute
@@ -698,8 +698,8 @@ plays — one entry per line, choice, and jump, in order:
 $ lute compile my-scene.lute
 {
   "kind": "scene",
-  "lute": "0.54.1",
-  "irVersion": "0.54.1",
+  "lute": "0.55.0",
+  "irVersion": "0.55.0",
   "capabilitySnapshot": "529a74383209e1736d16b44daa4c140501893cd74051ec6b53ad0c8ebfe457ae",
   "requiredSemantics": [
     "lute.core/1"
@@ -1748,7 +1748,7 @@ Create `scenes/crime-scene.lute`:
 ```lute check="docs/examples/investigation/scenes/crime-scene.lute"
 ---
 kind: scene
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 id: detective.s01ep01
 title: The Study
 # No `after:`, so this scene is where the case starts.
@@ -1795,7 +1795,7 @@ Create `scenes/interview.lute`:
 ```lute check="docs/examples/investigation/scenes/interview.lute"
 ---
 kind: scene
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 id: detective.s01ep02
 title: The Interview Room
 # Comes after the crime scene.
@@ -1861,7 +1861,7 @@ Create `quests/identify-killer.lute`:
 ```lute check="docs/examples/investigation/quests/identify-killer.lute"
 ---
 kind: quest
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 uses: ../world.schema.yaml
 title: Identify the Killer
 ---
@@ -1894,7 +1894,7 @@ Create `scenes/confrontation.lute`:
 ```lute check="docs/examples/investigation/scenes/confrontation.lute"
 ---
 kind: scene
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 id: detective.s01ep03
 title: The Confrontation
 # Comes after the interview.
@@ -2216,8 +2216,8 @@ Once a document checks clean it compiles to its JSON command-record artifact:
 lute compile scenes/crime-scene.lute --project . -o crime-scene.json
 ```
 
-Exit `0`; `crime-scene.json` is stamped `"lute": "0.54.1"` /
-`"irVersion": "0.54.1"`. Every document in the project compiles. That artifact —
+Exit `0`; `crime-scene.json` is stamped `"lute": "0.55.0"` /
+`"irVersion": "0.55.0"`. Every document in the project compiles. That artifact —
 not the source — is what an engine plays through the
 [runtime contract](/tooling/runtime-contract/).
 
@@ -2498,7 +2498,7 @@ the title screen; `ui.title.music` uses the `assets:` key `title-music`;
 never raises it itself:
 
 ```yaml check="docs/examples/quayside/player.bindings.yaml"
-bindingsVersion: "0.54"
+bindingsVersion: "0.55"
 canvas: { width: 1280, height: 720 }
 assetsBase: assets/
 assets:
@@ -2530,7 +2530,7 @@ flow:
 ```
 
 Every referenced placeholder file is committed under `docs/examples/quayside/assets/`.
-The manifest uses `bindingsVersion: "0.54"`; see the [bindings reference](/player/bindings/)
+The manifest uses `bindingsVersion: "0.55"`; see the [bindings reference](/player/bindings/)
 for the complete catalogue.
 
 ## 5. A player-web host
@@ -16081,7 +16081,7 @@ In JSON mode a command prints exactly one line on stdout: compact UTF-8 JSON, th
 
 ```console
 $ lute version --json
-{"ok":true,"data":{"ir":"0.54.1","language":"0.54.1","toolchain":"0.54.1"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":true,"data":{"ir":"0.55.0","language":"0.55.0","toolchain":"0.55.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
 | Member | Present | Content |
@@ -16134,13 +16134,13 @@ esac
 `lute check missing.lute --json` exits **2** and prints:
 
 ```json
-{"ok":false,"error":{"code":"PATH_NOT_FOUND","message":"lute: cannot read missing.lute: no such file or directory","refused":true,"retryable":false,"x-lute":{"path":"missing.lute"}},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":false,"error":{"code":"PATH_NOT_FOUND","message":"lute: cannot read missing.lute: no such file or directory","refused":true,"retryable":false,"x-lute":{"path":"missing.lute"}},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
 `lute check scenes/a.lute --wip --json` names the argument at fault:
 
 ```json
-{"ok":false,"error":{"code":"INPUT_INVALID","field":"/wip","message":"lute check: --wip belongs to the whole-project mode — drop the document operands (lute check --wip [--project <DIR>])","reason":"CONSTRAINT","refused":true,"retryable":false},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":false,"error":{"code":"INPUT_INVALID","field":"/wip","message":"lute check: --wip belongs to the whole-project mode — drop the document operands (lute check --wip [--project <DIR>])","reason":"CONSTRAINT","refused":true,"retryable":false},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"check","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
 | Member of `error` | Present | Content |
@@ -16267,7 +16267,7 @@ The data comes from the parser's own definition, so it cannot drift from `--help
 Each `lute` command that runs (exit **0** or **1**) appends one line to `telemetry.jsonl` in Lute's state directory — `$XDG_STATE_HOME/lute` when that is an absolute path, else `$HOME/.local/state/lute`; `%LOCALAPPDATA%\lute` on Windows:
 
 ```json
-{"v":1,"ts":1760400000000,"lute":"0.54.1","command":"check","json":true,"exit":0,"durationMs":12}
+{"v":1,"ts":1760400000000,"lute":"0.55.0","command":"check","json":true,"exit":0,"durationMs":12}
 ```
 
 A refused call (exit **2**), `--help`, `--version` and `lute schema` record nothing. The line above is the whole record: the command id (or `null`), whether the run was in JSON mode, the exit code, the wall time and the toolchain version. No argument or flag value, path, file content, output or environment is recorded, and nothing is sent anywhere — the file stays on your machine. It is rotated to `telemetry.jsonl.1` at 1 MiB; recording is best-effort and never changes a command's output or exit code. Turn it off with `LUTE_TELEMETRY=0` (or `false`, `off`, `no`) or `DO_NOT_TRACK=1`; `lute doctor` shows which (`• Telemetry: off (LUTE_TELEMETRY)`, or the file path when it is on). The repository's own tests, scripts and CI run with it off.
@@ -16580,7 +16580,7 @@ calendar aggregate results also carry `scope`. Parse, type, and declaration
 errors omit evidence.
 
 The impact and constraints sections were introduced in the historical 0.34.0
-contract; the repository's current release is 0.54.1 and the AI edit-loop
+contract; the repository's current release is 0.55.0 and the AI edit-loop
 commands are documented below.
 
 ## compile
@@ -16755,7 +16755,7 @@ With `--json`, `data` holds the compiled condition: `cel`, `authored` when it di
 
 ```console
 $ lute expr "@at(3, 'night')" --json
-{"ok":true,"data":{"cel":"(run.day == 3 && run.slot == 'night')","authored":"@at(3, 'night')","expr":{"op":"&&","l":{"op":"==","l":{"path":"run.day"},"r":{"int":3}},"r":{"op":"==","l":{"path":"run.slot"},"r":{"string":"night"}}},"diagnostics":[]},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"expr","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":true,"data":{"cel":"(run.day == 3 && run.slot == 'night')","authored":"@at(3, 'night')","expr":{"op":"&&","l":{"op":"==","l":{"path":"run.day"},"r":{"int":3}},"r":{"op":"==","l":{"path":"run.slot"},"r":{"string":"night"}}},"diagnostics":[]},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"expr","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
 ## trace
@@ -17242,9 +17242,9 @@ Diagnose the local toolchain and project setup: the version axes, the project ma
 
 ```console
 $ lute doctor --project .
-  • toolchain version: 0.54.1
-  • language version: 0.54.1
-  • IR schema version: 0.54.1
+  • toolchain version: 0.55.0
+  • language version: 0.55.0
+  • IR schema version: 0.55.0
   ✓ lute.project.yaml: found at ./lute.project.yaml
   ✓ content documents: 7 `.lute` file(s) under .
   • play scripts: 1 `*.play.yaml`
@@ -17254,7 +17254,7 @@ $ lute doctor --project .
   • occasions (beats answering): 3 declared, 7 beat(s) — dayEnd (1), talk (4), townVisit (2)
   • vocabulary slots declared: emotion, action (exits: fadeOut/hide), anchor (default: center), mood, volume, musicPlayback, vfxType
   • VS Code extension: not detectable from the CLI
-  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.54.1
+  ✗ lute-lsp on PATH: /usr/local/bin/lute-lsp reports no version (older than 0.22.0) — differs from lute 0.55.0
       → reinstall the language server from this toolchain (`cargo install --path crates/lute-lsp`) and restart the editor
   …
 ```
@@ -17296,7 +17296,7 @@ $ lute play --script <FILE> [--project <DIR>] [--providers <DIR>] [--permission-
 Play a story through a WHOLE project as a sequence of raised **occasions** (dsl 0.21.0) — the reference-runtime consumer of [beats and occasions](/tooling/play/). The project (`--project`, else discovered) is compiled once, in memory, with the same gate and declaration union the project compile uses (scene, quest, and lore documents). `--engine <FILE>` loads `lute.engine.yaml`, performs the exact-major.minor IR gate first, then compares the project-index `requiredSemantics` union with `supportedIds`. A missing id refuses with exit **2** and `E-ENGINE-SEMANTICS` before any step, command, condition, asset, or bridge runs; malformed matrices and unsupported IR lines use `E-ENGINE-MATRIX` / `E-ENGINE-IR-VERSION`. Omit it for the built-in `reference` matrix. The required `--script` is a `*.play.yaml` file with a closed key set. Its `steps:` each do one thing — raise an `occasion:` (with `target:`, `pick:`, and a step-local `choose:` that replaces the script's `choose:` key by key for that presentation), start a `newRun:`, write what the engine owns with `engine:` (`state:` literals or `{ add: <n> }`, `facts:`, `retract:`), fire a world `event:`, move a declared clock with `advance: slot | day | <n>` (dsl 0.24.0: writes the clock's paths, settles the quests, raises `dayEnd` / `dayStart` at each midnight it crosses and the `slot` occasion once where it stops, per the clock's `raise:`; it may carry the same moment's `engine:` writes, which are applied and settled before the clock moves, so every `dayEnd` / `dayStart` on the way and the final raise read them), or end the playthrough with `end: true` — and any step may carry `label:`, `repeat: <n>`, its own `bridges:` answers, and `expect: { winner, offered, notOffered, presented, options, quests, state, facts, notFacts }`; `- include: <file>` splices another file's steps in place. Beside `steps:`, the script takes the `lute trace --mock` grammars for `state:`, `facts:`, `choose:` and `bridges:`, a save to start from (`visited:`, `presented: { run, user }`, `quests:`, `entriesRead: { run, user }`), `derive:`, and a top-level `expect: { exit, quests, state, facts, notFacts, transcriptContains, transcriptLacks }` judging the end of the play (dsl 0.22.0). Each occasion step lists the occasion's candidate beats with their verdicts, presents the winner (or the step's `pick` on a `select: all` occasion; `pick: none`, or no `pick` when nothing is eligible, presents nothing) through `lute run`'s reference evaluator, and advances every quest lifecycle, so later `when` conditions and `after: completed(…)` see real progress. With `--json`, `data` is the same transcript as one object.
 
 Since dsl 0.26.0: `advance: { to: <slot> }` / `advance: { to: { weekday, slot } }` moves the clock to the next such position (forward only, never zero steps), and a step `expect:` takes `clock: { weekday, slot, day }` (since 0.28, also `ended`); `engine: { accept: [quest ids] }` accepts an accept-driven quest mid-play (`quest <id> accepted (engine)`); an entry may be named `<document id>.<entry id>` in `pick:`, `entriesRead:` and the selection expectations; a beat targeting `kind:<kind>` answers every member of the kind; a guarded directive that did not run prints `skip ::give{item="potion"} — when: false`; a bridge answer is typed by its result slot or the capability's `result:`, and an untyped one is refused (exit **2**); and a project whose documents declare one state path with two types is refused (exit **1**). The project loads once per play — on Monster League a play load fell from about 12 s to about 1.5 s. See [Playing a story](/tooling/play/).
-`--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.54.1"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
+`--events` emits a resumable runtime event stream as compact JSON Lines: the first line contains the seed and its output, then each input the player takes is paired with its output (including `choose` and `bridgeResult` answers). Every output carries `eventVersion: "0.55.0"`. It cannot be combined with `--json`, `--ir`, `--derivation`, or `--conditions-output`.
 
 `--no-derive` (or the script's `derive: false`; the flag wins) stops applying the project's Datalog rules, so an unmocked derived atom is unknown and halts the walk incomplete. `--derivation <ATOM>` (repeatable) prints, after the play, the derivation tree of a ground atom — the rule used and each premise's own support (seed fact, asserted, or derived in turn), negated premises shown `(absent)` — or, when it does not hold, every rule that could conclude it with its failing premises; `--json` carries the same tree under `explain`.
 
@@ -17915,16 +17915,16 @@ $ lute play --project <DIR> --script <FILE> [--json] [--ir] [--quiet] [--no-deri
 `--events` writes a resumable runtime stream as compact JSON Lines. The first
 line contains the seed and its output; every following line pairs the input
 the player took with its output, including `choose` and `bridgeResult`
-answers. Each output is stamped with `eventVersion: "0.54.1"`. The stream is
+answers. Each output is stamped with `eventVersion: "0.55.0"`. The stream is
 exclusive with `--json`, `--ir`, `--derivation`, and `--conditions-output`.
 
 A short real stream from the hub conformance project looks like this (the
 first choice opens a second await):
 
 ```json
-{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.54.1","events":[]}}
-{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.54.1","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
-{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.54.1","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
+{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.55.0","events":[]}}
+{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.55.0","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
+{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.55.0","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
 ```
 
 - `--project <DIR>` — the project root (`lute.project.yaml` and its plugins). The project is compiled whole, in memory, with the same gate and declaration union `compile --project` uses (scene, quest, and lore documents). A project whose documents declare one state path with two types fails that gate (`E-STATE-DECL-CONFLICT`, dsl 0.26.0 §2.1), and the play refuses to start (exit 1). The project is loaded once per play; since dsl 0.26.0 its fact analysis is prepared once per project root instead of once per beat, so loading Monster League (818 beats, 211 static facts) fell from about 12 s to about 1.5 s, and a long play is bound by its steps, not its load.
@@ -21128,7 +21128,7 @@ the condensed runtime contract; the full, source-grounded specification is in
 [`docs/runtime/`](https://github.com/journeyWorker/lute/tree/main/docs/runtime).
 The `lute.engine.yaml` matrix format is specified in
 [`0.33.0.md §4`](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.33.0.md#4-engine-capability-matrix).
-[`schemas/lute-ir-0.54.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.54.schema.json)
+[`schemas/lute-ir-0.55.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.55.schema.json)
 (JSON Schema draft 2020-12).
 
 ## Runtime event contract and `lute-runtime`
@@ -21619,8 +21619,8 @@ Every host negotiates in this order, before opening a playback session:
 
 1. **Exact MAJOR.MINOR IR gate.** Before 1.0, every minor may break the
    execution-IR shape, so an engine pins the exact `irVersion` major.minor
-   line: a `0.54` engine accepts only `0.54.*` artifacts and refuses `0.53.*`
-   and `0.55.*`; patch handling is the engine's policy. From 1.0 onward, the
+   line: a `0.55` engine accepts only `0.55.*` artifacts and refuses `0.54.*`
+   and `0.56.*`; patch handling is the engine's policy. From 1.0 onward, the
    released major's policy applies.
 2. **Semantic capability gate.** Load the immutable `lute.engine.yaml` matrix
    and compare every artifact `requiredSemantics` id with `supportedIds`.
@@ -21632,7 +21632,7 @@ The matrix example is:
 
 ```yaml
 engine: chat-text-engine
-irVersion: "0.54.1"
+irVersion: "0.55.0"
 supportedIds:
   - lute.core/1
   - lute.quest.lifecycle/1
@@ -21648,7 +21648,7 @@ description: "Text-only chat client: no staging, timeline, or clock"
 If an id is missing, they refuse with exit code **2** and
 `E-ENGINE-SEMANTICS` **before playback**: no command, condition, asset, or
 bridge executes. Malformed matrices use `E-ENGINE-MATRIX`; an artifact outside
-the matrix's exact major.minor line (a `0.41.*` artifact against the `0.54.1`
+the matrix's exact major.minor line (a `0.41.*` artifact against the `0.55.0`
 matrix above, say) uses `E-ENGINE-IR-VERSION`. Unknown
 artifact or registry ids use `E-SEMANTICS-UNKNOWN`. `lute run` refuses an
 
@@ -25484,7 +25484,7 @@ lute play --project docs/examples/games/tea-hollin --script docs/examples/games/
 The versioned proposal stack under
 [`docs/proposals/scenario-dsl/`](https://github.com/journeyWorker/lute/tree/main/docs/proposals/scenario-dsl)
 **remains the normative source of truth**. This page does not replace it — it is
-the consolidated **index** of what is *current* at language version **0.54.1**:
+the consolidated **index** of what is *current* at language version **0.55.0**:
 for each language area, which proposal revision introduced it, which last changed
 it, and where to read the normative text.
 
@@ -25523,7 +25523,15 @@ The normative release proposal is
 Historical behavior remains attributed to its introducing proposals below;
 this index does not rewrite those citations.
 
-## What is current at 0.54.1
+## What is current at 0.55.0
+
+0.55.0 clears the facts of `tier: scene` and `tier: quest` relations at run time. A scene fact ends with its
+presentation and a quest fact when the quests that wrote it return to `unset`; the world view, snapshots, runtime
+seeds and play scripts name the holders in `questFacts`. It is a breaking release: a `quest`-tier write outside a
+quest body is `E-FACT-TIER-WRITE`, and host writes and starting facts of both tiers are refused.
+[0.55.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.55.0.md) lists each change with its migration.
+
+## What was new at 0.54.1
 
 0.54.1 is a patch on that line: it adds no syntax and changes no IR, Event or snapshot shape, but the
 checker, the commands and the web player now do what the proposals already said, so a project that passed
@@ -25683,7 +25691,7 @@ rewritten.
 | Warning-severity diagnostics (`W-LUTE-VERSION-STALE`, `W-TRACE-MOCK-UNPRODUCIBLE`, `W-CODE-AFTER-END`, `W-L10N-MISSING`, `W-FACT-GUARANTEED`, `W-BEAT-SHADOWED`, `W-QUEST-STATE-ISSET`, `W-TEXT-LOOKS-LIKE-REF`, `W-QUEST-HANDLER-DEAD`, `W-BEAT-PRIORITY-TIE`, `W-BEAT-ONCE-RUN-USER`, `W-REWARD-DOUBLE-CREDIT`, `W-CAST-ABSENT`, `W-DEADLINE-BEFORE-DONE`, `W-QUEST-NEVER-ACCEPTED`, `W-RELATION-UNREAD`, `W-DEF-UNUSED`, `W-DISPLAY-NAME-DUP`, `W-ENTRY-WRITE-REREAD`, `W-QUEST-TIER-IMPLICIT`, `W-CHAPTER-ORDER`, `W-CHAPTER-STALL`, `W-DEADLINE-NEVER`, `W-TEXT-SINGLE-BRACE`, `W-TEXT-COMMENT-LIKE`, `W-TEXT-BRACKET-LABEL`, `W-TEXT-GLUE`, `W-RELATION-TIER-IMPLICIT`, `W-SEASON-UNGATED`, `W-BRANCH-ID-SHARED`, `W-QUEST-REARM-CONSTANT`, `W-SPENT-BY-REVERSIBLE`, `W-TERMINAL-PERSISTENT`, `W-BEAT-UNRAISED`, `W-DEADLINE-BEFORE-WINDOW`, `W-TEMPLATE-OVERRIDE`, `W-TEMPLATE-DOT-PARAM`, `W-WIP`, `W-OBJECTIVE-STRANDED`) | 0.6.1 | 0.41.0 (`lute check` / `check-project` summaries count `info` diagnostics separately and never as warnings, appending `, I info` only when some are present; the new `W-DEPENDS-ON-INVALID` (one per invalid declaration, at its first suppressed dependant) carries the `W-` prefix but is `info` severity, so it is counted there and not listed here; `W-OBJECTIVE-STRANDED` is always a warning; `0.32.0`: `W-QUEST-STATE-HAS` replaces `W-QUEST-STATE-ISSET`; new `E-FACT-QUERY` and `E-RUN-OWNED-WRITE`; no new code; a warning that can describe an intended design has a spelling that states the intent — `W-TERMINAL-PERSISTENT` is silent on a `terminal:` long form with `persists: true`, and `W-CHAPTER-STALL` warns only on a `chapters:` chain; `0.28.0`: `W-TEXT-SINGLE-BRACE`, `W-TEXT-COMMENT-LIKE`, `W-TEXT-BRACKET-LABEL` and `W-TEXT-GLUE` (another language's markup in text), `W-RELATION-TIER-IMPLICIT`, `W-SEASON-UNGATED`, `W-BRANCH-ID-SHARED`, `W-QUEST-REARM-CONSTANT`, `W-SPENT-BY-REVERSIBLE`, `W-TERMINAL-PERSISTENT`, `W-BEAT-UNRAISED`, `W-DEADLINE-BEFORE-WINDOW`, `W-TEMPLATE-OVERRIDE`, `W-TEMPLATE-DOT-PARAM`, and `W-WIP` for the dead guards `check-project --wip` spares (was the error code at warning severity); `W-LABEL-CAST-SHADOWED` is retired; `0.27.0`: `W-QUEST-TIER-IMPLICIT`, `W-CHAPTER-ORDER`, `W-CHAPTER-STALL`, `W-LABEL-CAST-SHADOWED` and `W-DEADLINE-NEVER`; every message drops its spec citations — the sections move to the `--json` `spec` array and `lute --explain <CODE>`; `0.26.0`: `W-DISPLAY-NAME-DUP` — two cast entries or speaker display names exactly equal; `W-ENTRY-WRITE-REREAD` — a repeatable entry beat whose body sets state or retracts a fact; `W-BEAT-PRIORITY-TIE` normalizes negations and says why two `when`s are not exclusive; `0.25.0`: `W-LUTE-VERSION-STALE` for a stamp inherited from the manifest's `defaults:` is reported once, at the manifest; `W-QUEST-NEVER-ACCEPTED` no longer counts a mock's `accepts:`; a negation that a declared exclusion implies is `W-FACT-GUARANTEED`; `0.24.0`: `W-CAST-ABSENT` — a line whose guards do not imply its speaker's cast `present:`; `W-DEADLINE-BEFORE-DONE` — an `on=` objective whose `done` implies its `by`; `W-QUEST-NEVER-ACCEPTED` — an accept-driven quest nothing accepts; `W-RELATION-UNREAD` / `W-DEF-UNUSED` — a relation nothing queries, a def nothing references; `0.23.0`: `W-REWARD-DOUBLE-CREDIT` — a reward whose kind `credits` a state path beside a handler `::set` of that same path pays twice; `0.22.0`: `W-QUEST-HANDLER-DEAD` — a `questFailed` handler on a quest with no way to fail; `W-BEAT-PRIORITY-TIE` — equal-priority beats on one `select: first` occasion whose `when`s are not provably exclusive, so file order picks; `W-BEAT-ONCE-RUN-USER` — a `once: run` beat gated only on user-tier state replays every run; `W-STAGE-ABSENT` follows paths, forking at each arm and joining at convergence; `0.21.1` added `W-QUEST-STATE-ISSET` — `has(quest.<id>.state)` is always true, compare with `== 'unset'`; `W-TEXT-LOOKS-LIKE-REF` — a line whose whole text is `@name` for a def or param ships that literal text; `0.21.0` added `W-BEAT-SHADOWED` — `check-project` warns when a `select: first` beat can never win because an earlier-ordered beat on the same occasion and target is always eligible and never spent; `0.20.0` added `W-FACT-GUARANTEED` and removed `W-UNPROVEN-RELATIONAL`, one of the three original 0.6.1 coverage warnings — naming it in `--deny` is a usage error) | [0.41.0.md §3.2–§3.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md#32-type-number-and-declaration-cascades-44); [0.29.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.29.0.md); [0.28.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md); [0.27.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md); [0.26.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.26.0.md); [0.25.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md); [0.24.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md); [0.23.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md); [0.22.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.22.0.md); [0.21.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md) |
 | Deny promotion (`--deny` / `--deny-warnings`) and project diagnostic levels (`diagnostics:`) | 0.6.1 | 0.50.0 (`lute.project.yaml` `diagnostics:` sets a `W-*` code's level — `off`, `info`, `warn` or `error`, optionally only under `paths:` globs — at the reporting boundary of `check`, `compile`, `trace`, `expr`, `lint` and the LSP; `--deny CODE` beats it and `--deny-warnings` promotes what is still a warning; a relevelled diagnostic carries `[project]` / `configured`, suppressed ones are counted, and a malformed entry is `E-DIAGNOSTICS-CONFIG`; `compile` fails on every promoted check warning; `0.6.1`: `--deny CODE` and `--deny-warnings` promote warnings to errors) | [0.50.0.md §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md#6-project-diagnostic-levels-166b); [0.6.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.6.1.md) |
 | Project lints (`lute lint`, `lute.lint.yaml`, plugin `lints:` exports) | 0.13.0 (toolchain companion, [plugin-system 0.0.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.5.md)) | 0.53.0 (`scope: document` — one `pair` slot for the whole document, every section included; `lute lint` builds the project input layer once per root and reads only its operands; `0.51.0`: `target: pair` finds unclosed, unopened, nested and misplaced pairs with `open`, `close` and optional `inside` predicates over `node` rows, in `body` or `section` scope; `when` is refused on it; `0.50.0`: `target: node` binds one row per node — content lines, directives and logic elements in document order — as `node` (`kind`, `tag`, `speaker`, `attrs` as authored, position, `prev` / `next`, `parent`, the scoped `preceding` map), with `scene` and `options`, findings anchored at the node; the string members `startsWith`, `endsWith`, `contains`; `E-LINT-CONFIG` sends a checker code to `lute.project.yaml` `diagnostics:`; `0.49.0`: `lint <DIR>` applies the project's `lute.lint.yaml`, and `asset-exists` takes attribute selectors) | [0.51.0.md §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md#6-lint-target-pair-172); [0.50.0.md §8](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md#8-node-lints-172-177); [0.49.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md); [plugin-system 0.0.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.5.md), [0.53.0.md §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md#5-pair-lints-scope-document-225), [0.53.0.md §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md#32-lute-lint) |
-| Version stamp & axis alignment | 0.1.0 | 0.54.1 (every visible axis reads `0.54.1`; the schemas, `bindingsVersion` and player saves stay on the `0.54` line; `0.54.0`: every visible axis reads `0.54.0`; the schemas move to the `0.54` line, `bindingsVersion` is `"0.54"` and player saves read `"0.54"` (`"0.53"` saves are refused); `0.53.2`: every visible axis reads `0.53.2` while the schemas stay on the `0.53` line, `bindingsVersion` is `"0.53"` and player saves read `"0.53"`; `0.53.0`: every visible axis reads `0.53.0`; the schemas move to the `0.53` line, `bindingsVersion` is `"0.53"` and player saves read `"0.53"` (`"0.52"` saves are refused); `0.52.0`: every visible axis reads `0.52.0`; the schemas move to the `0.52` line, `bindingsVersion` is `"0.52"` and player saves read `"0.52"` (the pending menu they hold carries rendered text; `"0.51"` saves are refused); `0.51.0`: every visible axis reads `0.51.0`; the schemas move to the `0.51` line, `bindingsVersion` is `"0.51"` and player saves read `"0.51"` (they carry `pendingRaises`; `"0.50"` saves are refused); `0.50.0`: every visible axis reads `0.50.0`; the schemas move to the `0.50` line, `bindingsVersion` is `"0.50"` and player saves read `"0.50"`; 0.49.1 was a behaviour-preserving patch on the `0.49` line; 0.49.0 moved the schemas to the `0.49` line and every axis to `0.49`; 0.48.1 was a fix patch on the `0.48` line; 0.48.0 moved the schemas to the `0.48` line and every axis to `0.48`; 0.47.2 and 0.47.1 were fix patches on the `0.47` line; 0.47.0 moved every axis to `0.47`; 0.46.0 moved every axis to `0.46`; 0.45.0 moved every axis to `0.45`; 0.44.0 moved every axis to `0.44`; 0.43.0 moved every axis to `0.43`; 0.42.1 was a stamp-only patch; 0.42.0: language/toolchain, `luteVersion`, `irVersion`, Event, snapshot, bindings, generated contracts and player packages move together; schemas use the `0.42` line, and bindings use `bindingsVersion: "0.42"`; pre-1.0 engines still pin the exact IR minor.) | [0.51.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md#1-scope-and-version-contract); [0.50.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md#1-scope-and-version-contract); [0.49.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.1.md#1-scope-and-version-contract); [0.49.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md#1-scope-and-version-contract); [0.48.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.48.0.md#1-scope-and-version-contract); [0.47.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.1.md#1-scope-and-version-contract); [0.47.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md#1-scope-and-version-contract); [0.46.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.46.0.md#1-scope-and-version-contract); [0.45.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.45.0.md#1-scope-and-version-contract); [0.44.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.44.0.md#1-scope-and-version-contract); [0.43.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.43.0.md#1-scope-and-version-contract); [0.42.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.42.1.md#1-scope-and-version-contract); [0.42.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.42.0.md#1-scope-and-version-contract); [0.41.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.1.md); [0.37.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md#1-scope-and-version-contract); [0.32.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.32.0.md), [0.53.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md#1-scope-and-version-contract) |
+| Version stamp & axis alignment | 0.1.0 | 0.55.0 (every visible axis reads `0.55.0`; the schemas move to the `0.55` line, `bindingsVersion` is `"0.55"` and player saves read `"0.55"` (`"0.54"` saves are refused); `0.54.1`: every visible axis reads `0.54.1` while the schemas, `bindingsVersion` and player saves stay on the `0.54` line; `0.54.0`: every visible axis reads `0.54.0`; the schemas move to the `0.54` line, `bindingsVersion` is `"0.54"` and player saves read `"0.54"` (`"0.53"` saves are refused); `0.53.2`: every visible axis reads `0.53.2` while the schemas stay on the `0.53` line, `bindingsVersion` is `"0.53"` and player saves read `"0.53"`; `0.53.0`: every visible axis reads `0.53.0`; the schemas move to the `0.53` line, `bindingsVersion` is `"0.53"` and player saves read `"0.53"` (`"0.52"` saves are refused); `0.52.0`: every visible axis reads `0.52.0`; the schemas move to the `0.52` line, `bindingsVersion` is `"0.52"` and player saves read `"0.52"` (the pending menu they hold carries rendered text; `"0.51"` saves are refused); `0.51.0`: every visible axis reads `0.51.0`; the schemas move to the `0.51` line, `bindingsVersion` is `"0.51"` and player saves read `"0.51"` (they carry `pendingRaises`; `"0.50"` saves are refused); `0.50.0`: every visible axis reads `0.50.0`; the schemas move to the `0.50` line, `bindingsVersion` is `"0.50"` and player saves read `"0.50"`; 0.49.1 was a behaviour-preserving patch on the `0.49` line; 0.49.0 moved the schemas to the `0.49` line and every axis to `0.49`; 0.48.1 was a fix patch on the `0.48` line; 0.48.0 moved the schemas to the `0.48` line and every axis to `0.48`; 0.47.2 and 0.47.1 were fix patches on the `0.47` line; 0.47.0 moved every axis to `0.47`; 0.46.0 moved every axis to `0.46`; 0.45.0 moved every axis to `0.45`; 0.44.0 moved every axis to `0.44`; 0.43.0 moved every axis to `0.43`; 0.42.1 was a stamp-only patch; 0.42.0: language/toolchain, `luteVersion`, `irVersion`, Event, snapshot, bindings, generated contracts and player packages move together; schemas use the `0.42` line, and bindings use `bindingsVersion: "0.42"`; pre-1.0 engines still pin the exact IR minor.) | [0.51.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md#1-scope-and-version-contract); [0.50.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md#1-scope-and-version-contract); [0.49.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.1.md#1-scope-and-version-contract); [0.49.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md#1-scope-and-version-contract); [0.48.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.48.0.md#1-scope-and-version-contract); [0.47.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.1.md#1-scope-and-version-contract); [0.47.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md#1-scope-and-version-contract); [0.46.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.46.0.md#1-scope-and-version-contract); [0.45.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.45.0.md#1-scope-and-version-contract); [0.44.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.44.0.md#1-scope-and-version-contract); [0.43.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.43.0.md#1-scope-and-version-contract); [0.42.1.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.42.1.md#1-scope-and-version-contract); [0.42.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.42.0.md#1-scope-and-version-contract); [0.41.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.1.md); [0.37.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md#1-scope-and-version-contract); [0.32.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.32.0.md), [0.53.0.md §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md#1-scope-and-version-contract) |
 | Scene & document identity (`id:` frontmatter) | 0.15.0 (authored canonical scene key; new `id:` frontmatter is the lineId prefix, `visited()`/connectivity node, and `prereqEdges[].node`, superseding the derived `{character}.{episodeId}` join wherever it was consumed; `character`/`season`/`episode`/`episodeId` demote to optional when `id:` is present) | 0.30.0 (one name rule: each segment of a document id — like every scene, beat, entry, quest, objective, branch, hub, choice and mark id, `share` key, season, relation, kind and member, plugin occasion and event, target and category — is letters, digits, `_` or `-`, not starting with `-`; only a name read bare as `@name` (a def, a def's param, a component or template param) stays an identifier; `0.29.0`: one identifier rule: each segment of a document id — like every scene, beat, entry, quest, objective, branch, hub, choice and mark id, `share` key, season, relation, def, kind, member and component param — is a letter, then letters, digits or `_`; a `-` or any other character, which 0.28 accepted outside CEL, is an error at the name under the slot's code (`E-META-ID` here) naming the camelCase spelling; `0.19.0`: quest and lore documents may declare an optional document `id:` — the bundle name, the artifact's `meta.id`, and its `ProjectIndex` key; document ids share one project-wide namespace with scene ids, so `E-META-ID` and `E-CONN-EPISODE-ID-DUP` extend to them) | [0.30.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.30.0.md); [0.29.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.29.0.md); [0.19.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md) |
 | Descriptive `extra:` block | 0.15.0 (open mapping of scalars or flat scalar-lists on scene and quest roots; carried verbatim into `meta.extra` and read by no language rule — `E-META-VALUE` on a nested mapping or non-scalar list entry) | 0.15.0 | [0.15.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md) |
 | Legacy identity keys (`character` / `season` / `episode` / `episodeId`) | 0.1.0 | 0.15.0 (deprecated in prose only — `W-META-LEGACY` warns per legacy key when a document also authors `id:`; the four keys are no longer required when `id:` is present, removal deferred to a future major) | [0.15.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md) |
@@ -26005,7 +26013,7 @@ rewritten.
 
 ## 0.43 CLI contract addendum
 
-*Replaced in 0.54.0: see [What is current at 0.54.1](#what-is-current-at-0541).*
+*Replaced in 0.54.0: see [What is current at 0.55.0](#what-is-current-at-0550).*
 
 The language and artifact shapes remain governed by the version claims above. The 0.43
 agent-facing addition is the CLI contract: JSON reports have a flat `command`,

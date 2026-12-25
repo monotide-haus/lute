@@ -23,7 +23,7 @@ describe("player bindings loading", () => {
   it.effect("decodes the complete YAML example from the bindings documentation", () =>
     Effect.gen(function* () {
       const bindings = yield* decode(docsExample);
-      expect(bindings.bindingsVersion).toBe("0.54");
+      expect(bindings.bindingsVersion).toBe("0.55");
       expect(bindings.characters?.guide?.sprite.default).toBe("char/guide.png");
       expect(bindings.flow?.newGame?.occasion).toBe("start");
     }),
@@ -32,14 +32,14 @@ describe("player bindings loading", () => {
   it.effect("decodes the clean CLI fixture", () =>
     Effect.gen(function* () {
       const bindings = yield* decode(readFileSync(cleanFixturePath, "utf8"));
-      expect(bindings).toEqual({ bindingsVersion: "0.54", canvas: { width: 1920, height: 1080 } });
+      expect(bindings).toEqual({ bindingsVersion: "0.55", canvas: { width: 1920, height: 1080 } });
     }),
   );
 
   it.effect("rejects unknown keys with a BindingsInvalid path", () =>
     Effect.gen(function* () {
       const rejected = yield* Effect.exit(
-        decode({ bindingsVersion: "0.54", canvas: { width: 1, height: 1 }, mystery: true }),
+        decode({ bindingsVersion: "0.55", canvas: { width: 1, height: 1 }, mystery: true }),
       );
       const error = failure(rejected);
       expect(error.path).toContain("bindings.mystery");
@@ -49,7 +49,7 @@ describe("player bindings loading", () => {
   it.effect("rejects wrong types with a BindingsInvalid path", () =>
     Effect.gen(function* () {
       const rejected = yield* Effect.exit(
-        decode({ bindingsVersion: "0.54", canvas: { width: "wide", height: 1 } }),
+        decode({ bindingsVersion: "0.55", canvas: { width: "wide", height: 1 } }),
       );
       const error = failure(rejected);
       expect(error.path).toBe("bindings.canvas.width");
@@ -68,7 +68,7 @@ describe("player bindings loading", () => {
   it.effect("resolves relative assets with an assets base with or without a slash", () =>
     Effect.gen(function* () {
       const bindings = yield* decode({
-        bindingsVersion: "0.54",
+        bindingsVersion: "0.55",
         canvas: { width: 1, height: 1 },
         assetsBase: "media",
         assets: { theme: "audio/theme.ogg" },
@@ -83,7 +83,7 @@ describe("player bindings loading", () => {
   it.effect("resolves assets against absolute URLs and preserves absolute mapped URLs", () =>
     Effect.gen(function* () {
       const bindings = yield* decode({
-        bindingsVersion: "0.54",
+        bindingsVersion: "0.55",
         canvas: { width: 1, height: 1 },
         assetsBase: "https://cdn.example.test/assets/",
         assets: { theme: "audio/theme.ogg", remote: "https://other.example.test/theme.ogg" },

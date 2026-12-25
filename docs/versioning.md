@@ -1431,3 +1431,14 @@ snapshot are stamp-only, except that a `retract` record may carry
 need no gate change. The output of `fmt --json` is `1.1`; every other output
 keeps its version. See the
 [`0.54.1` proposal](proposals/scenario-dsl/0.54.1.md).
+
+**`0.55.0` aligns every visible axis at `0.55.0`; the runtime and the checker
+earn it.** Facts of `tier: scene` and `tier: quest` relations are cleared at run
+time, so a `quest`-tier write outside a quest body and ownerless host writes and
+starting facts of both tiers are refused: breaking. The language gains no syntax
+and the IR is stamp-only. The world view, the seed's `save` and the snapshot gain
+`questFacts`, and each entry of the snapshot's `world.deferredHandlers` gains the
+quest instance. The schema files move to the `0.55` line, `bindingsVersion`
+becomes `"0.55"`, and player saves and profiles read `"0.55"`. Engines and hosts
+gated on `0.54` must widen their gates to `0.55`. See the
+[`0.55.0` proposal](proposals/scenario-dsl/0.55.0.md).

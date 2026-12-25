@@ -1,6 +1,6 @@
 ---
 kind: lore
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 id: haven.purserLedger
 title: Purser's ledger
 series: purserLedger

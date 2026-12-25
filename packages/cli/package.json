@@ -1,6 +1,6 @@
 {
   "name": "@lute-lang/lute",
-  "version": "0.54.1",
+  "version": "0.55.0",
   "description": "lute — checker/compiler/tracer for .lute branching game narratives. JS launcher: platform detection + native binary resolution.",
   "license": "MIT",
   "type": "module",

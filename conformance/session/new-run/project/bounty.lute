@@ -1,7 +1,7 @@
 ---
 kind: quest
 id: bounty
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 title: Bounty
 ---
 <quest id="bounty" title="Bounty" tier="run">

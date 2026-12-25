@@ -5,7 +5,7 @@
     {
       "id": "writing-scenarios",
       "role": "writing `.lute` scenarios",
-      "normativeSpec": "Base [`0.1.0`](../proposals/scenario-dsl/0.1.0.md) plus per-release deltas through the current tip [`0.54.1`](../proposals/scenario-dsl/0.54.1.md) (names as written, paths like JavaScript: every name a condition reaches is letters, digits, `_` or `-`, not starting with `-`, and a name that is not an identifier is written in a condition as a quoted index, `quest[\"zero-coke-001\"].state`, or a quoted fact argument, `holds('at', [\"lab-b2\"])`; only a name read bare as `@name` stays an identifier). [`docs/versioning.md`](../versioning.md) lists every release and what each axis earned.",
+      "normativeSpec": "Base [`0.1.0`](../proposals/scenario-dsl/0.1.0.md) plus per-release deltas through the current tip [`0.55.0`](../proposals/scenario-dsl/0.55.0.md) (names as written, paths like JavaScript: every name a condition reaches is letters, digits, `_` or `-`, not starting with `-`, and a name that is not an identifier is written in a condition as a quoted index, `quest[\"zero-coke-001\"].state`, or a quoted fact argument, `holds('at', [\"lab-b2\"])`; only a name read bare as `@name` stays an identifier). [`docs/versioning.md`](../versioning.md) lists every release and what each axis earned.",
       "overview": "Worked examples below the table in [`README.md`](../../README.md); [`architecture.md`](../architecture.md)"
     },
     {
@@ -35,7 +35,7 @@
     {
       "id": "building-engine",
       "role": "building an engine (consuming the execution IR)",
-      "normativeSpec": "[`docs/runtime/`](../runtime) (execution model, semantic negotiation, quest and state lifecycle, timeline, CEL and facts, bridge, lore, beats), [`schemas/lute-ir-0.54.schema.json`](../../schemas/lute-ir-0.54.schema.json), `lute.engine.yaml` matrices, and [`conformance/`](../../conformance) fixtures",
+      "normativeSpec": "[`docs/runtime/`](../runtime) (execution model, semantic negotiation, quest and state lifecycle, timeline, CEL and facts, bridge, lore, beats), [`schemas/lute-ir-0.55.schema.json`](../../schemas/lute-ir-0.55.schema.json), `lute.engine.yaml` matrices, and [`conformance/`](../../conformance) fixtures",
       "overview": "[`architecture.md`](../architecture.md)"
     },
     {

@@ -11,7 +11,7 @@
     },
     "packages/cli": {
       "name": "@lute-lang/lute",
-      "version": "0.54.1",
+      "version": "0.55.0",
       "bin": {
         "lute": "./bin.js",
         "lute-lsp": "./lsp-bin.js",
@@ -28,19 +28,19 @@
     },
     "packages/core-darwin-arm64": {
       "name": "@lute-lang/lute-core-darwin-arm64",
-      "version": "0.54.1",
+      "version": "0.55.0",
     },
     "packages/core-linux-x64": {
       "name": "@lute-lang/lute-core-linux-x64",
-      "version": "0.54.1",
+      "version": "0.55.0",
     },
     "packages/core-win32-x64": {
       "name": "@lute-lang/lute-core-win32-x64",
-      "version": "0.54.1",
+      "version": "0.55.0",
     },
     "packages/player": {
       "name": "@lute-lang/player",
-      "version": "0.54.1",
+      "version": "0.55.0",
       "dependencies": {
         "@xstate/effect": "catalog:",
         "xstate": "catalog:",
@@ -61,7 +61,7 @@
     },
     "packages/player-web": {
       "name": "@lute-lang/player-web",
-      "version": "0.54.1",
+      "version": "0.55.0",
       "dependencies": {
         "@lute-lang/player": "workspace:*",
         "@lute-lang/runtime": "workspace:*",
@@ -85,7 +85,7 @@
     },
     "packages/runtime": {
       "name": "@lute-lang/runtime",
-      "version": "0.54.1",
+      "version": "0.55.0",
       "devDependencies": {
         "@effect/platform-browser": "catalog:",
         "@effect/platform-bun": "catalog:",

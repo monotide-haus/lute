@@ -46,7 +46,7 @@
     "knows(vesna, lumen)",
     "suspects(vesna)"
   ],
-  "irVersion": "0.54",
+  "irVersion": "0.55",
   "kind": "lore",
   "quests": {},
   "state": {

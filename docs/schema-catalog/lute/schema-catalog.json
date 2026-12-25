@@ -5,8 +5,8 @@
   "schemas": [
     {
       "id": "execution-ir",
-      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.54.schema.json",
-      "path": "schemas/lute-ir-0.54.schema.json",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-ir-0.55.schema.json",
+      "path": "schemas/lute-ir-0.55.schema.json",
       "origin": "canonical-json-schema",
       "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
       "stability": "beta",
@@ -46,8 +46,8 @@
     },
     {
       "id": "runtime-events",
-      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-events-0.54.schema.json",
-      "path": "schemas/lute-events-0.54.schema.json",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-events-0.55.schema.json",
+      "path": "schemas/lute-events-0.55.schema.json",
       "origin": "derived-schemars",
       "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
       "stability": "beta",
@@ -57,8 +57,8 @@
     },
     {
       "id": "runtime-snapshot",
-      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-snapshot-0.54.schema.json",
-      "path": "schemas/lute-snapshot-0.54.schema.json",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-snapshot-0.55.schema.json",
+      "path": "schemas/lute-snapshot-0.55.schema.json",
       "origin": "derived-schemars",
       "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
       "stability": "beta",
@@ -68,8 +68,8 @@
     },
     {
       "id": "player-bindings",
-      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-player-bindings-0.54.schema.json",
-      "path": "schemas/lute-player-bindings-0.54.schema.json",
+      "schemaId": "https://github.com/monotide-haus/lute/schemas/lute-player-bindings-0.55.schema.json",
+      "path": "schemas/lute-player-bindings-0.55.schema.json",
       "origin": "derived-schemars",
       "generatorCommand": "cargo run --locked -p lute-runtime --features json-schema --bin lute-contract-schema",
       "stability": "beta",
@@ -122,8 +122,8 @@
     {
       "path": "packages/runtime/src/generated/Contract.ts",
       "from": [
-        "schemas/lute-events-0.54.schema.json",
-        "schemas/lute-snapshot-0.54.schema.json"
+        "schemas/lute-events-0.55.schema.json",
+        "schemas/lute-snapshot-0.55.schema.json"
       ],
       "generatorCommand": "bun run contract:gen",
       "check": "bun run contract:check"
@@ -131,7 +131,7 @@
     {
       "path": "packages/runtime/src/generated/Ir.ts",
       "from": [
-        "schemas/lute-ir-0.54.schema.json"
+        "schemas/lute-ir-0.55.schema.json"
       ],
       "generatorCommand": "bun run contract:gen",
       "check": "bun run contract:check"
@@ -139,7 +139,7 @@
     {
       "path": "packages/player/src/bindings/schema.ts",
       "from": [
-        "schemas/lute-player-bindings-0.54.schema.json"
+        "schemas/lute-player-bindings-0.55.schema.json"
       ],
       "generatorCommand": "bun run contract:gen",
       "check": "bun run contract:check"

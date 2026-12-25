@@ -37,6 +37,13 @@ table.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-26
+
+**Scene- and quest-tier facts are cleared at run time** (spec
+[`0.55.0.md`](docs/proposals/scenario-dsl/0.55.0.md)). **Breaking:** snapshots of
+`0.54` are refused, and schema files, `bindingsVersion` and player saves move to
+the `0.55` line.
+
 ### Fixed
 
 - Facts of `tier: scene` and `tier: quest` relations are now cleared at run time: a scene fact goes with its presentation (and the relation's `facts:` seeds hold again), a quest fact when every quest that wrote it has returned to `unset`. (#327)

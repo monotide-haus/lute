@@ -1,4 +1,4 @@
-bindingsVersion: "0.54"
+bindingsVersion: "0.55"
 canvas: { width: 1280, height: 720 }
 assetsBase: ../../../../../examples/player-demo/assets/
 backgrounds:
