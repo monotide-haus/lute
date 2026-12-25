@@ -381,13 +381,13 @@ fn needing_the_members_fact_and_no_members_fact_is_dead() {
     };
     assert_eq!(dead("holds('open', [occasion.target]) && !holds('open', ['_'])"), 1);
     assert_eq!(
-        dead("count('open', [occasion.target]) > 0 && count('open', ['_']) < 1"),
+        dead("count('open', [occasion.target]) >= 1 && count('open', ['_']) < 1"),
         1
     );
     // Never the reverse: some member's says nothing of this one's.
     assert_eq!(dead("holds('open', ['_']) && !holds('open', [occasion.target])"), 0);
     assert_eq!(
-        dead("count('open', ['_']) > 0 && count('open', [occasion.target]) < 1"),
+        dead("count('open', ['_']) >= 1 && count('open', [occasion.target]) < 1"),
         0
     );
 }
@@ -437,7 +437,7 @@ fn a_query_guaranteed_for_every_member_is_still_redundant() {
          @narrator: there\n</entry>\n",
     ));
     let redundant: Vec<&str> = coded(&p.project, "W-FACT-GUARANTEED")
-        .iter()
+        .into_iter()
         .map(|d| d.message.as_str())
         .collect();
     assert!(
