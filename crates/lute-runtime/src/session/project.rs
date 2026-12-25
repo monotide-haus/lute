@@ -46,6 +46,10 @@ pub struct ExecProject {
     pub seed_facts: BTreeSet<Fact>,
     /// Base relations of `tier: run` — the facts a `newRun` resets.
     pub run_relations: BTreeSet<String>,
+    /// Relations of `tier: scene` — their facts end with each walk (0.55.0 §2).
+    pub scene_relations: BTreeSet<String>,
+    /// Relations of `tier: quest` — their facts are held by quests (0.55.0 §3).
+    pub quest_relations: std::sync::Arc<BTreeSet<String>>,
     /// Quest documents, path order — advanced after every presentation.
     pub quest_docs: Vec<String>,
     /// Every quest id those documents declare -> its objective ids: the ids
@@ -249,6 +253,16 @@ impl ExecProject {
             .filter(|r| r.tier.as_deref() == Some("run"))
             .map(|r| r.name.clone())
             .collect();
+        let of_tier = |tier: &str| -> BTreeSet<String> {
+            index
+                .relations
+                .iter()
+                .filter(|r| r.tier.as_deref() == Some(tier))
+                .map(|r| r.name.clone())
+                .collect()
+        };
+        let scene_relations = of_tier("scene");
+        let quest_relations = std::sync::Arc::new(of_tier("quest"));
         let quest_docs = artifacts
             .iter()
             .filter(|(_, a)| a.get("kind").and_then(Json::as_str) == Some("quest"))
@@ -445,6 +459,8 @@ impl ExecProject {
             rules,
             seed_facts,
             run_relations,
+            scene_relations,
+            quest_relations,
             quest_docs,
             quest_objectives,
             objective_occasions,

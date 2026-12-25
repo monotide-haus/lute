@@ -228,7 +228,7 @@ pub fn present<B, C, F: super::WalkDriver>(
         document: beat.document.clone(),
         reason: None,
     });
-    absorb(w, &outcome);
+    absorb(p, w, &outcome);
     match beat.kind {
         BeatKind::Scene | BeatKind::Bundle => {
             w.visited.insert(beat.id.clone());

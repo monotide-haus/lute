@@ -59,6 +59,7 @@ mod examples_compile;
 mod exclusive;
 mod expr;
 mod fact_resets;
+mod fact_tiers;
 mod facts;
 mod fix_domains;
 mod fix_stamp;

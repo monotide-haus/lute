@@ -30,8 +30,8 @@ pub use input::{
 };
 pub use machine::{
     BridgeReads, Carry, EvalObserver, EvalSnapshot, LINE_DELIVERY_KEYS, MENU_MARK_KEYS, Machine,
-    NOTE_NO_DECISION, NOTE_NO_ELIGIBLE, NOTE_SKIPPED, PLUGIN_DELIVERY_KEYS, Seed, WalkError,
-    render_fact, value_to_json, value_to_string,
+    NOTE_NO_DECISION, NOTE_NO_ELIGIBLE, NOTE_SKIPPED, PLUGIN_DELIVERY_KEYS, QuestFacts, Seed,
+    WalkError, render_fact, value_to_json, value_to_string,
 };
 pub use runtime::{
     AdvanceBy, Await, ClockPosition, Continuation, Evaluation, Event, HostWriteError, Input,

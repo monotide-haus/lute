@@ -55,6 +55,9 @@ pub struct World {
     pub state: BTreeMap<String, Value>,
     /// Base facts (the runner derives over them).
     pub facts: BTreeSet<Fact>,
+    /// 0.55.0 §3.3: each live quest-tier fact with the quests that hold it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quest_facts: crate::QuestFacts,
     /// quest id -> `unset`/`active`/`complete`/`failed`.
     pub quests: BTreeMap<String, String>,
     /// Save-wide quest instance number, keyed by quest id. Reset paths
@@ -98,7 +101,7 @@ pub struct World {
     /// (`(quest document, body addr)`, firing order) and run after the
     /// occasion's beats ([`run_deferred_handlers`](super::run_deferred_handlers)).
     pub defer_handlers: bool,
-    pub deferred_handlers: Vec<(String, String)>,
+    pub deferred_handlers: Vec<(String, String, u64)>,
     /// dsl 0.31.0 §1: the last presentation moved the clock because its
     /// beat declared `advances`; the play driver uses this to explain an
     /// immediately following explicit `advance:` without suppressing it.
@@ -130,6 +133,7 @@ impl World {
         let mut carry = Carry::world(self.state.clone(), self.facts.clone(), self.quests.clone());
         carry.quest_instances = self.quest_instances.clone();
         carry.stage = self.stage.clone();
+        carry.quest_facts = self.quest_facts.clone();
         carry
     }
 
@@ -390,6 +394,7 @@ pub fn seed_world<B, C>(
     let mut w = World {
         state: BTreeMap::new(),
         facts: p.seed_facts.clone(),
+        quest_facts: BTreeMap::new(),
         quests: BTreeMap::new(),
         quest_instances: BTreeMap::new(),
         visited: BTreeSet::new(),

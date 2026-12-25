@@ -1,0 +1,310 @@
+//! Canon feature `facts.tiers` (dsl 0.55.0): a `tier: scene` fact goes when its
+//! presentation ends, and a `tier: quest` fact when every quest that wrote it
+//! is reset.
+
+use std::path::Path;
+
+use crate::support::{TempProject, run_cli};
+
+const SCHEMA: &str = "entities:\n  person: { members: [ada, bo] }\n\
+     relations:\n  here: { args: [person], tier: scene }\n  noted: { args: [person], tier: quest }\n\
+     state:\n  run.go: { type: bool, default: false, owner: engine }\n  \
+     run.open: { type: bool, default: false, owner: engine }\n  \
+     run.wipe: { type: bool, default: false, owner: engine }\n  \
+     run.resetA: { type: bool, default: false, owner: engine }\n  \
+     run.resetB: { type: bool, default: false, owner: engine }\n";
+
+const CORE: &str = "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n";
+
+/// A project of `files` over `world.schema.yaml` = `SCHEMA` plus `schema`.
+fn project(tag: &str, schema: &str, files: &[(&str, &str)]) -> TempProject {
+    let dir = TempProject::new(tag);
+    dir.write("lute.project.yaml", CORE);
+    dir.write("world.schema.yaml", &format!("{SCHEMA}{schema}"));
+    for (rel, text) in files {
+        dir.write(rel, text);
+    }
+    dir
+}
+
+/// `lute play` over `script`: every step `expect` must hold. Returns the
+/// transcript.
+#[track_caller]
+fn play(dir: &Path, script: &str) -> String {
+    let path = dir.join("s.play.yaml");
+    std::fs::write(&path, script).unwrap();
+    let out = run_cli([
+        "play".as_ref(),
+        "--project".as_ref(),
+        dir.as_os_str(),
+        "--script".as_ref(),
+        path.as_os_str(),
+    ]);
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(out.status.success(), "{text}");
+    text
+}
+
+/// Quest `id`, started while `run.go` holds, rearmed by `rearm`, running
+/// `body` when it completes at once.
+fn quest(id: &str, attrs: &str, body: &str) -> String {
+    format!(
+        "<quest id=\"{id}\" title=\"Q\" start=\"run.go\" {attrs}>\n  \
+         <objective id=\"o\" title=\"O\" done=\"true\">\n    {body}\n  </objective>\n</quest>\n"
+    )
+}
+
+fn quests(quests: &[String]) -> String {
+    format!(
+        "---\nkind: quest\nid: qs\nuses: world.schema.yaml\n---\n\n{}",
+        quests.join("\n")
+    )
+}
+
+#[test]
+fn facts_tiers_02_a_scene_fact_goes_with_its_scene_and_a_quest_fact_with_a_new_run() {
+    let dir = project(
+        "tiers-02",
+        "",
+        &[
+            (
+                "a.lute",
+                "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\n---\n\n## S\n\n\
+                 ::assert{here(ada)}\n@narrator{when=\"holds('here', ['ada'])\"}: STILL-HERE\n",
+            ),
+            (
+                "q.lute",
+                &quests(&[quest("audit", "", "::assert{noted(ada)}")]),
+            ),
+        ],
+    );
+    let out = play(
+        &dir,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [noted(ada)] }\n  - occasion: visit\n    \
+         expect: { facts: [noted(ada)], notFacts: [here(ada)] }\n  - newRun: true\n    \
+         expect: { notFacts: [noted(ada)] }\n",
+    );
+    assert!(out.contains("STILL-HERE"), "{out}");
+}
+
+#[test]
+fn facts_tiers_03_beat_and_entry_facts_go_when_each_ends() {
+    let dir = project(
+        "tiers-03",
+        "",
+        &[
+            (
+                "l.lute",
+                "---\nkind: lore\nid: l\ntitle: L\nuses: world.schema.yaml\n---\n\
+                 <beat id=\"b\" on=\"visit\">\n  ::assert{here(ada)}\n  @narrator: Beat.\n</beat>\n\
+                 <entry id=\"e\" on=\"read\">\n  ::assert{here(bo)}\n  @narrator: Entry.\n</entry>\n",
+            ),
+            (
+                "q.lute",
+                "---\nkind: quest\nid: qs\nuses: world.schema.yaml\n---\n\n\
+                 <quest id=\"saw\" title=\"Saw\" start=\"true\">\n  \
+                 <objective id=\"o\" title=\"O\" done=\"holds('here', ['ada']) || holds('here', ['bo'])\"/>\n\
+                 </quest>\n",
+            ),
+        ],
+    );
+    play(
+        &dir,
+        "steps:\n  - occasion: visit\n    \
+         expect: { notFacts: [here(ada)], quests: { saw: active } }\n  - occasion: read\n    \
+         expect: { notFacts: [here(bo)], quests: { saw: active } }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_04_a_retracted_scene_seed_holds_again() {
+    let dir = project(
+        "tiers-04",
+        "facts:\n  - here(bo)\n",
+        &[(
+            "a.lute",
+            "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\n---\n\n## S\n\n\
+             ::retract{here(bo)}\n@narrator{when=\"!holds('here', ['bo'])\"}: GONE\n",
+        )],
+    );
+    let out = play(
+        &dir,
+        "steps:\n  - occasion: visit\n    expect: { facts: [here(bo)] }\n",
+    );
+    assert!(out.contains("GONE"), "{out}");
+}
+
+#[test]
+fn facts_tiers_05_a_finished_quest_keeps_its_facts_until_rearmed_or_its_season_opens() {
+    let dir = project(
+        "tiers-05",
+        "seasons:\n  harvest: { live: \"run.open\" }\n",
+        &[(
+            "q.lute",
+            &quests(&[
+                quest("again", "rearm=\"run.resetA\"", "::assert{noted(ada)}"),
+                quest("yearly", "tier=\"season:harvest\"", "::assert{noted(bo)}"),
+            ]),
+        )],
+    );
+    play(
+        &dir,
+        "steps:\n  - engine: { state: { run.open: true, run.go: true } }\n    \
+         expect: { quests: { again: complete, yearly: complete }, facts: [noted(ada), noted(bo)] }\n  \
+         - engine: { state: { run.open: false, run.go: false } }\n    \
+         expect: { facts: [noted(ada), noted(bo)] }\n  \
+         - engine: { state: { run.resetA: true } }\n    \
+         expect: { quests: { again: unset }, facts: [noted(bo)], notFacts: [noted(ada)] }\n  \
+         - engine: { state: { run.open: true } }\n    \
+         expect: { quests: { yearly: unset }, notFacts: [noted(bo)] }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_06_a_user_tier_quest_keeps_its_facts_across_a_new_run() {
+    let dir = project(
+        "tiers-06",
+        "",
+        &[(
+            "q.lute",
+            &quests(&[quest("ever", "tier=\"user\"", "::assert{noted(ada)}")]),
+        )],
+    );
+    play(
+        &dir,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [noted(ada)] }\n  - newRun: true\n    \
+         expect: { quests: { ever: complete }, facts: [noted(ada)] }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_07_facts_from_reward_and_directive_effects_go_with_their_quest() {
+    let dir = project(
+        "tiers-07",
+        "",
+        &[
+            (
+                "plugins/acme/plugin.yaml",
+                "id: acme\nversion: 0.1.0\nkind: capability\ndepends: [{ id: lute.core, range: \
+                 \"^0.0.1\" }]\nexports:\n  rewardKinds: rewardkinds/\n  directives: directives/\n",
+            ),
+            (
+                "plugins/acme/rewardkinds/kinds.yaml",
+                "rewardKinds:\n  BADGE: { target: { entity: person, required: true }, effects: \
+                 { asserts: [\"noted(@target)\"] } }\n",
+            ),
+            (
+                "plugins/acme/directives/d.yaml",
+                "directives:\n  - name: jot\n    attrs: []\n    effects: { asserts: \
+                 [\"noted(bo)\"] }\n",
+            ),
+            (
+                "q.lute",
+                &quests(&[quest(
+                    "audit",
+                    "rearm=\"run.resetA\"",
+                    "::jot{}\n    <reward kind=\"BADGE\" target=\"ada\"/>",
+                )]),
+            ),
+        ],
+    );
+    dir.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: { acme: \
+         true }\n",
+    );
+    play(
+        &dir,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [noted(ada), noted(bo)] }\n  \
+         - engine: { state: { run.go: false, run.resetA: true } }\n    \
+         expect: { notFacts: [noted(ada), noted(bo)] }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_08_two_owners_hold_a_fact_until_both_reset() {
+    let dir = project(
+        "tiers-08",
+        "",
+        &[(
+            "q.lute",
+            &quests(&[
+                quest("a", "rearm=\"run.resetA\"", "::assert{noted(ada)}"),
+                quest("b", "rearm=\"run.resetB\"", "::assert{noted(ada)}"),
+                "<quest id=\"wipe\" title=\"W\" start=\"run.wipe\">\n  \
+                 <objective id=\"o\" title=\"O\" done=\"true\">\n    ::retract{noted(ada)}\n  \
+                 </objective>\n</quest>\n"
+                    .to_string(),
+            ]),
+        )],
+    );
+    play(
+        &dir,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [noted(ada)] }\n  \
+         - engine: { state: { run.go: false, run.resetA: true } }\n    \
+         expect: { quests: { a: unset }, facts: [noted(ada)] }\n  \
+         - engine: { state: { run.resetB: true } }\n    \
+         expect: { quests: { b: unset }, notFacts: [noted(ada)] }\n",
+    );
+    play(
+        &dir,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [noted(ada)] }\n  - engine: { state: { run.wipe: true } }\n    \
+         expect: { quests: { a: complete, b: complete }, notFacts: [noted(ada)] }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_09_a_handler_selected_before_its_quest_restarted_leaves_no_fact() {
+    let dir = project(
+        "tiers-09",
+        "",
+        &[
+            (
+                "plugins/acme/plugin.yaml",
+                "id: acme\nversion: 0.1.0\nkind: capability\ndepends: [{ id: lute.core, range: \
+                 \"^0.0.1\" }]\nexports:\n  occasions: occasions/\n",
+            ),
+            (
+                "plugins/acme/occasions/o.yaml",
+                "occasions:\n  chapterEnd: { select: first, judge: before }\n",
+            ),
+            (
+                "again.lute",
+                "---\nkind: scene\nid: s.again\non: chapterEnd\nuses: world.schema.yaml\n---\n\n\
+                 ## S\n\n@narrator: Once more.\n::set{run.again=true}\n",
+            ),
+            (
+                "q.lute",
+                "---\nkind: quest\nid: qs\nuses: world.schema.yaml\n---\n\n\
+                 <quest id=\"a\" title=\"A\" start=\"true\" rearm=\"run.again\">\n  \
+                 <objective id=\"o\" title=\"O\" on=\"chapterEnd\" done=\"true\"/>\n  \
+                 <on event=\"questComplete\">\n    ::assert{noted(ada)}\n    \
+                 @narrator: LATE\n  </on>\n</quest>\n",
+            ),
+        ],
+    );
+    dir.write(
+        "world.schema.yaml",
+        &format!("{SCHEMA}  run.again: {{ type: bool, default: false }}\n"),
+    );
+    dir.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: { acme: \
+         true }\n",
+    );
+    let out = play(
+        &dir,
+        "steps:\n  - occasion: chapterEnd\n    \
+         expect: { quests: { a: active }, notFacts: [noted(ada)] }\n",
+    );
+    assert!(out.contains("LATE"), "{out}");
+}

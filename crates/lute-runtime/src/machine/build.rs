@@ -93,6 +93,10 @@ impl<D: Driver> Machine<D> {
             defer_by: Vec::new(),
             deferred_handlers: None,
             bridge_reads: Arc::default(),
+            quest_facts: BTreeMap::new(),
+            quest_relations: Arc::default(),
+            writer: None,
+            lapsing: None,
             loop_counts: BTreeMap::new(),
         }
     }
@@ -182,6 +186,7 @@ impl<D: Driver> Machine<D> {
         m.stage = stage;
         m.quest_status = carry.quest_status;
         m.quest_instances = carry.quest_instances;
+        m.quest_facts = carry.quest_facts;
         m.apply_seeds();
         m.store.derive();
         m
@@ -270,6 +275,13 @@ impl<D: Driver> Machine<D> {
         self
     }
 
+    /// 0.55.0 §3: the project's `tier: quest` relations, whose asserts the
+    /// running quest holds (`lute play`, the runtime).
+    pub fn with_quest_relations(mut self, relations: Arc<BTreeSet<String>>) -> Self {
+        self.quest_relations = relations;
+        self
+    }
+
     /// Layer the seed's `state`/`facts` over whatever live state/facts the
     /// constructor already set (override, per path/fact — never a reset):
     /// shared by [`Machine::new`] (over the artifact's own defaults) and
@@ -319,6 +331,7 @@ impl<D: Driver> Machine<D> {
             refused: self.refused,
             failed_objectives: self.failed_objectives,
             deferred_handlers: self.deferred_handlers.unwrap_or_default(),
+            quest_facts: self.quest_facts,
         };
         (carry, self.driver)
     }

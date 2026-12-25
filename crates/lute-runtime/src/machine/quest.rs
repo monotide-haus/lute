@@ -11,9 +11,11 @@ use serde_json::{Value as Json, json};
 use super::format::value_to_json;
 use super::{Code, Machine, Site, WalkError, addr, fold_op, required_target};
 use crate::Value;
+use crate::datalog::Fact;
 use crate::driver::{Driver, SiteKind};
 use crate::eval::Read;
 use crate::expr::{Expr, Slot};
+use crate::store::render_fact;
 
 /// A parsed quest declaration head (quest-lifecycle.md).
 struct QuestDecl {
@@ -174,20 +176,51 @@ impl<D: Driver> Machine<D> {
 
     /// `lute play` (dsl 0.24.0 §2): run the `<on>` handler bodies a `judge:
     /// before` raise answered ([`Machine::with_deferred_handlers`]) — after
-    /// the occasion's beats, in the order they fired. Their `when` was
-    /// decided when they fired; a `::end` in one ends the rest.
-    pub fn run_deferred_handlers(&mut self, bodies: &[String]) -> Result<(), WalkError> {
+    /// the occasion's beats, in the order they fired, each with the quest
+    /// instance that selected it. Their `when` was decided when they fired;
+    /// a `::end` in one ends the rest.
+    pub fn run_deferred_handlers(&mut self, bodies: &[(String, u64)]) -> Result<(), WalkError> {
         self.code_fault()?;
         self.quest_resume = true;
-        let (_, _, seg_starts) = self.quest_program();
-        for body in bodies {
+        let (_, handlers, seg_starts) = self.quest_program();
+        for (body, instance) in bodies {
             if self.stopped() {
                 break;
             }
-            self.run_segment(body, &seg_starts);
+            let quest = handlers
+                .iter()
+                .find(|h| &h.body == body)
+                .and_then(|h| h.quest.as_deref());
+            // 0.55.0 §3.2: the quest was reset after this body was selected.
+            let lapsed = quest.is_some_and(|q| self.instance_of(q) != *instance);
+            self.lapsing = lapsed.then(Vec::new);
+            self.run_segment(quest, body, &seg_starts);
+            if let (Some(quest), Some(claimed)) = (quest, self.lapsing.take()) {
+                self.drop_claims(quest, &claimed);
+            }
         }
         self.store.derive();
         self.take_fatal()
+    }
+
+    /// The quest's current instance number (1 before its first activation).
+    fn instance_of(&self, quest: &str) -> u64 {
+        self.quest_instances.get(quest).copied().unwrap_or(1)
+    }
+
+    /// Take `quest`'s hold off `claimed`; a fact nothing else holds goes,
+    /// with no record, as a reset clears it.
+    fn drop_claims(&mut self, quest: &str, claimed: &[Fact]) {
+        for (rel, args) in claimed {
+            let text = render_fact(rel, args);
+            if let Some(holders) = self.quest_facts.get_mut(&text) {
+                holders.remove(quest);
+                if holders.is_empty() {
+                    self.quest_facts.remove(&text);
+                    self.store.retract(rel, args);
+                }
+            }
+        }
     }
 
     pub(crate) fn run_quest(&mut self) {
@@ -757,7 +790,7 @@ impl<D: Driver> Machine<D> {
         }));
         self.emit_grants(&q.id, Some(&o.id), &o.rewards, GrantEvent::Objective);
         if let Some(body) = &o.body {
-            self.run_segment(body, seg_starts);
+            self.run_segment(Some(&q.id), body, seg_starts);
         }
     }
 
@@ -1070,11 +1103,16 @@ impl<D: Driver> Machine<D> {
                 .iter()
                 .map(|f| (f, false))
                 .chain(r.asserts.iter().map(|f| (f, true)));
+            self.writer = Some(quest_id.to_string());
             for ((rel, args), assert) in facts {
                 self.write_fact(rel, args, assert, effect_rec());
                 if self.stopped() {
-                    return;
+                    break;
                 }
+            }
+            self.writer = None;
+            if self.stopped() {
+                return;
             }
             for quest in &r.accepts {
                 self.accept_quest(quest.clone(), effect_rec());
@@ -1153,9 +1191,10 @@ impl<D: Driver> Machine<D> {
                 continue;
             }
             let body = h.body.clone();
+            let instance = h.quest.as_deref().map_or(1, |q| self.instance_of(q));
             match &mut self.deferred_handlers {
-                Some(later) => later.push(body),
-                None => self.run_segment(&body, seg_starts),
+                Some(later) => later.push((body, instance)),
+                None => self.run_segment(h.quest.as_deref(), &body, seg_starts),
             }
             if self.stopped() {
                 return;
@@ -1165,14 +1204,17 @@ impl<D: Driver> Machine<D> {
 
     /// Run a quest body segment: from `body_addr` up to the next segment start
     /// (or end of the stream). Bodies are forward-only (quest-lifecycle.md).
-    fn run_segment(&mut self, body_addr: &str, seg_starts: &[usize]) {
+    /// `quest` holds the quest-tier facts it asserts.
+    fn run_segment(&mut self, quest: Option<&str>, body_addr: &str, seg_starts: &[usize]) {
         let start = self.resolve(body_addr);
         let stop = seg_starts
             .iter()
             .find(|&&s| s > start)
             .copied()
             .unwrap_or(self.code.commands.len());
+        self.writer = quest.map(str::to_string);
         self.run_body(start, stop);
+        self.writer = None;
     }
 }
 
