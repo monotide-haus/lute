@@ -1,0 +1,5 @@
+{"seed":{"derive":true}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.go","value":true}]}}}
+{"input":{"type":"raiseOccasion","occasion":"visit"}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.go","value":false},{"path":"run.resetA","value":true}]}}}
+{"input":{"type":"hostWrite","writes":{"state":[{"path":"run.resetB","value":true}]}}}

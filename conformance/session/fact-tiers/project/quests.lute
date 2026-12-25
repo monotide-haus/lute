@@ -1,0 +1,16 @@
+---
+kind: quest
+id: audits
+---
+
+<quest id="audit" title="Audit" tier="run" start="run.go" rearm="run.resetA">
+  <objective id="o" title="Note" done="true">
+    ::assert{noted(ada)}
+  </objective>
+</quest>
+
+<quest id="heist" title="Heist" tier="run" start="run.go" rearm="run.resetB">
+  <objective id="o" title="Note" done="true">
+    ::assert{noted(ada)}
+  </objective>
+</quest>
