@@ -242,6 +242,9 @@ pub struct Carry {
     pub accepted_next_run: Vec<String>,
     /// See [`Machine::refused`].
     pub refused: bool,
+    /// The refusal is of a bridge answer's write that the call's place cannot
+    /// hold (0.55.0 §5.1): the runtime rejects the answer.
+    pub refused_answer: bool,
     /// See [`Machine::failed_objectives`].
     pub failed_objectives: BTreeSet<String>,
     /// See [`Machine::deferred_handlers`] — empty unless deferring.
@@ -927,6 +930,9 @@ pub struct Machine<D: Driver> {
     /// for both; `lute play` reports a refusal as an error (exit 1), the
     /// same verdict an ineligible `pick:` gets.
     refused: bool,
+    /// Set with `refused` for a bridge answer the call cannot take
+    /// ([`Carry::refused_answer`]).
+    refused_answer: bool,
     /// Every [`UnresolvedAtom`] any CEL evaluation this walk performed
     /// produced ([`Machine::eval_raw`]'s one chokepoint). `lute run` never
     /// reads this; it exists for [`Carry`] to hand to `lute play`'s honesty

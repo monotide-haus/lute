@@ -74,6 +74,10 @@ pub enum PlayHalt {
     /// `outsideRun`). `lute play` prints it as an error; the runtime rejects
     /// the input (`E-OCCASION-GATE`) with the state unchanged.
     Refused(String),
+    /// 0.55.0 §5.1: a bridge answer that writes what its call cannot hold.
+    /// Only the runtime reports it, rejecting the input (`E-RUNTIME-INPUT`)
+    /// with the state unchanged; `lute play` reads it as an [`Self::Error`].
+    Rejected(String),
     /// The runner refused a malformed artifact / unknown command.
     Fatal(String),
     /// Something the reference runner cannot decide.
@@ -87,6 +91,7 @@ impl PlayHalt {
         match self {
             PlayHalt::Error(m)
             | PlayHalt::Refused(m)
+            | PlayHalt::Rejected(m)
             | PlayHalt::Fatal(m)
             | PlayHalt::Incomplete(m) => lute_core_span::plain_message(m),
         }
@@ -95,7 +100,10 @@ impl PlayHalt {
     pub fn exit_label(&self) -> &'static str {
         match self {
             PlayHalt::Incomplete(_) => "incomplete",
-            PlayHalt::Error(_) | PlayHalt::Refused(_) | PlayHalt::Fatal(_) => "error",
+            PlayHalt::Error(_)
+            | PlayHalt::Refused(_)
+            | PlayHalt::Rejected(_)
+            | PlayHalt::Fatal(_) => "error",
         }
     }
 }

@@ -421,7 +421,8 @@ impl<D: Driver> Machine<D> {
     fn host_writes(&mut self, cmd: &Json, tag: &str, host: &crate::session::Writes) -> bool {
         use crate::session::Write;
         // 0.55.0 §5.1: only a quest body can hold what an answer writes to a
-        // quest-tier relation. Refused before any of its writes land.
+        // quest-tier relation. This is the one check of that rule, for
+        // `lute play` and `Runtime::step` alike, before any host write lands.
         if self.writer.is_none()
             && let Some((rel, _)) = host
                 .facts
@@ -429,10 +430,11 @@ impl<D: Driver> Machine<D> {
                 .chain(&host.retract)
                 .find(|(rel, _)| self.quest_relations.contains(rel))
         {
-            self.fatal = Some(format!(
+            self.refuse(format!(
                 "the `{tag}` bridge answer writes `{rel}`, which is `tier: quest`: only an answer \
                  to a call in a quest body can write it"
             ));
+            self.refused_answer = true;
             return false;
         }
         for (path, write) in &host.state {

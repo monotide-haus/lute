@@ -1079,11 +1079,19 @@ impl Runtime {
             let ended = stop.is_none() && session.terminal();
             (stop, session.world.clone(), ended)
         };
-        // dsl 0.41.0 §5.2: a raise the engine would not make is rejected —
-        // the state stays as it was, the input's own writes and payload
-        // included — never a halt.
-        if let Some(refused @ PlayHalt::Refused(_)) = &stop {
-            return Err(reject("E-OCCASION-GATE", refused.message()));
+        match &stop {
+            // dsl 0.41.0 §5.2: a raise the engine would not make is rejected —
+            // the state stays as it was, the input's own writes and payload
+            // included — never a halt.
+            Some(refused @ PlayHalt::Refused(_)) => {
+                return Err(reject("E-OCCASION-GATE", refused.message()));
+            }
+            // 0.55.0 §5.1: so is a bridge answer its call cannot take; the
+            // await stays pending.
+            Some(rejected @ PlayHalt::Rejected(_)) => {
+                return Err(reject("E-RUNTIME-INPUT", rejected.message()));
+            }
+            _ => {}
         }
         let events = factory.events.clone();
         if let Some(await_) = factory.pending.take() {
@@ -1806,7 +1814,13 @@ impl WalkDriver for ReplayFactory {
         if outcome.carry.incomplete {
             return Some(PlayHalt::Incomplete(format!("{what}: walk is incomplete")));
         }
-        result.err().map(|e| PlayHalt::Fatal(e.message))
+        result.err().map(|e| {
+            if outcome.carry.refused_answer {
+                PlayHalt::Rejected(e.message)
+            } else {
+                PlayHalt::Fatal(e.message)
+            }
+        })
     }
 }
 
