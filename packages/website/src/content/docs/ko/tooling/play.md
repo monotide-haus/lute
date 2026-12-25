@@ -2166,9 +2166,7 @@ steps:
 멈춘 곳에서는 `"unanswered": ["passed", "margin"]`이 담깁니다. [`lute trace`](/ko/tooling/tracing/), `lute test`,
 `lute run --mock`도 같은 `bridges:` 키를 받습니다.
 
-**응답과 함께 쓰는 호스트 쓰기**(0.41.1). 호스트는 bridge 호출에 답하면서 자기 쓰기도 함께 보낼 수 있습니다(`bridgeResult.writes`, 호출 자리에서 선언된 효과 다음에 적용). 플레이 스크립트에서는 이 응답을 긴 형식으로 적습니다. `fields`는 위의 평면 필드 맵이고, `writes`는 런타임의 `writes` 형태 그대로입니다 — `{ path, value }`나 `{ path, add }`인 `state` 항목, 그리고 `facts`, `retract`, `accept` 목록이며 모두 생략할 수 있습니다:
-
-`facts`와 `retract` 목록은 호출을 따릅니다. 씬, 비트, 엔트리의 호출에 대한 응답은 `tier: scene` 관계를, 퀘스트 본문의 호출에 대한 응답은 `tier: scene`과 `tier: quest` 관계를 쓸 수 있고 뒤의 것은 그 퀘스트가 보유합니다. 그 밖의 호출에 대한 quest 등급 쓰기는 거부됩니다.
+**응답과 함께 쓰는 호스트 쓰기**(0.41.1). 호스트는 bridge 호출에 답하면서 자기 쓰기도 함께 보낼 수 있습니다(`bridgeResult.writes`, 호출 자리에서 선언된 효과 다음에 적용). 어떤 사실을 쓸 수 있는지는 호출을 따릅니다. 씬, 비트, 엔트리의 호출에 대한 응답은 `tier: scene` 관계를, 퀘스트 본문의 호출에 대한 응답은 `tier: scene`과 `tier: quest` 관계를 쓸 수 있고 뒤의 것은 그 퀘스트가 보유합니다. 그 밖의 호출에 대한 quest 등급 쓰기는 거부됩니다. 플레이 스크립트에서는 이 응답을 긴 형식으로 적습니다. `fields`는 위의 평면 필드 맵이고, `writes`는 런타임의 `writes` 형태 그대로입니다 — `{ path, value }`나 `{ path, add }`인 `state` 항목, 그리고 `facts`, `retract`, `accept` 목록이며 모두 생략할 수 있습니다:
 
 ```yaml
 bridges:

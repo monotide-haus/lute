@@ -1670,7 +1670,7 @@ steps:
 
 In `--json` the call's `plugin` record carries `"answered": [{ "field": "passed", "value": true }, …]`, or `"unanswered": ["passed", "margin"]` where the walk halted. [`lute trace`](/tooling/tracing/), `lute test` and `lute run --mock` take the same `bridges:` key.
 
-**Host writes with an answer** (0.41.1). A host may answer a bridge call with writes of its own (`bridgeResult.writes`, applied at the call after its declared effects). A play script spells such an answer in the long form: `fields` is the flat field map above, and `writes` is the runtime's `writes` shape — `state` entries `{ path, value }` or `{ path, add }`, and `facts`, `retract` and `accept` lists, each optional: The `facts` and `retract` lists follow the call: an answer to a call in a scene, beat or entry may write `tier: scene` relations, and one to a call in a quest body `tier: scene` and `tier: quest` ones, the latter held by that quest. A quest-tier write that answers any other call is refused.
+**Host writes with an answer** (0.41.1). A host may answer a bridge call with writes of its own (`bridgeResult.writes`, applied at the call after its declared effects). Which facts it may write follows the call: an answer to a call in a scene, beat or entry may write `tier: scene` relations, and one to a call in a quest body `tier: scene` and `tier: quest` ones, the latter held by that quest. A quest-tier write that answers any other call is refused. A play script spells such an answer in the long form: `fields` is the flat field map above, and `writes` is the runtime's `writes` shape — `state` entries `{ path, value }` or `{ path, add }`, and `facts`, `retract` and `accept` lists, each optional:
 
 ```yaml
 bridges:

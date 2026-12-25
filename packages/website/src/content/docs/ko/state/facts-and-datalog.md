@@ -408,7 +408,7 @@ explain canMend(lamp): does not hold
 
 판정은 두 집합에서 나옵니다.
 
-- **May** — 프로젝트 전체에 걸치며 흐름에 무관합니다. 모든 실행의 어느 시점에서든 살아 있을 수 있는 모든 그라운드 팩트입니다. `facts:` 시드, 프로젝트 루트 어디에서든 assert된 모든 `::assert`의 팩트(씬, 퀘스트 `<on>`/`<objective>` 본문, 로어 항목에 있으며 문서가 도달 불가능하다고 증명되지 않은 것), `reserved:` 관계의 모든 팩트(엔진이 어느 것이든 채울 수 있음), 그리고 그 집합 위에서 `rules:`가 파생하는 모든 것이 포함됩니다. May는 어떤 경로가 팩트를 생성할 수 *있다는 것*만 알 뿐, 언제 생성하는지는 알지 못합니다. 부정된 본문 원자를 성립 가능한 것으로 읽지만, 한 가지 예외가 있습니다(dsl 0.23.0). 프로젝트 어디에서도 retract하지 않고 `key:`를 통해 대체하지도 않는 시드 팩트에 대한 부정은 거짓입니다. `inParty(shadowheart)`를 시드한 경우 `suspect(P) :- character(P), not inParty(P)`는 `suspect(shadowheart)`를 결코 결론내릴 수 없으므로 `holds('suspect', ['shadowheart'])` 가드는 dead이며, `suspect(astarion)`은 여전히 따라옵니다. `::retract{inParty(shadowheart)}`가 하나라도 존재하면 부정은 다시 성립 가능합니다.
+- **May** — 프로젝트 전체에 걸치며 흐름에 무관합니다. 모든 실행의 어느 시점에서든 살아 있을 수 있는 모든 그라운드 팩트입니다. `facts:` 시드, 프로젝트 루트 어디에서든 assert된 모든 `::assert`의 팩트(씬, 퀘스트 `<on>`/`<objective>` 본문, 로어 항목에 있으며 문서가 도달 불가능하다고 증명되지 않은 것), `reserved:` 관계의 모든 팩트(엔진이 어느 것이든 채울 수 있음. 다만 `tier: scene`이나 `tier: quest` 관계는 bridge 결과가 있는 호출의 응답으로만 채워지며, `scene`은 어디서든, `quest`는 퀘스트 본문의 호출이어야 합니다. 그런 호출이 없으면 시드와 선언된 효과만 셉니다, dsl 0.55.0), 그리고 그 집합 위에서 `rules:`가 파생하는 모든 것이 포함됩니다. May는 어떤 경로가 팩트를 생성할 수 *있다는 것*만 알 뿐, 언제 생성하는지는 알지 못합니다. 부정된 본문 원자를 성립 가능한 것으로 읽지만, 한 가지 예외가 있습니다(dsl 0.23.0). 프로젝트 어디에서도 retract하지 않고 `key:`를 통해 대체하지도 않는 시드 팩트에 대한 부정은 거짓입니다. `inParty(shadowheart)`를 시드한 경우 `suspect(P) :- character(P), not inParty(P)`는 `suspect(shadowheart)`를 결코 결론내릴 수 없으므로 `holds('suspect', ['shadowheart'])` 가드는 dead이며, `suspect(astarion)`은 여전히 따라옵니다. `::retract{inParty(shadowheart)}`가 하나라도 존재하면 부정은 다시 성립 가능합니다.
 - **Must** — 경로에 민감합니다. 한 프로그램 지점으로 가는 모든 경로에서 팩트가 살아 있습니다. 문서 안에서는 정방향으로 순회합니다. `::assert`는 팩트를 추가하고(`key:`가 대체하는 팩트는 제거), `::retract`는 일치하는 모든 것을 제거하며, `<branch>`/`<match>`의 arm은 다시 합쳐지는 지점에서 **교집합**을 취합니다(가드 없는 선택지가 없는 branch나 망라적이지 않은 match도 어떤 arm도 실행되지 않을 수 있으므로 블록 전 집합과 교집합을 취함). `<hub>` 본문은 0회 이상 실행될 수 있습니다. 씬 사이에서는 [스칼라 엔벨로프](/ko/connectivity/envelopes/)와 정확히 같이 `after:` 그래프를 따릅니다. 씬은 시드와 `after:` 수식이 보장하는 팩트에서 시작합니다. `visited(A)`는 `A`가 끝날 때 성립하고 어떤 초기화도 지우지 않는 팩트를 기여하고, `&&`는 합집합을 취하며, `||`는 교집합을 취하고, `completed(q)`/`active(q)`는 아무것도 기여하지 않습니다. 퀘스트 본문과 로어 항목 본문은 엔진이 정한 시점에 실행되므로 시드와 자체 가드에서 시작합니다.
 
 Must를 sound하게 유지하는 다섯 규칙이 있습니다.
@@ -537,7 +537,7 @@ bridge는 `after: 'visited("demo.archive")'`로 순서가 정해지고 세 줄�
 - **retract**는 가드 유무와 관계없이 가드 있는 `::retract`처럼 일치하는 것을 Must에서 제거하며 `E-FACT-EXCLUSIVE`를 위해 May에 기록됩니다. 어떤 지급이 retract하는 사실은 단조가 아니므로 이후 문서로 넘어가지 않습니다.
 - `E-FACT-EXCLUSIVE`는 보상의 `kind=`에서 Must 집합을 읽으므로, 다른 출처(가드, 시드, 작성된 `::assert`)로 Must인 사실에 대해서만 보고됩니다.
 - 한 보상 안의 순서: `retracts`, 이어서 `asserts`. 보상은 선언 순서이며 목표 보상이 퀘스트 보상보다 먼저입니다.
-- 각 `<on event="questComplete">` / `questFailed` 핸들러는 지급 지점의 상태에서 각자 독립적으로 시작하며, 그 이벤트의 어떤 핸들러든 제거할 수 있는 사실은 빠집니다. 핸들러의 `when=`은 지연을 견디는 사실(단조이고 `tier: season:<name>` 관계가 아닌 것)만 Must에 더합니다.
+- 각 `<on event="questComplete">` / `questFailed` 핸들러는 지급 지점의 상태에서 각자 독립적으로 시작하며, 그 이벤트의 어떤 핸들러든 제거할 수 있는 사실은 빠집니다. 핸들러의 `when=`은 지연을 견디는 사실(단조이고 `tier: season:<name>`, `tier: scene`, `tier: quest` 관계가 아닌 것)만 Must에 더합니다.
 - `accepts` 효과는 사실 효과가 없습니다. [도달 가능성](/ko/connectivity/reachability/#보상-효과가-그리는-엣지)과 `W-QUEST-NEVER-ACCEPTED`에만 반영됩니다.
 
 `@target`을 읽는데 `target=`이 없는 보상은 아무것도 적용하지 않으므로 사실을 만들지 않습니다. `lute scenario knowledge`와 `lute lore`는 보상을 생산자로 지목합니다. [plugin-surfaces 예제](https://github.com/journeyWorker/lute/tree/main/docs/examples/plugin-surfaces)에서:
