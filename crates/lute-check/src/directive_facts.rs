@@ -372,6 +372,45 @@ pub fn effect_only_blocker(snapshot: &CapabilitySnapshot, tag: &str) -> Option<&
     })
 }
 
+/// 0.55.0 §6.3: which of the `scene` and `quest` tiers, in that order, some
+/// bridge answer of `docs` can write. Only a call with a bridge result is
+/// answered: in a quest body its answer writes both tiers, elsewhere scene
+/// facts only. A component's call counts for both, since a quest body may
+/// `::use` it.
+pub(crate) fn bridge_written_tiers(docs: &[crate::ProjectDoc<'_>]) -> (bool, bool) {
+    use crate::cast::{doc_bodies, visit};
+    use lute_manifest::schema::WriteValue;
+    let mut scene = false;
+    for item in docs {
+        let answered = |body: &Vec<Node>| {
+            let mut found = false;
+            visit(body, &mut |node| {
+                if let Node::Directive(d) = node {
+                    found |= item
+                        .snapshot
+                        .directive(&d.tag)
+                        .and_then(|decl| decl.effects.as_ref())
+                        .is_some_and(|e| {
+                            e.writes
+                                .iter()
+                                .any(|w| matches!(w.value, WriteValue::FromBridgeResult { .. }))
+                        });
+                }
+            });
+            found
+        };
+        let component = crate::meta::infer_meta_kind_from_shape(&item.doc.meta, true)
+            == Some(crate::meta::MetaKind::Component);
+        if item.doc.quests.iter().any(|q| answered(&q.body))
+            || (component && doc_bodies(item.doc).any(answered))
+        {
+            return (true, true);
+        }
+        scene = scene || doc_bodies(item.doc).any(answered);
+    }
+    (scene, false)
+}
+
 /// Every directive call in a node stream, nested bodies included, with its
 /// declared fact writes — the directive half of every "which asserts does
 /// this body hold" scan ([`crate::connectivity::collect_asserts`]'s twin).

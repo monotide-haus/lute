@@ -41,6 +41,6 @@ pub use speaker::{check_speakers, declared_cast};
 pub(crate) use emotion::{
     cast_diag, doc_bodies, literal_attr, present_faults, validate_member, visit,
 };
-pub(crate) use facts::{FactWrite, fact_writes, pattern_args, unit_facts};
+pub(crate) use facts::{FactWrite, fact_writes, pattern_args, unit_facts, unwritten_scene_facts};
 pub(crate) use presence::{Atom, Effect, Pol, write_effects};
 pub(crate) use speaker::unknown;

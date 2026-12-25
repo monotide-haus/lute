@@ -165,6 +165,23 @@ impl Presence<'_> {
     ) {
         self.guards.clear();
         self.changed.clear();
+        // A quest body is no presentation, so it may start with a scene fact.
+        let unwritten = match self.producers {
+            Some(producers) if self.quest.is_none() => {
+                let texts = conds
+                    .iter()
+                    .map(|c| c.1.as_str())
+                    .chain(ladder.iter().map(String::as_str))
+                    .chain(
+                        self.folded
+                            .cast
+                            .values()
+                            .filter_map(|member| member.present.as_deref()),
+                    );
+                crate::cast::unwritten_scene_facts(producers, &self.folded.env.rel_vocab, texts)
+            }
+            _ => BTreeSet::new(),
+        };
         for occasion in after {
             self.follow(occasion);
         }
@@ -178,7 +195,7 @@ impl Presence<'_> {
             self.push(c);
         }
         self.base = self.guards.len();
-        for a in absent {
+        for a in absent.into_iter().chain(unwritten) {
             let c = self.parse(&a, None);
             self.push(c);
         }

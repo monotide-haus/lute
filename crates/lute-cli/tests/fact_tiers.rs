@@ -608,3 +608,95 @@ fn facts_tiers_18_two_beats_told_apart_by_a_scene_fact_do_not_tie() {
     let out = check(&dir);
     assert!(!out.contains("W-BEAT-PRIORITY-TIE"), "{out}");
 }
+
+/// `SCHEMA` with `relations` added to its `relations:` and `rest` appended.
+fn schema_with(relations: &str, rest: &str) -> String {
+    format!(
+        "{}{rest}",
+        SCHEMA.replace("relations:\n", &format!("relations:\n{relations}"))
+    )
+}
+
+#[test]
+fn facts_tiers_16_a_deferred_handler_guard_assumes_no_quest_fact() {
+    let dir = project(
+        "tiers-16",
+        "  run.seen: { type: bool, default: false }\n",
+        &[(
+            "q.lute",
+            "---\nkind: quest\nid: qs\nuses: world.schema.yaml\n---\n\n\
+             <quest id=\"writer\" title=\"W\" tier=\"run\" start=\"run.go\">\n  \
+             <objective id=\"o\" title=\"O\" done=\"true\">\n    ::assert{noted(ada)}\n  \
+             </objective>\n</quest>\n\n\
+             <quest id=\"a\" title=\"A\" tier=\"run\" start=\"run.go\">\n  \
+             <objective id=\"o\" title=\"O\" done=\"run.open\"/>\n  \
+             <on event=\"questComplete\" when=\"holds('noted', ['ada'])\">\n    <match>\n      \
+             <when test=\"holds('noted', ['ada'])\">\n        ::set{run.seen=true}\n      \
+             </when>\n      <otherwise>\n        ::set{run.seen=false}\n      </otherwise>\n    \
+             </match>\n  </on>\n</quest>\n",
+        )],
+    );
+    let out = check(&dir);
+    assert!(
+        out.contains("(1 file(s)")
+            && !out.contains("W-FACT-GUARANTEED")
+            && !out.contains("E-ARM-DEAD"),
+        "{out}"
+    );
+}
+
+#[test]
+fn facts_tiers_17_a_speakers_absence_assumes_no_scene_fact_at_the_start() {
+    let scene = |id: &str, on: &str, body: &str| {
+        format!("---\nkind: scene\nid: {id}\non: {on}\nuses: world.schema.yaml\n---\n\n## S\n\n{body}")
+    };
+    let dir = project(
+        "tiers-17",
+        "",
+        &[
+            ("a.lute", &scene("s.a", "visit", "@ada: Hi.\n")),
+            ("b.lute", &scene("s.b", "greet", "@bo: Yo.\n")),
+            (
+                "c.lute",
+                &scene("s.c", "other", "::assert{here(ada)}\n@narrator: C.\n"),
+            ),
+        ],
+    );
+    // `here(ada)` is another scene's; `drawn(bo)` is reserved and no content's.
+    dir.write(
+        "world.schema.yaml",
+        &schema_with(
+            "  drawn: { args: [person], tier: scene, reserved: true }\n",
+            "cast:\n  ada: { name: Ada, present: \"holds('here', ['ada'])\" }\n  \
+             bo: { name: Bo, present: \"holds('drawn', ['bo'])\" }\n",
+        ),
+    );
+    let out = check(&dir);
+    for file in ["a.lute", "b.lute"] {
+        assert!(
+            out.lines()
+                .any(|l| l.contains(file) && l.contains("W-CAST-ABSENT")),
+            "{file}: {out}"
+        );
+    }
+}
+
+#[test]
+fn facts_tiers_19_a_guard_on_a_reserved_relation_nothing_fills_is_dead() {
+    let schema = schema_with(
+        "  drawn: { args: [person], tier: scene, reserved: true }\n",
+        "",
+    );
+    let reader = "---\nkind: scene\nid: s.r\non: greet\nuses: world.schema.yaml\n---\n\n## S\n\n\
+                  @narrator{when=\"holds('drawn', ['ada'])\"}: Drawn.\n";
+    let unfilled = project("tiers-19-unfilled", "", &[("r.lute", reader)]);
+    unfilled.write("world.schema.yaml", &schema);
+    let out = check(&unfilled);
+    assert!(out.contains("E-ARM-DEAD"), "{out}");
+    // A scene's `::ping` answer may write it.
+    let filled = bridge_project("tiers-19-filled");
+    filled.write("world.schema.yaml", &schema);
+    filled.write("r.lute", reader);
+    let out = check(&filled);
+    assert!(!out.contains("E-ARM-DEAD"), "{out}");
+}
