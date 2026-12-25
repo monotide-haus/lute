@@ -87,6 +87,8 @@ Feature: facts tiers
     Then the fact is gone
     When instead a third quest retracts it while both still hold it
     Then it is gone for both
+    When a third quest replaces it by its `key:`
+    Then only the new fact holds
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:52Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers

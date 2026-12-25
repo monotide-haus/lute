@@ -273,6 +273,38 @@ fn facts_tiers_08_two_owners_hold_a_fact_until_both_reset() {
          expect: { facts: [noted(ada)] }\n  - engine: { state: { run.wipe: true } }\n    \
          expect: { quests: { a: complete, b: complete }, notFacts: [noted(ada)] }\n",
     );
+    // A `key:` replacement removes the fact for every owner too.
+    let seat = |who: &str| format!("::assert{{seat(ada, {who})}}");
+    let keyed = project(
+        "tiers-08-key",
+        "",
+        &[(
+            "q.lute",
+            &quests(&[
+                quest("a", "", &seat("ada")),
+                quest("b", "", &seat("ada")),
+                format!(
+                    "<quest id=\"move\" title=\"M\" start=\"run.wipe\">\n  \
+                     <objective id=\"o\" title=\"O\" done=\"true\">\n    {}\n  \
+                     </objective>\n</quest>\n",
+                    seat("bo")
+                ),
+            ]),
+        )],
+    );
+    keyed.write(
+        "world.schema.yaml",
+        &schema_with(
+            "  seat: { args: [person, person], tier: quest, key: [0] }\n",
+            "",
+        ),
+    );
+    play(
+        &keyed,
+        "steps:\n  - engine: { state: { run.go: true } }\n    \
+         expect: { facts: [\"seat(ada, ada)\"] }\n  - engine: { state: { run.wipe: true } }\n    \
+         expect: { facts: [\"seat(ada, bo)\"], notFacts: [\"seat(ada, ada)\"] }\n",
+    );
 }
 
 #[test]
