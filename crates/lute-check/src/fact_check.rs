@@ -1628,9 +1628,17 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
             .contains(&c.func_name.as_str());
             if is_cmp
                 && c.args.len() == 2
-                && let Some(atom) = count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx, negated)
+                && let Some((side, atom)) =
+                    count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx, negated)
             {
-                out.push(atom);
+                // One entry per count query, decided or not, so that the
+                // queries of a condition line up across its members: walk
+                // both sides, then fill in the decided one.
+                let mut at = [out.len(); 2];
+                collect_atoms(&c.args[0].expr, ctx, negated, out);
+                at[1] = out.len();
+                collect_atoms(&c.args[1].expr, ctx, negated, out);
+                out[at[side]] = atom;
                 return;
             }
             if let Some(t) = &c.target {
@@ -1657,30 +1665,31 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
 }
 
 /// A `count(P) ⋈ n` / `countDistinct(P, V) ⋈ n` comparison (either operand
-/// order) the interval decides.
+/// order) the interval decides, with the side (`0` or `1`) its query is on.
 fn count_atom(
     cmp: &Expr,
     a: &Expr,
     b: &Expr,
     ctx: &DecideCtx<'_>,
     negated: bool,
-) -> Option<Atom> {
+) -> Option<(usize, Atom)> {
     let scope = ctx.facts.as_ref()?;
-    let (pattern, column) = [a, b].into_iter().find_map(|side| {
+    let (at, (pattern, column)) = [a, b].into_iter().enumerate().find_map(|(at, side)| {
         let Expr::Call(c) = side else { return None };
-        crate::fact_env::count_query(c)
+        Some((at, crate::fact_env::count_query(c)?))
     })?;
     let interval = scope.count_in(&pattern, column)?;
     let Some(Decided::Bool(value)) = decide(cmp, ctx) else {
         return None;
     };
-    Some(Atom::Count {
+    let atom = Atom::Count {
         pattern,
         column,
         interval,
         value,
         negated,
-    })
+    };
+    Some((at, atom))
 }
 
 fn diag(code: &str, severity: Severity, message: String, span: Span) -> Diagnostic {

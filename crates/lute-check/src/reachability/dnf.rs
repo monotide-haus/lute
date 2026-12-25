@@ -138,9 +138,6 @@ fn collect_conjuncts(expr: &Expr, ctx: &ConjunctCtx<'_>, out: &mut Vec<(String, 
     } else if let Some(hits) = membership_sets_polar(expr, ctx.schema, false) {
         out.extend(hits);
     } else if let Some(path) = bool_path(expr).or_else(|| holds_key(expr)) {
-        if let Some(any) = crate::fact_env::some_member_text(&path) {
-            out.push(flag(any, true));
-        }
         out.push(flag(path, true));
         if let Some(vocab) = ctx.vocab {
             out.extend(schedule_conjuncts(expr, vocab, ctx));

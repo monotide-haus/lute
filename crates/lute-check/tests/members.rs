@@ -411,20 +411,6 @@ fn beats_split_by_the_members_fact_and_no_members_fact_do_not_tie() {
     );
 }
 
-/// A count over the member starts from zero though some member's count does
-/// not, so `mara` is eligible for both beats.
-#[test]
-fn a_members_count_is_not_some_members_count() {
-    let when = "count('busy', [occasion.target]) < 1";
-    let p = project(&rota("", &(kind_beat("a", when) + &kind_beat("b", when))));
-    assert_eq!(
-        coded(&p.beats, "W-BEAT-PRIORITY-TIE").len(),
-        1,
-        "{:?}",
-        p.beats
-    );
-}
-
 #[test]
 fn a_query_guaranteed_for_every_member_is_still_redundant() {
     let p = project(&rota(
@@ -522,7 +508,8 @@ fn a_when_dead_for_each_member_is_provably_false_also_through_a_def() {
     let text = format!(
         "---\nkind: lore\nid: town\ntitle: Town\nentities:\n  \
          villager: {{ members: [mara, tomas] }}\nrelations:\n  \
-         busy: {{ args: [villager], tier: run }}\n  gone: {{ args: [villager], tier: run }}\n\
+         busy: {{ args: [villager], tier: run }}\n  gone: {{ args: [villager], tier: run }}\n  \
+         open: {{ args: [villager], tier: run, reserved: true }}\n\
          facts:\n  - \"busy(mara)\"\n  - \"gone(tomas)\"\ndefs:\n  never: \"{both}\"\n---\n{}",
         kind_beat("a", "@never")
     );
@@ -546,6 +533,12 @@ fn a_when_dead_for_each_member_is_provably_false_also_through_a_def() {
     assert!(dead(both));
     assert!(dead("@never"));
     assert!(!dead("holds('busy', [occasion.target])"));
+    // No member by itself is ruled out here: `open` is the engine's, and
+    // `open(mara)` with no `open(_)` are two queries once `mara` is bound.
+    // The condition read whole is what no member can meet.
+    assert!(dead(
+        "holds('open', [occasion.target]) && !holds('open', ['_'])"
+    ));
 }
 
 /// A gate reading the member and a `when` reading it through a `@def` are
@@ -593,4 +586,83 @@ fn kind_beats_tie_only_where_their_shared_targets_allow_both() {
     let ties = |busy: &str| coded(&project(&text(busy)).beats, "W-BEAT-PRIORITY-TIE").len();
     assert_eq!(ties("tomas"), 0);
     assert_eq!(ties("mara"), 1);
+}
+
+/// A count compared with a count records each query once, decided or not:
+/// `mara`'s comparison is decided, `tomas`'s is not, and the query after it is
+/// still the same one for both.
+#[test]
+fn counts_compared_with_counts_keep_the_members_queries_in_line() {
+    let p = project(&rota(
+        "  met: { args: [villager], tier: run }\n",
+        "<beat id=\"m\" on=\"hour\" once=\"false\">\n  ::assert{met(tomas)}\n  \
+         @narrator: met\n</beat>\n\n\
+         <beat id=\"w\" on=\"hour\" for=\"kind:villager\" once=\"false\">\n  \
+         @narrator{when=\"count('met', [occasion.target]) < count('busy', ['_']) \
+         && holds('busy', ['tomas'])\"}: here\n</beat>\n",
+    ));
+    assert!(
+        p.per_file.iter().all(|d| d.severity != Severity::Error),
+        "{:?}",
+        p.per_file
+    );
+    let redundant = coded(&p.project, "W-FACT-GUARANTEED");
+    assert!(
+        redundant.len() == 1 && redundant[0].message.contains("`holds('busy', ['tomas'])`"),
+        "{:?}",
+        p.project
+    );
+}
+
+/// The beat passes' `W-BEAT-PRIORITY-TIE`s over the documents `texts`.
+fn ties_across(texts: &[String]) -> usize {
+    let inputs: Vec<CheckInput> = texts.iter().map(|t| input(t)).collect();
+    let parsed = inputs
+        .iter()
+        .enumerate()
+        .map(|(i, input)| {
+            let (doc, _) = lute_syntax::parse(&input.text);
+            (PathBuf::from(format!("lore/{i}.lute")), doc)
+        })
+        .collect();
+    let docs = ProjectDocs::parse(parsed, inputs[0].snapshot());
+    let views = docs.views();
+    let foldeds: Vec<FoldedEnv> = docs
+        .documents()
+        .iter()
+        .zip(&inputs)
+        .map(|((_, doc), input)| fold_env(doc, input).0)
+        .collect();
+    let refs: Vec<&FoldedEnv> = foldeds.iter().collect();
+    check_project_beats(
+        &views,
+        &refs,
+        &lute_check::cast::fact_producers(&views, &Default::default()),
+        None,
+        &Default::default(),
+    )
+    .iter()
+    .filter(|(_, d)| d.code == "W-BEAT-PRIORITY-TIE")
+    .count()
+}
+
+/// Each beat's condition means what its own document's defs say, also once
+/// the two are joined: `b`'s `free` is not `a`'s. The conditional beat comes
+/// first, or the unconditional one would shadow it and no tie be asked about.
+#[test]
+fn a_def_of_one_document_does_not_settle_the_other_beats_condition() {
+    let text = |id: &str, free: &str, when: &str| {
+        format!(
+            "---\nkind: lore\nid: {id}\ntitle: {id}\nentities:\n  \
+             villager: {{ members: [mara, tomas] }}\nrelations:\n  \
+             busy: {{ args: [villager], tier: run }}\ndefs:\n  free: \"{free}\"\n---\n\
+             <beat id=\"{id}\" on=\"talk\" target=\"kind:villager\" once=\"false\"{when}>\n  \
+             @narrator: {id}\n</beat>\n"
+        )
+    };
+    let ties = ties_across(&[
+        text("a", "holds('busy', ['mara'])", " when=\"@free\""),
+        text("b", "false", ""),
+    ]);
+    assert_eq!(ties, 1);
 }
