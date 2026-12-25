@@ -460,6 +460,10 @@ Must를 sound하게 유지하는 다섯 규칙이 있습니다.
 | required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | — |
 | 퀘스트 `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail`은 항상 성립할 때도 해당) | — |
 
+kind 비트나 `for=` 비트에서 `occasion.target`을 읽는 조건은 조건 전체를 멤버마다 한 번씩 판정합니다. 어떤 멤버에게도 성립하지 않을 때에만 성립할 수 없다고 봅니다. 그 멤버에 대한 질의는 “어떤 멤버”에 대한 질의이기도 해서 `holds(R, [occasion.target])`과 `!holds(R, ['_'])`는 함께 성립할 수 없습니다. 거꾸로는 적용하지 않습니다.
+
+**impossible** 판정은 관계를 닫힌 것으로 봅니다. `reserved: true`가 아닌 관계의 팩트는 `facts:` 시드, `::assert`, `rules:`가 주는 것이 전부이므로, 기록된 팩트로는 비어 있을 뿐인 비트도 dead로 보고됩니다. 엔진이나 호스트가 쓰는 관계는 시드가 있든 없든 `reserved: true`로 선언합니다. 메시지는 닫힌 것으로 본 관계 가운데 판정을 바꿀 수 있는 것을 알려 주며, `::assert`, `::retract`, 보상이 쓰는 관계는 넣지 않습니다.
+
 문서가 아예 표현할 수 없는 질의(선언되지 않은 관계, 잘못된 arity, 닫힌 도메인 밖의 인자)는 undecided로 남으며, 자체 오류(`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`)가 이를 소유합니다. `E-ENTRY-UNREACHABLE`은 이 분석과 함께 새로 생겼으며, 스칼라만으로 false를 결정하는 엔트리 `when`에 대해서는 단일 파일 `lute check`에서도 발생합니다. 모든 관계형 게이트를 “입증되지 않음”으로 표시하던 `W-UNPROVEN-RELATIONAL`은 사라졌습니다. 이제 그 전제가 성립하지 않으며, `--deny`에 이름을 지정하면 사용법 오류입니다.
 
 `knows: { args: [character, topic], tier: user }`로 선언해 새 실행에서도 플레이어가 알게 된 것이 유지되는 작은 예를 보겠습니다. archive는 팩트 하나를 무조건 assert하고, 다른 하나는 한 branch arm에서만 assert합니다.

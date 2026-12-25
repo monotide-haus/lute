@@ -338,7 +338,15 @@ fn folded_seam_over(
         .terminal
         .as_deref()
         .filter(|t| literal_hits(t, &folded_defs(folded), &folded.env.state).is_empty());
-    seam_with(gate, folded.occasions.get(on), terminal, members, when)
+    // A `when` that reads the member through a `@def` is bound like the gate.
+    let when = when.map(|w| expand_defs(w, &folded_defs(folded)));
+    seam_with(
+        gate,
+        folded.occasions.get(on),
+        terminal,
+        members,
+        when.as_deref(),
+    )
 }
 
 /// `members`: what `occasion.target` ranges over for the beat, when known.
@@ -476,6 +484,15 @@ pub fn provably_false(
         bodies: &folded.def_bodies,
         params: &folded.env.def_params,
     };
+    let expanded = expand_defs(cond, &defs);
+    let members = facts
+        .and_then(|(_, _, span)| {
+            folded
+                .env
+                .occasion_scopes
+                .members_at(span.byte_start, span.byte_end)
+        })
+        .filter(|ms| !ms.is_empty() && crate::occasion_bind::binds_target(&expanded));
     let ctx = DecideCtx {
         schema: &folded.env.state,
         dollar: None,
@@ -488,7 +505,38 @@ pub fn provably_false(
             wip: false,
         }),
     };
-    matches!(decide_slot(cond, &defs, &ctx), Some(Decided::Bool(false)))
+    let dead = |c: &str| matches!(decide_slot(c, &defs, &ctx), Some(Decided::Bool(false)));
+    // The condition whole first — what holds for no member at all — then
+    // member by member.
+    dead(&expanded)
+        || members.is_some_and(|ms| {
+            ms.iter()
+                .all(|m| dead(&crate::occasion_bind::instantiate(&expanded, m)))
+        })
+}
+
+/// `cel` with its `@def`s expanded, `cel` itself when one does not expand: a
+/// def can read `occasion.target`, so whether a condition is judged per
+/// member is asked of the expansion.
+fn expand_defs(cel: &str, defs: &crate::cel_expand::DefTable<'_>) -> String {
+    crate::cel_expand::expand_cel(cel, defs, Some("$"), &mut Vec::new())
+        .unwrap_or_else(|_| cel.to_string())
+}
+
+/// Whether `cond` can never hold when occasion `on` is raised for `member`:
+/// false with `occasion.target` bound to it, alone or under the occasion's
+/// gate and `!terminal`.
+pub(crate) fn never_at(
+    folded: &crate::check::FoldedEnv,
+    on: &str,
+    member: &str,
+    cond: &str,
+    mut dead: impl FnMut(&str) -> bool,
+) -> bool {
+    let cond = crate::occasion_bind::instantiate(&expand_defs(cond, &folded_defs(folded)), member);
+    dead(&cond)
+        || folded_seam_over(folded, on, Some(vec![member.to_string()]), Some(&cond))
+            .is_some_and(|s| s.judge(dead) != SeamVerdict::Live)
 }
 
 /// dsl 0.27.0 §4: whether a beat answering `on` (for `target`) with `when`

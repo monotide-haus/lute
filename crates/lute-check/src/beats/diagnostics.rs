@@ -454,7 +454,7 @@ pub(crate) fn after_premise(raw: &str, afters: &BTreeMap<String, &str>) -> Optio
 /// anything.
 pub(crate) fn provably_exclusive(a: &Beat<'_>, b: &Beat<'_>, env: Option<&FactEnv>) -> bool {
     let (Some(wa), Some(wb)) = (&a.eligible, &b.eligible) else {
-        return false;
+        return exclusive_on_shared_targets(a, b, env);
     };
     if crate::reachability::provably_exclusive(&a.dnf, &b.dnf) {
         return true;
@@ -479,6 +479,34 @@ pub(crate) fn provably_exclusive(a: &Beat<'_>, b: &Beat<'_>, env: Option<&FactEn
             }),
         };
         matches!(decide_slot(&both, &defs, &ctx), Some(Decided::Bool(false)))
+    }) || exclusive_on_shared_targets(a, b, env)
+}
+
+/// Two kind beats meet only on the targets both answer: at each of those,
+/// with `occasion.target` bound to it, the two are never eligible together.
+fn exclusive_on_shared_targets(a: &Beat<'_>, b: &Beat<'_>, env: Option<&FactEnv>) -> bool {
+    let (Some(ta), Some(tb)) = (&a.kind_targets, &b.kind_targets) else {
+        return false;
+    };
+    let Some(both) = a
+        .eligible
+        .iter()
+        .chain(&b.eligible)
+        .map(|w| format!("({w})"))
+        .reduce(|x, y| format!("{x} && {y}"))
+    else {
+        return false;
+    };
+    ta.iter().filter(|t| tb.contains(t)).all(|t| {
+        let Some((_, member)) = t.split_once('.') else {
+            return false;
+        };
+        [b, a].into_iter().any(|x| {
+            crate::gates::never_at(x.folded, x.on, member, &both, |c| {
+                let at = env.zip(x.when_span).map(|(env, span)| (env, x.path, span));
+                crate::gates::provably_false(c, x.folded, at)
+            })
+        })
     })
 }
 

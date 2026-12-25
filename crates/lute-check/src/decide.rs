@@ -302,6 +302,15 @@ fn decide_chain(args: &[IdedExpr], chain: Chain, ctx: &DecideCtx<'_>) -> bool {
     let mut by_path: BTreeMap<String, (PathDomain, Vec<Truth>)> = BTreeMap::new();
     for (expr, positive) in literals {
         if let Some((key, dom, truth)) = literal_truth(expr, positive != negate, ctx) {
+            if let Some(any) = crate::fact_env::some_member_text(&key)
+                && let Some(low) = from_the_bottom(&dom, &truth)
+            {
+                by_path
+                    .entry(any)
+                    .or_insert_with(|| (dom.clone(), Vec::new()))
+                    .1
+                    .push(low);
+            }
             by_path
                 .entry(key)
                 .or_insert_with(|| (dom, Vec::new()))
@@ -315,6 +324,34 @@ fn decide_chain(args: &[IdedExpr], chain: Chain, ctx: &DecideCtx<'_>) -> bool {
         || ctx.facts.is_some_and(|scope| {
             !exclusive_pairs(&literals_needed(args, chain), scope.vocab).is_empty()
         })
+}
+
+/// What `truth`, of a fact query about the bound member, also says of the
+/// same query about "some member". The member's own is never above that one
+/// (no fact for any member is none for this one; a count is at least this
+/// one's), so only the part of the truth that reaches down to the bottom
+/// carries over.
+fn from_the_bottom(dom: &PathDomain, truth: &Truth) -> Option<Truth> {
+    let set = match &dom.kind {
+        Kind::Finite(_) => {
+            let set = truth.set.as_ref()?;
+            let (no, yes) = (DomainValue::Bool(false), DomainValue::Bool(true));
+            (holds_member(set, &no) && !holds_member(set, &yes))
+                .then(|| SolutionSet::Values(std::iter::once(no).collect()))?
+        }
+        Kind::Number | Kind::Ints(..) => {
+            let spans: Vec<_> = number_spans(truth.set.as_ref())
+                .into_iter()
+                .filter(|&(lo, lo_inc, ..)| lo < 0.0 || (lo == 0.0 && lo_inc))
+                .collect();
+            (!spans.is_empty()).then_some(SolutionSet::Union(spans))?
+        }
+        Kind::Open => return None,
+    };
+    Some(Truth {
+        set: Some(set),
+        unset: false,
+    })
 }
 
 /// dsl 0.25.0 §1: the ground `holds(F)` literals a chain needs TRUE — as
@@ -774,11 +811,15 @@ fn ground_text(expr: &Expr, ctx: &DecideCtx<'_>) -> Option<String> {
         && crate::cel_resolve::is_profile_fact_query(c)
     {
         if c.func_name == "holds" {
-            return QueryPattern::from_call(c).map(|q| format!("holds{q}"));
+            return QueryPattern::from_call(c)
+                .map(|q| format!("holds{}", crate::fact_env::subject_text(c, &q)));
         }
-        return crate::fact_env::count_query(c).map(|(q, column)| match column {
-            None => format!("count{q}"),
-            Some(column) => format!("countDistinct{q}{column}"),
+        return crate::fact_env::count_query(c).map(|(q, column)| {
+            let text = crate::fact_env::subject_text(c, &q);
+            match column {
+                None => format!("count{text}"),
+                Some(column) => format!("countDistinct{text}{column}"),
+            }
         });
     }
     match expr {
@@ -904,12 +945,14 @@ fn decide_fact_query(c: &CallExpr, ctx: &DecideCtx<'_>) -> Option<Decided> {
     match c.func_name.as_str() {
         "holds" => match scope.holds(&pattern) {
             HoldsVerdict::Impossible | HoldsVerdict::Excluded(_) => Some(Decided::Bool(false)),
-            HoldsVerdict::Guaranteed(_) => Some(Decided::Bool(true)),
+            // Some member's fact is not the bound member's.
+            HoldsVerdict::Guaranteed(_) => {
+                (!crate::fact_env::reads_unbound_target(c)).then_some(Decided::Bool(true))
+            }
             HoldsVerdict::Possible => None,
         },
         "count" | "countDistinct" => {
-            let (q, column) = crate::fact_env::count_query(c)?;
-            let iv = scope.count_in(&q, column)?;
+            let iv = count_of(scope, c)?;
             (iv.hi == Some(iv.lo)).then_some(Decided::Num(iv.lo as f64))
         }
         _ => None,
@@ -923,8 +966,18 @@ fn count_interval(expr: &Expr, ctx: &DecideCtx<'_>) -> Option<CountInterval> {
     let Expr::Call(c) = expr else {
         return None;
     };
+    count_of(scope, c)
+}
+
+/// The interval of one `count` / `countDistinct` call; with an unbound
+/// `occasion.target`, the bound member's own count may be zero.
+fn count_of(scope: FactScope<'_>, c: &CallExpr) -> Option<CountInterval> {
     let (q, column) = crate::fact_env::count_query(c)?;
-    scope.count_in(&q, column)
+    let mut iv = scope.count_in(&q, column)?;
+    if crate::fact_env::reads_unbound_target(c) {
+        iv.lo = 0;
+    }
+    Some(iv)
 }
 
 /// dsl 0.20.0 §5: `count(P) ⋈ n` (either operand order) decided over the

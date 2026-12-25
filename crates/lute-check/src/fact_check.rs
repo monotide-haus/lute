@@ -28,7 +28,8 @@
 //! **Slot identity.** A guard's must set is looked up by its document path
 //! and its own `CelSlot` span ([`crate::fact_env::MustMap`]).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use cel_parser::ast::{Expr, operators as op};
@@ -96,27 +97,15 @@ pub fn check_fact_guards(
                 .and_then(|b| b.for_kind.as_ref())
                 .and_then(|(_, span)| members_at(*span))
         });
-        if let Some(v) = g.eval(when, None) {
-            let per_member = g.members_never(when, members);
-            if let Some((why, graded)) = per_member.unreachable() {
-                out.push(graded.grade(diag(
-                    crate::beats::E_BEAT_UNREACHABLE,
-                    Severity::Error,
-                    crate::beats::beat_unreachable_message(
-                        &crate::beats::scene_beat_name(folded),
-                        when.raw.trim(),
-                        Some(&why),
-                    ),
-                    when.span,
-                )));
-            } else if v.newly_false() {
+        if let Some(v) = g.eval_when(when, members) {
+            if v.newly_false() {
                 out.push(v.grade(diag(
                     crate::beats::E_BEAT_UNREACHABLE,
                     Severity::Error,
                     crate::beats::beat_unreachable_message(
                         &crate::beats::scene_beat_name(folded),
                         when.raw.trim(),
-                        Some(&v.dead_reasons()),
+                        Some(&g.dead_reasons(&v)),
                     ),
                     when.span,
                 )));
@@ -125,7 +114,7 @@ pub fn check_fact_guards(
                     g.push_guaranteed(&v, "`when` guard", when, &mut out);
                 }
                 for shot in &doc.sections {
-                    member_arms.extend(g.member_arms(doc, &shot.body, when, &per_member));
+                    member_arms.extend(g.member_arms(doc, &shot.body, when, &v));
                 }
             }
         }
@@ -142,29 +131,24 @@ pub fn check_fact_guards(
         // dsl 0.28.0: over the entry's own environment.
         let g = g.over(&folded.env_at(entry.span).state);
         if let Some(when) = &entry.when
-            && let Some(v) = g.eval(when, None)
+            && let Some(v) = g.eval_when(when, members_at(entry.span))
         {
-            let per_member = g.members_never(when, members_at(entry.span));
-            let dead = if v.newly_false() {
-                Some((v.dead_reasons(), &v))
-            } else {
-                per_member.unreachable()
-            };
-            if let Some((why, graded)) = dead {
-                out.push(graded.grade(diag(
+            if v.newly_false() {
+                out.push(v.grade(diag(
                     E_ENTRY_UNREACHABLE,
                     Severity::Error,
                     format!(
                         "entry `{}` is never eligible: its `when` guard `{}` is provably false \
-                             — {why} (dsl 0.20.0 §5)",
+                             — {} (dsl 0.20.0 §5)",
                         entry.id,
                         when.raw.trim(),
+                        g.dead_reasons(&v),
                     ),
                     when.span,
                 )));
             } else {
                 g.push_guaranteed(&v, "`when` guard", when, &mut out);
-                member_arms.extend(g.member_arms(doc, &entry.body, when, &per_member));
+                member_arms.extend(g.member_arms(doc, &entry.body, when, &v));
             }
         }
         g.walk(&entry.body, &mut out);
@@ -174,28 +158,16 @@ pub fn check_fact_guards(
     for beat in &doc.beats {
         let g = g.over(&folded.env_at(beat.span).state);
         if let Some(when) = &beat.when
-            && let Some(v) = g.eval(when, None)
+            && let Some(v) = g.eval_when(when, members_at(beat.span))
         {
-            let per_member = g.members_never(when, members_at(beat.span));
-            if let Some((why, graded)) = per_member.unreachable() {
-                out.push(graded.grade(diag(
-                    crate::beats::E_BEAT_UNREACHABLE,
-                    Severity::Error,
-                    crate::beats::beat_unreachable_message(
-                        &crate::bundles::bundle_beat_key(doc_id, &beat.id),
-                        when.raw.trim(),
-                        Some(&why),
-                    ),
-                    when.span,
-                )));
-            } else if v.newly_false() {
+            if v.newly_false() {
                 out.push(v.grade(diag(
                     crate::beats::E_BEAT_UNREACHABLE,
                     Severity::Error,
                     crate::beats::beat_unreachable_message(
                         &crate::bundles::bundle_beat_key(doc_id, &beat.id),
                         when.raw.trim(),
-                        Some(&v.dead_reasons()),
+                        Some(&g.dead_reasons(&v)),
                     ),
                     when.span,
                 )));
@@ -203,7 +175,7 @@ pub fn check_fact_guards(
                 if members_at(beat.span).is_none() {
                     g.push_guaranteed(&v, "`when` guard", when, &mut out);
                 }
-                member_arms.extend(g.member_arms(doc, &beat.body, when, &per_member));
+                member_arms.extend(g.member_arms(doc, &beat.body, when, &v));
             }
         }
         g.walk(&beat.body, &mut out);
@@ -253,7 +225,7 @@ pub fn check_fact_guards(
         }
         let mut reasons: Vec<String> = Vec::new();
         for v in &vs {
-            let r = v.dead_reasons();
+            let r = v.atom_reasons();
             if !r.is_empty() && !reasons.contains(&r) {
                 reasons.push(r);
             }
@@ -266,7 +238,7 @@ pub fn check_fact_guards(
                 &b.on,
                 b.when.map(|w| w.raw.as_str()),
                 verdict,
-                Some(&reasons.join("; ")),
+                Some(&(reasons.join("; ") + &g.closed_note(&vs))),
             ),
             b.span,
         );
@@ -336,7 +308,7 @@ pub fn reconcile_member_matches(
             .members_at(at.byte_start, at.byte_end);
         let own = folded.env_at(at);
         let g = base.over(&own.state);
-        let never = g.members_never(when, members).never();
+        let never = never_members(g.eval_when(when, members).as_ref());
         if never.is_empty() {
             continue;
         }
@@ -396,10 +368,10 @@ pub fn beat_never_for(beat: &crate::ProjectBeat<'_>, env: &FactEnv) -> Vec<Strin
     let members = folded.env.occasion_scopes.members_at(at.0, at.1);
     let params = BTreeMap::new();
     let g = Guards::new(beat.path, folded, env, &params);
-    let never = g
+    let verdict = g
         .over(&folded.env_at(when.span).state)
-        .members_never(when, members)
-        .never();
+        .eval_when(when, members);
+    let never = never_members(verdict.as_ref());
     match &beat.kind_targets {
         None => never,
         Some(targets) => never
@@ -515,64 +487,19 @@ struct Guards<'a> {
     vocab: &'a RelVocab,
     env: &'a FactEnv,
     params: &'a BTreeMap<String, DomainInfo>,
+    /// The members of each kind or `for=` beat of the document.
+    scopes: &'a crate::occasion_bind::OccasionScopes,
 }
 
-/// dsl 0.28.0: a kind or `for=` beat's `when`, decided with the fact
-/// envelope once per member it runs for (`occasion.target` bound to each).
-/// Empty for any other beat, or a `when` that does not read the member.
-struct MemberVerdicts<'m> {
-    members: &'m [String],
-    verdicts: Vec<SlotVerdict>,
-}
-
-impl MemberVerdicts<'_> {
-    /// The members the `when` never holds for.
-    fn never(&self) -> Vec<String> {
-        self.members
+/// The members a `when` never holds for.
+fn never_members(verdict: Option<&SlotVerdict>) -> Vec<String> {
+    verdict.map_or_else(Vec::new, |v| {
+        v.members
             .iter()
-            .zip(&self.verdicts)
             .filter(|(_, v)| v.with == Some(Decided::Bool(false)))
             .map(|(m, _)| m.clone())
             .collect()
-    }
-
-    /// Why the beat is never eligible — its `when` holds for no member, and
-    /// only the facts make that so — with the verdict it is graded by.
-    fn unreachable(&self) -> Option<(String, &SlotVerdict)> {
-        let vs = &self.verdicts;
-        if vs.is_empty()
-            || !vs.iter().all(|v| v.with == Some(Decided::Bool(false)))
-            || vs.iter().all(|v| v.base == Some(Decided::Bool(false)))
-        {
-            return None;
-        }
-        // One reason per member, members sharing a reason named together; a
-        // member the `when` is false for as written needs no fact to say so.
-        let mut reasons: Vec<(Vec<&str>, String)> = Vec::new();
-        for (m, v) in self.members.iter().zip(vs) {
-            let r = match v.dead_reasons() {
-                r if !r.is_empty() => r,
-                _ if v.base == Some(Decided::Bool(false)) => {
-                    "false as written, whatever the facts".to_string()
-                }
-                _ => "the facts make its `when` false".to_string(),
-            };
-            match reasons.iter_mut().find(|(_, x)| *x == r) {
-                Some((ms, _)) => ms.push(m.as_str()),
-                None => reasons.push((vec![m.as_str()], r)),
-            }
-        }
-        let head = crate::reachability::for_every_member(self.members);
-        let each: Vec<String> = reasons
-            .iter()
-            .map(|(ms, r)| {
-                let ms: Vec<String> = ms.iter().map(|m| format!("`{m}`")).collect();
-                format!("{} — {r}", ms.join(", "))
-            })
-            .collect();
-        let why = format!("{head}: {}", each.join("; "));
-        Some((why, vs.iter().find(|v| v.wip).unwrap_or(&vs[0])))
-    }
+    })
 }
 
 /// One relational query of a guard and its §5 verdict.
@@ -590,7 +517,49 @@ enum Atom {
         column: Option<usize>,
         interval: CountInterval,
         value: bool,
+        /// Under an odd number of `!`.
+        negated: bool,
     },
+    /// A count query nothing decided. It holds its place, so that the queries
+    /// of one condition line up across the members it is judged for.
+    Undecided,
+}
+
+impl Atom {
+    /// Why this query is guaranteed (must-backed), if it is.
+    fn guaranteed(&self) -> Option<String> {
+        match self {
+            Atom::Holds {
+                verdict: HoldsOutcome::Guaranteed(reason),
+                ..
+            } => Some(reason.clone()),
+            // dsl 0.25.0 §1: `!holds(B)` where an excluding fact holds.
+            Atom::Holds {
+                verdict: HoldsOutcome::Excluded(reason, _),
+                negated: true,
+                ..
+            } => Some(reason.clone()),
+            Atom::Count {
+                pattern,
+                column,
+                interval,
+                value: true,
+                ..
+            } if interval.lo > 0 => Some(match column {
+                None => format!(
+                    "at least {} fact(s) matching `holds{pattern}` hold on every route to here",
+                    interval.lo,
+                ),
+                Some(i) => format!(
+                    "at least {} distinct value(s) at argument {} of `holds{pattern}` hold on \
+                     every route to here",
+                    interval.lo,
+                    i + 1
+                ),
+            }),
+            _ => None,
+        }
+    }
 }
 
 /// An owned [`HoldsVerdict`]; a guaranteed query carries its reason, an
@@ -599,7 +568,8 @@ enum Atom {
 enum HoldsOutcome {
     Impossible(Option<String>),
     Guaranteed(String),
-    Excluded(String),
+    /// With the relation whose guaranteed fact rules the query out.
+    Excluded(String, String),
     Possible,
 }
 
@@ -616,12 +586,38 @@ struct SlotVerdict {
     /// dsl 0.25.0 §1: why pairs of the guard's required `holds` conjuncts
     /// can never hold together (each makes the guard false).
     exclusive: Vec<String>,
-    /// dsl 0.25.0 §1: why `!holds(B)` conjuncts follow from a required
-    /// `holds(A)` of the same guard (each is redundant).
-    redundant: Vec<String>,
+    /// dsl 0.25.0 §1: per `!holds(B)` conjunct, why it follows from a
+    /// required `holds(A)` of the same guard (it is then redundant).
+    redundant: Vec<Option<String>>,
+    /// dsl 0.28.0: in a kind or `for=` beat, the verdict of each member with
+    /// `occasion.target` bound to it — the whole condition per member, never
+    /// one member per conjunct. Empty otherwise.
+    members: Vec<(String, SlotVerdict)>,
 }
 
 impl SlotVerdict {
+    /// The verdict of a condition over its members: decided only where every
+    /// member decides the same way.
+    fn over(members: Vec<(String, SlotVerdict)>) -> Self {
+        let same = |of: fn(&SlotVerdict) -> &Option<Decided>| {
+            let (_, first) = members.first()?;
+            members
+                .iter()
+                .all(|(_, v)| of(v) == of(first))
+                .then(|| of(first).clone())
+                .flatten()
+        };
+        SlotVerdict {
+            base: same(|v| &v.base),
+            with: same(|v| &v.with),
+            wip: members.iter().any(|(_, v)| v.wip),
+            atoms: Vec::new(),
+            exclusive: Vec::new(),
+            redundant: Vec::new(),
+            members,
+        }
+    }
+
     /// Decides `value` only because of the facts (the per-file pass has not).
     fn newly(&self, value: bool) -> bool {
         self.with == Some(Decided::Bool(value)) && self.base != Some(Decided::Bool(value))
@@ -645,8 +641,12 @@ impl SlotVerdict {
         )
     }
 
-    /// Why the guard decided: every decided relational query, in order.
-    fn dead_reasons(&self) -> String {
+    /// Every decided relational query, in order; over members, each member's
+    /// own, members sharing a reason named together.
+    fn atom_reasons(&self) -> String {
+        if !self.members.is_empty() {
+            return self.member_reasons();
+        }
         let reasons: Vec<String> = self
             .atoms
             .iter()
@@ -657,7 +657,7 @@ impl SlotVerdict {
                     ..
                 } => Some(defeat.clone().unwrap_or_else(|| impossible_reason(pattern))),
                 Atom::Holds {
-                    verdict: HoldsOutcome::Guaranteed(reason) | HoldsOutcome::Excluded(reason),
+                    verdict: HoldsOutcome::Guaranteed(reason) | HoldsOutcome::Excluded(reason, _),
                     ..
                 } => Some(reason.clone()),
                 Atom::Count {
@@ -669,49 +669,84 @@ impl SlotVerdict {
                 Atom::Holds {
                     verdict: HoldsOutcome::Possible,
                     ..
-                } => None,
+                }
+                | Atom::Undecided => None,
             })
             .chain(self.exclusive.iter().cloned())
             .collect();
         reasons.join("; ")
     }
 
-    /// The guaranteed relational queries (must-backed) — `W-FACT-GUARANTEED`.
-    fn guaranteed_reasons(&self) -> Vec<String> {
-        self.atoms
+    fn member_reasons(&self) -> String {
+        let mut reasons: Vec<(Vec<&str>, String)> = Vec::new();
+        let mut at: HashMap<String, usize> = HashMap::new();
+        for (m, v) in &self.members {
+            // A member the guard is false for as written needs no fact.
+            let r = match v.atom_reasons() {
+                r if !r.is_empty() => r,
+                _ if v.base == Some(Decided::Bool(false)) => {
+                    "false as written, whatever the facts".to_string()
+                }
+                _ => "the facts make it false".to_string(),
+            };
+            match at.entry(r) {
+                Entry::Occupied(e) => reasons[*e.get()].0.push(m),
+                Entry::Vacant(e) => {
+                    reasons.push((vec![m], e.key().clone()));
+                    e.insert(reasons.len() - 1);
+                }
+            }
+        }
+        let names: Vec<String> = self.members.iter().map(|(m, _)| m.clone()).collect();
+        let head = crate::reachability::for_every_member(&names);
+        let each: Vec<String> = reasons
             .iter()
-            .filter_map(|a| match a {
-                Atom::Holds {
-                    verdict: HoldsOutcome::Guaranteed(reason),
-                    ..
-                } => Some(reason.clone()),
-                // dsl 0.25.0 §1: `!holds(B)` where an excluding fact holds.
-                Atom::Holds {
-                    verdict: HoldsOutcome::Excluded(reason),
-                    negated: true,
-                    ..
-                } => Some(reason.clone()),
-                Atom::Count {
-                    pattern,
-                    column,
-                    interval,
-                    value: true,
-                } if interval.lo > 0 => Some(match column {
-                    None => format!(
-                        "at least {} fact(s) matching `holds{pattern}` hold on every route to here",
-                        interval.lo,
-                    ),
-                    Some(i) => format!(
-                        "at least {} distinct value(s) at argument {} of `holds{pattern}` hold on \
-                         every route to here",
-                        interval.lo,
-                        i + 1
-                    ),
-                }),
-                _ => None,
+            .map(|(ms, r)| {
+                let ms: Vec<String> = ms.iter().map(|m| format!("`{m}`")).collect();
+                format!("{} — {r}", ms.join(", "))
             })
-            .chain(self.redundant.iter().cloned())
-            .collect()
+            .collect();
+        format!("{head}: {}", each.join("; "))
+    }
+
+    /// The guaranteed relational queries (must-backed) — `W-FACT-GUARANTEED`.
+    /// Over members, those guaranteed for every one of them.
+    fn guaranteed_reasons(&self) -> Vec<String> {
+        let Some((_, first)) = self.members.first() else {
+            return self
+                .atoms
+                .iter()
+                .filter_map(Atom::guaranteed)
+                .chain(self.redundant.iter().flatten().cloned())
+                .collect();
+        };
+        let mut out = Vec::new();
+        let mut seen = BTreeSet::new();
+        // `None` when some member lacks it; else each member's own wording.
+        let mut keep = |every: Option<Vec<String>>| {
+            for reason in every.into_iter().flatten() {
+                if seen.insert(reason.clone()) {
+                    out.push(reason);
+                }
+            }
+        };
+        for i in 0..first.atoms.len() {
+            keep(
+                self.members
+                    .iter()
+                    .map(|(_, v)| v.atoms.get(i).and_then(Atom::guaranteed))
+                    .collect(),
+            );
+        }
+        for i in 0..first.redundant.len() {
+            keep(
+                self.members
+                    .iter()
+                    .map(|(_, v)| v.redundant.get(i).cloned().flatten())
+                    .collect(),
+            );
+        }
+        out
     }
 }
 
@@ -830,6 +865,7 @@ impl<'a> Guards<'a> {
             vocab: &folded.env.rel_vocab,
             env,
             params,
+            scopes: &folded.env.occasion_scopes,
         }
     }
 
@@ -847,33 +883,38 @@ impl<'a> Guards<'a> {
             vocab: self.vocab,
             env: self.env,
             params: self.params,
+            scopes: self.scopes,
         }
     }
 
-    /// dsl 0.28.0: `when` decided once per member of `members` (a kind or
-    /// `for=` beat's), each with `occasion.target` bound to it.
-    fn members_never<'m>(
+    /// dsl 0.28.0: a beat's or entry's `when`: decided once per member of
+    /// `members` (a kind or `for=` beat's), each with `occasion.target` bound
+    /// to it, when it reads the member at all; else as one condition.
+    fn eval_when(&self, when: &CelSlot, members: Option<&[String]>) -> Option<SlotVerdict> {
+        let expanded = self.expand(when)?;
+        match members.filter(|ms| {
+            !ms.is_empty() && lute_manifest::semantics::occasion_bind::mentions_target(&expanded)
+        }) {
+            Some(members) => self.eval_members(&expanded, when.span, None, members),
+            None => self.eval_bound(&expanded, when.span, None),
+        }
+    }
+
+    fn eval_members(
         &self,
-        when: &CelSlot,
-        members: Option<&'m [String]>,
-    ) -> MemberVerdicts<'m> {
-        let members = members
-            .filter(|_| lute_manifest::semantics::occasion_bind::mentions_target(&when.raw))
-            .unwrap_or_default();
-        let verdicts: Option<Vec<SlotVerdict>> = members
+        expanded: &str,
+        span: Span,
+        dollar: Option<&DomainInfo>,
+        members: &[String],
+    ) -> Option<SlotVerdict> {
+        members
             .iter()
             .map(|m| {
-                let raw = crate::occasion_bind::instantiate(&when.raw, m);
-                self.eval(&CelSlot::raw(when.kind, raw, when.span), None)
+                let bound = crate::occasion_bind::instantiate(expanded, m);
+                Some((m.clone(), self.eval_bound(&bound, span, dollar)?))
             })
-            .collect();
-        match verdicts {
-            Some(verdicts) => MemberVerdicts { members, verdicts },
-            None => MemberVerdicts {
-                members: &[],
-                verdicts: Vec::new(),
-            },
-        }
+            .collect::<Option<Vec<_>>>()
+            .map(SlotVerdict::over)
     }
 
     /// dsl 0.28.0: the arms of `body` (a kind or `for=` beat's, guarded by
@@ -883,17 +924,18 @@ impl<'a> Guards<'a> {
         doc: &Document,
         body: &[Node],
         when: &CelSlot,
-        per_member: &MemberVerdicts<'_>,
+        verdict: &SlotVerdict,
     ) -> Vec<Diagnostic> {
-        let never = per_member.never();
-        if never.is_empty() || never.len() == per_member.members.len() {
+        let never = never_members(Some(verdict));
+        let members: Vec<String> = verdict.members.iter().map(|(m, _)| m.clone()).collect();
+        if never.is_empty() || never.len() == members.len() {
             return Vec::new();
         }
         crate::reachability::member_arm_verdicts(
             doc,
             body,
             &when.raw,
-            per_member.members,
+            &members,
             &never,
             &self.defs,
             self.def_types,
@@ -920,14 +962,38 @@ impl<'a> Guards<'a> {
     /// `<match>` subject's domain (arm tests only). `None` for an empty or
     /// unparseable guard (already reported elsewhere) — never a guess.
     fn eval(&self, slot: &CelSlot, dollar: Option<&DomainInfo>) -> Option<SlotVerdict> {
+        let expanded = self.expand(slot)?;
+        // A slot of a kind or `for=` beat that names facts of the member is
+        // decided member by member, the whole condition each time.
+        match self
+            .scopes
+            .members_at(slot.span.byte_start, slot.span.byte_end)
+            .filter(|_| crate::occasion_bind::binds_target(&expanded))
+        {
+            Some(members) => self.eval_members(&expanded, slot.span, dollar, members),
+            None => self.eval_bound(&expanded, slot.span, dollar),
+        }
+    }
+
+    fn expand(&self, slot: &CelSlot) -> Option<String> {
         if slot.raw.trim().is_empty() {
             return None;
         }
         let mut stack = Vec::new();
-        let expanded = expand_cel(&slot.raw, &self.defs, Some("$"), &mut stack)
-            .unwrap_or_else(|_| slot.raw.clone());
+        Some(
+            expand_cel(&slot.raw, &self.defs, Some("$"), &mut stack)
+                .unwrap_or_else(|_| slot.raw.clone()),
+        )
+    }
+
+    fn eval_bound(
+        &self,
+        expanded: &str,
+        span: Span,
+        dollar: Option<&DomainInfo>,
+    ) -> Option<SlotVerdict> {
         let mut arena = lute_cel::CelArena::default();
-        let handle = lute_cel::parse_slot_marked_refs(&mut arena, &expanded)?;
+        let handle = lute_cel::parse_slot_marked_refs(&mut arena, expanded)?;
         let expr = &arena.get(handle)?.expr;
         // A bare root read here is a member named like a state root, already
         // refused where it is declared: the guard means nothing to judge.
@@ -937,7 +1003,7 @@ impl<'a> Guards<'a> {
         {
             return None;
         }
-        let with_ctx = self.ctx(dollar, slot.span, true);
+        let with_ctx = self.ctx(dollar, span, true);
         let mut atoms = Vec::new();
         collect_atoms(expr, &with_ctx, false, &mut atoms);
         let (required, absent) = and_chain_holds(expr);
@@ -952,7 +1018,7 @@ impl<'a> Guards<'a> {
             .collect();
         let redundant = absent
             .iter()
-            .filter_map(|n| {
+            .map(|n| {
                 let p = required.iter().find(|p| {
                     !exclusive_pairs(&[(*p).clone(), n.clone()], self.vocab).is_empty()
                 })?;
@@ -965,20 +1031,100 @@ impl<'a> Guards<'a> {
             .collect();
         let with = decide(expr, &with_ctx);
         let wip = self.env.wip.is_some() && matches!(with, Some(Decided::Bool(_))) && {
-            let mut wip_ctx = self.ctx(dollar, slot.span, true);
+            let mut wip_ctx = self.ctx(dollar, span, true);
             if let Some(scope) = &mut wip_ctx.facts {
                 scope.wip = true;
             }
             decide(expr, &wip_ctx) != with
         };
         Some(SlotVerdict {
-            base: decide(expr, &self.ctx(dollar, slot.span, false)),
+            base: decide(expr, &self.ctx(dollar, span, false)),
             with,
             atoms,
             wip,
             exclusive,
             redundant,
+            members: Vec::new(),
         })
+    }
+
+    /// Why a dead guard's verdict decided, and what that took as closed.
+    fn dead_reasons(&self, v: &SlotVerdict) -> String {
+        v.atom_reasons() + &self.closed_note(std::slice::from_ref(v))
+    }
+
+    /// How verdicts that lean on a relation nothing here writes say so, and
+    /// how to undo it. The rules are walked only here, for a message.
+    fn closed_note(&self, verdicts: &[SlotVerdict]) -> String {
+        let mut causes = Vec::new();
+        for v in verdicts {
+            self.causes(v, &mut causes);
+        }
+        let closed = self.env.may.closed_under(self.vocab, &causes);
+        if closed.is_empty() {
+            return String::new();
+        }
+        let names: Vec<String> = closed.iter().map(|r| format!("`{r}`")).collect();
+        let them = if closed.len() == 1 { "it" } else { "them" };
+        format!(
+            " (the check takes {} as closed — no `::assert`, `::retract` or reward writes {them}; \
+             if the engine or host does, declare `reserved: true` on {them})",
+            names.join(", "),
+        )
+    }
+
+    /// The queries that made `v` what the facts decided, each with whether it
+    /// held: a query that pulls the other way changes nothing by changing.
+    fn causes(&self, v: &SlotVerdict, out: &mut Vec<(String, bool)>) {
+        for (_, member) in &v.members {
+            self.causes(member, out);
+        }
+        let Some(Decided::Bool(decided)) = v.with else {
+            return;
+        };
+        if v.base == v.with {
+            return;
+        }
+        for atom in &v.atoms {
+            match atom {
+                Atom::Holds {
+                    pattern,
+                    verdict,
+                    negated,
+                } => {
+                    let held = match verdict {
+                        HoldsOutcome::Impossible(_) | HoldsOutcome::Excluded(..) => false,
+                        HoldsOutcome::Guaranteed(_) => true,
+                        HoldsOutcome::Possible => continue,
+                    };
+                    if (held != *negated) != decided {
+                        continue;
+                    }
+                    match verdict {
+                        // The excluding fact has to come into doubt.
+                        HoldsOutcome::Excluded(_, excluder) => out.push((excluder.clone(), true)),
+                        _ => out.push((pattern.relation.clone(), held)),
+                    }
+                    if let HoldsOutcome::Impossible(_) = verdict
+                        && let Some((_, denied)) = self.env.may.defeat(pattern)
+                    {
+                        out.push((denied.relation.clone(), true));
+                    }
+                }
+                Atom::Count {
+                    pattern,
+                    value,
+                    negated,
+                    ..
+                } => {
+                    if (*value != *negated) == decided {
+                        out.push((pattern.relation.clone(), false));
+                        out.push((pattern.relation.clone(), true));
+                    }
+                }
+                Atom::Undecided => {}
+            }
+        }
     }
 
     /// `true` iff `slot` decides `value` with the fact envelope in scope —
@@ -1004,7 +1150,7 @@ impl<'a> Guards<'a> {
         &self,
         slot: &CelSlot,
         dollar: Option<&DomainInfo>,
-        dead: impl FnOnce(&SlotVerdict) -> Diagnostic,
+        dead: impl FnOnce(&str) -> Diagnostic,
         warn_guaranteed: bool,
         out: &mut Vec<Diagnostic>,
     ) {
@@ -1015,7 +1161,7 @@ impl<'a> Guards<'a> {
             if !self.literal_owns(slot, dollar) {
                 // dsl 0.23.0 §10: `--wip` grades a dead arm, choice, gated
                 // line, or `::jump` like every other dead guard.
-                out.push(v.grade(dead(&v)));
+                out.push(v.grade(dead(&self.dead_reasons(&v))));
             }
         } else if warn_guaranteed {
             self.push_guaranteed(&v, "guard", slot, out);
@@ -1061,14 +1207,14 @@ impl<'a> Guards<'a> {
             causes.push(format!(
                 "`start=\"{}\"` is provably false — {}, so the quest never activates",
                 s.raw.trim(),
-                v.dead_reasons()
+                self.dead_reasons(v)
             ));
         }
         if let Some((f, v)) = &fail {
             causes.push(format!(
                 "`fail=\"{}\"` is provably true — {}, so the quest fails at its first evaluation",
                 f.raw.trim(),
-                v.dead_reasons()
+                self.dead_reasons(v)
             ));
         }
         if causes.is_empty() {
@@ -1095,7 +1241,7 @@ impl<'a> Guards<'a> {
                 "`done` predicate `{}` is provably false — {}: the objective can never \
                      complete on any run",
                 o.done.raw.trim(),
-                v.dead_reasons()
+                self.dead_reasons(&v)
             );
             if o.optional {
                 msg.push_str(" (dsl 0.20.0 §5)");
@@ -1124,7 +1270,7 @@ impl<'a> Guards<'a> {
                              or tracked, yet still gates completion (dsl 0.20.0 §5) — mark it \
                              `optional` or fix the gate (0.2 §6.3)",
                     when.raw.trim(),
-                    v.dead_reasons()
+                    self.dead_reasons(&v)
                 ),
                 o.span,
             ));
@@ -1155,7 +1301,7 @@ impl<'a> Guards<'a> {
                                     self.guard(
                                         test,
                                         Some(&dom),
-                                        |v| dead_arm(*span, "arm", test, v),
+                                        |why| dead_arm(*span, "arm", test, why),
                                         true,
                                         out,
                                     );
@@ -1183,7 +1329,7 @@ impl<'a> Guards<'a> {
                         self.guard(
                             when,
                             None,
-                            |v| {
+                            |why| {
                                 diag(
                                     E_ARM_DEAD,
                                     Severity::Error,
@@ -1191,7 +1337,7 @@ impl<'a> Guards<'a> {
                                         "this gated line can never be shown: its `when` guard \
                                          `{}` is provably false — {} (dsl 0.20.0 §5)",
                                         when.raw.trim(),
-                                        v.dead_reasons()
+                                        why
                                     ),
                                     when.span,
                                 )
@@ -1206,7 +1352,7 @@ impl<'a> Guards<'a> {
                         self.guard(
                             when,
                             None,
-                            |v| {
+                            |why| {
                                 diag(
                                     E_ARM_DEAD,
                                     Severity::Error,
@@ -1214,7 +1360,7 @@ impl<'a> Guards<'a> {
                                         "this `::jump` never fires: its `when` guard `{}` is \
                                          provably false — {} (dsl 0.20.0 §5)",
                                         when.raw.trim(),
-                                        v.dead_reasons()
+                                        why
                                     ),
                                     when.span,
                                 )
@@ -1370,7 +1516,7 @@ impl<'a> Guards<'a> {
                 self.guard(
                     when,
                     None,
-                    |v| dead_arm(c.span, "choice", when, v),
+                    |why| dead_arm(c.span, "choice", when, why),
                     true,
                     out,
                 );
@@ -1407,14 +1553,14 @@ impl<'a> Guards<'a> {
     }
 }
 
-fn dead_arm(span: Span, kind: &str, slot: &CelSlot, v: &SlotVerdict) -> Diagnostic {
+fn dead_arm(span: Span, kind: &str, slot: &CelSlot, why: &str) -> Diagnostic {
     diag(
         E_ARM_DEAD,
         Severity::Error,
         format!(
             "{kind} can never fire: guard `{}` is provably false — {} (dsl 0.20.0 §5)",
             slot.raw.trim(),
-            v.dead_reasons()
+            why
         ),
         span,
     )
@@ -1450,9 +1596,10 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
                             HoldsVerdict::Guaranteed(m) => {
                                 HoldsOutcome::Guaranteed(guaranteed_reason(m))
                             }
-                            HoldsVerdict::Excluded(m) => {
-                                HoldsOutcome::Excluded(excluded_reason(&pattern, m))
-                            }
+                            HoldsVerdict::Excluded(m) => HoldsOutcome::Excluded(
+                                excluded_reason(&pattern, m),
+                                m.fact.relation.clone(),
+                            ),
                             HoldsVerdict::Possible => HoldsOutcome::Possible,
                         };
                         out.push(Atom::Holds {
@@ -1461,10 +1608,12 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
                             negated,
                         });
                     }
-                } else if c.func_name == "validAt"
-                    && let Some(t) = c.args.get(2)
-                {
-                    collect_atoms(&t.expr, ctx, negated, out);
+                } else if c.func_name == "validAt" {
+                    if let Some(t) = c.args.get(2) {
+                        collect_atoms(&t.expr, ctx, negated, out);
+                    }
+                } else if ctx.facts.is_some() {
+                    out.push(Atom::Undecided);
                 }
                 return;
             }
@@ -1479,7 +1628,7 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
             .contains(&c.func_name.as_str());
             if is_cmp
                 && c.args.len() == 2
-                && let Some(atom) = count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx)
+                && let Some(atom) = count_atom(expr, &c.args[0].expr, &c.args[1].expr, ctx, negated)
             {
                 out.push(atom);
                 return;
@@ -1509,7 +1658,13 @@ fn collect_atoms(expr: &Expr, ctx: &DecideCtx<'_>, negated: bool, out: &mut Vec<
 
 /// A `count(P) ⋈ n` / `countDistinct(P, V) ⋈ n` comparison (either operand
 /// order) the interval decides.
-fn count_atom(cmp: &Expr, a: &Expr, b: &Expr, ctx: &DecideCtx<'_>) -> Option<Atom> {
+fn count_atom(
+    cmp: &Expr,
+    a: &Expr,
+    b: &Expr,
+    ctx: &DecideCtx<'_>,
+    negated: bool,
+) -> Option<Atom> {
     let scope = ctx.facts.as_ref()?;
     let (pattern, column) = [a, b].into_iter().find_map(|side| {
         let Expr::Call(c) = side else { return None };
@@ -1524,6 +1679,7 @@ fn count_atom(cmp: &Expr, a: &Expr, b: &Expr, ctx: &DecideCtx<'_>) -> Option<Ato
         column,
         interval,
         value,
+        negated,
     })
 }
 

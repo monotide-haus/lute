@@ -15094,6 +15094,10 @@ The verdict feeds the same decision procedure that already reports dead scalar g
 | required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | — |
 | quest `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail` also when it always holds) | — |
 
+In a kind or `for=` beat a condition that reads `occasion.target` is judged whole, once per member: it can never hold only when it holds for no member. A query over the member is also a query over some member — `holds(R, [occasion.target])` with `!holds(R, ['_'])` can never hold — and never the reverse.
+
+**Impossible** takes a relation as closed: unless it is `reserved: true`, its facts are what the `facts:` seeds, the `::assert`s and the `rules:` give, so a beat that is merely empty under the recorded facts is reported as dead. A relation the engine or host writes is declared `reserved: true`, seeds or not; the message names the relations it took as closed that could change the verdict, never one an `::assert`, `::retract` or reward writes.
+
 A query the document cannot even state — an undeclared relation, a wrong arity, an argument outside a closed domain — stays undecided; its own error (`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`) owns it. `E-ENTRY-UNREACHABLE` is new with this analysis, and also fires in single-file `lute check` for an entry `when` that decides false on scalars alone. `W-UNPROVEN-RELATIONAL`, which used to mark every relational gate as "not proven", is gone: its premise no longer holds, and naming it in `--deny` is a usage error.
 
 A small example, with `knows: { args: [character, topic], tier: user }` so that a new run keeps what the player learned. The archive asserts one fact unconditionally and another only down one branch arm:

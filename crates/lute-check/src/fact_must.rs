@@ -449,6 +449,43 @@ pub fn unproduced_relations(docs: &[ProjectDoc<'_>], vocab: &RootVocab) -> BTree
     open
 }
 
+/// The relations content writes itself, reachable or not: every `::assert` /
+/// `::retract` pattern and every reward's declared effect. `reserved: true`
+/// would refuse that write. (A directive's declared effects are the engine's
+/// own write, allowed on a `reserved:` relation.)
+pub(crate) fn content_written(docs: &[ProjectDoc<'_>]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for item in docs {
+        let doc = item.doc;
+        let bodies = doc
+            .sections
+            .iter()
+            .map(|s| &s.body)
+            .chain(doc.quests.iter().map(|q| &q.body))
+            .chain(doc.entries.iter().map(|e| &e.body))
+            .chain(doc.beats.iter().map(|b| &b.body));
+        for body in bodies {
+            scan(body, &mut |node| match node {
+                Node::Assert(a) => {
+                    out.insert(a.pattern.relation.clone());
+                }
+                Node::Retract(r) => {
+                    out.insert(r.pattern.relation.clone());
+                }
+                _ => {}
+            });
+        }
+        for quest in &doc.quests {
+            for grant in crate::reward_effects::quest_grants(quest, &item.snapshot.reward_kinds) {
+                if let Some((pattern, _)) = grant.fact() {
+                    out.insert(pattern.relation.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
 impl<'a> Root<'a> {
     fn new(docs: &[ProjectDoc<'_>], vocab: &'a RootVocab, may: &'a MaySet) -> Self {
         let mut retracts = Vec::new();
