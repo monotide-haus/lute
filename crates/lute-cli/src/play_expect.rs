@@ -1136,6 +1136,7 @@ mod tests {
                 step(3, None, &[]),
             ],
             end: WorldView {
+                quest_facts: Default::default(),
                 state: BTreeMap::from([
                     ("run.day".to_string(), Value::Int(3)),
                     ("run.outcome".to_string(), Value::Str("fell".into())),
@@ -1421,6 +1422,7 @@ transcriptLacks: ["Welcome"]
     fn a_step_judges_the_world_right_after_it_settled() {
         let mut o = outcome();
         o.steps[0].world = Some(WorldView {
+            quest_facts: Default::default(),
             state: BTreeMap::from([("run.accused".to_string(), Value::Str("b".into()))]),
             facts: BTreeSet::from(["slew(warden)".to_string()]),
             quests: BTreeMap::from([("caseClosed".to_string(), "failed".to_string())]),
@@ -1458,6 +1460,7 @@ transcriptLacks: ["Welcome"]
     fn a_step_judges_the_clock() {
         let mut o = outcome();
         o.steps[0].world = Some(WorldView {
+            quest_facts: Default::default(),
             clock: Some(ClockView {
                 day: 5,
                 slot: Some("morning".into()),

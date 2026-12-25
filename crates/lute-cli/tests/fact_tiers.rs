@@ -308,3 +308,89 @@ fn facts_tiers_09_a_handler_selected_before_its_quest_restarted_leaves_no_fact()
     );
     assert!(out.contains("LATE"), "{out}");
 }
+
+/// Quest `audit`, asserting `noted(ada)`, rearmed by `run.resetA`.
+fn audit() -> String {
+    quests(&[quest(
+        "audit",
+        "rearm=\"run.resetA\"",
+        "::assert{noted(ada)}",
+    )])
+}
+
+#[test]
+fn facts_tiers_13_saved_quest_facts_come_back_with_their_owners() {
+    let dir = project("tiers-13", "", &[("q.lute", &audit())]);
+    play(
+        &dir,
+        "quests: { audit: complete }\nquestFacts: { \"noted(ada)\": [audit] }\nsteps:\n  \
+         - engine: { state: { run.open: true } }\n    expect: { facts: [noted(ada)] }\n  \
+         - engine: { state: { run.resetA: true } }\n    \
+         expect: { quests: { audit: unset }, notFacts: [noted(ada)] }\n",
+    );
+}
+
+#[test]
+fn facts_tiers_14_a_saved_quest_fact_with_an_unknown_or_unset_owner_is_refused() {
+    let dir = project("tiers-14", "", &[("q.lute", &audit())]);
+    for (owner, why) in [("ghost", "is no quest"), ("audit", "which is `unset`")] {
+        let path = dir.join("s.play.yaml");
+        std::fs::write(
+            &path,
+            format!(
+                "questFacts: {{ \"noted(ada)\": [{owner}] }}\nsteps:\n  \
+                 - engine: {{ state: {{ run.open: true }} }}\n"
+            ),
+        )
+        .unwrap();
+        let out = run_cli([
+            "play".as_ref(),
+            "--project".as_ref(),
+            dir.as_os_str(),
+            "--script".as_ref(),
+            path.as_os_str(),
+        ]);
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!out.status.success(), "{text}");
+        assert!(
+            text.contains("noted(ada)") && text.contains(owner) && text.contains(why),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
+    let dir = project("tiers-15", "", &[("q.lute", &audit())]);
+    let script = dir.join("s.play.yaml");
+    std::fs::write(
+        &script,
+        "steps:\n  - engine: { state: { run.go: true } }\n  \
+         - engine: { state: { run.go: false, run.resetA: true } }\n",
+    )
+    .unwrap();
+    let run = lute_cli::events::script_run(&dir, &script, false).unwrap();
+    let runtime = &run.runtime;
+    let state = runtime.begin(run.seed.clone()).unwrap().0;
+    let (state, _) = runtime
+        .step(state, run.inputs[0].clone())
+        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+    let text = serde_json::to_string(&runtime.snapshot(&state)).unwrap();
+    assert!(
+        text.contains("\"questFacts\":{\"noted(ada)\":[\"audit\"]}"),
+        "{text}"
+    );
+    let restored = runtime
+        .restore(lute_runtime::runtime::Snapshot::from_json(&text).unwrap())
+        .unwrap();
+    let (state, _) = runtime
+        .step(restored, run.inputs[1].clone())
+        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+    let view = runtime.view(&state, true);
+    assert!(view.quest_facts.is_empty(), "{:?}", view.quest_facts);
+    assert!(!view.facts.contains("noted(ada)"), "{:?}", view.facts);
+}

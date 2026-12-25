@@ -204,6 +204,9 @@ pub struct SaveInput {
     #[serde(default)]
     #[serde(rename = "entriesRead")]
     pub entries_read: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    #[serde(rename = "questFacts")]
+    pub quest_facts: BTreeMap<String, Vec<String>>,
 }
 impl SaveInput {
     fn is_empty(&self) -> bool {
@@ -212,6 +215,7 @@ impl SaveInput {
             && self.quests.is_empty()
             && self.quest_instances.is_empty()
             && self.entries_read.is_empty()
+            && self.quest_facts.is_empty()
     }
 }
 
@@ -1033,6 +1037,12 @@ impl Runtime {
                 .get("user")
                 .cloned()
                 .unwrap_or_default(),
+            quest_facts: seed
+                .save
+                .quest_facts
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
         };
         let ws = WorldSeed {
             surfaces: &surfaces,

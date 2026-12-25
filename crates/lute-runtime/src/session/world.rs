@@ -329,6 +329,8 @@ pub struct SaveSeed {
     pub quests: Vec<(String, String)>,
     /// Save-wide quest instance counters, keyed by quest id.
     pub quest_instances: Vec<(String, u64)>,
+    /// 0.55.0 §3.3: each saved quest-tier fact with the quests that hold it.
+    pub quest_facts: Vec<(String, Vec<String>)>,
     pub entries_run: Vec<String>,
     pub entries_user: Vec<String>,
 }
@@ -567,8 +569,55 @@ pub fn seed_world<B, C>(
             )),
         }
     }
+    for (atom, owners) in &save.quest_facts {
+        match seed_quest_fact(p, &w, atom, owners) {
+            Ok(fact) => {
+                w.quest_facts
+                    .insert(render_fact(&fact), owners.iter().cloned().collect());
+                p.assert_fact(&mut w.facts, fact);
+            }
+            Err(why) => errs.push(SeedError::at(&["questFacts", atom], why)),
+        }
+    }
     w.derive = seed.derive.filter(|d| !d);
     if errs.is_empty() { Ok(w) } else { Err(errs) }
+}
+
+/// The fact a `questFacts:` entry names, or why the save cannot hold it
+/// (0.55.0 §3.3): `w` already carries the save's quest statuses.
+fn seed_quest_fact(
+    p: &ExecProject,
+    w: &World,
+    atom: &str,
+    owners: &[String],
+) -> Result<Fact, String> {
+    let at = format!("`questFacts.{atom}`");
+    let fact = resolve_fact(p, atom, None).map_err(|e| format!("{at} {e}"))?;
+    if !p.quest_relations.contains(&fact.0) {
+        return Err(format!(
+            "{at}: `{}` is not a `tier: quest` relation",
+            fact.0
+        ));
+    }
+    if owners.is_empty() {
+        return Err(format!("{at} names no quest that holds it"));
+    }
+    for id in owners {
+        if !p.quest_objectives.contains_key(id) {
+            return Err(unknown_id(
+                &at,
+                id,
+                "quest",
+                p.quest_objectives.keys().map(String::as_str),
+            ));
+        }
+        if w.quests.get(id).is_none_or(|s| s == "unset") {
+            return Err(format!(
+                "{at} names quest `{id}`, which is `unset` in this save"
+            ));
+        }
+    }
+    Ok(fact)
 }
 
 /// `rel(a, b)` — the runner's rendering of a ground fact.
@@ -641,6 +690,13 @@ pub struct WorldView {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub facts: BTreeSet<String>,
     pub quests: BTreeMap<String, String>,
+    /// 0.55.0 §3.3: each live quest-tier fact with the quests that hold it.
+    #[serde(
+        default,
+        rename = "questFacts",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub quest_facts: crate::QuestFacts,
     /// `None` without a declared clock, or while its day/slot paths name no
     /// position on it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -720,6 +776,7 @@ pub fn world_view(p: &ExecProject, w: &World, with_facts: bool) -> WorldView {
         state,
         facts,
         quests,
+        quest_facts: w.quest_facts.clone(),
         clock,
     }
 }
@@ -734,6 +791,7 @@ mod wire_tests {
             state: BTreeMap::from([("run.ready".into(), Value::Bool(true))]),
             facts: BTreeSet::new(),
             quests: BTreeMap::from([("main".into(), "active".into())]),
+            quest_facts: BTreeMap::new(),
             clock: None,
         };
         let expected =
