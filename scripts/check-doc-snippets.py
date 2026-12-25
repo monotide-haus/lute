@@ -890,10 +890,10 @@ def check_pinned_hashes(known: dict[str, str], pages: list[pathlib.Path]) -> int
                 if m.group(0) not in valid:
                     ERRORS.append(
                         f"{p.relative_to(ROOT)}:{n}: pinned capability hash "
-                        f"{m.group(0)[:16]}… matches no reference project's "
+                        f"{m.group(0)[:8]}… matches no reference project's "
                         f"capabilitySnapshot. Current values, from "
                         f"`lute context --json`:\n"
-                        + "\n".join(f"      {v[:16]}…  {k}" for k, v in known.items())
+                        + "\n".join(f"      {v[:8]}…  {k}" for k, v in known.items())
                     )
     return seen
 
@@ -1766,7 +1766,7 @@ def main() -> int:
         f"against {len(caps)} reference project(s):"
     )
     for k, v in caps.items():
-        print(f"  · {v[:16]}…  {k}")
+        print(f"  · {v[:8]}…  {k}")
     print(
         f"check-doc-snippets: {len(pinned)} quoted diagnostic record(s) pinned "
         f"to {len(corpus)} `format!` literal(s) scanned from "
