@@ -261,7 +261,8 @@ pub fn present<B, C, F: super::WalkDriver>(
     );
     let mut stop = walk_stop(factory, result, &outcome, &what, doc_json);
     let state_after_body = w.state.clone();
-    let facts_after_body = w.facts.clone();
+    // What the walk held at its end, its scene facts included (0.55.0 §5.4).
+    let facts_after_body = outcome.carry.base_facts.clone();
     let mut raised = Vec::new();
     let mut advance = None;
     // dsl 0.31.0 §1: a declared beat advance is the same clock movement as
