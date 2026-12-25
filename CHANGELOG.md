@@ -37,6 +37,10 @@ table.
 
 ## [Unreleased]
 
+### Fixed
+
+- `lute beats`, `scenario`, `lore`, `impact`, `constraints` and `context --node` answer negatively, with the diagnostics whole-project `check` prints, when a profile or plugin of the project does not load. They used to report what was left and exit `0`. (#445)
+
 ## [0.55.0] - 2026-12-26
 
 **Scene- and quest-tier facts are cleared at run time** (spec
@@ -66,7 +70,7 @@ the `0.55` line.
 
 ### Runtime
 
-- **Breaking.** Host writes and starting facts of `scene`- and `quest`-tier relations are refused; `bridgeResult.writes` take the tiers their call can hold. A save made by 0.54 names no owner for its quest-tier facts: a host that loads one names them in `questFacts` or drops those facts.
+- **Breaking.** Host writes and starting facts of `scene`- and `quest`-tier relations are refused; `bridgeResult.writes` take the tiers their call can hold. A save made by 0.54 names no owner for its quest-tier facts, and may still hold scene-tier ones: a host that loads one names the owners in `questFacts` or drops the quest-tier facts, and drops the scene-tier ones.
 - The world view, snapshots and a runtime seed's `save` gain `questFacts`, the quests that hold each quest-tier fact. Each entry of the snapshot's `world.deferredHandlers` gains the quest instance.
 - `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.
 

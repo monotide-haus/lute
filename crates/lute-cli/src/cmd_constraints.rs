@@ -173,18 +173,22 @@ pub(crate) fn run_constraints(
     let mut failed = false;
     for (root, model) in models {
         let manifest = root.join("lute.project.yaml");
-        if model.manifest().is_none() {
-            // dsl 0.49.0 §6.5: a manifest that exists but does not load
-            // fails the run with the diagnostic whole-project `check` prints.
-            let Some(error) = model.manifest_error() else {
-                continue;
-            };
+        // dsl 0.49.0 §6.5: a manifest that exists but does not load, or a
+        // plugin it names, fails the run with the diagnostic whole-project
+        // `check` prints.
+        let unloaded = model.load_errors();
+        if !unloaded.is_empty() {
             failed = true;
-            if json {
-                diagnostics.push(diagnostic_json(&root, &manifest, &error.diagnostic));
-            } else {
-                println!("{}", error.line);
+            for (line, diagnostic) in &unloaded {
+                if json {
+                    diagnostics.push(diagnostic_json(&root, &manifest, diagnostic));
+                } else {
+                    println!("{line}");
+                }
             }
+            continue;
+        }
+        if model.manifest().is_none() {
             continue;
         }
         for diagnostic in declaration_errors(&model) {

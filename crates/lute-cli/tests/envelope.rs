@@ -797,6 +797,61 @@ impl<'a> InJsonMode<'a> for [&'a str] {
     }
 }
 
+/// #445: a report without what a plugin that does not load declares is not
+/// one to read, so each command says why and answers negatively.
+#[test]
+fn a_plugin_that_does_not_load_fails_every_project_report() {
+    let project = TempProject::new("envelope-broken-plugin");
+    project.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { p: true }\n",
+    );
+    project.write(
+        "plugins/p/plugin.yaml",
+        "id: p\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  occasions: missing/\n",
+    );
+    for name in ["a", "b"] {
+        project.write(
+            &format!("{name}.lute"),
+            format!(
+                "---\nkind: scene\nid: {name}\nstate:\n  run.{name}: {{ type: bool, default: false }}\n\
+                 ---\n## Shot 1.\n@narrator: Hi.\n"
+            ),
+        );
+    }
+    let p = path(&project);
+    let cases: &[&[&str]] = &[
+        &["beats", "--project", p],
+        &["scenario", "--project", p],
+        &["lore", "--project", p],
+        &["constraints", "--project", p],
+        &["impact", "--project", p, "--node", "state:run.a"],
+    ];
+    for args in cases {
+        let output = run_cli(args.iter().copied().chain(["--json"]));
+        assert_eq!(output.status.code(), Some(1), "{args:?}");
+        let value = answer(&output);
+        let codes: Vec<&str> = value["data"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| d["code"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            codes,
+            ["E-PLUGIN-MISSING-ACTIVE", "E-PLUGIN-MISSING-EXPORT"],
+            "{args:?}: {value}"
+        );
+        let text = run_cli(args.iter().copied());
+        assert_eq!(text.status.code(), Some(1), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&text.stdout).contains("E-PLUGIN-MISSING-EXPORT"),
+            "{args:?}: {text:?}"
+        );
+    }
+}
+
 /// #349: a manifest that does not load is a negative answer, with its
 /// diagnostic, from every command that reports on the project's model.
 #[test]

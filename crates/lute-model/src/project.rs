@@ -601,6 +601,31 @@ impl ProjectModel {
         model.reconciled.diagnostics = model.project_diagnostics.clone();
         Ok(model)
     }
+    /// Why the model lacks some of what its manifest configures, each error
+    /// once: a manifest that does not load, or else a profile or plugin that
+    /// does not. Each comes with the line whole-project `check` prints.
+    pub fn load_errors(&self) -> Vec<(String, Diagnostic)> {
+        if let Some(error) = self.manifest_error() {
+            return vec![(error.line.clone(), error.diagnostic.clone())];
+        }
+        let lines: BTreeSet<&str> = self
+            .documents
+            .iter()
+            .filter(|document| document.resolve_error)
+            .flat_map(|document| &document.project_diags)
+            .map(String::as_str)
+            .collect();
+        lines
+            .into_iter()
+            .map(|line| {
+                (
+                    lute_load::project_diag_line(line),
+                    resolution_diagnostic(line),
+                )
+            })
+            .filter(|(_, diagnostic)| diagnostic.severity == Severity::Error)
+            .collect()
+    }
     pub fn has_resolution_errors(&self) -> bool {
         self.documents.iter().any(|document| document.resolve_error)
     }

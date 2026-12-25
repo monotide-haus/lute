@@ -192,7 +192,7 @@ fn run_task_context(
             ));
         }
     };
-    if let Some(code) = crate::project::manifest_failure([&*model], Some(&outputs::CONTEXT_NODE)) {
+    if let Some(code) = crate::project::load_failure([&*model], Some(&outputs::CONTEXT_NODE)) {
         return code;
     }
     let key = match lute_resolve::parse_node_key(raw_target) {
