@@ -153,3 +153,5 @@ steps:
   - newRun: true
     expect: { notFacts: ["sc(ada)", "qs(ada)"] }
 ```
+
+Approved: journey 2026-12-25T14:58:46Z (approval) — "clean plan review: round 2 approve, no open blocker (review 01MAPV99Y2ZN4BDCPPCQJV8QWT)" (delegated to orchestrator lute-owner-FIZZ under policy sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c after review 01MAPV99Y2ZN4BDCPPCQJV8QWT) (code tree 866da40c81b15ef8c8bd657f9b568c509c4ca1cb) (brief sha256:486718b26af4a218eddbd88a14920eddc3761e86df6f500f7d3482b441502cd0)
