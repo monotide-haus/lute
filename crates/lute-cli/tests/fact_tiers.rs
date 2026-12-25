@@ -27,10 +27,7 @@ fn project(tag: &str, schema: &str, files: &[(&str, &str)]) -> TempProject {
     dir
 }
 
-/// `lute play` over `script`: every step `expect` must hold. Returns the
-/// transcript.
-#[track_caller]
-fn play(dir: &Path, script: &str) -> String {
+fn run_play(dir: &Path, script: &str) -> (bool, String) {
     let path = dir.join("s.play.yaml");
     std::fs::write(&path, script).unwrap();
     let out = run_cli([
@@ -45,7 +42,23 @@ fn play(dir: &Path, script: &str) -> String {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    assert!(out.status.success(), "{text}");
+    (out.status.success(), text)
+}
+
+/// `lute play` over `script` must fail; returns what it reports.
+#[track_caller]
+fn refused(dir: &Path, script: &str) -> String {
+    let (ok, text) = run_play(dir, script);
+    assert!(!ok, "{text}");
+    text
+}
+
+/// `lute play` over `script`: every step `expect` must hold. Returns the
+/// transcript.
+#[track_caller]
+fn play(dir: &Path, script: &str) -> String {
+    let (ok, text) = run_play(dir, script);
+    assert!(ok, "{text}");
     text
 }
 
@@ -334,28 +347,13 @@ fn facts_tiers_13_saved_quest_facts_come_back_with_their_owners() {
 fn facts_tiers_14_a_saved_quest_fact_with_an_unknown_or_unset_owner_is_refused() {
     let dir = project("tiers-14", "", &[("q.lute", &audit())]);
     for (owner, why) in [("ghost", "is no quest"), ("audit", "which is `unset`")] {
-        let path = dir.join("s.play.yaml");
-        std::fs::write(
-            &path,
-            format!(
+        let text = refused(
+            &dir,
+            &format!(
                 "questFacts: {{ \"noted(ada)\": [{owner}] }}\nsteps:\n  \
                  - engine: {{ state: {{ run.open: true }} }}\n"
             ),
-        )
-        .unwrap();
-        let out = run_cli([
-            "play".as_ref(),
-            "--project".as_ref(),
-            dir.as_os_str(),
-            "--script".as_ref(),
-            path.as_os_str(),
-        ]);
-        let text = format!(
-            "{}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
         );
-        assert!(!out.status.success(), "{text}");
         assert!(
             text.contains("noted(ada)") && text.contains(owner) && text.contains(why),
             "{text}"
@@ -385,7 +383,7 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
         "{text}"
     );
     let restored = runtime
-        .restore(lute_runtime::runtime::Snapshot::from_json(&text).unwrap())
+        .restore(lute_runtime::runtime::Snapshot::from_json(text.as_str()).unwrap())
         .unwrap();
     let (state, _) = runtime
         .step(restored, run.inputs[1].clone())
@@ -393,4 +391,139 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
     let view = runtime.view(&state, true);
     assert!(view.quest_facts.is_empty(), "{:?}", view.quest_facts);
     assert!(!view.facts.contains("noted(ada)"), "{:?}", view.facts);
+}
+
+#[test]
+fn facts_tiers_11_an_ownerless_host_write_or_starting_fact_is_refused() {
+    let dir = project("tiers-11", "", &[("q.lute", &audit())]);
+    let open = "engine: { state: { run.open: true } }";
+    for (script, tier) in [
+        (
+            format!("facts: [\"here(ada)\"]\nsteps:\n  - {open}\n"),
+            "scene",
+        ),
+        (
+            format!("facts: [\"noted(ada)\"]\nsteps:\n  - {open}\n"),
+            "quest",
+        ),
+        (
+            "steps:\n  - engine: { facts: [\"noted(ada)\"] }\n".to_string(),
+            "quest",
+        ),
+        (
+            "steps:\n  - engine: { retract: [\"here(ada)\"] }\n".to_string(),
+            "scene",
+        ),
+        (
+            "steps:\n  - newRun: { facts: [\"here(ada)\"] }\n".to_string(),
+            "scene",
+        ),
+    ] {
+        let text = refused(&dir, &script);
+        assert!(text.contains(&format!("`tier: {tier}`")), "{script}{text}");
+    }
+    let script = dir.join("s.play.yaml");
+    std::fs::write(&script, format!("steps:\n  - {open}\n")).unwrap();
+    let run = lute_cli::events::script_run(&dir, &script, false).unwrap();
+    let mut seed = run.seed.clone();
+    seed.facts.push("noted(ada)".to_string());
+    let rejected = run.runtime.begin(seed).unwrap_err();
+    assert_eq!(rejected.code, "E-RUNTIME-INPUT", "{}", rejected.message);
+    let state = run.runtime.begin(run.seed.clone()).unwrap().0;
+    let input = serde_json::from_value(serde_json::json!(
+        {"type": "hostWrite", "writes": {"facts": ["here(ada)"]}}
+    ))
+    .unwrap();
+    let (_, rejected) = run.runtime.step(state, input).unwrap_err();
+    assert!(
+        rejected.message.contains("`tier: scene`"),
+        "{}",
+        rejected.message
+    );
+}
+
+/// A project whose `::ping` bridge call stands in scene `s.a` (`visit`) and in
+/// quest `audit`'s body.
+fn bridge_project(tag: &str) -> TempProject {
+    let dir = project(
+        tag,
+        "",
+        &[
+            (
+                "plugins/acme/plugin.yaml",
+                "id: acme\nversion: 0.1.0\nkind: capability\ndepends: [{ id: lute.core, range: \
+                 \"^0.0.1\" }]\nexports:\n  directives: directives/\n  bridge: bridge/\n",
+            ),
+            (
+                "plugins/acme/directives/d.yaml",
+                "directives:\n  - name: ping\n    layer: bridge\n    attrs:\n      \
+                 - { name: resultKey, required: true, type: { slotId: { namespace: scene.ping } } }\n    \
+                 semantics: [ \"writes.sceneState\", \"bridgeCall\" ]\n    state:\n      declares:\n        \
+                 - { scope: scene, path: [ping, { fromAttr: { name: resultKey, slotType: localId } }], \
+                 shape: pingResult }\n    effects:\n      writes:\n        \
+                 - { scope: scene, path: [ping, { fromAttr: { name: resultKey } }, ok], \
+                 value: { fromBridgeResult: ok } }\n    bridge: { service: acme, operation: ping }\n",
+            ),
+            (
+                "plugins/acme/bridge/b.yaml",
+                "bridgeCapabilities:\n  - service: acme\n    operation: ping\n    replay: recorded\n    \
+                 result:\n      - { name: ok, type: bool }\n",
+            ),
+            (
+                "a.lute",
+                "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\nplugins:\n  acme: {}\n\
+                 ---\n\n## S\n\n::ping{resultKey=\"a\"}\n\
+                 @narrator: Asked.\n",
+            ),
+            (
+                "q.lute",
+                "---\nkind: quest\nid: qs\nuses: world.schema.yaml\nplugins:\n  acme: {}\n---\n\n\
+                 <quest id=\"audit\" title=\"A\" start=\"run.go\" rearm=\"run.resetA\">\n  \
+                 <objective id=\"o\" title=\"O\" done=\"true\">\n    ::ping{resultKey=\"b\"}\n  \
+                 </objective>\n</quest>\n",
+            ),
+        ],
+    );
+    dir.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: { acme: \
+         true }\n",
+    );
+    dir
+}
+
+#[test]
+fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
+    let dir = bridge_project("tiers-12");
+    let answer = |writes: &str| {
+        format!(
+            "bridges:\n  ping:\n    - {{ fields: {{ ok: true }}, writes: {{ facts: {writes} }} }}\n"
+        )
+    };
+    let out = play(
+        &dir,
+        &format!(
+            "{}steps:\n  - occasion: visit\n    expect: {{ notFacts: [here(ada)] }}\n",
+            answer("[\"here(ada)\"]")
+        ),
+    );
+    assert!(out.contains("assert here(ada)"), "{out}");
+    play(
+        &dir,
+        &format!(
+            "{}steps:\n  - engine: {{ state: {{ run.go: true }} }}\n    \
+             expect: {{ facts: [noted(ada)] }}\n  \
+             - engine: {{ state: {{ run.go: false, run.resetA: true }} }}\n    \
+             expect: {{ notFacts: [noted(ada)] }}\n",
+            answer("[\"noted(ada)\", \"here(bo)\"]")
+        ),
+    );
+    let text = refused(
+        &dir,
+        &format!(
+            "{}steps:\n  - occasion: visit\n",
+            answer("[\"noted(ada)\"]")
+        ),
+    );
+    assert!(text.contains("`tier: quest`"), "{text}");
 }

@@ -205,6 +205,7 @@ pub fn present<B, C, F: super::WalkDriver>(
     );
     carry.stage = w.stage.clone();
     carry.quest_instances = w.quest_instances.clone();
+    carry.quest_facts = w.quest_facts.clone();
     let mut m = play_machine(
         p,
         w,

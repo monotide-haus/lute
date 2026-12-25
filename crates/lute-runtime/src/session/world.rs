@@ -12,7 +12,7 @@ use serde_json::{Value as Json, json};
 
 use super::present::{share_of, spend_shared};
 use super::project::ExecProject;
-use super::resolve::{ever_read_path, resolve_fact, resolve_state};
+use super::resolve::{ever_read_path, resolve_fact, resolve_ownerless_fact, resolve_state};
 use crate::datalog::Fact;
 use crate::{
     BridgeCall, BridgeReply, Carry, Driver, EvalSnapshot, Forced, Machine, Menu, MockSet,
@@ -558,7 +558,7 @@ pub fn seed_world<B, C>(
     let facts = &seed.surfaces.facts;
     for (i, f) in facts.iter().enumerate() {
         let next = facts.get(i + 1).map(String::as_str);
-        match resolve_fact(p, f, next) {
+        match resolve_ownerless_fact(p, f, next) {
             Ok(fact) => {
                 p.assert_fact(&mut w.facts, fact);
             }

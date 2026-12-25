@@ -31,7 +31,8 @@ use crate::driver::{
 use crate::index::Bundle;
 use crate::session::{
     ExecProject, Pick as SessionPick, PlayHalt, ResolveError, SaveSeed, Session, StepBody,
-    WalkDriver, Walked, World, WorldSeed, Write, Writes, clock_at, resolve_fact, resolve_state,
+    WalkDriver, Walked, World, WorldSeed, Write, Writes, clock_at, resolve_fact,
+    resolve_ownerless_fact, resolve_state,
 };
 
 /// The event contract version outputs and snapshots are stamped with.
@@ -1335,7 +1336,7 @@ pub fn resolve_bridge_writes(p: &ExecProject, raw: &WritesInput) -> Result<Write
             path: w.path.clone(),
         });
     }
-    resolve_writes(p, raw)
+    resolve_writes(p, raw, true)
 }
 
 fn scalar_text(v: Option<&Json>) -> Option<String> {
@@ -1352,7 +1353,11 @@ fn scalar_text(v: Option<&Json>) -> Option<String> {
 /// within `±2^53` — the bound every host-passed `int` has ([`def_args`],
 /// [`validate_bridge`]) — so no write is accepted that the walk then cannot
 /// apply.
-fn resolve_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWriteError> {
+fn resolve_writes(
+    p: &ExecProject,
+    raw: &WritesInput,
+    answers_call: bool,
+) -> Result<Writes, HostWriteError> {
     use crate::expr::INT_BOUND;
     let mut out = Writes::default();
     for w in &raw.state {
@@ -1398,11 +1403,16 @@ fn resolve_writes(p: &ExecProject, raw: &WritesInput) -> Result<Writes, HostWrit
         };
         out.state.push((w.path.clone(), write));
     }
+    let fact = if answers_call {
+        resolve_fact
+    } else {
+        resolve_ownerless_fact
+    };
     for f in &raw.facts {
-        out.facts.push(resolve_fact(p, f, None)?);
+        out.facts.push(fact(p, f, None)?);
     }
     for f in &raw.retract {
-        out.retract.push(resolve_fact(p, f, None)?);
+        out.retract.push(fact(p, f, None)?);
     }
     for q in &raw.accept {
         if !p.quest_objectives.contains_key(q) {
@@ -1498,7 +1508,8 @@ fn execute_input<F: WalkDriver>(
             // the settle — so the raise, its `raisedWhen` gate included,
             // sees them.
             if !writes.is_empty() {
-                let writes = resolve_writes(s.project(), writes).map_err(|e| e.to_string())?;
+                let writes =
+                    resolve_writes(s.project(), writes, false).map_err(|e| e.to_string())?;
                 let landed = s.engine(0, &writes);
                 if landed.2.is_some() {
                     return Ok(landed);
@@ -1521,7 +1532,7 @@ fn execute_input<F: WalkDriver>(
             Ok(s.occasion(0, occasion, target, &p, &BTreeMap::new()))
         }
         Input::AdvanceClock { by, writes, pick } => {
-            let w = resolve_writes(s.project(), writes).map_err(|e| e.to_string())?;
+            let w = resolve_writes(s.project(), writes, false).map_err(|e| e.to_string())?;
             let by = resolve_advance(s.project(), by)?;
             let raise = s
                 .project()
@@ -1534,12 +1545,12 @@ fn execute_input<F: WalkDriver>(
             Ok(s.advance(0, by, &w, &raise, &p, &BTreeMap::new()))
         }
         Input::HostWrite { writes } => {
-            let w = resolve_writes(s.project(), writes).map_err(|e| e.to_string())?;
+            let w = resolve_writes(s.project(), writes, false).map_err(|e| e.to_string())?;
             Ok(s.engine(0, &w))
         }
         Input::WorldEvent { name } => Ok(s.event(name)),
         Input::NewRun { writes } => {
-            let w = resolve_writes(s.project(), writes).map_err(|e| e.to_string())?;
+            let w = resolve_writes(s.project(), writes, false).map_err(|e| e.to_string())?;
             Ok(s.new_run(0, &w))
         }
         Input::Choose { .. } | Input::Timeout { .. } | Input::BridgeResult { .. } => {
