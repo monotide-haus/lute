@@ -813,8 +813,8 @@ fn a_plugin_that_does_not_load_fails_every_project_report() {
     );
     for name in ["a", "b"] {
         project.write(
-            &format!("{name}.lute"),
-            format!(
+            format!("{name}.lute"),
+            &format!(
                 "---\nkind: scene\nid: {name}\nstate:\n  run.{name}: {{ type: bool, default: false }}\n\
                  ---\n## Shot 1.\n@narrator: Hi.\n"
             ),
