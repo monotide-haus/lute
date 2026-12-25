@@ -50,7 +50,7 @@ the `0.55` line.
 
 ### Semantics
 
-- **Breaking.** Facts of `tier: scene` and `tier: quest` relations are now cleared at run time: a scene fact goes with its presentation (and the relation's `facts:` seeds hold again), a quest fact when every quest that wrote it has returned to `unset`. (#327)
+- **Breaking.** Facts of `tier: scene` and `tier: quest` relations are now cleared at run time: a scene fact goes with its presentation (and the relation's `facts:` seeds hold again), a quest fact when every quest that wrote it has returned to `unset`. A relation whose facts must outlive that declares `tier: run` or `tier: user`. (#327)
 
 ### IR
 
@@ -66,7 +66,7 @@ the `0.55` line.
 
 ### Runtime
 
-- **Breaking.** Host writes and starting facts of `scene`- and `quest`-tier relations are refused; `bridgeResult.writes` take the tiers their call can hold.
+- **Breaking.** Host writes and starting facts of `scene`- and `quest`-tier relations are refused; `bridgeResult.writes` take the tiers their call can hold. A save made by 0.54 names no owner for its quest-tier facts: a host that loads one names them in `questFacts` or drops those facts.
 - The world view, snapshots and a runtime seed's `save` gain `questFacts`, the quests that hold each quest-tier fact. Each entry of the snapshot's `world.deferredHandlers` gains the quest instance.
 - `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.
 
