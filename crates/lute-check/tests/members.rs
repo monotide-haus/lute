@@ -379,13 +379,19 @@ fn needing_the_members_fact_and_no_members_fact_is_dead() {
         let p = project(&rota(SHUT, &for_beat("never", when)));
         coded(&p.per_file, "E-BEAT-UNREACHABLE").len()
     };
-    assert_eq!(dead("holds('open', [occasion.target]) && !holds('open', ['_'])"), 1);
+    assert_eq!(
+        dead("holds('open', [occasion.target]) && !holds('open', ['_'])"),
+        1
+    );
     assert_eq!(
         dead("count('open', [occasion.target]) >= 1 && count('open', ['_']) < 1"),
         1
     );
     // Never the reverse: some member's says nothing of this one's.
-    assert_eq!(dead("holds('open', ['_']) && !holds('open', [occasion.target])"), 0);
+    assert_eq!(
+        dead("holds('open', ['_']) && !holds('open', [occasion.target])"),
+        0
+    );
     assert_eq!(
         dead("count('open', ['_']) >= 1 && count('open', [occasion.target]) < 1"),
         0
@@ -435,7 +441,10 @@ fn a_query_guaranteed_for_every_member_is_still_redundant() {
     );
     // The entry's query about no member is guaranteed whoever the member is;
     // the one about the member is not.
-    let entry: Vec<&&str> = redundant.iter().filter(|m| m.contains("`when` guard")).collect();
+    let entry: Vec<&&str> = redundant
+        .iter()
+        .filter(|m| m.contains("`when` guard"))
+        .collect();
     assert!(
         entry.len() == 1
             && entry[0].contains("`holds('busy'")
