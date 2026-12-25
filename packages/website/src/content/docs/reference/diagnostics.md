@@ -716,9 +716,9 @@ Spec: [dsl 0.32.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-FACT-TIER-WRITE
 
-Content asserts or retracts an `app`-tier base relation, though it is engine-owned/read-only to content, exactly like `app.*` scalar state.
+Content asserts or retracts an `app`-tier base relation, which is engine-owned/read-only to content like `app.*` scalar state; or a `quest`-tier relation is written outside a quest body or seeded by `facts:`, so no quest would ever clear the fact.
 
-Spec: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.3.0 §9.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+Spec: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.3.0 §9.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.55.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.55.0.md)
 
 ### E-FLAG-VALUE
 
