@@ -18070,7 +18070,7 @@ Its transcript is the example in [The transcript](#the-transcript).
 `state:`, `facts:`, and `choose:` use exactly the grammar of a [`lute trace --mock`](/tooling/tracing/) file. So does `bridges:`, whose answers in a play script may also take the long form with host writes ([Answering bridge calls](#answering-bridge-calls)).
 
 - A `state:` seed names a declared path — never `scene.*` — and its value must fit the declared type (an `int` or `double` for a numeric path, a member for an enum); anything else is a usage error (exit 2). A `quest.<id>.state` seed (`state: { quest.lostCup.state: active }`) is that quest's lifecycle status from the start, exactly as a `quests:` entry, and a `quest.<id>.objectives.<oid>.done: true` seed is an objective the save has already done — see [Starting from a save](#starting-from-a-save). A `prev.run.<path>` seed (dsl 0.23.0) is the value `run.<path>` had when the previous run ended, and follows that run path's type — see [Run boundaries](#run-boundaries).
-- A `facts:` entry is a ground atom of a declared, non-derived relation at its arity, with members of its closed argument domains. A **reserved** relation is allowed — the engine is exactly who asserts one.
+- A `facts:` entry is a ground atom of a declared, non-derived relation at its arity, with members of its closed argument domains. A **reserved** relation is allowed — the engine is exactly who asserts one. A `tier: scene` or `tier: quest` relation is refused here: only a presentation or a quest can hold its facts (saved quest facts go under `questFacts:`, see [Starting from a save](#starting-from-a-save)).
 - A single `choose:` decision answers every presentation of its branch or hub. A list for a **hub** is one visit sequence, replayed at each presentation. A list of two or more for a **branch** is consumed one entry per presentation, in order, across the whole playthrough — so a scene that plays on three nights can decide differently each night. When the list runs out, the walk halts incomplete (exit 1) and says so.
 - A decision the menu does not offer at that moment halts the walk with an error (exit 1): a choice whose guard is false, or a `once` hub option already taken (`E-TRACE-CHOICE`, as in `lute trace`).
 
@@ -18129,7 +18129,7 @@ steps:
 `{ engine: { state?, facts?, retract?, accept? } }` writes what the engine owns, as the engine would between occasions:
 
 - `state:` — declared path → literal, or `{ add: <int> }` to add to an `int` path's current value. A path is refused when it is undeclared, `scene.*`, or a `quest.*` path: quest status belongs to the quest lifecycle, whose transitions fire handlers and grants — seed a save's quest status with top-level `quests:` instead.
-- `facts:` / `retract:` — ground atoms of declared base relations, **reserved ones included**; the same checks as top-level `facts:`. Retracting an atom that does not hold is recorded, not refused.
+- `facts:` / `retract:` — ground atoms of declared base relations, **reserved ones included**; the same checks as top-level `facts:`. Retracting an atom that does not hold is recorded, not refused. A `tier: scene` or `tier: quest` relation is refused (dsl 0.55.0): nothing would ever clear a fact written from outside content.
 - `accept:` (dsl 0.26.0) — quest ids the engine accepts at this moment, as it does when the player takes a notice off a board: each must be an accept-driven quest (no `start`; typically `accept="external"`), and it activates in the settle right after the step. The transcript prints `quest <id> accepted (engine)`, and `--json` records `{ "kind": "accept", "quest": "<id>", "by": "engine" }` among the step's writes. A quest that is already active, complete or failed is not accepted again: the transcript prints `note: quest <id> is already active — engine accept ignored` (with its status), `--json` records `{ "kind": "acceptIgnored", "quest": "<id>", "status": "<status>" }`, and nothing changes. A quest with a `start`, or an id no quest declares, is a usage error (exit 2): `` step 1: `engine.accept` names `auto`, which is no accept-driven quest of this project (a quest with no `start`, e.g. `accept="external"`) ``. Before 0.26.0 a script could only seed such a quest with top-level `quests:`, active from step 1.
 
 Writes apply in that order — state, then facts, then retractions, then accepts. The step presents nothing and raises no occasion; the quest lifecycle settles right after it, so a write can complete or fail a quest at that step. [`owner: engine`](/state/state-model/#owner-engine) state is exactly what these steps are for: content may not `::set` it, but an `engine:` step may — as it may any other declared state outside `scene.*` and `quest.*`.
@@ -18776,7 +18776,7 @@ steps:
 
 ### Starting from a save
 
-Four top-level keys seed the playthrough's history before step 1, so a script can begin where a real player's save stands instead of replaying everything before it:
+Five top-level keys seed the playthrough's history before step 1, so a script can begin where a real player's save stands instead of replaying everything before it:
 
 | Key | Meaning |
 |---|---|
@@ -18784,6 +18784,7 @@ Four top-level keys seed the playthrough's history before step 1, so a script ca
 | `presented: { run: [beat ids], user: [beat ids] }` | Scene beats already presented: `user` — in an earlier run, so a `once: user` beat is spent; `run` — in the current run, so `once: run` and `once: user` are both spent. Every listed scene also counts as visited. |
 | `quests: { <id>: unset \| active \| complete \| failed }` | Quest lifecycle status. The start settle resumes it rather than starting the quest over. Every objective starts undone — seed objective progress under `state:` (below). |
 | `entriesRead: { run: [entry ids], user: [entry ids] }` | `run` — read in the current run: `entry.<id>.read` and `entry.<id>.everRead`; `user` — read in an earlier run: `entry.<id>.everRead` only. |
+| `questFacts: { "<fact>": [quest ids] }` | The `tier: quest` facts the save holds, each with the quests that wrote it. Every listed quest must be one whose status in this save is not `unset`; an unknown or `unset` one is a usage error. |
 
 An id the project does not declare is a usage error with a did-you-mean (`` `visited:` names `town.welcom`, which is no scene in this project — did you mean `town.welcome`? ``), and so is an entry under `presented:` (an entry's read history is `entriesRead:`) or a status outside the four.
 
@@ -18824,6 +18825,10 @@ state:
 
 The start settle counts `collar` as done without completing it again — no `houndHunt.collar done` line, no objective body replayed — and a done objective's `by` deadline no longer applies, so passing floor four fails nothing; `report` is still open. The value must be a bool, and the quest and objective must be declared, as for any `state:` seed. There is no long form of `quests:` for this.
 
+### Scene and quest facts
+
+A fact of a `tier: scene` relation is gone when the scene, beat or entry that holds it ends, and the relation's `facts:` seeds hold again (dsl 0.55.0). A fact of a `tier: quest` relation belongs to the quests whose bodies or rewards wrote it: completion and failure keep it, and it goes when the last of them returns to `unset` (`rearm`, a new run for `tier="run"`, a season opening). The play prints no `retract` line for either; read them with `expect: { facts: […], notFacts: […] }`.
+
 ### Run boundaries
 
 `newRun: true` starts a new run. First it snapshots every `run.*` value as **`prev.run.*`** (dsl 0.23.0) — the value each path had when the run ended — says so on its first line (`…; prev.run.* holds the ended run (1 value)`), and prints each value it took, `prev.run.floor = 6` (dsl 0.24.0; `--json`: the step's `prevRun`, path → value); then it resets:
@@ -18831,7 +18836,8 @@ The start settle counts `collar` as done without completing it again — no `hou
 - `run.*` state to its declared defaults, and every run-tier `entry.<id>.read` flag, so an entry's effects apply again on its first read in the new run and a `once="run"` entry is eligible again;
 - run-tier facts to the project's seed facts;
 - every `<quest tier="run">` quest to `unset`, with its objectives undone — a `start`-having one activates again at the settle that follows, an accept-driven one waits for a new accept. Each one that had left `unset` is listed with the status the run left it in, `quest climb -> unset (tier: run; was complete)`; one still `unset` is reset silently. An **accept-driven** one the reset finds `active` with no objective done or failed adds a `note:` (dsl 0.24.0; `--json`: `resetUnjudged`) — work the ended run accepted and never played out, which is what a quest taken at a hub between runs looks like, so the note names `::accept{… at="nextRun"}` (see [Quest structure](#quest-structure)). A `start=` quest such as `climb` gets no note: it starts over on its own, and `at="nextRun"` could not take it anyway;
-- `once: run` spending.
+- `once: run` spending;
+- a quest-tier fact whose holders were all quests this reset returned to `unset`.
 
 `user.*` / `app.*` state, user-tier quests (the default `tier`), `entry.<id>.everRead`, user- and app-tier facts, the `visited` history, and `once: user` spending persist. `once: user` across separate `lute play` invocations is not modelled — put the runs in one script separated by `newRun` steps, or start from a save.
 
@@ -19385,7 +19391,7 @@ steps:
 
 In `--json` the call's `plugin` record carries `"answered": [{ "field": "passed", "value": true }, …]`, or `"unanswered": ["passed", "margin"]` where the walk halted. [`lute trace`](/tooling/tracing/), `lute test` and `lute run --mock` take the same `bridges:` key.
 
-**Host writes with an answer** (0.41.1). A host may answer a bridge call with writes of its own (`bridgeResult.writes`, applied at the call after its declared effects). A play script spells such an answer in the long form: `fields` is the flat field map above, and `writes` is the runtime's `writes` shape — `state` entries `{ path, value }` or `{ path, add }`, and `facts`, `retract` and `accept` lists, each optional:
+**Host writes with an answer** (0.41.1). A host may answer a bridge call with writes of its own (`bridgeResult.writes`, applied at the call after its declared effects). A play script spells such an answer in the long form: `fields` is the flat field map above, and `writes` is the runtime's `writes` shape — `state` entries `{ path, value }` or `{ path, add }`, and `facts`, `retract` and `accept` lists, each optional: The `facts` and `retract` lists follow the call: an answer to a call in a scene, beat or entry may write `tier: scene` relations, and one to a call in a quest body `tier: scene` and `tier: quest` ones, the latter held by that quest. A quest-tier write that answers any other call is refused.
 
 ```yaml
 bridges:
@@ -19596,7 +19602,7 @@ The script is rejected before anything plays — a **usage error, exit 2**, nami
 - an `end` step is anything but `end: true`, or carries `repeat` or `expect`;
 - an occasion step names an occasion no resolved plugin declares (when some plugin declares occasions) or, in a shape-only project, one that neither a beat answers nor an `<objective on>` judges; raises a targeted occasion without `target`, or an untargeted one with it; names a target outside the occasion's domain; carries `pick` on a `select: first` or `select: sequence` occasion; or picks a beat that does not answer that occasion;
 - an `event:` names no declared world event, or a quest lifecycle event;
-- an `engine:` or `newRun` write names an undeclared or `scene.*` / `quest.*` path, a value that does not fit the declared type, `{ add: … }` on a path that is not an `int`, or a fact that is not ground, names an undeclared or derived relation, has the wrong arity, or names a non-member of a closed domain; an `engine: { accept }` names a quest that is not accept-driven; or it writes nothing;
+- an `engine:` or `newRun` write names an undeclared or `scene.*` / `quest.*` path, a value that does not fit the declared type, `{ add: … }` on a path that is not an `int`, or a fact that is not ground, names an undeclared or derived relation or a `tier: scene` or `tier: quest` one, has the wrong arity, or names a non-member of a closed domain; an `engine: { accept }` names a quest that is not accept-driven; or it writes nothing;
 - a `state:` / `facts:` seed fails the same checks, or a save seed names an unknown id or quest status;
 - an `expect:` has an unknown key or a malformed value.
 
@@ -21199,6 +21205,12 @@ const hud = Effect.gen(function* () {
 Keep the numeric position for ordering, and use `ClockView.slot` and
 `ClockView.weekdayLabel` for display text.
  
+## 0.55 runtime additions
+
+**Breaking.** The facts of `tier: scene` and `tier: quest` relations are cleared at run time; an engine that keeps its own fact base MUST do the same. A scene fact ends with its presentation and the relation's seed facts hold again. A quest fact is held by the quests whose bodies or rewards wrote it and ends when the last of them returns to `unset`; `::retract` and a `key:` replacement remove it with all its holders. Clearing emits no `retract` record.
+
+The world view, the snapshot's `world` and a seed's `save` gain `questFacts` (fact → sorted holding quest ids), and each entry of `world.deferredHandlers` gains the quest instance. A write that answers no call may not name a `scene`- or `quest`-tier relation, and `bridgeResult.writes` take the tiers their call can hold. A `0.54` snapshot is refused by the version check. See the [runtime event contract](https://github.com/journeyWorker/lute/blob/main/docs/runtime/event-contract.md#scene-and-quest-facts-055). No IR field changes.
+
 ## 0.52 additions
 
 Every 0.52 IR change is additive: a project that uses none of the new constructs compiles to byte-identical artifacts, `capabilitySnapshot` included. The contract schemas are renamed to the `-0.52` line. One event shape changes: the `awaitChoice` menu carries rendered text.
