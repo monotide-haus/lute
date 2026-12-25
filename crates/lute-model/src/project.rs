@@ -603,27 +603,31 @@ impl ProjectModel {
     }
     /// Why the model lacks some of what its manifest configures, each error
     /// once: a manifest that does not load, or else a profile or plugin that
-    /// does not. Each comes with the line whole-project `check` prints.
+    /// does not. A name declared twice is none of them: the first declaration
+    /// stands ([`ResolveDiag::stops_checking`]). Each comes with the line
+    /// whole-project `check` prints.
+    ///
+    /// [`ResolveDiag::stops_checking`]: lute_manifest::project::ResolveDiag::stops_checking
     pub fn load_errors(&self) -> Vec<(String, Diagnostic)> {
         if let Some(error) = self.manifest_error() {
             return vec![(error.line.clone(), error.diagnostic.clone())];
         }
-        let lines: BTreeSet<&str> = self
+        let errors: BTreeSet<(&str, &str)> = self
             .documents
             .iter()
-            .filter(|document| document.resolve_error)
-            .flat_map(|document| &document.project_diags)
-            .map(String::as_str)
+            .flat_map(|document| &document.resolve_diags)
+            .filter(|diag| diag.stops_checking())
+            .map(|diag| (diag.code.as_str(), diag.message.as_str()))
             .collect();
-        lines
+        errors
             .into_iter()
-            .map(|line| {
+            .map(|(code, message)| {
+                let raw = format!("{code}: {}", lute_core_span::plain_message(message));
                 (
-                    lute_load::project_diag_line(line),
-                    resolution_diagnostic(line),
+                    lute_load::project_diag_line(&raw),
+                    resolution_diagnostic(&raw),
                 )
             })
-            .filter(|(_, diagnostic)| diagnostic.severity == Severity::Error)
             .collect()
     }
     pub fn has_resolution_errors(&self) -> bool {

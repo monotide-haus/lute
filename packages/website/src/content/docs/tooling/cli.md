@@ -573,7 +573,7 @@ Since 0.49.0 every row of the report has a `subject` and a `reason`. The `data` 
 - `counterexamples` and `related` (`E-CONSTRAINT-VIOLATED`) are non-empty only on `violated`.
 - `reachable` and `scenario reach` use one reachability claim; an unanchored quest is `reachable holds [proven]` (see [Reachability](/connectivity/reachability/)).
 - `E-CONSTRAINT-DECL` entries are in `diagnostics`, not in `constraints`.
-- A root whose `lute.project.yaml` exists but does not load, or names a profile or plugin that does not, prints the diagnostics whole-project `check` prints for it and exits `1`; with `--json`, `data` then has `constraints: []` and the diagnostics (with `path` = the manifest). A declared constraint is never omitted without a diagnostic.
+- A root whose `lute.project.yaml` exists but does not load, or whose profiles or plugins have an error that stops `check`, prints the diagnostics whole-project `check` prints for it and exits `1`; with `--json`, `data` then has `constraints: []` and the diagnostics (with `path` = the manifest). A declared constraint is never omitted without a diagnostic.
 
 ## Evidence levels
 
@@ -834,7 +834,7 @@ Since dsl 0.26.0: a fallback that an earlier, never-spent beat whose `when` it i
 
 Since dsl 0.28.0: a [kind beat](/tooling/play/#kind-targets) or a `for=` beat whose `when` never holds for some member — as written (`occasion.target != 'village'`), or because nothing produces the fact it needs for that member — says `never for <member>` in its verdict column: a kind beat on that member's ladder, a `for=` beat on its occasion's ladder (`neverFor` in `--json`). whole-project `check` reports nothing, because the beat still plays for the other members.
 
-A project whose `lute.project.yaml` exists but does not load, or names a profile or plugin that does not, has no ladders to report: `beats`, like `scenario`, `lore` and `impact`, prints the diagnostics whole-project `check` prints for it and exits `1`; with `--json`, the answer is `ok: false` and `data.diagnostics` holds each one, `E-MANIFEST` or `E-PLUGIN-…` (with `path` = the manifest), as for [`constraints`](#constraints).
+A project whose `lute.project.yaml` exists but does not load, or whose profiles or plugins have an error that stops `check`, has no ladders to report: `beats`, like `scenario`, `lore` and `impact`, prints the diagnostics whole-project `check` prints for it and exits `1`; with `--json`, the answer is `ok: false` and `data.diagnostics` holds each one, `E-MANIFEST` or `E-PLUGIN-…` (with `path` = the manifest), as for [`constraints`](#constraints).
 
 ## calendar
 

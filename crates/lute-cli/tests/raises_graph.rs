@@ -1152,14 +1152,13 @@ fn a_targetless_answerer_is_reached_by_a_raise_for_any_target() {
 /// `raisedBy: declared` draws no anchor and no `W-OCCASION-NEVER-RAISED`.
 #[test]
 fn a_clock_raised_declared_occasion_draws_no_anchor_and_no_warning() {
-    let occasions = "occasions:\n  morning: { select: first, raisedBy: declared }\n  \
-                     visit: { target: { prefix: scene, entity: cutsceneId } }\n  begin: {}\n";
+    let occasions = format!("{OCCASIONS}  morning: {{ select: first, raisedBy: declared }}\n");
     let directives = "directives:\n  - name: wake\n    effects: { raises: [{ occasion: morning }] \
                       }\n";
     let dir = project(
         "raises-clock-declared",
         &[
-            ("plugins/acme.stage/occasions/o.yaml", occasions),
+            ("plugins/acme.stage/occasions/o.yaml", &occasions),
             ("plugins/acme.stage/directives/d.yaml", directives),
             ("schema/world.schema.yaml", &clock_schema("")),
             (

@@ -195,7 +195,7 @@ pub(crate) fn load_failure<'m>(
         .expect("a command that answers in JSON mode declares an enveloped output");
     let failure = CliError::new(
         ErrorCode::failed(command).unwrap_or(ErrorCode::Internal),
-        "lute: the project manifest, or a profile or plugin it names, does not load",
+        "lute: the project manifest, or a profile or plugin it names, has an error",
     );
     Some(envelope::emit_report_failing(
         output,
