@@ -358,9 +358,11 @@ pub(crate) fn unwritten_scene_facts<'t>(
             else {
                 continue;
             };
-            let unwritten = vocab.relations.get(relation).is_some_and(|d| {
-                d.reserved && !d.derive && d.tier.as_deref() == Some("scene")
-            }) && !producers.0.contains_key(relation)
+            let unwritten = vocab
+                .relations
+                .get(relation)
+                .is_some_and(|d| d.reserved && !d.derive && d.tier.as_deref() == Some("scene"))
+                && !producers.0.contains_key(relation)
                 && !vocab.facts.iter().any(|f| f.fact.relation == relation);
             if !unwritten {
                 continue;

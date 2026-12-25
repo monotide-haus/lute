@@ -401,7 +401,10 @@ fn facts_tiers_14_a_saved_quest_fact_with_an_unknown_or_unset_owner_is_refused()
     // Two saved facts on one `key:` cannot both be live.
     dir.write(
         "world.schema.yaml",
-        &schema_with("  seat: { args: [person, person], tier: quest, key: [0] }\n", ""),
+        &schema_with(
+            "  seat: { args: [person, person], tier: quest, key: [0] }\n",
+            "",
+        ),
     );
     let text = refused(
         &dir,
@@ -503,7 +506,11 @@ fn facts_tiers_11_an_ownerless_host_write_or_starting_fact_is_refused() {
     seed.facts.push("noted(ada)".to_string());
     let refusal = run.runtime.begin(seed).unwrap_err();
     assert_eq!(refusal.code, "E-RUNTIME-INPUT", "{}", refusal.message);
-    assert!(refusal.message.contains("questFacts"), "{}", refusal.message);
+    assert!(
+        refusal.message.contains("questFacts"),
+        "{}",
+        refusal.message
+    );
     let state = run.runtime.begin(run.seed.clone()).unwrap().0;
     for (input, tier) in [
         (
@@ -531,11 +538,7 @@ fn facts_tiers_11_an_ownerless_host_write_or_starting_fact_is_refused() {
         .runtime
         .step(state, run.inputs[0].clone())
         .unwrap_or_else(|(_, r)| panic!("{}", r.message));
-    assert!(
-        matches!(output.await_, Await::Idle),
-        "{:?}",
-        output.await_
-    );
+    assert!(matches!(output.await_, Await::Idle), "{:?}", output.await_);
 }
 
 /// A project whose `::ping` bridge call stands in scene `s.a` (`visit`) and in
@@ -652,11 +655,7 @@ fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
         .runtime
         .step(state, good)
         .unwrap_or_else(|(_, r)| panic!("{}", r.message));
-    assert!(
-        matches!(output.await_, Await::Idle),
-        "{:?}",
-        output.await_
-    );
+    assert!(matches!(output.await_, Await::Idle), "{:?}", output.await_);
 }
 
 /// `lute check --project` over `dir`.
@@ -739,11 +738,7 @@ fn facts_tiers_10_a_quest_write_outside_a_quest_is_refused() {
             ),
             (
                 "q.lute",
-                &quests(&[quest(
-                    "audit",
-                    "tier=\"run\"",
-                    "::use{component=\"note\"}",
-                )]),
+                &quests(&[quest("audit", "tier=\"run\"", "::use{component=\"note\"}")]),
             ),
         ],
     );
@@ -829,7 +824,9 @@ fn facts_tiers_16_a_deferred_handler_guard_assumes_no_quest_fact() {
 #[test]
 fn facts_tiers_17_a_speakers_absence_assumes_no_scene_fact_at_the_start() {
     let scene = |id: &str, on: &str, body: &str| {
-        format!("---\nkind: scene\nid: {id}\non: {on}\nuses: world.schema.yaml\n---\n\n## S\n\n{body}")
+        format!(
+            "---\nkind: scene\nid: {id}\non: {on}\nuses: world.schema.yaml\n---\n\n## S\n\n{body}"
+        )
     };
     let dir = project(
         "tiers-17",
