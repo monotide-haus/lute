@@ -1,7 +1,7 @@
 {
   "schema": "agent-packs-lock/1",
-  "writer": "forca 0.151.3",
-  "declaration": "sha256:9a37c0682213a91d33b4688fd26df4862d5107857ce05638f3608761c304f4d3",
+  "writer": "forca 0.160.78",
+  "declaration": "sha256:408fda99732f02ea6eaada1cc88d13877d2191127075757c5e150072f80e9966",
   "harnesses": [],
   "packs": {
     "cli-design": {
@@ -47,6 +47,17 @@
       },
       "content": "a3f61d26c318541c14a0188af293210329f5178563991fba93fea13480ca9c59",
       "skill": "rust-dev-guide"
+    },
+    "stack-standard": {
+      "version": "6.0.3",
+      "artifact": "@kantoregion/pack-stack-standard@6.0.3",
+      "integrity": "sha512-3g07l2eRb4GOOnOiVfhYBIvl3NFg/CC/5502ZFXkwDeoaSjynFjs6hfwff0bzTtYSNc1OXIe15Q49mm2JslApQ==",
+      "source": {
+        "repo": "KantoRegion/agent-catalog",
+        "commit": "db5e5f3a1334d2318bd4c04cf808cbe08ead0428"
+      },
+      "content": "e538baa5b6f7b4232c585ccf32b3f9e0fd0d4c2d5740ac9fdbeac36b9bb274ff",
+      "skill": "stack-standard"
     },
     "writing": {
       "version": "1.1.3",
