@@ -328,7 +328,7 @@ impl FactPass {
         let (reach, _) = check_reachability(&graph, &quest_ids, &ambiguous, &lifecycle);
         let mut vocab = RootVocab::default();
         vocab.add(&folded.env.rel_vocab, &folded.env.domains);
-        vocab.note_unreadable_documents(&views);
+        vocab.note_documents(&views);
         let facts: Vec<_> =
             live_assert_sites(&views, &reach, &ambiguous, &lifecycle, &Default::default())
                 .into_iter()

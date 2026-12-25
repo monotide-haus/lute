@@ -154,6 +154,43 @@ impl QueryPattern {
     }
 }
 
+/// Whether `query`'s pattern reads `occasion.target` with no member bound to
+/// it here. Its [`QueryPattern`] then reads `_`, but stands for one member,
+/// not for any: only what holds for no member is known about it.
+pub fn reads_unbound_target(query: &CallExpr) -> bool {
+    crate::cel_resolve::pattern_terms(query)
+        .is_some_and(|ts| ts.iter().any(|t| t.term == FactTerm::Target))
+}
+
+/// The pattern of `query` as the subject it names in a guard: equal texts
+/// are equal values, so an unbound `occasion.target` is kept apart from a
+/// `_` ("some member") written at the same position.
+pub fn subject_text(query: &CallExpr, pattern: &QueryPattern) -> String {
+    let terms = crate::cel_resolve::pattern_terms(query);
+    pattern.render(|i| {
+        terms
+            .as_ref()
+            .and_then(|ts| ts.get(i))
+            .is_some_and(|t| t.term == FactTerm::Target)
+    })
+}
+
+/// The subject of a fact query with each unbound `occasion.target` read as
+/// `_`: what a member's fact, or its count from below, also establishes
+/// about "some member" — never the reverse. `None` for any other subject.
+pub fn some_member_text(subject: &str) -> Option<String> {
+    if !["('", "holds('", "count('", "countDistinct('"]
+        .iter()
+        .any(|p| subject.starts_with(p))
+    {
+        return None;
+    }
+    let any = subject
+        .replace("[occasion.target", "['_'")
+        .replace(", occasion.target", ", '_'");
+    (any != subject).then_some(any)
+}
+
 /// A well-shaped `count(P)` / `countDistinct(P, V)` call (dsl 0.24 T3-9):
 /// its pattern — the column `V` names read as `_` — and, for
 /// `countDistinct`, that column. `None` for anything else, or a pattern that
@@ -186,8 +223,10 @@ fn tally<'f>(facts: impl Iterator<Item = &'f [String]>, column: Option<usize>) -
     }
 }
 
-impl fmt::Display for QueryPattern {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl QueryPattern {
+    /// `('rel', [args])`, each argument `unbound` picks written
+    /// `occasion.target` instead.
+    fn render(&self, unbound: impl Fn(usize) -> bool) -> String {
         let quote = |s: &str| {
             if matches!(s, "true" | "false") {
                 s.to_string()
@@ -198,10 +237,20 @@ impl fmt::Display for QueryPattern {
         let args = self
             .args
             .iter()
-            .map(|a| quote(a.as_deref().unwrap_or("_")))
+            .enumerate()
+            .map(|(i, a)| match a {
+                _ if unbound(i) => "occasion.target".to_string(),
+                a => quote(a.as_deref().unwrap_or("_")),
+            })
             .collect::<Vec<_>>()
             .join(", ");
-        write!(f, "('{}', [{}])", self.relation, args)
+        format!("('{}', [{}])", self.relation, args)
+    }
+}
+
+impl fmt::Display for QueryPattern {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.render(|_| false))
     }
 }
 
@@ -252,6 +301,9 @@ pub struct RootVocab {
     /// 0.55.0 §6.3: the `reserved:` scene and quest relations no bridge answer
     /// of the root can write ([`RootVocab::note_bridge_calls`]).
     unanswerable: BTreeSet<String>,
+    /// The relations content writes itself
+    /// ([`crate::fact_must::content_written`]).
+    content_written: BTreeSet<String>,
 }
 
 thread_local! {
@@ -362,8 +414,11 @@ impl RootVocab {
     /// every relation its template's body asserts is unbounded — the
     /// template it names, or the one a misspelt name stands for. Nothing
     /// reading such a relation is called impossible for want of the dropped
-    /// [`MaySet::build`].
-    pub fn note_unreadable_documents(&mut self, docs: &[ProjectDoc<'_>]) {
+    /// [`MaySet::build`]. Call after every document's vocabulary is folded in.
+    pub fn note_documents(&mut self, docs: &[ProjectDoc<'_>]) {
+        self.note_bridge_calls(docs);
+        self.content_written
+            .extend(crate::fact_must::content_written(docs));
         self.incomplete |= docs.iter().any(|item| item.meta.yaml().is_none());
         fn body_asserts(d: &lute_syntax::ast::Document) -> Vec<&lute_syntax::ast::Assert> {
             let mut asserts = Vec::new();
@@ -497,8 +552,7 @@ impl RootVocab {
     /// 0.55.0 §6.3: a `reserved:` relation of `tier: scene` or `tier: quest`
     /// is engine-filled only where a bridge answer may write it, so without
     /// such a call in `docs` its facts are those of its seeds and effects.
-    /// Call after every document's vocabulary is folded in.
-    pub fn note_bridge_calls(&mut self, docs: &[ProjectDoc<'_>]) {
+    fn note_bridge_calls(&mut self, docs: &[ProjectDoc<'_>]) {
         let (scene, quest) = crate::directive_facts::bridge_written_tiers(docs);
         self.unanswerable = self
             .relations
@@ -564,6 +618,8 @@ pub struct MaySet {
     signature: BTreeMap<String, Vec<Option<BTreeSet<String>>>>,
     facts: BTreeMap<String, BTreeSet<Vec<String>>>,
     unbounded: BTreeSet<String>,
+    /// [`RootVocab::content_written`].
+    content_written: BTreeSet<String>,
     /// dsl 0.23.0 §9: the facts that hold at every point of every run
     /// (`crate::fact_must::stable_seeds`, closed under the rules whose every
     /// premise is stable — dsl 0.23.1) — a negated rule atom over one of
@@ -630,6 +686,7 @@ impl MaySet {
     ) -> Self {
         let mut may = MaySet {
             stable: stable.clone(),
+            content_written: vocab.content_written.clone(),
             ..MaySet::default()
         };
         for (name, decl) in &vocab.relations {
@@ -674,6 +731,71 @@ impl MaySet {
     /// negated premise of its clause denies.
     pub fn defeat(&self, q: &QueryPattern) -> Option<(&GroundFact, &GroundFact)> {
         self.defeats.iter().find(|(head, _)| q.matches(head))
+    }
+
+    /// The stored relations a dead verdict took as closed: those whose
+    /// writing from outside could change it. `causes` are the queried
+    /// relations that made it, each with whether its query held (then a fact
+    /// has to come into doubt) or not (a fact has to appear); a rule is
+    /// followed only through the premises that can tip it that way. A
+    /// relation content writes cannot be `reserved:` and is not one.
+    pub(crate) fn closed_under(
+        &self,
+        vocab: &crate::rel_schema::RelVocab,
+        causes: &[(String, bool)],
+    ) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        // The last field: reached through a rule, not queried by the guard.
+        let mut todo: Vec<(&str, bool, bool)> = causes
+            .iter()
+            .map(|(relation, held)| (relation.as_str(), *held, false))
+            .collect();
+        while let Some((name, held, premise)) = todo.pop() {
+            let Some(decl) = vocab.relations.get(name) else {
+                continue;
+            };
+            if !seen.insert((name, held)) {
+                continue;
+            }
+            if !decl.derive {
+                if !decl.reserved
+                    && !self.is_unbounded(name)
+                    && !self.content_written.contains(name)
+                {
+                    out.insert(name.to_string());
+                }
+                continue;
+            }
+            // A premise that cannot hold because a stable fact denies it: that
+            // fact has to come into doubt. The caller asks this of the
+            // guard's own query.
+            if premise && !held {
+                todo.extend(
+                    self.defeats
+                        .iter()
+                        .filter(|(head, _)| head.relation == name)
+                        .map(|(_, denied)| (denied.relation.as_str(), true, true)),
+                );
+            }
+            for r in vocab.rules.iter().filter(|r| r.rule.head.relation == name) {
+                for literal in &r.rule.body {
+                    match literal {
+                        BodyLiteral::Pos(a) => todo.push((&a.relation, held, true)),
+                        // A negation holds while its fact cannot appear.
+                        BodyLiteral::Neg(a) if held => todo.push((&a.relation, false, true)),
+                        BodyLiteral::Count { atom, .. } => {
+                            todo.push((&atom.relation, false, true));
+                            todo.push((&atom.relation, true, true));
+                        }
+                        BodyLiteral::Neg(_)
+                        | BodyLiteral::Guard { .. }
+                        | BodyLiteral::Cmp { .. } => {}
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// HW27-10: why no fact matching `q` can hold although `rule` concludes

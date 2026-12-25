@@ -165,7 +165,8 @@ fn holds_key(expr: &Expr) -> Option<String> {
         return None;
     }
     if c.func_name == "holds" {
-        return crate::fact_env::QueryPattern::from_call(c).map(|q| q.to_string());
+        return crate::fact_env::QueryPattern::from_call(c)
+            .map(|q| crate::fact_env::subject_text(c, &q));
     }
     (c.func_name == "visited" && c.args.len() == 1)
         .then(|| term_key(&c.args[0].expr).map(|t| format!("visited({t})")))
@@ -478,10 +479,12 @@ fn literal_conjuncts(
     let Some(path) = bool_path.or_else(|| holds_key(expr)) else {
         return false;
     };
-    out.push((
-        path,
-        SolutionSet::Values(std::iter::once(DomainValue::Bool(!negated)).collect()),
-    ));
+    let is = |v: bool| SolutionSet::Values(std::iter::once(DomainValue::Bool(v)).collect());
+    // The member's fact is also some member's; its absence says nothing.
+    if !negated && let Some(any) = crate::fact_env::some_member_text(&path) {
+        out.push((any, is(true)));
+    }
+    out.push((path, is(!negated)));
     if !negated && let Some(vocab) = ctx.vocab {
         out.extend(schedule_conjuncts(expr, vocab, ctx));
     }

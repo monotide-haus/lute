@@ -116,7 +116,7 @@ fn root(texts: &[(&str, &str)]) -> Root {
     for folded in &foldeds {
         vocab.add(&folded.env.rel_vocab, &folded.env.domains);
     }
-    vocab.note_unreadable_documents(&views);
+    vocab.note_documents(&views);
     let facts = live_assert_sites(&views, &reach, &ambiguous, &lifecycle, &Default::default())
         .into_iter()
         .flat_map(|(_, a)| vocab.asserted_facts(&a));

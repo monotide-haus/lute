@@ -859,8 +859,7 @@ fn may_set(
     for (_, _, folded) in group {
         vocab.add(&folded.env.rel_vocab, &folded.env.domains);
     }
-    vocab.note_unreadable_documents(docs);
-    vocab.note_bridge_calls(docs);
+    vocab.note_documents(docs);
     let stable = lute_check::stable_seeds(docs, &vocab);
     let none = BTreeSet::new();
     let facts = lute_check::connectivity::live_assert_sites(
