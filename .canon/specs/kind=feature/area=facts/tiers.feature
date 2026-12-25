@@ -60,9 +60,10 @@ Feature: facts tiers
   @flow:fact-tiers.F2
   @facts.tiers.06
   Scenario: A user-tier quest keeps its facts across a new run
-    Given a completed user-tier quest without `rearm` that wrote a quest fact
+    Given a completed user-tier quest without `rearm` and a completed run quest, each with a quest fact
     When a new run starts
-    Then the quest is still complete and its fact holds
+    Then the user quest is still complete and its fact holds
+    And the run quest's fact is gone
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:51Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers
@@ -110,6 +111,8 @@ Feature: facts tiers
     When `lute check --project` runs
     Then the beat, the entry and the seed are refused with `E-FACT-TIER-WRITE`
     And the quest's write is not
+    When a scene calls a directive with a quest effect and uses a component that asserts a quest fact
+    Then both are refused, and the same component used in a quest is not
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:53Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers
@@ -134,6 +137,7 @@ Feature: facts tiers
     Then both are accepted and the quest fact goes when that quest is rearmed
     When the scene's answer writes a quest fact
     Then it is refused
+    And a runtime host's input is rejected with the state unchanged and the call still pending
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:54Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers
@@ -156,6 +160,8 @@ Feature: facts tiers
     Given a saved quest fact whose owner is no quest, or is `unset` in the save
     When the play starts
     Then it is refused, naming the fact and the quest
+    When instead the save gives two quest facts of one `key:`
+    Then it is refused, naming both facts
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:55Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers
@@ -187,6 +193,8 @@ Feature: facts tiers
     And a speaker present only without a reserved scene fact that nothing writes
     When `lute check --project` runs
     Then it reports `W-CAST-ABSENT` for both speakers' lines
+    When a speaker's line follows a call with a bridge result
+    Then a reserved scene fact may hold and the line is not reported
 
   # canon: {"schema":1,"at":"2026-12-25T15:00:58Z","actor":{"agent_id":"lute-fact-tiers","role":"implementer"}}
   @subject:fact-tiers

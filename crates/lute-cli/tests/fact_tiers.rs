@@ -4,6 +4,9 @@
 
 use std::path::Path;
 
+use lute_runtime::Runtime;
+use lute_runtime::runtime::{Await, State};
+
 use crate::support::{TempProject, run_cli};
 
 const SCHEMA: &str = "entities:\n  person: { members: [ada, bo] }\n\
@@ -185,14 +188,18 @@ fn facts_tiers_06_a_user_tier_quest_keeps_its_facts_across_a_new_run() {
         "",
         &[(
             "q.lute",
-            &quests(&[quest("ever", "tier=\"user\"", "::assert{noted(ada)}")]),
+            &quests(&[
+                quest("ever", "tier=\"user\"", "::assert{noted(ada)}"),
+                quest("once", "tier=\"run\"", "::assert{noted(bo)}"),
+            ]),
         )],
     );
     play(
         &dir,
         "steps:\n  - engine: { state: { run.go: true } }\n    \
-         expect: { facts: [noted(ada)] }\n  - newRun: true\n    \
-         expect: { quests: { ever: complete }, facts: [noted(ada)] }\n",
+         expect: { facts: [noted(ada), noted(bo)] }\n  - newRun: true\n    \
+         expect: { quests: { ever: complete, once: unset }, facts: [noted(ada)], \
+         notFacts: [noted(bo)] }\n",
     );
 }
 
@@ -391,6 +398,23 @@ fn facts_tiers_14_a_saved_quest_fact_with_an_unknown_or_unset_owner_is_refused()
             "{text}"
         );
     }
+    // Two saved facts on one `key:` cannot both be live.
+    dir.write(
+        "world.schema.yaml",
+        &schema_with("  seat: { args: [person, person], tier: quest, key: [0] }\n", ""),
+    );
+    let text = refused(
+        &dir,
+        "quests: { audit: complete }\n\
+         questFacts: { \"seat(ada, ada)\": [audit], \"seat(ada, bo)\": [audit] }\n\
+         steps:\n  - engine: { state: { run.open: true } }\n",
+    );
+    assert!(
+        text.contains("seat(ada, ada)")
+            && text.contains("seat(ada, bo)")
+            && text.contains("share a `key:`"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -423,6 +447,24 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
     let view = runtime.view(&state, true);
     assert!(view.quest_facts.is_empty(), "{:?}", view.quest_facts);
     assert!(!view.facts.contains("noted(ada)"), "{:?}", view.facts);
+}
+
+/// `input` must be rejected as `E-RUNTIME-INPUT` naming `tier`, and `state`
+/// left as it was.
+#[track_caller]
+fn rejected(runtime: &Runtime, state: &State, input: serde_json::Value, tier: &str) {
+    let snapshot = |s: &State| serde_json::to_string(&runtime.snapshot(s)).unwrap();
+    let before = snapshot(state);
+    let (after, why) = runtime
+        .step(state.clone(), serde_json::from_value(input).unwrap())
+        .unwrap_err();
+    assert_eq!(why.code, "E-RUNTIME-INPUT", "{}", why.message);
+    assert!(
+        why.message.contains(&format!("`tier: {tier}`")),
+        "{}",
+        why.message
+    );
+    assert_eq!(snapshot(&after), before);
 }
 
 #[test]
@@ -459,18 +501,40 @@ fn facts_tiers_11_an_ownerless_host_write_or_starting_fact_is_refused() {
     let run = lute_cli::events::script_run(&dir, &script, false).unwrap();
     let mut seed = run.seed.clone();
     seed.facts.push("noted(ada)".to_string());
-    let rejected = run.runtime.begin(seed).unwrap_err();
-    assert_eq!(rejected.code, "E-RUNTIME-INPUT", "{}", rejected.message);
+    let refusal = run.runtime.begin(seed).unwrap_err();
+    assert_eq!(refusal.code, "E-RUNTIME-INPUT", "{}", refusal.message);
+    assert!(refusal.message.contains("questFacts"), "{}", refusal.message);
     let state = run.runtime.begin(run.seed.clone()).unwrap().0;
-    let input = serde_json::from_value(serde_json::json!(
-        {"type": "hostWrite", "writes": {"facts": ["here(ada)"]}}
-    ))
-    .unwrap();
-    let (_, rejected) = run.runtime.step(state, input).unwrap_err();
+    for (input, tier) in [
+        (
+            serde_json::json!({"type": "hostWrite", "writes": {"facts": ["here(ada)"]}}),
+            "scene",
+        ),
+        (
+            serde_json::json!({"type": "raiseOccasion", "occasion": "visit",
+                "writes": {"facts": ["noted(ada)"]}}),
+            "quest",
+        ),
+        (
+            serde_json::json!({"type": "advanceClock", "by": 1,
+                "writes": {"retract": ["here(ada)"]}}),
+            "scene",
+        ),
+        (
+            serde_json::json!({"type": "newRun", "writes": {"facts": ["noted(ada)"]}}),
+            "quest",
+        ),
+    ] {
+        rejected(&run.runtime, &state, input, tier);
+    }
+    let (_, output) = run
+        .runtime
+        .step(state, run.inputs[0].clone())
+        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
     assert!(
-        rejected.message.contains("`tier: scene`"),
-        "{}",
-        rejected.message
+        matches!(output.await_, Await::Idle),
+        "{:?}",
+        output.await_
     );
 }
 
@@ -560,6 +624,39 @@ fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
         ),
     );
     assert!(text.contains("`tier: quest`"), "{text}");
+    // `Runtime::step` rejects the same answer, keeps the await, and takes the
+    // next one.
+    let script = dir.join("s.play.yaml");
+    std::fs::write(&script, "steps:\n  - occasion: visit\n").unwrap();
+    let run = lute_cli::events::script_run(&dir, &script, false).unwrap();
+    let state = run.runtime.begin(run.seed.clone()).unwrap().0;
+    let (state, output) = run
+        .runtime
+        .step(state, run.inputs[0].clone())
+        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+    let Await::Bridge { request, .. } = output.await_ else {
+        panic!("expected a bridge await, got {:?}", output.await_);
+    };
+    let reply = |writes: serde_json::Value| {
+        serde_json::json!({"type": "bridgeResult", "request": request,
+            "fields": {"ok": true}, "writes": writes})
+    };
+    for writes in [
+        serde_json::json!({"facts": ["noted(ada)"]}),
+        serde_json::json!({"retract": ["noted(ada)"]}),
+    ] {
+        rejected(&run.runtime, &state, reply(writes), "quest");
+    }
+    let good = serde_json::from_value(reply(serde_json::json!({"facts": ["here(ada)"]}))).unwrap();
+    let (_, output) = run
+        .runtime
+        .step(state, good)
+        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+    assert!(
+        matches!(output.await_, Await::Idle),
+        "{:?}",
+        output.await_
+    );
 }
 
 /// `lute check --project` over `dir`.
@@ -614,6 +711,58 @@ fn facts_tiers_10_a_quest_write_outside_a_quest_is_refused() {
         "{out}"
     );
     assert!(out.contains("seed fact `noted(bo)`"), "{out}");
+    // A directive's declared effect and a component's write, in a scene; the
+    // quest may `::use` the component.
+    let dir = project(
+        "tiers-10-use",
+        "",
+        &[
+            (
+                "plugins/acme/plugin.yaml",
+                "id: acme\nversion: 0.1.0\nkind: capability\ndepends: [{ id: lute.core, range: \
+                 \"^0.0.1\" }]\nexports:\n  directives: directives/\n",
+            ),
+            (
+                "plugins/acme/directives/d.yaml",
+                "directives:\n  - name: jot\n    attrs: []\n    effects: { asserts: \
+                 [\"noted(bo)\"] }\n",
+            ),
+            (
+                "components/note.component.lute",
+                "---\ncomponent: note\neffects: true\n---\n\n## Note\n\n\
+                 ::assert{noted(ada)}\n@narrator: Noted.\n",
+            ),
+            (
+                "a.lute",
+                "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\n---\n\n## S\n\n\
+                 ::jot{}\n::use{component=\"note\"}\n",
+            ),
+            (
+                "q.lute",
+                &quests(&[quest(
+                    "audit",
+                    "tier=\"run\"",
+                    "::use{component=\"note\"}",
+                )]),
+            ),
+        ],
+    );
+    dir.write(
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: game\nprofiles:\n  game:\n    plugins: { acme: \
+         true }\ndefaults:\n  components: [components/note.component.lute]\n",
+    );
+    let out = check(&dir);
+    let refused: Vec<&str> = out
+        .lines()
+        .filter(|l| l.contains("[E-FACT-TIER-WRITE]"))
+        .collect();
+    assert!(!refused.iter().any(|l| l.contains("q.lute")), "{out}");
+    assert_eq!(
+        refused.iter().filter(|l| l.contains("a.lute")).count(),
+        2,
+        "{out}"
+    );
 }
 
 #[test]
@@ -711,6 +860,26 @@ fn facts_tiers_17_a_speakers_absence_assumes_no_scene_fact_at_the_start() {
             "{file}: {out}"
         );
     }
+    // After a call with a bridge result the answer may have written `drawn`.
+    let answered = bridge_project("tiers-17-answered");
+    answered.write(
+        "world.schema.yaml",
+        &schema_with(
+            "  drawn: { args: [person], tier: scene, reserved: true }\n",
+            "cast:\n  bo: { name: Bo, present: \"holds('drawn', ['bo'])\" }\n",
+        ),
+    );
+    answered.write(
+        "a.lute",
+        "---\nkind: scene\nid: s.a\non: visit\nuses: world.schema.yaml\nplugins:\n  acme: {}\n\
+         state:\n  scene.ping.a.ok: { type: bool, default: false }\n---\n\n## S\n\n\
+         ::ping{resultKey=\"a\"}\n@bo: Yo.\n",
+    );
+    let out = check(&answered);
+    assert!(
+        out.contains("file(s)") && !out.contains("W-CAST-ABSENT"),
+        "{out}"
+    );
 }
 
 #[test]
