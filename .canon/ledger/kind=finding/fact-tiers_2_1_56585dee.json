@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:57:34.092029928Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:9a6a4ac001e14438b4d3371a852f043351a525ad597ac4da4c9bc1ea3603110e",
+  "disposition": "open",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §3.2.5 (lines 74-76); brief F2 and the matching acceptance line",
+  "introduced_by": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "kind": "finding",
+  "review_id": "01MAPV99Y2ZN4BDCPPCQJV8QWT",
+  "reviewed_sha": "de6ad4b7697d3e54fa975aeec02cfbc8fc01f798",
+  "reviewer": "lute-brief-review",
+  "round": 2,
+  "schema": 3,
+  "seq": 1,
+  "severity": "should_fix",
+  "stage": "plan",
+  "summary": "P2. §3.2.5 covers a late handler body only while its quest is still at unset. A rearm or season opening can reset and re-activate a quest with start= in the same settle, before the deferred body runs; the body of the reset instance then writes facts the new instance owns, so one season's or run of the quest's outcome is read in the next. Smallest change: say 'a handler body selected before its quest was last reset' (the quest instance number already tells them apart) instead of 'after its quest is already back at unset', and make the acceptance case use a quest that starts again at once.",
+  "worktree_dirty": false
+}

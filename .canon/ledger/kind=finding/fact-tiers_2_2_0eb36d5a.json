@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:57:37.435980928Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:834f37e2a855e80ee2a0aeffc6036cd658954b3dd455eeef9d63a1b89e5a3bd6",
+  "disposition": "open",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §6.3, §5.2, §5.4",
+  "introduced_by": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "kind": "finding",
+  "review_id": "01MAPV99Y2ZN4BDCPPCQJV8QWT",
+  "reviewed_sha": "de6ad4b7697d3e54fa975aeec02cfbc8fc01f798",
+  "reviewer": "lute-brief-review",
+  "round": 2,
+  "schema": 3,
+  "seq": 2,
+  "severity": "note",
+  "stage": "plan",
+  "summary": "P3. Small gaps in the new text: the dead-guard list in §6.3 omits E-BEAT-UNREACHABLE; lute check --wip will still error, not warn, on a reserved scene or quest relation that has no producer yet; changedOn on such a relation names occasion writes that §5.2 now refuses; a host that copies the world view's facts into a seed now has its scene seed atoms refused. Smallest change: add the code to the list and one sentence in §7 limits for the rest.",
+  "worktree_dirty": false
+}
