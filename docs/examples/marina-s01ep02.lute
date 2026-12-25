@@ -6,7 +6,7 @@ season: 1
 episode: 2
 title: Behold the Performance of All-Purpose Marina
 pov: fixer
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 
 # The project's content vocabulary (dsl 0.9.0): `emotion`/`action`/`anchor`/
 # `mood`/`volume`/`musicPlayback`/`vfxType` are compiler-declared SLOTS with no

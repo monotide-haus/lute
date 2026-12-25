@@ -1473,6 +1473,8 @@ fn fold_env_in(
         seasons,
         occasion_scopes,
         host_tokens: Arc::new(snapshot.host_tokens.clone()),
+        quest_writes: doc_kind == crate::meta::DocKind::Quest
+            || meta_kind == crate::meta::MetaKind::Component,
     };
     let member_envs = member_envs(&env);
     let declared_cast = crate::cast::declared_cast(snapshot, imports, &typed.cast);

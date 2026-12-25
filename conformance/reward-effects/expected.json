@@ -202,7 +202,7 @@
     "met(mira)",
     "rival(mira)"
   ],
-  "irVersion": "0.54",
+  "irVersion": "0.55",
   "kind": "quest",
   "quests": {
     "doomed": "failed",

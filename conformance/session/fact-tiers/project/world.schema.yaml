@@ -1,0 +1,9 @@
+entities:
+  person: { members: [ada] }
+relations:
+  here: { args: [person], tier: scene }
+  noted: { args: [person], tier: quest }
+state:
+  run.go: { type: bool, default: false, owner: engine }
+  run.resetA: { type: bool, default: false, owner: engine }
+  run.resetB: { type: bool, default: false, owner: engine }

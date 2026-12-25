@@ -172,6 +172,12 @@ pub enum ResolveError {
     Derived,
     /// [`atom_problem`]'s reason.
     Atom(String),
+    /// 0.55.0 §5.2: a write that answers no call, of a relation whose facts
+    /// a presentation or a quest holds.
+    Ownerless {
+        relation: String,
+        tier: &'static str,
+    },
 }
 
 impl std::fmt::Display for ResolveError {
@@ -262,6 +268,11 @@ impl std::fmt::Display for ResolveError {
             }
             Self::Derived => f.write_str("is derived by rules and cannot be asserted"),
             Self::Atom(why) => f.write_str(why),
+            Self::Ownerless { relation, tier } => write!(
+                f,
+                "writes `{relation}`, which is `tier: {tier}`: only content (or an answer to its \
+                 call) can write it, since nothing else would ever clear it"
+            ),
         }
     }
 }
@@ -285,7 +296,8 @@ impl std::error::Error for ResolveError {
             | Self::MissingBridgeField { .. }
             | Self::NotGround { .. }
             | Self::Derived
-            | Self::Atom(_) => None,
+            | Self::Atom(_)
+            | Self::Ownerless { .. } => None,
         }
     }
 }
@@ -704,6 +716,27 @@ pub fn resolve_fact(p: &ExecProject, f: &str, next: Option<&str>) -> Result<Fact
         Some(why) => Err(ResolveError::Atom(why)),
         None => Ok(fact),
     }
+}
+
+/// [`resolve_fact`] for a write that answers no call: an `engine:` step, a
+/// host write or a starting fact, which no presentation or quest holds.
+pub fn resolve_ownerless_fact(
+    p: &ExecProject,
+    f: &str,
+    next: Option<&str>,
+) -> Result<Fact, ResolveError> {
+    let fact = resolve_fact(p, f, next)?;
+    let tier = if p.scene_relations.contains(&fact.0) {
+        "scene"
+    } else if p.quest_relations.contains(&fact.0) {
+        "quest"
+    } else {
+        return Ok(fact);
+    };
+    Err(ResolveError::Ownerless {
+        relation: fact.0,
+        tier,
+    })
 }
 
 /// Why an atom whose parentheses do not balance is malformed, read after

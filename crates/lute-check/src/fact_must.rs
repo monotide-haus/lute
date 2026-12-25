@@ -645,12 +645,13 @@ impl<'a> Root<'a> {
                 .is_some_and(|d| !matches!(d.tier.as_deref(), Some("scene" | "quest")))
     }
 
-    /// Monotone and not `tier: season:<name>` (a season's opening resets
-    /// those to the seeds) — still holds after anything the engine may run
-    /// between judging a deferred lifecycle handler's guard and running its
-    /// body (#203, 0.50.0 §5.4).
+    /// Crossing and not `tier: season:<name>` (a season's opening resets
+    /// those to the seeds; a presentation's end and a quest's reset clear
+    /// the scene and quest ones, 0.55.0 §6) — still holds after anything the
+    /// engine may run between judging a deferred lifecycle handler's guard
+    /// and running its body (#203, 0.50.0 §5.4).
     fn outlasts_deferral(&self, f: &GroundFact) -> bool {
-        self.monotone(f)
+        self.crosses(f)
             && self.vocab.relations.get(&f.relation).is_some_and(|d| {
                 d.tier
                     .as_deref()

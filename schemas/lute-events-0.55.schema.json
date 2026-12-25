@@ -1186,6 +1186,16 @@
           "default": {},
           "type": "object"
         },
+        "questFacts": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "type": "object"
+        },
         "questInstances": {
           "additionalProperties": {
             "minimum": 0,
@@ -1489,6 +1499,17 @@
           "type": "array",
           "uniqueItems": true
         },
+        "questFacts": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "description": "0.55.0 §3.3: each live quest-tier fact with the quests that hold it.",
+          "type": "object"
+        },
         "quests": {
           "additionalProperties": {
             "type": "string"
@@ -1725,7 +1746,7 @@
       ]
     }
   },
-  "$id": "https://github.com/monotide-haus/lute/schemas/lute-events-0.54.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/lute-events-0.55.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
     {
@@ -1744,5 +1765,5 @@
       "$ref": "#/$defs/StreamLine"
     }
   ],
-  "title": "Lute runtime events (eventVersion 0.54.x)"
+  "title": "Lute runtime events (eventVersion 0.55.x)"
 }

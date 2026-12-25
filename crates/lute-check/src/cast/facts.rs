@@ -334,6 +334,66 @@ pub(crate) struct UnitFact {
     pub(crate) persists: Option<String>,
 }
 
+/// 0.55.0 §6.2: `!holds(…)` for every query in `texts` of a `reserved:` scene
+/// relation that no `::assert` or effect writes and no seed names: no
+/// presentation starts with such a fact, and [`unit_facts`] lists only facts
+/// some site writes.
+pub(crate) fn unwritten_scene_facts<'t>(
+    producers: &FactProducers,
+    vocab: &crate::rel_schema::RelVocab,
+    texts: impl Iterator<Item = &'t str>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for text in texts {
+        for (at, _) in text.match_indices("holds(") {
+            let ident = |c: char| c.is_alphanumeric() || c == '_';
+            if text[..at].chars().next_back().is_some_and(ident) {
+                continue;
+            }
+            let call = &text[at..];
+            let Some(relation) = call["holds(".len()..]
+                .trim_start()
+                .strip_prefix(['\'', '"'])
+                .and_then(|rest| rest.split(['\'', '"']).next())
+            else {
+                continue;
+            };
+            let unwritten = vocab
+                .relations
+                .get(relation)
+                .is_some_and(|d| d.reserved && !d.derive && d.tier.as_deref() == Some("scene"))
+                && !producers.0.contains_key(relation)
+                && !vocab.facts.iter().any(|f| f.fact.relation == relation);
+            if !unwritten {
+                continue;
+            }
+            // The call ends at the parenthesis that closes it.
+            let mut depth = 0_usize;
+            let mut quote = None;
+            let end = call.char_indices().find_map(|(i, c)| {
+                match (quote, c) {
+                    (Some(q), _) if c == q => quote = None,
+                    (Some(_), _) => {}
+                    (None, '\'' | '"') => quote = Some(c),
+                    (None, '(') => depth += 1,
+                    (None, ')') => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(i);
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            });
+            if let Some(end) = end {
+                out.insert(format!("!{}", &call[..=end]));
+            }
+        }
+    }
+    out
+}
+
 /// Every ground fact unit `key` of document `path` asserts, with whether it
 /// can hold while the unit (spent by `once`) is still unplayed — what
 /// `W-CAST-ABSENT` assumes absent at the unit's start (dsl 0.24.0 §4) and
@@ -352,14 +412,28 @@ pub(crate) fn unit_facts(
             continue;
         };
         let tier = decl.tier.as_deref().unwrap_or("run");
-        for (_, _, args) in sites.iter().filter(|(p, k, _)| here(p, *k)) {
+        // 0.55.0 §6: a scene fact does not hold when a presentation starts,
+        // whoever asserts it, unless a seed names it.
+        let scene = tier == "scene";
+        for (_, _, args) in sites.iter().filter(|(p, k, _)| scene || here(p, *k)) {
             let Some(ground) = args.iter().cloned().collect::<Option<Vec<String>>>() else {
                 continue;
             };
             let fact = format!("{rel}({})", ground.join(", "));
+            if scene && out.iter().any(|f: &UnitFact| f.key == fact) {
+                continue;
+            }
+            let seeded = || {
+                vocab
+                    .facts
+                    .iter()
+                    .any(|f| f.fact.relation == *rel && unifiable(&pattern_args(&f.fact), args))
+            };
             let spent_by_run = matches!(once, BeatOnce::Run | BeatOnce::User);
             let persists = if decl.derive {
                 Some(format!("rules may derive `{fact}` too"))
+            } else if scene {
+                seeded().then(|| format!("`{fact}` is a `facts:` seed"))
             } else if decl.reserved {
                 Some(format!(
                     "the engine may assert `{fact}` (a reserved relation)"
@@ -388,11 +462,7 @@ pub(crate) fn unit_facts(
                 .find(|(p, k, a)| !here(p, *k) && unifiable(a, args))
             {
                 Some(format!("`{fact}` is also asserted in {}", other.display()))
-            } else if vocab
-                .facts
-                .iter()
-                .any(|f| f.fact.relation == *rel && unifiable(&pattern_args(&f.fact), args))
-            {
+            } else if seeded() {
                 Some(format!("`{fact}` is a `facts:` seed"))
             } else {
                 None

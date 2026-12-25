@@ -1,6 +1,6 @@
 # Runtime event contract
 
-**Status: 0.54.1 runtime contract.**
+**Status: 0.55.0 runtime contract.**
 
 Runtime R2 executes a compiled bundle and returns effects as data. A **host**
 —a game, player or verification server—owns rendering, pacing, bridge calls
@@ -9,8 +9,8 @@ and grant settlement. The runtime never calls those services itself.
 The normative source is [Lute 0.40.0 §§3–12](../proposals/scenario-dsl/0.40.0.md#3-one-contract-definition-rust-types-generated-schemas),
 as amended by [Lute 0.41.0 §5](../proposals/scenario-dsl/0.41.0.md#5-runtime-and-the-event-contract-041).
 The Rust contract types in `crates/lute-runtime` are the single definition:
-the committed [events schema](../../schemas/lute-events-0.54.schema.json) and
-[snapshot schema](../../schemas/lute-snapshot-0.54.schema.json) are generated
+the committed [events schema](../../schemas/lute-events-0.55.schema.json) and
+[snapshot schema](../../schemas/lute-snapshot-0.55.schema.json) are generated
 from them with `schemars`. The generated schemas expose `Input`, `Seed`,
 `Output`, `Event`, `Await`, `Rejected`, snapshots, and the read-only query
 results. TypeScript hosts should also read the
@@ -52,6 +52,7 @@ This example is a `Seed`:
     "visited": ["prologue"],
     "presented": {"user": ["mira.intro"], "run": []},
     "quests": {"findTheKey": "active"},
+    "questFacts": {"clue(ledger)": ["findTheKey"]},
     "questInstances": {"findTheKey": 2},
     "entriesRead": {"user": [], "run": []}
   }
@@ -118,6 +119,32 @@ Each of the following examples is an `Input`:
 {"type": "newRun", "writes": {"accept": ["findTheKey"]}}
 ```
 
+### Scene and quest facts (0.55)
+
+A fact of a `tier: scene` relation ends with the presentation that holds it, and
+the relation's seed facts hold again. A fact of a `tier: quest` relation is held
+by the quests whose bodies or rewards wrote it and ends when the last of them
+returns to `unset`. Neither emits a `retract` record, so a host reads `facts`
+and `questFacts` from the world view instead of copying records.
+
+`questFacts` maps each live quest-tier fact to its holders, sorted. It is absent
+when there is none. The world view carries it beside `quests`, the snapshot's
+`world` carries it, and a seed's `save` MAY give it with the quest statuses. A
+seed is refused when a `questFacts` atom is not a ground fact of a `tier: quest`
+relation, lists no holder, or names a quest that is unknown or `unset` in that
+save, and when two of its atoms share a `key:`.
+
+A write that answers no call (the starting `facts` of a seed, and the `writes`
+of `hostWrite`, `raiseOccasion`, `advanceClock` and `newRun`) MUST NOT name a
+`scene`- or `quest`-tier relation. The `writes` of `bridgeResult` follow the
+call: a call in a scene, beat or entry accepts `scene` facts; a call in a quest
+body accepts `scene` and `quest` facts, the latter held by that quest. Each
+refusal is `E-RUNTIME-INPUT` with the state unchanged.
+
+Each entry of the snapshot's `world.deferredHandlers` is `[document, body,
+quest instance]`: a body selected before its quest's last reset leaves no fact
+held.
+
 ### Writes that belong to the ending (0.44)
 
 Once the runtime answers `ended`, it accepts only `newRun` or an `outsideRun`
@@ -148,7 +175,7 @@ so it is equivalent to `choose` with that option.
 A wire `Output` has `eventVersion`, ordered `events` and one `await`:
 
 ```json
-{"eventVersion": "0.54.1", "events": [], "await": {"type": "idle"}}
+{"eventVersion": "0.55.0", "events": [], "await": {"type": "idle"}}
 ```
 
 Consume events in execution order before acting on the await. For event shapes, see [Output event types](../event-contract/event-contract.gen.md#output-record) in [`event-contract.gen.md`](../event-contract/event-contract.gen.md) (source: [`event-contract.json`](../event-contract/event-contract.json)).
@@ -314,7 +341,7 @@ An ineligible `Premise` is tagged on `premise` and has one of these shapes:
 `spentBy { raw }`, `when { raw }`, `gate { occasion, raw, reads:
 GuardRead[] }`, or `terminal { occasion, raw }`. `ClockView` carries
 `{ day, slot?, weekday?, weekdayLabel?, last?, ended? }`. These are generated
-definitions in `lute-events-0.54.schema.json` and in
+definitions in `lute-events-0.55.schema.json` and in
 `packages/runtime/src/generated/Contract.ts`; hosts must decode them rather
 than treating query JSON as untyped data.
 `stage()` returns the persistent presentation stage:
@@ -452,7 +479,7 @@ belongs in `user.*` and travels in the snapshot; per-line read-skip history
 is a player profile and never enters runtime state.
 
 The Event axis versions input, output and snapshot JSON and is aligned with
-the other axes at `0.54.1`. Hosts gate on exact major.minor before 1.0.
+the other axes at `0.55.0`. Hosts gate on exact major.minor before 1.0.
 Outputs carry `eventVersion`; snapshots carry the equal `snapshotVersion`.
 The input log is `(seed or snapshot, inputs)`. Replaying it against the same
 bundle must reproduce every serialized output byte-for-byte, including

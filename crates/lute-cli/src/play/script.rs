@@ -29,6 +29,7 @@ pub(crate) const SCRIPT_KEYS: &[&str] = &[
     "expect",
     "facts",
     "presented",
+    "questFacts",
     "questInstances",
     "quests",
     "state",
@@ -796,6 +797,23 @@ fn parse_top<'v>(
                         continue;
                     };
                     save.quest_instances.push((id.to_string(), count));
+                }
+            }
+            "questFacts" => {
+                let shape = "`questFacts:` must be a mapping of fact -> [quest ids]";
+                let yaml_serde::Value::Mapping(m) = v else {
+                    refuse(&[key], shape.to_string());
+                    continue;
+                };
+                for (atom, owners) in m {
+                    let Some(atom) = atom.as_str() else {
+                        refuse(&[key], shape.to_string());
+                        continue;
+                    };
+                    match string_list(owners, &format!("`questFacts.{atom}`")) {
+                        Ok(ids) => save.quest_facts.push((atom.to_string(), ids)),
+                        Err(e) => refuse(&[key, atom], e),
+                    }
                 }
             }
             "expect" => {

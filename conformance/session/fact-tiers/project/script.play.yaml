@@ -1,0 +1,9 @@
+steps:
+  - engine: { state: { run.go: true } }
+    expect: { quests: { audit: complete, heist: complete }, facts: ["noted(ada)"] }
+  - occasion: visit
+    expect: { winner: visit, facts: ["noted(ada)"], notFacts: ["here(ada)"] }
+  - engine: { state: { run.go: false, run.resetA: true } }
+    expect: { quests: { audit: unset }, facts: ["noted(ada)"] }
+  - engine: { state: { run.resetB: true } }
+    expect: { quests: { heist: unset }, notFacts: ["noted(ada)"] }

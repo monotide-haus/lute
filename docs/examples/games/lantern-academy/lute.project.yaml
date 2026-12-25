@@ -19,7 +19,7 @@ identity:
   requireStable: true
 defaults:
   pov: you
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   uses: [world.schema.yaml, vocabulary.schema.yaml]
   # every quest is a term quest unless it says tier="user"
   questTier: run

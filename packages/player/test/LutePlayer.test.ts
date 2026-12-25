@@ -14,7 +14,7 @@ import { flush } from "./director/support.js";
 import { act } from "./player.js";
 
 const bindings = {
-  bindingsVersion: "0.54",
+  bindingsVersion: "0.55",
   canvas: { width: 1920, height: 1080 },
   flow: { newGame: { occasion: "visit" } },
 };

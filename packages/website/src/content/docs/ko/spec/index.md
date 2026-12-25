@@ -6,7 +6,7 @@ description: 버전별 Lute 사양 스택 — 모든 시나리오 DSL 개정판�
 Lute는 [`docs/proposals/`](https://github.com/journeyWorker/lute/tree/main/docs/proposals) 아래에 **버전별 제안서 스택**으로 사양이 정의되어 있습니다. 각 개정판은 이전 개정판을 호환 가능한 방식으로 정제하거나 확장하므로, 이 스택은 누적해서 읽습니다. `0.1.0`은 씬 종류와 공유 커널이며, 이후의 모든 개정판이 이를 인용합니다.
 
 :::note
-**저장소 파일이 규범적 진실의 원천입니다.** 이 사이트는 읽기 편한 동반 문서입니다. 둘이 다를 경우 저장소의 제안서가 우선합니다. 현재 언어 및 IR 버전은 **0.54.1**입니다.
+**저장소 파일이 규범적 진실의 원천입니다.** 이 사이트는 읽기 편한 동반 문서입니다. 둘이 다를 경우 저장소의 제안서가 우선합니다. 현재 언어 및 IR 버전은 **0.55.0**입니다.
 :::
 
 ## 시나리오 DSL (언어)
@@ -70,6 +70,7 @@ Lute는 [`docs/proposals/`](https://github.com/journeyWorker/lute/tree/main/docs
 | `0.53.0` | **Dogfood round 3**: 새 키워드나 요소, IR 변경 없이 다음을 바꿉니다. 한도 있는 루프가 최상위 `##` 섹션을 넘을 수 있습니다. 구조화된 플러그인 frontmatter 값(`record`, `list`, `map`) 안의 참조를 필드 경로와 함께 검사합니다. 스크립트 안 accept는 `follows`와 상관없이 퀘스트를 활성화하고, `accept="external" follows="…"`는 호스트 정책이며, accept 교착은 `E-QUEST-START-CYCLE`입니다. 리터럴 중괄호로 열리는 마커는 `E-CEL-PROFILE`이 아니라 `E-INTERP-BRACE`이고, 번역은 소스의 마커를 유지해야 합니다(`E-L10N-MARKERS`). `pair` lint는 `scope: document`를 받습니다. `lute fix`는 플러그인 스탬프를 유지하고 규칙 이름을 밝히며 그대로 둔 위치를 보고합니다. 문서를 둘 이상 읽는 모든 명령은 프로젝트 입력 계층을 한 번만 만들고 LSP는 루트마다 캐시 하나를 유지합니다. 새 코드 `E-L10N-MARKERS`. | [0.53.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md) |
 | `0.54.0` | **CLI JSON 계약(`--json` 호출자에게는 호환되지 않는 변경)**: 언어, IR, 진단, 런타임은 그대로입니다. 모든 `--json` 답은 공개 `atip/2` envelope 한 줄(`ATIP 2.0 CLI L0`)이고 이전 보고서는 `data`에 들어갑니다. `E-CLI-USAGE`, `E-CLI-IO`, `E-CLI-INPUT`은 등록된 코드(`INPUT_INVALID`, `PATH_NOT_FOUND`, `CHECK_FAILED`)로 바뀝니다. 종료 코드 3은 사라지고, 미완료된 실행은 `_INCOMPLETE`로 끝나는 코드와 함께 1로 끝납니다. `lute schema`는 `--json`이 없으면 텍스트를 출력하고, `loc export`는 `--json`을 받으며, 거부된 호출은 텔레메트리를 남기지 않습니다. | [0.54.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.54.0.md) |
 | `0.54.1` | **패치: 적힌 규칙을 지키게 함**: 새 문법도, IR, Event, 스냅숏의 형태 변경도 없습니다. 잘린 줄, 중첩 깊이, `key:` 사실, `visited()`의 보장, 플러그인, 브리지, 프로필 선언을 제안대로 검사합니다. 명령은 깨진 매니페스트와 읽지 못하는 쪽을 거부합니다. 웹 플레이어의 클릭, 키, 게임패드, 저장, 페이드를 고쳤습니다. 0.54.0을 통과한 프로젝트가 실패할 수 있습니다. | [0.54.1.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.54.1.md) |
+| `0.55.0` | **scene·quest tier 사실(호환되지 않는 변경)**: `tier: scene`과 `tier: quest` 관계의 사실을 실행 중에 지우고, 퀘스트 밖의 `quest` tier 쓰기를 거부하며, 스냅숏, world view, 세이브에 `questFacts`가 생깁니다. | [0.55.0.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.55.0.md) |
 | — | 상태 모델 설계 근거 및 감사 기록 — 4계층(`scene`/`run`/`user`/`app`) 상태 모델이 왜 이런 형태인지 설명하는, `0.0.1` §9의 비규범적 동반 문서입니다. | [state-model-design.md](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/state-model-design.md) |
 
 어휘 슬롯을 작성자 측에서 읽는 방법 — 세 가지 선언

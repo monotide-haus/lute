@@ -4,7 +4,7 @@ description: Install the Lute CLI with bunx, a global bun install, or from Rust 
 ---
 
 Lute ships as a single command-line tool, `lute`. It reads `.lute` scenario files and checks,
-compiles, traces, and inspects them. The current language version is **0.54.1**.
+compiles, traces, and inspects them. The current language version is **0.55.0**.
 
 ## Quick start with `bunx`
 
@@ -60,9 +60,9 @@ Whichever route you took, confirm the tool is on your `PATH`:
 
 ```
 $ lute version
-lute toolchain 0.54.1
-language      0.54.1
-IR schema     0.54.1
+lute toolchain 0.55.0
+language      0.55.0
+IR schema     0.55.0
 ```
 
 The three lines are the **toolchain** (this CLI), the **language** the checker enforces, and the
@@ -75,10 +75,10 @@ For scripts and CI, `--json` answers with one line, and the same three axes are 
 
 ```
 $ lute version --json
-{"ok":true,"data":{"ir":"0.54.1","language":"0.54.1","toolchain":"0.54.1"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.54.1"}}
+{"ok":true,"data":{"ir":"0.55.0","language":"0.55.0","toolchain":"0.55.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
-(`lute --version` also works and prints just `lute 0.54.1` — the toolchain axis alone.)
+(`lute --version` also works and prints just `lute 0.55.0` — the toolchain axis alone.)
 
 If your editor runs the language server, check that it is the same build: `lute-lsp --version`
 prints `lute-lsp <version>`, and `lute doctor` compares the `lute-lsp` first on your `PATH` with

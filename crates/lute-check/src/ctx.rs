@@ -105,6 +105,10 @@ pub struct Env {
     /// against. `Arc`-wrapped, like `domains`, so the per-member and
     /// component environments derived from this one share the table.
     pub host_tokens: Arc<BTreeMap<String, lute_manifest::schema::HostTokenDecl>>,
+    /// 0.55.0 §4: this document's content may write `tier: quest` relations —
+    /// a quest document, or a component, whose writes are judged at each
+    /// `::use`.
+    pub quest_writes: bool,
 }
 
 /// Checker context threaded through the directive/CEL/state validators.

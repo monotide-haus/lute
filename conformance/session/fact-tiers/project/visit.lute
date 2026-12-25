@@ -1,0 +1,10 @@
+---
+kind: scene
+id: visit
+on: visit
+---
+
+## S
+
+::assert{here(ada)}
+@narrator{when="holds('here', ['ada'])"}: Ada is here.

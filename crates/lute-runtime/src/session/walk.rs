@@ -21,10 +21,11 @@ pub struct Walked {
 }
 
 /// Fold a finished walk back into the world: persistent tiers only
-/// (`scene.*` never carries), facts, quest statuses, the accepts it made
-/// (dsl 0.21.0 §7a.3) for the next quest advance, and how far it consumed
-/// the script's multi-decision `choose:` lists and the bridge answers.
-pub fn absorb(w: &mut World, outcome: &Walked) {
+/// (`scene.*` never carries, nor a `tier: scene` fact), facts, quest statuses
+/// and claims, the accepts it made (dsl 0.21.0 §7a.3) for the next quest
+/// advance, and how far it consumed the script's multi-decision `choose:`
+/// lists and the bridge answers.
+pub fn absorb(p: &ExecProject, w: &mut World, outcome: &Walked) {
     let carry = &outcome.carry;
     for (k, v) in &carry.state {
         // dsl 0.26.0 §5: `occasion.target` lives only while its beat runs.
@@ -33,6 +34,17 @@ pub fn absorb(w: &mut World, outcome: &Walked) {
         }
     }
     w.facts = carry.base_facts.clone();
+    // 0.55.0 §2: scene facts end with the walk, and the seeds are restored.
+    if !p.scene_relations.is_empty() {
+        w.facts.retain(|(rel, _)| !p.scene_relations.contains(rel));
+        w.facts.extend(
+            p.seed_facts
+                .iter()
+                .filter(|(rel, _)| p.scene_relations.contains(rel))
+                .cloned(),
+        );
+    }
+    w.quest_facts = carry.quest_facts.clone();
     w.quests = carry.quest_status.clone();
     w.quest_instances = carry.quest_instances.clone();
     for id in &carry.accepted {
@@ -62,6 +74,10 @@ pub enum PlayHalt {
     /// `outsideRun`). `lute play` prints it as an error; the runtime rejects
     /// the input (`E-OCCASION-GATE`) with the state unchanged.
     Refused(String),
+    /// 0.55.0 §5.1: a bridge answer that writes what its call cannot hold.
+    /// Only the runtime reports it, rejecting the input (`E-RUNTIME-INPUT`)
+    /// with the state unchanged; `lute play` reads it as an [`Self::Error`].
+    Rejected(String),
     /// The runner refused a malformed artifact / unknown command.
     Fatal(String),
     /// Something the reference runner cannot decide.
@@ -75,6 +91,7 @@ impl PlayHalt {
         match self {
             PlayHalt::Error(m)
             | PlayHalt::Refused(m)
+            | PlayHalt::Rejected(m)
             | PlayHalt::Fatal(m)
             | PlayHalt::Incomplete(m) => lute_core_span::plain_message(m),
         }
@@ -83,7 +100,10 @@ impl PlayHalt {
     pub fn exit_label(&self) -> &'static str {
         match self {
             PlayHalt::Incomplete(_) => "incomplete",
-            PlayHalt::Error(_) | PlayHalt::Refused(_) | PlayHalt::Fatal(_) => "error",
+            PlayHalt::Error(_)
+            | PlayHalt::Refused(_)
+            | PlayHalt::Rejected(_)
+            | PlayHalt::Fatal(_) => "error",
         }
     }
 }
@@ -144,7 +164,8 @@ pub fn play_machine<F: super::WalkDriver>(
         std::sync::Arc::clone(&p.store_schemas[usize::from(seed.derive)]),
     )
     .with_visited(&w.visited)
-    .with_bridge_reads(std::sync::Arc::clone(&p.bridge_reads));
+    .with_bridge_reads(std::sync::Arc::clone(&p.bridge_reads))
+    .with_quest_relations(std::sync::Arc::clone(&p.quest_relations));
     let Some(observer) = factory.observer() else {
         return machine;
     };

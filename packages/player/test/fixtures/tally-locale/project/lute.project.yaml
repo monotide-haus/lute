@@ -4,6 +4,6 @@ profiles:
   tally:
     plugins: { tally.occasions: true }
 defaults:
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   contentLang: en-US
   uses: [world.schema.yaml]

@@ -110,20 +110,23 @@ pub fn raise<F: super::WalkDriver>(
 }
 
 /// dsl 0.24.0 §2: run the `<on>` handler bodies a `judge: before` raise
-/// answered (`(quest document, body addr)`, firing order) — after the
-/// occasion's beats — then settle every quest to a fixpoint, as after any
-/// presentation. Consecutive bodies of one document share one walk.
+/// answered (`(quest document, body addr, quest instance)`, firing order) —
+/// after the occasion's beats — then settle every quest to a fixpoint, as
+/// after any presentation. Consecutive bodies of one document share one walk.
 pub fn run_deferred_handlers<F: super::WalkDriver>(
     p: &ExecProject,
     w: &mut World,
-    handlers: Vec<(String, String)>,
+    handlers: Vec<(String, String, u64)>,
     factory: &mut F,
 ) -> (Vec<QuestAdvance>, Option<PlayHalt>) {
     let mut out = Vec::new();
     let mut rest = handlers.as_slice();
-    while let Some((doc, _)) = rest.first() {
-        let len = rest.iter().take_while(|(d, _)| d == doc).count();
-        let bodies: Vec<String> = rest[..len].iter().map(|(_, b)| b.clone()).collect();
+    while let Some((doc, ..)) = rest.first() {
+        let len = rest.iter().take_while(|(d, ..)| d == doc).count();
+        let bodies: Vec<(String, u64)> = rest[..len]
+            .iter()
+            .map(|(_, b, i)| (b.clone(), *i))
+            .collect();
         rest = &rest[len..];
         let doc_json = &p.artifacts[doc];
         let no_script = BTreeMap::new();
@@ -139,7 +142,7 @@ pub fn run_deferred_handlers<F: super::WalkDriver>(
         .with_failed_objectives(&w.failed_objectives);
         let result = m.run_deferred_handlers(&bodies);
         let outcome = factory.finish(m);
-        absorb(w, &outcome);
+        absorb(p, w, &outcome);
         let stop = walk_stop(
             factory,
             result,
@@ -193,13 +196,13 @@ pub fn advance_pass<F: super::WalkDriver>(
             .with_deferred_handlers(w.defer_handlers);
         let result = m.advance_quests();
         let outcome = factory.finish(m);
-        absorb(w, &outcome);
+        absorb(p, w, &outcome);
         w.deferred_handlers.extend(
             outcome
                 .carry
                 .deferred_handlers
                 .iter()
-                .map(|b| (doc.clone(), b.clone())),
+                .map(|(b, i)| (doc.clone(), b.clone(), *i)),
         );
         let what = format!("quest document `{doc}`");
         let stop = walk_stop(factory, result, &outcome, &what, doc_json);

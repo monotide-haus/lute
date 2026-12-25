@@ -8,7 +8,7 @@ identity:
   requireStable: true
 defaults:
   pov: inspector
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   uses: [world.schema.yaml, vocabulary.schema.yaml]
 # 0.27: the Board's hearing is one chapter of three scenes, played in one raise
 # of `inquest` (a `select: sequence` occasion), in this order.

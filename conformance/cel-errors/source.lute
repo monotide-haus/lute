@@ -1,7 +1,7 @@
 ---
 kind: scene
 id: celErrors
-luteVersion: "0.54.1"
+luteVersion: "0.55.0"
 title: CEL Errors
 uses: ./schema.yaml
 ---

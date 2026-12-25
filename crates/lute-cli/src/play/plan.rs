@@ -10,7 +10,8 @@ use lute_manifest::schema::OccasionSelect;
 use lute_runtime::BridgeAnswer;
 use lute_runtime::session::{
     ExecProject, Pick, SeedError, World, WorldSeed, Write, Writes, atom_problem, entry_flag,
-    is_candidate, project_decisions, resolve_bridges, resolve_fact, resolve_state, seed_world,
+    is_candidate, project_decisions, resolve_bridges, resolve_ownerless_fact, resolve_state,
+    seed_world,
 };
 use serde_json::Value as Json;
 
@@ -215,7 +216,7 @@ fn resolve_writes(
     ] {
         for (i, f) in list.iter().enumerate() {
             let next = list.get(i + 1).map(String::as_str);
-            match resolve_fact(p, f, next) {
+            match resolve_ownerless_fact(p, f, next) {
                 Ok(fact) => into.push(fact),
                 Err(e) => errs.push(format!("step {n}: `{key}.{what}` entry `{f}` {e}")),
             }

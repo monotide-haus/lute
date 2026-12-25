@@ -11,7 +11,7 @@ the condensed runtime contract; the full, source-grounded specification is in
 [`docs/runtime/`](https://github.com/journeyWorker/lute/tree/main/docs/runtime).
 The `lute.engine.yaml` matrix format is specified in
 [`0.33.0.md §4`](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.33.0.md#4-engine-capability-matrix).
-[`schemas/lute-ir-0.54.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.54.schema.json)
+[`schemas/lute-ir-0.55.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.55.schema.json)
 (JSON Schema draft 2020-12).
 
 ## Runtime event contract and `lute-runtime`
@@ -82,6 +82,12 @@ const hud = Effect.gen(function* () {
 Keep the numeric position for ordering, and use `ClockView.slot` and
 `ClockView.weekdayLabel` for display text.
  
+## 0.55 runtime additions
+
+**Breaking.** The facts of `tier: scene` and `tier: quest` relations are cleared at run time; an engine that keeps its own fact base MUST do the same. A scene fact ends with its presentation and the relation's seed facts hold again. A quest fact is held by the quests whose bodies or rewards wrote it and ends when the last of them returns to `unset`; `::retract` and a `key:` replacement remove it with all its holders. Clearing emits no `retract` record.
+
+The world view, the snapshot's `world` and a seed's `save` gain `questFacts` (fact → sorted holding quest ids), and each entry of `world.deferredHandlers` gains the quest instance. A write that answers no call may not name a `scene`- or `quest`-tier relation, and `bridgeResult.writes` take the tiers their call can hold. A `0.54` snapshot is refused by the version check. See the [runtime event contract](https://github.com/journeyWorker/lute/blob/main/docs/runtime/event-contract.md#scene-and-quest-facts-055). No IR field changes.
+
 ## 0.52 additions
 
 Every 0.52 IR change is additive: a project that uses none of the new constructs compiles to byte-identical artifacts, `capabilitySnapshot` included. The contract schemas are renamed to the `-0.52` line. One event shape changes: the `awaitChoice` menu carries rendered text.
@@ -502,8 +508,8 @@ Every host negotiates in this order, before opening a playback session:
 
 1. **Exact MAJOR.MINOR IR gate.** Before 1.0, every minor may break the
    execution-IR shape, so an engine pins the exact `irVersion` major.minor
-   line: a `0.54` engine accepts only `0.54.*` artifacts and refuses `0.53.*`
-   and `0.55.*`; patch handling is the engine's policy. From 1.0 onward, the
+   line: a `0.55` engine accepts only `0.55.*` artifacts and refuses `0.54.*`
+   and `0.56.*`; patch handling is the engine's policy. From 1.0 onward, the
    released major's policy applies.
 2. **Semantic capability gate.** Load the immutable `lute.engine.yaml` matrix
    and compare every artifact `requiredSemantics` id with `supportedIds`.
@@ -515,7 +521,7 @@ The matrix example is:
 
 ```yaml
 engine: chat-text-engine
-irVersion: "0.54.1"
+irVersion: "0.55.0"
 supportedIds:
   - lute.core/1
   - lute.quest.lifecycle/1
@@ -531,7 +537,7 @@ description: "Text-only chat client: no staging, timeline, or clock"
 If an id is missing, they refuse with exit code **2** and
 `E-ENGINE-SEMANTICS` **before playback**: no command, condition, asset, or
 bridge executes. Malformed matrices use `E-ENGINE-MATRIX`; an artifact outside
-the matrix's exact major.minor line (a `0.41.*` artifact against the `0.54.1`
+the matrix's exact major.minor line (a `0.41.*` artifact against the `0.55.0`
 matrix above, say) uses `E-ENGINE-IR-VERSION`. Unknown
 artifact or registry ids use `E-SEMANTICS-UNKNOWN`. `lute run` refuses an
 

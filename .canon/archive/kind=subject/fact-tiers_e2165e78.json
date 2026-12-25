@@ -1,0 +1,17 @@
+{
+  "actor": {
+    "agent_id": "lute-fact-tiers",
+    "role": "planner"
+  },
+  "at": "2026-12-25T14:35:36.658091823Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "digest": "sha256:c59d20614f77f048134cc9c44d49a3d3c3452b0f71fbb95ca7ded1f2d4f51655",
+  "domain": "language",
+  "kind": "subject",
+  "owner_role": "implementer",
+  "schema": 2,
+  "status": "proposed",
+  "subject_id": "fact-tiers",
+  "summary": "",
+  "title": "Scene and quest fact lifetimes"
+}

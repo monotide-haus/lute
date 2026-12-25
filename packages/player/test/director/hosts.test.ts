@@ -21,7 +21,7 @@ import { flush, withHarness } from "./support.js";
 import type { Harness } from "./support.js";
 
 const canvas = { width: 1920, height: 1080 };
-const noFlow: Bindings = { bindingsVersion: "0.54", canvas };
+const noFlow: Bindings = { bindingsVersion: "0.55", canvas };
 const visit: Input = { type: "raiseOccasion", occasion: "visit" };
 const gateFixture = join(
   repositoryRoot,

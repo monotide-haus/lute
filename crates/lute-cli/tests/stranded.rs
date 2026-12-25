@@ -23,7 +23,7 @@ fn project(tag: &str, quest_attrs: &str, body: &str, other: Option<&str>) -> std
     write(
         &dir,
         "lute.project.yaml",
-        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  luteVersion: \"0.54.1\"\n  uses: [world.schema.yaml]\n  components: [components/mark.component.lute]\n",
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\ndefaults:\n  luteVersion: \"0.55.0\"\n  uses: [world.schema.yaml]\n  components: [components/mark.component.lute]\n",
     );
     write(
         &dir,

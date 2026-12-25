@@ -2,7 +2,7 @@
 //! `::set` / `assert` / `retract` over the one write path, `skipped`
 //! records, `barrier` and `end`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value as Json, json};
 
@@ -79,17 +79,45 @@ impl<D: Driver> Machine<D> {
         let before = self.store.exclusive_now();
         let text = render_fact(rel, args);
         if assert {
-            for (r, a) in self.store.assert((rel.to_string(), args.to_vec())) {
+            let fact = (rel.to_string(), args.to_vec());
+            for (r, a) in self.store.assert(fact.clone()) {
+                let superseded = render_fact(&r, &a);
+                self.quest_facts.remove(&superseded);
                 let mut old = rec.clone();
                 old.insert("kind".into(), json!("retract"));
-                old.insert("pattern".into(), json!(render_fact(&r, &a)));
+                old.insert("pattern".into(), json!(superseded));
                 old.insert("superseded".into(), json!(true));
                 self.driver.emit(Json::Object(old));
+            }
+            // 0.55.0 §3.1: the running quest holds what it asserts.
+            if let Some(quest) = &self.writer
+                && self.quest_relations.contains(rel)
+                && self
+                    .quest_facts
+                    .entry(text.clone())
+                    .or_default()
+                    .insert(quest.clone())
+                && let Some(claimed) = &mut self.lapsing
+            {
+                claimed.push(fact);
             }
             rec.insert("kind".into(), json!("assert"));
             rec.insert("fact".into(), json!(text));
         } else {
             self.store.retract(rel, args);
+            // 0.55.0 §3.2: a retracted fact loses every holder.
+            if self.quest_relations.contains(rel) {
+                let held: BTreeSet<String> = self
+                    .store
+                    .base_facts()
+                    .iter()
+                    .filter(|(r, _)| r == rel)
+                    .map(|(r, a)| render_fact(r, a))
+                    .collect();
+                let prefix = format!("{rel}(");
+                self.quest_facts
+                    .retain(|fact, _| !fact.starts_with(&prefix) || held.contains(fact));
+            }
             rec.insert("kind".into(), json!("retract"));
             rec.insert("pattern".into(), json!(text));
         }

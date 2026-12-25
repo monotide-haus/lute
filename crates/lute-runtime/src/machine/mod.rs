@@ -1,5 +1,5 @@
 //! The one walker over a COMPILED execution IR (the executable counterpart of
-//! `docs/runtime/` + `schemas/lute-ir-0.54.schema.json`), parameterised by a
+//! `docs/runtime/` + `schemas/lute-ir-0.55.schema.json`), parameterised by a
 //! [`Driver`] (`docs/design/runtime-unification.md` §3.2). `lute run`
 //! (`RunDriver`), `lute play` (`PlayDriver`) and `lute trace` / `lute test`
 //! (`TraceDriver`) execute through it.
@@ -214,6 +214,9 @@ impl<B, C> From<&MockSet<B, C>> for Seed {
     }
 }
 
+/// 0.55.0 §3.3: `rel(a, b)` -> the ids of the quests that hold the fact.
+pub type QuestFacts = BTreeMap<String, BTreeSet<String>>;
+
 /// The world a walk hands to the next one ([`Machine::into_carry`]), and
 /// what [`Machine::resume`] starts from (its `state`, `base_facts`,
 /// `quest_status` and save-wide quest instance counters; the walk's own flags
@@ -239,10 +242,16 @@ pub struct Carry {
     pub accepted_next_run: Vec<String>,
     /// See [`Machine::refused`].
     pub refused: bool,
+    /// The refusal is of a bridge answer's write that the call's place cannot
+    /// hold (0.55.0 §5.1): the runtime rejects the answer.
+    pub refused_answer: bool,
     /// See [`Machine::failed_objectives`].
     pub failed_objectives: BTreeSet<String>,
     /// See [`Machine::deferred_handlers`] — empty unless deferring.
-    pub deferred_handlers: Vec<String>,
+    pub deferred_handlers: Vec<(String, u64)>,
+    /// 0.55.0 §3: each live quest-tier fact, rendered, with the quests that
+    /// hold it.
+    pub quest_facts: QuestFacts,
     /// The presentation stage reduced by the walk's staging records.
     pub stage: crate::Stage,
 }
@@ -894,6 +903,16 @@ pub struct Machine<D: Driver> {
     quest_status: BTreeMap<String, String>,
     /// Save-wide quest instance numbers, carried with quest status.
     quest_instances: BTreeMap<String, u64>,
+    /// 0.55.0 §3: the carried claims ([`Carry::quest_facts`]).
+    quest_facts: QuestFacts,
+    /// The `tier: quest` relations — empty outside a playthrough, where
+    /// nothing outlives the walk and no claim is kept.
+    quest_relations: Arc<BTreeSet<String>>,
+    /// The quest whose body is running: the holder of what it asserts.
+    writer: Option<String>,
+    /// 0.55.0 §3.2: `Some` while a handler body selected before its quest was
+    /// last reset runs — the claims it added, dropped when it ends.
+    lapsing: Option<Vec<Fact>>,
     /// A `choice`/`hub` was reached with no decision (incomplete).
     incomplete: bool,
     /// An `end` record executed (dsl 0.8.0): the walk is OVER. Distinct from
@@ -911,6 +930,9 @@ pub struct Machine<D: Driver> {
     /// for both; `lute play` reports a refusal as an error (exit 1), the
     /// same verdict an ineligible `pick:` gets.
     refused: bool,
+    /// Set with `refused` for a bridge answer the call cannot take
+    /// ([`Carry::refused_answer`]).
+    refused_answer: bool,
     /// Every [`UnresolvedAtom`] any CEL evaluation this walk performed
     /// produced ([`Machine::eval_raw`]'s one chokepoint). `lute run` never
     /// reads this; it exists for [`Carry`] to hand to `lute play`'s honesty
@@ -976,7 +998,7 @@ pub struct Machine<D: Driver> {
     /// decided at the firing) instead of run, and play runs it after the
     /// occasion's beats ([`Machine::run_deferred_handlers`]). `None`: bodies
     /// run where they fire.
-    deferred_handlers: Option<Vec<String>>,
+    deferred_handlers: Option<Vec<(String, u64)>>,
     /// dsl 0.51.0 §3.7: how many times each bounded backward jump (by
     /// command index) was taken since its head was last entered from outside
     /// its region. Walk-local: a resumed input replays the walk and rebuilds

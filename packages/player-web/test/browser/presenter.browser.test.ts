@@ -18,7 +18,7 @@ const theme: Theme = {
   readText: 0x9a9aaa,
 };
 const bindings: Bindings = {
-  bindingsVersion: "0.54",
+  bindingsVersion: "0.55",
   canvas: { width: 320, height: 180 },
   assets: {
     bg: "bg.png",

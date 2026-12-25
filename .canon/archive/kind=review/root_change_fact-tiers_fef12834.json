@@ -1,0 +1,41 @@
+{
+  "activity": "plan-review",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:44:50.996070836Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "brief_read": {
+    "contract": {
+      "kind": "feature",
+      "sections": {
+        "Acceptance": "sha256:ac32010e4c859e8cd38099d1aac200b21367c3cb023423c00dd626e792bc6616",
+        "Desired outcome": "sha256:459168d6da27255d1345b5bd39001d47e19aa19f46460d7b3b025128b9cd30e3",
+        "Intent": "sha256:ad6c6ba99d5014726725348bfb912af434003debfded0dae02b6fdbe311e1b2a",
+        "Out of scope": "sha256:060ca313db4b8a3f410c3ab1eda9cd102d5c748aae378bdf68185ff6500751fa",
+        "Questions and assumptions": "sha256:08102ffe5c84fc7c456bbe4bca76f1269423c56c14a4eff54beb16d7e6d651e5",
+        "Step detail": "sha256:bd2825b66f81b217a370a33cf5743c54cd9c294aa1e0508199a07a4de058f58b",
+        "User flow": "sha256:f9bcddbc0f550b63b0a768a7382e4ce0f1308ba57e9112c19d8546d41aeec068"
+      }
+    },
+    "touches": []
+  },
+  "change_id": "fact-tiers",
+  "digest": "sha256:aaa3e1cd088cf4feea1cf7838494c23db006f69ea0a96b8a2df47e245e326d52",
+  "kind": "review",
+  "pin": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "plan": {
+    "digest": "sha256:2f1fff79c501407d567d7122e318aa74c17b3dbde0e2cf3df48cfe1dce77ceb6",
+    "round": 1,
+    "verdict": "revise"
+  },
+  "project_id": "root",
+  "provenance_ref": {
+    "original_spec_ref": ".canon/changes/fact-tiers/brief.md"
+  },
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewer": "lute-brief-review",
+  "schema": 3
+}

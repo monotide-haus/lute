@@ -10,7 +10,7 @@ profiles:
 identity:
   requireStable: true
 defaults:
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   contentLang: en-US
   pov: wren
   uses: [world.schema.yaml, vocabulary.schema.yaml]

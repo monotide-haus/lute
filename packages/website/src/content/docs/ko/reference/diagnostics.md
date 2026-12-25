@@ -716,9 +716,9 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 ### E-FACT-TIER-WRITE
 
-콘텐츠가 `app` 등급 기본 관계를 assert하거나 retract했지만, 이는 `app.*` 스칼라 상태와 마찬가지로 엔진 소유의 읽기 전용입니다.
+콘텐츠가 `app` 등급 기본 관계를 assert하거나 retract했습니다(`app.*` 스칼라 상태처럼 엔진 소유의 읽기 전용입니다). 또는 `quest` 등급 관계를 퀘스트 본문 밖에서 쓰거나 `facts:`로 seed했습니다. 그 사실은 어떤 퀘스트도 지우지 못합니다.
 
-명세: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.3.0 §9.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
+명세: [dsl 0.3.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.3.0 §9.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.55.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.55.0.md)
 
 ### E-FLAG-VALUE
 

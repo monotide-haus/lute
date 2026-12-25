@@ -45,7 +45,7 @@ use crate::Value;
 use crate::expr::Slot;
 use crate::session::{
     Conds, ExecProject, QuestAdvance, SessionEvalObserver, World, ever_read_path, json_to_value,
-    spend_group, value_to_json,
+    render_fact, spend_group, value_to_json,
 };
 
 /// One declared season, resolved against the project.
@@ -520,6 +520,19 @@ pub fn reset_quest(w: &mut World, id: &str, objectives: &[String]) -> Option<Str
     // dsl 0.23.0 §2: its missed deadlines reset with it.
     let prefix = format!("{id}.");
     w.failed_objectives.retain(|k| !k.starts_with(&prefix));
+    // 0.55.0 §3.2: it stops holding its quest-tier facts; a fact nothing
+    // else holds goes.
+    let mut unheld = BTreeSet::new();
+    w.quest_facts.retain(|fact, holders| {
+        holders.remove(id);
+        if holders.is_empty() {
+            unheld.insert(fact.clone());
+        }
+        !holders.is_empty()
+    });
+    if !unheld.is_empty() {
+        w.facts.retain(|f| !unheld.contains(&render_fact(f)));
+    }
     was.filter(|s| s != "unset")
 }
 

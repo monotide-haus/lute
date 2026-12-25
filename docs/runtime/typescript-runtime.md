@@ -342,8 +342,8 @@ const replay = (program: Program.Program, text: string) =>
 
 `Contract` is the generated Effect-schema namespace. Rust types in
 `crates/lute-runtime` are the single definition of the event and snapshot
-contract; `schemars` emits `schemas/lute-events-0.54.schema.json` and
-`schemas/lute-snapshot-0.54.schema.json`, and the package's code generator
+contract; `schemars` emits `schemas/lute-events-0.55.schema.json` and
+`schemas/lute-snapshot-0.55.schema.json`, and the package's code generator
 emits `packages/runtime/src/generated/Contract.ts` from those schemas. Do not
 hand-edit the generated TypeScript.
 
@@ -363,7 +363,7 @@ command and artifact shapes and, since 0.41, the `project.index.json` types
 
 The CLI `lute play --events` stream is the same contract: each line is a
 `Contract.StreamLine` (`{ seed, output }`, `{ input, output }`, or a rejection
-line), and its output carries `eventVersion: "0.54.1"`. Schema regeneration is
+line), and its output carries `eventVersion: "0.55.0"`. Schema regeneration is
 part of the contract-drift check; a change belongs in the Rust types first.
 
 ## Local dogfooding
@@ -398,7 +398,7 @@ its platform package (`@effect/platform-bun` or `@effect/platform-browser`),
 then `bun install`. The `overrides` make every transitive `@lute-lang/*`
 reference resolve to the same tarball, so the host loads one runtime and one
 `effect`. Re-run the script and `bun install` after each change in the
-repository. `wasm:build` needs `wasm-bindgen` 0.2.130; see
+repository. `wasm:build` needs `wasm-bindgen` 0.2.131; see
 [`packages/runtime/README.md`](../../packages/runtime/README.md) for how the
 script finds it. The CLI is not packed (its npm launcher needs a platform
 binary package): use a released `lute` or `cargo run -p lute-cli`.

@@ -331,15 +331,15 @@ steps:
 
 `--events`는 재개 가능한 런타임 스트림을 compact JSON Lines로 출력합니다. 첫 줄에는 시드와 그 출력이,
 그 다음 줄부터는 플레이어가 보낸 각 입력과 출력이 짝을 이룹니다(`choose`, `bridgeResult` 응답도 포함).
-모든 출력에는 `eventVersion: "0.54.1"`이 붙습니다. `--json`, `--ir`, `--derivation`, `--conditions-output`와
+모든 출력에는 `eventVersion: "0.55.0"`이 붙습니다. `--json`, `--ir`, `--derivation`, `--conditions-output`와
 함께 사용할 수 없습니다.
 
 허브 적합성 프로젝트에서 얻은 짧은 실제 스트림은 다음과 같습니다(첫 선택 뒤에 두 번째 대기가 열립니다).
 
 ```json
-{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.54.1","events":[]}}
-{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.54.1","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
-{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.54.1","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
+{"seed":{"derive":true},"output":{"await":{"type":"idle"},"eventVersion":"0.55.0","events":[]}}
+{"input":{"occasion":"visit","type":"raiseOccasion"},"output":{"await":{"menu":{"construct":"hub","document":"hub.lute","id":"desk","options":[{"exit":false,"id":"take","once":true,"verdict":"open"},{"exit":true,"id":"leave","once":false,"verdict":"open"}],"position":"001-0200","presentation":0},"request":1,"type":"awaitChoice"},"eventVersion":"0.55.0","events":[{"beat":"hub","document":"hub.lute","kind":"scene","occasion":"visit","type":"presentation"},{"document":"hub.lute","record":{"kind":"line","lineId":"hub.narrator_0010","position":"001-0100","role":"narration","speaker":"narrator","text":"Before the hub.","voiceKey":"hub.narrator-0010"},"type":"record"}]}}
+{"input":{"option":"take","request":1,"type":"choose"},"output":{"await":{"menu":{"construct":"branch","document":"hub.lute","id":"answer","options":[{"exit":false,"id":"yes","once":false,"verdict":"open"},{"exit":false,"id":"no","once":false,"verdict":"open"}],"position":"001-0400","presentation":0},"request":2,"type":"awaitChoice"},"eventVersion":"0.55.0","events":[{"document":"hub.lute","record":{"chose":"take","hub":"desk","kind":"hub","position":"001-0200"},"type":"record"},{"document":"hub.lute","record":{"kind":"set","path":"run.count","position":"001-0300","value":1},"type":"record"}]}}
 ```
 
 - `--project <DIR>` — 프로젝트 루트(`lute.project.yaml`과 그 플러그인). 프로젝트는 `compile --project`와 같은
@@ -516,6 +516,7 @@ expect:                                   # assert the end of the play
   [런 경계](#런-경계)를 보세요.
 - `facts:` 항목은 선언된 비파생 관계의 그라운드 원자로, 인자 수가 맞고 닫힌 인자 도메인의 멤버를 써야
   합니다. **예약된(reserved)** 관계도 허용됩니다 — 그것을 단언하는 주체가 바로 엔진입니다.
+  `tier: scene`이나 `tier: quest` 관계는 여기서 거부됩니다. 그 사실은 표시(presentation)나 퀘스트만 보유할 수 있습니다(저장된 quest 사실은 `questFacts:`에 적습니다. [세이브에서 시작하기](#세이브에서-시작하기) 참고).
 - `choose:`의 결정 하나는 그 branch나 hub가 제시될 때마다 답합니다. **hub**의 목록은 방문 순서 하나이며
   제시될 때마다 다시 쓰입니다. **branch**에 두 개 이상의 목록을 주면 플레이스루 전체에 걸쳐 제시될
   때마다 순서대로 하나씩 소비됩니다. 그래서 사흘 밤 재생되는 씬이 밤마다 다르게 결정할 수 있습니다.
@@ -612,6 +613,7 @@ steps:
   퀘스트 라이프사이클의 것이니, 세이브의 퀘스트 상태는 최상위 `quests:`로 시드하세요.
 - `facts:` / `retract:` — 선언된 기반 관계의 그라운드 원자, **예약된 관계 포함**. 최상위 `facts:`와 같은
   검사를 받습니다. 성립하지 않는 원자를 철회하면 거부되지 않고 기록됩니다.
+  `tier: scene`이나 `tier: quest` 관계는 거부됩니다(dsl 0.55.0). 콘텐츠 밖에서 쓴 사실은 아무것도 지우지 못합니다.
 - `accept:`(dsl 0.26.0) — 엔진이 이 순간에 수락하는 퀘스트 id들. 플레이어가 게시판에서 공지를 떼어 갈 때
   엔진이 하는 일입니다: 각각 수락 방식 퀘스트(`start` 없음, 보통 `accept="external"`)여야 하며, 스텝 바로 뒤의
   정착에서 활성화됩니다. 트랜스크립트는 `quest <id> accepted (engine)`을 출력하고, `--json`은 스텝의 쓰기
@@ -1418,7 +1420,7 @@ steps:
 
 ### 세이브에서 시작하기
 
-최상위 키 네 개가 스텝 1 전에 플레이스루의 이력을 시드하므로, 스크립트는 그 앞을 모두 다시 재생하는
+최상위 키 다섯 개가 스텝 1 전에 플레이스루의 이력을 시드하므로, 스크립트는 그 앞을 모두 다시 재생하는
 대신 실제 플레이어의 세이브가 있는 지점에서 시작할 수 있습니다:
 
 | 키 | 의미 |
@@ -1427,6 +1429,7 @@ steps:
 | `presented: { run: [beat ids], user: [beat ids] }` | 이미 제시된 씬 비트: `user` — 이전 런에서, 그래서 `once: user` 비트가 소진됨. `run` — 현재 런에서, 그래서 `once: run`과 `once: user`가 모두 소진됨. 나열된 모든 씬은 방문한 것으로도 셉니다. |
 | `quests: { <id>: unset \| active \| complete \| failed }` | 퀘스트 라이프사이클 상태. 시작 정착은 퀘스트를 처음부터 다시 시작하지 않고 이 상태를 이어받습니다. 모든 목표는 미완료로 시작합니다 — 목표 진행은 `state:`로 시드하세요(아래). |
 | `entriesRead: { run: [entry ids], user: [entry ids] }` | `run` — 현재 런에서 읽음: `entry.<id>.read`와 `entry.<id>.everRead`. `user` — 이전 런에서 읽음: `entry.<id>.everRead`만. |
+| `questFacts: { "<fact>": [quest ids] }` | 세이브가 가진 `tier: quest` 사실과, 각 사실을 쓴 퀘스트. 나열한 퀘스트는 이 세이브에서 상태가 `unset`이 아니어야 하며, 모르는 퀘스트나 `unset` 퀘스트는 사용법 오류입니다. |
 
 프로젝트가 선언하지 않은 id는 did-you-mean이 붙은 사용법 오류이며
 (`` `visited:` names `town.welcom`, which is no scene in this project — did you mean `town.welcome`? ``),
@@ -1476,6 +1479,10 @@ state:
 지나도 아무것도 실패하지 않습니다. `report`는 여전히 열려 있습니다. 값은 bool이어야 하고, 다른 `state:`
 시드처럼 퀘스트와 목표가 선언되어 있어야 합니다. 이를 위한 `quests:`의 긴 형태는 없습니다.
 
+### scene과 quest 사실
+
+`tier: scene` 관계의 사실은 그것을 가진 씬, 비트, 엔트리가 끝나면 사라지고, 그 관계의 `facts:` 시드가 다시 성립합니다(dsl 0.55.0). `tier: quest` 관계의 사실은 그것을 쓴 퀘스트 본문이나 보상의 퀘스트에 속합니다. 완료와 실패는 사실을 남기고, 마지막 보유 퀘스트가 `unset`으로 돌아가면(`rearm`, `tier="run"`의 새 런, 시즌 시작) 사라집니다. 어느 쪽이든 `retract` 줄은 출력되지 않으니 `expect: { facts: […], notFacts: […] }`로 확인하세요.
+
 ### 런 경계
 
 `newRun: true`는 새 런을 시작합니다. 먼저 모든 `run.*` 값을 **`prev.run.*`**(dsl 0.23.0)로 스냅숏하고
@@ -1494,7 +1501,8 @@ state:
   끝내 풀지 않은 일로, 런 사이의 허브에서 받은 퀘스트가 흔히 이렇게 보이므로 노트는
   `::accept{… at="nextRun"}`을 가리킵니다([퀘스트 구조](#퀘스트-구조) 참고). `climb` 같은 `start=` 퀘스트에는
   노트가 붙지 않습니다: 스스로 다시 시작하며, 어차피 `at="nextRun"`이 받을 수 없는 퀘스트입니다.
-- `once: run` 소진 기록.
+- `once: run` 소진 기록;
+- 보유한 퀘스트가 모두 이번 초기화로 `unset`이 된 quest 등급 팩트.
 
 `user.*` / `app.*` 상태, user 등급 퀘스트(기본 `tier`), `entry.<id>.everRead`, user·app 등급 팩트,
 `visited` 이력, `once: user` 소진 기록은 유지됩니다. 서로 다른 `lute play` 호출 사이의 `once: user`는
@@ -2158,7 +2166,7 @@ steps:
 멈춘 곳에서는 `"unanswered": ["passed", "margin"]`이 담깁니다. [`lute trace`](/ko/tooling/tracing/), `lute test`,
 `lute run --mock`도 같은 `bridges:` 키를 받습니다.
 
-**응답과 함께 쓰는 호스트 쓰기**(0.41.1). 호스트는 bridge 호출에 답하면서 자기 쓰기도 함께 보낼 수 있습니다(`bridgeResult.writes`, 호출 자리에서 선언된 효과 다음에 적용). 플레이 스크립트에서는 이 응답을 긴 형식으로 적습니다. `fields`는 위의 평면 필드 맵이고, `writes`는 런타임의 `writes` 형태 그대로입니다 — `{ path, value }`나 `{ path, add }`인 `state` 항목, 그리고 `facts`, `retract`, `accept` 목록이며 모두 생략할 수 있습니다:
+**응답과 함께 쓰는 호스트 쓰기**(0.41.1). 호스트는 bridge 호출에 답하면서 자기 쓰기도 함께 보낼 수 있습니다(`bridgeResult.writes`, 호출 자리에서 선언된 효과 다음에 적용). 어떤 사실을 쓸 수 있는지는 호출을 따릅니다. 씬, 비트, 엔트리의 호출에 대한 응답은 `tier: scene` 관계를, 퀘스트 본문의 호출에 대한 응답은 `tier: scene`과 `tier: quest` 관계를 쓸 수 있고 뒤의 것은 그 퀘스트가 보유합니다. 그 밖의 호출에 대한 quest 등급 쓰기는 거부됩니다. 플레이 스크립트에서는 이 응답을 긴 형식으로 적습니다. `fields`는 위의 평면 필드 맵이고, `writes`는 런타임의 `writes` 형태 그대로입니다 — `{ path, value }`나 `{ path, add }`인 `state` 항목, 그리고 `facts`, `retract`, `accept` 목록이며 모두 생략할 수 있습니다:
 
 ```yaml
 bridges:
@@ -2457,6 +2465,7 @@ explain safe(warden): holds
   값, `int`가 아닌 경로의 `{ add: … }`, 또는 그라운드가 아니거나 선언되지 않았거나 파생된 관계를
   가리키거나 인자 수가 틀리거나 닫힌 도메인의 멤버가 아닌 팩트를 가짐. `engine: { accept }`가 수락 방식이
   아닌 퀘스트를 가리킴. 또는 아무것도 쓰지 않음.
+- `engine:`, `newRun`, `facts:`가 `tier: scene`이나 `tier: quest` 관계를 씀.
 - `state:` / `facts:` 시드가 같은 검사에 실패하거나, 세이브 시드가 알 수 없는 id나 퀘스트 상태를 가리킴.
 - `expect:`에 알 수 없는 키나 잘못된 값이 있음.
 

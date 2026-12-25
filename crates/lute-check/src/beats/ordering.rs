@@ -305,10 +305,16 @@ pub fn check_project_beats(
                 .chain(pb.spent_by.as_deref().map(|s| format!("!({s})")))
                 .chain(after)
                 .reduce(|acc, c| format!("{acc} && {c}"));
+            let unwritten = crate::cast::unwritten_scene_facts(
+                producers,
+                &folded.env.rel_vocab,
+                stated.iter().map(String::as_str),
+            );
             let eligible = stated
                 .iter()
                 .cloned()
                 .chain(absent)
+                .chain(unwritten)
                 .reduce(|acc, c| format!("{acc} && {c}"));
             let user_tier = UserTier {
                 relations: &folded.env.rel_vocab.relations,

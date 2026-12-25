@@ -7,6 +7,6 @@ profiles:
 identity:
   requireStable: true
 defaults:
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   uses: [world.schema.yaml, vocabulary.schema.yaml]
   components: [components/enter.component.lute, components/reading.component.lute, components/ines-at.component.lute]

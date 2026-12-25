@@ -70,6 +70,17 @@ What the DSL *does* pin, and the engine must honor:
 
 - **`app.*`** is the widest tier; its persistence and sharing are host-defined.
 
+- **`tier: scene` facts end with their presentation** (a scene, bundle beat or
+  entry), where `scene.*` is dropped, and the relation's `facts:` seeds are
+  restored. A write that answers no call (a host write, an `engine:` step, a
+  starting fact) MUST be refused (dsl 0.55.0 §2, §5).
+
+- **`tier: quest` facts are held by the quests that wrote them** and end when
+  the last of them returns to `unset`. A snapshot, the world view and a seed
+  name the holders in `questFacts`. Clearing emits no `retract` record, so a
+  host reads `facts` and `questFacts` from the world view instead of copying
+  records (dsl 0.55.0 §3).
+
 ## Guarded writes (`::set{… when}`)
 
 `::set{run.aff.wren += 1 when="run.warmed.wren < run.day"}` (dsl 0.24.0 §1)

@@ -249,6 +249,9 @@ pub struct RootVocab {
     /// dsl 0.27.0 §4: the directives declaring fact effects, by tag
     /// ([`RelVocab::effect_directives`], unioned).
     effect_directives: BTreeMap<String, lute_manifest::schema::DirectiveDecl>,
+    /// 0.55.0 §6.3: the `reserved:` scene and quest relations no bridge answer
+    /// of the root can write ([`RootVocab::note_bridge_calls`]).
+    unanswerable: BTreeSet<String>,
 }
 
 thread_local! {
@@ -491,11 +494,32 @@ impl RootVocab {
         }
     }
 
+    /// 0.55.0 §6.3: a `reserved:` relation of `tier: scene` or `tier: quest`
+    /// is engine-filled only where a bridge answer may write it, so without
+    /// such a call in `docs` its facts are those of its seeds and effects.
+    /// Call after every document's vocabulary is folded in.
+    pub fn note_bridge_calls(&mut self, docs: &[ProjectDoc<'_>]) {
+        let (scene, quest) = crate::directive_facts::bridge_written_tiers(docs);
+        self.unanswerable = self
+            .relations
+            .iter()
+            .filter(|(_, decl)| {
+                decl.reserved
+                    && match decl.tier.as_deref() {
+                        Some("scene") => !scene,
+                        Some("quest") => !quest,
+                        _ => false,
+                    }
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+    }
+
     /// §2/§3: a relation whose universe is "anything" — `reserved: true`
     /// (the engine populates any fact of it), any argument over an open
     /// domain, or a declaration two documents disagree on.
     pub(crate) fn is_unbounded(&self, name: &str, decl: &RelationDecl) -> bool {
-        decl.reserved
+        (decl.reserved && !self.unanswerable.contains(name))
             || self.unparsed_heads.contains(name)
             || self.conflicting.contains(name)
             || decl

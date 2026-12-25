@@ -8,11 +8,11 @@ Lute tracks three independent version axes; this file covers only the first:
 - **Toolchain** — this changelog. The version of the CLI, checker, compiler,
   LSP, and npm launcher that ship together, stamped from the Cargo workspace
   (`CARGO_PKG_VERSION`) and printed by `lute version`.
-- **Language** — currently `0.54.1`, the grammar and semantics the checker
+- **Language** — currently `0.55.0`, the grammar and semantics the checker
   enforces. Its history lives in the versioned spec stack under
   [`docs/proposals/scenario-dsl/`](docs/proposals/scenario-dsl), not here.
 - **IR** — the compiled JSON artifact schema, stamped as `irVersion` in every
-  artifact (currently `0.54.1`) and gated on by consuming engines.
+  artifact (currently `0.55.0`) and gated on by consuming engines.
 
 Every release holds all three axes **aligned** at one visible number, so a
 release presents one number and nobody has to reconcile three. Alignment is a
@@ -37,14 +37,52 @@ table.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-26
+
+**Scene- and quest-tier facts are cleared at run time** (spec
+[`0.55.0.md`](docs/proposals/scenario-dsl/0.55.0.md)). **Breaking:** snapshots of
+`0.54` are refused, and schema files, `bindingsVersion` and player saves move to
+the `0.55` line.
+
+### Syntax
+
+- None.
+
+### Semantics
+
+- **Breaking.** Facts of `tier: scene` and `tier: quest` relations are now cleared at run time: a scene fact goes with its presentation (and the relation's `facts:` seeds hold again), a quest fact when every quest that wrote it has returned to `unset`. (#327)
+
+### IR
+
+- None (stamp only; `schemas/lute-ir-0.55.schema.json`).
+
+### Plugin
+
+- None.
+
+### CLI
+
+- **Breaking.** `lute play` refuses `engine:` and `newRun:` writes and starting facts of `scene`- and `quest`-tier relations. A play script gains the top-level `questFacts` key.
+
+### Runtime
+
+- **Breaking.** Host writes and starting facts of `scene`- and `quest`-tier relations are refused; `bridgeResult.writes` take the tiers their call can hold.
+- The world view, snapshots and a runtime seed's `save` gain `questFacts`, the quests that hold each quest-tier fact. Each entry of the snapshot's `world.deferredHandlers` gains the quest instance.
+- `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.
+
+### Diagnostics
+
+- **Breaking.** `E-FACT-TIER-WRITE` now also refuses a `quest`-tier write outside a quest body and a `quest`-tier `facts:` seed.
+- **Breaking.** A guard on a `reserved:` `scene`- or `quest`-tier relation that no seed, effect or bridge answer can fill is reported as dead. `W-CAST-ABSENT`, `W-BEAT-PRIORITY-TIE`, `W-FACT-GUARANTEED` and `E-ARM-DEAD` follow the new boundaries.
+
+### Identity
+
+- None. Line ids and voice keys do not move; `eventVersion` and `snapshotVersion` move to `0.55.0`.
+
 ### Fixed
 
 - On Windows, a plugin diagnostic no longer puts the `/` of a manifest path between `\`, as in `.\plugins/b.two\stampattrs/s.yaml`; a project path typed with `/` stays as typed. A duplicate plugin id names the first `plugin.yaml` with `/`. (#423)
 - A CEL expression with a `,` or `:` where the grammar has none is refused with `E-NESTING-DEPTH` once it nests past 100 levels, like any other; the separator used to restart the count. (#418)
-
-### Runtime
-
-- `@lute-lang/runtime`, `@lute-lang/player` and `@lute-lang/player-web` now declare `effect` 4.2.2 (with the matching `@effect/platform-*` 4.2.2) as their peer, so a host has to upgrade its own `effect` together with them; a custom `KeyValueStore.make` store now also has to provide `keys`, and `@effect/platform-node-shared` 4.2.2 asks for Node 22.19 or later.
 
 ## [0.54.1] - 2026-12-24
 

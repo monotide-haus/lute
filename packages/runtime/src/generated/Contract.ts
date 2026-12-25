@@ -1,6 +1,6 @@
 // THIS FILE IS GENERATED — DO NOT EDIT.
 // Generator: packages/runtime/scripts/contract-codegen.ts
-// Sources: schemas/lute-events-0.54.schema.json, schemas/lute-snapshot-0.54.schema.json
+// Sources: schemas/lute-events-0.55.schema.json, schemas/lute-snapshot-0.55.schema.json
 
 import * as Schema from "effect/Schema";
 import type * as SchemaAST from "effect/SchemaAST";
@@ -402,6 +402,7 @@ export type Rejected = typeof Rejected.Type;
 export const SaveInput = Schema.Struct({
   "entriesRead": Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   "presented": Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
+  "questFacts": Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   "questInstances": Schema.optionalKey(Schema.Record(Schema.String, Schema.Int
   .pipe(
     Schema.check(Schema.isGreaterThanOrEqualTo(0))
@@ -512,6 +513,7 @@ export type Verdict = typeof Verdict.Type;
 export const WorldView = Schema.Struct({
   "clock": Schema.optionalKey(Schema.NullOr(Schema.suspend(() => ClockView))),
   "facts": Schema.optionalKey(Schema.UniqueArray(Schema.String)),
+  "questFacts": Schema.optionalKey(Schema.Record(Schema.String, Schema.UniqueArray(Schema.String))),
   "quests": Schema.Record(Schema.String, Schema.String),
   "state": Schema.Record(Schema.String, Schema.suspend(() => Value))
 });
@@ -719,7 +721,11 @@ export const World = Schema.Struct({
   "deferHandlers": Schema.Boolean,
   "deferredHandlers": Schema.Array(Schema.Tuple([
     Schema.String,
-    Schema.String
+    Schema.String,
+    Schema.Int
+    .pipe(
+      Schema.check(Schema.isGreaterThanOrEqualTo(0))
+    )
   ])),
   "derive": Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
   "facts": Schema.UniqueArray(Schema.Tuple([
@@ -728,6 +734,7 @@ export const World = Schema.Struct({
   ])),
   "failedObjectives": Schema.UniqueArray(Schema.String),
   "nextRunAccepts": Schema.Array(Schema.String),
+  "questFacts": Schema.optionalKey(Schema.Record(Schema.String, Schema.UniqueArray(Schema.String))),
   "questInstances": Schema.Record(Schema.String, Schema.Int
   .pipe(
     Schema.check(Schema.isGreaterThanOrEqualTo(0))

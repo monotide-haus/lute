@@ -30,7 +30,7 @@ import type {
 const decodeOutput = Schema.decodeUnknownSync(Runtime.Contract.Output);
 const decodeBindings = Schema.decodeUnknownSync(Bindings.Bindings);
 const bindings = decodeBindings({
-  bindingsVersion: "0.54",
+  bindingsVersion: "0.55",
   canvas: { width: 1920, height: 1080 },
   assets: {
     bg: "bg.png",
@@ -199,7 +199,7 @@ const runtimeAttrs = (position: string) => {
 };
 const bundle: Runtime.Bundle.Bundle = { index, artifacts: { "scene.json": { commands } } };
 const output = decodeOutput({
-  eventVersion: "0.54",
+  eventVersion: "0.55",
   await: { type: "idle" },
   events: [
     {
@@ -499,7 +499,7 @@ describe("CueFactory", () => {
   it.effect("normalizes timing defaults by cue kind", () =>
     Effect.gen(function* () {
       const localOutput = decodeOutput({
-        eventVersion: "0.54",
+        eventVersion: "0.55",
         await: { type: "idle" },
         events: [
           {
@@ -800,7 +800,7 @@ describe("CueFactory", () => {
 
   it("collects a restored stage's files with the same resolution its cues and music use", () => {
     const unbound = decodeBindings({
-      bindingsVersion: "0.54",
+      bindingsVersion: "0.55",
       canvas: { width: 1, height: 1 },
       music: { moods: { calm: "calm.ogg" } },
     });
@@ -832,7 +832,7 @@ describe("CueFactory", () => {
     () =>
       Effect.gen(function* () {
         const unbound = decodeBindings({
-          bindingsVersion: "0.54",
+          bindingsVersion: "0.55",
           canvas: { width: 1, height: 1 },
         });
         const local = CueFactory.make({
@@ -1060,7 +1060,7 @@ const stagingKinds: Record<string, true> = {
 };
 const recordsOutput = (records: ReadonlyArray<Readonly<Record<string, unknown>>>) =>
   decodeOutput({
-    eventVersion: "0.54",
+    eventVersion: "0.55",
     await: { type: "idle" },
     events: records.map((record) => {
       if (!stagingKinds[String(record.kind)] || record.attrs !== undefined)

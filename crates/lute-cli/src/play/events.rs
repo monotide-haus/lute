@@ -546,6 +546,7 @@ fn seed(script: &PlayScript, no_derive: bool) -> Seed {
             quests: save.quests.iter().cloned().collect(),
             quest_instances: save.quest_instances.iter().cloned().collect(),
             entries_read: scoped(&save.entries_run, &save.entries_user),
+            quest_facts: save.quest_facts.iter().cloned().collect(),
         },
     }
 }

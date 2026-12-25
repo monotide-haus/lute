@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:45:28.070389108Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:0b9ca2c725c1c37e06a3b7c7c39ac914cc5c34cad0b699c59c2ecc3ad6b83188",
+  "disposition": "open",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §5 (lines 98-110) against §6.2 (lines 128-131); brief F4 and F5 (lines 53-62)",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 2,
+  "severity": "blocker",
+  "stage": "plan",
+  "summary": "P1. The refusal is wider than the decided boundary and its reason does not hold for writes that have a holder. bridgeResult.writes are applied at the call, inside a running presentation or quest body (0.41.0 §5.3), so the presentation would end the fact or the quest would own it; today such a fact works and it becomes E-RUNTIME-INPUT. A reserved: true relation of either tier also loses its engine writes (0.3.0 §5 populates reserved relations by seeds or engine writes): only declared effects (and, for scene, seeds) can produce it, while §6.2 and brief line 62 still say the engine can produce a scene fact and May still counts every reserved fact, so check calls a guard possible that play never satisfies. Smallest change: a bridge answer's writes follow the call they answer (accepted for scene tier in a presentation, and for both tiers in a quest body, owned by that quest); keep engine:, newRun, hostWrite and ownerless starting facts refused, and state which producers a reserved scene or quest relation has left. If every host write stays refused, §7 must say that this retires a working write path and that reserved relations of these tiers lose their engine producer.",
+  "worktree_dirty": false
+}

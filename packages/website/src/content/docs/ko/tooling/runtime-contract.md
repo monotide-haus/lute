@@ -11,7 +11,7 @@ Datalog 고정점을 계산하지 않으며, 팩트 저장소를 유지하지 �
 [`docs/runtime/`](https://github.com/journeyWorker/lute/tree/main/docs/runtime)에 있습니다.
 `lute.engine.yaml` 매트릭스 형식은
 [`0.33.0.md §4`](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.33.0.md#4-engine-capability-matrix)에
-[`schemas/lute-ir-0.54.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.54.schema.json)
+[`schemas/lute-ir-0.55.schema.json`](https://github.com/journeyWorker/lute/blob/main/schemas/lute-ir-0.55.schema.json)
 (JSON Schema draft 2020-12)입니다.
 
 ## 런타임 이벤트 계약과 `lute-runtime`
@@ -80,6 +80,12 @@ const hud = Effect.gen(function* () {
 정렬에는 숫자 위치를 사용하고, 표시 문자열에는 `ClockView.slot`과
 `ClockView.weekdayLabel`을 사용하세요.
  
+## 0.55 런타임 추가 사항
+
+**호환되지 않는 변경.** `tier: scene`과 `tier: quest` 관계의 사실을 실행 중에 지웁니다. 자체 사실 저장소를 두는 엔진도 그렇게 해야 합니다. scene 사실은 표시(presentation)가 끝날 때 사라지고 그 관계의 시드 사실이 다시 성립합니다. quest 사실은 그것을 쓴 본문이나 보상의 퀘스트가 보유하며, 마지막 보유 퀘스트가 `unset`으로 돌아가면 사라집니다. `::retract`와 `key:` 교체는 모든 보유자와 함께 지웁니다. 지울 때 `retract` 레코드는 나오지 않습니다.
+
+world view, 스냅숏의 `world`, 시드의 `save`에 `questFacts`(사실 → 정렬된 보유 퀘스트 id)가 생기고, `world.deferredHandlers`의 각 항목에 퀘스트 인스턴스가 더해집니다. 어떤 호출에도 답하지 않는 쓰기는 `scene`이나 `quest` 등급 관계를 적을 수 없고, `bridgeResult.writes`는 그 호출이 보유할 수 있는 등급만 받습니다. `0.54` 스냅숏은 버전 검사에서 거부됩니다. [런타임 이벤트 계약](https://github.com/journeyWorker/lute/blob/main/docs/runtime/event-contract.md#scene-and-quest-facts-055)을 참고하세요. IR 필드는 바뀌지 않습니다.
+
 ## 0.52 추가 사항
 
 0.52의 IR 변경은 모두 추가형입니다. 새 구성을 쓰지 않는 프로젝트는 `capabilitySnapshot`을 포함해 바이트 단위로 같은 아티팩트로 컴파일됩니다. 계약 스키마의 이름은 `-0.52` 계열로 바뀝니다. 이벤트 형태는 하나 바뀝니다. `awaitChoice` 메뉴가 렌더링된 텍스트를 담습니다.
@@ -443,7 +449,7 @@ Lute의 정적 분석도 한계를 정직하게 드러냅니다 — 도달 가�
 
 ```yaml
 engine: chat-text-engine
-irVersion: "0.54.1"
+irVersion: "0.55.0"
 supportedIds:
   - lute.core/1
   - lute.quest.lifecycle/1
@@ -459,7 +465,7 @@ description: "Text-only chat client: no staging, timeline, or clock"
 ID가 누락되면 플레이백 전에 종료 코드 **2**와 함께
 `E-ENGINE-SEMANTICS`로 거부합니다. 명령, 조건, 에셋 또는 브리지는 실행되지 않습니다.
 형식이 잘못된 매트릭스에는 `E-ENGINE-MATRIX`를 사용합니다. 매트릭스의 정확한
-major.minor 계열을 벗어난 아티팩트(예를 들어 위 `0.54.1` 매트릭스에 대한
+major.minor 계열을 벗어난 아티팩트(예를 들어 위 `0.55.0` 매트릭스에 대한
 `0.41.*` 아티팩트)에는 `E-ENGINE-IR-VERSION`을 사용합니다. 알 수 없는 아티팩트 또는
 레지스트리 ID에는 `E-SEMANTICS-UNKNOWN`을 사용합니다. `lute run`은 제거된 0.36 필드를
 여전히 담은 아티팩트를 `E-IR-REMOVED-FIELD`로 거부합니다.

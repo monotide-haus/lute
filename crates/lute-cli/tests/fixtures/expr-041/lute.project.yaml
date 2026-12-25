@@ -6,5 +6,5 @@ profiles:
   game:
     plugins: { game.rules: true }
 defaults:
-  luteVersion: "0.54.1"
+  luteVersion: "0.55.0"
   uses: [world.schema.yaml]

@@ -216,9 +216,16 @@ pub fn check_call(
         {
             continue;
         }
-        let origin = if fact.attrs().next().is_none() {
-            ctx.env
-                .rel_vocab
+        let vocab = &ctx.env.rel_vocab;
+        // A quest-tier write outside a quest is a fault of the call, not of
+        // the declaration.
+        let misplaced = !ctx.env.quest_writes
+            && vocab
+                .relations
+                .get(&pattern.relation)
+                .is_some_and(|r| vocab.tier_of(r) == Some("quest"));
+        let origin = if fact.attrs().next().is_none() && !misplaced {
+            vocab
                 .effect_origins
                 .get(&crate::rel_schema::effect_origin_key(
                     &decl.name,
@@ -370,6 +377,51 @@ pub fn effect_only_blocker(snapshot: &CapabilitySnapshot, tag: &str) -> Option<&
     } else {
         return None;
     })
+}
+
+/// Whether a call of `tag` declares a bridge result: its answer may then
+/// write facts (0.55.0 §5.1).
+pub(crate) fn has_bridge_result(snapshot: &CapabilitySnapshot, tag: &str) -> bool {
+    use lute_manifest::schema::WriteValue;
+    snapshot
+        .directive(tag)
+        .and_then(|decl| decl.effects.as_ref())
+        .is_some_and(|e| {
+            e.writes
+                .iter()
+                .any(|w| matches!(w.value, WriteValue::FromBridgeResult { .. }))
+        })
+}
+
+/// 0.55.0 §6.3: which of the `scene` and `quest` tiers, in that order, some
+/// bridge answer of `docs` can write. Only a call with a bridge result is
+/// answered: in a quest body its answer writes both tiers, elsewhere scene
+/// facts only. A component's calls count where its hosts `::use` it, which
+/// splices them there.
+pub(crate) fn bridge_written_tiers(docs: &[crate::ProjectDoc<'_>]) -> (bool, bool) {
+    use crate::cast::{doc_bodies, visit};
+    let mut scene = false;
+    for item in docs {
+        if crate::meta::infer_meta_kind_from_shape(&item.doc.meta, true)
+            == Some(crate::meta::MetaKind::Component)
+        {
+            continue;
+        }
+        let answered = |body: &Vec<Node>| {
+            let mut found = false;
+            visit(body, &mut |node| {
+                if let Node::Directive(d) = node {
+                    found |= has_bridge_result(item.snapshot, &d.tag);
+                }
+            });
+            found
+        };
+        if item.doc.quests.iter().any(|q| answered(&q.body)) {
+            return (true, true);
+        }
+        scene = scene || doc_bodies(item.doc).any(answered);
+    }
+    (scene, false)
 }
 
 /// Every directive call in a node stream, nested bodies included, with its

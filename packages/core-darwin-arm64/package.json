@@ -1,6 +1,6 @@
 {
   "name": "@lute-lang/lute-core-darwin-arm64",
-  "version": "0.54.1",
+  "version": "0.55.0",
   "description": "lute CLI binary for darwin arm64",
   "license": "MIT",
   "type": "module",

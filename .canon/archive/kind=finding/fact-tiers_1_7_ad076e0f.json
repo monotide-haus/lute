@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:45:41.263125752Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:527660cafd92f6ffbf9c5f7fe18b00197328c3f1de7bbf3c70cf2c660ceba3d9",
+  "disposition": "open",
+  "file_ref": ".canon/changes/fact-tiers/brief.md Desired outcome and Acceptance (lines 16-18, 66-75); docs/proposals/scenario-dsl/0.55.0.md §7",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 7,
+  "severity": "should_fix",
+  "stage": "plan",
+  "summary": "P2. No acceptance covers documentation or the engine contract, although the change is a behavior third-party engines must copy and IR shows nothing. Places that will say otherwise or nothing: tooling/play.md lines 352 and 411 (reserved relations allowed, the engine asserts them); reference/diagnostics.md and codes/registry.rs (E-FACT-TIER-WRITE described as app-tier only); docs/runtime/state-lifecycle.md, quest-lifecycle.md and tooling/runtime-contract.md (no clearing or ownership rule); conformance session cases (none for either tier). Smallest change: an acceptance line naming these, with one conformance session case that clears a scene fact and a two-owner quest fact.",
+  "worktree_dirty": false
+}
