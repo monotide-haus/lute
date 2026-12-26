@@ -841,6 +841,7 @@ pub(crate) fn reconcile_collected_with(
         // assert sites. Both read the per-file results as reconciled above
         // (#240): an `E-MAYBE-UNSET` the envelope settles no longer rejects
         // its beat.
+        let between = lute_check::gates::Interleaving::of(&group, &beat_foldeds);
         let (guard_diags, beat_diags): (Vec<Vec<Diagnostic>>, _) = rayon::join(
             || {
                 group_full
@@ -849,7 +850,9 @@ pub(crate) fn reconcile_collected_with(
                         let reported = result_ix
                             .get(path)
                             .map_or(&[][..], |&i| file_results[i].1.diagnostics.as_slice());
-                        lute_check::check_fact_guards(path, doc, folded, fact_env, reported)
+                        lute_check::check_fact_guards(
+                            path, doc, folded, fact_env, &between, reported,
+                        )
                     })
                     .collect()
             },

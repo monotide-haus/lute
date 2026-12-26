@@ -165,7 +165,7 @@ relations:
 
 - 게이트의 텍스트는 모든 조건 슬롯처럼 검사됩니다. 오류는 비트의 `on`에서 ``occasion `enter`'s `raisedWhen: …`:`` 접두사와 함께 보고됩니다.
 - 게이트가 명백히 거짓인 비트는 `E-BEAT-UNREACHABLE`(엔트리라면 `E-ENTRY-UNREACHABLE`)입니다. 엔진이 그 비트에 대해 occasion을 절대 발생시키지 않기 때문입니다. 게이트가 성립할 때마다 `when`이 명백히 거짓인 비트도 마찬가지입니다. 프로젝트 전체 `lute check`에서는 게이트의 `holds(…)`가 프로젝트의 [팩트 분석](/ko/state/facts-and-datalog/#프로젝트-전체-lute-check가-관계형-가드를-분석하는-방법)으로 결정됩니다. 프로젝트 어디에서도 `canEnter(office)`를 assert할 수 없다면 `room.office`의 모든 `enter` 비트는 절대 자격을 얻지 못합니다.
-- 게이트와 `when`은 멤버별로 하나의 조건입니다. 한쪽은 `occasion.target`을 읽고 다른 쪽은 아무 멤버나 읽어도 같습니다. `raisedWhen: "holds('canEnter', [occasion.target])"` 아래에서 `when`이 `!holds('canEnter', ['_'])`이면 절대 성립하지 않습니다. 이는 둘 사이에 아무것도 실행되지 않을 때만 그렇습니다. `select: sequence` 비트의 `when`은 같은 발생의 앞선 비트가 재생된 뒤에 다시 판정하고, `judge: before`에서는 퀘스트를 먼저 판정하므로, 게이트가 본 값이 바뀔 수 있습니다. 이런 경우에는 `when`만 따로 판정하며, 게이트(`terminal:` 포함)가 절대 성립할 수 없을 때만 이 접점 때문에 비트가 도달 불가가 됩니다.
+- 게이트와 `when`은 멤버별로 하나의 조건입니다. 한쪽은 `occasion.target`을 읽고 다른 쪽은 아무 멤버나 읽어도 같습니다. `raisedWhen: "holds('canEnter', [occasion.target])"` 아래에서 `when`이 `!holds('canEnter', ['_'])`이면 절대 성립하지 않습니다. 이는 둘 사이에 아무것도 실행되지 않을 때만 그렇습니다. `select: sequence` 계기에 같은 발생에 응답하는 다른 비트가 있으면 그 비트가 먼저 재생될 수 있고, `judge: before`에서는 그 계기를 듣는 퀘스트(`<objective on>` 또는 `<on event>`)가 있으면 그 사이에 실행될 수 있습니다. 이런 경우에는 `when`만 따로 판정하며, 게이트(`terminal:` 포함)가 절대 성립할 수 없을 때만 이 접점 때문에 비트가 도달 불가능해집니다. 그런 비트나 퀘스트가 있는지는 프로젝트 전체 `check`만 알 수 있으므로, `lute check <file>`은 `sequence`나 `judge: before` 계기에서 항상 `when`만 따로 판정합니다.
 - 이런 방식으로 자격을 절대 얻지 못하는 비트는 `W-BEAT-PRIORITY-TIE`에 참여하지 않습니다.
 - 게이트가 읽는 관계는 `W-RELATION-UNREAD`에서 읽힌 것으로 계산됩니다.
 

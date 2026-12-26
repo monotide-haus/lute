@@ -1481,10 +1481,14 @@ fn run_producible_pipeline(files: Vec<(PathBuf, CheckInput)>) -> Vec<(PathBuf, D
     let must =
         lute_check::compute_must(&docs.views(), &folded_refs, &conn_graph, &root_vocab, &may);
     let fact_env = lute_check::FactEnv::new(may, must.slots);
+    let views = docs.views();
+    let between = lute_check::gates::Interleaving::of(&views, &folded_refs);
     let mut out = Vec::new();
     for (idx, (path, doc)) in docs.documents().iter().enumerate() {
         let reported = &file_results[idx].1.diagnostics;
-        for d in lute_check::check_fact_guards(path, doc, &foldeds[idx], &fact_env, reported) {
+        let guards =
+            lute_check::check_fact_guards(path, doc, &foldeds[idx], &fact_env, &between, reported);
+        for d in guards {
             out.push((path.clone(), d));
         }
     }

@@ -5,7 +5,7 @@
 //!   `occasion.target`, the member the occasion is raised for). A beat
 //!   answering the occasion can only be presented while the gate holds, so
 //!   the checker judges the beat's `when` together with it — where nothing
-//!   runs between the two ([`BeatSeam::when_apart`]).
+//!   can run between the two ([`Interleaving`]).
 //! - **Terminal state.** A schema MAY declare `terminal: "<condition>"` (or
 //!   `terminal: { when: "<condition>", persists: true }`, an ending that
 //!   outlives runs on purpose): once it holds the engine raises no
@@ -19,14 +19,19 @@
 //! false, or any raise once the terminal condition holds
 //! ([`E_OCCASION_GATE`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::relations::{EntityKindDecl, KindShape};
 use lute_manifest::schema::{OccasionDecl, OccasionJudge, OccasionSelect, OccasionTarget};
 use lute_manifest::semantics::gates::target_member;
 use lute_manifest::semantics::occasion_bind::mentions_target;
+use lute_syntax::ast::Node;
 
+use crate::ProjectDoc;
+use crate::beats::{BeatCells, ProjectBeat, project_beats};
+use crate::check::FoldedEnv;
 use crate::occasion_bind::{binds_target, instantiate, instantiate_outside_patterns};
 
 /// The project's `terminal:` from every declaration (in order, duplicates
@@ -287,13 +292,126 @@ pub struct BeatSeam {
     /// in the same order (empty when none reads it): the reading that knows
     /// a member's fact is also some member's (`holds(R, ['_'])`), which the
     /// bound one does not.
-    pub pattern_conds: Vec<String>,
-    /// Whether the `when` is left out of `conds`: the gate and `!terminal`
-    /// are decided when the occasion is raised, a `select: sequence` beat's
-    /// `when` again after the raise's earlier beats, and under
-    /// `judge: before` every `when` after the quests. A fact or a value may
-    /// have changed by then, so they are not one condition.
-    pub when_apart: bool,
+    pub(crate) pattern_conds: Vec<String>,
+    /// Whether the `when` is left out of `conds`: something may run between
+    /// the raise, when the gate and `!terminal` are decided, and the `when`
+    /// ([`Interleaving`]).
+    pub(crate) when_apart: bool,
+}
+
+/// Whether `decl` judges a `when` at a later moment than the raise itself:
+/// a `select: sequence` beat's again at its turn, under `judge: before`
+/// every one after the quests.
+pub(crate) fn judged_later(decl: Option<&OccasionDecl>) -> bool {
+    decl.is_some_and(|d| d.select == OccasionSelect::Sequence || d.judge == OccasionJudge::Before)
+}
+
+/// What one project root can run between the raise of an occasion and the
+/// `when` of a beat answering it: under `judge: before` the quests that listen
+/// to the occasion, on a `select: sequence` one the other beats of the raise.
+/// Where something can, a fact or a value may have changed, so the gate and
+/// the `when` are not one condition ([`BeatSeam`]). One document alone cannot
+/// tell, and the per-file pass keeps the two apart wherever a `when` is judged
+/// later than the raise.
+#[derive(Debug)]
+pub struct Interleaving<'a> {
+    /// The occasions some quest listens to (`<objective on>`, `<on event>`).
+    heard: BTreeSet<&'a str>,
+    /// The beats of the `select: sequence` occasions.
+    sequenced: Vec<Sequenced<'a>>,
+}
+
+#[derive(Debug)]
+struct Sequenced<'a> {
+    on: &'a str,
+    path: &'a Path,
+    unit: usize,
+    target: Option<&'a str>,
+    kind_targets: Option<Vec<String>>,
+}
+
+impl Sequenced<'_> {
+    fn cells(&self) -> BeatCells<'_> {
+        BeatCells::of(self.target, self.kind_targets.as_deref())
+    }
+}
+
+impl<'a> Interleaving<'a> {
+    /// Of `docs` (parallel to `foldeds`), one project root's documents.
+    pub fn of(docs: &'a [ProjectDoc<'a>], foldeds: &[&'a FoldedEnv]) -> Self {
+        let sequence = foldeds.iter().any(|f| {
+            f.occasions
+                .values()
+                .any(|d| d.select == OccasionSelect::Sequence)
+        });
+        let beats = if sequence {
+            project_beats(docs, foldeds)
+        } else {
+            Vec::new()
+        };
+        Self::of_beats(docs, &beats)
+    }
+
+    /// [`Interleaving::of`] with the root's [`project_beats`] at hand.
+    pub(crate) fn of_beats(docs: &[ProjectDoc<'a>], beats: &[ProjectBeat<'a>]) -> Self {
+        let heard = docs
+            .iter()
+            .flat_map(|item| &item.doc.quests)
+            .flat_map(|q| &q.body)
+            .filter_map(|node| {
+                if let Node::Objective(o) = node {
+                    o.on.as_ref().map(|(on, _)| on.as_str())
+                } else if let Node::On(handler) = node {
+                    Some(handler.event.as_str())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let sequenced = beats
+            .iter()
+            .filter(|b| {
+                b.folded
+                    .occasions
+                    .get(b.on)
+                    .is_some_and(|d| d.select == OccasionSelect::Sequence)
+            })
+            .map(|b| Sequenced {
+                on: b.on,
+                path: b.path,
+                unit: b.unit,
+                target: b.target,
+                kind_targets: b.kind_targets.clone(),
+            })
+            .collect();
+        Self { heard, sequenced }
+    }
+
+    /// Whether something can run between the raise of `on` and the `when` of
+    /// the beat at (`path`, `unit` — [`ProjectBeat::unit`]) in `folded`'s
+    /// document.
+    pub(crate) fn may_run(&self, folded: &FoldedEnv, on: &str, path: &Path, unit: usize) -> bool {
+        let Some(decl) = folded.occasions.get(on).filter(|d| judged_later(Some(d))) else {
+            return false;
+        };
+        if decl.judge == OccasionJudge::Before && self.heard.contains(on) {
+            return true;
+        }
+        if decl.select != OccasionSelect::Sequence {
+            return false;
+        }
+        // A beat not listed is one `E-BEAT-ATTR` rejects: nothing is certain.
+        let Some(own) = self
+            .sequenced
+            .iter()
+            .find(|b| b.unit == unit && b.path == path)
+        else {
+            return true;
+        };
+        self.sequenced
+            .iter()
+            .any(|b| !std::ptr::eq(b, own) && b.on == own.on && b.cells().meets(own.cells()))
+    }
 }
 
 /// The [`BeatSeam`] of a beat answering `on` (for `target`) with `when`,
@@ -315,6 +433,7 @@ pub fn beat_seam(
             .get(on)
             .and_then(|d| beat_members(d, target, kinds)),
         when,
+        judged_later(occasions.get(on)),
     )
 }
 
@@ -324,25 +443,27 @@ pub fn beat_seam(
 /// fault, and every beat judged under it would only repeat it as a dead
 /// beat (HW27-02).
 pub(crate) fn folded_seam(
-    folded: &crate::check::FoldedEnv,
+    folded: &FoldedEnv,
     on: &str,
     target: Option<&str>,
     when: Option<&str>,
+    apart: bool,
 ) -> Option<BeatSeam> {
     let members = folded
         .occasions
         .get(on)
         .and_then(|d| beat_members(d, target, &folded.env.rel_vocab.kinds));
-    folded_seam_over(folded, on, members, when)
+    folded_seam_over(folded, on, members, when, apart)
 }
 
 /// [`folded_seam`] with `occasion.target` ranging over `members` — a kind
 /// or `for=` beat's own, when known.
 fn folded_seam_over(
-    folded: &crate::check::FoldedEnv,
+    folded: &FoldedEnv,
     on: &str,
     members: Option<Vec<String>>,
     when: Option<&str>,
+    apart: bool,
 ) -> Option<BeatSeam> {
     let gate = gate_of(&folded.occasions, on).filter(|g| gate_hits(folded, on, g).is_empty());
     let terminal = folded
@@ -358,16 +479,19 @@ fn folded_seam_over(
         terminal,
         members,
         when.as_deref(),
+        apart,
     )
 }
 
-/// `members`: what `occasion.target` ranges over for the beat, when known.
+/// `members`: what `occasion.target` ranges over for the beat, when known;
+/// `apart`: whether the `when` is judged by itself ([`BeatSeam::when_apart`]).
 fn seam_with(
     gate: Option<&str>,
     decl: Option<&OccasionDecl>,
     terminal: Option<&str>,
     members: Option<Vec<String>>,
     when: Option<&str>,
+    apart: bool,
 ) -> Option<BeatSeam> {
     // dsl 0.28.0 (T2-9): an `outsideRun` occasion is raised after the game
     // is over too — its beats are not judged under `!terminal`.
@@ -377,9 +501,7 @@ fn seam_with(
     if gate.is_none() && terminal.is_none() {
         return None;
     }
-    let when_apart = decl
-        .is_some_and(|d| d.select == OccasionSelect::Sequence || d.judge == OccasionJudge::Before);
-    let when = when.map(str::trim).filter(|w| !w.is_empty() && !when_apart);
+    let when = when.map(str::trim).filter(|w| !w.is_empty() && !apart);
     let reads_target = gate.is_some_and(mentions_target) || when.is_some_and(mentions_target);
     let members: Vec<Option<String>> = if reads_target {
         let ms = members?;
@@ -423,7 +545,7 @@ fn seam_with(
         }),
         conds: members.iter().map(|m| joined(m, instantiate)).collect(),
         pattern_conds,
-        when_apart,
+        when_apart: apart,
     })
 }
 
@@ -558,29 +680,38 @@ pub(crate) fn never_at(
     on: &str,
     member: &str,
     cond: &str,
+    apart: bool,
     mut dead: impl FnMut(&str) -> bool,
 ) -> bool {
     let cond = crate::occasion_bind::instantiate(&expand_defs(cond, &folded_defs(folded)), member);
     dead(&cond)
-        || folded_seam_over(folded, on, Some(vec![member.to_string()]), Some(&cond))
-            .is_some_and(|s| s.judge(dead) != SeamVerdict::Live)
+        || folded_seam_over(
+            folded,
+            on,
+            Some(vec![member.to_string()]),
+            Some(&cond),
+            apart,
+        )
+        .is_some_and(|s| s.judge(dead) != SeamVerdict::Live)
 }
 
 /// dsl 0.27.0 §4: whether a beat answering `on` (for `target`) with `when`
 /// (as written) can never be presented — its `when` alone, or judged under
 /// the occasion's gate and the project's `!terminal`, is provably false —
-/// `dead` answering whether one condition is.
+/// `dead` answering whether one condition is, `apart` whether something can
+/// run between the raise and the `when` ([`Interleaving`]).
 pub fn beat_never_eligible(
     folded: &crate::check::FoldedEnv,
     on: &str,
     target: Option<&str>,
     when: Option<&str>,
+    apart: bool,
     mut dead: impl FnMut(&str) -> bool,
 ) -> bool {
     if when.is_some_and(|w| !w.trim().is_empty() && dead(w)) {
         return true;
     }
-    folded_seam(folded, on, target, when).is_some_and(|s| s.judge(dead) != SeamVerdict::Live)
+    folded_seam(folded, on, target, when, apart).is_some_and(|s| s.judge(dead) != SeamVerdict::Live)
 }
 
 /// dsl 0.27.0 §4 (`lute beats`): whether occasion `on`'s `raisedWhen` gate
@@ -1062,6 +1193,8 @@ pub(crate) struct SeamBeat<'d> {
     /// The beat element (a scene beat: its `on` value) — where
     /// [`crate::check::FoldedEnv::env_at`] finds its environment.
     pub at: Span,
+    /// The beat as [`ProjectBeat::unit`] names it.
+    pub unit: usize,
     /// dsl 0.28.0: the members a kind or `for=` beat runs for.
     pub members: Option<&'d [String]>,
 }
@@ -1090,6 +1223,7 @@ pub(crate) fn seam_beats<'d>(
             span: b.when.as_ref().map_or(on_span, |w| w.span),
             on_span,
             at: on_span,
+            unit: 0,
             members: members_at(on_span),
         });
     }
@@ -1106,6 +1240,7 @@ pub(crate) fn seam_beats<'d>(
             span: e.when.as_ref().map_or(*on_span, |w| w.span),
             on_span: *on_span,
             at: e.span,
+            unit: e.span.byte_start,
             members: members_at(e.span),
         });
     }
@@ -1123,6 +1258,7 @@ pub(crate) fn seam_beats<'d>(
             span: b.when.as_ref().map_or(*on_span, |w| w.span),
             on_span: *on_span,
             at: b.span,
+            unit: b.span.byte_start,
             members: members_at(b.span),
         });
     }
@@ -1132,18 +1268,19 @@ pub(crate) fn seam_beats<'d>(
 impl SeamBeat<'_> {
     /// The beat's [`BeatSeam`] in `folded`'s project — over its own members
     /// when it is a kind or `for=` beat.
-    pub(crate) fn seam(&self, folded: &crate::check::FoldedEnv) -> Option<BeatSeam> {
+    pub(crate) fn seam(&self, folded: &FoldedEnv, apart: bool) -> Option<BeatSeam> {
         let when = self.when.map(|w| w.raw.as_str());
         match self.members {
-            Some(ms) => folded_seam_over(folded, &self.on, Some(ms.to_vec()), when),
-            None => folded_seam(folded, &self.on, self.target.as_deref(), when),
+            Some(ms) => folded_seam_over(folded, &self.on, Some(ms.to_vec()), when, apart),
+            None => folded_seam(folded, &self.on, self.target.as_deref(), when, apart),
         }
     }
 }
 
-/// The per-file pass (no fact envelope): a beat whose `when`, judged under
-/// its occasion's gate and `!terminal`, decides false. A `when` that is
-/// already false alone is the ordinary unreachable verdict's, not this one.
+/// The per-file pass (no fact envelope, no project): a beat whose `when`,
+/// judged under its occasion's gate and `!terminal`, decides false. A `when`
+/// that is already false alone is the ordinary unreachable verdict's, not this
+/// one.
 pub(crate) fn seam_reachability(
     doc: &lute_syntax::ast::Document,
     folded: &crate::check::FoldedEnv,
@@ -1153,7 +1290,7 @@ pub(crate) fn seam_reachability(
     use crate::decide::{DecideCtx, Decided, decide_slot};
     let mut out = Vec::new();
     for b in seam_beats(doc, folded) {
-        let Some(seam) = b.seam(folded) else {
+        let Some(seam) = b.seam(folded, judged_later(folded.occasions.get(&b.on))) else {
             continue;
         };
         // dsl 0.28.0: over the beat's own environment.

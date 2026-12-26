@@ -163,8 +163,10 @@ The checker reads the condition like any other:
   `when` is provably false while the game is not yet over, one that needs `run.fate == 'taken'`,
   is `E-BEAT-UNREACHABLE`. The same seam gates occasions one at a time, through an occasion's
   [`raisedWhen`](/plugins/manifests/#occasion-gates-raisedwhen).
-  Where the beat's `when` is judged later than the occasion is raised (a `select: sequence`
-  occasion, or `judge: before`), the `when` is judged by itself.
+  Where something can run between the raise and the beat's `when` (another beat of a
+  `select: sequence` raise, or under `judge: before` a quest that listens to the occasion), the
+  `when` is judged by itself; `lute check <file>`, which cannot know, does so on every such
+  occasion.
 
 [`lute play`](/tooling/play/) follows the engine. The step after which `terminal:` holds gets a
 note that the game is over, and a playthrough that ends there reports `end: terminal`

@@ -30,7 +30,7 @@ impl Presence<'_> {
     /// ([`crate::gates::folded_seam`]) — one member's condition, or their
     /// disjunction when `occasion.target` ranges over several.
     pub(crate) fn seam_cond(&self, on: &str, target: Option<&str>) -> Option<(Expr, String)> {
-        let seam = crate::gates::folded_seam(self.folded, on, target, None)?;
+        let seam = crate::gates::folded_seam(self.folded, on, target, None, false)?;
         let text = match seam.conds.as_slice() {
             [] => return None,
             [one] => one.clone(),

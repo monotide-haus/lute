@@ -124,7 +124,7 @@ terminal: "run.fate == 'taken' || run.sanity <= 0"
 - 텍스트는 조건 슬롯으로 검사됩니다. 오류에는 `` `terminal: …`: `` 접두사가 붙고, 임포트된 스키마의 `terminal:` 오류는 해당 스키마의 줄에서 보고됩니다.
 - 문자열도 아니고 `{ when, persists }` 매핑도 아니며 조건을 지정하지 않는 값은 `E-META-VALUE`입니다. 즉 `terminal:`은 게임이 끝나는 시점을 지정해야 합니다.
 - 조건이 성립하면 계기가 발생하지 않으므로 모든 비트는 `!terminal` 아래에서 판단됩니다. 게임이 아직 끝나지 않았는데 `when`이 명백히 거짓인 비트, 또는 `run.fate == 'taken'`을 필요로 하는 비트는 `E-BEAT-UNREACHABLE`입니다. 동일한 경계가 계기의 [`raisedWhen`](/ko/plugins/manifests/#계기-게이트-raisedwhen)을 통해 계기를 한 번에 하나씩 제한합니다.
-  비트의 `when`을 계기가 발생한 시점보다 나중에 판정하는 경우(`select: sequence` 계기나 `judge: before`)에는 `when`만 따로 판정합니다.
+  발생과 비트의 `when` 판정 사이에 무언가 실행될 수 있으면(`select: sequence`의 같은 발생에 응답하는 다른 비트, 또는 `judge: before`에서 그 계기를 듣는 퀘스트) `when`만 따로 판정합니다. 이를 알 수 없는 `lute check <file>`은 그런 계기에서 항상 따로 판정합니다.
 
 [`lute play`](/ko/tooling/play/)는 엔진을 따릅니다. `terminal:`이 성립한 뒤의 단계에는 게임이 끝났다는 메모가 추가되고, 그 지점에서 끝나는 플레이스루는 `end: terminal`을 보고합니다(`--json` 루트의 `"end": "terminal"`). 이후의 `occasion:` 또는 `advance:` 단계는 `E-OCCASION-GATE`(종료 코드 1)입니다. `newRun: true` 단계는 새 실행을 시작하며, 새 실행에서 조건이 거짓이 될 때만 플레이가 계속됩니다. 실행 상태에 대한 `terminal:`은 새 실행으로 리셋되지만, 새 실행에서 유지되는 것(`user.*`, `visited(…)`)을 읽는 조건은 리셋되지 않습니다. 긴 형식에서 `persists: true`라고 하지 않으면 프로젝트 전체 `lute check`가 `W-TERMINAL-PERSISTENT`를 경고합니다. `persists: true`이면 메모와 거부 메시지가 게임이 영원히 끝났다고 알리며 `newRun`을 절대 제안하지 않습니다.
 

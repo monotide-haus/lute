@@ -8,6 +8,7 @@ use lute_check::connectivity::{
     ambiguous_quest_ids, assemble_graph, check_reachability, live_assert_sites, quest_id_set,
     scene_key_set, unreachable_quest_ids,
 };
+use lute_check::gates::Interleaving;
 use lute_check::{
     CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDocs, RootVocab, SchemaImports, check,
     check_fact_guards, check_project_beats, compute_must, fold_env, stable_seeds,
@@ -127,14 +128,29 @@ fn project(text: &str) -> Project {
 }
 
 fn analyze(input: &CheckInput) -> Project {
+    analyze_beside(input, &[])
+}
+
+/// [`analyze`] with the documents `others` in the same project.
+fn analyze_beside(input: &CheckInput, others: &[&str]) -> Project {
     let path = PathBuf::from("lore/town.lute");
     let (doc, _) = lute_syntax::parse(&input.text);
     let (folded, _, _) = fold_env(&doc, input);
     let result = check(input);
     let mut per_file = result.diagnostics.clone();
-    let docs = ProjectDocs::parse(vec![(path.clone(), doc)], input.snapshot());
+    let mut parsed = vec![(path.clone(), doc)];
+    let mut folds = vec![folded];
+    let mut results = vec![(path.clone(), result)];
+    for (i, text) in others.iter().enumerate() {
+        let path = PathBuf::from(format!("quests/{i}.lute"));
+        let input = self::input(text);
+        let (doc, _) = lute_syntax::parse(&input.text);
+        folds.push(fold_env(&doc, &input).0);
+        results.push((path.clone(), check(&input)));
+        parsed.push((path, doc));
+    }
+    let docs = ProjectDocs::parse(parsed, input.snapshot());
     let views = docs.views();
-    let results = vec![(path.clone(), result)];
     let key_set = scene_key_set(&views);
     let quest_ids = quest_id_set(&views);
     let (graph, _) = assemble_graph(
@@ -147,19 +163,21 @@ fn analyze(input: &CheckInput) -> Project {
     let ambiguous = ambiguous_quest_ids(&views);
     let (reach, _) = check_reachability(&graph, &quest_ids, &ambiguous, &lifecycle);
     let mut vocab = RootVocab::default();
-    vocab.add(&folded.env.rel_vocab, &folded.env.domains);
+    for folded in &folds {
+        vocab.add(&folded.env.rel_vocab, &folded.env.domains);
+    }
     vocab.note_documents(&views);
     let facts = live_assert_sites(&views, &reach, &ambiguous, &lifecycle, &Default::default())
         .into_iter()
         .flat_map(|(_, a)| vocab.asserted_facts(&a));
     let may = MaySet::build(&vocab, facts, &stable_seeds(&views, &vocab));
-    let foldeds: Vec<&FoldedEnv> = vec![&folded];
+    let foldeds: Vec<&FoldedEnv> = folds.iter().collect();
     let must = compute_must(&views, &foldeds, &graph, &vocab, &may);
     let env = FactEnv::new(may, must.slots);
     let doc = &docs.documents()[0].1;
-    let project = check_fact_guards(Path::new(&path), doc, &folded, &env, &per_file);
-    lute_check::fact_check::reconcile_member_matches(&mut per_file, &path, doc, &folded, &env);
-    let views = docs.views();
+    let between = Interleaving::of(&views, &foldeds);
+    let project = check_fact_guards(Path::new(&path), doc, foldeds[0], &env, &between, &per_file);
+    lute_check::fact_check::reconcile_member_matches(&mut per_file, &path, doc, foldeds[0], &env);
     let beats = check_project_beats(
         &views,
         &foldeds,
@@ -697,10 +715,7 @@ fn a_def_of_one_document_does_not_settle_the_other_beats_condition() {
 }
 
 /// #446: the occasion's gate and the beat's `when` are one condition, also
-/// when one reads the member and the other any member. Where the `when` is
-/// judged after something else has run since the gate was — an earlier beat of
-/// a `sequence` raise, the quests under `judge: before` — a fact may have
-/// changed, and only what the gate says by itself is certain.
+/// when one reads the member and the other any member.
 #[test]
 fn a_gate_and_a_when_are_one_condition_where_nothing_runs_between_them() {
     use OccasionJudge::{After, Before};
@@ -745,10 +760,10 @@ fn a_gate_and_a_when_are_one_condition_where_nothing_runs_between_them() {
     assert_eq!(dead(First, After, all, NOT_ANY, MINE), 1);
     // Some member's fact says nothing of this one's.
     assert_eq!(dead(First, After, all, ANY, NOT_MINE), 0);
-    // An earlier beat or a quest may take the fact away before the `when`.
-    assert_eq!(dead(Sequence, After, all, MINE, NOT_ANY), 0);
-    assert_eq!(dead(First, Before, all, MINE, NOT_ANY), 0);
-    assert_eq!(dead(Sequence, After, all, MINE, NOT_MINE), 0);
+    // Judged after the raise, with nothing that can have run since.
+    assert_eq!(dead(Sequence, After, all, MINE, NOT_ANY), 1);
+    assert_eq!(dead(First, Before, all, MINE, NOT_ANY), 1);
+    assert_eq!(dead(Sequence, Before, all, MINE, NOT_MINE), 1);
     // A gate no member can pass is certain however the beats are judged.
     assert_eq!(
         dead(
@@ -758,6 +773,106 @@ fn a_gate_and_a_when_are_one_condition_where_nothing_runs_between_them() {
             "holds('gone', [occasion.target])",
             "true"
         ),
+        1
+    );
+}
+
+/// Where something can run between the raise and the `when` — another beat of
+/// a `sequence` raise, a quest that listens under `judge: before` — a fact may
+/// have changed, and only what the gate says by itself is certain. Only the
+/// project pass knows whether anything can.
+#[test]
+fn a_when_is_apart_from_the_gate_only_where_something_can_run_between_them() {
+    use OccasionJudge::{After, Before};
+    use OccasionSelect::{First, Sequence};
+    let beat = |id: &str, target: &str, when: &str| {
+        format!(
+            "<beat id=\"{id}\" on=\"talk\" target=\"{target}\" once=\"false\" \
+             when=\"{when}\">\n  @narrator: {id}\n</beat>\n\n"
+        )
+    };
+    // [per-file, project] reports of the gate's member needing nobody open.
+    let dead = |select, judge, target: &str, more: &str, quests: &[&str]| {
+        let text = rota(SHUT, &(beat("a", target, "!holds('open', ['_'])") + more));
+        let gate = Some("holds('open', [occasion.target])");
+        let p = analyze_beside(&talk_input(&text, gate, select, judge), quests);
+        [&p.per_file, &p.project].map(|ds| coded(ds, "E-BEAT-UNREACHABLE").len())
+    };
+    let all = "kind:villager";
+    let mara = "villager.mara";
+    assert_eq!(dead(Sequence, After, all, "", &[]), [0, 1]);
+    assert_eq!(dead(First, Before, all, "", &[]), [0, 1]);
+    // Another beat answering the same raise may be presented first.
+    let second = beat("b", mara, "true");
+    assert_eq!(dead(Sequence, After, all, &second, &[]), [0, 0]);
+    // One for another member answers no raise the first does.
+    let other = beat("b", "villager.tomas", "true");
+    assert_eq!(dead(Sequence, After, mara, &other, &[]), [0, 1]);
+    // A second beat is nothing to `judge: before`, a quest nothing to `sequence`.
+    assert_eq!(dead(First, Before, all, &second, &[]), [0, 1]);
+    let quest = |body: &str| {
+        format!(
+            "---\nkind: quest\nid: qs\n---\n\n<quest id=\"watch\" title=\"Watch\" \
+             start=\"true\">\n  {body}\n</quest>\n"
+        )
+    };
+    let objective = |on: &str| {
+        quest(&format!(
+            "<objective id=\"o\" title=\"O\" on=\"{on}\" done=\"true\"/>"
+        ))
+    };
+    let handler = quest("<on event=\"talk\">\n    @narrator: Heard.\n  </on>");
+    for listening in [objective("talk"), handler] {
+        assert_eq!(dead(First, Before, all, "", &[&listening]), [0, 0]);
+        assert_eq!(dead(Sequence, After, all, "", &[&listening]), [0, 1]);
+    }
+    assert_eq!(
+        dead(First, Before, all, "", &[&objective("landed")]),
+        [0, 1]
+    );
+}
+
+/// The project pass, too, reads the gate's member as some member where only
+/// its facts decide the `when`.
+#[test]
+fn the_project_pass_judges_a_gate_and_a_when_for_some_member() {
+    let text = rota(
+        &format!("{SHUT}  gone: {{ args: [villager], tier: run }}\n"),
+        &kind_beat("a", "!holds('open', ['_']) || holds('gone', ['_'])"),
+    );
+    let p = analyze(&gated_input(
+        &text,
+        Some("holds('open', [occasion.target])"),
+    ));
+    let dead = [&p.per_file, &p.project].map(|ds| coded(ds, "E-BEAT-UNREACHABLE").len());
+    assert_eq!(dead, [0, 1], "{:?}", diagnostics(&p));
+}
+
+/// Two beats that exclude each other only under the gate do not tie under
+/// `judge: before`, unless a quest may change the state before their `when`s.
+#[test]
+fn beats_exclusive_under_the_gate_tie_only_where_a_quest_may_run_between() {
+    let text = rota(
+        "state:\n  run.mood: { type: { enum: [calm, angry, sad] }, default: calm }\n",
+        &(kind_beat("a", "run.mood != 'calm'") + &kind_beat("b", "run.mood != 'angry'")),
+    );
+    let ties = |quests: &[&str]| {
+        let input = talk_input(
+            &text,
+            Some("run.mood != 'sad'"),
+            OccasionSelect::First,
+            OccasionJudge::Before,
+        );
+        let p = analyze_beside(&input, quests);
+        coded(&p.beats, "W-BEAT-PRIORITY-TIE").len()
+    };
+    assert_eq!(ties(&[]), 0);
+    assert_eq!(
+        ties(&[
+            "---\nkind: quest\nid: qs\n---\n\n<quest id=\"watch\" title=\"Watch\" \
+                start=\"true\">\n  <objective id=\"o\" title=\"O\" on=\"talk\" done=\"true\"/>\n\
+                </quest>\n"
+        ]),
         1
     );
 }
