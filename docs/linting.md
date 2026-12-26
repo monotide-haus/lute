@@ -317,8 +317,8 @@ future refinement).
 
 A plugin of the default profile that does not load, or a profile that does not
 resolve, leaves plugin rules out of the run: `lute lint` runs the others, prints
-one line naming the plugins left out, which points at `lute check`, and exits
-`1`.
+one line that points at `lute check`, naming the plugins left out when they can
+be told, and exits `1`.
 
 A plugin rule is data only: it asserts over the core-computed rows above.
 Structural predicates (what follows, precedes or encloses a node, and which

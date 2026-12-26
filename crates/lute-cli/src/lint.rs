@@ -116,22 +116,23 @@ fn read_root_config(
     }
 }
 
+/// Plugin lint rules a root's run left out, if any: the plugins they belong to
+/// (none when the profile's `extends` chain is itself broken) and whether the
+/// profile resolves. It does when the only fault is a plugin that does not
+/// load.
+type LeftOut = Option<(Vec<String>, bool)>;
+
 /// v1 simplification (spec §6 point 3): resolve the DEFAULT profile's
 /// activation for the project root and use that ONE rule set for every
 /// document. Per-document profile activation is a spec'd future refinement.
 ///
-/// Also names the plugins whose rules are left out, and says whether the
-/// profile resolves: it does when the only fault is a plugin that does not
-/// load. What the fault is stays `lute check`'s to report.
+/// Also answers what was [`LeftOut`]. What the fault is stays `lute check`'s
+/// to report.
 fn plugin_rules_for_root(
     project: Option<&ProjectConfig>,
-) -> (
-    Vec<(String, lute_manifest::lint::LintRuleDecl)>,
-    Vec<String>,
-    bool,
-) {
+) -> (Vec<(String, lute_manifest::lint::LintRuleDecl)>, LeftOut) {
     let Some(project) = project else {
-        return (Vec::new(), Vec::new(), true);
+        return (Vec::new(), None);
     };
     let (installed, _load_errs) = load_plugins_dir(&project.plugins_dir);
     let activate = |installed: &InstalledPlugins| {
@@ -144,21 +145,21 @@ fn plugin_rules_for_root(
     };
     if let Ok(active) = activate(&installed) {
         let rules = namespace_active_lints(&active, &installed);
-        let skipped = active
+        let skipped: Vec<String> = active
             .into_iter()
             .map(|plugin| plugin.id)
             .filter(|id| id != "lute.core" && installed.get(id).is_none())
             .collect();
-        return (rules, skipped, true);
+        return (rules, (!skipped.is_empty()).then_some((skipped, true)));
     }
-    // The activation does not resolve (a dependency that does not load), so
-    // no plugin rule runs. With nothing installed the resolver answers just
-    // the ids the profiles name; their dependencies are added from what is.
-    let mut ids: BTreeSet<String> = activate(&InstalledPlugins::default())
-        .into_iter()
-        .flatten()
-        .map(|plugin| plugin.id)
-        .collect();
+    // The activation does not resolve, so no plugin rule runs. With nothing
+    // installed the resolver answers just the ids the profiles name; their
+    // dependencies are added from what is. It fails only where the profiles
+    // themselves do not resolve (`extends` in a circle).
+    let Ok(named) = activate(&InstalledPlugins::default()) else {
+        return (Vec::new(), Some((Vec::new(), false)));
+    };
+    let mut ids: BTreeSet<String> = named.into_iter().map(|plugin| plugin.id).collect();
     let mut queue: Vec<String> = ids.iter().cloned().collect();
     while let Some(id) = queue.pop() {
         for dep in installed
@@ -175,17 +176,18 @@ fn plugin_rules_for_root(
     ids.retain(|id| {
         id != "lute.core" && installed.get(id).is_none_or(|p| !p.loaded.lints.is_empty())
     });
-    (Vec::new(), ids.into_iter().collect(), false)
+    let skipped = (!ids.is_empty()).then(|| (ids.into_iter().collect(), false));
+    (Vec::new(), skipped)
 }
 
-/// The one line saying the rules of `plugins` did not run in the project at
-/// `root`.
+/// The one line saying which plugin lint rules did not run in the project at
+/// `root`: those of `plugins`, or, when none can be told, the profile's.
 fn skipped_rules_line(root: &Path, plugins: &[String], resolves: bool) -> String {
     let names: Vec<String> = plugins.iter().map(|id| format!("`{id}`")).collect();
-    let noun = if plugins.len() == 1 {
-        "plugin"
-    } else {
-        "plugins"
+    let rules = match names.as_slice() {
+        [] => "the plugin lint rules".to_string(),
+        [one] => format!("the lint rules of plugin {one}"),
+        many => format!("the lint rules of plugins {}", many.join(", ")),
     };
     let since = match (resolves, plugins) {
         (false, _) => "the profile does not resolve",
@@ -193,9 +195,7 @@ fn skipped_rules_line(root: &Path, plugins: &[String], resolves: bool) -> String
         (true, _) => "they do not load",
     };
     format!(
-        "lute lint: the lint rules of {noun} {} did not run, since {since} — see \
-         `lute check --project {}`",
-        names.join(", "),
+        "lute lint: {rules} did not run, since {since} — see `lute check --project {}`",
         root.display()
     )
 }
@@ -421,9 +421,9 @@ fn lint_target(
         let manifest = project_for_root(&root, cache)?;
         let project = manifest.config();
         let providers = cache.providers(providers_dir, Some(&root), project);
-        let (plugin_rules, skipped, resolves) = plugin_rules_for_root(project);
-        if !skipped.is_empty() {
-            let line = skipped_rules_line(&root, &skipped, resolves);
+        let (plugin_rules, skipped) = plugin_rules_for_root(project);
+        if let Some((plugins, resolves)) = skipped {
+            let line = skipped_rules_line(&root, &plugins, resolves);
             aggregated.skipped.push(line);
         }
 
