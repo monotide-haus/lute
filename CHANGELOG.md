@@ -45,6 +45,7 @@ table.
 ### Fixed
 
 - `lute beats`, `scenario`, `lore`, `impact`, `constraints` and `context --node` answer negatively, with the diagnostics whole-project `check` prints, when a profile or plugin of the project does not load or has another error that stops `check`. They used to report what was left and exit `0`. (#445)
+- `lute lint` no longer answers `ok` when a plugin of the default profile does not load: its lint rules did not run, so it names the plugin in one line that points at `lute check`, and exits `1` (with `--json`, `LINT_FAILED` with the line as `error.message`). (#448)
 
 ## [0.55.0] - 2026-12-26
 
