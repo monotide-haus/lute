@@ -182,13 +182,19 @@ def checked_report(context: str, text: str, tier: str, project: str, phase: str)
 
 
 def first_iteration_instructions(context: str, profile: Path, iterations: int) -> int:
-    """Instructions of the first timed iteration. `--dump-before` cuts the
-    profile at each clock read: `lute-bench` reads the clock once to start its
-    loop, once before every iteration and after the last, and once to stop, and
-    nothing earlier reads it. So the third part is the first iteration, however
-    often this machine let the loop repeat it, in any build."""
-    lines = profile.read_text(encoding="utf-8", errors="replace").splitlines()
-    parts = [int(line.split()[1]) for line in lines if line.startswith("totals:")]
+    """Instructions of the first timed iteration, on the main thread.
+    `--dump-before` cuts the profile at each clock read, and `lute-bench`'s
+    main thread reads the clock only around its loop: once to start, before
+    every iteration and after the last, and once to stop. So its third part is
+    the first iteration, however often this machine let the loop repeat it.
+    Threads of the build's pool read the clock a varying number of times, hence
+    `--separate-threads`."""
+    parts, thread = [], None
+    for line in profile.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("thread:"):
+            thread = int(line.split()[1])
+        elif line.startswith("totals:") and thread == 1:
+            parts.append(int(line.split()[1]))
     if len(parts) != iterations + 4:
         error(f"{context}: {len(parts)} profile parts for {iterations} iterations; the loop's clock reads changed")
     return parts[2]
@@ -205,6 +211,7 @@ def count_cell(label: str, binary: Path, root: Path, tier: str, project: str, sc
         "--tool=callgrind",
         "--dump-before=clock_gettime*",
         "--combine-dumps=yes",
+        "--separate-threads=yes",
         f"--callgrind-out-file={profile}",
         str(binary),
         "--root",

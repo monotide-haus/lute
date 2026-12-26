@@ -23,7 +23,7 @@ THRESHOLD = 1.10
 COUNTED_PHASES = {"serialization"}
 TIME = "perIterationUs"
 COUNT = "instructionsPerIteration"
-# Two builds of one source differ by under COUNT_SPREAD.
+# Counts of two builds of one source, and of two runs, differ by under 0.7%.
 COUNT_THRESHOLD = 1.02
 
 
