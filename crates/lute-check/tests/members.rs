@@ -778,9 +778,9 @@ fn a_gate_and_a_when_are_one_condition_where_nothing_runs_between_them() {
 }
 
 /// Where something can run between the raise and the `when` — another beat of
-/// a `sequence` raise, a quest that listens under `judge: before` — a fact may
-/// have changed, and only what the gate says by itself is certain. Only the
-/// project pass knows whether anything can.
+/// a `sequence` raise, a quest with an objective there under `judge: before` —
+/// a fact may have changed, and only what the gate says by itself is certain.
+/// Only the project pass knows whether anything can.
 #[test]
 fn a_when_is_apart_from_the_gate_only_where_something_can_run_between_them() {
     use OccasionJudge::{After, Before};
@@ -821,15 +821,17 @@ fn a_when_is_apart_from_the_gate_only_where_something_can_run_between_them() {
             "<objective id=\"o\" title=\"O\" on=\"{on}\" done=\"true\"/>"
         ))
     };
-    let handler = quest("<on event=\"talk\">\n    @narrator: Heard.\n  </on>");
-    for listening in [objective("talk"), handler] {
-        assert_eq!(dead(First, Before, all, "", &[&listening]), [0, 0]);
-        assert_eq!(dead(Sequence, After, all, "", &[&listening]), [0, 1]);
-    }
+    let listening = objective("talk");
+    assert_eq!(dead(First, Before, all, "", &[&listening]), [0, 0]);
+    assert_eq!(dead(Sequence, After, all, "", &[&listening]), [0, 1]);
     assert_eq!(
         dead(First, Before, all, "", &[&objective("landed")]),
         [0, 1]
     );
+    // #457: an `<on>` handler runs after the beats, so it changes nothing
+    // their `when`s read.
+    let handler = quest("<on event=\"talk\">\n    @narrator: Heard.\n  </on>");
+    assert_eq!(dead(First, Before, all, "", &[&handler]), [0, 1]);
 }
 
 /// The project pass, too, reads the gate's member as some member where only
