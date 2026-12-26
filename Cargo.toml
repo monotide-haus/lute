@@ -7,7 +7,7 @@ version = "0.55.0"
 edition = "2024"
 # The toolchain of rust-toolchain.toml: the one CI builds and tests with. No
 # crate is published, so this only tells who builds from source what works.
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 license = "MIT"
 publish = false
 
