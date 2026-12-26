@@ -194,7 +194,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-deny
-        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: cargo-deny
       - name: cargo fmt
@@ -232,7 +232,7 @@ jobs:
           key: ${{ startsWith(matrix.part, 'cli-snapshots-') && 'cli-snapshots' || matrix.part }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: cargo-nextest
       # Lists every test of the crates, each marked as run by this part or not.
@@ -440,7 +440,7 @@ jobs:
       # The version `packages/runtime/scripts/wasm-bindgen.ts` asks for.
       - name: Install wasm-bindgen CLI
         if: steps.built.outputs.cache-hit != 'true'
-        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: wasm-bindgen@0.2.131
       - name: Setup Bun
