@@ -4,7 +4,8 @@
 //!   engine raises it only while the condition holds (it may read
 //!   `occasion.target`, the member the occasion is raised for). A beat
 //!   answering the occasion can only be presented while the gate holds, so
-//!   the checker judges the beat's `when` together with it.
+//!   the checker judges the beat's `when` together with it — where nothing
+//!   runs between the two ([`BeatSeam::when_apart`]).
 //! - **Terminal state.** A schema MAY declare `terminal: "<condition>"` (or
 //!   `terminal: { when: "<condition>", persists: true }`, an ending that
 //!   outlives runs on purpose): once it holds the engine raises no
@@ -22,11 +23,11 @@ use std::collections::BTreeMap;
 
 use lute_core_span::{Diagnostic, Layer, Severity, Span};
 use lute_manifest::relations::{EntityKindDecl, KindShape};
-use lute_manifest::schema::{OccasionDecl, OccasionTarget};
+use lute_manifest::schema::{OccasionDecl, OccasionJudge, OccasionSelect, OccasionTarget};
 use lute_manifest::semantics::gates::target_member;
 use lute_manifest::semantics::occasion_bind::mentions_target;
 
-use crate::occasion_bind::instantiate;
+use crate::occasion_bind::{binds_target, instantiate, instantiate_outside_patterns};
 
 /// The project's `terminal:` from every declaration (in order, duplicates
 /// once): one condition as written, several joined by `||` — the game is
@@ -270,8 +271,8 @@ pub fn beat_members(
 /// What a beat's eligibility is judged under (dsl 0.27.0 §4): its
 /// occasion's gate and the project's terminal condition, conjoined with
 /// its own `when`. Each list holds one condition per member `occasion.target`
-/// ranges over (one when nothing reads it); the beat is dead when every one
-/// of them is provably false.
+/// ranges over (one when nothing reads it); the beat is dead when, for every
+/// member, its condition in one of the two readings is provably false.
 #[derive(Clone, Debug)]
 pub struct BeatSeam {
     /// The occasion's declared gate, as written.
@@ -282,6 +283,17 @@ pub struct BeatSeam {
     pub gate_conds: Vec<String>,
     /// `gate && !terminal && when`, per member.
     pub conds: Vec<String>,
+    /// `conds` with `occasion.target` left unbound in fact-query patterns,
+    /// in the same order (empty when none reads it): the reading that knows
+    /// a member's fact is also some member's (`holds(R, ['_'])`), which the
+    /// bound one does not.
+    pub pattern_conds: Vec<String>,
+    /// Whether the `when` is left out of `conds`: the gate and `!terminal`
+    /// are decided when the occasion is raised, a `select: sequence` beat's
+    /// `when` again after the raise's earlier beats, and under
+    /// `judge: before` every `when` after the quests. A fact or a value may
+    /// have changed by then, so they are not one condition.
+    pub when_apart: bool,
 }
 
 /// The [`BeatSeam`] of a beat answering `on` (for `target`) with `when`,
@@ -365,7 +377,9 @@ fn seam_with(
     if gate.is_none() && terminal.is_none() {
         return None;
     }
-    let when = when.map(str::trim).filter(|w| !w.is_empty());
+    let when_apart = decl
+        .is_some_and(|d| d.select == OccasionSelect::Sequence || d.judge == OccasionJudge::Before);
+    let when = when.map(str::trim).filter(|w| !w.is_empty() && !when_apart);
     let reads_target = gate.is_some_and(mentions_target) || when.is_some_and(mentions_target);
     let members: Vec<Option<String>> = if reads_target {
         let ms = members?;
@@ -376,32 +390,40 @@ fn seam_with(
     } else {
         vec![None]
     };
-    let ground = |cel: &str, m: &Option<String>| match m {
-        Some(m) => instantiate(cel, m),
+    let bound = |cel: &str, m: &Option<String>, bind: fn(&str, &str) -> String| match m {
+        Some(m) => bind(cel, m),
         None => cel.to_string(),
     };
-    let mut gate_conds = Vec::new();
-    let mut conds = Vec::new();
-    for m in &members {
+    let joined = |m: &Option<String>, bind: fn(&str, &str) -> String| {
         let mut parts = Vec::new();
         if let Some(g) = gate {
-            let g = ground(g, m);
-            gate_conds.push(g.clone());
-            parts.push(format!("({g})"));
+            parts.push(format!("({})", bound(g, m, bind)));
         }
         if let Some(t) = terminal {
             parts.push(format!("!({t})"));
         }
         if let Some(w) = when {
-            parts.push(format!("({})", ground(w, m)));
+            parts.push(format!("({})", bound(w, m, bind)));
         }
-        conds.push(parts.join(" && "));
-    }
+        parts.join(" && ")
+    };
+    let pattern_conds = if gate.is_some_and(binds_target) || when.is_some_and(binds_target) {
+        members
+            .iter()
+            .map(|m| joined(m, instantiate_outside_patterns))
+            .collect()
+    } else {
+        Vec::new()
+    };
     Some(BeatSeam {
         gate: gate.map(str::to_string),
         terminal: terminal.map(str::to_string),
-        gate_conds,
-        conds,
+        gate_conds: gate.map_or_else(Vec::new, |g| {
+            members.iter().map(|m| bound(g, m, instantiate)).collect()
+        }),
+        conds: members.iter().map(|m| joined(m, instantiate)).collect(),
+        pattern_conds,
+        when_apart,
     })
 }
 
@@ -423,7 +445,12 @@ impl BeatSeam {
     pub fn judge(&self, mut dead: impl FnMut(&str) -> bool) -> SeamVerdict {
         if !self.gate_conds.is_empty() && self.gate_conds.iter().all(|c| dead(c)) {
             SeamVerdict::GateDead
-        } else if self.conds.iter().all(|c| dead(c)) {
+        } else if self
+            .conds
+            .iter()
+            .enumerate()
+            .all(|(i, c)| dead(c) || self.pattern_conds.get(i).is_some_and(|p| dead(p)))
+        {
             SeamVerdict::Dead
         } else {
             SeamVerdict::Live
@@ -456,7 +483,7 @@ impl BeatSeam {
                 if let Some(t) = &self.terminal {
                     under.push(format!("the project's `terminal: {t}` does not hold yet"));
                 }
-                let what = match when {
+                let what = match when.filter(|_| !self.when_apart) {
                     Some(w) => format!("its `when` `{}` is provably false", w.trim()),
                     None => "it can never be presented".to_string(),
                 };

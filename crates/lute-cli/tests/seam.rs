@@ -1095,3 +1095,58 @@ fn a_def_gate_over_a_negated_fact_is_quoted_as_written_and_names_the_fact() {
     );
     assert!(gate["expr"].is_object(), "{v}");
 }
+
+/// #446: `poke` is raised only for a person who is ready, so a beat that
+/// needs nobody to be can never be presented — the gate reads
+/// `occasion.target`, the `when` reads `_`, and the two are one condition.
+#[test]
+fn check_judges_the_gate_and_a_kind_beats_when_together() {
+    let dir = lute_scratch::ScratchDir::named("seam-some-member");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { p: true }\n\
+         defaults:\n  uses: [world.schema.yaml]\n",
+    );
+    write(
+        &dir,
+        "plugins/p/plugin.yaml",
+        "id: p\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  occasions: occasions/\n",
+    );
+    write(
+        &dir,
+        "plugins/p/occasions/o.yaml",
+        "occasions:\n  poke: { select: first, target: { prefix: person, entity: person }, \
+         raisedWhen: \"holds('ready', [occasion.target])\" }\n",
+    );
+    write(
+        &dir,
+        "world.schema.yaml",
+        "entities:\n  person: { members: [ann, bo] }\nrelations:\n  \
+         ready: { args: [person], tier: run }\n",
+    );
+    write(
+        &dir,
+        "scenes/meet.lute",
+        "---\nkind: scene\nid: meet\n---\n## Shot 1.\n::assert{ready(ann)}\n@narrator: Ann is ready.\n",
+    );
+    write(
+        &dir,
+        "lore/poke.lute",
+        "---\nkind: lore\nid: pokes\ntitle: Pokes\n---\n\
+         <beat id=\"never\" on=\"poke\" target=\"kind:person\" once=\"false\" \
+         when=\"!holds('ready', ['_'])\">\n  @narrator: Nobody is.\n</beat>\n",
+    );
+    let o = Command::new(BIN)
+        .args(["check", "--project", dir.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert_eq!(t.matches("[E-BEAT-UNREACHABLE]").count(), 1, "{t}");
+    assert!(
+        t.contains("beat `pokes.never` is never eligible") && t.contains("`raisedWhen:"),
+        "{t}"
+    );
+}

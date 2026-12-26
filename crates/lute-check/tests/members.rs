@@ -13,7 +13,9 @@ use lute_check::{
     check_fact_guards, check_project_beats, compute_must, fold_env, stable_seeds,
 };
 use lute_core_span::{Diagnostic, Severity};
-use lute_manifest::schema::{OccasionDecl, OccasionSelect, OccasionTarget, RewardKindDecl};
+use lute_manifest::schema::{
+    OccasionDecl, OccasionJudge, OccasionSelect, OccasionTarget, RewardKindDecl,
+};
 
 fn input(text: &str) -> CheckInput {
     gated_input(text, None)
@@ -21,6 +23,15 @@ fn input(text: &str) -> CheckInput {
 
 /// [`input`] with the `talk` occasion raised only when `gate` holds.
 fn gated_input(text: &str, gate: Option<&str>) -> CheckInput {
+    talk_input(text, gate, OccasionSelect::First, OccasionJudge::After)
+}
+
+fn talk_input(
+    text: &str,
+    gate: Option<&str>,
+    select: OccasionSelect,
+    judge: OccasionJudge,
+) -> CheckInput {
     let mut snapshot = lute_manifest::core::load_core_snapshot();
     // A reward that retracts `locked(door)`.
     snapshot.reward_kinds.insert(
@@ -38,7 +49,16 @@ fn gated_input(text: &str, gate: Option<&str>) -> CheckInput {
             name.into(),
             OccasionDecl {
                 name: name.into(),
-                select: OccasionSelect::First,
+                select: if name == "talk" {
+                    select
+                } else {
+                    OccasionSelect::First
+                },
+                judge: if name == "talk" {
+                    judge
+                } else {
+                    OccasionJudge::After
+                },
                 target: OccasionTarget::Domain {
                     prefix: entity.into(),
                     entity: entity.into(),
@@ -674,4 +694,70 @@ fn a_def_of_one_document_does_not_settle_the_other_beats_condition() {
         text("b", "false", ""),
     ]);
     assert_eq!(ties, 1);
+}
+
+/// #446: the occasion's gate and the beat's `when` are one condition, also
+/// when one reads the member and the other any member. Where the `when` is
+/// judged after something else has run since the gate was — an earlier beat of
+/// a `sequence` raise, the quests under `judge: before` — a fact may have
+/// changed, and only what the gate says by itself is certain.
+#[test]
+fn a_gate_and_a_when_are_one_condition_where_nothing_runs_between_them() {
+    use OccasionJudge::{After, Before};
+    use OccasionSelect::{All, First, Sequence};
+    const MINE: &str = "holds('open', [occasion.target])";
+    const ANY: &str = "holds('open', ['_'])";
+    const NOT_MINE: &str = "!holds('open', [occasion.target])";
+    const NOT_ANY: &str = "!holds('open', ['_'])";
+    let dead = |select, judge, target: &str, gate: &str, when: &str| {
+        let text = rota(
+            &format!("{SHUT}  gone: {{ args: [villager], tier: run }}\n"),
+            &format!(
+                "<beat id=\"a\" on=\"talk\" target=\"{target}\" once=\"false\" \
+                 when=\"{when}\">\n  @narrator: a\n</beat>\n"
+            ),
+        );
+        let p = analyze(&talk_input(&text, Some(gate), select, judge));
+        coded(&p.per_file, "E-BEAT-UNREACHABLE").len()
+            + coded(&p.project, "E-BEAT-UNREACHABLE").len()
+    };
+    let all = "kind:villager";
+    assert_eq!(dead(First, After, all, MINE, NOT_ANY), 1);
+    assert_eq!(dead(All, After, all, MINE, NOT_ANY), 1);
+    assert_eq!(dead(First, After, "villager.mara", MINE, NOT_ANY), 1);
+    // A value read beside the query is judged for the member too.
+    let but_tomas = "holds('open', [occasion.target]) && occasion.target != 'tomas'";
+    assert_eq!(dead(First, After, all, but_tomas, NOT_ANY), 1);
+    // A single-target beat reads its own member, whatever another beat's
+    // members type `occasion.target` with in the document.
+    let p = analyze(&gated_input(
+        &lore(
+            "<beat id=\"hi\" on=\"talk\" target=\"villager.mara\" once=\"false\">\n  \
+             @narrator: hi\n</beat>\n\n\
+             <beat id=\"land\" on=\"landed\" target=\"kind:fish\" once=\"false\">\n  \
+             @narrator: a fish\n</beat>\n",
+        ),
+        Some("occasion.target == 'mara' && !holds('found', [occasion.target])"),
+    ));
+    let dead_beats = [&p.per_file, &p.project].map(|ds| coded(ds, "E-BEAT-UNREACHABLE").len());
+    assert_eq!(dead_beats, [0, 0], "{:?}", diagnostics(&p));
+    // The other way round: the gate reads any member, the `when` this one.
+    assert_eq!(dead(First, After, all, NOT_ANY, MINE), 1);
+    // Some member's fact says nothing of this one's.
+    assert_eq!(dead(First, After, all, ANY, NOT_MINE), 0);
+    // An earlier beat or a quest may take the fact away before the `when`.
+    assert_eq!(dead(Sequence, After, all, MINE, NOT_ANY), 0);
+    assert_eq!(dead(First, Before, all, MINE, NOT_ANY), 0);
+    assert_eq!(dead(Sequence, After, all, MINE, NOT_MINE), 0);
+    // A gate no member can pass is certain however the beats are judged.
+    assert_eq!(
+        dead(
+            Sequence,
+            After,
+            all,
+            "holds('gone', [occasion.target])",
+            "true"
+        ),
+        1
+    );
 }

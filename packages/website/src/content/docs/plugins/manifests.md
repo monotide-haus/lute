@@ -166,6 +166,7 @@ A beat answering a gated occasion can only be presented while the gate holds, so
 
 - The gate's text is checked like any condition slot. An error in it is reported at the beat's `on`, prefixed ``occasion `enter`'s `raisedWhen: …`:``.
 - A beat for which the gate is provably false is `E-BEAT-UNREACHABLE` (`E-ENTRY-UNREACHABLE` for an entry): the engine never raises the occasion for it. So is a beat whose `when` is provably false whenever the gate holds, since the engine raises no occasion otherwise. In whole-project `lute check` the gate's `holds(…)` is decided from the project's [fact analysis](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards): when nothing in the project can assert `canEnter(office)`, every `enter` beat for `room.office` is never eligible.
+- The gate and the `when` are one condition, member by member, also when one reads `occasion.target` and the other any member: under `raisedWhen: "holds('canEnter', [occasion.target])"`, a `when` of `!holds('canEnter', ['_'])` never holds. That needs nothing to run between the two. A `select: sequence` beat's `when` is judged again after the earlier beats of the raise, and under `judge: before` the quests are judged first, either of which may change what the gate saw. There the `when` is judged by itself, and the seam makes a beat unreachable only when the gate (under `terminal:`) can never hold.
 - A beat that is never eligible this way takes no part in `W-BEAT-PRIORITY-TIE`.
 - The relations the gate reads count as read for `W-RELATION-UNREAD`.
 
