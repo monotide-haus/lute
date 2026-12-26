@@ -307,16 +307,17 @@ pub(crate) fn judged_later(decl: Option<&OccasionDecl>) -> bool {
 }
 
 /// What one project root can run between the raise of an occasion and the
-/// `when` of a beat answering it: under `judge: before` the quests that listen
-/// to the occasion, on a `select: sequence` one the other beats of the raise.
-/// Where something can, a fact or a value may have changed, so the gate and
-/// the `when` are not one condition ([`BeatSeam`]). One document alone cannot
+/// `when` of a beat answering it: under `judge: before` the quests with an
+/// objective at the occasion (the `<on>` handlers that answer run after the
+/// beats), on a `select: sequence` one the other beats of the raise. Where
+/// something can, a fact or a value may have changed, so the gate and the
+/// `when` are not one condition ([`BeatSeam`]). One document alone cannot
 /// tell, and the per-file pass keeps the two apart wherever a `when` is judged
 /// later than the raise.
 #[derive(Debug)]
 pub struct Interleaving<'a> {
-    /// The occasions some quest listens to (`<objective on>`, `<on event>`).
-    heard: BTreeSet<&'a str>,
+    /// The occasions some quest has an `<objective on>` for.
+    objective_occasions: BTreeSet<&'a str>,
     /// The beats of the `select: sequence` occasions.
     sequenced: Vec<Sequenced<'a>>,
 }
@@ -354,18 +355,15 @@ impl<'a> Interleaving<'a> {
 
     /// [`Interleaving::of`] with the root's [`project_beats`] at hand.
     pub(crate) fn of_beats(docs: &[ProjectDoc<'a>], beats: &[ProjectBeat<'a>]) -> Self {
-        let heard = docs
+        let objective_occasions = docs
             .iter()
             .flat_map(|item| &item.doc.quests)
             .flat_map(|q| &q.body)
             .filter_map(|node| {
-                if let Node::Objective(o) = node {
-                    o.on.as_ref().map(|(on, _)| on.as_str())
-                } else if let Node::On(handler) = node {
-                    Some(handler.event.as_str())
-                } else {
-                    None
-                }
+                let Node::Objective(o) = node else {
+                    return None;
+                };
+                o.on.as_ref().map(|(on, _)| on.as_str())
             })
             .collect();
         let sequenced = beats
@@ -384,7 +382,10 @@ impl<'a> Interleaving<'a> {
                 kind_targets: b.kind_targets.clone(),
             })
             .collect();
-        Self { heard, sequenced }
+        Self {
+            objective_occasions,
+            sequenced,
+        }
     }
 
     /// Whether something can run between the raise of `on` and the `when` of
@@ -394,7 +395,7 @@ impl<'a> Interleaving<'a> {
         let Some(decl) = folded.occasions.get(on).filter(|d| judged_later(Some(d))) else {
             return false;
         };
-        if decl.judge == OccasionJudge::Before && self.heard.contains(on) {
+        if decl.judge == OccasionJudge::Before && self.objective_occasions.contains(on) {
             return true;
         }
         if decl.select != OccasionSelect::Sequence {
