@@ -537,3 +537,35 @@ fn a_profile_that_does_not_resolve_is_not_reported_as_a_plugin_that_does_not_loa
         assert!(!stdout.contains("load"), "{stdout}");
     }
 }
+
+/// #456: with `extends` in a circle which plugins the profile names cannot be
+/// told, and the run still did not use their rules.
+#[test]
+fn a_profile_that_extends_in_a_circle_does_not_resolve() {
+    let dir = lute_scratch::ScratchDir::named("lint-extends-cycle");
+    write(&dir.join("scene.lute"), CLEAN_SCENE);
+    write(
+        &dir.join("lute.project.yaml"),
+        "defaultProfile: a\nprofiles:\n  a: { extends: b, plugins: { house: true } }\n  \
+         b: { extends: a, plugins: {} }\n",
+    );
+    write(
+        &dir.join("plugins/house/plugin.yaml"),
+        "id: house\nversion: 0.1.0\nkind: capability\ndepends: []\nexports: { lints: lints/ }\n",
+    );
+    write(
+        &dir.join("plugins/house/lints/shots.yaml"),
+        "lints:\n  - id: too-few-shots\n    target: scene\n    when: \"scene.sections < 3\"\n    \
+         level: warn\n    message: \"too few shots\"\n",
+    );
+
+    let project = dir.to_str().unwrap();
+    let line = format!(
+        "lute lint: the plugin lint rules did not run, since the profile does not resolve — see \
+         `lute check --project {project}`"
+    );
+    let out = run(&["lint", "--project", project]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{stdout}");
+    assert!(stdout.lines().any(|l| l == line), "{stdout}");
+}
