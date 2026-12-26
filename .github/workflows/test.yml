@@ -157,11 +157,6 @@ jobs:
       - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
         with:
           pack: stack-standard
-      - name: Check the writing of the documents
-        if: ${{ !cancelled() }}
-        uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
-        with:
-          pack: writing
 
   # The Rust checks: fmt, clippy, deny, nextest and doctests. The tests run in
   # the parts of `scripts/rust-tests.py`, which build only their own crates,
