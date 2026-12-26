@@ -29,6 +29,56 @@ use crate::value::{UnresolvedAtom, Value};
 /// A ground fact: relation and argument constants.
 pub type Fact = (String, Vec<String>);
 
+/// The base facts of a world: one set, shared by the copies of the world until
+/// one of them writes to it. A `&mut` use copies a shared set first, so copying
+/// a world costs a reference count.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Facts(Arc<BTreeSet<Fact>>);
+
+impl Facts {
+    /// The set itself, shared.
+    pub(crate) fn shared(&self) -> Arc<BTreeSet<Fact>> {
+        Arc::clone(&self.0)
+    }
+}
+
+impl std::ops::Deref for Facts {
+    type Target = BTreeSet<Fact>;
+    fn deref(&self) -> &BTreeSet<Fact> {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Facts {
+    fn deref_mut(&mut self) -> &mut BTreeSet<Fact> {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+impl From<BTreeSet<Fact>> for Facts {
+    fn from(facts: BTreeSet<Fact>) -> Self {
+        Self(Arc::new(facts))
+    }
+}
+
+impl FromIterator<Fact> for Facts {
+    fn from_iter<I: IntoIterator<Item = Fact>>(iter: I) -> Self {
+        iter.into_iter().collect::<BTreeSet<_>>().into()
+    }
+}
+
+impl serde::Serialize for Facts {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Facts {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        BTreeSet::deserialize(deserializer).map(Self::from)
+    }
+}
+
 /// A variable binding produced by the body join.
 pub type Binding = BTreeMap<String, String>;
 

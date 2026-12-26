@@ -9,6 +9,7 @@ use serde_json::Value as Json;
 use super::project::ExecProject;
 use super::world::World;
 use crate::UnresolvedAtom;
+use crate::datalog::Fact;
 use crate::{BridgeQueues, Carry, Machine, Seed};
 
 /// A finished walk: its carry and host-collected transcript.
@@ -36,13 +37,17 @@ pub fn absorb(p: &ExecProject, w: &mut World, outcome: &Walked) {
     w.facts = carry.base_facts.clone();
     // 0.55.0 §2: scene facts end with the walk, and the seeds are restored.
     if !p.scene_relations.is_empty() {
-        w.facts.retain(|(rel, _)| !p.scene_relations.contains(rel));
-        w.facts.extend(
-            p.seed_facts
-                .iter()
-                .filter(|(rel, _)| p.scene_relations.contains(rel))
-                .cloned(),
-        );
+        let scene = |f: &&Fact| p.scene_relations.contains(&f.0);
+        // Only when the two differ: a write copies the whole set.
+        if !w
+            .facts
+            .iter()
+            .filter(scene)
+            .eq(p.seed_facts.iter().filter(scene))
+        {
+            w.facts.retain(|(rel, _)| !p.scene_relations.contains(rel));
+            w.facts.extend(p.seed_facts.iter().filter(scene).cloned());
+        }
     }
     w.quest_facts = carry.quest_facts.clone();
     w.quests = carry.quest_status.clone();

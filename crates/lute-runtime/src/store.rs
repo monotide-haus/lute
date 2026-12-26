@@ -22,7 +22,7 @@ use serde_json::Value as Json;
 use lute_ir::LabelForms;
 
 use super::expr::{self, Expr};
-use crate::datalog::{Fact, Program};
+use crate::datalog::{Fact, Facts, Program};
 use crate::eval::{Read, ReservedReadKind};
 use crate::schema::{RelVocab, StateSchema};
 use crate::{EffectiveState, EvalEnv, FactStore, UnresolvedAtom, Value};
@@ -54,7 +54,7 @@ pub(crate) type FactKeys = BTreeMap<String, Vec<usize>>;
 /// facts it supersedes — those of its relation holding other values on the
 /// same `key:` arguments. Returns what it removed, in fact order; re-asserting
 /// a live fact removes nothing.
-pub(crate) fn assert_fact(facts: &mut BTreeSet<Fact>, keys: &FactKeys, fact: Fact) -> Vec<Fact> {
+pub(crate) fn assert_fact(facts: &mut Facts, keys: &FactKeys, fact: Fact) -> Vec<Fact> {
     let superseded: Vec<Fact> = match keys.get(&fact.0) {
         Some(key) => facts
             .iter()
@@ -67,6 +67,10 @@ pub(crate) fn assert_fact(facts: &mut BTreeSet<Fact>, keys: &FactKeys, fact: Fac
             .collect(),
         None => Vec::new(),
     };
+    // Nothing to change: the set stays shared with the world it came from.
+    if superseded.is_empty() && facts.contains(&fact) {
+        return superseded;
+    }
     for old in &superseded {
         facts.remove(old);
     }
@@ -126,7 +130,7 @@ pub(crate) struct Store {
     rules_read_state: bool,
     rules_read_occasion_target: bool,
     /// Seeds ∪ asserted − retracted.
-    base: BTreeSet<Fact>,
+    base: Facts,
     /// `base` ∪ the derived least fixpoint (valid unless `dirty`).
     all: std::sync::Arc<BTreeSet<Fact>>,
     /// Derived relations whose last fixpoint read an undecided rule guard.
@@ -318,7 +322,10 @@ impl Store {
     fn from_schema(art: &Json, schema: std::sync::Arc<StoreSchema>, world: Option<World>) -> Self {
         let (values, base) = match world {
             Some(world) => world,
-            None => (schema.defaults.clone(), seed_facts(art, schema.derive)),
+            None => (
+                schema.defaults.clone(),
+                seed_facts(art, schema.derive).into(),
+            ),
         };
         Self {
             store_schema: std::sync::Arc::clone(&schema),
@@ -487,11 +494,12 @@ impl Store {
 
     /// Retract every base fact of `rel` matching `args` (`_` is a wildcard).
     pub(crate) fn retract(&mut self, rel: &str, args: &[String]) {
-        self.base.retain(|(r, a)| {
-            !(r == rel
-                && a.len() == args.len()
-                && args.iter().zip(a).all(|(p, v)| p == "_" || p == v))
-        });
+        let matches = |(r, a): &Fact| {
+            r == rel && a.len() == args.len() && args.iter().zip(a).all(|(p, v)| p == "_" || p == v)
+        };
+        if self.base.iter().any(matches) {
+            self.base.retain(|f| !matches(f));
+        }
         self.dirty = true;
     }
 
@@ -506,7 +514,7 @@ impl Store {
             self.all = all;
             self.undecided = undecided;
         } else {
-            self.all = std::sync::Arc::new(self.base.clone());
+            self.all = self.base.shared();
             self.undecided.clear();
         }
     }
@@ -616,7 +624,7 @@ impl Store {
         &self.derived_reads
     }
 
-    pub(crate) fn into_parts(self) -> (BTreeMap<String, Value>, BTreeSet<Fact>) {
+    pub(crate) fn into_parts(self) -> (BTreeMap<String, Value>, Facts) {
         (self.values, self.base)
     }
 }
@@ -664,7 +672,7 @@ pub(crate) fn json_to_value(j: &Json) -> Option<Value> {
 /// an exact match returns the same closure the fixpoint would.
 #[derive(Debug)]
 struct LastClosure {
-    base: BTreeSet<Fact>,
+    base: Facts,
     values: BTreeMap<String, Value>,
     all: std::sync::Arc<BTreeSet<Fact>>,
     undecided: BTreeMap<String, Vec<UnresolvedAtom>>,
@@ -691,11 +699,20 @@ impl LastClosure {
         std::sync::Arc<BTreeSet<Fact>>,
         BTreeMap<String, Vec<UnresolvedAtom>>,
     ) {
+        // Without rules the closure is the base facts themselves: nothing to
+        // remember or compare.
+        if store.program.is_empty() {
+            return (store.base.shared(), BTreeMap::new());
+        }
         let memo = &store.store_schema.last_closure;
-        let last = memo
+        let mut last = memo
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(hit) = last.as_ref().filter(|l| l.matches(store)) {
+        if let Some(hit) = last.as_mut().filter(|l| l.matches(store)) {
+            // The same facts may come in another allocation (a fresh seed, a
+            // write taken back). Keep the caller's, so that its next lookup
+            // compares pointers and not every fact.
+            hit.base = store.base.clone();
             return (std::sync::Arc::clone(&hit.all), hit.undecided.clone());
         }
         drop(last);
@@ -724,7 +741,7 @@ fn same_value(a: &Value, b: &Value) -> bool {
 }
 
 /// A live world a Store starts from: state values and base facts.
-pub(crate) type World = (BTreeMap<String, Value>, BTreeSet<Fact>);
+pub(crate) type World = (BTreeMap<String, Value>, Facts);
 
 /// The artifact's `seedFacts` as base facts (none when rules are unapplied).
 fn seed_facts(art: &Json, derive: bool) -> BTreeSet<Fact> {
