@@ -1,14 +1,18 @@
 name: Writing
 
 # The documents change without any crate, so this does not wait for `test.yml`,
-# whose `paths:` leave them out.
+# whose `paths:` leave them out. It runs the two shared checks of documents:
+# their writing, and the data under `docs/`.
 on:
   push:
     branches: [main]
     paths: &documents
       - "**/*.md"
       - "**/*.mdx"
+      - "docs/**"
       - ".agent-packs.yaml"
+      - ".agent-packs.lock"
+      - ".docs-baseline.json"
       - ".github/workflows/writing.yml"
   pull_request:
     paths: *documents
@@ -23,7 +27,7 @@ permissions:
 
 jobs:
   writing:
-    name: Writing of the documents
+    name: Writing and data of the documents
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -35,3 +39,6 @@ jobs:
       - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
         with:
           pack: writing
+      - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
+        with:
+          pack: docs
