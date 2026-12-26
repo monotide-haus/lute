@@ -27,20 +27,30 @@ pub fn binds_target(cel: &str) -> bool {
 /// (`user.bond[occasion.target]` → `user.bond.aria` / `run.visits["lab-b2"]`),
 /// any other read by the string literal `'aria'`.
 pub fn instantiate(cel: &str, member: &str) -> String {
-    rewrite(cel, member, true)
+    rewrite(cel, member, |_| true)
 }
 
 /// Like [`instantiate`], but only the positions that need a ground member
 /// (pattern arguments, family indexes) are replaced; an ordinary read keeps
 /// reading the (declared) `occasion.target` path.
 pub fn instantiate_bound(cel: &str, member: &str) -> String {
-    rewrite(cel, member, false)
+    rewrite(cel, member, |p| p != Position::Value)
 }
 
-fn rewrite(cel: &str, member: &str, values: bool) -> String {
+/// Like [`instantiate`], but a fact-query pattern argument keeps reading
+/// `occasion.target`: read so, what is known of the member's fact is known of
+/// "some member" too.
+pub(crate) fn instantiate_outside_patterns(cel: &str, member: &str) -> String {
+    rewrite(cel, member, |p| p != Position::PatternArg)
+}
+
+fn rewrite(cel: &str, member: &str, binds: impl Fn(Position) -> bool) -> String {
     let mut out = String::with_capacity(cel.len());
     let mut at = 0;
     for o in occurrences(cel) {
+        if !binds(o.position) {
+            continue;
+        }
         let list_context = cel[..o.range.0]
             .rmatch_indices('[')
             .next()
@@ -58,8 +68,7 @@ fn rewrite(cel: &str, member: &str, values: bool) -> String {
                 format!("'{}'", member.replace('\\', "\\\\").replace('\'', "\\'"))
             }
             Position::Index => lute_manifest::text::bracket_spelling(&["", member]),
-            Position::Value if values => format!("'{member}'"),
-            Position::Value => continue,
+            Position::Value => format!("'{member}'"),
         };
         out.push_str(&cel[at..o.range.0]);
         out.push_str(&replacement);

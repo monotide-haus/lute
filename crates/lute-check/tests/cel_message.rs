@@ -134,7 +134,7 @@ fn assignment_eq_gets_suggestion() {
         d.fixits
     );
     let edit = &d.fixits[0].edit[0];
-    let mut spliced = text.clone();
+    let mut spliced = text;
     spliced.replace_range(edit.span.byte_start..edit.span.byte_end, &edit.new_text);
     assert!(
         spliced.contains("run.act == 1"),

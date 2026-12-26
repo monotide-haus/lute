@@ -8,7 +8,6 @@ mod end_directive;
 mod lore;
 mod mock;
 mod party;
-mod quarantine;
 mod quest;
 mod quest_structure;
 mod walk;

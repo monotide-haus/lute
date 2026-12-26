@@ -29,6 +29,56 @@ use crate::value::{UnresolvedAtom, Value};
 /// A ground fact: relation and argument constants.
 pub type Fact = (String, Vec<String>);
 
+/// The base facts of a world: one set, shared by the copies of the world until
+/// one of them writes to it. A `&mut` use copies a shared set first, so copying
+/// a world costs a reference count.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Facts(Arc<BTreeSet<Fact>>);
+
+impl Facts {
+    /// The set itself, shared.
+    pub(crate) fn shared(&self) -> Arc<BTreeSet<Fact>> {
+        Arc::clone(&self.0)
+    }
+}
+
+impl std::ops::Deref for Facts {
+    type Target = BTreeSet<Fact>;
+    fn deref(&self) -> &BTreeSet<Fact> {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Facts {
+    fn deref_mut(&mut self) -> &mut BTreeSet<Fact> {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+impl From<BTreeSet<Fact>> for Facts {
+    fn from(facts: BTreeSet<Fact>) -> Self {
+        Self(Arc::new(facts))
+    }
+}
+
+impl FromIterator<Fact> for Facts {
+    fn from_iter<I: IntoIterator<Item = Fact>>(iter: I) -> Self {
+        iter.into_iter().collect::<BTreeSet<_>>().into()
+    }
+}
+
+impl serde::Serialize for Facts {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Facts {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        BTreeSet::deserialize(deserializer).map(Self::from)
+    }
+}
+
 /// A variable binding produced by the body join.
 pub type Binding = BTreeMap<String, String>;
 
@@ -239,13 +289,28 @@ impl Program {
         let max = self.strata.values().copied().max().unwrap_or(0);
         let mut round = 0;
         for s in 0..=max {
+            // The relations that grew in the round before; every rule runs in
+            // the first one.
+            let mut grew: Option<BTreeSet<&str>> = None;
             loop {
                 round += 1;
                 let mut new: BTreeSet<Fact> = BTreeSet::new();
+                let mut growing = BTreeSet::new();
                 for rule in &self.rules {
                     if self.strata.get(&rule.head.rel).copied().unwrap_or(0) != s {
                         continue;
                     }
+                    // Over relations that stayed as they were, a rule only
+                    // concludes again what it already has.
+                    if grew.as_ref().is_some_and(|grew| {
+                        !rule.body.iter().any(|lit| {
+                            matches!(lit, Lit::Atom { atom, .. } | Lit::Count { atom, .. }
+                                if grew.contains(atom.rel.as_str()))
+                        })
+                    }) {
+                        continue;
+                    }
+                    let before = new.len();
                     let mut unknown = Vec::new();
                     for binding in
                         solve_body(&rule.body, &out.facts, &self.kinds, state, &mut unknown)
@@ -256,6 +321,9 @@ impl Program {
                                 new.insert(fact);
                             }
                         }
+                    }
+                    if new.len() > before {
+                        growing.insert(rule.head.rel.as_str());
                     }
                     if !unknown.is_empty() {
                         let atoms = out.undecided.entry(rule.head.rel.clone()).or_default();
@@ -273,6 +341,7 @@ impl Program {
                     out.rank.insert(f.clone(), round);
                 }
                 out.facts.extend(new);
+                grew = Some(growing);
             }
         }
         self.propagate_undecided(&mut out.undecided);
@@ -810,10 +879,14 @@ fn extend(
         return next;
     }
     for b in bindings {
-        for (rel, args) in facts {
-            if rel != &atom.rel || args.len() != atom.terms.len() {
-                continue;
-            }
+        // The set is ordered by relation, then by arguments, so every match
+        // lies in the one run that starts with the terms this binding grounds.
+        let lead = atom.terms.iter().map_while(|t| ground_term(t, b)).collect();
+        let from: Fact = (atom.rel.clone(), lead);
+        for (_, args) in facts
+            .range(&from..)
+            .take_while(|(rel, args)| *rel == from.0 && args.starts_with(&from.1))
+        {
             if let Some(ext) = unify(&atom.terms, args, b) {
                 next.push(ext);
             }

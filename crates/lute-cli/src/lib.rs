@@ -98,7 +98,7 @@ mod codes;
 mod compile_all;
 mod context;
 #[cfg(test)]
-mod differential;
+mod differential_test;
 mod doctor;
 mod endings;
 mod engine_matrix;

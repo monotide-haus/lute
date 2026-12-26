@@ -540,7 +540,7 @@ fn scene_inline_refines_extends_base_default() {
     // Type-change refine (number -> string): flagged E-EXTENDS-STATE-TYPE, still
     // not E-STATE-REDECLARE (a scene may override, just never change the type).
     let retype = "---\nkind: scene\ncharacter: x\nseason: 1\nepisode: 1\nstate:\n  run.gold: { type: string }\n---\n## Shot 1.\n@x: hi\n";
-    let codes = check_codes(retype, imports.clone());
+    let codes = check_codes(retype, imports);
     assert!(
         codes.contains(&"E-EXTENDS-STATE-TYPE".to_string()),
         "a type-changing refinement must flag E-EXTENDS-STATE-TYPE; got {codes:?}"

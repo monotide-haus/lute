@@ -11,6 +11,7 @@ use lute_check::connectivity::{
     ambiguous_quest_ids, assemble_graph, check_reachability, live_assert_sites, quest_id_set,
     scene_key_set, unreachable_quest_ids,
 };
+use lute_check::gates::Interleaving;
 use lute_check::{
     CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDoc, RootVocab, SchemaImports, check,
     check_fact_guards, check_project_beats, compute_must, fold_env,
@@ -521,11 +522,21 @@ impl Project {
             .iter()
             .position(|(p, _)| p == Path::new(path))
             .expect("fixture path");
+        let views: Vec<_> = self
+            .docs
+            .iter()
+            .zip(&self.foldeds)
+            .map(|((path, doc), folded)| {
+                ProjectDoc::new(path, doc, &folded.typed, &folded.snapshot)
+            })
+            .collect();
+        let foldeds: Vec<&FoldedEnv> = self.foldeds.iter().collect();
         check_fact_guards(
             &self.docs[i].0,
             &self.docs[i].1,
             &self.foldeds[i],
             &self.env,
+            &Interleaving::of(&views, &foldeds),
             &self.per_file[i],
         )
     }

@@ -1468,7 +1468,7 @@ mod tests {
             (
                 Preserve::Conditions(vec![line.clone()]),
                 change(
-                    line.clone(),
+                    line,
                     ChangeKind::Field("guard".into()),
                     serde_json::json!({}),
                     serde_json::json!({}),

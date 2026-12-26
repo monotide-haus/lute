@@ -1,0 +1,129 @@
+{
+  "max-file-lines": {
+    "crates/lute-check/src/check/fold.rs": {
+      "count": 1877,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/clock_positions.rs": {
+      "count": 1762,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/decide.rs": {
+      "count": 1712,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/defassign.rs": {
+      "count": 2046,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/fact_check.rs": {
+      "count": 1732,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/fact_env.rs": {
+      "count": 2053,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/fact_must.rs": {
+      "count": 1608,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/inject.rs": {
+      "count": 1800,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/rel_schema.rs": {
+      "count": 2041,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-check/src/schema_import.rs": {
+      "count": 2340,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/cmd_context.rs": {
+      "count": 1963,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/codes/registry.rs": {
+      "count": 2158,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/knowledge.rs": {
+      "count": 1917,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/loc.rs": {
+      "count": 1675,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/rewrite.rs": {
+      "count": 2366,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/scaffold.rs": {
+      "count": 1929,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-cli/src/testcmd/runner.rs": {
+      "count": 2262,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-compile/src/ir.rs": {
+      "count": 2356,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-compile/src/lib.rs": {
+      "count": 1818,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-compile/src/normalize.rs": {
+      "count": 1644,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-manifest/src/loader.rs": {
+      "count": 2501,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-manifest/src/project.rs": {
+      "count": 1916,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-runtime/src/runtime.rs": {
+      "count": 1878,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-syntax/src/parser/mod.rs": {
+      "count": 1680,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    },
+    "crates/lute-trace/src/mock.rs": {
+      "count": 1796,
+      "expires": "2027-06-30",
+      "issue": "monotide-haus/lute#459"
+    }
+  }
+}

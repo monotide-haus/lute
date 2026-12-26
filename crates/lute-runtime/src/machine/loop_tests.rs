@@ -139,7 +139,7 @@ fn a_99_by_99_loop_completes() {
 /// A refused stream: nothing runs, and the refusal is `Code`'s load fault
 /// (`ExecProject` refuses the same document at load).
 fn refused(commands: Vec<Json>) -> String {
-    let art = json!({ "kind": "scene", "commands": commands.clone() });
+    let art = json!({ "kind": "scene", "commands": commands });
     let fault = crate::machine::Code::of(&art).fault;
     let (rec, out) = run(commands);
     let err = out.unwrap_err();

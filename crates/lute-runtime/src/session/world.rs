@@ -15,7 +15,7 @@ use super::project::ExecProject;
 use super::resolve::{
     ResolveError, ever_read_path, resolve_fact, resolve_ownerless_fact, resolve_state,
 };
-use crate::datalog::Fact;
+use crate::datalog::{Fact, Facts};
 use crate::{
     BridgeCall, BridgeReply, Carry, Driver, EvalSnapshot, Forced, Machine, Menu, MockSet,
     OnUnknown, Pick, Seed, UnknownSite, UnresolvedAtom, Value,
@@ -56,7 +56,8 @@ pub struct World {
     /// Carries `entry.<id>.everRead` for every entry (dsl 0.22.0 §7).
     pub state: BTreeMap<String, Value>,
     /// Base facts (the runner derives over them).
-    pub facts: BTreeSet<Fact>,
+    #[cfg_attr(feature = "json-schema", schemars(with = "BTreeSet<Fact>"))]
+    pub facts: Facts,
     /// 0.55.0 §3.3: each live quest-tier fact with the quests that hold it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quest_facts: crate::QuestFacts,
@@ -397,7 +398,7 @@ pub fn seed_world<B, C>(
     let mut errs: Vec<SeedError> = Vec::new();
     let mut w = World {
         state: BTreeMap::new(),
-        facts: p.seed_facts.clone(),
+        facts: p.seed_facts.clone().into(),
         quest_facts: BTreeMap::new(),
         quests: BTreeMap::new(),
         quest_instances: BTreeMap::new(),

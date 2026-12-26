@@ -120,7 +120,7 @@ impl Producers {
                 (Some("scene"), Some(id)) => format!("scene `{id}`"),
                 _ => format!("`{document}`"),
             };
-            let mut owner = scene.clone();
+            let mut owner = scene;
             for (i, c) in commands.iter().enumerate() {
                 let facts: Vec<(&str, Vec<String>)> = match text(c, "kind") {
                     Some(kind @ ("entry" | "beat" | "quest")) => {

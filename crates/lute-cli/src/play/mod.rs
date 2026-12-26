@@ -585,7 +585,7 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
     let dump =
         dump_conditions.map(|path| (path, install_condition_dump(&project, &mut driver, path)));
     let initial_facts = if goals.is_empty() {
-        BTreeSet::new()
+        lute_runtime::datalog::Facts::default()
     } else {
         world.facts.clone()
     };
@@ -965,7 +965,7 @@ fn collect_presented<'a>(beat: &'a Presented, out: &mut Vec<&'a Presented>) {
 }
 
 /// One presentation a play made, as the differential harness replays it
-/// (`crate::differential`, docs/design/runtime-unification.md §4.3).
+/// (`crate::differential_test`, docs/design/runtime-unification.md §4.3).
 #[cfg(test)]
 pub(crate) struct PlayedBeat {
     pub(crate) presented: Presented,

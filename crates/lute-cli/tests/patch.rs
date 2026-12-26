@@ -26,7 +26,7 @@ fn dry_run_json_reports_diff_and_preserves_source() {
         .canonical();
     let request = serde_json::json!({
         "base": {"project": format!("sha256:{}", model.revisions().sha256)},
-        "targets": [line.clone()],
+        "targets": [line],
         "edits": [{"op":"replaceNode", "node":line, "text":"@hero: Goodbye"}],
         "preserve": []
     });
@@ -115,7 +115,7 @@ fn accepted_json_has_shape_and_exit_review() {
         &patch,
         serde_json::to_vec(&serde_json::json!({
             "base": {"project": format!("sha256:{}", model.revisions().sha256)},
-            "targets": [line.clone()],
+            "targets": [line],
             "edits": [{"op":"replaceNode", "node":line, "text":"@hero: Applied"}],
             "preserve": []
         }))
@@ -170,7 +170,7 @@ fn cli_failure_05_a_stale_patch_is_refused_and_changes_nothing() {
         &patch,
         serde_json::to_vec(&serde_json::json!({
             "base": {"project": base},
-            "targets": [line.clone()],
+            "targets": [line],
             "edits": [{"op":"replaceNode", "node":line, "text":"@hero: Goodbye"}],
             "preserve": []
         }))
