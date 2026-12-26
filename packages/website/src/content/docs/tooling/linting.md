@@ -533,7 +533,7 @@ time and is skipped. Plugin rules come from the project's **default profile**
 activation — one rule set per project root, applied to every document
 (per-document profile activation is a future refinement).
 
-**A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line naming the plugins left out, which points at `lute check`, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
+**A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line that points at `lute check`, naming the plugins left out when they can be told, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
 
 A plugin rule is data only when it asserts over these fixed, core-computed metric
 tables. If the rule needs another metric, traversal, ordering rule, or evaluation
