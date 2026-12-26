@@ -304,6 +304,14 @@
       "autofix": ""
     },
     {
+      "id": "redundant-clone",
+      "lint": "`redundant_clone`",
+      "source": "shared Rust guide (nursery)",
+      "src": "58",
+      "tests": "45",
+      "autofix": "yes"
+    },
+    {
       "id": "unsafe-code-and-the-remaining-lints-in-the-block",
       "lint": "`unsafe_code` and the remaining lints in the block",
       "source": "MS M-UNSAFE",
@@ -312,9 +320,9 @@
       "autofix": ""
     }
   ],
-  "declinedLints": [
+  "lints": [
     {
-      "id": "clippy-pedantic-as-a-group",
+      "id": "pedantic",
       "lintOrGroup": "`clippy::pedantic` as a group",
       "sites": "4,632 production, all candidate lints",
       "reason": "Most of the count is the lints below. The useful pedantic lints are enabled one by one above."
@@ -332,7 +340,7 @@
       "reason": "The crates have no external consumers (§4). The cost does not pay."
     },
     {
-      "id": "too-long-first-doc-paragraph",
+      "id": "too_long_first_doc_paragraph",
       "lintOrGroup": "`too_long_first_doc_paragraph`",
       "sites": "702",
       "reason": "Rustdoc is not published, and the long crate docs are deliberate."
@@ -362,7 +370,7 @@
       "reason": "The crates are internal. Error and panic conditions are documented where they are not obvious."
     },
     {
-      "id": "clippy-cargo",
+      "id": "cargo",
       "lintOrGroup": "`clippy::cargo`",
       "sites": "309",
       "reason": "Crates are not published to crates.io (§4); the lints are about crates.io metadata."

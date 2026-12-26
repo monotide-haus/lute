@@ -59,10 +59,7 @@ fn guards(text: &str) -> Vec<Diagnostic> {
         "fixture must resolve: {per_file:?}"
     );
     let results = vec![(path.clone(), result)];
-    let docs = ProjectDocs::parse(
-        vec![(path.clone(), doc)],
-        lute_manifest::core::core_snapshot(),
-    );
+    let docs = ProjectDocs::parse(vec![(path, doc)], lute_manifest::core::core_snapshot());
     let views = docs.views();
     let key_set = scene_key_set(&views);
     let quest_ids = quest_id_set(&views);

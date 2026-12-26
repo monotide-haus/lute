@@ -330,7 +330,7 @@ fn existing_goldens_untouched() {
         let imports = resolve_imports(base, &meta0.uses, &meta0.extends, doc.meta.span);
         let components = resolve_components(base, &meta0.components, doc.meta.span);
         let input = CheckInput::new(
-            text.clone(),
+            text,
             path.to_string(),
             Mode::Ci,
             lute_check::InputSources::from_parts(

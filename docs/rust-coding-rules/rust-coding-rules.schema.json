@@ -9,7 +9,7 @@
     "schemaVersion",
     "decisions",
     "enabledLints",
-    "declinedLints",
+    "lints",
     "panicPolicy"
   ],
   "additionalProperties": false,
@@ -82,7 +82,8 @@
         }
       }
     },
-    "declinedLints": {
+    "lints": {
+      "description": "The lints and groups not enabled. The shared Rust check reads this list as its decisions (`.agent-packs.yaml` `packs.rust.decisions`): a row whose `id` is a lint or group of its guide's starting block answers for leaving it out.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -97,7 +98,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*$"
+            "pattern": "^[a-z][a-z0-9_-]*$"
           },
           "lintOrGroup": {
             "type": "string"

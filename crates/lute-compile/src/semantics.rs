@@ -998,7 +998,7 @@ mod tests {
                     relation: "met".into(),
                     args: vec!["_".into()],
                 }],
-                ..plain.clone()
+                ..plain
             },
         ] {
             let got = quest(with);

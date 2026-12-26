@@ -33,7 +33,8 @@ See [Decisions](../rust-coding-rules/rust-coding-rules.gen.md#decision-lints) in
 - The workspace root `Cargo.toml` gets `[workspace.lints.rust]` and
   `[workspace.lints.clippy]`, and each of the 21 crates gets
   `[lints] workspace = true` (MS M-CARGO-WORKSPACE).
-- Every lint is set to `warn` except `unsafe_code`, which is `deny`: there is
+- Every lint is set to `warn` except the `correctness` group, which keeps its
+  `deny`, and `unsafe_code`, which is `deny`: there is
   no `unsafe` in the crates today, and a new block needs a reviewed
   `#[expect(unsafe_code, reason = "…")]`. The CI clippy job's `-D warnings`
   turns the warnings into failures. This follows *Design Patterns*
@@ -58,6 +59,14 @@ unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"
 
 [workspace.lints.clippy]
+# the default groups, stated
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+# nursery
+redundant_clone = "warn"
 # restriction
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
@@ -141,12 +150,19 @@ suggestion (`cargo clippy --fix`) at every site.
 
 See [Measured lint cost](../rust-coding-rules/rust-coding-rules.gen.md#enabled-lint-semicolon-if-nothing-returned) in [`rust-coding-rules.gen.md`](../rust-coding-rules/rust-coding-rules.gen.md) (source: [`rust-coding-rules.json`](../rust-coding-rules/rust-coding-rules.json)).
 
+The `redundant_clone` row was measured later, on toolchain 1.100, when the
+shared Rust check came in.
+
 The total is 1,167 sites outside `crates/*/tests/` plus the test sites
 listed. About 600 of them are autofix.
 
 ### Not enabled, and why
 
-See [Not enabled, and why](../rust-coding-rules/rust-coding-rules.gen.md#declined-lint-clippy-pedantic-as-a-group) in [`rust-coding-rules.gen.md`](../rust-coding-rules/rust-coding-rules.gen.md) (source: [`rust-coding-rules.json`](../rust-coding-rules/rust-coding-rules.json)).
+The shared Rust check reads this list (`packs.rust.decisions` in
+`.agent-packs.yaml`): a lint of its guide's starting block that the workspace
+leaves out needs a row here.
+
+See [Not enabled, and why](../rust-coding-rules/rust-coding-rules.gen.md#declined-lint-pedantic) in [`rust-coding-rules.gen.md`](../rust-coding-rules/rust-coding-rules.gen.md) (source: [`rust-coding-rules.json`](../rust-coding-rules/rust-coding-rules.json)).
 
 ## 2. Module files
 

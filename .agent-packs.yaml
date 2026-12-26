@@ -10,8 +10,14 @@ packs:
   effect-ts:
     version: 3.0.0
   rust:
-    version: 2.0.0
+    version: 8.1.7
+    # Why the workspace leaves out a lint of the guide's starting block.
+    decisions: docs/rust-coding-rules/rust-coding-rules.json
     config:
+      # The modules over 1,500 lines (ARCH-2), each with its length: one may
+      # only shrink, and the list expires. Splitting them moves module
+      # boundaries, which is a change of its own.
+      baseline: .rust-baseline.json
       layers:
         - name: foundation
           paths: ["crates/lute-core-span", "crates/lute-manifest", "crates/lute-ir"]
@@ -40,8 +46,12 @@ packs:
           paths: ["crates/lute-runtime-wasm", "crates/lute-wasm"]
           mayImport: [foundation, runtime, language, trace]
           isolated: true
+        # Its own layer: the server reaches no crate that evaluates a scenario.
+        - name: server
+          paths: ["crates/lute-lsp"]
+          mayImport: [foundation, runtime, language]
         - name: apps
-          paths: ["crates/lute-cli", "crates/lute-lsp", "crates/lute-bench"]
-          mayImport: [foundation, runtime, language, trace]
+          paths: ["crates/lute-cli", "crates/lute-bench"]
+          mayImport: [foundation, runtime, language, trace, server]
   writing:
     version: 2.4.6

@@ -612,7 +612,7 @@ fn a_component_param_can_name_the_clock_s_weekday_labels() {
     );
     let good = card(&format!("{}{}{}", arm("Mon"), arm("Tue"), arm("Wed")));
     let docs = [
-        ("scenes/morning.lute", host.clone()),
+        ("scenes/morning.lute", host),
         ("components/day-card.component.lute", good),
     ];
     let docs: Vec<(&str, &str)> = docs.iter().map(|(p, s)| (*p, s.as_str())).collect();

@@ -540,7 +540,7 @@ mod tests {
         a.enums
             .insert("mood".into(), vec!["peaceful".into(), "tense".into()]);
         a.version = capability_version(&a);
-        let mut b = base.clone();
+        let mut b = base;
         b.enums
             .insert("mood".into(), vec!["peaceful".into(), "upbeat".into()]);
         b.version = capability_version(&b);

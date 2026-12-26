@@ -379,7 +379,7 @@ fn rejected_inputs_leave_the_state_unchanged() {
             &waiting,
             Input::Choose {
                 request: request + 1,
-                option: open.clone(),
+                option: open,
             },
             "E-RUNTIME-REQUEST",
         ),

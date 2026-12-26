@@ -98,6 +98,10 @@ on:
       - "package.json"
       - "bun.lock"
       - ".agent-packs.yaml"
+      - ".rust-baseline.json"
+      - "deny.toml"
+      - "rust-toolchain.toml"
+      - "docs/rust-coding-rules/rust-coding-rules.json"
       - "schemas/**"
       - "conformance/session/**"
       - "conformance/atip/**"
@@ -143,7 +147,7 @@ permissions:
 
 jobs:
   # The checks every public repository of the organisation shares, from the
-  # files committed beside the action: no registry, token or network.
+  # files committed beside the action: no private registry or token.
   stack-standard:
     name: Shared stack checks
     runs-on: ubuntu-latest
@@ -157,6 +161,12 @@ jobs:
       - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
         with:
           pack: stack-standard
+      # The layer check reads the workspace with `cargo metadata`.
+      - name: Install Rust
+        run: rustup toolchain install --profile minimal
+      - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
+        with:
+          pack: rust
 
   # The Rust checks: fmt, clippy, deny, nextest and doctests. The tests run in
   # the parts of `scripts/rust-tests.py`, which build only their own crates,
@@ -330,12 +340,6 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-
-      - name: lute-runtime dependency boundary
-        run: |
-          deps=$(cargo tree -p lute-runtime -e normal --depth 1 --prefix none | tail -n +2 | awk '{print $1}' | sort -u | tr '\n' ' ')
-          allowed="lute-core-span lute-ir lute-manifest serde serde_json "
-          [ "$deps" = "$allowed" ] || { echo "lute-runtime deps: '$deps' (allowed: '$allowed')"; exit 1; }
 
       - name: lute-runtime builds for wasm32
         run: cargo check --locked -p lute-runtime --target wasm32-unknown-unknown

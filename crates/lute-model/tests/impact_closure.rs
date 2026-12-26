@@ -76,7 +76,7 @@ fn reverse_closure_terminates_on_cycles_and_excludes_a_self_read() {
     let graph = graph_with(&[
         (a.clone(), a.clone(), "reads", Evidence::Proven),
         (a.clone(), b.clone(), "reads", Evidence::Proven),
-        (b, a.clone(), "reads", Evidence::Proven),
+        (b, a, "reads", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,
@@ -102,19 +102,9 @@ fn fact_overlap_accepts_wildcards_and_unbound_parameters_but_not_different_groun
     let parameter_line = line("parameter");
     let different_line = line("different");
     let graph = graph_with(&[
-        (wildcard, wildcard_line.clone(), "queries", Evidence::Proven),
-        (
-            parameter,
-            parameter_line.clone(),
-            "queries",
-            Evidence::Heuristic,
-        ),
-        (
-            different,
-            different_line.clone(),
-            "queries",
-            Evidence::Proven,
-        ),
+        (wildcard, wildcard_line, "queries", Evidence::Proven),
+        (parameter, parameter_line, "queries", Evidence::Heuristic),
+        (different, different_line, "queries", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,
@@ -145,28 +135,28 @@ fn negated_count_count_distinct_and_valid_at_queries_remain_dependencies() {
     let graph = graph_with_reasons(&[
         (
             target.clone(),
-            negated.clone(),
+            negated,
             "queries",
             "!holds('knows', ['kai'])",
             Evidence::Proven,
         ),
         (
             target.clone(),
-            counted.clone(),
+            counted,
             "queries",
             "count('knows', ['kai'])",
             Evidence::Proven,
         ),
         (
             target.clone(),
-            distinct.clone(),
+            distinct,
             "queries",
             "countDistinct('knows', ['kai'])",
             Evidence::Proven,
         ),
         (
             target,
-            valid_at.clone(),
+            valid_at,
             "queries",
             "validAt('knows', ['kai'], clock.index)",
             Evidence::Proven,
@@ -198,15 +188,15 @@ fn after_visited_and_lifecycle_gates_are_proven_edges() {
     let quest_state = state("quest.q.state");
     let reader = line("quest-reader");
     let graph = graph_with(&[
-        (visited.clone(), beat.clone(), "gates", Evidence::Proven),
-        (after_scene, after_beat.clone(), "gates", Evidence::Proven),
+        (visited, beat, "gates", Evidence::Proven),
+        (after_scene, after_beat, "gates", Evidence::Proven),
         (
             objective_done,
             quest_state.clone(),
             "writes",
             Evidence::Proven,
         ),
-        (quest_state, reader.clone(), "reads", Evidence::Proven),
+        (quest_state, reader, "reads", Evidence::Proven),
     ]);
     let visited_report = query_graph(
         &graph,
@@ -243,13 +233,8 @@ fn entry_read_and_ever_read_are_disclosure_dependencies() {
     let read_line = line("read-line");
     let ever_read_line = line("ever-read-line");
     let graph = graph_with(&[
-        (
-            entry.clone(),
-            read_line.clone(),
-            "discloses",
-            Evidence::Proven,
-        ),
-        (entry, ever_read_line.clone(), "discloses", Evidence::Proven),
+        (entry.clone(), read_line, "discloses", Evidence::Proven),
+        (entry, ever_read_line, "discloses", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,
@@ -272,22 +257,17 @@ fn definitions_and_components_expand_to_their_consumers() {
     let def_line = line("def-line");
     let component_line = line("component-line");
     let graph = graph_with(&[
+        (def, expanded_def.clone(), "expands", Evidence::Proven),
+        (expanded_def, def_line, "reads", Evidence::Proven),
         (
-            def.clone(),
-            expanded_def.clone(),
-            "expands",
-            Evidence::Proven,
-        ),
-        (expanded_def, def_line.clone(), "reads", Evidence::Proven),
-        (
-            component.clone(),
+            component,
             expanded_component.clone(),
             "expands",
             Evidence::Proven,
         ),
         (
             expanded_component,
-            component_line.clone(),
+            component_line,
             "reads",
             Evidence::Proven,
         ),
@@ -316,7 +296,7 @@ fn definitions_and_components_expand_to_their_consumers() {
 fn engine_owned_paths_are_listed_as_unknown() {
     let engine_path = state("quest.q.state");
     let reader = line("quest-state-reader");
-    let graph = graph_with(&[(engine_path, reader.clone(), "reads", Evidence::Unknown)]);
+    let graph = graph_with(&[(engine_path, reader, "reads", Evidence::Unknown)]);
     let report = query_graph(
         &graph,
         "fixture".into(),
@@ -335,7 +315,7 @@ fn unbound_rule_variable_is_heuristic() {
     let reader = line("derived-reader");
     let graph = graph_with(&[
         (target, derived.clone(), "derives", Evidence::Heuristic),
-        (derived, reader.clone(), "queries", Evidence::Heuristic),
+        (derived, reader, "queries", Evidence::Heuristic),
     ]);
     let report = query_graph(
         &graph,
@@ -379,7 +359,7 @@ fn def_raised_when_reaches_occasion_answering_scene() {
         ),
         (
             NodeKey::new(NodeKind::Scene, "last.rail"),
-            scene_line.clone(),
+            scene_line,
             "contains",
             "containing node contains line",
             Evidence::Proven,
@@ -408,7 +388,7 @@ fn objective_reward_is_reached_through_objective_containment() {
     let reward = NodeKey::new(NodeKind::Reward, "q.o#0");
     let graph = graph_with(&[
         (target, objective.clone(), "queries", Evidence::Proven),
-        (objective, reward.clone(), "contains", Evidence::Proven),
+        (objective, reward, "contains", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,
@@ -425,7 +405,7 @@ fn objective_reward_when_attaches_to_reward_not_quest() {
     let quest = NodeKey::new(NodeKind::Quest, "q");
     let graph = graph_with(&[
         (target, reward.clone(), "reads", Evidence::Proven),
-        (quest.clone(), reward, "contains", Evidence::Proven),
+        (quest, reward, "contains", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,
@@ -451,7 +431,7 @@ fn directive_effects_propagate_bound_fact_and_state_writes() {
     let graph = graph_with(&[
         (owner.clone(), target.clone(), "asserts", Evidence::Proven),
         (owner, state_path, "writes", Evidence::Proven),
-        (target, reader.clone(), "queries", Evidence::Proven),
+        (target, reader, "queries", Evidence::Proven),
     ]);
     let report = query_graph(
         &graph,

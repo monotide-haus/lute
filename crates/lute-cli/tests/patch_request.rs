@@ -204,7 +204,7 @@ fn every_described_field_is_exactly_what_the_parser_requires() {
     // Every described node-key kind parses as a target.
     let kinds = input["nodeKinds"].as_array().unwrap();
     assert_eq!(kinds.len(), 20);
-    let mut targets = request.clone();
+    let mut targets = request;
     targets["targets"] = Value::Array(
         kinds
             .iter()

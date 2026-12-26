@@ -370,7 +370,7 @@ fn measure(axis: &'static str, r: usize, d: usize, samples: usize) -> Point {
         "the generated document checks clean: {:?}",
         checked.diagnostics
     );
-    let facts = FactPass::new(&input, checked.clone());
+    let facts = FactPass::new(&input, checked);
     let mut best = Duration::MAX;
     let mut stats = Vec::new();
     for _ in 0..samples {
