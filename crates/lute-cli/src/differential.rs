@@ -30,7 +30,7 @@ use crate::runner::{RunDriver, bind_direct_occasion_target};
 use lute_check::{CheckInput, CheckResult};
 use lute_core_span::Severity;
 use lute_load::build_input;
-use lute_runtime::datalog::Fact;
+use lute_runtime::datalog::{Fact, Facts};
 use lute_runtime::session::json_to_value;
 use lute_runtime::{
     BridgeCall, BridgeReply, Carry, Driver, Forced, Machine, Menu, OnUnknown, Pick, Seed,
@@ -174,7 +174,7 @@ pub(crate) fn observe_run(case: &Case) -> Observation {
         Present::Entries(ids) if ids.len() > 1 => {
             // Each later entry resumes the world the previous one left,
             // `lute test`'s `entries:` rule; the mock seeds apply once.
-            let mut carry: Option<(BTreeMap<String, Value>, BTreeSet<_>, BTreeMap<_, _>)> = None;
+            let mut carry: Option<(BTreeMap<String, Value>, Facts, BTreeMap<_, _>)> = None;
             let mut last = None;
             for id in ids {
                 let mut m = match carry.take() {
@@ -307,7 +307,7 @@ impl RunFlags {
 struct RunResult {
     transcript: Vec<Json>,
     state: BTreeMap<String, Value>,
-    base_facts: BTreeSet<Fact>,
+    base_facts: Facts,
     facts: BTreeSet<String>,
     quests: BTreeMap<String, String>,
     flags: RunFlags,

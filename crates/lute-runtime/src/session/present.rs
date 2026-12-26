@@ -13,7 +13,7 @@ use super::resolve::ever_read_path;
 use super::step::StepBody;
 use super::walk::{PlayHalt, absorb, play_machine, walk_stop};
 use super::world::{World, clock_at, json_to_value};
-use crate::datalog::Fact;
+use crate::datalog::Facts;
 use crate::{Carry, Seed};
 use crate::{MockSet, Value};
 /// Maximum depth of a declared-advance cascade before a likely cycle is
@@ -34,12 +34,12 @@ pub struct Presented {
     pub state_before: BTreeMap<String, Value>,
     pub state_after: BTreeMap<String, Value>,
     pub state_after_body: BTreeMap<String, Value>,
-    pub facts_after_body: BTreeSet<Fact>,
+    pub facts_after_body: Facts,
     /// The member a kind-target beat was raised for (`occasion.target`).
     pub member: Option<String>,
     /// The world's base facts before and after the presentation.
-    pub facts_before: BTreeSet<Fact>,
-    pub facts_after: BTreeSet<Fact>,
+    pub facts_before: Facts,
+    pub facts_after: Facts,
     pub raised: Vec<Presented>,
     /// dsl 0.31.0 §1: the clock movement the beat's `advances:` made, for
     /// the human play transcript (0.41.1 §4.2).

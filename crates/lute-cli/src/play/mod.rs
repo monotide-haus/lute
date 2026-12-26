@@ -585,7 +585,7 @@ pub fn run_play(options: &PlayOptions) -> ExitCode {
     let dump =
         dump_conditions.map(|path| (path, install_condition_dump(&project, &mut driver, path)));
     let initial_facts = if goals.is_empty() {
-        BTreeSet::new()
+        lute_runtime::datalog::Facts::default()
     } else {
         world.facts.clone()
     };

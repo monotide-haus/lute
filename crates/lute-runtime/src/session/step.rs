@@ -570,7 +570,10 @@ pub fn apply_writes(
         records.push(json!({ "kind": "assert", "fact": render_fact(f) }));
     }
     for f in &writes.retract {
-        let held = w.facts.remove(f);
+        let held = w.facts.contains(f);
+        if held {
+            w.facts.remove(f);
+        }
         records.push(json!({ "kind": "retract", "pattern": render_fact(f), "held": held }));
     }
     // dsl 0.26.0 §7 (T2-9): the next quest settle activates them. A quest

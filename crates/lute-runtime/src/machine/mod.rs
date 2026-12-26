@@ -82,7 +82,7 @@ use super::driver::{Driver, OnUnknown, SiteKind, UnknownSite};
 use super::expr::Slot;
 use super::store::Store;
 pub use super::store::render_fact;
-use crate::datalog::Fact;
+use crate::datalog::{Fact, Facts};
 use crate::eval::Read;
 use crate::{MockSet, UnresolvedAtom, Value};
 pub use format::{value_to_json, value_to_string};
@@ -224,7 +224,7 @@ pub type QuestFacts = BTreeMap<String, BTreeSet<String>>;
 #[derive(Clone, Debug, Default)]
 pub struct Carry {
     pub state: BTreeMap<String, Value>,
-    pub base_facts: BTreeSet<Fact>,
+    pub base_facts: Facts,
     pub quest_status: BTreeMap<String, String>,
     /// Save-wide quest instance number, keyed by quest id. The first
     /// activation is instance 1; resets never clear this map.
@@ -260,7 +260,7 @@ impl Carry {
     /// A carried world to [`Machine::resume`] from.
     pub fn world(
         state: BTreeMap<String, Value>,
-        base_facts: BTreeSet<Fact>,
+        base_facts: Facts,
         quest_status: BTreeMap<String, String>,
     ) -> Self {
         Carry {
