@@ -1,7 +1,7 @@
 {
   "schema": "agent-packs-lock/1",
-  "writer": "forca 0.160.78",
-  "declaration": "sha256:408fda99732f02ea6eaada1cc88d13877d2191127075757c5e150072f80e9966",
+  "writer": "forca 0.160.79",
+  "declaration": "sha256:f25505af86bfa38d841682d059a4b2b6d18413650debbf864019acf54c51f268",
   "harnesses": [],
   "packs": {
     "cli-design": {
@@ -49,25 +49,25 @@
       "skill": "rust-dev-guide"
     },
     "stack-standard": {
-      "version": "6.0.3",
-      "artifact": "@kantoregion/pack-stack-standard@6.0.3",
-      "integrity": "sha512-3g07l2eRb4GOOnOiVfhYBIvl3NFg/CC/5502ZFXkwDeoaSjynFjs6hfwff0bzTtYSNc1OXIe15Q49mm2JslApQ==",
+      "version": "8.5.1",
+      "artifact": "@kantoregion/pack-stack-standard@8.5.1",
+      "integrity": "sha512-+nme+EnxHat+t+5hEItcMhiCWdWHQFZA64ocnaKmKe7r8Vb4g7xL3x/k7AumTYJHb0Vg8C54enpAv6RI8CHH1Q==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "db5e5f3a1334d2318bd4c04cf808cbe08ead0428"
+        "commit": "5e217ec0bf653c0d857f6a7f5738cd97ad656db5"
       },
-      "content": "e538baa5b6f7b4232c585ccf32b3f9e0fd0d4c2d5740ac9fdbeac36b9bb274ff",
+      "content": "e0b3e2a467be0bd45ba8cb14d38f203d3fa040933522cf1ffaa2c9670ec59ff7",
       "skill": "stack-standard"
     },
     "writing": {
-      "version": "1.1.3",
-      "artifact": "@kantoregion/pack-writing@1.1.3",
-      "integrity": "sha512-T8vgGom+3KmSwCBRWCUTxpjDnbqY132UM53gVQ+nEw02ohzzEYKNpH3nEyPDNn8cSfLxPomb3t0jdrnAh7HhcQ==",
+      "version": "2.4.6",
+      "artifact": "@kantoregion/pack-writing@2.4.6",
+      "integrity": "sha512-wSGbcSfEUotpmsuh4YXlWrz9AZdyd/TWF2c1oRRuIWVEbfj5KcwEu7shlTr3QcjyaIOlRM/15gpD4EQ2zS8QUg==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "cc5ccce06a16cbc801f005f0b5036b810f8de1f6"
+        "commit": "76000cf69b45ef3f3dc64db4ffc0cce31c9408d9"
       },
-      "content": "224d3cf1f72b1f053aea56c9a9ba46b3a8d6cd322b4f311af218e928fe512454",
+      "content": "af9166cb02576a0293f6c1485d82398e4357184acebe9c760d8211410bbe6d2a",
       "skill": "writing-standard"
     }
   },
