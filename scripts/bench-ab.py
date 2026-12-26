@@ -213,9 +213,10 @@ def count_cell(label: str, binary: Path, root: Path, tier: str, project: str, sc
         "--combine-dumps=yes",
         "--separate-threads=yes",
         f"--callgrind-out-file={profile}",
-        str(binary),
+        str(binary.resolve()),
+        # The same spelling on both sides: a longer path is other allocations.
         "--root",
-        str(root),
+        ".",
         "--tier",
         tier,
         "--phase",
@@ -227,8 +228,11 @@ def count_cell(label: str, binary: Path, root: Path, tier: str, project: str, sc
     ]
     environment = os.environ.copy()
     environment["LUTE_BENCH_LABEL"] = label
+    # Which blocks glibc's per-thread cache holds follows each process's hash
+    # seeds, and moves a small project's count by 2%; without it, by 0.01%.
+    environment["GLIBC_TUNABLES"] = "glibc.malloc.tcache_count=0"
     try:
-        completed = subprocess.run(command, check=False, capture_output=True, text=True, env=environment)
+        completed = subprocess.run(command, check=False, capture_output=True, text=True, env=environment, cwd=root)
     except OSError as exception:
         error(f"{context} could not run valgrind: {exception}")
     if completed.returncode != 0:
