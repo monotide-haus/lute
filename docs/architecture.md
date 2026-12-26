@@ -1145,11 +1145,12 @@ Crate map: `lute-trace` is a **terminal crate** depending on `lute-core-span`,
 `lute-syntax`, `lute-cel`, `lute-manifest`, `lute-check`, `lute-compile`; wired **only** into
 `lute-cli` and `lute-wasm` (the only reverse edges, their `Cargo.toml`s' `lute-trace` path
 deps). The workspace
-`members = ["crates/*"]` glob picks it up with no root edit. `crates/lute-trace/tests/
-quarantine.rs` reads every sibling manifest's raw `Cargo.toml` text (`lute-core-span`,
-`lute-syntax`, `lute-cel`, `lute-manifest`, `lute-check`, `lute-compile`, `lute-lsp`) and
-fails the build if **any** contains the string `lute-trace`; this is a reviewable one-line
-manifest diff, not a convention.
+`members = ["crates/*"]` glob picks it up with no root edit. The layer check of the
+shared Rust check guards the quarantine in CI: the layers of `lute-core-span`,
+`lute-syntax`, `lute-cel`, `lute-manifest`, `lute-check`, `lute-compile` and `lute-lsp`
+(`packs.rust.config.layers` in `.agent-packs.yaml`) may not import `trace`, so a
+dependency on `lute-trace` in one of their manifests fails the run. It does not read
+`[dev-dependencies]`.
 
 **One runtime (dsl 0.27.0, [`design/runtime-unification.md`](design/runtime-unification.md)).**
 Since 0.27 `lute-trace` also owns the one executor every tool runs a document on:
@@ -1161,7 +1162,7 @@ world: tiers, `once` spending, the clock, quest settling, `engine:` writes), and
 `lute test` / the playground's `trace_source` with `TraceDriver` (`trace.rs`). `exec/seam.rs`
 honours `raisedWhen:` gates and `terminal:`, `exec/cadence.rs` weeks, seasons and quest
 `rearm`, and `datalog.rs` is the one stratified fixpoint all of them derive with. The old AST
-walker (`walk.rs`) is gone. The differential test (`lute-cli/src/differential.rs`,
+walker (`walk.rs`) is gone. The differential test (`lute-cli/src/differential_test.rs`,
 `differential_trace_vs_run`, part of `cargo test`) runs every `docs/examples` document,
 conformance fixture and test fixture through trace and run with concrete inputs and fails on
 any difference in transcript, final state, facts, quest states or exit.
@@ -1169,7 +1170,7 @@ any difference in transcript, final state, facts, quest states or exit.
 **§4.2 rules, restated as implemented:**
 
 1. **`trace` MUST NOT feed `check`/`compile`.** No diagnostic, verdict, or artifact byte may
-   depend on whether `trace` ran. Verified structurally (the quarantine test above) and by
+   depend on whether `trace` ran. Verified structurally (the layer check above) and by
    smoke (final gate step 4, below).
 2. **`trace` output is never a static guarantee.** The §5 codes, computed by the checker
    alone, are the only static reachability surface.

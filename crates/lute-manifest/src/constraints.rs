@@ -222,7 +222,7 @@ pub fn parse_constraints(
         if missing {
             diags.push(err(
                 format!("constraint `{}` is missing a required field", kind.as_str()),
-                decl_span.clone(),
+                decl_span,
             ));
             continue;
         }

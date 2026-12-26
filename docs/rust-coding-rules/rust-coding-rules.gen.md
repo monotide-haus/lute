@@ -51,21 +51,22 @@
 | <a id="enabled-lint-cloned-instead-of-copied"></a>`cloned_instead_of_copied` | pedantic | 1 | 0 | yes |
 | <a id="enabled-lint-unnecessary-safety-comment"></a>`unnecessary_safety_comment` | MS M-UNSAFE | 1 | 0 |  |
 | <a id="enabled-lint-unused-result-ok"></a>`unused_result_ok` | MS | 0 | 16 |  |
+| <a id="enabled-lint-redundant-clone"></a>`redundant_clone` | shared Rust guide (nursery) | 58 | 45 | yes |
 | <a id="enabled-lint-unsafe-code-and-the-remaining-lints-in-the-block"></a>`unsafe_code` and the remaining lints in the block | MS M-UNSAFE | 0 | 0 |  |
 
 ## Not enabled, and why
 
 | Lint or group | Sites | Reason |
 | --- | --- | --- |
-| <a id="declined-lint-clippy-pedantic-as-a-group"></a>`clippy::pedantic` as a group | 4,632 production, all candidate lints | Most of the count is the lints below. The useful pedantic lints are enabled one by one above. |
+| <a id="declined-lint-pedantic"></a>`clippy::pedantic` as a group | 4,632 production, all candidate lints | Most of the count is the lints below. The useful pedantic lints are enabled one by one above. |
 | <a id="declined-lint-indexing-slicing"></a>`indexing_slicing` | 1,070 production | Compiler code indexes vectors whose bounds the code itself establishes. Replacing those indexes with `get(..).expect(..)` adds noise without finding bugs. |
 | <a id="declined-lint-must-use-candidate"></a>`must_use_candidate` | 855 | The crates have no external consumers (§4). The cost does not pay. |
-| <a id="declined-lint-too-long-first-doc-paragraph"></a>`too_long_first_doc_paragraph` | 702 | Rustdoc is not published, and the long crate docs are deliberate. |
+| <a id="declined-lint-too_long_first_doc_paragraph"></a>`too_long_first_doc_paragraph` | 702 | Rustdoc is not published, and the long crate docs are deliberate. |
 | <a id="declined-lint-format-push-string"></a>`format_push_string` | 196 | The fix, `write!` into a `String`, returns a `Result` that §5 would then require an `expect` for. Hot spots are handled by profiling, not by a lint. |
 | <a id="declined-lint-expect-used-panic-unreachable"></a>`expect_used`, `panic`, `unreachable` | 65 / 3 / 30 production | These are the sanctioned panic forms (§5). |
 | <a id="declined-lint-cast-precision-loss"></a>`cast_precision_loss` | 50 production | Integer-to-float conversions feed metrics and numeric values. The dangerous directions, float-to-int and narrowing, are already covered by `cast_possible_truncation`, `cast_possible_wrap` and `cast_sign_loss`. |
 | <a id="declined-lint-missing-errors-doc-missing-panics-doc"></a>`missing_errors_doc`, `missing_panics_doc` | 98 / 13 | The crates are internal. Error and panic conditions are documented where they are not obvious. |
-| <a id="declined-lint-clippy-cargo"></a>`clippy::cargo` | 309 | Crates are not published to crates.io (§4); the lints are about crates.io metadata. |
+| <a id="declined-lint-cargo"></a>`clippy::cargo` | 309 | Crates are not published to crates.io (§4); the lints are about crates.io metadata. |
 | <a id="declined-lint-mod-module-files"></a>`mod_module_files` | — | The opposite of §2. |
 
 ## Panics, expect, and unwrap policy

@@ -404,7 +404,7 @@ pub(crate) fn mock_unproducible_notes(
             continue;
         };
         if producible.get(&pat.relation) == Some(&false) {
-            unproducible.insert(pat.relation.clone());
+            unproducible.insert(pat.relation);
         }
     }
     let scope = if project_asserts.is_some() {

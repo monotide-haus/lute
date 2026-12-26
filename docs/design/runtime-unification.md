@@ -73,9 +73,9 @@ where T1-7's missing exclusivity check was).
 
 **Put it in `lute-trace`, not a new `lute-exec` crate.** `lute-trace` is
 already the evaluator crate. `lute-cli` and `lute-wasm` already depend on it,
-it already depends on `lute-compile`, and the D1 quarantine test
-(`crates/lute-trace/tests/quarantine.rs`) already keeps `lute-check` /
-`lute-compile` / `lute-lsp` from depending on it. A new crate would move 3.6k
+it already depends on `lute-compile`, and the D1 quarantine (the layer check
+over `packs.rust.config.layers` in `.agent-packs.yaml`) already keeps
+`lute-check` / `lute-compile` / `lute-lsp` from depending on it. A new crate would move 3.6k
 lines of `eval.rs`/`datalog.rs`/`value.rs`/`clock.rs`, only to rename them.
 The walker lives in a module tree `crates/lute-trace/src/exec/`. It must stay
 wasm-clean: no filesystem, no process exit, no `rayon`. `run_artifact`'s I/O

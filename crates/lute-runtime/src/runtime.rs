@@ -696,7 +696,7 @@ impl Runtime {
             } else {
                 "the runtime has ended; only newRun or an outsideRun raise is accepted"
             };
-            return Err((unchanged.clone(), reject("E-RUNTIME-BUSY", message)));
+            return Err((unchanged, reject("E-RUNTIME-BUSY", message)));
         }
         let (base, original, answers, delivered) = match state.continuation.take() {
             Some(c) => match (&input, &c.pending) {
@@ -709,7 +709,7 @@ impl Runtime {
                 ) => {
                     if request != expected {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "choose request does not match the pending await",
@@ -718,7 +718,7 @@ impl Runtime {
                     }
                     let Some(item) = menu.options.iter().find(|o| o.id == *option) else {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-OPTION",
                                 format!("option `{option}` is not in menu `{}`", menu.id),
@@ -727,7 +727,7 @@ impl Runtime {
                     };
                     if item.verdict != "open" {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject("E-RUNTIME-OPTION", format!("option `{option}` is not open")),
                         ));
                     }
@@ -747,7 +747,7 @@ impl Runtime {
                 ) => {
                     if request != expected {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "timeout request does not match the pending await",
@@ -756,7 +756,7 @@ impl Runtime {
                     }
                     let Some(default) = menu.default.clone() else {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-TIMEOUT",
                                 "the pending await is not a timed choice",
@@ -765,7 +765,7 @@ impl Runtime {
                     };
                     if menu.timeout.is_none() {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-TIMEOUT",
                                 "the pending await is not a timed choice",
@@ -781,7 +781,7 @@ impl Runtime {
                 }
                 (Input::Timeout { .. }, _) => {
                     return Err((
-                        unchanged.clone(),
+                        unchanged,
                         reject(
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
@@ -803,7 +803,7 @@ impl Runtime {
                 ) => {
                     if request != expected {
                         return Err((
-                            unchanged.clone(),
+                            unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "bridge request does not match the pending await",
@@ -811,12 +811,12 @@ impl Runtime {
                         ));
                     }
                     if let Err(m) = validate_bridge(results, fields) {
-                        return Err((unchanged.clone(), reject("E-RUNTIME-BRIDGE-SHAPE", m)));
+                        return Err((unchanged, reject("E-RUNTIME-BRIDGE-SHAPE", m)));
                     }
                     // dsl 0.41.0 §5.3: the writes resolve when the input
                     // arrives, as `hostWrite`'s do.
                     if let Err(m) = resolve_bridge_writes(&self.project, writes) {
-                        return Err((unchanged.clone(), reject("E-RUNTIME-INPUT", m)));
+                        return Err((unchanged, reject("E-RUNTIME-INPUT", m)));
                     }
                     let mut a = c.answers;
                     a.push(Answer::Bridge {
@@ -828,7 +828,7 @@ impl Runtime {
                 }
                 _ => {
                     return Err((
-                        unchanged.clone(),
+                        unchanged,
                         reject("E-RUNTIME-BUSY", "an input is already suspended"),
                     ));
                 }
@@ -836,20 +836,20 @@ impl Runtime {
             None => {
                 if matches!(input, Input::Choose { .. } | Input::BridgeResult { .. }) {
                     return Err((
-                        unchanged.clone(),
+                        unchanged,
                         reject("E-RUNTIME-BUSY", "no choice or bridge await is pending"),
                     ));
                 }
                 if matches!(input, Input::Timeout { .. }) {
                     return Err((
-                        unchanged.clone(),
+                        unchanged,
                         reject(
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
                         ),
                     ));
                 }
-                ((*state.world).clone(), input.clone(), Vec::new(), 0)
+                ((*state.world).clone(), input, Vec::new(), 0)
             }
         };
         match self.run_input(base, original, answers, delivered, state.request) {
@@ -1130,10 +1130,7 @@ impl Runtime {
                 world: Arc::new(final_world),
                 continuation: None,
                 request,
-                phase: Phase::Halted {
-                    kind,
-                    message: message.clone(),
-                },
+                phase: Phase::Halted { kind, message },
             };
             return Ok((
                 state,

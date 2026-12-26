@@ -630,7 +630,7 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
     if let Some(map) = &d.source_map {
         for (k, r) in &map.rewards {
             let rk = NodeKey::new(NodeKind::Reward, k.clone());
-            g.node(rk.clone(), Some(d.path.clone()), Some(r.span));
+            g.node(rk, Some(d.path.clone()), Some(r.span));
         }
     }
 }
@@ -1036,15 +1036,7 @@ fn add_scenario_alternatives(g: &mut SemanticGraph, model: &ProjectModel) {
                             Evidence::Heuristic,
                         )
                     };
-                    g.edge(
-                        from.clone(),
-                        to,
-                        "raises",
-                        reason,
-                        file.clone(),
-                        span,
-                        evidence,
-                    );
+                    g.edge(from.clone(), to, "raises", reason, file, span, evidence);
                 }
             }
         }

@@ -850,7 +850,7 @@ mod tests {
             evidence: Some(Evidence::bounded("declared clock windows; no path search").unwrap()),
         };
         let json = serde_json::to_value(&diagnostic).unwrap();
-        let restored: Diagnostic = serde_json::from_value(json.clone()).unwrap();
+        let restored: Diagnostic = serde_json::from_value(json).unwrap();
         assert_eq!(restored, diagnostic);
         let missing = serde_json::json!({
             "code": "W-OBJECTIVE-STRANDED", "severity": "warning", "message": "x",

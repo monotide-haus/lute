@@ -1281,7 +1281,7 @@ mod tests {
                 node(live.clone(), PrereqState::Absent),
                 node(n.clone(), PrereqState::Valid(f)),
             ],
-            vec![bad.clone(), live.clone(), n.clone()],
+            vec![bad, live.clone(), n.clone()],
         );
         // Both `bad` and `live` have real `per_doc.scene` entries — the
         // ONLY reason `n` must end up tainted here is `bad`'s OWN
@@ -1321,7 +1321,7 @@ mod tests {
                 node(live.clone(), PrereqState::Absent),
                 node(n.clone(), PrereqState::Valid(f)),
             ],
-            vec![bad.clone(), live.clone(), n.clone()],
+            vec![bad, live, n.clone()],
         );
         let mut per_doc = PerDocEffects::default();
         per_doc
@@ -1385,7 +1385,7 @@ mod tests {
                 node(b.clone(), PrereqState::Absent),
                 node(n.clone(), PrereqState::Valid(f)),
             ],
-            vec![a.clone(), b.clone(), n.clone()],
+            vec![a, b, n.clone()],
         );
         let mut per_doc = PerDocEffects::default();
         per_doc.scene.insert(
@@ -1430,7 +1430,7 @@ mod tests {
                 node(b.clone(), PrereqState::Absent),
                 node(n.clone(), PrereqState::Valid(f)),
             ],
-            vec![a.clone(), b.clone(), n.clone()],
+            vec![a, b, n.clone()],
         );
         let mut per_doc = PerDocEffects::default();
         per_doc.scene.insert(
@@ -1466,7 +1466,7 @@ mod tests {
                     PrereqState::Valid(PrereqFormula::Visited("a".into())),
                 ),
             ],
-            vec![a.clone(), n.clone()],
+            vec![a, n],
         );
         let mut per_doc = PerDocEffects::default();
         per_doc
@@ -1687,7 +1687,7 @@ mod tests {
                 node(a.clone(), PrereqState::Absent),
                 node(quest_node.clone(), PrereqState::Valid(f)),
             ],
-            vec![a.clone(), quest_node.clone()],
+            vec![a, quest_node.clone()],
         );
         let mut per_doc = PerDocEffects::default();
         per_doc.scene.insert(
@@ -1727,7 +1727,7 @@ mod tests {
         let quest_node = NodeId::Quest("q".to_string());
         let g = graph(
             vec![node(quest_node.clone(), PrereqState::Absent)],
-            vec![quest_node.clone()],
+            vec![quest_node],
         );
         let per_doc = PerDocEffects::default();
         let d = BTreeSet::from(["run.def".to_string()]);

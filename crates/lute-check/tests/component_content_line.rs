@@ -186,7 +186,7 @@ fn undeclared_domain_in_component_body() {
         "an undeclared `action` domain inside a component body must flag E-DOMAIN-UNKNOWN: {cs:?}"
     );
     assert_eq!(
-        scene_codes("@marina{action=\"wave\"}: hi", bare.clone()),
+        scene_codes("@marina{action=\"wave\"}: hi", bare),
         cs,
         "the undeclared-domain verdict must not depend on where the line sits"
     );

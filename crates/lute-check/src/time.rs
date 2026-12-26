@@ -289,7 +289,7 @@ mod tests {
             assert_eq!((s * 1000.0).round() as i64, ms, "ms {ms} did not survive");
             let authored = fmt_seconds(ms);
             let expected = if authored.contains('.') {
-                authored.clone()
+                authored
             } else {
                 format!("{authored}.0")
             };

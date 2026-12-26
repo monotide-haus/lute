@@ -173,7 +173,7 @@ fn a_presentational_body_may_not_use_an_effects_component() {
     let (doc, _) = lute_syntax::parse(&s);
     let (meta0, _) = parse_meta(&doc.meta, &CapabilitySnapshot::default());
     let input = CheckInput::new(
-        s.clone(),
+        s,
         "scene".into(),
         Mode::Ci,
         lute_check::InputSources::from_parts(

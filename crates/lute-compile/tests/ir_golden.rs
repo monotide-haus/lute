@@ -839,7 +839,7 @@ fn reward_entry_from_ast_defaults_amount_and_gates_on() {
     // Objective-level entries never carry `on`, whatever the AST holds.
     let obj_failed = Reward {
         outcome: Some("failed".into()),
-        ..base.clone()
+        ..base
     };
     assert!(
         RewardEntry::from_ast(&obj_failed, None, &no_occasions, false)

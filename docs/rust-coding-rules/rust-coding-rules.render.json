@@ -49,7 +49,7 @@
     {
       "id": "not-enabled-and-why",
       "title": "Not enabled, and why",
-      "rows": "$.declinedLints[*]",
+      "rows": "$.lints[*]",
       "anchor": "declined-lint",
       "columns": [
         {
