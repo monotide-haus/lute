@@ -10,9 +10,6 @@
       "purpose": "The shared kernel every other context builds on, and the published language engines read: source spans, the typed model of a project's manifests and plugins, and the wire types of the compiled execution IR.",
       "repos": ["monotide-haus/lute"],
       "codePaths": ["crates/lute-core-span", "crates/lute-manifest", "crates/lute-ir"],
-      "layers": [
-        "foundation"
-      ],
       "ownedTerms": [
         {
           "id": "execution-ir",
@@ -71,9 +68,6 @@
         "crates/lute-model",
         "crates/lute-test-vocab",
         "crates/lute-scratch"
-      ],
-      "layers": [
-        "language"
       ],
       "ownedTerms": [
         {
@@ -146,10 +140,6 @@
       "purpose": "Executes a compiled bundle and returns effects as data: the pure step function, events, snapshots and queries (Rust), the TypeScript runtime for hosts, the tree's one expression evaluator behind play, trace and test, and the conformance suite an engine is checked against.",
       "repos": ["monotide-haus/lute"],
       "codePaths": ["crates/lute-runtime", "crates/lute-trace", "packages/runtime", "conformance"],
-      "layers": [
-        "runtime",
-        "trace"
-      ],
       "ownedTerms": [
         {
           "id": "host",
@@ -243,11 +233,6 @@
         "packages/core-win32-x64",
         "editors",
         "tree-sitter-lute"
-      ],
-      "layers": [
-        "bindings",
-        "server",
-        "apps"
       ],
       "ownedTerms": [
         {

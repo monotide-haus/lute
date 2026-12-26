@@ -29,10 +29,6 @@
           "value": "$.codePaths"
         },
         {
-          "title": "layers",
-          "value": "$.layers"
-        },
-        {
           "title": "published contracts",
           "value": "$.publishedContracts"
         }

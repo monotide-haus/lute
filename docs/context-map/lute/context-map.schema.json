@@ -32,14 +32,6 @@
             "minItems": 1,
             "items": { "type": "string", "minLength": 1 }
           },
-          "layers": {
-            "description": "The `layers` of the rust pack in `.agent-packs.yaml` that hold this context's crates.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
           "ownedTerms": {
             "type": "array",
             "minItems": 1,
