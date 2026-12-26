@@ -502,7 +502,7 @@ fn exclusive_on_shared_targets(a: &Beat<'_>, b: &Beat<'_>, env: Option<&FactEnv>
             return false;
         };
         [b, a].into_iter().any(|x| {
-            crate::gates::never_at(x.folded, x.on, member, &both, |c| {
+            crate::gates::never_at(x.folded, x.on, member, &both, x.apart, |c| {
                 let at = env.zip(x.when_span).map(|(env, span)| (env, x.path, span));
                 crate::gates::provably_false(c, x.folded, at)
             })

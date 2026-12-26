@@ -1095,3 +1095,124 @@ fn a_def_gate_over_a_negated_fact_is_quoted_as_written_and_names_the_fact() {
     );
     assert!(gate["expr"].is_object(), "{v}");
 }
+
+/// #446: `poke` is raised only for a person who is ready, so a beat that
+/// needs nobody to be can never be presented — the gate reads
+/// `occasion.target`, the `when` reads `_`, and the two are one condition.
+#[test]
+fn check_judges_the_gate_and_a_kind_beats_when_together() {
+    let dir = lute_scratch::ScratchDir::named("seam-some-member");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { p: true }\n\
+         defaults:\n  uses: [world.schema.yaml]\n",
+    );
+    write(
+        &dir,
+        "plugins/p/plugin.yaml",
+        "id: p\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  occasions: occasions/\n",
+    );
+    write(
+        &dir,
+        "plugins/p/occasions/o.yaml",
+        "occasions:\n  poke: { select: first, target: { prefix: person, entity: person }, \
+         raisedWhen: \"holds('ready', [occasion.target])\" }\n",
+    );
+    write(
+        &dir,
+        "world.schema.yaml",
+        "entities:\n  person: { members: [ann, bo] }\nrelations:\n  \
+         ready: { args: [person], tier: run }\n",
+    );
+    write(
+        &dir,
+        "scenes/meet.lute",
+        "---\nkind: scene\nid: meet\n---\n## Shot 1.\n::assert{ready(ann)}\n@narrator: Ann is ready.\n",
+    );
+    write(
+        &dir,
+        "lore/poke.lute",
+        "---\nkind: lore\nid: pokes\ntitle: Pokes\n---\n\
+         <beat id=\"never\" on=\"poke\" target=\"kind:person\" once=\"false\" \
+         when=\"!holds('ready', ['_'])\">\n  @narrator: Nobody is.\n</beat>\n",
+    );
+    let o = Command::new(BIN)
+        .args(["check", "--project", dir.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert_eq!(t.matches("[E-BEAT-UNREACHABLE]").count(), 1, "{t}");
+    assert!(
+        t.contains("beat `pokes.never` is never eligible") && t.contains("`raisedWhen:"),
+        "{t}"
+    );
+}
+
+/// #446: `poke` and `nudge` are raised only while the game is not over, so a
+/// beat that needs it over is never presented — unless something runs between
+/// the raise and its `when`: another beat of the `sequence`, a quest that
+/// listens under `judge: before`. Only whole-project `check` knows.
+#[test]
+fn a_when_against_the_seam_is_unreachable_where_nothing_runs_between_them() {
+    let dir = lute_scratch::ScratchDir::named("seam-nothing-between");
+    write(
+        &dir,
+        "lute.project.yaml",
+        "pluginsDir: plugins/\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { p: true }\n\
+         defaults:\n  uses: [world.schema.yaml]\n",
+    );
+    write(
+        &dir,
+        "plugins/p/plugin.yaml",
+        "id: p\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  occasions: occasions/\n",
+    );
+    write(
+        &dir,
+        "plugins/p/occasions/o.yaml",
+        "occasions:\n  poke: { select: sequence, raisedWhen: \"run.hp > 0\" }\n  \
+         nudge: { select: first, judge: before }\n",
+    );
+    write(
+        &dir,
+        "world.schema.yaml",
+        "state:\n  run.hp: { type: int, default: 3, owner: engine }\nterminal: \"run.hp <= 0\"\n",
+    );
+    let beat = |id: &str, on: &str, when: &str| {
+        format!(
+            "<beat id=\"{id}\" on=\"{on}\" once=\"false\"{when}>\n  @narrator: {id}\n</beat>\n\n"
+        )
+    };
+    let low = " when=\"run.hp <= 0\"";
+    let lore = format!(
+        "---\nkind: lore\nid: a\ntitle: A\n---\n{}{}",
+        beat("low", "poke", low),
+        beat("late", "nudge", low)
+    );
+    write(&dir, "lore/a.lute", &lore);
+    let project = dir.to_str().unwrap();
+    let check = |args: &[&str]| {
+        let o = Command::new(BIN).arg("check").args(args).output().unwrap();
+        (o.status.code(), text(&o))
+    };
+
+    let file = dir.join("lore/a.lute");
+    let (code, t) = check(&[file.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{t}");
+    let (code, t) = check(&["--project", project]);
+    assert_eq!(code, Some(1), "{t}");
+    assert_eq!(t.matches("[E-BEAT-UNREACHABLE]").count(), 2, "{t}");
+
+    write(&dir, "lore/a.lute", &(lore + &beat("also", "poke", "")));
+    write(
+        &dir,
+        "quests/q.lute",
+        "---\nkind: quest\nid: qs\n---\n\n<quest id=\"fall\" title=\"Fall\" start=\"true\">\n  \
+         <objective id=\"o\" title=\"O\" on=\"nudge\" done=\"run.hp <= 1\"/>\n</quest>\n",
+    );
+    let (code, t) = check(&["--project", project]);
+    assert_eq!(code, Some(0), "{t}");
+}

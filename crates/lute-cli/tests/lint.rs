@@ -403,3 +403,137 @@ fn input_cache_stats_line() {
     assert_eq!(plain_err, "");
     assert_eq!(lint(Some("other")), (plain_out, plain_err));
 }
+
+/// #448: a plugin that does not load has lint rules that did not run, so the
+/// run is not `ok`: one line names it and points at `lute check`, which says
+/// why.
+#[test]
+fn a_plugin_that_does_not_load_is_named_as_skipped() {
+    let dir = lute_scratch::ScratchDir::named("lint-broken-plugin");
+    write(
+        &dir.join("proj/lute.project.yaml"),
+        "pluginsDir: ../shared\ndefaultProfile: g\nprofiles:\n  g:\n    plugins: { p: true }\n",
+    );
+    write(
+        &dir.join("proj/scenes/a.lute"),
+        "---\nkind: scene\nid: a\n---\n## Shot 1.\n@narrator: Hi.\n",
+    );
+    write(
+        &dir.join("shared/p/plugin.yaml"),
+        "id: p\nversion: 0.1.0\nkind: capability\ndepends: [ { id: lute.core, range: \"^0.0.1\" } ]\n\
+         exports:\n  occasions: missing/\n",
+    );
+    let project = dir.join("proj");
+    let project = project.to_str().unwrap();
+    let line = format!(
+        "lute lint: the lint rules of plugin `p` did not run, since it does not load — see \
+         `lute check --project {project}`"
+    );
+
+    let out = run(&["lint", "--project", project]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{stdout}");
+    assert_eq!(stdout.lines().filter(|l| *l == line).count(), 1, "{stdout}");
+    assert!(
+        stdout.contains("failed: ") && !stdout.contains("E-PLUGIN"),
+        "{stdout}"
+    );
+
+    let out = support::run_cli(["lint", "--project", project, "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    let answer = support::answer(&out);
+    assert_eq!(answer["error"]["code"], "LINT_FAILED", "{answer}");
+    assert_eq!(answer["error"]["message"], line.as_str(), "{answer}");
+    // The rules that ran still report.
+    assert_eq!(
+        answer["data"]["diagnostics"][0]["code"], "L-SECTION-STARTS-WITH-BACKGROUND",
+        "{answer}"
+    );
+}
+
+/// #448: a dependency that does not load stops every plugin rule of the
+/// profile, so each plugin with rules is named beside it.
+#[test]
+fn a_dependency_that_does_not_load_names_every_plugin_left_out() {
+    let dir = lute_scratch::ScratchDir::named("lint-broken-dep");
+    write(&dir.join("scene.lute"), CLEAN_SCENE);
+    write(
+        &dir.join("lute.project.yaml"),
+        "defaultProfile: core\nprofiles:\n  core:\n    plugins: { house: true, quiet: true }\n",
+    );
+    let manifest = |id: &str, depends: &str, exports: &str| {
+        write(
+            &dir.join(format!("plugins/{id}/plugin.yaml")),
+            &format!(
+                "id: {id}\nversion: 0.1.0\nkind: capability\ndepends: [{depends}]\n\
+                 exports: {{ {exports} }}\n"
+            ),
+        );
+    };
+    manifest("house", "{ id: kit, range: \"^0.1.0\" }", "lints: lints/");
+    manifest("kit", "", "occasions: missing/");
+    manifest("quiet", "", "");
+    write(
+        &dir.join("plugins/house/lints/shots.yaml"),
+        "lints:\n  - id: too-few-shots\n    target: scene\n    when: \"scene.sections < 3\"\n    \
+         level: warn\n    message: \"too few shots\"\n",
+    );
+
+    let project = dir.to_str().unwrap();
+    let out = run(&["lint", "--project", project]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{stdout}");
+    assert!(
+        stdout.contains(
+            "the lint rules of plugins `house`, `kit` did not run, since the profile does not \
+             resolve"
+        ),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("quiet"), "{stdout}");
+}
+
+/// #448: plugins that load but whose profile does not resolve — a `depends`
+/// version that does not match, a cycle — are not said to be broken.
+#[test]
+fn a_profile_that_does_not_resolve_is_not_reported_as_a_plugin_that_does_not_load() {
+    for (tag, house, kit) in [
+        ("lint-dep-version", "{ id: kit, range: \"^0.2.0\" }", ""),
+        (
+            "lint-dep-cycle",
+            "{ id: kit, range: \"^0.1.0\" }",
+            "{ id: house, range: \"^0.1.0\" }",
+        ),
+    ] {
+        let dir = lute_scratch::ScratchDir::named(tag);
+        write(&dir.join("scene.lute"), CLEAN_SCENE);
+        write(
+            &dir.join("lute.project.yaml"),
+            "defaultProfile: core\nprofiles:\n  core:\n    plugins: { house: true }\n",
+        );
+        for (id, depends, exports) in [("house", house, "lints: lints/"), ("kit", kit, "")] {
+            write(
+                &dir.join(format!("plugins/{id}/plugin.yaml")),
+                &format!(
+                    "id: {id}\nversion: 0.1.0\nkind: capability\ndepends: [{depends}]\n\
+                     exports: {{ {exports} }}\n"
+                ),
+            );
+        }
+        write(
+            &dir.join("plugins/house/lints/shots.yaml"),
+            "lints:\n  - id: too-few-shots\n    target: scene\n    when: \"scene.sections < 3\"\n    \
+             level: warn\n    message: \"too few shots\"\n",
+        );
+
+        let project = dir.to_str().unwrap();
+        let out = run(&["lint", "--project", project]);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(1), "{stdout}");
+        assert!(
+            stdout.contains("did not run, since the profile does not resolve — see"),
+            "{stdout}"
+        );
+        assert!(!stdout.contains("load"), "{stdout}");
+    }
+}

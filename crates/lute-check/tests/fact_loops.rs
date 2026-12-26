@@ -12,6 +12,7 @@ use lute_check::connectivity::{
     ambiguous_quest_ids, assemble_graph, check_reachability, live_assert_sites, quest_id_set,
     scene_key_set, unreachable_quest_ids,
 };
+use lute_check::gates::Interleaving;
 use lute_check::{
     CheckInput, FactEnv, FoldedEnv, MaySet, Mode, ProjectDocs, RootVocab, WalkKind, check,
     check_fact_guards, compute_must, fold_env, loop_walk_stats, reset_loop_walk_stats,
@@ -86,7 +87,8 @@ fn guards(text: &str) -> Vec<Diagnostic> {
     let env = FactEnv::new(may, must.slots);
     let (path, doc) = &docs.documents()[0];
     assert_eq!(path, Path::new("a.lute"));
-    check_fact_guards(path, doc, &folded, &env, &per_file)
+    let between = Interleaving::of(&views, &folded_refs);
+    check_fact_guards(path, doc, &folded, &env, &between, &per_file)
 }
 
 fn codes(ds: &[Diagnostic]) -> Vec<&str> {

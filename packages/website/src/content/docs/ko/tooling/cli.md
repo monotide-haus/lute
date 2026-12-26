@@ -1141,6 +1141,8 @@ reward ITEM: 2 value(s)
 
 `--json`은 `{ "queries": [ { "kind": "attr" | "reward", "name", "values": [ { "value", "uses": [ { "document", "line", "via"? } ] } ] } ] }`를 `data`로 답하며, `(no target)`의 `value`는 `null`, `via`는 컴포넌트 이름입니다. 이 보고서는 나열만 하고 검증하지 않습니다. 엔티티 종류로 타입 지정된 속성(`item: { type: { entity: bagItem } }`)과 보상 종류의 `target:` 계약은 `check`가 판단합니다. 읽기 전용이며 문서가 깨끗하게 검사될 필요는 없습니다. 성공 시 **0**, 경로를 읽을 수 없거나 사용법 오류이면 **2**입니다. [여러 작가를 위한 가이드](/ko/guides/multi-author/)를 참고하세요.
 
+`refs`는 문서의 구문만 읽습니다. 프로젝트의 프로필이나 플러그인이 로드되지 않아도 목록은 달라지지 않으므로 `refs`는 그대로 답하며 그 문제를 보고하지 않습니다. 보고는 [`check`](#check)가 합니다.
+
 ## new
 
 ```console
@@ -1391,6 +1393,8 @@ $ lute lint [<PATH>] [--project <DIR>] [--providers <DIR>] [--deny <CODE>]… [-
 권고 콘텐츠 lint를 파일 또는 디렉터리 트리(기본값: 현재 디렉터리)에 실행합니다. 검사 항목은 줄 길이, 대사 비율, 감정 연속, 누락된 에셋, 프로젝트 로컬 규칙입니다. 선형 VN 규범(`L-SECTION-STARTS-WITH-BACKGROUND`, `L-DIALOGUE-RATIO`, `L-SCENE-LENGTH-SPREAD`)은 선형 씬만 판정하며 비트, 컴포넌트, 퀘스트, 로어는 판정하지 않습니다. 문서는 가장 가까운 `lute.project.yaml`별로 그룹화되고, 각 프로젝트의 `lute.lint.yaml`(또는 `--config <FILE>`)이 규칙 수준, 임계값, 무시 glob, `custom:` 규칙을 정합니다. 결과는 `lute check`와 별개의 `L-*` 코드이며 lint는 capability snapshot에 들어가거나 아티팩트를 변경하지 않습니다. `--deny`/`--deny-warnings`는 `check`와 같은 방식으로 결과를 승격합니다. 하위 오류 결과만 있거나 깨끗하면 종료 **0**, 오류 심각도 결과(`E-LINT-CONFIG`/`E-LINT-EXPR` 포함)가 있으면 **1**, 경로를 읽을 수 없거나 YAML이 잘못되었거나 사용법 오류면 **2**입니다. `--json`이면 `data`는 `{diagnostics, configDiagnostics}`입니다. 규칙, 메트릭, 설정 형식은 [Linting](/ko/tooling/linting/)을 참고하세요. `--project <DIR>`를 주면 `<PATH>`가 없을 때 `<DIR>`를 검사하고, 각 문서는 `<P>` 이하에서 가장 가까운 프로젝트에 대해 해석되며(`<P>`는 다른 디렉터리 명령과 같이 순회 바닥), 각 루트의 `lute.lint.yaml`이 적용됩니다(`--config`가 있으면 그것).
 
 `lute lint <DIR>`는 프로젝트를 사용합니다(0.49.0). `<DIR>` 또는 그 상위의 가장 가까운 `lute.project.yaml`을 찾아 그 프로젝트의 `lute.lint.yaml`을 적용하고, 결과를 프로젝트 루트 기준 상대 경로로 출력합니다. `lute lint <DIR> --project <P>`는 `<P>` 안의 `<DIR>`를 검사하며, `<P>` 밖의 `<DIR>`는 거부됩니다(`lute lint: <DIR> is not inside the project <P>`).
+
+기본 프로필의 플러그인이 로드되지 않으면 그 플러그인의 lint 규칙이 실행에서 빠지므로 실행은 통과하지 않습니다. `lute lint`는 나머지 규칙을 실행하고, 빠진 플러그인의 이름을 한 줄로 출력한 뒤 **1**로 종료합니다. 문제 자체는 `lute check`가 보고합니다. 프로필이 해석되지 않으면(의존 플러그인이 로드되지 않거나, `depends` 버전이 맞지 않거나, 의존이 순환하면) 프로필의 어떤 플러그인 규칙도 실행되지 않습니다. 이때는 규칙이 있거나 로드되지 않는 플러그인의 이름을 모두 적고, 그 줄은 프로필이 해석되지 않는다고 말합니다. `--json`에서는 이 줄이 `LINT_FAILED`의 `error.message`이고, `data`에는 나머지 규칙의 결과가 있습니다.
 
 `lute lint`는 피연산자만 읽습니다(0.53). 여기에 매니페스트, 플러그인, provider, 그리고 이들이 닿는 import가 더해집니다. 프로젝트의 공유 데이터를 실행당 한 번만 빌드하며(`LUTE_STATS=input-cache`가 `bases=1 vocabs=1`을 보여 줍니다) 프로젝트 전체 모델은 만들지 않으므로, 무관한 형제 문서를 읽을 수 없어도(잘못된 UTF-8, 권한 없음) 더 이상 lint가 실패하지 않습니다. 0.52에서는 `lute: cannot load project …`, 종료 코드 **2**였습니다. 읽을 수 없는 *피연산자*는 거부되며 종료 코드는 **2**입니다.
 

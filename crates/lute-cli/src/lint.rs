@@ -19,13 +19,14 @@
 //!
 //! Exit codes (spec §Surfaces): `0` clean / only sub-error findings, `1`
 //! any Error-severity lint diagnostic (native or `--deny`-promoted,
-//! including `E-LINT-CONFIG`/`E-LINT-EXPR`), `2` I/O, malformed YAML, or
-//! usage.
+//! including `E-LINT-CONFIG`/`E-LINT-EXPR`), or a plugin of the profile
+//! that does not load, so that its rules did not run; `2` I/O, malformed
+//! YAML, or usage.
 
 use crate::SeverityPolicy;
-use crate::envelope::{self, CliError, Outcome, outputs};
+use crate::envelope::{self, CliError, ErrorCode, Outcome, outputs};
 use crate::output::{Reported, count_reported, suppressed_tail};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -40,7 +41,7 @@ use lute_load::{
 use lute_manifest::lint::namespace_active_lints;
 use lute_manifest::loader::load_plugins_dir;
 use lute_manifest::project::ProjectConfig;
-use lute_manifest::resolve::resolve_activation;
+use lute_manifest::resolve::{InstalledPlugins, resolve_activation};
 /// clap `value_parser` for `lute lint --deny <CODE>`.
 ///
 /// Lint diagnostic codes are dynamic (`L-*` derived from plugin/custom rule
@@ -118,24 +119,85 @@ fn read_root_config(
 /// v1 simplification (spec §6 point 3): resolve the DEFAULT profile's
 /// activation for the project root and use that ONE rule set for every
 /// document. Per-document profile activation is a spec'd future refinement.
+///
+/// Also names the plugins whose rules are left out, and says whether the
+/// profile resolves: it does when the only fault is a plugin that does not
+/// load. What the fault is stays `lute check`'s to report.
 fn plugin_rules_for_root(
     project: Option<&ProjectConfig>,
-) -> Vec<(String, lute_manifest::lint::LintRuleDecl)> {
+) -> (
+    Vec<(String, lute_manifest::lint::LintRuleDecl)>,
+    Vec<String>,
+    bool,
+) {
     let Some(project) = project else {
-        return Vec::new();
+        return (Vec::new(), Vec::new(), true);
     };
     let (installed, _load_errs) = load_plugins_dir(&project.plugins_dir);
-    // A load error surfaces through `lute check`'s project-diag channel;
-    // suppress it here so `lute lint` never double-prints a `check` fault.
-    let Ok(active) = resolve_activation(
-        &project.graph,
-        project.graph.default_profile.as_str(),
-        &Default::default(),
-        &installed,
-    ) else {
-        return Vec::new();
+    let activate = |installed: &InstalledPlugins| {
+        resolve_activation(
+            &project.graph,
+            project.graph.default_profile.as_str(),
+            &Default::default(),
+            installed,
+        )
     };
-    namespace_active_lints(&active, &installed)
+    if let Ok(active) = activate(&installed) {
+        let rules = namespace_active_lints(&active, &installed);
+        let skipped = active
+            .into_iter()
+            .map(|plugin| plugin.id)
+            .filter(|id| id != "lute.core" && installed.get(id).is_none())
+            .collect();
+        return (rules, skipped, true);
+    }
+    // The activation does not resolve (a dependency that does not load), so
+    // no plugin rule runs. With nothing installed the resolver answers just
+    // the ids the profiles name; their dependencies are added from what is.
+    let mut ids: BTreeSet<String> = activate(&InstalledPlugins::default())
+        .into_iter()
+        .flatten()
+        .map(|plugin| plugin.id)
+        .collect();
+    let mut queue: Vec<String> = ids.iter().cloned().collect();
+    while let Some(id) = queue.pop() {
+        for dep in installed
+            .get(&id)
+            .into_iter()
+            .flat_map(|p| &p.manifest().depends)
+        {
+            if ids.insert(dep.id.clone()) {
+                queue.push(dep.id.clone());
+            }
+        }
+    }
+    // One that did load and has no rules loses nothing.
+    ids.retain(|id| {
+        id != "lute.core" && installed.get(id).is_none_or(|p| !p.loaded.lints.is_empty())
+    });
+    (Vec::new(), ids.into_iter().collect(), false)
+}
+
+/// The one line saying the rules of `plugins` did not run in the project at
+/// `root`.
+fn skipped_rules_line(root: &Path, plugins: &[String], resolves: bool) -> String {
+    let names: Vec<String> = plugins.iter().map(|id| format!("`{id}`")).collect();
+    let noun = if plugins.len() == 1 {
+        "plugin"
+    } else {
+        "plugins"
+    };
+    let since = match (resolves, plugins) {
+        (false, _) => "the profile does not resolve",
+        (true, [_]) => "it does not load",
+        (true, _) => "they do not load",
+    };
+    format!(
+        "lute lint: the lint rules of {noun} {} did not run, since {since} — see \
+         `lute check --project {}`",
+        names.join(", "),
+        root.display()
+    )
 }
 
 /// Project-root-relative display path (forward-slashed): what the engine
@@ -256,6 +318,8 @@ struct Finding {
 struct Findings {
     diagnostics: Vec<Finding>,
     config_diagnostics: Vec<Finding>,
+    /// One [`skipped_rules_line`] per root that lost plugin rules.
+    skipped: Vec<String>,
 }
 
 /// Lint `path` (a `.lute` file or a directory tree), every document
@@ -357,7 +421,11 @@ fn lint_target(
         let manifest = project_for_root(&root, cache)?;
         let project = manifest.config();
         let providers = cache.providers(providers_dir, Some(&root), project);
-        let plugin_rules = plugin_rules_for_root(project);
+        let (plugin_rules, skipped, resolves) = plugin_rules_for_root(project);
+        if !skipped.is_empty() {
+            let line = skipped_rules_line(&root, &skipped, resolves);
+            aggregated.skipped.push(line);
+        }
 
         // Build parsed inputs — under a manifest, desugared as whole-project `check`
         // reads them ([`build_lint_input`]); index-aligned with `files`.
@@ -672,13 +740,16 @@ pub fn run_lint(opts: &LintOptions<'_>) -> ExitCode {
 
     // Verdict: an Error diagnostic (native or promoted) — in either bucket
     // — fails the run. Config diagnostics (`E-LINT-CONFIG`) are already
-    // Error severity, so they gate exit 1 naturally.
+    // Error severity, so they gate exit 1 naturally. So do plugin rules that
+    // did not run: nothing says their documents pass them.
     let any_error = |findings: &[Finding]| -> bool {
         findings.iter().any(|f| {
             f.diagnostic.severity == Severity::Error || policy.promoted(&f.diagnostic, &f.file)
         })
     };
-    let ok = !any_error(&outcome.diagnostics) && !any_error(&outcome.config_diagnostics);
+    let ok = !any_error(&outcome.diagnostics)
+        && !any_error(&outcome.config_diagnostics)
+        && outcome.skipped.is_empty();
     let all = || {
         outcome
             .diagnostics
@@ -704,12 +775,22 @@ pub fn run_lint(opts: &LintOptions<'_>) -> ExitCode {
             "configDiagnostics": reported(&outcome.config_diagnostics),
         });
         crate::output::insert_suppressed(&mut payload, &suppressed);
-        return envelope::emit_report(&outputs::LINT, Outcome::passed(ok), &payload);
+        let failure = (!outcome.skipped.is_empty())
+            .then(|| CliError::new(ErrorCode::LintFailed, outcome.skipped.join("; ")));
+        return envelope::emit_report_failing(
+            &outputs::LINT,
+            Outcome::passed(ok),
+            failure,
+            &payload,
+        );
     } else {
         for f in all() {
             if let Some(reported) = policy.report(&f.diagnostic, &f.file) {
                 print_human_line(&f.shown, &f.diagnostic, reported);
             }
+        }
+        for line in &outcome.skipped {
+            println!("{line}");
         }
         let errors = count_reported(at_file(), Severity::Error, &policy);
         let warnings = count_reported(at_file(), Severity::Warning, &policy);

@@ -302,7 +302,7 @@
     {
       "id": "exit-code-1",
       "exit": "`1`",
-      "meaning": "At least one error-severity lint finding (native or denial-promoted), or a semantic config error."
+      "meaning": "At least one error-severity lint finding (native or denial-promoted), a semantic config error, or a plugin of the default profile that does not load."
     },
     {
       "id": "exit-code-2",

@@ -41,10 +41,14 @@ table.
 
 - `lute play`, `calendar`, `test` and the runtime are faster on projects with many facts: a condition no longer copies the world's facts, a fact query or a rule reads only the facts it can match, and a rule runs again only when a relation it reads has gained facts. Output is unchanged. (#450)
 - **Breaking (Rust API).** `World::facts`, `Carry::base_facts` and the `facts_*` fields of `Presented` are now a `datalog::Facts`, a set that copies of a world share until one writes to it; iterate it with `.iter()`, and build one from a `BTreeSet<Fact>` with `.into()`. `Carry::world` and `ExecProject::assert_fact` take it too. Snapshots and schemas are unchanged. (#450)
+- **Breaking (Rust API).** `lute_check::check_fact_guards` takes the project root's `gates::Interleaving` (what can run between a raise and a beat's `when`), and `gates::beat_never_eligible` whether something can. (#446)
 
 ### Fixed
 
 - `lute beats`, `scenario`, `lore`, `impact`, `constraints` and `context --node` answer negatively, with the diagnostics whole-project `check` prints, when a profile or plugin of the project does not load or has another error that stops `check`. They used to report what was left and exit `0`. (#445)
+- `lute lint` no longer answers `ok` when a plugin of the default profile does not load, or the profile does not resolve (a `depends` version mismatch or cycle): the plugin lint rules did not run, so it names the plugins in one line that points at `lute check`, and exits `1` (with `--json`, `LINT_FAILED` with the line as `error.message`). (#448)
+- `lute check` reports `E-BEAT-UNREACHABLE` (`E-ENTRY-UNREACHABLE` for an entry) for a beat its occasion's `raisedWhen` makes impossible when one of the two reads `occasion.target` and the other any member (`holds('ready', ['_'])`). (#446)
+- A beat's `when` is no longer reported as impossible against the occasion's `raisedWhen` or the project's `terminal:` when something can run between the raise and the `when`: on a `select: sequence` occasion another beat of the same raise, under `judge: before` a quest that listens to the occasion (`<objective on>` or `<on event>`). Where neither exists the report stands, and on such occasions it now comes from whole-project `check` only: `lute check <file>` cannot know whether anything runs there. A gate that can never hold is still reported. (#446)
 
 ## [0.55.0] - 2026-12-26
 

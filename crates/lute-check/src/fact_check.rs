@@ -45,6 +45,7 @@ use crate::decide::{
 use crate::fact_env::{
     CountInterval, FactEnv, FactScope, GroundFact, HoldsVerdict, MustFact, Provenance, QueryPattern,
 };
+use crate::gates::{Interleaving, SeamVerdict, judged_later};
 use crate::match_check::{CoverItem, DomainInfo, DomainValue, infer_domain, subject_path};
 pub use crate::reachability::E_ENTRY_UNREACHABLE;
 use crate::reachability::{
@@ -63,13 +64,15 @@ pub const W_FACT_GUARANTEED: &str = "W-FACT-GUARANTEED";
 pub const E_FACT_EXCLUSIVE: &str = "E-FACT-EXCLUSIVE";
 
 /// The relational guard diagnostics of one document (see the module doc).
-/// `reported` is what the per-file `check()` already reported for this
-/// document; a verdict it already carries (same code, same span) is dropped.
+/// `between` is the root's [`Interleaving`]; `reported` is what the per-file
+/// `check()` already reported for this document; a verdict it already carries
+/// (same code, same span) is dropped.
 pub fn check_fact_guards(
     path: &Path,
     doc: &Document,
     folded: &FoldedEnv,
     env: &FactEnv,
+    between: &Interleaving<'_>,
     reported: &[Diagnostic],
 ) -> Vec<Diagnostic> {
     let params = BTreeMap::new();
@@ -188,7 +191,8 @@ pub fn check_fact_guards(
     // dsl 0.27.0 §4: each beat judged under its occasion's gate and the
     // project's `!terminal`, with the fact envelope in scope.
     for b in crate::gates::seam_beats(doc, folded) {
-        let Some(seam) = b.seam(folded) else {
+        let apart = between.may_run(folded, &b.on, path, b.unit);
+        let Some(seam) = b.seam(folded, apart) else {
             continue;
         };
         // Already dead by its `when` alone — also when `--wip` graded that
@@ -200,27 +204,43 @@ pub fn check_fact_guards(
         }) {
             continue;
         }
-        let judge = |conds: &[String]| -> Option<(Vec<SlotVerdict>, bool)> {
-            let vs: Vec<SlotVerdict> = conds
-                .iter()
-                .map(|c| {
-                    let slot =
-                        CelSlot::raw(lute_syntax::ast::CelKind::Condition, c.clone(), b.span);
-                    g.eval(&slot, None)
-                })
-                .collect::<Option<_>>()?;
-            let dead = !vs.is_empty() && vs.iter().all(|v| v.with == Some(Decided::Bool(false)));
-            Some((vs, dead))
+        let slot = |cond: &str| {
+            CelSlot::raw(
+                lute_syntax::ast::CelKind::Condition,
+                cond.to_string(),
+                b.span,
+            )
         };
-        let (verdict, vs) = match judge(&seam.gate_conds) {
-            Some((vs, true)) => (crate::gates::SeamVerdict::GateDead, vs),
-            _ => match judge(&seam.conds) {
-                Some((vs, true)) => (crate::gates::SeamVerdict::Dead, vs),
-                _ => continue,
-            },
+        let dead = |v: &SlotVerdict| v.with == Some(Decided::Bool(false));
+        let dead_by = |cond: &str| g.eval(&slot(cond), None).filter(dead);
+        // A kind beat's members are not bound into the reading that leaves
+        // `occasion.target` unbound.
+        let dead_unbound = |cond: &str| -> Option<SlotVerdict> {
+            let expanded = g.expand(&slot(cond))?;
+            g.eval_bound(&expanded, b.span, None).filter(dead)
         };
-        // Already dead without the facts: the per-file pass's verdict.
-        if vs.iter().all(|v| v.base == Some(Decided::Bool(false))) {
+        // [`BeatSeam::judge`], keeping the verdicts that decide it.
+        let gate: Option<Vec<SlotVerdict>> = seam.gate_conds.iter().map(|c| dead_by(c)).collect();
+        let (verdict, vs) = match gate.filter(|vs| !vs.is_empty()) {
+            Some(vs) => (SeamVerdict::GateDead, vs),
+            None => {
+                let members: Option<Vec<SlotVerdict>> = seam
+                    .conds
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| dead_by(c).or_else(|| dead_unbound(seam.pattern_conds.get(i)?)))
+                    .collect();
+                match members.filter(|vs| !vs.is_empty()) {
+                    Some(vs) => (SeamVerdict::Dead, vs),
+                    None => continue,
+                }
+            }
+        };
+        // Already dead without the facts: the per-file pass's verdict —
+        // unless it left out a `when` this pass joins.
+        if apart == judged_later(folded.occasions.get(&b.on))
+            && vs.iter().all(|v| v.base == Some(Decided::Bool(false)))
+        {
             continue;
         }
         let mut reasons: Vec<String> = Vec::new();

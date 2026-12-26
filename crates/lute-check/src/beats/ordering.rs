@@ -4,6 +4,7 @@ use super::{
     UserTier, W_BEAT_SHADOWED, after_premise, beat_diag, decide_slot, is_name, once_guard,
     project_beats, provably_exclusive, reads_only_user, shadowed_on_every_target, tie_warnings,
 };
+use crate::gates::Interleaving;
 use lute_manifest::semantics::beats::{reorder, selection_order};
 
 pub(crate) fn well_formed_share(share: Option<&(String, Span)>) -> Option<(&str, Span)> {
@@ -119,6 +120,9 @@ pub(crate) struct Beat<'a> {
     /// its occasion's gate and `!terminal`, is false (a finite clock's range
     /// included). Such a beat ties with nothing.
     pub(crate) never: bool,
+    /// Whether something can run between the raise and the `when`
+    /// ([`crate::gates::Interleaving`]).
+    pub(crate) apart: bool,
     pub(crate) folded: &'a FoldedEnv,
 }
 
@@ -230,6 +234,7 @@ pub fn check_project_beats(
         })
         .collect();
     let mut pbs = project_beats(docs, foldeds);
+    let between = Interleaving::of_beats(docs, &pbs);
     let share_diags = check_share_once(&pbs);
     pbs.retain(|pb| !reported_in(pb, docs, errors));
     let groups = share_groups(&pbs);
@@ -320,11 +325,13 @@ pub fn check_project_beats(
                 relations: &folded.env.rel_vocab.relations,
                 quests: &quest_tiers,
             };
+            let apart = between.may_run(folded, pb.on, pb.path, pb.unit);
             let never = crate::gates::beat_never_eligible(
                 folded,
                 pb.on,
                 pb.target,
                 pb.when_slot.map(|w| w.raw.as_str()),
+                apart,
                 |c| {
                     let span = pb.when_slot.map_or(pb.anchor, |w| w.span);
                     crate::gates::provably_false(c, folded, env.map(|e| (e, pb.path, span)))
@@ -374,6 +381,7 @@ pub fn check_project_beats(
                 when: pb.when,
                 anchor: pb.anchor,
                 folded,
+                apart,
                 never,
             }
         })
