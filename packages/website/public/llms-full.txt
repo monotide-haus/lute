@@ -15452,7 +15452,7 @@ The checker reads the condition like any other:
   is `E-BEAT-UNREACHABLE`. The same seam gates occasions one at a time, through an occasion's
   [`raisedWhen`](/plugins/manifests/#occasion-gates-raisedwhen).
   Where something can run between the raise and the beat's `when` (another beat of a
-  `select: sequence` raise, or under `judge: before` a quest that listens to the occasion), the
+  `select: sequence` raise, or under `judge: before` a quest with an `<objective on>` for the occasion), the
   `when` is judged by itself; `lute check <file>`, which cannot know, does so on every such
   occasion.
 
@@ -17449,7 +17449,7 @@ Run the advisory content lints — line length, dialogue ratio, emotion streaks,
 
 `lute lint <DIR>` uses the project (0.49.0): it discovers the nearest `lute.project.yaml` at or above `<DIR>`, applies that project's `lute.lint.yaml`, and prints findings relative to the project root. `lute lint <DIR> --project <P>` lints `<DIR>` inside `<P>`; a `<DIR>` outside `<P>` is refused (`lute lint: <DIR> is not inside the project <P>`).
 
-A plugin of the default profile that does not load leaves its lint rules out of the run, so the run does not pass. `lute lint` runs the other rules, prints one line naming the plugins left out, and exits **1**; the fault itself is what `lute check` reports. When the profile does not resolve (a dependency that does not load, a `depends` version that does not match, a cycle), no plugin rule of it runs: each plugin that has rules or does not load is named, and the line says the profile does not resolve. With `--json` the line is `error.message` of `LINT_FAILED`, and `data` holds what the other rules found:
+A plugin of the default profile that does not load leaves its lint rules out of the run, so the run does not pass. `lute lint` runs the other rules, prints one line naming the plugins left out, and exits **1**; the fault itself is what `lute check` reports. When the profile does not resolve (a dependency that does not load, a `depends` version that does not match, a cycle), no plugin rule of it runs: each plugin that has rules or does not load is named, and the line says the profile does not resolve. When `extends` runs in a circle the plugins cannot be told, and the line names none. With `--json` the line is `error.message` of `LINT_FAILED`, and `data` holds what the other rules found:
 
 <!-- lute-diagnostics unverified="lute lint output of a project whose plugin does not load; the section message is composed at runtime" -->
 ```console
@@ -23881,7 +23881,7 @@ time and is skipped. Plugin rules come from the project's **default profile**
 activation — one rule set per project root, applied to every document
 (per-document profile activation is a future refinement).
 
-**A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line naming the plugins left out, which points at `lute check`, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
+**A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line that points at `lute check`, naming the plugins left out when they can be told, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
 
 A plugin rule is data only when it asserts over these fixed, core-computed metric
 tables. If the rule needs another metric, traversal, ordering rule, or evaluation
@@ -24549,7 +24549,7 @@ A beat answering a gated occasion can only be presented while the gate holds, so
 
 - The gate's text is checked like any condition slot. An error in it is reported at the beat's `on`, prefixed ``occasion `enter`'s `raisedWhen: …`:``.
 - A beat for which the gate is provably false is `E-BEAT-UNREACHABLE` (`E-ENTRY-UNREACHABLE` for an entry): the engine never raises the occasion for it. So is a beat whose `when` is provably false whenever the gate holds, since the engine raises no occasion otherwise. In whole-project `lute check` the gate's `holds(…)` is decided from the project's [fact analysis](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards): when nothing in the project can assert `canEnter(office)`, every `enter` beat for `room.office` is never eligible.
-- The gate and the `when` are one condition, member by member, also when one reads `occasion.target` and the other any member: under `raisedWhen: "holds('canEnter', [occasion.target])"`, a `when` of `!holds('canEnter', ['_'])` never holds. That needs nothing to run between the two. Something can on a `select: sequence` occasion with another beat that answers the same raise, which may be presented first, and under `judge: before` when a quest listens to the occasion (`<objective on>` or `<on event>`). There the `when` is judged by itself, and the seam makes a beat unreachable only when the gate (under `terminal:`) can never hold. Only whole-project `check` knows whether such a beat or quest exists, so `lute check <file>` judges the `when` by itself on every `sequence` or `judge: before` occasion.
+- The gate and the `when` are one condition, member by member, also when one reads `occasion.target` and the other any member: under `raisedWhen: "holds('canEnter', [occasion.target])"`, a `when` of `!holds('canEnter', ['_'])` never holds. That needs nothing to run between the two. Something can on a `select: sequence` occasion with another beat that answers the same raise, which may be presented first, and under `judge: before` when a quest has an `<objective on>` for the occasion (its `<on>` handlers run after the beats, so they do not). There the `when` is judged by itself, and the seam makes a beat unreachable only when the gate (under `terminal:`) can never hold. Only whole-project `check` knows whether such a beat or objective exists, so `lute check <file>` judges the `when` by itself on every `sequence` or `judge: before` occasion.
 - A beat that is never eligible this way takes no part in `W-BEAT-PRIORITY-TIE`.
 - The relations the gate reads count as read for `W-RELATION-UNREAD`.
 

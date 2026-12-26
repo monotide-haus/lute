@@ -164,7 +164,7 @@ The checker reads the condition like any other:
   is `E-BEAT-UNREACHABLE`. The same seam gates occasions one at a time, through an occasion's
   [`raisedWhen`](/plugins/manifests/#occasion-gates-raisedwhen).
   Where something can run between the raise and the beat's `when` (another beat of a
-  `select: sequence` raise, or under `judge: before` a quest that listens to the occasion), the
+  `select: sequence` raise, or under `judge: before` a quest with an `<objective on>` for the occasion), the
   `when` is judged by itself; `lute check <file>`, which cannot know, does so on every such
   occasion.
 
