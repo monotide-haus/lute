@@ -315,7 +315,7 @@
       "pattern": "conformist",
       "contractKind": "shared-package",
       "contractRef": "crates/lute-core-span, crates/lute-manifest, crates/lute-ir",
-      "translationRule": "No translation: the CLI, LSP and bindings use the kernel types as they are. The `bindings` and `apps` layers may import `foundation`."
+      "translationRule": "No translation: the CLI, LSP and bindings use the kernel types as they are. The `bindings`, `server` and `apps` layers may import `foundation`."
     },
     {
       "id": "language-to-tooling",
@@ -324,7 +324,7 @@
       "pattern": "conformist",
       "contractKind": "shared-package",
       "contractRef": "crates/lute-check, crates/lute-compile, crates/lute-model, crates/lute-resolve, crates/lute-load, crates/lute-lint",
-      "translationRule": "No translation: command output is a rendering of the language's own diagnostics and models. The `bindings` and `apps` layers may import `language`."
+      "translationRule": "No translation: command output is a rendering of the language's own diagnostics and models. The `bindings`, `server` and `apps` layers may import `language`."
     },
     {
       "id": "runtime-to-tooling",
@@ -333,7 +333,7 @@
       "pattern": "conformist",
       "contractKind": "shared-package",
       "contractRef": "crates/lute-runtime, crates/lute-trace",
-      "translationRule": "No translation: `lute play`, `trace` and `test` run the compiled IR on the same runtime. The `bindings` and `apps` layers may import `runtime` and `trace`."
+      "translationRule": "No translation: `lute play`, `trace` and `test` run the compiled IR on the same runtime. The `bindings` and `apps` layers may import `runtime` and `trace`; `server` may import `runtime` only."
     },
     {
       "id": "runtime-to-player",

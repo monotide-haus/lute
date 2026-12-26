@@ -17,7 +17,7 @@ Lute has five contexts. Each crate or package belongs to one of them.
 | `language` | parsing, checking, diagnostics, lowering to IR, the project model | `language` |
 | `runtime` | the pure step function, events, snapshots, the trace evaluator, the TypeScript runtime, conformance | `runtime`, `trace` |
 | `player` | the renderer-free player core and the web player | none yet |
-| `tooling` | the CLI and its launchers, the language server, WASM bindings, editors, benchmarks | `bindings`, `apps` |
+| `tooling` | the CLI and its launchers, the language server, WASM bindings, editors, benchmarks | `bindings`, `server`, `apps` |
 
 The `codePaths` of every crate are the paths of the rust pack's `layers:` verbatim, and one layer belongs to one context, so the direction allowed between contexts is the layers' `mayImport`. The `crate-paths-are-layer-paths` invariant fails when `.agent-packs.yaml` and the map disagree. The TypeScript packages have no layers yet; their boundary is the package graph (`@lute-lang/player` imports `@lute-lang/runtime`, never the reverse).
 

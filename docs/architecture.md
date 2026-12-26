@@ -1143,8 +1143,8 @@ structurally-enforced conformance rules, not conventions.
 
 Crate map: `lute-trace` is a **terminal crate** depending on `lute-core-span`,
 `lute-syntax`, `lute-cel`, `lute-manifest`, `lute-check`, `lute-compile`; wired **only** into
-`lute-cli` and `lute-wasm` (the only reverse edges, their `Cargo.toml`s' `lute-trace` path
-deps). The workspace
+`lute-cli`, `lute-wasm` and `lute-bench` (the only reverse edges, their `Cargo.toml`s'
+`lute-trace` path deps). The workspace
 `members = ["crates/*"]` glob picks it up with no root edit. The layer check of the
 shared Rust check guards the quarantine in CI: the layers of `lute-core-span`,
 `lute-syntax`, `lute-cel`, `lute-manifest`, `lute-check`, `lute-compile` and `lute-lsp`
