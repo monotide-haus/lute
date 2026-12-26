@@ -39,7 +39,7 @@ table.
 
 ### Changed
 
-- `lute play`, `calendar`, `test` and the runtime are faster on projects with many facts: a condition no longer copies the world's facts, and a fact query reads only the facts it can match. Output is unchanged. (#450)
+- `lute play`, `calendar`, `test` and the runtime are faster on projects with many facts: a condition no longer copies the world's facts, a fact query or a rule reads only the facts it can match, and a rule runs again only when a relation it reads has gained facts. Output is unchanged. (#450)
 - **Breaking (Rust API).** `World::facts`, `Carry::base_facts` and the `facts_*` fields of `Presented` are now a `datalog::Facts`, a set that copies of a world share until one writes to it; iterate it with `.iter()`, and build one from a `BTreeSet<Fact>` with `.into()`. `Carry::world` and `ExecProject::assert_fact` take it too. Snapshots and schemas are unchanged. (#450)
 
 ### Fixed
