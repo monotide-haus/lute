@@ -26,11 +26,11 @@
 //!    compute is either supplied as a mock or reported
 //!    [`lute_runtime::Value::Unknown`].
 //! 4. **Isolation is structural, not conventional.** This crate is wired
-//!    ONLY into `lute-cli`. `lute-cel` stays parse-only (it holds no
-//!    evaluator and MUST NOT gain one); `lute-check` and `lute-compile`
-//!    depending on `lute-trace` is a conformance violation — enforced by
-//!    the layer check over `packs.rust.config.layers` in `.agent-packs.yaml`,
-//!    which the shared Rust check runs in CI.
+//!    ONLY into `lute-cli`, `lute-wasm` and `lute-bench`. `lute-cel` stays
+//!    parse-only (it holds no evaluator and MUST NOT gain one); `lute-check`
+//!    and `lute-compile` depending on `lute-trace` is a conformance violation
+//!    — enforced by the layer check over `packs.rust.config.layers` in
+//!    `.agent-packs.yaml`, which the shared Rust check runs in CI.
 //! 5. **The evaluated subset (§4.3) is CLOSED.** [`lute_runtime::eval`] implements
 //!    EXACTLY that subset; widening it — modeling narrative time, calling a
 //!    bridge — is a spec revision, not a convenience.
