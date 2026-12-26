@@ -346,7 +346,7 @@ fn into_alone_records_clean_then_persist_reports_removed() {
     );
     assert_eq!(fx.confidence, 100);
     let e = &fx.edit[0];
-    let mut spliced = with_persist.clone();
+    let mut spliced = with_persist;
     spliced.replace_range(e.span.byte_start..e.span.byte_end, &e.new_text);
     assert!(
         spliced.contains("<choice id=\"h\" text=\"L\" into=\"run.x\">"),
@@ -512,7 +512,7 @@ fn as_removed_fixit_replaces_only_the_key() {
         "the edit spans exactly the two bytes of `as`, never a widened region"
     );
     assert_eq!(e.new_text, "into");
-    let mut spliced = t.clone();
+    let mut spliced = t;
     spliced.replace_range(e.span.byte_start..e.span.byte_end, &e.new_text);
     assert!(
         spliced.contains("<choice id=\"c\" text=\"L\" into=\"run.x\">"),

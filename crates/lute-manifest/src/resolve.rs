@@ -241,7 +241,7 @@ pub fn resolve_activation(
             if !merged.contains_key(&dep.id) {
                 order.push(dep.id.clone());
                 merged.insert(dep.id.clone(), BTreeMap::new());
-                queue.push(dep.id.clone());
+                queue.push(dep.id);
             }
         }
     }

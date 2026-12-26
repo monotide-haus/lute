@@ -146,7 +146,7 @@ pub fn parse_config(
             "custom" => match v {
                 yaml_serde::Value::Sequence(seq) => {
                     for item in seq {
-                        match yaml_serde::from_value::<LintRuleDecl>(item.clone()) {
+                        match yaml_serde::from_value::<LintRuleDecl>(item) {
                             Ok(decl) => cfg.custom.push(decl),
                             Err(e) => {
                                 diags.push(diag(format!("bad custom rule: {e}"), config_span));

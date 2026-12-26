@@ -451,7 +451,7 @@ fn read_and_parse(
             src: canon.to_path_buf(),
             text,
         },
-        tm.components.clone(),
+        tm.components,
     )
 }
 

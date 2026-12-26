@@ -219,8 +219,8 @@ pub(crate) fn emit_report(
 }
 
 /// [`emit_report`] for a command that has a `failure` of its own beside its
-/// report, an output it could not write: that is the answer's error, in place
-/// of the outcome's, and its code fixes the exit code.
+/// report, such as an output it could not write: that is the answer's error,
+/// in place of the outcome's, and its code fixes the exit code.
 pub(crate) fn emit_report_failing(
     output: &'static Output,
     outcome: Outcome,

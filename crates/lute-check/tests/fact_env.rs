@@ -11,6 +11,7 @@ use lute_check::connectivity::{
     scene_key_set, unreachable_quest_ids,
 };
 use lute_check::fact_env::{MustFact, Provenance};
+use lute_check::gates::Interleaving;
 use lute_check::{
     CheckInput, FactEnv, FoldedEnv, GroundFact, MaySet, Mode, MustMap, ProjectDocs, RootVocab,
     SchemaImports, check, check_fact_guards, compute_must, fold_env, stable_seeds,
@@ -139,7 +140,16 @@ impl Root {
     fn guards(&self, path: &str) -> Vec<Diagnostic> {
         let i = self.index(path);
         let (path, doc) = &self.docs.documents()[i];
-        check_fact_guards(path, doc, &self.foldeds[i], &self.env, &self.per_file[i])
+        let views = self.docs.views();
+        let foldeds: Vec<&FoldedEnv> = self.foldeds.iter().collect();
+        check_fact_guards(
+            path,
+            doc,
+            &self.foldeds[i],
+            &self.env,
+            &Interleaving::of(&views, &foldeds),
+            &self.per_file[i],
+        )
     }
 
     fn index(&self, path: &str) -> usize {

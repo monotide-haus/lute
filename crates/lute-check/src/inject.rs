@@ -404,7 +404,7 @@ impl StageState {
             None
         };
         joined.music = if exits.iter().all(|e| e.music == first.music) {
-            first.music.clone()
+            first.music
         } else {
             None
         };
@@ -2310,7 +2310,7 @@ mod tests {
                     entry.bare()
                 })
             },
-            &StageHead::new(characters.clone()),
+            &StageHead::new(characters),
         );
         assert!(head.on_stage.is_empty());
         assert_eq!(head.maybe_on_stage, ["mira".to_string()].into());
@@ -2344,7 +2344,7 @@ mod tests {
             entry.clone(),
             1,
             |_| Some(back.clone()),
-            &StageHead::new(characters.clone()),
+            &StageHead::new(characters),
         );
         assert_eq!(
             head.on_stage.keys().collect::<Vec<_>>(),
@@ -2355,7 +2355,7 @@ mod tests {
         assert_eq!(head.dirty, ["mira".to_string()].into());
         assert_eq!(head.maybe_on_stage, ["theo".to_string()].into());
         assert!(head.exited.contains_key("theo"));
-        assert_eq!((head.bg.clone(), head.music.clone()), (None, None));
+        assert_eq!((head.bg.clone(), head.music), (None, None));
         let stats = loop_walk_stats(WalkKind::Stage);
         assert_eq!((stats.probe_passes, stats.widened), (1, 1));
     }

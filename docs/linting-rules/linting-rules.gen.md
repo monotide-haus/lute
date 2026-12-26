@@ -90,5 +90,5 @@
 | exit | meaning |
 | --- | --- |
 | <a id="exit-code-exit-code-0"></a>`0` | Clean, or only findings below error severity. |
-| <a id="exit-code-exit-code-1"></a>`1` | At least one error-severity lint finding (native or denial-promoted), or a semantic config error. |
+| <a id="exit-code-exit-code-1"></a>`1` | At least one error-severity lint finding (native or denial-promoted), a semantic config error, or a plugin of the default profile that does not load. |
 | <a id="exit-code-exit-code-2"></a>`2` | I/O error, malformed YAML, or CLI usage error. |

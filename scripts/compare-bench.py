@@ -4,6 +4,9 @@
 The comparator deliberately compares per-iteration medians, never total elapsed
 or an aggregate across tiers. Reports are expected to have been collected on
 the same runner; a runner mismatch is a hard error.
+
+A sample holds a time (`perIterationUs`) or a count
+(`instructionsPerIteration`, `bench-ab.py --instructions`).
 """
 
 from __future__ import annotations
@@ -15,6 +18,13 @@ from pathlib import Path
 from typing import Any
 
 THRESHOLD = 1.10
+# `serialization` is gated on instructions, not time: the same instructions take
+# 20% more or less time with where an unrelated change lets the linker put them.
+COUNTED_PHASES = {"serialization"}
+TIME = "perIterationUs"
+COUNT = "instructionsPerIteration"
+# Counts of two builds of one source, and of two runs, differ by under 0.4%.
+COUNT_THRESHOLD = 1.01
 
 
 def fail(message: str) -> int:
@@ -36,24 +46,25 @@ def load(path: Path) -> dict[str, Any]:
     return value
 
 
-def cells(report: dict[str, Any], path: Path) -> dict[tuple[str, str, str], list[tuple[int, float, str]]]:
-    result: dict[tuple[str, str, str], list[tuple[int, float, str]]] = {}
+def cells(report: dict[str, Any], path: Path) -> dict[tuple[str, str, str, str], list[tuple[int, float, str]]]:
+    result: dict[tuple[str, str, str, str], list[tuple[int, float, str]]] = {}
     for row in report["samples"]:
         if not isinstance(row, dict):
             raise ValueError(f"{path}: sample is not an object")
         required = ("tier", "project", "phase", "sample", "exit")
         if any(key not in row for key in required):
             raise ValueError(f"{path}: sample is missing one of {required}")
-        key = (str(row["tier"]), str(row["project"]), str(row["phase"]))
+        metric = COUNT if COUNT in row else TIME
+        key = (str(row["tier"]), str(row["project"]), str(row["phase"]), metric)
         if row["exit"] != "ok":
             raise ValueError(f"{path}: {key} sample {row['sample']} failed: {row.get('error', 'unknown error')}")
         try:
             number = int(row["sample"])
-            value = float(row["perIterationUs"])
+            value = float(row[metric])
         except (KeyError, TypeError, ValueError) as error:
-            raise ValueError(f"{path}: {key} sample has no numeric perIterationUs") from error
+            raise ValueError(f"{path}: {key} sample has no numeric {metric}") from error
         if number < 0 or value <= 0:
-            raise ValueError(f"{path}: {key} sample has invalid sample number or timing")
+            raise ValueError(f"{path}: {key} sample has invalid sample number or {metric}")
         result.setdefault(key, []).append((number, value, str(row["exit"])))
     for key, rows in result.items():
         rows.sort(key=lambda row: row[0])
@@ -112,7 +123,8 @@ def main(argv: list[str]) -> int:
         print(f"head report: {head_path}")
         for key in only_head:
             head_median = statistics.median(row[1] for row in head_cells[key])
-            print(f"{key[0]}/{key[2]}: new cell, head median {head_median:.3f} us (no base)")
+            unit = "instructions" if key[3] == COUNT else "us"
+            print(f"{key[0]}/{key[2]}: new cell, head median {head_median:.3f} {unit} (no base)")
         for key in sorted(base_cells):
             base_values = [row[1] for row in base_cells[key]]
             head_values = [row[1] for row in head_cells[key]]
@@ -121,14 +133,20 @@ def main(argv: list[str]) -> int:
             base_median = statistics.median(base_values)
             head_median = statistics.median(head_values)
             ratio = head_median / base_median
+            counted = key[3] == COUNT
+            gated = counted or key[2] not in COUNTED_PHASES
+            limit = COUNT_THRESHOLD if counted else THRESHOLD
+            unit = "instructions" if counted else "us"
             print(
-                f"{key[0]}/{key[2]}: base median {base_median:.3f} us, "
-                f"head median {head_median:.3f} us, ratio {ratio:.4f}"
+                f"{key[0]}/{key[2]}: base median {base_median:.3f} {unit}, "
+                f"head median {head_median:.3f} {unit}, ratio {ratio:.4f}"
+                f"{'' if gated else ' (time, not gated)'}"
             )
-            if ratio > THRESHOLD:
+            if gated and ratio > limit:
+                print(f"compare-bench: {key[0]}/{key[2]}: ratio {ratio:.4f} exceeds {limit}", file=sys.stderr)
                 regression = True
         if regression:
-            print("compare-bench: FAILED (one or more median ratios exceed 1.10)", file=sys.stderr)
+            print("compare-bench: FAILED (one or more median ratios exceed their limit)", file=sys.stderr)
             return 1
         print("compare-bench: PASS")
         return 0

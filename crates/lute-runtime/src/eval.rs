@@ -456,15 +456,27 @@ impl<'a> FactStore<'a> {
 
     /// Matching facts, or — with `column` — the number of DISTINCT values at
     /// that argument position among them (`countDistinct`, dsl 0.24 T3-9).
-    fn scan<'f>(
-        facts: impl IntoIterator<Item = &'f (String, Vec<String>)>,
+    fn scan(
+        facts: &BTreeSet<(String, Vec<String>)>,
         rel: &str,
         pattern: &[Pat],
         column: Option<usize>,
     ) -> usize {
+        // The set is ordered by relation, then by arguments, so every match
+        // lies in the one run that starts with the pattern's leading ground
+        // terms.
+        let lead: Vec<String> = pattern
+            .iter()
+            .map_while(|p| match p {
+                Pat::Ground(g) => Some(g.clone()),
+                Pat::Wildcard => None,
+            })
+            .collect();
+        let from: (String, Vec<String>) = (rel.to_string(), lead);
         let hits = facts
-            .into_iter()
-            .filter(|(r, args)| r == rel && pattern_matches(pattern, args));
+            .range(&from..)
+            .take_while(|(r, args)| *r == from.0 && args.starts_with(&from.1))
+            .filter(|(_, args)| pattern_matches(pattern, args));
         match column {
             None => hits.count(),
             Some(i) => hits

@@ -401,9 +401,9 @@ fn acceptance_refusal_matrix_has_named_cases() {
     let (line, span, file) = line_info(&root);
     let stale_file = patch(
         &root,
-        vec![line.clone()],
+        vec![line],
         vec![PatchEdit::ReplaceText {
-            file: file.clone().into(),
+            file: file.into(),
             rev: "sha256:stale".into(),
             span,
             text: "x".into(),
@@ -580,7 +580,7 @@ fn acceptance_preserve_matrix_has_named_cases() {
         root,
         line.clone(),
         PatchEdit::ReplaceNode {
-            node: line.clone(),
+            node: line,
             text: "@hero{code=\"0020\"}: Hello".into(),
         },
         lute_model::Preserve::LineIds,
@@ -593,7 +593,7 @@ fn acceptance_preserve_matrix_has_named_cases() {
         root,
         line.clone(),
         PatchEdit::ReplaceNode {
-            node: line.clone(),
+            node: line,
             text: "@villain{code=\"0010\"}: Hello".into(),
         },
         lute_model::Preserve::VoiceKeys,
