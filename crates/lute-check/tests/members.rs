@@ -833,12 +833,12 @@ fn a_when_is_apart_from_the_gate_only_where_something_can_run_between_them() {
 }
 
 /// The project pass, too, reads the gate's member as some member where only
-/// its facts decide the `when`.
+/// its facts decide the `when`: nothing ever makes `gone` hold.
 #[test]
 fn the_project_pass_judges_a_gate_and_a_when_for_some_member() {
     let text = rota(
         &format!("{SHUT}  gone: {{ args: [villager], tier: run }}\n"),
-        &kind_beat("a", "!holds('open', ['_']) || holds('gone', ['_'])"),
+        &kind_beat("a", "holds('open', ['_']) == holds('gone', ['_'])"),
     );
     let p = analyze(&gated_input(
         &text,
