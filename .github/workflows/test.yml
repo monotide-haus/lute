@@ -98,6 +98,7 @@ on:
       - "package.json"
       - "bun.lock"
       - ".agent-packs.yaml"
+      - ".agent-packs.lock"
       - ".rust-baseline.json"
       - "deny.toml"
       - "rust-toolchain.toml"

@@ -46,7 +46,7 @@ packs:
           paths: ["crates/lute-runtime-wasm", "crates/lute-wasm"]
           mayImport: [foundation, runtime, language, trace]
           isolated: true
-        # Its own layer: the server reaches no crate that evaluates a scenario.
+        # Its own layer, apart from `apps`: the server may not import `trace`.
         - name: server
           paths: ["crates/lute-lsp"]
           mayImport: [foundation, runtime, language]
