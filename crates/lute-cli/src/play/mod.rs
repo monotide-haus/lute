@@ -965,7 +965,7 @@ fn collect_presented<'a>(beat: &'a Presented, out: &mut Vec<&'a Presented>) {
 }
 
 /// One presentation a play made, as the differential harness replays it
-/// (`crate::differential`, docs/design/runtime-unification.md §4.3).
+/// (`crate::differential_test`, docs/design/runtime-unification.md §4.3).
 #[cfg(test)]
 pub(crate) struct PlayedBeat {
     pub(crate) presented: Presented,

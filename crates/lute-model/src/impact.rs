@@ -376,7 +376,7 @@ fn walk(
         queue.push_back((s, Evidence::Proven, Vec::new(), Vec::new()));
     }
     while let Some((node, ev, path, edges)) = queue.pop_front() {
-        let mut path2 = path.clone();
+        let mut path2 = path;
         path2.push(node.clone());
         // A relation's closure holds every reader of a fact it reaches: a
         // rule's `loyal(ada)` is read by `loyal(_)` too.
@@ -584,7 +584,7 @@ fn display_file(path: &std::path::Path, root: &str) -> String {
     let normalized_root = root_path
         .to_string_lossy()
         .replace(std::path::MAIN_SEPARATOR, "/");
-    if let Some(relative) = normalized_path.strip_prefix(&(normalized_root.clone() + "/")) {
+    if let Some(relative) = normalized_path.strip_prefix(&(normalized_root + "/")) {
         return relative.to_string();
     }
     if path.is_absolute() {
@@ -732,8 +732,8 @@ mod tests {
                 evidence: Evidence::Proven,
             },
         ];
-        graph.outgoing.insert(a.clone(), vec![0, 1]);
-        graph.outgoing.insert(b.clone(), vec![2]);
+        graph.outgoing.insert(a, vec![0, 1]);
+        graph.outgoing.insert(b, vec![2]);
         let target = ImpactTarget::parse("state:a").unwrap();
         let report = query_graph(&graph, "test".into(), &target);
         assert!(

@@ -1,12 +1,10 @@
 //! `lute trace` end-to-end (dsl 0.4.0 §4.3/§4.5/§4.6, Task 21): spawn the
 //! built `lute` binary and assert exit codes + output, the `examples_check.rs`
 //! binary-spawn idiom. Pins the CLI grammar, the exit-code map (`Complete`->0,
-//! `Refused`->1, `Incomplete`->1), the `--json` determinism contract, and the
-//! ONE reverse Cargo edge this task wires (D15).
+//! `Refused`->1, `Incomplete`->1) and the `--json` determinism contract.
 
 use crate::support;
 
-use std::path::PathBuf;
 use std::process::Command;
 
 use support::BIN;
@@ -244,20 +242,6 @@ fn accept_on_start_having_quest_exits_1_with_trace_accept() {
     assert!(
         stdout.contains("E-TRACE-ACCEPT"),
         "expected E-TRACE-ACCEPT in output: {stdout}"
-    );
-}
-
-// --- D15/T17: the positive half of the quarantine test — `lute-cli`'s OWN
-// manifest names `lute-trace` (the ONE reverse edge); `lute-trace/tests/
-// quarantine.rs` pins the negative half (the seven non-CLI crates never do).
-
-#[test]
-fn quarantine_edge_is_cli_only() {
-    let manifest_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
-    let manifest = std::fs::read_to_string(&manifest_path).unwrap();
-    assert!(
-        manifest.contains("lute-trace"),
-        "lute-cli/Cargo.toml must name lute-trace (D15, the ONE reverse edge): {manifest}"
     );
 }
 

@@ -458,9 +458,7 @@ fn lint_target(
         // Config-file `E-LINT-CONFIG` diagnostics from `parse_config`
         // (semantic YAML defects — unknown level, bad shape) are surfaced
         // through the same channel the engine uses.
-        let anchor = cfg_path
-            .clone()
-            .unwrap_or_else(|| root.join("lute.lint.yaml"));
+        let anchor = cfg_path.unwrap_or_else(|| root.join("lute.lint.yaml"));
         for d in cfg_diags {
             outcome.config_diagnostics.push((anchor.clone(), d));
         }

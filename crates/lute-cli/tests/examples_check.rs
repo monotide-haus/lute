@@ -305,7 +305,7 @@ fn shipped_scene_files() -> Vec<(&'static str, PathBuf)> {
         ("choice-persist.lute", root.clone()),
         ("extends-demo.lute", root.clone()),
         ("gated-line.lute", root.clone()),
-        ("property-tracks.lute", root.clone()),
+        ("property-tracks.lute", root),
         ("showcase/episode01.lute", showcase.clone()),
         ("showcase/hub-demo.lute", showcase.clone()),
         ("showcase/when-is-demo.lute", showcase),

@@ -23,7 +23,7 @@ pub const MAX_ADVANCE_CASCADE: usize = 64;
 
 /// One presented beat. `pub(crate)` with the `*_before` / `facts_after` /
 /// `bridges` / `member` captures for the differential harness
-/// (`crate::differential`, docs/design/runtime-unification.md §4.3), which
+/// (`crate::differential_test`, docs/design/runtime-unification.md §4.3), which
 /// replays each presentation through trace from exactly this world.
 #[derive(Debug, Clone)]
 pub struct Presented {

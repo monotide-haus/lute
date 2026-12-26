@@ -773,7 +773,7 @@ fn check_step(
             (None, _) => false,
         };
         if !holds {
-            miss("winner".into(), want, actual_winner.clone());
+            miss("winner".into(), want, actual_winner);
         }
     }
     let offered = |w: &str| row.offered.iter().any(|o| names(w, o));

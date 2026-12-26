@@ -1170,7 +1170,7 @@ fn patch_request(dir: &Path, providers: Option<&Path>) -> PathBuf {
         .canonical();
     let request = serde_json::json!({
         "base": {"project": format!("sha256:{}", model.revisions().sha256)},
-        "targets": [line.clone()],
+        "targets": [line],
         "edits": [{"op": "replaceNode", "node": line, "text": "@narrator: bye"}],
         "preserve": []
     });

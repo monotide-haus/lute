@@ -407,7 +407,7 @@ impl ExecProject {
                 )
             })
             .collect();
-        let mut eval_json = json!({ "kind": "scene", "commands": [], "rules": rules.clone(), "entities": index.entities, "relations": index.relations, "state": state_table.values().cloned().collect::<Vec<_>>() });
+        let mut eval_json = json!({ "kind": "scene", "commands": [], "rules": rules, "entities": index.entities, "relations": index.relations, "state": state_table.values().cloned().collect::<Vec<_>>() });
         if let Some(clock) = &index.clock {
             eval_json["clock"] = serde_json::to_value(clock).unwrap_or(Json::Null);
         }

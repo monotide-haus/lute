@@ -82,12 +82,11 @@ READS = [
     ("lute-compile", r"(conformance|schemas)/"),
     ("lute-model", r"conformance/"),
     ("lute-syntax", r"conformance/(cel-facts|choice-basic|command-lifecycle|hub-once-exit)/"),
-    ("lute-trace", r"crates/[^/]+/Cargo\.toml$"),
     ("lute-bench", r"scripts/compare-bench\.py$"),
 ]
 # Files no crate reads. `docs/examples` is not here: nearly every crate reads it.
 UNREAD = re.compile(
-    r"[^/]+\.md$|(bun\.lock|package\.json|renovate\.json|LICENSE)$"
+    r"[^/]+\.md$|(bun\.lock|package\.json|renovate\.json|LICENSE|\.rust-baseline\.json)$"
     r"|docs/[^/]+\.(md|html)$"
     r"|docs/(architecture-tables|conformance-catalog|context-map|documents-by-role|editors|event-contract"
     r"|example-games|handbook|linting-rules|modules|player|runtime|rust-coding-rules|schema-catalog"

@@ -113,7 +113,7 @@ pub fn check_mocks_under(
             Ok(t) => t,
             Err(e) => {
                 out.push((
-                    mock.clone(),
+                    mock,
                     crate::manifests::as_diagnostic(
                         lute_trace::E_TRACE_MOCK_PARSE,
                         format!("cannot read mock: {}", lute_manifest::io_reason(&e)),
@@ -129,7 +129,7 @@ pub fn check_mocks_under(
             Ok(Some(rel)) => rel,
             Ok(None) => {
                 out.push((
-                    mock.clone(),
+                    mock,
                     crate::manifests::as_diagnostic(
                         lute_trace::E_MOCK_SUBJECT,
                         "mock declares no `file:` — name the document it previews, relative to \
@@ -140,7 +140,7 @@ pub fn check_mocks_under(
                 continue;
             }
             Err(d) => {
-                out.push((mock.clone(), d));
+                out.push((mock, d));
                 continue;
             }
         };
