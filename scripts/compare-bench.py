@@ -23,8 +23,8 @@ THRESHOLD = 1.10
 COUNTED_PHASES = {"serialization"}
 TIME = "perIterationUs"
 COUNT = "instructionsPerIteration"
-# Counts of two builds of one source, and of two runs, differ by under 0.7%.
-COUNT_THRESHOLD = 1.02
+# Counts of two builds of one source, and of two runs, differ by under 0.4%.
+COUNT_THRESHOLD = 1.01
 
 
 def fail(message: str) -> int:

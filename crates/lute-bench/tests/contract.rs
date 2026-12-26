@@ -247,5 +247,5 @@ fn comparator_gates_serialization_on_instructions_and_not_on_time() {
     };
     assert_eq!(compare("perIterationUs", 130.0), Some(0));
     assert_eq!(compare("instructionsPerIteration", 101.0), Some(0));
-    assert_eq!(compare("instructionsPerIteration", 103.0), Some(1));
+    assert_eq!(compare("instructionsPerIteration", 102.0), Some(1));
 }
