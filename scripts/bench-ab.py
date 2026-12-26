@@ -4,6 +4,9 @@
 Each invocation deliberately requests one in-process sample. Alternating which
 binary runs first on each round reduces ordering effects while keeping the
 reports consumable by scripts/compare-bench.py.
+
+``--instructions`` writes a pair of reports that count, instead of timing: the
+instructions of one `serialization` iteration on every tier, under callgrind.
 """
 
 from __future__ import annotations
@@ -14,6 +17,8 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -62,7 +67,9 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--base-root", required=True, type=Path, help="base checkout root")
     result.add_argument("--head", required=True, type=Path, help="head lute-bench binary")
     result.add_argument("--head-root", required=True, type=Path, help="head checkout root")
-    result.add_argument("--samples", required=True, type=positive_int)
+    mode = result.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--samples", type=positive_int, help="timed samples of each cell")
+    mode.add_argument("--instructions", action="store_true", help="count `serialization` under callgrind")
     result.add_argument(
         "--part",
         type=part,
@@ -141,10 +148,21 @@ def run_sample(
     if completed.returncode != 0:
         detail = completed.stderr.strip() or "no stderr"
         error(f"{context} exited {completed.returncode}: {detail}")
+    report = checked_report(context, completed.stdout, tier, project, phase)
+    row = report["samples"][0]
+    if not isinstance(row.get("iterations"), int) or row["iterations"] < 1:
+        error(f"{context} has no positive iteration count")
+    if not isinstance(row.get("perIterationUs"), (int, float)) or row["perIterationUs"] <= 0:
+        error(f"{context} has no positive per-iteration timing")
+    return report
+
+
+def checked_report(context: str, text: str, tier: str, project: str, phase: str) -> dict[str, Any]:
+    """The one-sample report `text` of the cell asked for."""
     try:
-        report = json.loads(completed.stdout)
+        report = json.loads(text)
     except json.JSONDecodeError as exception:
-        detail = completed.stdout.strip()[:500] or "no stdout"
+        detail = text.strip()[:500] or "no stdout"
         error(f"{context} returned malformed JSON ({exception}): {detail}")
     if not isinstance(report, dict):
         error(f"{context} report is not an object")
@@ -160,11 +178,78 @@ def run_sample(
         error(f"{context} returned sample {row.get('sample')!r}, expected 0")
     if row.get("exit") != "ok":
         error(f"{context} failed: {row.get('error', 'unknown error')}")
-    if not isinstance(row.get("iterations"), int) or row["iterations"] < 1:
-        error(f"{context} has no positive iteration count")
-    if not isinstance(row.get("perIterationUs"), (int, float)) or row["perIterationUs"] <= 0:
-        error(f"{context} has no positive per-iteration timing")
     return report
+
+
+def first_iteration_instructions(context: str, profile: Path, iterations: int) -> int:
+    """Instructions of the first timed iteration. `--dump-before` cuts the
+    profile at each clock read: `lute-bench` reads the clock once to start its
+    loop, once before every iteration and after the last, and once to stop, and
+    nothing earlier reads it. So the third part is the first iteration, however
+    often this machine let the loop repeat it, in any build."""
+    lines = profile.read_text(encoding="utf-8", errors="replace").splitlines()
+    parts = [int(line.split()[1]) for line in lines if line.startswith("totals:")]
+    if len(parts) != iterations + 4:
+        error(f"{context}: {len(parts)} profile parts for {iterations} iterations; the loop's clock reads changed")
+    return parts[2]
+
+
+def count_cell(label: str, binary: Path, root: Path, tier: str, project: str, scratch: Path) -> dict[str, Any]:
+    """The report of one `serialization` run under callgrind, its sample
+    carrying instructions per iteration in place of the time."""
+    context = f"{label} {tier}/serialization"
+    profile = scratch / f"callgrind.{label}.{tier}"
+    out = scratch / f"report.{label}.{tier}.json"
+    command = [
+        "valgrind",
+        "--tool=callgrind",
+        "--dump-before=clock_gettime*",
+        "--combine-dumps=yes",
+        f"--callgrind-out-file={profile}",
+        str(binary),
+        "--root",
+        str(root),
+        "--tier",
+        tier,
+        "--phase",
+        "serialization",
+        "--samples",
+        "1",
+        "--json",
+        str(out),
+    ]
+    environment = os.environ.copy()
+    environment["LUTE_BENCH_LABEL"] = label
+    try:
+        completed = subprocess.run(command, check=False, capture_output=True, text=True, env=environment)
+    except OSError as exception:
+        error(f"{context} could not run valgrind: {exception}")
+    if completed.returncode != 0:
+        error(f"{context} exited {completed.returncode}: {completed.stderr.strip()[-2000:] or 'no stderr'}")
+    report = checked_report(context, out.read_text(encoding="utf-8"), tier, project, "serialization")
+    row = report["samples"][0]
+    for timed in ("elapsedMs", "perIterationUs"):
+        row.pop(timed, None)
+    iterations = row.pop("iterations")
+    row["instructionsPerIteration"] = first_iteration_instructions(context, profile, iterations)
+    return report
+
+
+def count_instructions(
+    binaries: dict[str, tuple[Path, Path]], tiers: list[tuple[str, str, tuple[str, ...]]], out: Path
+) -> int:
+    """Writes the pair of counted reports. A count does not depend on what else
+    the machine runs, so the cells run side by side."""
+    cells = [(label, tier, project) for tier, project, _ in tiers for label in ("base", "head")]
+    with tempfile.TemporaryDirectory() as scratch, ThreadPoolExecutor(os.cpu_count()) as pool:
+        counted = list(pool.map(lambda cell: count_cell(cell[0], *binaries[cell[0]], cell[1], cell[2], Path(scratch)), cells))
+    for label in ("base", "head"):
+        reports = [report for (side, _, _), report in zip(cells, counted) if side == label]
+        output = merge_report(label, reports, [report["samples"][0] for report in reports])
+        (out / f"{label}.json").write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+    for (label, tier, _), report in zip(cells, counted):
+        print(f"bench-ab: {tier}/serialization {label} {report['samples'][0]['instructionsPerIteration']} instructions")
+    return 0
 
 
 def merge_report(
@@ -222,6 +307,9 @@ def main(arguments: list[str]) -> int:
             tiers.append((tier, project, phases))
         else:
             print(f"bench-ab: base predates tier {tier}; skipped")
+
+    if options.instructions:
+        return count_instructions(binaries, tiers, options.out)
 
     # A cell's base and head samples always share a part, and so a machine.
     index, total = options.part

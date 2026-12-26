@@ -184,16 +184,20 @@ fn unknown_tier_and_unmeasured_phase_are_usage_errors() {
 }
 
 fn fixture(path: &PathBuf, value: f64) {
-    let report = serde_json::json!({
+    fixture_of(path, "analysis", "perIterationUs", value);
+}
+
+fn fixture_of(path: &PathBuf, phase: &str, metric: &str, value: f64) {
+    let mut report = serde_json::json!({
         "schemaVersion": "0.36.0.bench",
         "runner": {"os": "test", "arch": "test", "cpu": "test"},
         "corpus": {"tiny": {"project": "ledger", "projectRevision": "rev"}},
         "samples": [{
-            "tier": "tiny", "project": "ledger", "phase": "analysis", "sample": 0,
-            "testCount": 1, "iterations": 1, "elapsedMs": 200.0,
-            "perIterationUs": value, "exit": "ok"
+            "tier": "tiny", "project": "ledger", "phase": phase, "sample": 0,
+            "testCount": 1, "exit": "ok"
         }]
     });
+    report["samples"][0][metric] = value.into();
     fs::write(path, serde_json::to_vec(&report).unwrap()).unwrap();
 }
 
@@ -224,4 +228,24 @@ fn comparator_accepts_110_and_rejects_111() {
         .status()
         .unwrap();
     assert_eq!(rejected.code(), Some(1));
+}
+
+#[test]
+fn comparator_gates_serialization_on_instructions_and_not_on_time() {
+    let scratch = lute_scratch::ScratchDir::named("bench");
+    let base = scratch.join("base.json");
+    let head = scratch.join("head.json");
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../scripts/compare-bench.py");
+    let compare = |metric: &str, value: f64| {
+        fixture_of(&base, "serialization", metric, 100.0);
+        fixture_of(&head, "serialization", metric, value);
+        Command::new("python3")
+            .args([&script, &base, &head])
+            .status()
+            .unwrap()
+            .code()
+    };
+    assert_eq!(compare("perIterationUs", 130.0), Some(0));
+    assert_eq!(compare("instructionsPerIteration", 101.0), Some(0));
+    assert_eq!(compare("instructionsPerIteration", 103.0), Some(1));
 }
