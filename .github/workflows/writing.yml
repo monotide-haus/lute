@@ -1,0 +1,37 @@
+name: Writing
+
+# The documents change without any crate, so this does not wait for `test.yml`,
+# whose `paths:` leave them out.
+on:
+  push:
+    branches: [main]
+    paths: &documents
+      - "**/*.md"
+      - "**/*.mdx"
+      - ".agent-packs.yaml"
+      - ".github/workflows/writing.yml"
+  pull_request:
+    paths: *documents
+  workflow_dispatch:
+
+concurrency:
+  group: writing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  writing:
+    name: Writing of the documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - uses: monotide-haus/ci/actions/pack-check@64c2bb3fbc7584a5783e4a097f5fee2bbeceda3d # v1.8.0
+        with:
+          pack: writing

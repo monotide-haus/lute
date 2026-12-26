@@ -2,7 +2,7 @@ schema: agent-packs/1
 harnesses: []
 packs:
   stack-standard:
-    version: 6.0.3
+    version: 8.5.1
   cli-design:
     version: 1.3.4
   docs:
@@ -44,6 +44,4 @@ packs:
           paths: ["crates/lute-cli", "crates/lute-lsp", "crates/lute-bench"]
           mayImport: [foundation, runtime, language, trace]
   writing:
-    version: 1.1.3
-    config:
-      baseline: .writing-baseline.json
+    version: 2.4.6

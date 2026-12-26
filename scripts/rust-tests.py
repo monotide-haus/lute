@@ -87,7 +87,7 @@ READS = [
 ]
 # Files no crate reads. `docs/examples` is not here: nearly every crate reads it.
 UNREAD = re.compile(
-    r"[^/]+\.md$|(bun\.lock|package\.json|renovate\.json|LICENSE|\.writing-baseline\.json)$"
+    r"[^/]+\.md$|(bun\.lock|package\.json|renovate\.json|LICENSE)$"
     r"|docs/[^/]+\.(md|html)$"
     r"|docs/(architecture-tables|conformance-catalog|context-map|documents-by-role|editors|event-contract"
     r"|example-games|handbook|linting-rules|modules|player|runtime|rust-coding-rules|schema-catalog"
