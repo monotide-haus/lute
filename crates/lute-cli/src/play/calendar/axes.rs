@@ -549,7 +549,7 @@ pub(crate) fn apply_axis(
         Apply::Fact(f) => {
             if value == &Value::Bool(true) {
                 p.assert_fact(&mut w.facts, f.clone());
-            } else {
+            } else if w.facts.contains(f) {
                 w.facts.remove(f);
             }
         }
