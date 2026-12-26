@@ -315,9 +315,10 @@ come from the project's **default profile** activation: one rule set per
 project root, applied to every document (per-document profile activation is a
 future refinement).
 
-A plugin of the default profile that does not load leaves its rules out of the
-run: `lute lint` runs the others, prints one line naming the plugins left out,
-which points at `lute check`, and exits `1`.
+A plugin of the default profile that does not load, or a profile that does not
+resolve, leaves plugin rules out of the run: `lute lint` runs the others, prints
+one line naming the plugins left out, which points at `lute check`, and exits
+`1`.
 
 A plugin rule is data only: it asserts over the core-computed rows above.
 Structural predicates (what follows, precedes or encloses a node, and which

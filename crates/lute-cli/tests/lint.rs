@@ -484,8 +484,56 @@ fn a_dependency_that_does_not_load_names_every_plugin_left_out() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.status.code(), Some(1), "{stdout}");
     assert!(
-        stdout.contains("the lint rules of plugins `house`, `kit` did not run"),
+        stdout.contains(
+            "the lint rules of plugins `house`, `kit` did not run, since the profile does not \
+             resolve"
+        ),
         "{stdout}"
     );
     assert!(!stdout.contains("quiet"), "{stdout}");
+}
+
+/// #448: plugins that load but whose profile does not resolve — a `depends`
+/// version that does not match, a cycle — are not said to be broken.
+#[test]
+fn a_profile_that_does_not_resolve_is_not_reported_as_a_plugin_that_does_not_load() {
+    for (tag, house, kit) in [
+        ("lint-dep-version", "{ id: kit, range: \"^0.2.0\" }", ""),
+        (
+            "lint-dep-cycle",
+            "{ id: kit, range: \"^0.1.0\" }",
+            "{ id: house, range: \"^0.1.0\" }",
+        ),
+    ] {
+        let dir = lute_scratch::ScratchDir::named(tag);
+        write(&dir.join("scene.lute"), CLEAN_SCENE);
+        write(
+            &dir.join("lute.project.yaml"),
+            "defaultProfile: core\nprofiles:\n  core:\n    plugins: { house: true }\n",
+        );
+        for (id, depends, exports) in [("house", house, "lints: lints/"), ("kit", kit, "")] {
+            write(
+                &dir.join(format!("plugins/{id}/plugin.yaml")),
+                &format!(
+                    "id: {id}\nversion: 0.1.0\nkind: capability\ndepends: [{depends}]\n\
+                     exports: {{ {exports} }}\n"
+                ),
+            );
+        }
+        write(
+            &dir.join("plugins/house/lints/shots.yaml"),
+            "lints:\n  - id: too-few-shots\n    target: scene\n    when: \"scene.sections < 3\"\n    \
+             level: warn\n    message: \"too few shots\"\n",
+        );
+
+        let project = dir.to_str().unwrap();
+        let out = run(&["lint", "--project", project]);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(1), "{stdout}");
+        assert!(
+            stdout.contains("did not run, since the profile does not resolve — see"),
+            "{stdout}"
+        );
+        assert!(!stdout.contains("load"), "{stdout}");
+    }
 }

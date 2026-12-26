@@ -533,7 +533,7 @@ time and is skipped. Plugin rules come from the project's **default profile**
 activation — one rule set per project root, applied to every document
 (per-document profile activation is a future refinement).
 
-**A plugin that does not load.** Its rules cannot run. `lute lint` runs the others, prints one line naming the plugins left out, which points at `lute check`, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
+**A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line naming the plugins left out, which points at `lute check`, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
 
 A plugin rule is data only when it asserts over these fixed, core-computed metric
 tables. If the rule needs another metric, traversal, ordering rule, or evaluation
@@ -569,5 +569,5 @@ promotions affect the exit status.
 | exit | meaning |
 | --- | --- |
 | `0` | Clean, or only findings below error severity. |
-| `1` | At least one error-severity lint finding (native or denial-promoted), a semantic config error, or a plugin of the default profile that does not load. |
+| `1` | At least one error-severity lint finding (native or denial-promoted), a semantic config error, or plugin rules left out because a plugin of the default profile does not load or the profile does not resolve. |
 | `2` | I/O error, malformed YAML, or CLI usage error. |

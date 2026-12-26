@@ -120,16 +120,18 @@ fn read_root_config(
 /// activation for the project root and use that ONE rule set for every
 /// document. Per-document profile activation is a spec'd future refinement.
 ///
-/// Also names the plugins whose rules are left out because they do not load.
-/// Why they do not is `lute check`'s to report.
+/// Also names the plugins whose rules are left out, and says whether the
+/// profile resolves: it does when the only fault is a plugin that does not
+/// load. What the fault is stays `lute check`'s to report.
 fn plugin_rules_for_root(
     project: Option<&ProjectConfig>,
 ) -> (
     Vec<(String, lute_manifest::lint::LintRuleDecl)>,
     Vec<String>,
+    bool,
 ) {
     let Some(project) = project else {
-        return Default::default();
+        return (Vec::new(), Vec::new(), true);
     };
     let (installed, _load_errs) = load_plugins_dir(&project.plugins_dir);
     let activate = |installed: &InstalledPlugins| {
@@ -147,7 +149,7 @@ fn plugin_rules_for_root(
             .map(|plugin| plugin.id)
             .filter(|id| id != "lute.core" && installed.get(id).is_none())
             .collect();
-        return (rules, skipped);
+        return (rules, skipped, true);
     }
     // The activation does not resolve (a dependency that does not load), so
     // no plugin rule runs. With nothing installed the resolver answers just
@@ -173,16 +175,22 @@ fn plugin_rules_for_root(
     ids.retain(|id| {
         id != "lute.core" && installed.get(id).is_none_or(|p| !p.loaded.lints.is_empty())
     });
-    (Vec::new(), ids.into_iter().collect())
+    (Vec::new(), ids.into_iter().collect(), false)
 }
 
 /// The one line saying the rules of `plugins` did not run in the project at
 /// `root`.
-fn skipped_rules_line(root: &Path, plugins: &[String]) -> String {
+fn skipped_rules_line(root: &Path, plugins: &[String], resolves: bool) -> String {
     let names: Vec<String> = plugins.iter().map(|id| format!("`{id}`")).collect();
-    let (noun, since) = match plugins {
-        [_] => ("plugin", "it does not load"),
-        _ => ("plugins", "they do not load"),
+    let noun = if plugins.len() == 1 {
+        "plugin"
+    } else {
+        "plugins"
+    };
+    let since = match (resolves, plugins) {
+        (false, _) => "the profile does not resolve",
+        (true, [_]) => "it does not load",
+        (true, _) => "they do not load",
     };
     format!(
         "lute lint: the lint rules of {noun} {} did not run, since {since} — see \
@@ -413,9 +421,10 @@ fn lint_target(
         let manifest = project_for_root(&root, cache)?;
         let project = manifest.config();
         let providers = cache.providers(providers_dir, Some(&root), project);
-        let (plugin_rules, skipped) = plugin_rules_for_root(project);
+        let (plugin_rules, skipped, resolves) = plugin_rules_for_root(project);
         if !skipped.is_empty() {
-            aggregated.skipped.push(skipped_rules_line(&root, &skipped));
+            let line = skipped_rules_line(&root, &skipped, resolves);
+            aggregated.skipped.push(line);
         }
 
         // Build parsed inputs — under a manifest, desugared as whole-project `check`
