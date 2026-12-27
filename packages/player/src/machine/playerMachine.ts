@@ -54,6 +54,7 @@ const eventSchemas = {
   "slots.listed": types<Extract<MachineEvent, { readonly type: "slots.listed" }>>(),
   "slot.occupied": types<Extract<MachineEvent, { readonly type: "slot.occupied" }>>(),
   failed: types<Extract<MachineEvent, { readonly type: "failed" }>>(),
+  halted: types<Extract<MachineEvent, { readonly type: "halted" }>>(),
 };
 
 type TransitionArgs = {
@@ -279,6 +280,29 @@ const confirmFor =
     };
   };
 
+/** A `failed` before the run ended shows the Halted screen. */
+const flowFailed: Transition = ({ event }, enq) => {
+  if (event.type !== "failed") return;
+  emit(enq, { type: "screen.show", screen: showHalted(event.message) });
+  return { target: "#playerFlowError", context: { haltedMessage: event.message } };
+};
+
+/** The confirm that leaves for the title, where the flow has stopped. */
+const confirmTitle: Transition = ({ context, event }, enq) => {
+  if (event.type !== "confirm" || !event.yes || context.pendingConfirm?.type !== "toTitle") return;
+  emit(enq, {
+    type: "screen.show",
+    screen: { _tag: "Title", canContinue: context.canContinue, background: undefined },
+  });
+  return { target: "#playerFlowTitle", context: { pendingConfirm: undefined, overlayStack: [] } };
+};
+
+/** A batch that settles at any await ends a skip. */
+const settledEndsSkip: Transition = (_args, enq) => {
+  emit(enq, { type: "mode.changed", mode: "normal" });
+  return { target: "#playerModeNormal", context: { mode: "normal" } };
+};
+
 const initial = setup({
   schemas: { context: types<PlayerMachineContext>(), events: eventSchemas },
 });
@@ -311,13 +335,11 @@ export const playerMachine = initial.createMachine({
                 },
               };
             },
-            failed: ({ event }, enq) => {
-              emit(enq, { type: "screen.show", screen: showHalted(event.message) });
-              return { target: "error", context: { haltedMessage: event.message } };
-            },
+            failed: flowFailed,
           },
         },
         title: {
+          id: "playerFlowTitle",
           on: {
             newGame: ({ context }, enq) => {
               if (context.uiHidden) return;
@@ -329,10 +351,7 @@ export const playerMachine = initial.createMachine({
               emit(enq, { type: "session.continue" });
               return { target: "loading" };
             },
-            failed: ({ event }, enq) => {
-              emit(enq, { type: "screen.show", screen: showHalted(event.message) });
-              return { target: "error", context: { haltedMessage: event.message } };
-            },
+            failed: flowFailed,
             // A save deleted from the title's load screen may be the last one Continue had.
             "slot.occupied": ({ context, event }, enq) => {
               const canContinue = resumableAfter(context.resumableSlots, event).length > 0;
@@ -350,10 +369,7 @@ export const playerMachine = initial.createMachine({
           on: {
             "batch.started": { target: "playing" },
             "load.done": flowLoadDone,
-            failed: ({ event }, enq) => {
-              emit(enq, { type: "screen.show", screen: showHalted(event.message) });
-              return { target: "error", context: { haltedMessage: event.message } };
-            },
+            failed: flowFailed,
           },
         },
         playing: {
@@ -369,10 +385,7 @@ export const playerMachine = initial.createMachine({
               if (event.await.type === "halted") return { target: "error" };
             },
             "load.done": flowLoadDone,
-            failed: ({ event }, enq) => {
-              emit(enq, { type: "screen.show", screen: showHalted(event.message) });
-              return { target: "error", context: { haltedMessage: event.message } };
-            },
+            failed: flowFailed,
           },
         },
         ended: {
@@ -381,14 +394,7 @@ export const playerMachine = initial.createMachine({
             // An input the host sends at `ended` (`newRun`, an outside-run raise) plays on.
             "batch.started": { target: "playing" },
             "load.done": flowLoadDone,
-            confirm: ({ context, event }, enq) => {
-              if (!event.yes || context.pendingConfirm?.type !== "toTitle") return;
-              emit(enq, {
-                type: "screen.show",
-                screen: { _tag: "Title", canContinue: context.canContinue, background: undefined },
-              });
-              return { target: "title", context: { pendingConfirm: undefined, overlayStack: [] } };
-            },
+            confirm: confirmTitle,
             // Spec 0.47.0 §2.5: leaving an ended run discards nothing — no confirm.
             // An open overlay (the in-game menu) keeps its confirm.
             toTitle: ({ context }, enq) => {
@@ -411,14 +417,7 @@ export const playerMachine = initial.createMachine({
           id: "playerFlowError",
           on: {
             "load.done": flowLoadDone,
-            confirm: ({ context, event }, enq) => {
-              if (!event.yes || context.pendingConfirm?.type !== "toTitle") return;
-              emit(enq, {
-                type: "screen.show",
-                screen: { _tag: "Title", canContinue: context.canContinue, background: undefined },
-              });
-              return { target: "title", context: { pendingConfirm: undefined, overlayStack: [] } };
-            },
+            confirm: confirmTitle,
             // With the UI hidden this input only shows it again.
             toTitle: ({ context }, enq) =>
               context.pendingConfirm === undefined && !context.uiHidden
@@ -630,6 +629,11 @@ export const playerMachine = initial.createMachine({
         "line.released": () => undefined,
         "save.done": () => undefined,
         "batch.settled": settled,
+        // A `failed` reaches only the flow; this takes the story with it.
+        halted: {
+          target: "#playerStoryHalted",
+          context: { line: undefined, countdownRemaining: undefined },
+        },
         "load.done": ({ event }, enq) => {
           const await_ = event.await;
           if (await_.type === "awaitChoice") {
@@ -793,18 +797,7 @@ export const playerMachine = initial.createMachine({
               emit(enq, { type: "mode.changed", mode: "normal" });
               return { target: "#playerModeNormal", context: { mode: "normal" } };
             },
-            "batch.settled": ({ event }, enq) => {
-              if (
-                event.await.type === "awaitChoice" ||
-                event.await.type === "awaitBridge" ||
-                event.await.type === "idle" ||
-                event.await.type === "ended" ||
-                event.await.type === "halted"
-              ) {
-                emit(enq, { type: "mode.changed", mode: "normal" });
-                return { target: "#playerModeNormal", context: { mode: "normal" } };
-              }
-            },
+            "batch.settled": settledEndsSkip,
           },
         },
         skipHold: {
@@ -819,18 +812,7 @@ export const playerMachine = initial.createMachine({
               emit(enq, { type: "line.release" });
               return { context: { lastLineRead: event.read, line: "shown" } };
             },
-            "batch.settled": ({ event }, enq) => {
-              if (
-                event.await.type === "awaitChoice" ||
-                event.await.type === "awaitBridge" ||
-                event.await.type === "idle" ||
-                event.await.type === "ended" ||
-                event.await.type === "halted"
-              ) {
-                emit(enq, { type: "mode.changed", mode: "normal" });
-                return { target: "#playerModeNormal", context: { mode: "normal" } };
-              }
-            },
+            "batch.settled": settledEndsSkip,
           },
         },
       },
@@ -1005,6 +987,11 @@ export const playerMachine = initial.createMachine({
           };
         },
         failed: showUi,
+        // The Halted screen replaced the overlay's: closing that one must not hide it.
+        halted: {
+          target: "#playerOverlayNone",
+          context: { overlayStack: [], pendingConfirm: undefined },
+        },
         "bridge.unhandled": showUi,
         "batch.settled": showUiOnHalt,
       },

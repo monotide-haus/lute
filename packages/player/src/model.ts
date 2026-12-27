@@ -150,7 +150,9 @@ export type MachineEvent =
   | { readonly type: "save.done" }
   | { readonly type: "slots.listed"; readonly mode: "save" | "load" }
   | { readonly type: "slot.occupied"; readonly slot: SlotId; readonly occupied: boolean }
-  | { readonly type: "failed"; readonly message: string };
+  | { readonly type: "failed"; readonly message: string }
+  /** The Halted screen is up and the director stopped what ran under it. */
+  | { readonly type: "halted" };
 
 /** The interaction state kept by the progression statechart. */
 export interface PlayerMachineContext {

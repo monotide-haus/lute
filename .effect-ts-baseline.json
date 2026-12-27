@@ -90,12 +90,12 @@
       "issue": "monotide-haus/lute#465"
     },
     "packages/player/src/director/index.ts": {
-      "count": 1053,
+      "count": 1032,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
     "packages/player/src/machine/playerMachine.ts": {
-      "count": 1099,
+      "count": 1086,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     }
