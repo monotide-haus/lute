@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/editors/editors.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/editors.schema.json",
   "title": "Editor clients catalog",
   "description": "Supported editor clients, setup steps, and highlighting layers for Lute.",
   "type": "object",

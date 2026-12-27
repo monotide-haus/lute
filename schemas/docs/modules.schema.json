@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/modules/modules.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/modules.schema.json",
   "title": "Lute domain modules and construct ownership",
   "description": "Registry, dependency map, and construct ownership and lowering contract for Lute internal domain modules.",
   "type": "object",

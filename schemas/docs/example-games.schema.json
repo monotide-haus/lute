@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/architecture-tables/architecture-tables.schema.json",
-  "title": "Lute architecture surface stability",
-  "description": "Stability tiers for public, experimental, and internal Lute surfaces.",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/example-games.schema.json",
+  "title": "Example games catalog",
+  "description": "Catalog of the fourteen dogfood example games shipped with Lute.",
   "type": "object",
   "required": [
     "$schema",
     "schemaVersion",
-    "surfaces"
+    "games"
   ],
   "additionalProperties": false,
   "properties": {
@@ -17,15 +17,17 @@
     "schemaVersion": {
       "const": 1
     },
-    "surfaces": {
+    "games": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "required": [
           "id",
-          "surface",
-          "stability"
+          "game",
+          "title",
+          "genre",
+          "whatItShows"
         ],
         "additionalProperties": false,
         "properties": {
@@ -33,10 +35,16 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
-          "surface": {
+          "game": {
             "type": "string"
           },
-          "stability": {
+          "title": {
+            "type": "string"
+          },
+          "genre": {
+            "type": "string"
+          },
+          "whatItShows": {
             "type": "string"
           }
         }

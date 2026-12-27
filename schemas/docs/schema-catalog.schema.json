@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/monotide-haus/lute/docs/schema-catalog/lute/schema-catalog.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/schema-catalog.schema.json",
   "title": "Lute schema catalog",
   "description": "Every schema the repository publishes or persists: its canonical source (a hand-written file or Rust types it is generated from), stability, compatibility mode and surface, and the generated copies in other stacks. The shape follows the schema-catalog document kind of the stack standard, with a note per schema and a list of derived copies.",
   "type": "object",

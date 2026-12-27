@@ -25,8 +25,16 @@
           "value": "$.purpose"
         },
         {
+          "title": "what it owns",
+          "value": "$.owns"
+        },
+        {
           "title": "code paths",
           "value": "$.codePaths"
+        },
+        {
+          "title": "layers in `.agent-packs.yaml`",
+          "value": "$.layers"
         },
         {
           "title": "published contracts",

@@ -1,5 +1,5 @@
 {
-  "$schema": "./architecture-tables.schema.json",
+  "$schema": "../../schemas/docs/architecture-tables.schema.json",
   "schemaVersion": 1,
   "surfaces": [
     {

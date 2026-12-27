@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "kind": "modules",
+  "invariants": [
+    {
+      "id": "edges-match-dependencies",
+      "rule": "dependencyEdges lists exactly the (module, dependsOn) pairs of dependencies, in order.",
+      "type": "derived-edges",
+      "sourceRows": "$.dependencies[*]",
+      "sourceFrom": "module",
+      "sourceTargets": "dependsOn",
+      "edges": "$.dependencyEdges[*]",
+      "edgeFrom": "from",
+      "edgeTo": "to"
+    }
+  ]
+}
