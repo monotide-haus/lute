@@ -1,6 +1,6 @@
 ---
 title: Core directives
-description: The thirteen lute.core directives — ten staging leaves (::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), the walk terminator ::end, and the jump pair ::jump / ::label (forward, or bounded backward with max) — with their attributes, the project-declared staging vocabulary, attribute quoting, timing keys, the wait blocking model, and the when= guard.
+description: The thirteen lute.core directives, which are ten staging leaves (::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), the walk terminator ::end, and the jump pair ::jump / ::label (forward, or bounded backward with max). Covers their attributes, the project-declared staging vocabulary, attribute quoting, timing keys, the wait blocking model, and the when= guard.
 ---
 
 A **staging directive** is a single-line leaf that stages the scene: background, music, sound,
@@ -10,31 +10,31 @@ actors, camera, event illustrations (CGs), video, cinematic sequences, and effec
 ::name{attributes}
 ```
 
-Directives never nest — anything with children is a logic block instead (`<branch>`, `<timeline>`,
+Directives never nest. Anything with children is a logic block instead (`<branch>`, `<timeline>`,
 …). Directive names and attribute meanings are **vocabulary**, extensible by plugins without any
 grammar change; run `lute context <file>` to list the directives and attributes your project
 accepts.
 
 ## Core vocabulary
 
-`lute.core` declares thirteen directives — ten staging leaves, the walk terminator `::end`, and the
-jump pair `::jump` / `::label` — with these canonical attributes:
+`lute.core` declares thirteen directives (ten staging leaves, the walk terminator `::end`, and the
+jump pair `::jump` / `::label`) with these canonical attributes:
 
 | Directive | Attributes |
 |---|---|
-| `::bg` | `location`, `time`, `assetId` — a scene change: characters still on stage are hidden first (below) |
+| `::bg` | `location`, `time`, `assetId`. A scene change: characters still on stage are hidden first (below) |
 | `::music` | `playback` (domain `musicPlayback`), `mood` (domain `mood`), `volume` (domain `volume`), `assetId` |
 | `::sfx` | `sound` (what is heard), `assetId` (the concrete file) |
-| `::actor` | `character` (required), `anchor` (domain `anchor`), `action` (domain `action`), `emotion` (domain `emotion`), `costume` (domain `costume`) — entrance, exit, pose, expression, outfit |
-| `::clear` | none — every character on stage exits; background and music stay (below) |
-| `::camera` | `focus` (a cast member), `framing` (domain `framing`), `move` (domain `cameraMove`), `transition` (domain `transition`) — at least one |
-| `::cg` | `assetId` (required), `display` (`show`\|`hide`, default `show`), `layout` (domain `cgLayout`) — an event illustration; player-web draws it over the actors, under the dialogue window ([stage layers](/player/getting-started/#6-stage-layers)) |
+| `::actor` | `character` (required), `anchor` (domain `anchor`), `action` (domain `action`), `emotion` (domain `emotion`), `costume` (domain `costume`). Covers entrance, exit, pose, expression, outfit |
+| `::clear` | none: every character on stage exits; background and music stay (below) |
+| `::camera` | `focus` (a cast member), `framing` (domain `framing`), `move` (domain `cameraMove`), `transition` (domain `transition`). At least one is required |
+| `::cg` | `assetId` (required), `display` (`show`\|`hide`, default `show`), `layout` (domain `cgLayout`). An event illustration; player-web draws it over the actors, under the dialogue window ([stage layers](/player/getting-started/#6-stage-layers)) |
 | `::vfx` | `type` (domain `vfxType`), `label`, `transition` |
 | `::video` | `assetId` (required), `display` (`show`\|`hide`, default `show`) |
-| `::sequence` | `name` (required, domain `sequence`) — a reference to a cinematic the engine owns; `wait` defaults to `true` |
-| `::end` | `reason` (optional, free-form) — terminates the walk; control flow, not staging (below) |
-| `::jump` | `to` (required) — jumps to a `::label`, forward or (with `max`, 1–99) backward a bounded number of times; control flow (below) |
-| `::label` | `name` (required) — names a position for `::jump`; emits no record (below) |
+| `::sequence` | `name` (required, domain `sequence`): a reference to a cinematic the engine owns; `wait` defaults to `true` |
+| `::end` | `reason` (optional, free-form). Terminates the walk; control flow, not staging (below) |
+| `::jump` | `to` (required). Jumps to a `::label`, forward or (with `max`, 1–99) backward a bounded number of times; control flow (below) |
+| `::label` | `name` (required). Names a position for `::jump`; emits no record (below) |
 
 ```lute
 ::bg{location="family_restaurant" time="afternoon" assetId="BG.space.family_restaurant.interior.afternoon"}
@@ -72,15 +72,15 @@ from one before that is `W-STAGE-ABSENT` ([below](#stage-state)), so re-enter th
 ## Staging vocabulary is the project's
 
 The core declares the **slots**; the project declares the **members**. Every domain-typed attribute
-in the table above reads a closed domain declared in `enums:` — in the document's frontmatter, or in
+in the table above reads a closed domain declared in `enums:`, either in the document's frontmatter or in
 a schema it reaches through `uses:` (see [Content vocabulary](/language/vocabulary/)). The core ships
 no members for any of them, so one project's camera says `framing="closeUp"` and another's says
 `framing="twoShot"`, and the checker holds each to its own list:
 
 | Domain | Read by |
 |---|---|
-| `anchor` | `::actor{anchor}` — its `default` is used when `anchor` is omitted |
-| `action` | `::actor{action}` and a line's `action` — members in `exits:` take the character off stage |
+| `anchor` | `::actor{anchor}`. Its `default` is used when `anchor` is omitted |
+| `action` | `::actor{action}` and a line's `action`. Members in `exits:` take the character off stage |
 | `emotion` | `::actor{emotion}` and a line's `emotion` |
 | `costume` | `::actor{costume}` |
 | `framing` | `::camera{framing}` |
@@ -94,7 +94,7 @@ no members for any of them, so one project's camera says `framing="closeUp"` and
 | `textStyle` | [inline style spans](/language/dialogue-and-cast/#inline-text-modifiers) in line text |
 
 A value outside its domain is `E-BAD-ENUM`; a domain the document never declares is
-`E-DOMAIN-UNKNOWN`. A project does not declare new directives this way — it fills core slots:
+`E-DOMAIN-UNKNOWN`. A project does not declare new directives this way. It fills core slots:
 
 ```lute check
 ---
@@ -201,13 +201,13 @@ works. Content text after the line's colon is not an attribute value and is neve
 
 ## Stage state
 
-The checker threads a **stage state** through the document — who is on stage, where, and in what
-pose — and `lute compile` injects its staging records from the same state. A character's first
+The checker threads a **stage state** through the document (who is on stage, where, and in what
+pose), and `lute compile` injects its staging records from the same state. A character's first
 line needs no `::actor`: a speaker who has never been shown enters implicitly, and nothing warns.
 What warns is staging someone the state says has **left**: after a declared actor exit (an
-`actor` record with `exit: true`), a `bg` auto-hide — including one caused by a plugin directive
-lowered to `bg` — or a [`::clear`](#clear--emptying-the-stage), a line by that character — or
-another declared exit — before an `actor` record shows them again is `W-STAGE-ABSENT`.
+`actor` record with `exit: true`), a `bg` auto-hide (including one caused by a plugin directive
+lowered to `bg`), or a [`::clear`](#clear--emptying-the-stage), a line by that character (or
+another declared exit) before an `actor` record shows them again is `W-STAGE-ABSENT`.
 
 Since 0.22.0 the stage state follows paths:
 
@@ -250,7 +250,7 @@ enums:
 @marina: So, what now?
 ```
 
-`@marina: Fine. One more minute.` is silent — on the `stay` path she never left. The line after
+`@marina: Fine. One more minute.` is silent: on the `stay` path she never left. The line after
 the branch is not, because the `leave` path reaches it with her gone:
 
 <!-- lute-diagnostics unverified="real lute check output (0.50 build); the hint is spliced in from the ACTOR_LOWERING_HINT const, which the literal matcher cannot pin" -->
@@ -263,9 +263,9 @@ choice, puts her on stage on every path and silences it. `lute compile` stages t
 the same join: after the convergence she is not on stage, so an `::actor` there is a fresh entrance
 and gets its anchor again.
 
-## `::clear` — emptying the stage
+## `::clear`: emptying the stage
 
-`::clear` (dsl 0.24.0 §4) takes every character off the stage at once. It has no attributes — no
+`::clear` (dsl 0.24.0 §4) takes every character off the stage at once. It has no attributes: no
 timing key and, since 0.49.0, no plugin stamp either (`E-UNKNOWN-ATTR`; see
 [Directives that carry no stamp](#directives-that-carry-no-stamp)). The
 background and the music stay, which is what separates it from a `::bg` scene change:
@@ -323,13 +323,13 @@ exit.
 `duration`, `delay`, and `wait` are reserved **staging** timing keys that may appear on any
 directive but `::clear`, `::jump` and `::label`:
 
-- **`duration`** — the transform length in seconds (e.g. `duration="0.6"`).
-- **`delay`** — an offset in seconds from the directive's own slot start.
-- **`wait`** — blocking control (`true` / `false`).
+- **`duration`**: the transform length in seconds (e.g. `duration="0.6"`).
+- **`delay`**: an offset in seconds from the directive's own slot start.
+- **`wait`**: blocking control (`true` / `false`).
 
 `wait="true"` holds the script until that effect completes; an absent or `false` `wait` is
-non-blocking, so the next line proceeds concurrently. The default is **per-directive**, not global
-— for example `::bg`, `::video` and `::sequence` default to `wait="true"`, while most effects default
+non-blocking, so the next line proceeds concurrently. The default is **per-directive**, not global.
+For example, `::bg`, `::video` and `::sequence` default to `wait="true"`, while most effects default
 non-blocking. Concurrency is therefore just consecutive non-`wait` directives; there is no
 `<parallel>` wrapper.
 
@@ -338,8 +338,8 @@ non-blocking. Concurrency is therefore just consecutive non-`wait` directives; t
 ::camera{focus="elena" framing="closeUp" duration="0.5" wait="true"}  /* holds -> the following line waits for the push */
 ```
 
-In the artifact the resolved values sit in the record's `timing` object —
-`"timing": {"wait": true, "duration": 0.5}` — and `timing` is omitted when none is set.
+In the artifact the resolved values sit in the record's `timing` object, as in
+`"timing": {"wait": true, "duration": 0.5}`, and `timing` is omitted when none is set.
 
 A timing key may also be written as a reference, `::bg{location="cafe" wait=@n}`, and since 0.49.0 the checker types it: `wait` expects a `bool`, `duration` and `delay` a number. A `def` of another type is `E-REF-TYPE` at the reference (``@n produces an int but this position expects a bool``); before 0.49.0 such a reference checked clean and compiled to the default timing. The same holds in a component body and for a line's `wait=@ref`, and a `bool` or `double` def checks clean where it fits.
 
@@ -374,7 +374,7 @@ silently dropped:
 on the stage, and an empty stage would drop the value. A stamp belongs on the `::actor{exit}` you
 write yourself.
 
-## `::end` — terminating the walk
+## `::end`: terminating the walk
 
 `::end` stops the walk at its own record. It is exactly equivalent to falling off the end of the
 command array, except that it carries a reason:
@@ -384,7 +384,7 @@ command array, except that it carries a reason:
 ::end{reason="missedTheLastTrain"}
 ```
 
-`reason` is optional and free-form — `"completed"`, `"error"`, an ending id. Lute assigns it no
+`reason` is optional and free-form: `"completed"`, `"error"`, an ending id. Lute assigns it no
 meaning; it rides through to the artifact for the host to surface. `::end`, `::jump` and `::label`
 are the entries in the table above that are not staging leaves, so none is admitted inside a
 [`<track>`](/language/timeline-and-property-tracks/) clip (`E-TIMELINE-CONTENT`), which takes
@@ -398,11 +398,11 @@ no occasion. [The game is over](/tooling/play/#the-game-is-over) sets the five m
 side by side.
 
 Anything after an `::end` **in the same straight-line body** can never run, and the checker says so
-once per body, anchored at the first dead node: `W-CODE-AFTER-END` — *unreachable content after
+once per body, anchored at the first dead node: `W-CODE-AFTER-END`, which reads *unreachable content after
 `::end` (the walk terminates here)*. It is a warning; promote it with
 `lute check --deny W-CODE-AFTER-END`.
 
-The scope is the *immediately enclosing* sequence only — one section body, one `<choice>` body, one
+The scope is the *immediately enclosing* sequence only: one section body, one `<choice>` body, one
 `<when>` arm, one objective body, one `<on>` body. An `::end` in one choice says nothing about its
 siblings, nor about content after the enclosing `<branch>`, so a per-branch ending is written the
 obvious way and the shared tail below it stays live:
@@ -427,10 +427,10 @@ Termination is control flow, and control flow is the one thing plugin vocabulary
 plugin directive lowers to a record of `kind: "plugin"`, which is opaque to the checker:
 reachability analysis cannot know that such a record terminates, so content after it would never be
 reported dead and `W-CODE-AFTER-END` could not exist. Shipping `::end` as a new IR command kind is
-also the honest version signal — an engine that does not implement the IR minor that introduced it
+also the honest version signal: an engine that does not implement the IR minor that introduced it
 (`0.8.0`) must refuse the artifact rather than fall through a record it does not recognise.
 
-## `::jump` and `::label` — forward and bounded backward jumps
+## `::jump` and `::label`: forward and bounded backward jumps
 
 `::label{name="…"}` names a position; `::jump{to="…"}` continues the walk there. A jump without
 `max` only goes **forward** in document order, so the walk stays a DAG; with `max` (since 0.51) it
@@ -466,7 +466,7 @@ state:
 ```
 
 A `to` that names no `::label` in the document is `E-JUMP-UNDEFINED`. A label at or above the jump
-is `E-JUMP-BACKWARD` unless the jump carries `max` (below); the message names the spelling —
+is `E-JUMP-BACKWARD` unless the jump carries `max` (below); the message names the spelling:
 `::jump{to="again" max="3"}` repeats at most 3 times, and to offer choices again you use a `<hub>`.
 Content after an unguarded `::jump` in the same body never runs and is `W-CODE-AFTER-JUMP`. To jump
 to a line, put a `::label` immediately before it.
@@ -489,14 +489,14 @@ out inline and are not ranges. Since 0.52:
   [Leaving a hub](/language/choices-and-hubs/#leaving-a-hub-with-jump)). The compiled `jump` carries
   `leaves`, the number of hub bodies it leaves, and the artifact requires the semantic id
   `lute.core.hubLeave/1`.
-- Any other jump enters a range from outside it — a sibling option's body, an option body from
-  before the hub, another `<objective>` or `<on>` body — and is `E-JUMP-INTO-BODY`. The message names
+- Any other jump enters a range from outside it (a sibling option's body, an option body from
+  before the hub, another `<objective>` or `<on>` body) and is `E-JUMP-INTO-BODY`. The message names
   the body and what to do instead: `` `::jump{to="mid"}` enters the body of `<objective id="p">`,
   which runs only when that objective completes — jump to a label in the same body (to end a body
   early, jump to a label at its end) ``. On 0.51 a jump between two objective bodies checked clean
   and only ended its own body, whatever the label looked like it promised.
 
-### Bounded backward jumps — `max`
+### Bounded backward jumps: `max`
 
 Since 0.51, a `::jump` may target an **earlier** `::label` when it carries `max`, the number of times
 the jump may be taken. After `max` takes the jump is not taken, and control falls through to the
@@ -521,7 +521,7 @@ node after it. `max` is a literal integer from 1 to 99; `lute.core` declares it 
 `::tryLock` is a blocking bridge call that writes `scene.lock.vault.won` (the
 [flow-and-text example](https://github.com/journeyWorker/lute/tree/main/docs/examples/flow-and-text),
 `scenes/lock.lute`). The lock is tried at most three times: the first pass and two repeats. If the
-third attempt still fails, the jump is exhausted and `@theo` speaks. `when=` and `max` combine — the
+third attempt still fails, the jump is exhausted and `@theo` speaks. `when=` and `max` combine: the
 jump is taken while its `when` holds *and* takes remain. `max` is not a stamp carrier: `::jump` still
 carries no stamp, so `max` is the only attribute added.
 
@@ -544,7 +544,7 @@ checker enforces these rules:
 
 | Rule | Code |
 |---|---|
-| `max` is a literal integer from 1 to 99 — not an `@ref`, not `0`, not negative, not above 99; and `max` on a forward jump means nothing | `E-JUMP-MAX` |
+| `max` is a literal integer from 1 to 99 (not an `@ref`, not `0`, not negative, not above 99), and `max` on a forward jump means nothing | `E-JUMP-MAX` |
 | The label is in the jump's own body or in a body that encloses it, and every body in between is a `<choice>` body of a `<branch>` or an arm body of a `<match>`. The loop may not leave a `<hub>` option body or `<return>` body, an `<on>` or `<objective>` body, a quest, an entry or a beat (a loop around a quest's `<on>`/`<objective>` bodies would need a `::label` at the quest's top level, which is `E-GRAMMAR-NOT-ADMITTED` since 0.52) | `E-JUMP-LOOP-SCOPE` |
 | A forward jump from outside a loop may not land strictly inside it after its head; a loop is entered only at its head | `E-JUMP-INTO-LOOP` |
 | Two loops nest or are disjoint; they may not overlap without nesting (loops with the same head nest) | `E-JUMP-LOOP-CROSS` |
@@ -677,15 +677,15 @@ Three `::`-directives are built-in rather than staging vocabulary: `::set` write
 [State model](/state/state-model/)), `::use` expands a reusable content component (see
 [Components & extends](/language/components-and-extends/)), and `::accept` takes up a quest (below).
 Content additionally uses
-`::assert` / `::retract` to mutate facts (see [Facts & Datalog](/state/facts-and-datalog/)) — in
+`::assert` / `::retract` to mutate facts (see [Facts & Datalog](/state/facts-and-datalog/)), in
 scenes as well as quests. `docs/examples/haven/scenes/cryobank.lute` is `kind: scene` and carries
 four `::assert` directives inside `<choice>` bodies; `lute check` on it reports
 `ok … (0 warning(s))`.
 
-### `::accept` — taking up a quest
+### `::accept`: taking up a quest
 
-`::accept{quest="<id>"}` (dsl 0.21.0) declares that the player accepts an **accept-driven** quest —
-one with no `start` predicate — at this point in a scene. It is the scene-side form of the engine's
+`::accept{quest="<id>"}` (dsl 0.21.0) declares that the player accepts an **accept-driven** quest
+(one with no `start` predicate) at this point in a scene. It is the scene-side form of the engine's
 "accept quest" action and of `lute trace --accepted-quest`, and it usually sits in the choice where the
 player agrees:
 

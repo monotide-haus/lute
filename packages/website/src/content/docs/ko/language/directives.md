@@ -1,6 +1,6 @@
 ---
 title: 핵심 디렉티브
-description: lute.core의 열세 가지 디렉티브 — 열 가지 연출 말단(::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), 보행 종료자 ::end, 점프 쌍 ::jump / ::label(앞으로, 또는 max를 달면 한정된 뒤로) — 의 속성, 프로젝트가 선언하는 연출 어휘, 속성 인용, 타이밍 키, 대기 블로킹 모델, when= 가드를 설명합니다.
+description: lute.core의 열세 가지 디렉티브, 즉 열 가지 연출 말단(::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), 보행 종료자 ::end, 점프 쌍 ::jump / ::label(앞으로, 또는 max를 달면 한정된 뒤로)의 속성과 프로젝트가 선언하는 연출 어휘, 속성 인용, 타이밍 키, 대기 블로킹 모델, when= 가드를 설명합니다.
 ---
 
 **연출 디렉티브(staging directive)**는 씬을 연출하는 한 줄짜리 말단입니다. 배경, 음악, 사운드, 캐릭터, 카메라, 이벤트 일러스트(CG), 비디오, 시네마틱 시퀀스, 효과를 다룹니다. 형태는 다음과 같습니다:
@@ -9,27 +9,27 @@ description: lute.core의 열세 가지 디렉티브 — 열 가지 연출 말�
 ::name{attributes}
 ```
 
-디렉티브는 절대 중첩되지 않습니다 — 자식을 가진 것은 논리 블록(`<branch>`, `<timeline>` 등)입니다. 디렉티브 이름과 속성의 의미는 **어휘**이며, 문법을 바꾸지 않고 플러그인으로 확장할 수 있습니다. `lute context <file>`를 실행하면 프로젝트가 허용하는 디렉티브와 속성을 나열합니다.
+디렉티브는 절대 중첩되지 않습니다. 자식을 가진 것은 논리 블록(`<branch>`, `<timeline>` 등)입니다. 디렉티브 이름과 속성의 의미는 **어휘**이며, 문법을 바꾸지 않고 플러그인으로 확장할 수 있습니다. `lute context <file>`를 실행하면 프로젝트가 허용하는 디렉티브와 속성을 나열합니다.
 
 ## 코어 어휘
 
-`lute.core`는 다음 정식 속성을 가진 열세 가지 디렉티브를 선언합니다 — 열 가지 연출 말단, 보행 종료자 `::end`, 점프 쌍 `::jump` / `::label`입니다:
+`lute.core`는 다음 정식 속성을 가진 열세 가지 디렉티브를 선언합니다. 열 가지 연출 말단, 보행 종료자 `::end`, 점프 쌍 `::jump` / `::label`입니다:
 
 | 디렉티브 | 속성 |
 |---|---|
-| `::bg` | `location`, `time`, `assetId` — 씬 변경: 무대에 남아 있는 캐릭터를 먼저 숨깁니다(아래 참고). |
+| `::bg` | `location`, `time`, `assetId`. 씬 변경: 무대에 남아 있는 캐릭터를 먼저 숨깁니다(아래 참고). |
 | `::music` | `playback`(`musicPlayback` 도메인), `mood`(`mood` 도메인), `volume`(`volume` 도메인), `assetId` |
 | `::sfx` | `sound`(들리는 것), `assetId`(구체적인 파일) |
-| `::actor` | `character`(필수), `anchor`(`anchor` 도메인), `action`(`action` 도메인), `emotion`(`emotion` 도메인), `costume`(`costume` 도메인) — 등장, 퇴장, 포즈, 표정, 의상 |
-| `::clear` | 없음 — 무대의 모든 캐릭터가 퇴장하며 배경과 음악은 유지됩니다(아래 참고). |
-| `::camera` | `focus`(캐스트 멤버), `framing`(`framing` 도메인), `move`(`cameraMove` 도메인), `transition`(`transition` 도메인) — 최소 하나 필요 |
-| `::cg` | `assetId`(필수), `display`(`show`\|`hide`, 기본값 `show`), `layout`(`cgLayout` 도메인) — 이벤트 일러스트. player-web는 배우 위, 대사 창 아래에 그립니다([스테이지 레이어](/ko/player/getting-started/#6-스테이지-레이어)) |
+| `::actor` | `character`(필수), `anchor`(`anchor` 도메인), `action`(`action` 도메인), `emotion`(`emotion` 도메인), `costume`(`costume` 도메인). 등장, 퇴장, 포즈, 표정, 의상을 담당합니다. |
+| `::clear` | 없음: 무대의 모든 캐릭터가 퇴장하며 배경과 음악은 유지됩니다(아래 참고). |
+| `::camera` | `focus`(캐스트 멤버), `framing`(`framing` 도메인), `move`(`cameraMove` 도메인), `transition`(`transition` 도메인). 최소 하나 필요 |
+| `::cg` | `assetId`(필수), `display`(`show`\|`hide`, 기본값 `show`), `layout`(`cgLayout` 도메인). 이벤트 일러스트. player-web는 배우 위, 대사 창 아래에 그립니다([스테이지 레이어](/ko/player/getting-started/#6-스테이지-레이어)) |
 | `::vfx` | `type`(`vfxType` 도메인), `label`, `transition` |
 | `::video` | `assetId`(필수), `display`(`show`\|`hide`, 기본값 `show`) |
-| `::sequence` | `name`(필수, `sequence` 도메인) — 엔진이 소유한 시네마틱의 참조이며 `wait` 기본값은 `true`입니다. |
-| `::end` | `reason`(선택, 자유 형식) — 보행을 종료하며, 연출이 아니라 제어 흐름입니다(아래 참고). |
-| `::jump` | `to`(필수) — `::label`로 이동하며, 앞으로 가거나 `max`(1–99)를 달면 한정된 횟수만큼 뒤로 갑니다. 제어 흐름입니다(아래 참고). |
-| `::label` | `name`(필수) — `::jump`의 위치 이름을 지정하며, 레코드를 내보내지 않습니다(아래 참고). |
+| `::sequence` | `name`(필수, `sequence` 도메인). 엔진이 소유한 시네마틱의 참조이며 `wait` 기본값은 `true`입니다. |
+| `::end` | `reason`(선택, 자유 형식). 보행을 종료하며, 연출이 아니라 제어 흐름입니다(아래 참고). |
+| `::jump` | `to`(필수). `::label`로 이동하며, 앞으로 가거나 `max`(1–99)를 달면 한정된 횟수만큼 뒤로 갑니다. 제어 흐름입니다(아래 참고). |
+| `::label` | `name`(필수). `::jump`의 위치 이름을 지정하며, 레코드를 내보내지 않습니다(아래 참고). |
 
 ```lute
 ::bg{location="family_restaurant" time="afternoon" assetId="BG.space.family_restaurant.interior.afternoon"}
@@ -59,12 +59,12 @@ description: lute.core의 열세 가지 디렉티브 — 열 가지 연출 말�
 
 ## 연출 어휘는 프로젝트가 소유합니다
 
-코어는 **슬롯**을 선언하고, 프로젝트는 **멤버**를 선언합니다. 위 표의 도메인 타입 속성은 모두 `enums:`에서 선언한 닫힌 도메인을 읽습니다 — 문서 프런트매터에 선언하거나, `uses:`를 통해 도달하는 스키마에 선언합니다([콘텐츠 어휘](/ko/language/vocabulary/) 참고). 코어는 어느 도메인에도 멤버를 제공하지 않으므로 한 프로젝트의 카메라는 `framing="closeUp"`, 다른 프로젝트의 카메라는 `framing="twoShot"`이라 할 수 있고, 검사기는 각각 자신의 목록을 기준으로 검사합니다:
+코어는 **슬롯**을 선언하고, 프로젝트는 **멤버**를 선언합니다. 위 표의 도메인 타입 속성은 모두 `enums:`에서 선언한 닫힌 도메인을 읽습니다. 도메인은 문서 프런트매터에 선언하거나, `uses:`를 통해 도달하는 스키마에 선언합니다([콘텐츠 어휘](/ko/language/vocabulary/) 참고). 코어는 어느 도메인에도 멤버를 제공하지 않으므로 한 프로젝트의 카메라는 `framing="closeUp"`, 다른 프로젝트의 카메라는 `framing="twoShot"`이라 할 수 있고, 검사기는 각각 자신의 목록을 기준으로 검사합니다:
 
 | 도메인 | 읽는 곳 |
 |---|---|
-| `anchor` | `::actor{anchor}` — `anchor`를 생략하면 `default`를 사용합니다. |
-| `action` | `::actor{action}`과 줄의 `action` — `exits:`의 멤버는 캐릭터를 무대에서 내립니다. |
+| `anchor` | `::actor{anchor}`. `anchor`를 생략하면 `default`를 사용합니다. |
+| `action` | `::actor{action}`과 줄의 `action`. `exits:`의 멤버는 캐릭터를 무대에서 내립니다. |
 | `emotion` | `::actor{emotion}`과 줄의 `emotion` |
 | `costume` | `::actor{costume}` |
 | `framing` | `::camera{framing}` |
@@ -169,13 +169,13 @@ id: demo.sign
 아티팩트에는 `a "ding" & a hiss`와 `Read "No Entry" aloud`가 담깁니다. 디코딩은 한 번만 수행되므로 `&amp;quot;`는 `"`가 아니라 `&quot;`가 됩니다. 그 밖의 `&`는 그대로 남습니다. `fish & chips`의 맨 `&`, `&&`, 또는 `&nbsp;`처럼 목록 밖의 참조가 그 예입니다. `\"` 이스케이프는 여전히 작동합니다. 줄의 콜론 뒤 콘텐츠 텍스트는 속성 값이 아니므로 절대 디코딩되지 않습니다.
 ## 무대 상태
 
-검사기는 문서 전체에 **무대 상태**를 이어 붙입니다 — 누가 무대에 있고, 어디에 있으며, 어떤 포즈인지 —
+검사기는 문서 전체에 **무대 상태**(누가 무대에 있고, 어디에 있으며, 어떤 포즈인지)를 이어 붙이며,
 `lute compile`도 같은 상태에서 연출 레코드를 삽입합니다. 한 번도 보여 준 적 없는 화자의 첫 줄에는
 `actor` 레코드가 필요하지 않으며 경고도 없습니다.
 경고가 발생하는 것은 상태가 **떠났다고** 말하는 사람을 연출할 때입니다. `exit: true`인
 `actor` 레코드의 선언된 actor 퇴장, 플러그인 디렉티브가 `bg`로 낮아져 발생한 자동 숨김,
 또는 [`::clear`](#clear--무대-비우기) 뒤에, 그 캐릭터를 다시 actor 레코드로 보여 주기 전에 쓴
-줄 — 또는 다른 선언된 퇴장 — 은 `W-STAGE-ABSENT`입니다.
+줄(또는 다른 선언된 퇴장)은 `W-STAGE-ABSENT`입니다.
 
 0.22.0부터 무대 상태는 경로를 따라갑니다:
 
@@ -213,7 +213,7 @@ enums:
 @marina: So, what now?
 ```
 
-`@marina: Fine. One more minute.`는 조용히 통과합니다 — `stay` 경로에서는 그녀가 떠난 적이 없기 때문입니다. 분기 뒤의 줄은 그렇지 않습니다. `leave` 경로가 마리나가 떠난 상태로 그 줄에 도달하기 때문입니다:
+`@marina: Fine. One more minute.`는 조용히 통과합니다. `stay` 경로에서는 그녀가 떠난 적이 없기 때문입니다. 분기 뒤의 줄은 그렇지 않습니다. `leave` 경로가 마리나가 떠난 상태로 그 줄에 도달하기 때문입니다:
 
 <!-- lute-diagnostics unverified="real lute check output (0.50 build); the hint is spliced in from the ACTOR_LOWERING_HINT const, which the literal matcher cannot pin" -->
 ```
@@ -222,9 +222,9 @@ platform.lute:27:1: warning [W-STAGE-ABSENT] `marina` left the stage on an earli
 
 그 줄 전에 `::actor{character="marina" action="fadeInUp"}`를 두거나 `leave` 선택지 끝에 두면 모든 경로에서 마리나가 무대에 올라 경고가 사라집니다. `lute compile`은 같은 합류 지점에서 아티팩트를 연출합니다. 합류 뒤에는 그녀가 무대에 없으므로 그곳의 `::actor`는 새 등장이고 앵커도 다시 받습니다.
 
-## `::clear` — 무대 비우기
+## `::clear`: 무대 비우기
 
-`::clear`(dsl 0.24.0 §4)는 모든 캐릭터를 한 번에 무대에서 내립니다. 속성은 없습니다 — 타이밍 키도, 0.49.0부터는 플러그인 스탬프도 받지 않습니다(`E-UNKNOWN-ATTR`, [스탬프를 싣지 않는 디렉티브](#스탬프를-싣지-않는-디렉티브) 참고). 배경과 음악은 유지되며, 이것이 `::bg` 씬 변경과 구별되는 점입니다:
+`::clear`(dsl 0.24.0 §4)는 모든 캐릭터를 한 번에 무대에서 내립니다. 속성은 없습니다. 타이밍 키도, 0.49.0부터는 플러그인 스탬프도 받지 않습니다(`E-UNKNOWN-ATTR`, [스탬프를 싣지 않는 디렉티브](#스탬프를-싣지-않는-디렉티브) 참고). 배경과 음악은 유지되며, 이것이 `::bg` 씬 변경과 구별되는 점입니다:
 
 ```lute check
 ---
@@ -274,9 +274,9 @@ platform.lute:25:1: warning [W-STAGE-ABSENT] `marina` was taken off stage by an 
 
 `duration`, `delay`, `wait`는 `::clear`, `::jump`, `::label`을 제외한 모든 디렉티브에 쓸 수 있는 예약된 **연출** 타이밍 키입니다:
 
-- **`duration`** — 변환 길이(초)(예: `duration="0.6"`).
-- **`delay`** — 디렉티브 자체 슬롯 시작에서부터의 오프셋(초).
-- **`wait`** — 블로킹 제어(`true` / `false`).
+- **`duration`**: 변환 길이(초)(예: `duration="0.6"`).
+- **`delay`**: 디렉티브 자체 슬롯 시작에서부터의 오프셋(초).
+- **`wait`**: 블로킹 제어(`true` / `false`).
 
 `wait="true"`는 효과가 완료될 때까지 스크립트를 붙잡습니다. `wait`가 없거나 `false`이면 블로킹하지 않으므로 다음 줄이 동시에 진행됩니다. 기본값은 전역이 아니라 **디렉티브별**입니다. 예를 들어 `::bg`, `::video`, `::sequence`의 기본값은 `wait="true"`이고 대부분의 효과는 블로킹하지 않는 것이 기본입니다. 따라서 동시성은 연속된 `wait` 아닌 디렉티브로 표현하며 `<parallel>` 래퍼는 없습니다.
 
@@ -285,7 +285,7 @@ platform.lute:25:1: warning [W-STAGE-ABSENT] `marina` was taken off stage by an 
 ::camera{focus="elena" framing="closeUp" duration="0.5" wait="true"}  /* holds -> the following line waits for the push */
 ```
 
-아티팩트에서는 해석된 값이 레코드의 `timing` 객체에 놓입니다 — `"timing": {"wait": true, "duration": 0.5}` — 설정된 값이 없으면 `timing`을 생략합니다.
+아티팩트에서는 해석된 값이 레코드의 `timing` 객체에 놓입니다(`"timing": {"wait": true, "duration": 0.5}`). 설정된 값이 없으면 `timing`을 생략합니다.
 
 타이밍 키는 `::bg{location="cafe" wait=@n}`처럼 참조로도 쓸 수 있으며, 0.49.0부터 검사기가 타입을 확인합니다. `wait`는 `bool`, `duration`과 `delay`는 숫자를 기대합니다. 다른 타입의 `def`는 참조 위치에서 `E-REF-TYPE`입니다(``@n produces an int but this position expects a bool``). 0.49.0 전에는 이런 참조가 오류 없이 통과하고 기본 타이밍으로 컴파일되었습니다. 컴포넌트 본문과 줄의 `wait=@ref`도 같고, 자리에 맞는 `bool`이나 `double` def는 통과합니다.
 
@@ -309,7 +309,7 @@ platform.lute:25:1: warning [W-STAGE-ABSENT] `marina` was taken off stage by an 
 
 `::clear`는 자신이 주입하는 퇴장에 스탬프를 넘겨주지 않습니다. 퇴장이 있는지는 무대 상태에 달려 있어서, 빈 무대에서는 값이 버려지기 때문입니다. 스탬프는 직접 쓰는 `::actor{exit}`에 두세요.
 
-## `::end` — 보행 종료
+## `::end`: 보행 종료
 
 `::end`는 자기 레코드에서 보행을 멈춥니다. 명령 배열 끝까지 도달하는 것과 정확히 같지만, 이유를 담을 수 있습니다:
 
@@ -318,13 +318,13 @@ platform.lute:25:1: warning [W-STAGE-ABSENT] `marina` was taken off stage by an 
 ::end{reason="missedTheLastTrain"}
 ```
 
-`reason`은 선택적 자유 형식입니다 — `"completed"`, `"error"`, 엔딩 id 등을 쓸 수 있습니다. Lute는 여기에 의미를 부여하지 않으며 아티팩트에 전달하여 호스트가 표시하도록 합니다. 위 표에서 연출 말단이 아닌 항목은 `::end`, `::jump`, `::label`이므로 [`<track>`](/ko/language/timeline-and-property-tracks/) 클립 안에는 이들을 넣을 수 없습니다(`E-TIMELINE-CONTENT`). 해당 클립은 연출 말단과 `::set`만 받습니다.
+`reason`은 선택적 자유 형식입니다. `"completed"`, `"error"`, 엔딩 id 등을 쓸 수 있습니다. Lute는 여기에 의미를 부여하지 않으며 아티팩트에 전달하여 호스트가 표시하도록 합니다. 위 표에서 연출 말단이 아닌 항목은 `::end`, `::jump`, `::label`이므로 [`<track>`](/ko/language/timeline-and-property-tracks/) 클립 안에는 이들을 넣을 수 없습니다(`E-TIMELINE-CONTENT`). 해당 클립은 연출 말단과 `::set`만 받습니다.
 
 [`lute play`](/ko/tooling/play/)에서 `::end`는 자신이 실행 중인 프레젠테이션(또는 퀘스트 핸들러)만 끝냅니다. 스텝은 계속 정착되고 플레이스루는 다음 스텝으로 진행됩니다. 플레이 스크립트는 스텝의 `end: true`로 일찍 멈출 수 있습니다. `::end`는 게임을 끝내지 않습니다. 게임이 끝날 수 있는 경우에는 스키마의 [`terminal:`](/ko/state/schemas/#게임-종료-terminal)로 이를 표현하며, 그 뒤에는 엔진이 계기를 발생시키지 않습니다. [게임이 끝났습니다](/ko/tooling/play/#게임이-끝났을-때)는 “끝”의 다섯 가지 의미를 나란히 설명합니다.
 
-같은 직선형 본문에서 `::end` **뒤에** 있는 것은 실행될 수 없으며, 검사기는 본문마다 첫 데드 노드에 기준점을 두고 한 번 보고합니다: `W-CODE-AFTER-END` — *`::end` 뒤의 도달 불가 콘텐츠(여기서 보행이 종료됨)*. 이는 경고이며 `lute check --deny W-CODE-AFTER-END`로 승격할 수 있습니다.
+같은 직선형 본문에서 `::end` **뒤에** 있는 것은 실행될 수 없으며, 검사기는 본문마다 첫 데드 노드에 기준점을 두고 `W-CODE-AFTER-END`를 한 번 보고합니다: *`::end` 뒤의 도달 불가 콘텐츠(여기서 보행이 종료됨)*. 이는 경고이며 `lute check --deny W-CODE-AFTER-END`로 승격할 수 있습니다.
 
-범위는 *바로 바깥에 있는* 시퀀스 하나뿐입니다 — 섹션 본문 하나, `<choice>` 본문 하나, `<when>` 갈래 하나, 목표 본문 하나, `<on>` 본문 하나입니다. 한 선택지의 `::end`는 형제 선택지나 바깥 `<branch>` 뒤 콘텐츠에 아무 영향도 주지 않습니다. 따라서 갈래별 엔딩은 다음처럼 쓰며, 그 아래 공유 꼬리는 계속 살아 있습니다:
+범위는 *바로 바깥에 있는* 시퀀스 하나뿐입니다: 섹션 본문 하나, `<choice>` 본문 하나, `<when>` 갈래 하나, 목표 본문 하나, `<on>` 본문 하나입니다. 한 선택지의 `::end`는 형제 선택지나 바깥 `<branch>` 뒤 콘텐츠에 아무 영향도 주지 않습니다. 따라서 갈래별 엔딩은 다음처럼 쓰며, 그 아래 공유 꼬리는 계속 살아 있습니다:
 
 ```lute
 <branch id="ledge">
@@ -343,7 +343,7 @@ platform.lute:25:1: warning [W-STAGE-ABSENT] `marina` was taken off stage by an 
 ### 종료가 플러그인 디렉티브가 아닌 코어인 이유
 
 종료는 제어 흐름이며, 제어 흐름은 플러그인 어휘가 가질 수 없는 한 가지입니다. 플러그인 디렉티브는 `kind: "plugin"` 레코드로 낮아지고 검사기에는 불투명하므로, 도달 가능성 분석은 그런 레코드가 종료된다는 것을 알 수 없습니다. 따라서 뒤의 콘텐츠가 데드라고 보고되지 않으며 `W-CODE-AFTER-END`도 존재할 수 없습니다. `::end`를 새로운 IR 명령 종류로 제공하는 것은 정직한 버전 신호이기도 합니다. 이를 도입한 IR 마이너를 구현하지 않는 엔진(`0.8.0`)은 자신이 인식하지 못하는 레코드를 그냥 지나가는 대신 아티팩트를 거부해야 합니다.
-## `::jump`와 `::label` — 앞으로 이동과 한정된 뒤로 이동
+## `::jump`와 `::label`: 앞으로 이동과 한정된 뒤로 이동
 
 `::label{name="…"}`은 위치에 이름을 붙이고, `::jump{to="…"}`은 보행을 그 위치로 이어 갑니다. `max`가 없는 점프는 문서 순서상 **앞으로만** 이동하므로 보행은 DAG로 유지되고, `max`를 달면(0.51부터) 한정된 횟수만큼 뒤로도 갈 수 있습니다([한정된 뒤로 점프](#한정된-뒤로-점프--max) 참고). 플레이어가 떠날 때까지 선택지를 다시 제공하려면 [`<hub>`](/ko/language/choices-and-hubs/)를 사용하세요. 라벨은 문서마다 하나의 네임스페이스를 공유하며, 섹션의 `{#id}`는 식별 메타데이터이지 라벨이 아니므로 `::jump`의 대상이 될 수 없습니다. `::jump`는 `when=`을 받으며, 가드된 점프는 조건이 참일 때만 실행됩니다:
 
@@ -381,7 +381,7 @@ state:
 - 자기 range 안의 레이블, 또는 허브 옵션·`<return>` 본문만 지나 바깥 range에 있는 레이블로 가는 점프는 허용됩니다. 허브 밖으로 나가는 점프는 **허브를 떠납니다**. 방문이 끝나고 `<return>`은 실행되지 않으며 메뉴도 다시 제시되지 않습니다(#216, [허브 떠나기](/ko/language/choices-and-hubs/#jump로-허브-떠나기) 참고). 컴파일된 `jump`는 떠나는 허브 본문의 수인 `leaves`를 담고, 아티팩트는 semantic id `lute.core.hubLeave/1`을 요구합니다.
 - 그 밖의 점프는 바깥에서 range 안으로 들어가는 것이며(형제 옵션의 본문, 허브 앞에서 옵션 본문으로, 다른 `<objective>`·`<on>` 본문으로) `E-JUMP-INTO-BODY`입니다. 메시지가 들어가는 본문과 대신 할 일을 알려 줍니다: `` `::jump{to="mid"}` enters the body of `<objective id="p">`, which runs only when that objective completes — jump to a label in the same body (to end a body early, jump to a label at its end) ``. 0.51에서는 두 objective 본문 사이의 점프가 깨끗하게 검사되었지만, 레이블이 약속하는 것과 달리 자기 본문을 끝낼 뿐이었습니다.
 
-### 한정된 뒤로 점프 — `max`
+### 한정된 뒤로 점프: `max`
 
 0.51부터 `::jump`는 `max`를 달면 **앞선** `::label`을 대상으로 할 수 있습니다. `max`는 점프가 실행될 수 있는 횟수입니다. `max`번 실행된 뒤에는 점프가 실행되지 않고 제어가 다음 노드로 이어집니다. `max`는 1부터 99까지의 리터럴 정수이며, `lute.core`가 `::jump`에 `int`로 선언합니다:
 
@@ -514,9 +514,9 @@ state:
 
 세 가지 `::` 디렉티브는 연출 어휘가 아니라 내장 기능입니다. `::set`은 선언된 상태를 쓰고([상태 모델](/ko/state/state-model/) 참고), `::use`는 재사용 가능한 콘텐츠 컴포넌트를 확장하며([컴포넌트와 extends](/ko/language/components-and-extends/) 참고), `::accept`는 퀘스트를 수락합니다(아래 참고). 콘텐츠는 팩트를 변경하는 `::assert` / `::retract`도 사용하며([팩트와 Datalog](/ko/state/facts-and-datalog/) 참고), 씬과 퀘스트 모두에서 쓸 수 있습니다. `docs/examples/haven/scenes/cryobank.lute`는 `kind: scene`이고 `<choice>` 본문 안에 `::assert` 디렉티브 네 개를 담고 있으며, `lute check`를 실행하면 `ok … (0 warning(s))`이 보고됩니다.
 
-### `::accept` — 퀘스트 수락
+### `::accept`: 퀘스트 수락
 
-`::accept{quest="<id>"}`(dsl 0.21.0)는 이 지점에서 플레이어가 **수락 주도(accept-driven)** 퀘스트 — `start` 술어가 없는 퀘스트 — 를 수락한다고 선언합니다. 이는 엔진의 “퀘스트 수락” 동작과 `lute trace --accepted-quest`의 씬 측 형태이며, 보통 플레이어가 동의하는 선택지에 둡니다:
+`::accept{quest="<id>"}`(dsl 0.21.0)는 이 지점에서 플레이어가 **수락 주도(accept-driven)** 퀘스트(`start` 술어가 없는 퀘스트)를 수락한다고 선언합니다. 이는 엔진의 “퀘스트 수락” 동작과 `lute trace --accepted-quest`의 씬 측 형태이며, 보통 플레이어가 동의하는 선택지에 둡니다:
 
 ```lute
 <branch id="request">
