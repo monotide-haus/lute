@@ -12,11 +12,11 @@ export const noticeText = (notice: PlayerNotice): string => {
     slot === "quick" ? "the quick save" : slot === "auto" ? "the autosave" : `slot ${slot}`;
   switch (notice._tag) {
     case "SaveFailed":
-      if (notice.slot === "auto") return "Autosave failed. Keep playing.";
-      if (notice.slot === "quick") return "Quick save failed. Keep playing.";
-      return `Slot ${notice.slot} not saved. Keep playing.`;
+      if (notice.slot === "auto") return "Autosave failed. You can keep playing.";
+      if (notice.slot === "quick") return "Quick save failed. You can keep playing.";
+      return `Slot ${notice.slot} not saved. You can keep playing.`;
     case "DeleteFailed":
-      return `Couldn't delete ${saveName(notice.slot)}. Keep playing.`;
+      return `Couldn't delete ${saveName(notice.slot)}. You can keep playing.`;
     case "LoadFailed": {
       const what = notice.slot === undefined ? "your save" : saveName(notice.slot);
       return `Can't load ${what}. Nothing changed.`;
@@ -24,7 +24,7 @@ export const noticeText = (notice: PlayerNotice): string => {
     case "SettingsNotSaved":
       return "Settings changed, but not saved.";
     case "ProgressNotSaved":
-      return "Progress not saved. Keep playing.";
+      return "Your playthrough record wasn't saved. You can keep playing.";
   }
 };
 

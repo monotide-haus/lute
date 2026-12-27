@@ -384,7 +384,7 @@ A save that fails does not halt the story. The player logs it, tells the reader 
 | `DeleteFailed { slot }` | a delete did not complete |
 | `LoadFailed { slot }` | a load could not read its save (`slot` is `undefined` when Continue could not read which save is the latest) |
 | `SettingsNotSaved` | a settings change is in force but was not stored |
-| `ProgressNotSaved` | the read history or the lineage was not stored |
+| `ProgressNotSaved` | the record of the playthrough, its read history or lineage, was not stored; this is not a save, so do not word it as a lost one |
 
 `notify` is optional. The player never waits for it, and only logs it if it fails. Draw a notice that takes no input or focus and leaves by itself. The autosave and `ProgressNotSaved` are told when they first fail, and again only after such a write succeeded in between. A save or delete may have been written in part, so do not tell the reader that the old save is still there.
 

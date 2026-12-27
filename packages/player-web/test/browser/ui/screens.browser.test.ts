@@ -217,7 +217,15 @@ it.each(["save", "load"] as const)(
   },
 );
 it("SaveLoad keeps Save and Delete of a card apart", () => {
-  const view = new SaveLoadScreen(saveLoad("save", [save(1)]), theme, () => {});
+  const long = "The bell answers from the fog. Once. Twice. Then silence. ".repeat(3);
+  const view = new SaveLoadScreen(saveLoad("save", [{ ...save(1), label: long }]), theme, () => {});
+  // A long label stays in its card (420 wide at 36, 90), above the date at 48.
+  const label = view.children.find((child) => child instanceof Text && child.text.endsWith("…"))!;
+  const { right, bottom } = label.getBounds();
+  expect({ inCard: right <= 456, aboveDate: bottom <= 138 }).toEqual({
+    inCard: true,
+    aboveDate: true,
+  });
   const box = (caption: string) =>
     buttons(view)
       .find((button) => texts(button).includes(caption))!

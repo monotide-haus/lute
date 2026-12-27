@@ -47,7 +47,7 @@ table.
 
 ### Added
 
-- `@lute-lang/player`: `Presenter.notify`, optional, is told of a `PlayerNotice`: `SaveFailed`, `DeleteFailed` and `LoadFailed` with their slot, `SettingsNotSaved` and `ProgressNotSaved`. The player never waits for it, and without it the failures are only logged. `@lute-lang/player-web` draws each as a short notice that takes no input and leaves by itself. (#468)
+- `@lute-lang/player`: `Presenter.notify`, optional, is told of a `PlayerNotice`: `SaveFailed`, `DeleteFailed` and `LoadFailed` with their slot, `SettingsNotSaved` and `ProgressNotSaved` (the record of the playthrough, its read history and lineage, not a save). The player never waits for it, and without it the failures are only logged. `@lute-lang/player-web` draws each as a short notice that takes no input and leaves by itself. (#468)
 
 ### Fixed
 

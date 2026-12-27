@@ -1,4 +1,4 @@
-import { Sprite, Text, Texture } from "pixi.js";
+import { CanvasTextMetrics, Sprite, Text, TextStyle, Texture } from "pixi.js";
 import {
   Stores,
   type PlayerAction,
@@ -127,12 +127,7 @@ export class SaveLoadScreen extends ScreenView {
     }
     // A taken slot with no save to show holds one that cannot be read.
     const placeholder = this.model.occupied.includes(slot) ? "Can't read this save" : "Empty slot";
-    const label = new Text({
-      text: save?.label ?? placeholder,
-      style: { fontFamily: theme.font, fontSize: 18, fill: theme.text },
-    });
-    label.position.set(x + 135, y + 20);
-    this.addChild(label);
+    this.addChild(this.cardLabel(save?.label ?? placeholder, x + 135, y));
     const date = new Text({
       text: save === undefined ? "" : savedTime(save.savedAt, this.model.locale),
       style: { fontFamily: theme.font, fontSize: 14, fill: theme.text },
@@ -147,6 +142,33 @@ export class SaveLoadScreen extends ScreenView {
     this.cardButton("Save", slot, { type: "saveSlot", slot }, x + 126, y + 72);
     if (save !== undefined)
       this.cardButton("Delete", slot, { type: "deleteSlot", slot }, x + 272, y + 72);
+  }
+
+  /**
+   * A card's label, kept inside the card: at most two lines, the second ending
+   * in an ellipsis when there is more. Two lines start higher, clear of the date.
+   */
+  private cardLabel(text: string, x: number, cardY: number): Text {
+    const style = new TextStyle({
+      fontFamily: this.theme.font,
+      fontSize: 18,
+      lineHeight: 21,
+      fill: this.theme.text,
+      wordWrap: true,
+      wordWrapWidth: 273,
+      breakWords: true,
+    });
+    const linesOf = (value: string) => CanvasTextMetrics.measureText(value, style).lines;
+    const [first = "", second, ...more] = linesOf(text);
+    let shown = text;
+    if (second !== undefined && more.length > 0) {
+      const last = Array.from(second.trimEnd());
+      while (last.length > 0 && linesOf(`${last.join("")}…`).length > 1) last.pop();
+      shown = `${first.trimEnd()}\n${last.join("").trimEnd()}…`;
+    }
+    const label = new Text({ text: shown, style });
+    label.position.set(x, cardY + (second === undefined ? 20 : 5));
+    return label;
   }
 
   /** A button of the bottom row, on no card. */

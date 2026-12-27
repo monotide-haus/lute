@@ -41,7 +41,7 @@ export const makeSaves = (deps: {
     });
 
   /** A save the reader asked for. */
-  const saveSlot = (slot: SlotId) =>
+  const saveSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
     writeSlot(slot).pipe(
       // failure-policy: logged and told, and the player stays where it is; another failure halts.
       Effect.catchTag("SaveCorrupt", (error) =>

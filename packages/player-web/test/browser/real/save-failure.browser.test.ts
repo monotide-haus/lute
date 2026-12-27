@@ -62,11 +62,11 @@ it("a store that refuses writes is told, and the story and its choice go on", as
   const before = await waitFor(() => line() || undefined, "the first line");
   await click(first.getBounds().rectangle);
   await waitFor(() => line() !== "" && line() !== before, "the next line");
-  await told("Autosave failed. Keep playing.");
+  await told("Autosave failed. You can keep playing.");
 
   // Up to the first choice: the read marks of the lines on the way cannot be written either.
   await playReading(mounted, (_reading, view) => view.story === "choice", [], reading);
-  await told("Progress not saved. Keep playing.");
+  await told("Your playthrough record wasn't saved. You can keep playing.");
 
   // A quick save fails at the choice, and the menu still answers.
   const menu = await waitFor(
@@ -74,7 +74,7 @@ it("a store that refuses writes is told, and the story and its choice go on", as
     "the choice menu",
   );
   press(mounted, "F5");
-  const quick = await told("Quick save failed. Keep playing.");
+  const quick = await told("Quick save failed. You can keep playing.");
   expect(overlaps(quick.getBounds().rectangle, menu.getBounds().rectangle)).toBe(false);
   expect((await mounted.view()).story).toBe("choice");
   const current = await Effect.runPromise(SubscriptionRef.get(mounted.handle.session.current));
@@ -84,7 +84,7 @@ it("a store that refuses writes is told, and the story and its choice go on", as
   await mounted.act({ type: "openSave" });
   const panel = await waitFor(() => openPanel(layers.overlay), "the save screen");
   await mounted.act({ type: "saveSlot", slot: 1 });
-  const slot = await told("Slot 1 not saved. Keep playing.");
+  const slot = await told("Slot 1 not saved. You can keep playing.");
   await waitFor(
     () => panel.parent?.y !== undefined && panel.parent.alpha === 1,
     "the panel to rest",
@@ -96,7 +96,7 @@ it("a store that refuses writes is told, and the story and its choice go on", as
   await page.viewport(390, 844);
   resize(mounted, 390, 844);
   await mounted.act({ type: "saveSlot", slot: 2 });
-  const narrow = await told("Slot 2 not saved. Keep playing.");
+  const narrow = await told("Slot 2 not saved. You can keep playing.");
   const bounds = narrow.getBounds().rectangle;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);

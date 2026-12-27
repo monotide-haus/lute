@@ -375,7 +375,7 @@ creates fibers that outlive a call.
   (`SaveCorrupt`; also `SaveIncompatible` for a load) is told each time, and
   the player stays where it is. A load reads the save before it stops
   anything. The `auto` slot's writes and the profile's progress writes (read
-  marks, lineage) are told at the first failure, and again only after one
+  marks, lineage: `ProgressNotSaved`, which is no save) are told at the first failure, and again only after one
   succeeded. Every other failure shows the Halted screen as before, among them
   a defect of a store and a save that reads and does not restore. A
   `SaveLoad` screen model whose store cannot list the slots has

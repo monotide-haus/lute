@@ -189,7 +189,7 @@ export type PlayerNotice =
   | { readonly _tag: "LoadFailed"; readonly slot: SlotId | undefined }
   /** A settings change is in force and was not stored. */
   | { readonly _tag: "SettingsNotSaved" }
-  /** The read history or the lineage was not stored. */
+  /** The record of the playthrough, its read history or lineage, was not stored: no save slot. */
   | { readonly _tag: "ProgressNotSaved" };
 
 export type AudioChannel = "music" | "sfx" | "voice";

@@ -370,7 +370,7 @@ factory와 `host.plugin`이 같은 tag를 처리하면 host handler가 우선하
 | `DeleteFailed { slot }` | 삭제를 마치지 못함 |
 | `LoadFailed { slot }` | 불러올 저장을 읽지 못함(Continue가 어느 저장이 가장 최근인지 읽지 못하면 `slot`은 `undefined`) |
 | `SettingsNotSaved` | 바꾼 설정은 적용됐지만 저장되지 않음 |
-| `ProgressNotSaved` | 읽기 기록이나 lineage가 저장되지 않음 |
+| `ProgressNotSaved` | 플레이 기록(읽기 기록이나 lineage)이 저장되지 않음. 저장 슬롯 이야기가 아니므로 저장을 잃은 것처럼 쓰지 마세요 |
 
 `notify`는 선택 사항입니다. 플레이어는 `notify`를 기다리지 않고, 실패하면 기록만 합니다. 알림은 입력과 focus를 가져가지 않고 스스로 사라지게 그리세요. 자동 저장과 `ProgressNotSaved`는 처음 실패했을 때 알리고, 그 사이에 같은 쓰기가 한 번 성공한 뒤에야 다시 알립니다. 저장이나 삭제는 일부만 반영됐을 수 있으므로 예전 저장이 남아 있다고 말하지 마세요.
 
