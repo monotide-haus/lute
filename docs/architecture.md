@@ -813,7 +813,7 @@ above, never a rule-body dependency):
   entry, quest, objective, branch, hub, choice and mark ids, `share` keys, seasons,
   relations, defs, kinds, members, component params and plugin exports all refuse a `-` the
   same way under their own codes. `gates.rs` reads `terminal:`'s long form
-  (`{ when, persists }`, keys closed) and `check/fold.rs` folds `terminal_persists`, which
+  (`{ when, persists }`, keys closed) and `check/fold/mod.rs` folds `terminal_persists`, which
   silences `W-TERMINAL-PERSISTENT`, reaches the IR as `terminalPersists` and tells
   `lute play` the game is over for good. `lute-cli`'s `cmd_check_project.rs` ranks
   project-wide rows by cause (`CauseRank`: manifest, plugins, schemas, documents in path
@@ -865,7 +865,7 @@ No part of this implementation is a Datalog evaluator, fixpoint loop, semi-naive
 store, or timestamp logic: every checker pass above is a compile-time property of the
 DECLARED schema/rule set, never a runtime derivation over live facts.
 
-### Checker pass ordering (`lute-check/src/check/fold.rs::fold_env`)
+### Checker pass ordering (`lute-check/src/check/fold/mod.rs::fold_env`)
 
 1. **Schema**: `rel_schema::build_rel_vocab` merges the `uses`/`extends`-composed vocabulary
    into one `RelVocab`, validating decl shape (`E-RELATION-*`, `E-ENTITY-KIND-*`,
