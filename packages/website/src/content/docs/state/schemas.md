@@ -1,14 +1,14 @@
 ---
 title: State schemas
-description: The shared, imported source of truth for run/user/app state, defs, entities, the cast, the clock, seasons and the end of the game — the schema document shape, and how uses composes peers while extends refines a base layer.
+description: The shared, imported source of truth for run/user/app state, defs, entities, the cast, the clock, seasons and the end of the game. Covers the schema document shape, and how uses composes peers while extends refines a base layer.
 ---
 
-The `run` / `user` / `app` tiers are game/season-global: one persisted value cannot carry per-scene types. So they live in a single **schema document**, the source of truth every scene imports with `uses:`. Scenes then declare only their own `scene.*` locals. Since 0.2.2 a declaration file is plain `.yaml` (no `---`/Lute envelope) — a pure declaration, not a scene.
+The `run` / `user` / `app` tiers are game/season-global: one persisted value cannot carry per-scene types. So they live in a single **schema document**, the source of truth every scene imports with `uses:`. Scenes then declare only their own `scene.*` locals. Since 0.2.2 a declaration file is plain `.yaml` (no `---`/Lute envelope): a pure declaration, not a scene.
 
 ## Schema shape
 
 A schema declares `state:` (scalar tiers), `defs:` (named typed-CEL macros), `enums:` (declared
-member lists), and — when the relational layer is used — `entities:` / `relations:` / `facts:` /
+member lists), and, when the relational layer is used, `entities:` / `relations:` / `facts:` /
 `rules:`. It may also declare the project's `cast:` (dsl 0.23.0), since `0.24.0` one `clock:`, and
 since `0.27.0` its `seasons:` and its [`terminal:`](#the-end-of-the-game-terminal) condition.
 
@@ -21,16 +21,16 @@ defs:
   helped: { type: bool, cel: "run.choseHelp" }
 ```
 
-Each `<path>` segment is a name (letters, digits, `_` or `-`, not starting with `-`); a condition writes one that is not an identifier quoted, `run.visits["lab-b2"]`. A declaration is `{ type, default?, owner?, per? }`. `type: { domain: <name> }` takes its members from a named enum or from an entity kind, the way to type an engine-kept position over a map kind — see [Paths typed by a named enum](/state/state-model/#paths-typed-by-a-named-enum). A `default` is materialized into the tier's initial state at schema load **and** re-materialized whenever the engine fires that tier's reset — so a defaulted path is always assigned, and the checker and engine read the one snapshot. `owner: engine` (0.22.0) marks a path content may read but never `::set` (`E-ENGINE-OWNED-WRITE`); `engine` is the only value it takes — see [`owner: engine`](/state/state-model/#owner-engine). `per: <kind>` (0.24.0) declares one path per member of a closed entity kind — see [One path per entity](/state/state-model/#one-path-per-entity-per).
+Each `<path>` segment is a name (letters, digits, `_` or `-`, not starting with `-`); a condition writes one that is not an identifier quoted, `run.visits["lab-b2"]`. A declaration is `{ type, default?, owner?, per? }`. `type: { domain: <name> }` takes its members from a named enum or from an entity kind, the way to type an engine-kept position over a map kind (see [Paths typed by a named enum](/state/state-model/#paths-typed-by-a-named-enum)). A `default` is materialized into the tier's initial state at schema load **and** re-materialized whenever the engine fires that tier's reset, so a defaulted path is always assigned, and the checker and engine read the one snapshot. `owner: engine` (0.22.0) marks a path content may read but never `::set` (`E-ENGINE-OWNED-WRITE`); `engine` is the only value it takes (see [`owner: engine`](/state/state-model/#owner-engine)). `per: <kind>` (0.24.0) declares one path per member of a closed entity kind (see [One path per entity](/state/state-model/#one-path-per-entity-per)).
 
 An `enums:` block does double duty. Its domains are argument types for the
 [relational layer](/state/facts-and-datalog/), and since language `0.9.0` they are also how a project
-declares the **content vocabulary** — `emotion`, `action`, `anchor`, `costume`, `mood`, `volume`,
+declares the **content vocabulary**: `emotion`, `action`, `anchor`, `costume`, `mood`, `volume`,
 `musicPlayback`, `vfxType`, `framing`, `cameraMove`, `transition`, `cgLayout`, `sequence`, and
 `textStyle`. The compiler ships no members for those slots, so a schema reached through `uses:` is the
 route a multi-document project should prefer for declaring them; `action` and `anchor` additionally
 carry required member semantics. That is a distinct concern from the scalar tiers this page is about
-— see [Content vocabulary](/language/vocabulary/).
+(see [Content vocabulary](/language/vocabulary/)).
 
 ### Keys added in 0.24.0
 
@@ -214,7 +214,7 @@ run. With several schemas, the project's ending persists only when every declara
 
 Whole-project `lute check` reports `W-DEF-UNUSED` (dsl 0.24.0 §7) for a declared `@def` that no content, no other def, and no rule guard references. It is reported once per project, at the declaration: the schema file's line, or the document's own `defs:` key. Play scripts and tests are not uses. The relational counterpart is `W-RELATION-UNREAD` (see [Relations nothing reads](/state/facts-and-datalog/#relations-nothing-reads)).
 
-A schema file's def that only the host reads — a game's `Program.def`, say — is not dead: mark it `host: true` and the warning stays silent, as the message says (0.41.1). A document's own frontmatter def cannot take `host:` (`E-DEF-DECL`), so its warning only says to use the def or drop it.
+A schema file's def that only the host reads (a game's `Program.def`, say) is not dead: mark it `host: true` and the warning stays silent, as the message says (0.41.1). A document's own frontmatter def cannot take `host:` (`E-DEF-DECL`), so its warning only says to use the def or drop it.
 
 <!-- lute-diagnostics -->
 ```
@@ -225,7 +225,7 @@ A schema file's def that only the host reads — a game's `Program.def`, say —
 
 Imports form a **DAG**: cycles are a static error (the diagnostic prints the chain), schemas are loaded and checked before any scene, duplicate `defs` names across imports are an error (no silent shadow), and two paths to one file resolve to one identity.
 
-`uses:` unions **peer** schemas — a name declared by two peers is a conflict. `extends:` names one or more **base** schemas this document refines: a base is a lower-precedence layer, so if the extending document (or its peers) redeclares a base name, the extending declaration **overrides** it — no duplicate error.
+`uses:` unions **peer** schemas: a name declared by two peers is a conflict. `extends:` names one or more **base** schemas this document refines: a base is a lower-precedence layer, so if the extending document (or its peers) redeclares a base name, the extending declaration **overrides** it, with no duplicate error.
 
 ```yaml
 # base.schema.yaml
@@ -285,10 +285,10 @@ A path declared in two documents' frontmatter `state:` is one runtime value, so 
 §2.1 whole-project `lute check` compares the declarations and reports `E-STATE-DECL-CONFLICT` when their
 `type`, `default`, `per` or `owner` differ (see [Declaration](/state/state-model/#declaration)).
 
-Schema errors that every importer would repeat — sub-kind and `add:` `E-ENTITY-KIND-SHAPE`,
+Schema errors that every importer would repeat (sub-kind and `add:` `E-ENTITY-KIND-SHAPE`,
 `E-USES-DUP-STATE`, `E-USES-DUP-DEF`, `E-USES-DUP-RELATION`, a peer `E-KIND-NAME-CLASH`, and
-`E-DEF-DECL` for an imported def — are reported by whole-project `lute check` once, as a project-wide line at
+`E-DEF-DECL` for an imported def) are reported by whole-project `lute check` once, as a project-wide line at
 the schema line ending `(imported by N documents)` (dsl 0.26.0 §2.7), rather than at every importing
 document; the importers stay `ok`.
 
-The state schema is *game content* — separate from the engine **capability manifest** (engine vocabulary), which has its own owner and change cadence.
+The state schema is *game content*, separate from the engine **capability manifest** (engine vocabulary), which has its own owner and change cadence.

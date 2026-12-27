@@ -1,9 +1,9 @@
 ---
 title: 상태 모델
-description: Lute의 계층형 스칼라 상태 — 실행, 사용자, 앱 수명 네임스페이스(에피소드 로컬 scene 및 스키마로 선언하는 season 계층도 포함), 경로를 선언하는 방법(열거형 타입 경로와 엔터티별 경로 포함), 읽기와 쓰기를 지배하는 경로 민감 확정 대입 규칙, 엔진만 쓰는 경로, 그리고 이전 실행 또는 시즌 윈도우의 최종값인 prev.run / prev.season입니다.
+description: Lute의 계층형 스칼라 상태를 설명합니다. 실행, 사용자, 앱 수명 네임스페이스(에피소드 로컬 scene 및 스키마로 선언하는 season 계층도 포함), 경로를 선언하는 방법(열거형 타입 경로와 엔터티별 경로 포함), 읽기와 쓰기를 지배하는 경로 민감 확정 대입 규칙, 엔진만 쓰는 경로, 그리고 이전 실행 또는 시즌 윈도우의 최종값인 prev.run / prev.season을 다룹니다.
 ---
 
-Lute 스칼라 상태는 타입이 지정된 경로(`int`, `double`, `bool`, `string`, `enum`)의 집합이며, **재설정 경계로 이름 붙인 네임스페이스** — 엔진이 값을 지우는 순간 — 로 묶입니다. 한 축(*언제 재설정되는가?*)에는 네 가지 계층이 있습니다:
+Lute 스칼라 상태는 타입이 지정된 경로(`int`, `double`, `bool`, `string`, `enum`)의 집합이며, **재설정 경계로 이름 붙인 네임스페이스**로 묶입니다. 재설정 경계는 엔진이 값을 지우는 순간입니다. 한 축(*언제 재설정되는가?*)에는 네 가지 계층이 있습니다:
 
 
 0.32부터 숫자 상태 타입은 CEL의 `int`와 `double`이며 `number`는
@@ -12,11 +12,11 @@ Lute 스칼라 상태는 타입이 지정된 경로(`int`, `double`, `bool`, `st
 | 네임스페이스 | 재설정 경계 | 일반적인 용도 |
 |---|---|---|
 | `scene.*` | 에피소드 종료(하나의 `.lute` 문서, 해당 섹션 전체에서 유지) | 무대 위 상태, `scene.choices.*`, `scene.visited.*` |
-| `run.*` | 새 실행 — 한 번의 시도, 에피소드의 연속 | 시도별 플래그, 정서, 한 시도 안에서 에피소드 간 전달 |
-| `user.*` | 프로필/계정 삭제 — 실행이 바뀌어도 유지 | 레벨, 잠금 해제, 메타 진행 |
-| `app.*` | 앱 제거 — ID와 무관 | 언어, 연령 등급, 설정 |
+| `run.*` | 새 실행(한 번의 시도, 에피소드의 연속) | 시도별 플래그, 정서, 한 시도 안에서 에피소드 간 전달 |
+| `user.*` | 프로필/계정 삭제(실행이 바뀌어도 유지) | 레벨, 잠금 해제, 메타 진행 |
+| `app.*` | 앱 제거(ID와 무관) | 언어, 연령 등급, 설정 |
 
-엔진이 **모든 재설정을 소유하고 실행**하며, 언어는 재설정을 트리거하지 않습니다. 세 가지 영속 계층 — `run` / `user` / `app` — 은 게임/시즌 전역이므로, 장면이 `uses:`로 가져오는 하나의 공유 스키마 문서에 들어갑니다([상태 스키마](/ko/state/schemas/) 참조). 진정으로 에피소드 로컬인 `scene.*` 선언만 장면 안에 인라인으로 둘 수 있으며, 장면은 가져온 계층을 재선언하거나 재정의해서는 안 됩니다(MUST NOT).
+엔진이 **모든 재설정을 소유하고 실행**하며, 언어는 재설정을 트리거하지 않습니다. 세 가지 영속 계층(`run` / `user` / `app`)은 게임/시즌 전역이므로, 장면이 `uses:`로 가져오는 하나의 공유 스키마 문서에 들어갑니다([상태 스키마](/ko/state/schemas/) 참조). 진정으로 에피소드 로컬인 `scene.*` 선언만 장면 안에 인라인으로 둘 수 있으며, 장면은 가져온 계층을 재선언하거나 재정의해서는 안 됩니다(MUST NOT).
 
 스키마는 선언된 **시즌**마다 계층을 하나 더 추가할 수 있습니다(dsl 0.27.0 §5). `season.<name>.*`은 시즌이 열릴 때마다
 기본값으로 재설정되고, `prev.season.<name>.*`은 이전
@@ -53,9 +53,9 @@ state:
   app.rating:         { type: { enum: [teen, adult] }, default: teen }
 ```
 
-작성자가 사용하는 `state:`는 **스칼라만 가능**합니다 — `int`, `double`, `bool`, `string`, `enum`뿐이며 다른 것은 허용되지 않습니다. `enum` 경로는 멤버를 `type:` 안에 중첩합니다 — `{ type: { enum: [teen, adult] } }`. 같은 단계의 `values:` 키는 선언 키가 전혀 아닙니다. `{ type: enum, values: [teen, adult] }`는 스키마에서 `E-STATE-DECL`이며, 해당 스키마를 `uses:`하는 문서는 그 아래에 `E-STATE-DECL`을 담은 `E-USES-PARSE`로 실패합니다. [`docs/examples/showcase/schema/base.schema.yaml:9`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/schema/base.schema.yaml)는 올바르게 작성한 같은 선언입니다. `type`이 `list`, `record`, `map`인 선언은 `E-STATE-COLLECTION`이며, 선언은 *설치되지 않습니다*. 이후 해당 경로를 읽으면 가상의 컬렉션 타입 슬롯을 해석하는 대신 일반 `E-UNDECLARED`를 보고합니다.
+작성자가 사용하는 `state:`는 **스칼라만 가능**합니다. `int`, `double`, `bool`, `string`, `enum`뿐이며 다른 것은 허용되지 않습니다. `enum` 경로는 `{ type: { enum: [teen, adult] } }`처럼 멤버를 `type:` 안에 중첩합니다. 같은 단계의 `values:` 키는 선언 키가 전혀 아닙니다. `{ type: enum, values: [teen, adult] }`는 스키마에서 `E-STATE-DECL`이며, 해당 스키마를 `uses:`하는 문서는 그 아래에 `E-STATE-DECL`을 담은 `E-USES-PARSE`로 실패합니다. [`docs/examples/showcase/schema/base.schema.yaml:9`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/schema/base.schema.yaml)는 올바르게 작성한 같은 선언입니다. `type`이 `list`, `record`, `map`인 선언은 `E-STATE-COLLECTION`이며, 선언은 *설치되지 않습니다*. 이후 해당 경로를 읽으면 가상의 컬렉션 타입 슬롯을 해석하는 대신 일반 `E-UNDECLARED`를 보고합니다.
 
-이 검사는 0.8.0에 새로 추가되었지만 제한을 추가한 것이 아니라 모호함을 제거합니다. 규범적 텍스트에서는 늘 스칼라라고 했지만, 셰이프 검증기는 전체 타입 유니온을 허용했고 런타임 문서에서는 `list<…>` / `map<…>` / `record`를 유효한 항목 타입으로 설명했습니다 — 세 출처가 세 가지 답을 내놓은 셈입니다. 이제 세 곳의 설명이 모두 일치합니다. 컬렉션은 원래 **관계형으로** 모델링해야 했습니다. 인벤토리는 `list<string>`이 아니라 `ownsItem(item)`이므로 [`relations:`](/ko/state/facts-and-datalog/)를 사용하세요. 컬렉션 형태의 항목 타입은 여전히 컴파일된 아티팩트에 도달할 수 있지만, 플러그인의 `state_shapes` 확장을 통해서만 가능하며 작성자의 `state:` 블록을 통해서는 절대 불가능합니다.
+이 검사는 0.8.0에 새로 추가되었지만 제한을 추가한 것이 아니라 모호함을 제거합니다. 규범적 텍스트에서는 늘 스칼라라고 했지만, 셰이프 검증기는 전체 타입 유니온을 허용했고 런타임 문서에서는 `list<…>` / `map<…>` / `record`를 유효한 항목 타입으로 설명했습니다. 세 출처가 세 가지 답을 내놓은 셈입니다. 이제 세 곳의 설명이 모두 일치합니다. 컬렉션은 원래 **관계형으로** 모델링해야 했습니다. 인벤토리는 `list<string>`이 아니라 `ownsItem(item)`이므로 [`relations:`](/ko/state/facts-and-datalog/)를 사용하세요. 컬렉션 형태의 항목 타입은 여전히 컴파일된 아티팩트에 도달할 수 있지만, 플러그인의 `state_shapes` 확장을 통해서만 가능하며 작성자의 `state:` 블록을 통해서는 절대 불가능합니다.
 
 ### 경로 하나, 선언 하나
 
@@ -137,7 +137,7 @@ entities:
 
 `::set{path <op> celExpr}`는 디렉티브마다 경로 하나에 씁니다(`=`, `+=`, `-=`, `*=`). 쓰기 대상은 `scene.*` / `run.*` / `user.*`이며, `app.*`은 **콘텐츠에서 읽기만 가능**합니다(설정 계층이 소유하므로 `::set{app.*}`은 정적 오류). 엔진이 쓰는 모든 경로도 마찬가지입니다([아래의 엔진이 쓰는 경로](#엔진이-쓰는-경로) 참조).
 
-확정 대입은 **경로에 따라 달라집니다**. 선언되지 않은 경로를 읽으면 `E-UNDECLARED`입니다. `scene.*` 읽기에는 일반적인 흐름 분석이 적용됩니다. `run`/`user`/`app` 경로는 스키마 `default`가 없는 한 장면 진입 시점에 **설정되지 않았을 수 있으며**, 진입 후에는 지배하는 `::set{p = …}` 쓰기나 가드(식별자 경로에는 `has(p)`, 식별자가 아닌 키에는 `'k' in m`)가 이를 증명합니다 — 그렇지 않으면 `E-MAYBE-UNSET`입니다. 복합 대입(`+=`/`-=`/`*=`)은 먼저 기존 값을 읽으므로 `=`만 경로의 첫 쓰기가 될 수 있습니다. 기본값이 있는 경로는 항상 대입된 상태이며, 검사기와 엔진은 하나의 스키마 스냅숏을 공유하므로 서로 다른 결과를 낼 수 없습니다.
+확정 대입은 **경로에 따라 달라집니다**. 선언되지 않은 경로를 읽으면 `E-UNDECLARED`입니다. `scene.*` 읽기에는 일반적인 흐름 분석이 적용됩니다. `run`/`user`/`app` 경로는 스키마 `default`가 없는 한 장면 진입 시점에 **설정되지 않았을 수 있으며**, 진입 후에는 지배하는 `::set{p = …}` 쓰기나 가드(식별자 경로에는 `has(p)`, 식별자가 아닌 키에는 `'k' in m`)가 이를 증명합니다. 그렇지 않으면 `E-MAYBE-UNSET`입니다. 복합 대입(`+=`/`-=`/`*=`)은 먼저 기존 값을 읽으므로 `=`만 경로의 첫 쓰기가 될 수 있습니다. 기본값이 있는 경로는 항상 대입된 상태이며, 검사기와 엔진은 하나의 스키마 스냅숏을 공유하므로 서로 다른 결과를 낼 수 없습니다.
 
 쓰기에는 자체 가드를 붙일 수 있습니다. `::set{run.best = run.floor when="run.floor > 3"}`(dsl 0.24.0 §1)은 조건이 참일 때만 쓰며, 이를 감싼 한 갈래 `<match>`와 같습니다. 쓰기가 실행되지 않을 수 있으므로 **절대로** 확정 대입이 되지 않습니다. 해당 쓰기가 쓰는 기본값 없는 경로를 나중에 읽어도 여전히 설정되지 않았을 수 있습니다.
 
@@ -165,8 +165,8 @@ state:
 |---|---|---|
 | `app.*` | 설정 계층 | `E-APP-READONLY` |
 | `quest.<id>.state`, `quest.<id>.activatedAt`, `quest.<id>.objectives.<o>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy`, `quest.<id>.objectives.<o>.failed` | 퀘스트 수명 주기([퀘스트와 씬](/ko/language/quests-and-scenes/) 참고) | `E-QUEST-RESERVED-WRITE` |
-| `entry.<id>.read` | 엔진, 로어 엔트리가 런에서 처음 제시될 때 — **run** 등급 | `E-QUEST-RESERVED-WRITE` |
-| `entry.<id>.everRead` | 엔진, 로어 엔트리가 처음 제시될 때 — **user** 등급 | `E-QUEST-RESERVED-WRITE` |
+| `entry.<id>.read` | 엔진, 로어 엔트리가 런에서 처음 제시될 때(**run** 등급) | `E-QUEST-RESERVED-WRITE` |
+| `entry.<id>.everRead` | 엔진, 로어 엔트리가 처음 제시될 때(**user** 등급) | `E-QUEST-RESERVED-WRITE` |
 | `prev.run.<path>` | 엔진, 런이 끝날 때: 그때 `run.<path>`가 갖고 있던 값([아래](#이전-런) 참고) | `E-QUEST-RESERVED-WRITE` |
 | `prev.season.<name>.<field>` | 엔진, 선언된 [시즌](/ko/state/schemas/#시즌)이 다시 열릴 때: 그때 `season.<name>.<field>`가 갖고 있던 값(0.27.0) | `E-QUEST-RESERVED-WRITE` |
 | `clock.index`, `clock.weekday`, `clock.weekdayLabel` | 스키마에 선언된 [시계](/ko/language/clock/)의 날과 슬롯에서 파생(0.24.0) | `E-QUEST-RESERVED-WRITE` |
@@ -180,7 +180,7 @@ state:
 
 ### `owner: engine`
 
-엔진만 써야 하는 자체 상태 — 날짜 카운터, 런의 결과, 게임 루프가 진행하는 무엇이든 — 를 선언할 때는 선언에 **`owner: engine`**을 추가하세요(0.22.0):
+엔진만 써야 하는 자체 상태(날짜 카운터, 런의 결과, 게임 루프가 진행하는 무엇이든)를 선언할 때는 선언에 **`owner: engine`**을 추가하세요(0.22.0):
 
 ```yaml
 state:
@@ -212,7 +212,7 @@ steps:
 
 ### 이전 런
 
-런 사이의 허브에서는 방금 끝난 런 — 플레이어가 어디서 쓰러졌는지, 얼마나 진행했는지, 어떻게 떠났는지 — 에 대해 이야기하고 싶을 때가 많습니다. **`prev.run.<path>`**(dsl 0.23.0)는 이전 런이 끝났을 때 `run.<path>`가 갖고 있던 값을 읽습니다.
+런 사이의 허브에서는 방금 끝난 런에 대해, 즉 플레이어가 어디서 쓰러졌는지, 얼마나 진행했는지, 어떻게 떠났는지를 이야기하고 싶을 때가 많습니다. **`prev.run.<path>`**(dsl 0.23.0)는 이전 런이 끝났을 때 `run.<path>`가 갖고 있던 값을 읽습니다.
 
 ```lute check
 ---

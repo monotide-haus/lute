@@ -1,9 +1,9 @@
 ---
 title: The state model
-description: Lute's tiered scalar state — the run, user, and app lifetime namespaces (plus episode-local scene and schema-declared season tiers), how paths are declared (including enum-typed and per-entity paths), the path-sensitive definite-assignment rules that govern reads and writes, the paths only the engine writes, and prev.run / prev.season, the previous run's or season window's final values.
+description: Lute's tiered scalar state. Covers the run, user, and app lifetime namespaces (plus episode-local scene and schema-declared season tiers), how paths are declared (including enum-typed and per-entity paths), the path-sensitive definite-assignment rules that govern reads and writes, the paths only the engine writes, and prev.run / prev.season, the previous run's or season window's final values.
 ---
 
-Lute scalar state is a set of typed paths (`int`, `double`, `bool`, `string`, `enum`) grouped into **namespaces named by their reset boundary** — the moment the engine clears them. There are four tiers on one axis (*when does it reset?*):
+Lute scalar state is a set of typed paths (`int`, `double`, `bool`, `string`, `enum`) grouped into **namespaces named by their reset boundary** (the moment the engine clears them). There are four tiers on one axis (*when does it reset?*):
 
 
 As of 0.32, numeric state types are CEL `int` and `double`; `number` is
@@ -12,11 +12,11 @@ engine-owned declarations, and runtimes refuse content writes to those paths.
 | Namespace | Reset boundary | Typical use |
 |---|---|---|
 | `scene.*` | episode end (one `.lute` document; survives across its sections) | on-stage state, `scene.choices.*`, `scene.visited.*` |
-| `run.*` | new run — one attempt, a sequence of episodes | per-attempt flags, affect, cross-episode carry within an attempt |
-| `user.*` | profile/account wipe — survives runs | level, unlocks, meta-progression |
-| `app.*` | app uninstall — identity-independent | language, age rating, settings |
+| `run.*` | new run (one attempt, a sequence of episodes) | per-attempt flags, affect, cross-episode carry within an attempt |
+| `user.*` | profile/account wipe (survives runs) | level, unlocks, meta-progression |
+| `app.*` | app uninstall (identity-independent) | language, age rating, settings |
 
-The engine **owns and fires every reset**; the language never triggers one. The three persistent tiers — `run` / `user` / `app` — are game/season-global, so they live in a single shared schema document that scenes import with `uses:` (see [State schemas](/state/schemas/)). Only genuinely episode-local `scene.*` declarations may appear inline in a scene, and a scene MUST NOT redeclare or override an imported tier.
+The engine **owns and fires every reset**; the language never triggers one. The three persistent tiers (`run` / `user` / `app`) are game/season-global, so they live in a single shared schema document that scenes import with `uses:` (see [State schemas](/state/schemas/)). Only genuinely episode-local `scene.*` declarations may appear inline in a scene, and a scene MUST NOT redeclare or override an imported tier.
 
 A schema may add one more tier per declared **season** (dsl 0.27.0 §5): `season.<name>.*` resets to
 its defaults each time the season opens, and `prev.season.<name>.*` keeps the values its previous
@@ -52,9 +52,9 @@ state:
   app.rating:         { type: { enum: [teen, adult] }, default: teen }
 ```
 
-Author `state:` is **scalar-only** — `int`, `double`, `bool`, `string`, or `enum`, and nothing else. An `enum` path nests its members inside `type:` — `{ type: { enum: [teen, adult] } }`. A sibling `values:` key is not a declaration key at all: `{ type: enum, values: [teen, adult] }` is `E-STATE-DECL` on the schema, and a document that `uses:` that schema fails with `E-USES-PARSE` carrying the `E-STATE-DECL` beneath it. [`docs/examples/showcase/schema/base.schema.yaml:9`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/schema/base.schema.yaml) is the same declaration, written correctly. A declaration whose `type` is `list`, `record`, or `map` is `E-STATE-COLLECTION`, and the declaration is *not installed*: a later read of that path reports a plain `E-UNDECLARED` rather than resolving against a phantom collection-typed slot.
+Author `state:` is **scalar-only**: `int`, `double`, `bool`, `string`, or `enum`, and nothing else. An `enum` path nests its members inside `type:`, as in `{ type: { enum: [teen, adult] } }`. A sibling `values:` key is not a declaration key at all: `{ type: enum, values: [teen, adult] }` is `E-STATE-DECL` on the schema, and a document that `uses:` that schema fails with `E-USES-PARSE` carrying the `E-STATE-DECL` beneath it. [`docs/examples/showcase/schema/base.schema.yaml:9`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/schema/base.schema.yaml) is the same declaration, written correctly. A declaration whose `type` is `list`, `record`, or `map` is `E-STATE-COLLECTION`, and the declaration is *not installed*: a later read of that path reports a plain `E-UNDECLARED` rather than resolving against a phantom collection-typed slot.
 
-Enforcement is new in 0.8.0, but it removes an ambiguity rather than adding a restriction. The normative text always said scalar, but the shape validator accepted the whole type union and the runtime documentation described `list<…>` / `map<…>` / `record` as valid entry types — three sources, three answers. All three now agree. Collections were always meant to be modelled **relationally**: an inventory is `ownsItem(item)`, not a `list<string>`, so reach for [`relations:`](/state/facts-and-datalog/) instead. Collection-shaped entry types do still reach the compiled artifact, but only through a plugin `state_shapes` expansion — never from an author's `state:` block.
+Enforcement is new in 0.8.0, but it removes an ambiguity rather than adding a restriction. The normative text always said scalar, but the shape validator accepted the whole type union and the runtime documentation described `list<…>` / `map<…>` / `record` as valid entry types: three sources, three answers. All three now agree. Collections were always meant to be modelled **relationally**: an inventory is `ownsItem(item)`, not a `list<string>`, so reach for [`relations:`](/state/facts-and-datalog/) instead. Collection-shaped entry types do still reach the compiled artifact, but only through a plugin `state_shapes` expansion, never from an author's `state:` block.
 
 ### One path, one declaration
 
@@ -134,9 +134,9 @@ entities:
 
 ## Reads and writes
 
-`::set{path <op> celExpr}` writes one path per directive (`=`, `+=`, `-=`, `*=`). Writes target `scene.*` / `run.*` / `user.*`; `app.*` is **content-read-only** (the settings layer owns it — `::set{app.*}` is a static error), and so is every path the engine writes ([below](#paths-the-engine-writes)).
+`::set{path <op> celExpr}` writes one path per directive (`=`, `+=`, `-=`, `*=`). Writes target `scene.*` / `run.*` / `user.*`; `app.*` is **content-read-only** (the settings layer owns it and `::set{app.*}` is a static error), and so is every path the engine writes ([below](#paths-the-engine-writes)).
 
-Definite assignment is **path-sensitive**. Reading an undeclared path is `E-UNDECLARED`. A `scene.*` read follows ordinary flow analysis. A `run`/`user`/`app` path is **maybe-unset at scene entry** unless it carries a schema `default`; after entry, a dominating `::set{p = …}` write or a guard (`has(p)` for identifier paths, or `'k' in m` for a non-identifier key) proves it — otherwise `E-MAYBE-UNSET`. A compound assignment (`+=`/`-=`/`*=`) reads the old value first, so only `=` may be a path's first write. A defaulted path is always assigned; the checker and engine share the one schema snapshot, so they can never disagree.
+Definite assignment is **path-sensitive**. Reading an undeclared path is `E-UNDECLARED`. A `scene.*` read follows ordinary flow analysis. A `run`/`user`/`app` path is **maybe-unset at scene entry** unless it carries a schema `default`; after entry, a dominating `::set{p = …}` write or a guard (`has(p)` for identifier paths, or `'k' in m` for a non-identifier key) proves it. Otherwise it is `E-MAYBE-UNSET`. A compound assignment (`+=`/`-=`/`*=`) reads the old value first, so only `=` may be a path's first write. A defaulted path is always assigned; the checker and engine share the one schema snapshot, so they can never disagree.
 
 A write may carry its own guard: `::set{run.best = run.floor when="run.floor > 3"}` (dsl 0.24.0 §1) writes only when the condition holds, like a one-arm `<match>` around it. Because the write may not happen, it is **never** a definite assignment. A later read of an undefaulted path it writes is still maybe-unset:
 
@@ -159,14 +159,14 @@ Give `run.best` a default, or guard the read with `has(run.best)`. The `when=` i
 
 ## Paths the engine writes
 
-Some paths belong to the engine. Content reads them anywhere it reads state — a guard, a `<match subject>`, an interpolation — and never writes them:
+Some paths belong to the engine. Content reads them anywhere it reads state (a guard, a `<match subject>`, an interpolation) and never writes them:
 
 | Path | Written by | A `::set` of it |
 |---|---|---|
 | `app.*` | the settings layer | `E-APP-READONLY` |
 | `quest.<id>.state`, `quest.<id>.activatedAt`, `quest.<id>.objectives.<o>.done`, and since 0.24.0 `quest.<id>.failedBy`, `quest.<id>.objectives.<o>.failed` | the quest lifecycle (see [Quests & scenes](/language/quests-and-scenes/)) | `E-QUEST-RESERVED-WRITE` |
-| `entry.<id>.read` | the engine, on a lore entry's first presentation in a run — **run** tier | `E-QUEST-RESERVED-WRITE` |
-| `entry.<id>.everRead` | the engine, on a lore entry's first presentation ever — **user** tier | `E-QUEST-RESERVED-WRITE` |
+| `entry.<id>.read` | the engine, on a lore entry's first presentation in a run (**run** tier) | `E-QUEST-RESERVED-WRITE` |
+| `entry.<id>.everRead` | the engine, on a lore entry's first presentation ever (**user** tier) | `E-QUEST-RESERVED-WRITE` |
 | `prev.run.<path>` | the engine, when a run ends: the value `run.<path>` had then (see [below](#the-previous-run)) | `E-QUEST-RESERVED-WRITE` |
 | `prev.season.<name>.<field>` | the engine, when a declared [season](/state/schemas/#seasons) opens again: the value `season.<name>.<field>` had then (0.27.0) | `E-QUEST-RESERVED-WRITE` |
 | `clock.index`, `clock.weekday`, `clock.weekdayLabel` | derived from the day and slot of the schema's declared [clock](/language/clock/) (0.24.0) | `E-QUEST-RESERVED-WRITE` |
@@ -180,7 +180,7 @@ The `clock.*` paths exist only when a schema declares a `clock:`. Without one, r
 
 ### `owner: engine`
 
-For state of your own that only the engine should write — a day counter, the run's outcome, anything your game loop advances — add **`owner: engine`** to the declaration (0.22.0):
+For state of your own that only the engine should write (a day counter, the run's outcome, anything your game loop advances), add **`owner: engine`** to the declaration (0.22.0):
 
 ```yaml
 state:
@@ -208,7 +208,7 @@ steps:
       state: { run.day: { add: 1 } }
 ```
 
-So a harness never needs a stand-in scene that `::set`s engine state to move a playthrough along — `owner: engine` is what refuses one. For facts, a [`reserved: true` relation](/state/facts-and-datalog/) plays the same role: content never asserts or retracts it, and an `engine:` step may.
+So a harness never needs a stand-in scene that `::set`s engine state to move a playthrough along: `owner: engine` is what refuses one. For facts, a [`reserved: true` relation](/state/facts-and-datalog/) plays the same role: content never asserts or retracts it, and an `engine:` step may.
 
 ### The previous run
 
