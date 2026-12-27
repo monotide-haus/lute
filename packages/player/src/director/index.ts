@@ -669,7 +669,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   };
 
-  // failure-policy: logged, and the machine shows the Halted screen; the director goes on.
+  // failure-policy: logged; the Halted screen follows only from boot, title, loading and playing.
   const reportFailure = (message: string) =>
     Effect.catchCause((cause) =>
       Effect.logError(message, cause).pipe(Effect.andThen(offerEvent({ type: "failed", message }))),
