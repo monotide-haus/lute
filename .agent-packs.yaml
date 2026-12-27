@@ -5,6 +5,9 @@ packs:
     version: 8.5.3
   cli-design:
     version: 3.1.9
+    config:
+      tool: ["target/debug/lute"]
+      vocabulary: { file: docs/design/cli-vocabulary.jsonl }
   docs:
     version: 12.2.5
   effect-ts:
