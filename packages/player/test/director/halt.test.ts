@@ -49,6 +49,8 @@ const holding = () => {
         return h.action({ type: "quickSave" });
       }),
     release: Deferred.succeed(gate, undefined).pipe(Effect.andThen(flush)),
+    /** The held save fails instead. */
+    breakDown: Deferred.die(gate, new Error("no frame")).pipe(Effect.andThen(flush)),
   };
 };
 
@@ -176,4 +178,91 @@ describe("what was queued for the state a load left", () => {
   it.effect("does not halt the loaded run", () =>
     loadOver({ voice: silent }, () => Effect.void, replay),
   );
+});
+
+/** A `capture` that fails once `broken` is run, and with it every save after. */
+const breaking = () => {
+  let broken = false;
+  return {
+    capture: Effect.suspend(() => (broken ? Effect.die(new Error("no frame")) : Effect.void)),
+    broken: Effect.sync(() => {
+      broken = true;
+    }),
+  };
+};
+
+/** The reader confirms each line; a batch settles with nothing asked of the director's loop. */
+const paced: Options = { typing: true, linePacing: "presenter", autosave: false };
+
+const stillHalted = (h: Harness) =>
+  Effect.gen(function* () {
+    yield* h.tick(6000);
+    expect(yield* h.view).toMatchObject({ flow: "error", story: "halted" });
+    expect((yield* h.view).countdownRemaining).toBeUndefined();
+    expect((yield* h.session.current).await.type).toBe("awaitChoice");
+    expect(shown(h)).toBe("Halted");
+  });
+
+describe("what was queued behind the loop is not overtaken", () => {
+  it.effect("a batch that ended during a failing save does not ask under the Halted screen", () => {
+    const loop = holding();
+    return atDoor({ ...paced, capture: loop.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* loop.hold(h);
+        yield* h.confirmLine;
+        yield* loop.breakDown;
+        yield* stillHalted(h);
+      }),
+    );
+  });
+
+  it.effect("a batch that ended before a load does not settle over the loaded run", () => {
+    const loop = holding();
+    return atDoor({ ...paced, capture: loop.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* h.confirmLine;
+        const save = yield* h.session.snapshot;
+        yield* h.action({ type: "choose", option: "open" });
+        yield* loop.hold(h);
+        const restored = yield* Effect.forkChild(h.director.restore(save));
+        yield* flush;
+        yield* h.confirmLine;
+        yield* h.confirmLine;
+        yield* loop.release;
+        yield* Fiber.join(restored);
+        yield* flush;
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+      }),
+    );
+  });
+
+  it.effect("a refused answer is not asked again under the Halted screen", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* save.broken;
+        yield* h.director.actions({ type: "choose", option: "nope" });
+        yield* h.director.actions({ type: "quickSave" });
+        yield* flush;
+        yield* stillHalted(h);
+      }),
+    );
+  });
+
+  it.effect("a slot load is finished before a failing save after it halts the run", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* h.action({ type: "quickSave" });
+        yield* h.action({ type: "quickLoad" });
+        yield* save.broken;
+        yield* h.director.actions({ type: "confirm", yes: true });
+        yield* h.director.actions({ type: "quickSave" });
+        yield* flush;
+        yield* stillHalted(h);
+      }),
+    );
+  });
 });

@@ -140,8 +140,8 @@ type Work =
       readonly save: SaveRuntime;
       readonly reply: Deferred.Deferred<void, RestoreError>;
     }
+  | { readonly _tag: "guarded"; readonly event: MachineEvent; readonly current: () => boolean }
   /** A host hook's result, applied in the loop while its await is still current. */
-  | { readonly _tag: "choice"; readonly event: MachineEvent; readonly current: () => boolean }
   | {
       readonly _tag: "host";
       readonly generation: number;
@@ -192,6 +192,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   // The batch that runs; cleared by the batch itself before it settles.
   let batchRunning: number | undefined;
   let batchCount = 0;
+  let batchGeneration = 0; // moved when a batch is left: what it had queued is dropped
   // The running batch's cues for the current locale (spec 0.47.0 §2.2): a
   // locale switch re-resolves them, so its next line reads the new locale.
   let batchCues:
@@ -232,11 +233,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const updateView = Effect.gen(function* () {
     yield* SubscriptionRef.set(view, currentView());
   });
-  const offerEvent = (event: MachineEvent): Effect.Effect<void> =>
-    Queue.offer(work, { _tag: "event", event });
-  const choiceMenu = yield* makeChoiceMenu(options.presenter, (event, current) =>
-    Queue.offer(work, { _tag: "choice", event, current }),
-  );
+  const offerEvent = (event: MachineEvent) => Queue.offer(work, { _tag: "event", event });
+  /** Queue `event` for a choice or a batch: dropped if `current` says it was left. */
+  const offerGuarded = (event: MachineEvent, current: () => boolean) =>
+    Queue.offer(work, { _tag: "guarded", event, current });
+  /** What the loop itself has to say is told at once, so that nothing queued overtakes it. */
+  const tell = (event: MachineEvent) => Effect.sync(() => actor.send(event));
+  const choiceMenu = yield* makeChoiceMenu(options.presenter, offerGuarded);
   const markVoiceEnded = (lineId: string): Effect.Effect<void> =>
     Effect.gen(function* () {
       const waiter = voiceWaiters.get(lineId);
@@ -259,6 +262,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
 
   const interruptBatch = Effect.fn("Lute.Player.Director.interruptBatch")(function* () {
+    batchGeneration++;
     batchRunning = undefined;
     batchCues = undefined;
     if (batchFiber !== undefined) {
@@ -304,17 +308,17 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const hasVoice = (line: LineView): boolean =>
     line.voiceKey.length > 0 && typeof options.bindings.voice?.pattern === "string";
 
-  const lineGate: LineGate = {
+  const lineGate = (offer: (event: MachineEvent) => Effect.Effect<void>): LineGate => ({
     started: (line) =>
       Effect.gen(function* () {
         currentLine = line;
         lineReleased = yield* Deferred.make<void>();
-        yield* offerEvent({ type: "line.typing", read: line.read, hasVoice: hasVoice(line) });
+        yield* offer({ type: "line.typing", read: line.read, hasVoice: hasVoice(line) });
       }),
     release: (line) =>
       Effect.gen(function* () {
         const released = lineReleased;
-        yield* offerEvent({ type: "line.shown", read: line.read, hasVoice: hasVoice(line) });
+        yield* offer({ type: "line.shown", read: line.read, hasVoice: hasVoice(line) });
         if (released === undefined) return;
         if (presenterPaced) {
           // The presenter's `showLine` completed: the reader released the line.
@@ -332,13 +336,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           }
           if (!(yield* Deferred.isDone(released))) {
             yield* options.presenter.clearLine;
-            yield* offerEvent({ type: "line.released" });
+            yield* offer({ type: "line.released" });
             yield* finishLine();
           }
         } else yield* Deferred.await(released);
         lineReleased = undefined;
       }),
-  };
+  });
 
   const showLoadingDuring = <A, E>(
     effect: Effect.Effect<A, E, Scope.Scope>,
@@ -459,10 +463,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     actor.send({ type: "batch.started" });
     const batch = ++batchCount;
     batchRunning = batch;
+    const at = batchGeneration;
+    const offer = (event: MachineEvent) => offerGuarded(event, () => at === batchGeneration);
     const running = Effect.scoped(
       Effect.gen(function* () {
         yield* ensureAssets(files);
-        yield* scheduler.play(cues, context, modeRef, lineGate);
+        yield* scheduler.play(cues, context, modeRef, lineGate(offer));
         const marked = new Set<string>();
         for (const cue of cues) {
           if (cue.line === undefined || read.has(cue.line.lineId) || marked.has(cue.line.lineId))
@@ -479,7 +485,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         if (point.await.type === "ended") yield* writeLineage;
         if (batchRunning === batch) batchRunning = undefined;
         if (batchCues === localized) batchCues = undefined;
-        yield* offerEvent({ type: "batch.settled", await: point.await });
+        yield* offer({ type: "batch.settled", await: point.await });
       }),
     );
     batchFiber = yield* Effect.forkScoped(running);
@@ -526,7 +532,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       readJournal.clear();
       yield* options.presenter.hideScreen;
       yield* presentStage(point.stage);
-      yield* offerEvent({ type: "load.done", await: point.await });
+      yield* tell({ type: "load.done", await: point.await });
     });
 
   /**
@@ -580,7 +586,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* abandonPresentation;
       const point = yield* options.session
         .restore(save)
-        .pipe(Effect.tapCause(() => fail("restore failed")));
+        .pipe(Effect.tapCause(() => tell({ type: "failed", message: "restore failed" })));
       // The abandoned presentation's read marks go; the marks up to the save stay.
       const dropped: string[] = [];
       for (const [inputPoint, lineIds] of readJournal) {
@@ -595,7 +601,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         );
       yield* presentStage(point.stage);
       if (options.autosave !== false) yield* autosave;
-      actor.send({ type: "load.done", await: point.await });
+      yield* tell({ type: "load.done", await: point.await });
     });
 
   const confirmMessage = (action: ConfirmAction | undefined): string => {
@@ -657,13 +663,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   };
 
-  /** Told to the machine at once: queued, it could land behind a load and halt what came after. */
-  const fail = (message: string) => Effect.sync(() => actor.send({ type: "failed", message }));
-
   // failure-policy: logged; the Halted screen follows only from boot, title, loading and playing.
   const reportFailure = (message: string) =>
     Effect.catchCause((cause) =>
-      Effect.logError(message, cause).pipe(Effect.andThen(fail(message))),
+      Effect.logError(message, cause).pipe(Effect.andThen(tell({ type: "failed", message }))),
     );
 
   const handleCommand = (command: DirectorCommand): Effect.Effect<void, unknown, Scope.Scope> => {
@@ -696,7 +699,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           if (command.input.type === "choose" || command.input.type === "timeout") {
             yield* Effect.logWarning("runtime refused the answer", sent.cause);
             const point = yield* options.session.current;
-            return yield* offerEvent({ type: "batch.settled", await: point.await });
+            return yield* tell({ type: "batch.settled", await: point.await });
           }
           return yield* Effect.failCause(sent.cause);
         });
@@ -707,7 +710,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           // A line released while it types (skip) is first shown in full.
           yield* options.presenter.revealLine;
           yield* options.presenter.clearLine;
-          yield* offerEvent({ type: "line.released" });
+          yield* tell({ type: "line.released" });
           yield* finishLine();
         });
       case "auto.start":
@@ -773,7 +776,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "bridge.call": {
         const handler = options.host?.bridge?.[command.await.tag];
         if (handler === undefined)
-          return offerEvent({ type: "bridge.unhandled", tag: command.await.tag });
+          return tell({ type: "bridge.unhandled", tag: command.await.tag });
         const request = command.await.request;
         // The handler runs on a fiber of its own: actions keep working while
         // the host plays, and its `send` is refused as busy, not deadlocked.
@@ -789,7 +792,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               ...(answer.writes === undefined ? {} : { writes: answer.writes }),
             });
             yield* playBatch(output);
-            yield* offerEvent({ type: "bridge.answered" });
+            yield* tell({ type: "bridge.answered" });
           }).pipe(reportFailure("bridge answer failed")),
         );
       }
@@ -856,16 +859,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           for (const inputPoint of readJournal.keys())
             if (inputPoint > point.logLength) readJournal.delete(inputPoint);
           yield* presentStage(point.stage);
-          yield* offerEvent({ type: "load.done", await: point.await });
+          yield* tell({ type: "load.done", await: point.await });
         });
       case "screen.show": {
         const show = options.presenter.showScreen(command.screen);
         if (command.screen._tag !== "Halted") return show;
         // Every halt, whatever failed: nothing runs on. Screen first: a slow stop cannot keep it away.
-        return Effect.sync(() => actor.send({ type: "halted" })).pipe(
-          Effect.andThen(show),
-          Effect.ensuring(stopAwait),
-        );
+        return tell({ type: "halted" }).pipe(Effect.andThen(show), Effect.ensuring(stopAwait));
       }
       case "screen.hide":
         return options.presenter.hideScreen;
@@ -948,8 +948,8 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           answer = Deferred.done(item.reply, exit).pipe(Effect.asVoid);
           break;
         }
-        case "choice":
-          // A menu or countdown of a choice already closed has no say.
+        case "guarded":
+          // What a choice or a batch queued before it was left has no say.
           if (item.current()) actor.send(item.event);
           break;
         default: // "host": another kind has no `apply`, so a new one stops the type check.

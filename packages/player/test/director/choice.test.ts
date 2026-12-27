@@ -246,6 +246,28 @@ describe("a choice menu that only hiding releases", () => {
 });
 
 describe("a choice menu that answers again or is closed", () => {
+  it.effect("is waited for, with one warning, when nothing ends it", () => {
+    const release = Deferred.makeUnsafe<string>();
+    let shown = 0;
+    const menu = () =>
+      ++shown === 1 ? Effect.uninterruptible(Deferred.await(release)) : Effect.never;
+    const log = logged();
+    const warnings = () => log.lines.filter((line) => line.includes('for menu "knock" to end'));
+    return atChoice("timed-choice", { menu }, (h) =>
+      Effect.gen(function* () {
+        yield* load(h);
+        yield* h.tick(3100);
+        expect(warnings()).toHaveLength(1);
+        yield* h.tick(1000);
+        expect(warnings()).toHaveLength(1);
+        expect((yield* h.view).flow).toBe("playing");
+        yield* Deferred.succeed(release, "open");
+        yield* flush;
+        expect(shown).toBe(2);
+      }),
+    ).pipe(Effect.provide(log.layer));
+  });
+
   it.effect("has cleaned up before the next menu is shown", () => {
     const events: string[] = [];
     /** The first menu takes a second to clean up after itself. */

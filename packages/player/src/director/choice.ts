@@ -4,6 +4,8 @@ import type { MachineEvent } from "../model.js";
 import type { ChoiceView, Presenter } from "../ports/index.js";
 
 const failure = "choice menu failed";
+/** How long the next menu waits for the one before it to end before that is logged. */
+const slow = "3 seconds";
 
 /**
  * The menu of the open choice. One shows at a time, and closing a choice voids
@@ -17,6 +19,25 @@ export const makeChoiceMenu = Effect.fn("Lute.Player.Director.makeChoiceMenu")(f
   let generation = 0;
   // A closed menu has cleaned up before the next one is shown.
   const turn = yield* Semaphore.make(1);
+  let holder = { id: "", reported: false };
+  /** Run `shown`, the menu `id`, once the one before it has ended; a long wait is logged once. */
+  const inTurn = <A>(id: string, shown: Effect.Effect<A>): Effect.Effect<A> =>
+    Effect.gen(function* () {
+      const warn = Effect.suspend(() => {
+        if (holder.reported) return Effect.void;
+        holder.reported = true;
+        return Effect.logWarning(
+          `choice menu "${id}" has waited ${slow} for menu "${holder.id}" to end: ` +
+            "a menu must end once it is interrupted or hideChoice runs",
+        );
+      });
+      const waiting = yield* Effect.forkChild(Effect.andThen(Effect.sleep(slow), warn));
+      const run = Effect.suspend(() => {
+        holder = { id, reported: false };
+        return Effect.andThen(Fiber.interrupt(waiting), shown);
+      });
+      return yield* turn.withPermit(run);
+    });
   /** An `offer` for the choice open now: what it queues is dropped once that one is closed. */
   const opened = () => {
     const at = generation;
@@ -28,8 +49,8 @@ export const makeChoiceMenu = Effect.fn("Lute.Player.Director.makeChoiceMenu")(f
     show: (view: () => ChoiceView, seconds: Effect.Effect<number>) =>
       Effect.gen(function* () {
         const { current, offer } = opened();
-        const asked = askMenu(presenter, view, seconds, offer, current);
-        fiber = yield* Effect.forkScoped(turn.withPermit(asked));
+        const asked = askMenu(presenter, view, seconds, offer, current, inTurn);
+        fiber = yield* Effect.forkScoped(asked);
       }),
     close: Effect.suspend(() => {
       generation++;
@@ -52,11 +73,12 @@ const askMenu = (
   seconds: Effect.Effect<number>,
   offer: (event: MachineEvent) => Effect.Effect<void>,
   current: () => boolean,
+  inTurn: <A>(id: string, shown: Effect.Effect<A>) => Effect.Effect<A>,
 ): Effect.Effect<void> => {
   const remaining = Stream.fromEffectRepeat(Effect.andThen(Effect.sleep(100), seconds));
   return Effect.suspend(() => {
     const menu = view();
-    return presenter.showChoice(menu, remaining).pipe(
+    const shown = presenter.showChoice(menu, remaining).pipe(
       Effect.tap((option) => {
         if (menu.options.some(({ id }) => id === option)) return Effect.void;
         const ids = menu.options.map(({ id }) => id).join(", ");
@@ -64,6 +86,7 @@ const askMenu = (
       }),
       Effect.flatMap((option) => offer({ type: "choose", option })),
     );
+    return inTurn(menu.id, shown);
   }).pipe(
     // failure-policy: logged, and the player halts. Closing a menu interrupts it from outside,
     // which this does not catch; whatever a closed one does after that is not a failure.
