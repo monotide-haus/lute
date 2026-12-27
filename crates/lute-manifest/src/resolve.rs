@@ -95,7 +95,7 @@ impl ResolveError {
 }
 
 impl std::fmt::Display for ResolveError {
-    /// Human-readable rendering, surfaced by `project.rs` as the resolver's
+    /// Human-readable rendering, surfaced by `project` as the resolver's
     /// `ResolveDiag` message — the same `{e:?}` → `{e}` fix
     /// [`crate::loader::LoadError`] got (0.10.1: the toolchain says what it
     /// knows). This channel is reached less often than a load or option
@@ -811,7 +811,7 @@ mod tests {
     }
 
     /// Companion to `unresolved_depends_is_error`: pins the `Display`
-    /// rendering (`project.rs`'s `resolve_activation` call site switched
+    /// rendering (`project/resolution.rs`'s `resolve_activation` call site switched
     /// `{e:?}` → `{e}` alongside `LoadError`'s identical fix) so this variant
     /// never regresses back to a `Debug` struct dump.
     #[test]
