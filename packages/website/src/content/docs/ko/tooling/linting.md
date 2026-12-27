@@ -1,6 +1,6 @@
 ---
 title: 린팅
-description: "lute lint — lute.lint.yaml에서 설정하는 자문형 프로젝트별 editorial lint(L-* 코드), 일곱 core 규칙, 프로젝트 로컬 custom 규칙, 플러그인 lint export, 규칙이 읽는 metric table, display-name advisory W-DISPLAY-NAME-DUP(dsl 0.26.0), 종료 코드 계약입니다."
+description: "lute lint, 곧 lute.lint.yaml에서 설정하는 자문형 프로젝트별 editorial lint(L-* 코드)를 설명합니다. 일곱 core 규칙, 프로젝트 로컬 custom 규칙, 플러그인 lint export, 규칙이 읽는 metric table, display-name advisory W-DISPLAY-NAME-DUP(dsl 0.26.0), 종료 코드 계약을 다룹니다."
 ---
 ## 기계 판독 출력
 
@@ -359,7 +359,7 @@ failed: scenes/walk.lute (1 error(s), 0 warning(s))
 | `group` | 설정된 `groupBy`에 대한 각 문서/attribute/value | `attr`, `key`, `count`, `speakers` |
 | `project` | 프로젝트 루트 | `scenes`, `sceneWords`, `spreadRatio` |
 
-`scene.kind`는 문서를 분류합니다(dsl 0.22.0). `section.kind`는 그 문서를 둘러싼 값도 반복하므로 section 규칙이 다른 binding 없이 자신을 제한할 수 있습니다: 선형 씬은 `scene`, `on:`이 있는 씬은 [비트](/ko/tooling/play/)에 응답하는 `beat`, `component:`를 선언한 문서는 `component`이며, 그 밖에는 작성된 `kind:` — `quest`, `lore`, 또는 어떤 다른 값 — 입니다. 선형 episode용 규칙은 `scene.kind == "scene"`으로 가드해야 하며, 아래의 세 core 규칙은 이미 그렇게 합니다. manifest의 `chapters:`가 나열하는 씬은 `on:`이 해당 사슬에서 주는 beat이기도 합니다. 여기에는 `select: sequence` 계기의 동일한 발생에서 바로 앞 씬이 계속되는 것도 포함되며, 그 씬이 설정한 stage에서 진행됩니다.
+`scene.kind`는 문서를 분류합니다(dsl 0.22.0). `section.kind`는 그 문서를 둘러싼 값도 반복하므로 section 규칙이 다른 binding 없이 자신을 제한할 수 있습니다: 선형 씬은 `scene`, `on:`이 있는 씬은 [비트](/ko/tooling/play/)에 응답하는 `beat`, `component:`를 선언한 문서는 `component`이며, 그 밖에는 작성된 `kind:`(`quest`, `lore`, 또는 어떤 다른 값)입니다. 선형 episode용 규칙은 `scene.kind == "scene"`으로 가드해야 하며, 아래의 세 core 규칙은 이미 그렇게 합니다. manifest의 `chapters:`가 나열하는 씬은 `on:`이 해당 사슬에서 주는 beat이기도 합니다. 여기에는 `select: sequence` 계기의 동일한 발생에서 바로 앞 씬이 계속되는 것도 포함되며, 그 씬이 설정한 stage에서 진행됩니다.
 
 `scene.directives`와 `section.firstStagingTag`는 staging 디렉티브만 셉니다. `::accept`, `::use`, `::end`, `::label`, `::jump`는 아무것도 제시하지 않으므로 건너뜁니다. 따라서 `::accept{quest="…"}`로 시작하고 `::bg`가 뒤따르는 섹션은 `firstStagingTag == "bg"`입니다.
 
@@ -398,7 +398,7 @@ asset-exists:
 
 그 밖의 키 형태는 `E-LINT-CONFIG`입니다. 리터럴 문자열만 검사하며 `sentinels`가 적용됩니다. `<tag>` 결과는 이전과 같고, 나머지는 출처를 밝힙니다. 줄 attribute는 `` (`@mira` attribute `assetId`) ``, directive attribute는 `` (`::sfx` attribute `voiceAssetId`) ``입니다.
 
-0.22.0부터 세 선형-VN 규칙 — `dialogue-ratio`, `scene-length-spread`, `section-starts-with-background` — 은 선형 씬만 판정합니다. beat는 엔진이 이미 stage를 만든 순간에 제시되고, component·quest·lore entry는 다른 사람의 staging에 삽입되므로, [beats와 occasions](/ko/tooling/play/)를 기반으로 만든 프로젝트에서 모든 bark마다 `L-SECTION-STARTS-WITH-BACKGROUND`가 쏟아지지 않습니다. beat에 자체 규범을 적용하려면 `scene.kind == "beat"`(또는 `section.kind == "beat"`)로 가드하는 `custom:` 규칙을 작성하세요.
+0.22.0부터 세 선형-VN 규칙(`dialogue-ratio`, `scene-length-spread`, `section-starts-with-background`)은 선형 씬만 판정합니다. beat는 엔진이 이미 stage를 만든 순간에 제시되고, component·quest·lore entry는 다른 사람의 staging에 삽입되므로, [beats와 occasions](/ko/tooling/play/)를 기반으로 만든 프로젝트에서 모든 bark마다 `L-SECTION-STARTS-WITH-BACKGROUND`가 쏟아지지 않습니다. beat에 자체 규범을 적용하려면 `scene.kind == "beat"`(또는 `section.kind == "beat"`)로 가드하는 `custom:` 규칙을 작성하세요.
 ## 표시 이름
 
 dsl 0.26.0부터 `lute lint`는 `W-DISPLAY-NAME-DUP`도 보고합니다(dsl 0.26.0 §2.8). 이는 대화 상자가 같은 이름으로 표시하는 서로 다른 두 화자입니다. id는 프로젝트 전체에서 유일하지만 플레이어는 이름을 읽으며, 각자 "Hiker Gus"를 캐스트한 두 작가는 한 사람을 두 번 쓴 셈입니다. 정확히 같은 `name:`을 가진 두 cast 항목, component의 `::use{… name="…"}` display string과 같은 cast 이름, 서로 다른 화자(`who=`)에 대한 그런 문자열 두 개에서 실행됩니다. 이는 프로젝트 전체 `check`도 보고하는 자문이며 `L-*`가 아닌 `W-` 코드를 유지합니다. 비교 범위는 해당 경로가 속한 프로젝트 전체이므로 한 파일을 lint해도 모든 cast 항목을 비교합니다. 결과는 이름 중 하나를 말하는 첫 줄 또는 어느 것도 말하지 않으면 문서의 첫 줄에 연결됩니다:
@@ -410,7 +410,7 @@ lore/trainers.lute:12:3: warning [W-DISPLAY-NAME-DUP] display name `Hiker Gus` i
 ok: . (0 error(s), 1 warning(s))
 ```
 
-여러 화자가 의도적으로 공유하는 역할 이름 — "Eclipse Grunt", "Gym Guide" — 은 충돌이 아닙니다. 각 cast 항목에 `sharedName: true`를 표시하면 계산되지 않습니다:
+여러 화자가 의도적으로 공유하는 역할 이름("Eclipse Grunt", "Gym Guide" 등)은 충돌이 아닙니다. 각 cast 항목에 `sharedName: true`를 표시하면 계산되지 않습니다:
 
 ```yaml
 cast:
