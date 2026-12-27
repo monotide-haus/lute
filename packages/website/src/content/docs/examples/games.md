@@ -1,18 +1,18 @@
 ---
 title: Example games
-description: Fourteen complete games in the repository — mysteries, roguelikes, visual novels, live-ops, a gacha, an Ink port — each its own project, checked with zero warnings and run with its tests and plays in CI.
+description: Fourteen complete games in the repository (mysteries, roguelikes, visual novels, live-ops, a gacha, an Ink port), each its own project, checked with zero warnings and run with its tests and plays in CI.
 ---
 
 The repository ships fourteen complete games under
 [`docs/examples/games/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/games). Each
 was written as a dogfood project against an earlier Lute release by an agent playing a different
-kind of writer, then migrated to the current language. Each is its own project — manifest, schemas,
-scenes, lore, quests, plugins, `tests/` and `plays/` — with a README that names the features it
+kind of writer, then migrated to the current language. Each is its own project (manifest, schemas,
+scenes, lore, quests, plugins, `tests/` and `plays/`) with a README that names the features it
 exercises, the file to look at for each, and the commands to run it.
 
 CI checks every game with `lute check --project <DIR> --deny-warnings` and runs its tests and plays, so the
 games stay clean as the language moves. Where a game means something a warning would otherwise
-question — a permanent ending, a latching `spentBy`, a role name two cast entries share — it says so
+question (a permanent ending, a latching `spentBy`, a role name two cast entries share), it says so
 in the spelling Lute provides for that intent, never with a suppression.
 
 Where to start: [`tea-hollin`](https://github.com/journeyWorker/lute/tree/main/docs/examples/games/tea-hollin)

@@ -8,7 +8,7 @@ description: Append ordinary Lute section-body text to a checked scene template,
 
 The checked continuation compiler appends ordinary Lute **section-body source** to
 a host-owned scene template and returns a checked, ordinary IR artifact after
-each complete unit—before stdin reaches EOF. Use it when an interactive author
+each complete unit, before stdin reaches EOF. Use it when an interactive author
 or generator should produce executable, statically checked Lute incrementally.
 
 It is not a streaming-only grammar and it does not emit JSON AST patches.
@@ -220,7 +220,7 @@ Do not reapply defaults for existing state or seed facts. Do not start executing
 at `appendFrom` merely because records are new.
 
 Rebuilding position lookup matters because Lute uses uniform position padding.
-More commands can widen every position—`001-0900` may become `001-00900`—without
+More commands can widen every position (`001-0900` may become `001-00900`) without
 changing its numeric `(section, index)` meaning. The compiler accepts that
 formatting-only widening. It never normalizes arbitrary payload strings.
 
