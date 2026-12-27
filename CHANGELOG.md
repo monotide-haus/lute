@@ -56,7 +56,7 @@ table.
 - `@lute-lang/player`: replaying a line's voice that fails to play is now logged as a warning, and the game stays where it is. It used to show the Halted screen. (#477)
 - `@lute-lang/player`: going to the title no longer leaves the run's choice, countdown or line in the view, and an answer queued before a load or rollback (`choose`, `advance`, `pickIdle`) is dropped instead of answering what was loaded. `send` at the title answers `DirectorBusy` also after a run that was left while idle. (#476)
 - `@lute-lang/player-web`: a pick in the choice menu is one answer: it is no longer published to `actions` as well, and it waits, as other actions do, for the sound unlock of the press. A menu's countdown reader now stops with the menu. (#476)
-- `@lute-lang/player-web`: a `fontWeight` or `fontStyle` of a text style that PixiJS does not declare is now logged and left out. A word the canvas cannot read used to change the font of the whole text; a weight such as `450`, which it can read, is now left out too.
+- `@lute-lang/player-web`: a `fontWeight` or `fontStyle` of a text style that the canvas cannot read is now logged and left out. It used to change the font of the whole text.
 
 ## [0.55.0] - 2026-12-26
 

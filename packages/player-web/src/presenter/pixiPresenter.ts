@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, Stream, type Scope } from "effect";
+import { Context, Effect, Layer, Stream, type Scope } from "effect";
 import type {
   Bindings,
   ChoiceView,
@@ -29,30 +29,28 @@ import { Vfx } from "../scene/vfx.js";
 import { clearContainer, type TextureAssets } from "../scene/shared.js";
 import { appear, launch, vanish } from "../engine/presence.js";
 import { sceneMotion } from "../motion.js";
-import { Color, Graphics } from "pixi.js";
+import { Color, Graphics, type TextStyleFontStyle, type TextStyleFontWeight } from "pixi.js";
 import type { Theme } from "../engine/types.js";
 
-/** The font styles PixiJS declares. Canvas drops the whole font for a word it cannot read. */
-const isFontStyle = Schema.is(Schema.Literals(["normal", "italic", "oblique"]));
+/**
+ * A style the canvas takes: a keyword, or `oblique` with an angle. PixiJS
+ * declares only the keywords and passes the text on to the canvas.
+ */
+const isFontStyle = (value: string): value is TextStyleFontStyle => {
+  const angle = /^oblique ([+-]?\d*\.?\d+)deg$/.exec(value)?.[1];
+  return (
+    /^(normal|italic|oblique)$/.test(value) ||
+    (angle !== undefined && Math.abs(Number(angle)) <= 90)
+  );
+};
 
-/** The font weights PixiJS declares. */
-const isFontWeight = Schema.is(
-  Schema.Literals([
-    "normal",
-    "bold",
-    "bolder",
-    "lighter",
-    "100",
-    "200",
-    "300",
-    "400",
-    "500",
-    "600",
-    "700",
-    "800",
-    "900",
-  ]),
-);
+/**
+ * A weight the canvas takes: a keyword, or a number from 1 to 1000. PixiJS
+ * declares only the hundreds and passes the text on to the canvas.
+ */
+const isFontWeight = (value: string): value is TextStyleFontWeight =>
+  /^(normal|bold|bolder|lighter)$/.test(value) ||
+  (/^\+?\d*\.?\d+(e[+-]?\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 1000);
 
 export interface PresenterOptions {
   readonly pixi: PixiAppShape;
@@ -204,12 +202,13 @@ export class PixiPresenter implements Presenter {
       }
       // CSS font keywords ignore case.
       const styleWord = style.fontStyle?.toLowerCase();
-      const fontStyle = isFontStyle(styleWord) ? styleWord : undefined;
+      const fontStyle = styleWord !== undefined && isFontStyle(styleWord) ? styleWord : undefined;
       if (style.fontStyle != null && fontStyle === undefined) {
         this.logMissing(`Invalid font style of text style ${name}: ${style.fontStyle}`);
       }
       const weightWord = style.fontWeight?.toLowerCase();
-      const fontWeight = isFontWeight(weightWord) ? weightWord : undefined;
+      const fontWeight =
+        weightWord !== undefined && isFontWeight(weightWord) ? weightWord : undefined;
       if (style.fontWeight != null && fontWeight === undefined) {
         this.logMissing(`Invalid font weight of text style ${name}: ${style.fontWeight}`);
       }
