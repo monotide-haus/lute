@@ -139,7 +139,7 @@ shown.
   `--deny-warnings`) is on every command that reports diagnostics and exits on them. `--json` is
   on every command.
 - Two checked-in files are the single source for the mechanical rules:
-  [`cli-vocabulary.jsonl`](../../crates/lute-cli/cli-vocabulary.jsonl) lists every option (name, value name or `-`,
+  [`cli-vocabulary.tsv`](cli-vocabulary.tsv) lists every option (name, value name or `-`,
   concept) and [`cli-commands.tsv`](cli-commands.tsv) lists, per command, whether it takes
   `--project`, `--providers`, `--permission-profile`, `--json` and the gate group.
 - A test (`crates/lute-cli/tests/cli_grammar.rs`) walks `lute schema` and fails when: an option

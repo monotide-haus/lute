@@ -1,7 +1,7 @@
 //! 0.48.0 §6: the CLI grammar (`docs/design/cli-grammar.md`) enforced over
 //! `lute schema`. Every command and subcommand is checked against seven
-//! mechanical rules and the two checked-in files:
-//! `../cli-vocabulary.jsonl`, and `cli-commands.tsv` beside the grammar; a new command or option cannot
+//! mechanical rules and the two checked-in files beside the grammar
+//! (`cli-vocabulary.tsv`, `cli-commands.tsv`); a new command or option cannot
 //! drift without a row.
 //!
 //! The surface comes from the built binary, or — when `LUTE_GRAMMAR_SCHEMA_DIR`
@@ -195,21 +195,17 @@ fn tsv_rows(path: &Path) -> Vec<Vec<String>> {
 fn vocabulary(path: &Path) -> (BTreeMap<String, (String, String)>, Vec<String>) {
     let mut rows = BTreeMap::new();
     let mut malformed = Vec::new();
-    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    for line in text.lines().filter(|line| !line.trim().is_empty()) {
-        let row: serde_json::Value = serde_json::from_str(line).unwrap_or_default();
-        match (row["id"].as_str(), row["concept"].as_str()) {
-            (Some(id), Some(concept)) if !concept.trim().is_empty() => {
-                let option = format!("--{id}");
-                let value = row["valueName"].as_str().unwrap_or("-").to_owned();
+    for row in tsv_rows(path) {
+        match row.as_slice() {
+            [option, value, concept] if !concept.trim().is_empty() => {
                 if rows
-                    .insert(option.clone(), (value, concept.to_owned()))
+                    .insert(option.clone(), (value.clone(), concept.clone()))
                     .is_some()
                 {
                     malformed.push(format!("duplicate vocabulary row `{option}`"));
                 }
             }
-            _ => malformed.push(format!("malformed vocabulary row {line}")),
+            other => malformed.push(format!("malformed vocabulary row {other:?}")),
         }
     }
     (rows, malformed)
@@ -396,7 +392,7 @@ fn violations(
     }
     for name in &used {
         match vocab.get(*name) {
-            None => out.push((3, format!("`{name}` is not in cli-vocabulary.jsonl"))),
+            None => out.push((3, format!("`{name}` is not in cli-vocabulary.tsv"))),
             Some((value, _)) => {
                 let actual: BTreeSet<&String> = value_names[name].iter().collect();
                 if !actual.iter().any(|a| *a == value) {
@@ -514,7 +510,7 @@ fn violations(
 }
 
 fn check(surface: &[Cmd]) -> Vec<(u8, String)> {
-    let (vocab, vocab_problems) = vocabulary(&Path::new(env!("CARGO_MANIFEST_DIR")).join("cli-vocabulary.jsonl"));
+    let (vocab, vocab_problems) = vocabulary(&design_dir().join("cli-vocabulary.tsv"));
     let (rows, row_problems) = command_rows(&design_dir().join("cli-commands.tsv"));
     violations(
         surface,
@@ -586,7 +582,7 @@ fn the_binary_lists_every_command_the_files_describe() {
 /// The vocabulary is exactly the options of the surface — no stale rows.
 #[test]
 fn the_vocabulary_rows_are_the_surface_options() {
-    let (vocab, problems) = vocabulary(&Path::new(env!("CARGO_MANIFEST_DIR")).join("cli-vocabulary.jsonl"));
+    let (vocab, problems) = vocabulary(&design_dir().join("cli-vocabulary.tsv"));
     assert!(problems.is_empty(), "{problems:?}");
     let surface = surface_from_binary();
     let used: BTreeSet<String> = surface
