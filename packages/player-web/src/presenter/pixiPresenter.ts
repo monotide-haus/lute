@@ -12,6 +12,7 @@ import type {
   Stage,
   StageCue,
 } from "@lute-lang/player";
+import { Notices, noticeText } from "../ui/notices.js";
 import type { TextStyleBinding } from "../text/richText.js";
 import type { PixiAppShape } from "../engine/types.js";
 import type { WorldShape } from "../engine/types.js";
@@ -106,6 +107,7 @@ export class PixiPresenter implements Presenter {
   readonly setUiHidden: Presenter["setUiHidden"];
   readonly applySettings: Presenter["applySettings"];
   readonly capture: Presenter["capture"];
+  readonly notify: NonNullable<Presenter["notify"]>;
   readonly actions: Stream.Stream<PlayerAction>;
 
   private readonly pixi: PixiAppShape;
@@ -129,6 +131,7 @@ export class PixiPresenter implements Presenter {
   private readonly customVfx = new Set<string>();
   /** Black cover over the scene (not the UI) while a restored stage is rebuilt. */
   private readonly curtain = new Graphics();
+  private readonly notices: Notices;
 
   constructor(options: PresenterOptions) {
     this.pixi = options.pixi;
@@ -286,13 +289,32 @@ export class PixiPresenter implements Presenter {
         this.defaultSettings = { ...this.defaultSettings, ...settings };
         this.dialogue.setOpacity(this.defaultSettings.windowOpacity);
       });
-    this.capture = Effect.tryPromise(() =>
-      this.pixi.app.renderer.extract.base64({
+    // Over the game, in the view's own pixels: the game's letterbox is room for them.
+    this.notices = new Notices(this.theme, this.world, () => {
+      const game = this.pixi.layers.stage.parent;
+      return {
+        width: this.pixi.app.screen.width,
+        left: game?.x ?? 0,
+        top: game?.y ?? 0,
+        scale: game?.scale.x ?? 1,
+      };
+    });
+    this.pixi.app.stage.addChild(this.notices);
+    // Added after the application's own listener, which has placed the game by now.
+    this.pixi.app.renderer.on("resize", () => this.notices.layout());
+    this.notify = (notice) => Effect.sync(() => this.notices.show(noticeText(notice)));
+    this.capture = Effect.tryPromise(() => {
+      // A notice is no part of the frame a save shows. The frame is drawn before
+      // `base64` returns, so the screen never misses one.
+      this.notices.visible = false;
+      const frame = this.pixi.app.renderer.extract.base64({
         target: this.pixi.app.stage,
         format: "png",
         resolution: Math.min(320 / design.width, 180 / design.height),
-      }),
-    ).pipe(
+      });
+      this.notices.visible = true;
+      return frame;
+    }).pipe(
       // failure-policy: logged; the save gets an empty thumbnail.
       Effect.catch((error) =>
         Effect.sync(() => {

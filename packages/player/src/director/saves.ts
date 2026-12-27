@@ -6,6 +6,7 @@ import type { Presenter, Settings, SlotId } from "../ports/index.js";
 import type { PlayerSessionShape } from "../session/index.js";
 import { localizedEntry } from "../session/index.js";
 import type { ProfileStoreShape, SaveStoreShape } from "../stores/index.js";
+import type { Notices } from "./notices.js";
 
 export const makeSaves = (deps: {
   readonly options: {
@@ -17,10 +18,11 @@ export const makeSaves = (deps: {
   readonly live: { readonly settings: Settings };
   readonly localeOf: (value: Settings) => string;
   readonly offerEvent: (event: MachineEvent) => Effect.Effect<boolean>;
+  readonly notices: Notices;
 }) => {
-  const { options, live, localeOf, offerEvent } = deps;
+  const { options, live, localeOf, offerEvent, notices } = deps;
 
-  const saveSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
+  const writeSlot = (slot: SlotId) =>
     Effect.gen(function* () {
       const runtime = yield* options.session.snapshot;
       const backlog = yield* SubscriptionRef.get(options.session.backlog);
@@ -38,21 +40,41 @@ export const makeSaves = (deps: {
       yield* offerEvent({ type: "slot.occupied", slot, occupied: true });
     });
 
-  // failure-policy: an autosave that fails is logged; it never stops the story.
-  const autosave = saveSlot("auto").pipe(
-    Effect.catchCause((cause) => Effect.logWarning("autosave failed", cause)),
-  );
+  /** A save the reader asked for. */
+  const saveSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
+    writeSlot(slot).pipe(
+      // failure-policy: logged and told, and the player stays where it is; another failure halts.
+      Effect.catchTag("SaveCorrupt", (error) =>
+        Effect.andThen(
+          Effect.logWarning("save failed", error),
+          notices.notify({ _tag: "SaveFailed", slot }),
+        ),
+      ),
+    );
 
-  // failure-policy: a lineage that cannot be written is logged; it never stops the story.
-  const writeLineage = options.session.snapshot.pipe(
-    Effect.flatMap(({ snapshot }) => options.profile.setLineage(snapshot)),
-    Effect.catchCause((cause) => Effect.logWarning("lineage write failed", cause)),
+  // failure-policy: an autosave that fails is logged and told once; it never stops the story.
+  const autosave = notices.autosaveWrite(writeSlot("auto"), "autosave failed");
+
+  // failure-policy: a lineage that cannot be written is logged and told once; it never stops
+  // the story.
+  const writeLineage = notices.progressWrite(
+    Effect.flatMap(options.session.snapshot, ({ snapshot }) =>
+      options.profile.setLineage(snapshot),
+    ),
+    "lineage write failed",
   );
 
   const deleteSlot = (slot: SlotId) =>
-    options.saves
-      .delete(slot)
-      .pipe(Effect.andThen(offerEvent({ type: "slot.occupied", slot, occupied: false })));
+    options.saves.delete(slot).pipe(
+      Effect.andThen(offerEvent({ type: "slot.occupied", slot, occupied: false })),
+      // failure-policy: logged and told, and the player stays where it is.
+      Effect.catchTag("SaveCorrupt", (error) =>
+        Effect.andThen(
+          Effect.logWarning("delete failed", error),
+          notices.notify({ _tag: "DeleteFailed", slot }),
+        ),
+      ),
+    );
 
   return { saveSlot, autosave, writeLineage, deleteSlot };
 };

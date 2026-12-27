@@ -43,6 +43,11 @@ table.
 - **Breaking (Rust API).** `World::facts`, `Carry::base_facts` and the `facts_*` fields of `Presented` are now a `datalog::Facts`, a set that copies of a world share until one writes to it; iterate it with `.iter()`, and build one from a `BTreeSet<Fact>` with `.into()`. `Carry::world` and `ExecProject::assert_fact` take it too. Snapshots and schemas are unchanged. (#450)
 - **Breaking (Rust API).** `lute_check::check_fact_guards` takes the project root's `gates::Interleaving` (what can run between a raise and a beat's `when`), and `gates::beat_never_eligible` whether something can. (#446)
 - **Breaking (`@lute-lang/player`).** `Session.SaveIncompatible` and `Stores.SaveIncompatible` are now one class. They were two with the same `_tag` and different fields, so `catchTag` could not tell which it caught. `slot` is there only when the save came from a slot, and its type is now optional. (#465)
+- **Breaking (`@lute-lang/player`).** For a store or a screen of your own: `ScreenModel` `SaveLoad` gains `indexUnreadable` (the store could not say which slots hold a save; `slots` and `occupied` are empty), `Stores.ProfileStoreShape` gains `settingsWriteFailures`, a stream of the settings writes that failed after `updateSettings` had returned, and `MachineEvent` gains `load.failed`, which a host that drives `Machine.playerMachine` itself sends when a save cannot be read. (#468)
+
+### Added
+
+- `@lute-lang/player`: `Presenter.notify`, optional, is told of a `PlayerNotice`: `SaveFailed`, `DeleteFailed` and `LoadFailed` with their slot, `SettingsNotSaved` and `ProgressNotSaved` (the record of the playthrough, its read history and lineage, not a save). The player never waits for it, and without it the failures are only logged. `@lute-lang/player-web` draws each as a short notice that takes no input and leaves by itself. (#468)
 
 ### Fixed
 
@@ -58,6 +63,10 @@ table.
 - `@lute-lang/player`: going to the title no longer leaves the run's choice, countdown or line in the view, and an answer queued before a load or rollback (`choose`, `advance`, `pickIdle`) is dropped instead of answering what was loaded. `send` at the title answers `DirectorBusy` also after a run that was left while idle. (#476)
 - `@lute-lang/player-web`: a pick in the choice menu is one answer: it is no longer published to `actions` as well, and it waits, as other actions do, for the sound unlock of the press. A menu's countdown reader now stops with the menu. (#476)
 - `@lute-lang/player-web`: a `fontWeight` or `fontStyle` of a text style that is not one `docs/player/bindings.md` names is now logged and left out. One the canvas cannot read used to change the font of the whole text.
+- `@lute-lang/player`: a save or a delete the reader asked for that fails no longer shows the Halted screen. It is logged and told, and the line, the choice and its countdown stay as they were. An open screen stays too, unless the reader confirmed the action, which returns to the game as on success. A load whose save cannot be read no longer stops the running story before it fails: the story goes on, and Continue or a load from the title stays at the title. (#468)
+- `@lute-lang/player`: read history that cannot be written no longer leaves the story stuck after its last line, with no choice and nothing logged. A settings write that fails is now logged and told; it used to be dropped without a word. An autosave, or a write of the lineage or the read history, that fails is told once; a refused lineage that cannot be dropped is only logged. (#468)
+- `@lute-lang/player-web`: a slot whose metadata, all that the list of saves reads, cannot be read is named as such, and the load screen lists it, with no Load button. It used to read `Slot in use` when saving and was missing when loading. A save with good metadata and a broken body still looks like any other, with Load, and the reader is told when they choose it. A list of saves that cannot be read is said so, instead of showing empty slots. (#468)
+- `@lute-lang/player-web`: a long save label stays inside its card on the save and load screens, in at most two lines ending in an ellipsis, instead of running under the next card.
 
 ## [0.55.0] - 2026-12-26
 

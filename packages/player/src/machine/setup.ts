@@ -44,6 +44,7 @@ const eventSchemas = {
   "bridge.answered": types<Extract<MachineEvent, { readonly type: "bridge.answered" }>>(),
   "bridge.unhandled": types<Extract<MachineEvent, { readonly type: "bridge.unhandled" }>>(),
   "load.done": types<Extract<MachineEvent, { readonly type: "load.done" }>>(),
+  "load.failed": types<Extract<MachineEvent, { readonly type: "load.failed" }>>(),
   "save.done": types<Extract<MachineEvent, { readonly type: "save.done" }>>(),
   "slots.listed": types<Extract<MachineEvent, { readonly type: "slots.listed" }>>(),
   "slot.occupied": types<Extract<MachineEvent, { readonly type: "slot.occupied" }>>(),

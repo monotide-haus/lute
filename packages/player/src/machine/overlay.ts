@@ -229,7 +229,8 @@ export const overlay = initial.createStateConfig({
               },
             });
           } else action satisfies never;
-          // The story goes on where it was; a load or the title replaces the countdown.
+          // The story goes on where it was; a load or the title replaces the countdown, and a
+          // load that fails runs it on (`load.failed`).
           if (action.type === "overwrite" || action.type === "delete")
             resumeCountdown(context, [], enq);
           return {
@@ -259,6 +260,7 @@ export const overlay = initial.createStateConfig({
         },
       };
     },
+    "load.failed": ({ context }, enq) => resumeCountdown(context, context.overlayStack, enq),
     "load.done": ({ context, event }, enq): TransitionResult => {
       if (context.uiHidden) emit(enq, { type: "ui.hidden", hidden: false });
       return {

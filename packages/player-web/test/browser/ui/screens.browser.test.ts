@@ -5,6 +5,7 @@ import { Container, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
 import { PixiApp } from "../../../src/engine/app.js";
+import type { Behaviour, WorldShape } from "../../../src/engine/types.js";
 import { BacklogScreen, HudScreen } from "../../../src/ui/screens/backlog.js";
 import {
   ConfirmScreen,
@@ -17,6 +18,7 @@ import {
 } from "../../../src/ui/screens/common.js";
 import { SaveLoadScreen } from "../../../src/ui/screens/save-load.js";
 import { SettingsScreen } from "../../../src/ui/screens/settings.js";
+import { Notices } from "../../../src/ui/notices.js";
 import { Ui } from "../../../src/ui/ui.js";
 import {
   Button,
@@ -152,7 +154,7 @@ function saveLoad(
   slots: ReadonlyArray<SlotInfo>,
   occupied: ReadonlyArray<SlotId> = slots.map((entry) => entry.slot),
 ): Extract<ScreenModel, { _tag: "SaveLoad" }> {
-  return { _tag: "SaveLoad", mode, slots, occupied, locale: "en" };
+  return { _tag: "SaveLoad", mode, slots, occupied, indexUnreadable: false, locale: "en" };
 }
 function texts(node: Container): string[] {
   return node.children.flatMap((child) =>
@@ -192,12 +194,40 @@ it("SaveLoad writes a save's time in the player's locale and the reader's time z
 });
 it("SaveLoad shows a slot whose save cannot be read as taken, not empty", () => {
   const view = new SaveLoadScreen(saveLoad("save", [], [2]), theme, () => {});
-  expect(texts(view).filter((text) => text === "Slot in use")).toHaveLength(1);
+  expect(texts(view).filter((text) => text === "Can't read this save")).toHaveLength(1);
   expect(texts(view).filter((text) => text === "Empty slot")).toHaveLength(5);
   expect(texts(view)).not.toContain("Delete");
 });
+it("SaveLoad lists a slot whose save cannot be read among the loads, with no Load", () => {
+  const value = actions();
+  const view = new SaveLoadScreen(saveLoad("load", [save(2)], [1, 2]), theme, value.emit);
+  expect(texts(view).filter((text) => text === "Can't read this save")).toHaveLength(1);
+  press(view, "Load");
+  expect(value.values).toEqual([{ type: "loadSlot", slot: 2 }]);
+});
+it.each(["save", "load"] as const)(
+  "SaveLoad says in %s mode that the saves cannot be read, and offers no slot",
+  (mode) => {
+    const view = new SaveLoadScreen(
+      { ...saveLoad(mode, []), indexUnreadable: true },
+      theme,
+      () => {},
+    );
+    expect(texts(view)).toContain("Couldn't read your saves.");
+    expect(texts(view)).not.toContain("Empty slot");
+    expect(buttons(view).flatMap(texts)).toEqual(["Close"]);
+  },
+);
 it("SaveLoad keeps Save and Delete of a card apart", () => {
-  const view = new SaveLoadScreen(saveLoad("save", [save(1)]), theme, () => {});
+  const long = "The bell answers from the fog. Once. Twice. Then silence. ".repeat(3);
+  const view = new SaveLoadScreen(saveLoad("save", [{ ...save(1), label: long }]), theme, () => {});
+  // A long label stays in its card (420 wide at 36, 90), above the date at 48.
+  const label = view.children.find((child) => child instanceof Text && child.text.endsWith("…"))!;
+  const { right, bottom } = label.getBounds();
+  expect({ inCard: right <= 456, aboveDate: bottom <= 138 }).toEqual({
+    inCard: true,
+    aboveDate: true,
+  });
   const box = (caption: string) =>
     buttons(view)
       .find((button) => texts(button).includes(caption))!
@@ -722,4 +752,31 @@ it("Input layer consumes game keys while UI is open", async () => {
   open = false;
   document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await collect;
+});
+it("a notice told again while it is up holds its time again", () => {
+  // A world stepped by hand: no time passes but what the test gives.
+  const running = new Set<Behaviour>();
+  const world = {
+    launch: (_target: Container, behaviour: Behaviour) => void running.add(behaviour),
+    cancelNow: () => {
+      for (const behaviour of running) behaviour.dispose();
+      running.clear();
+    },
+  } as unknown as WorldShape;
+  const pass = (seconds: number) => {
+    for (let at = 0; at < seconds; at += 0.05)
+      for (const behaviour of running)
+        if (behaviour.update(0.05) === "done") {
+          running.delete(behaviour);
+          behaviour.dispose();
+        }
+  };
+  const notices = new Notices(theme, world, () => ({ width: 1280, left: 0, top: 0, scale: 1 }));
+  notices.show("Not saved.");
+  pass(4);
+  notices.show("Not saved.");
+  pass(4);
+  expect(notices.children.map((card) => card.alpha)).toEqual([1]);
+  pass(4);
+  expect(notices.children).toHaveLength(0);
 });

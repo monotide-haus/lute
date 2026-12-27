@@ -147,6 +147,8 @@ export type MachineEvent =
   | { readonly type: "bridge.answered" }
   | { readonly type: "bridge.unhandled"; readonly tag: string }
   | { readonly type: "load.done"; readonly await: Await }
+  /** The save a load asked for cannot be read: what ran goes on as it was. */
+  | { readonly type: "load.failed" }
   | { readonly type: "save.done" }
   | { readonly type: "slots.listed"; readonly mode: "save" | "load" }
   | { readonly type: "slot.occupied"; readonly slot: SlotId; readonly occupied: boolean }

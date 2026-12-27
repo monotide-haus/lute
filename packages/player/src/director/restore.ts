@@ -9,6 +9,7 @@ import type { PlayerSessionShape } from "../session/index.js";
 import { SaveIncompatible } from "../session/index.js";
 import type { ProfileStoreShape, SaveStoreShape } from "../stores/index.js";
 import type { Autosave } from "../stores/autosave.js";
+import type { Notices } from "./notices.js";
 
 export const makeRestores = <Busy>(deps: {
   readonly options: {
@@ -26,15 +27,31 @@ export const makeRestores = <Busy>(deps: {
   readonly tell: (event: MachineEvent) => Effect.Effect<void>;
   readonly currentView: () => PlayerView;
   readonly busy: () => Busy;
+  readonly notices: Notices;
 }) => {
   const { options, stopAwait, presentStage, readJournal, forgetLine } = deps;
-  const { autosave, tell, currentView, busy } = deps;
+  const { autosave, tell, currentView, busy, notices } = deps;
   type RestoreError = SaveIncompatible | Errors.RuntimeRejection | Errors.InputLogError | Busy;
+
+  /** The save asked for cannot be read: what runs goes on, and the reader is told. */
+  const loadFailed = (slot: SlotId | undefined, error: unknown) =>
+    Effect.logWarning("load failed", error).pipe(
+      Effect.andThen(notices.notify({ _tag: "LoadFailed", slot })),
+      Effect.andThen(tell({ type: "load.failed" })),
+    );
 
   const loadSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
     Effect.gen(function* () {
+      // Read before anything is stopped, so that a save that cannot be read leaves the story
+      // as it was.
+      const saved = yield* options.saves.load(slot).pipe(
+        // failure-policy: logged and told; a save that reads and does not restore halts.
+        Effect.catchTag(["SaveCorrupt", "SaveIncompatible"], (error) =>
+          Effect.as(loadFailed(slot, error), undefined),
+        ),
+      );
+      if (saved === undefined) return;
       yield* stopAwait;
-      const saved = yield* options.saves.load(slot);
       const point = yield* options.session.restore(saved.runtime);
       // A loaded save starts another lineage: its input points are not the journal's.
       readJournal.clear();
@@ -45,7 +62,14 @@ export const makeRestores = <Busy>(deps: {
 
   /** Load the latest of the quick and the auto save. */
   const continueLatest = () =>
-    Effect.flatMap(options.saves.list, (slots) => {
+    Effect.gen(function* () {
+      const slots = yield* options.saves.list.pipe(
+        // failure-policy: logged and told; which save is the latest is then not known.
+        Effect.catchTag("SaveCorrupt", (error) =>
+          Effect.as(loadFailed(undefined, error), undefined),
+        ),
+      );
+      if (slots === undefined) return;
       // `savedAt` is an ISO time, so the later save compares greater.
       const latest = slots
         .filter(({ slot }) => isResumable(slot))
@@ -53,7 +77,7 @@ export const makeRestores = <Busy>(deps: {
           (best, save) => (best === undefined || save.savedAt > best.savedAt ? save : best),
           undefined,
         );
-      return loadSlot(latest?.slot ?? "quick");
+      yield* loadSlot(latest?.slot ?? "quick");
     });
 
   /** Stop everything the current await runs, and take down what it shows. */
@@ -88,9 +112,10 @@ export const makeRestores = <Busy>(deps: {
         readJournal.delete(inputPoint);
       }
       if (dropped.length > 0)
-        yield* options.profile.unmarkRead(dropped).pipe(
-          // failure-policy: the abandoned read marks stay, and the restore goes on.
-          Effect.catchCause((cause) => Effect.logWarning("read history update failed", cause)),
+        // failure-policy: the abandoned read marks stay, told once, and the restore goes on.
+        yield* notices.progressWrite(
+          options.profile.unmarkRead(dropped),
+          "read history update failed",
         );
       yield* presentStage(point.stage);
       if (options.autosave !== false) yield* autosave;
