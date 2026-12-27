@@ -59,9 +59,9 @@ scripts/check-release-workflow-safety.py):
    scene identity, so unioning them into one project is `E-CONN-EPISODE-ID-DUP`
    by construction. The actual `lute` invocation lives in the workflow.
 
-6. Generated documentation tables: runs `scripts/render-docs-tables.py --check`
-   so every `docs/**/*.gen.md` file matches its JSON data, schema, invariants,
-   and render spec, and relative links/anchors resolve.
+6. Documentation data: runs `scripts/render-docs-tables.py --check` for the
+   cross-checks the `docs` pack does not have and for relative links/anchors.
+   The pack checks each data set and its `.gen.md` bytes (`packs.yml`).
 
 7. Lint recipe fixtures: the yaml recipe blocks of docs/linting.md used by
    crates/lute-lint/tests/{node_rules,pair_rules}.rs equal the fixtures embedded

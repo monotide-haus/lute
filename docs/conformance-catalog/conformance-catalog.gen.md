@@ -1,4 +1,4 @@
-<!-- Generated from conformance-catalog.json by scripts/render-docs-tables.py. Do not edit by hand; regenerate with `python3 scripts/render-docs-tables.py`. -->
+<!-- 생성됨: conformance-catalog.json에서 `pack-docs render`가 만든다. 손으로 고치지 않는다. -->
 
 # Lute conformance suite catalog
 

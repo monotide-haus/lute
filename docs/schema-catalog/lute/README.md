@@ -3,7 +3,7 @@
 Every schema this repository publishes or persists, with its canonical source.
 
 - Source data: [`schema-catalog.json`](schema-catalog.json) (shape: [`schema-catalog.schema.json`](../../../schemas/docs/schema-catalog.schema.json), cross-checks: [`schema-catalog.invariants.json`](../../../schemas/docs/schema-catalog.invariants.json) and [`schema-catalog.repo-invariants.json`](../../../schemas/docs/schema-catalog.repo-invariants.json))
-- Generated tables: [`schema-catalog.gen.md`](schema-catalog.gen.md); regenerate with `python3 scripts/render-docs-tables.py`.
+- Generated tables: [`schema-catalog.gen.md`](schema-catalog.gen.md); regenerate with `python3 scripts/render-docs-tables.py --ci <monotide-haus/ci checkout>`.
 
 ## Canonical source
 
