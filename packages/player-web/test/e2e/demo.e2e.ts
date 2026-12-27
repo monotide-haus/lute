@@ -433,6 +433,64 @@ window.mountParity = {
     ).toBe(false);
     expect(bundleRequests).toBeGreaterThanOrEqual(1);
   });
+  test("sound starts with the first press where autoplay waits for one", async () => {
+    // The browser of the other tests lets sound play unasked, so they need no unlock.
+    const strict = await chromium.launch({
+      headless: true,
+      args: [
+        "--use-gl=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--autoplay-policy=document-user-activation-required",
+      ],
+    });
+    try {
+      // The pointer and the keyboard, each on a page nothing was pressed on.
+      for (const press of ["pointer", "key"] as const) {
+        const tab = await strict.newPage({ viewport: playSize });
+        collectErrors(tab);
+        // Reported over the console: Playwright's `evaluate` counts as a press.
+        let heard: { flow: string; states: string[]; music: boolean } | undefined;
+        tab.on("console", (message) => {
+          if (message.text().startsWith("sound ")) heard = JSON.parse(message.text().slice(6));
+        });
+        await tab.addInitScript(() => {
+          const contexts: AudioContext[] = [];
+          // Only the music loops.
+          let music = false;
+          window.AudioContext = class extends AudioContext {
+            constructor(options?: AudioContextOptions) {
+              super(options);
+              contexts.push(this);
+            }
+          };
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function (...args) {
+            if (this.loop) music = true;
+            start.apply(this, args);
+          };
+          setInterval(() => {
+            void (window as unknown as Partial<DemoWindow>).luteDemo?.view().then(({ flow }) => {
+              const states = contexts.map((context) => context.state);
+              console.log(`sound ${JSON.stringify({ flow, states, music })}`);
+            });
+          }, 100);
+        });
+        await tab.goto(baseUrl, { waitUntil: "networkidle" });
+        await expect
+          .poll(() => heard, { timeout: 60_000 })
+          .toMatchObject({ flow: "title", states: ["suspended"] });
+        if (press === "pointer") await tab.mouse.click(10, 10);
+        else await tab.keyboard.press("q");
+        await expect
+          .poll(() => heard, { message: `after the ${press}`, timeout: 60_000 })
+          .toMatchObject({ states: ["running"], music: true });
+        await tab.close();
+      }
+    } finally {
+      await strict.close();
+    }
+  });
+
   test("logs no console errors", () => {
     expect(errors).toEqual([]);
   });
