@@ -1,0 +1,342 @@
+{
+  "design-layout": {
+    "docs/design/phase2-inventory/knowledge.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase2-inventory/quest.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase2-inventory/staging.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase2-inventory/time.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase3-inventory/dependencies.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase3-inventory/evidence.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase3-inventory/project-model.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase4-inventory/context-patch-diff.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase4-inventory/formatter.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase5-inventory/benchmarks.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase5-inventory/identity.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/phase5-inventory/migration.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/quality-audit-0.36/architecture.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/quality-audit-0.36/idiomatic-rust.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/design/quality-audit-0.36/performance.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "generated": {
+    "docs/architecture-tables/architecture-tables.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/conformance-catalog/conformance-catalog.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/context-map/lute/context-map.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/documents-by-role/documents-by-role.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/editors/editors.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/event-contract/event-contract.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/example-games/example-games.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/linting-rules/linting-rules.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/modules/modules.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/rust-coding-rules/rust-coding-rules.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/schema-catalog/lute/schema-catalog.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/versioning/versioning.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/vocabulary/lute/vocabulary.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "hand-tables": {
+    "docs/context-map/lute/README.md": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "invariants": {
+    "docs/context-map/lute/context-map.invariants.json": {
+      "count": 7,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/modules/modules.invariants.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/schema-catalog/lute/schema-catalog.invariants.json": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/vocabulary/lute/vocabulary.invariants.json": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "schema": {
+    "docs/architecture-tables/architecture-tables.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/architecture-tables/architecture-tables.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/conformance-catalog/conformance-catalog.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/conformance-catalog/conformance-catalog.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/context-map/lute/context-map.invariants.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/context-map/lute/context-map.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/context-map/lute/context-map.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/documents-by-role/documents-by-role.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/documents-by-role/documents-by-role.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/editors/editors.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/editors/editors.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/event-contract/event-contract.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/event-contract/event-contract.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/example-games/example-games.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/example-games/example-games.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/examples/flow-and-text/loc/ko.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/examples/quayside/locales/bundle.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/examples/quayside/locales/ko.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/linting-rules/linting-rules.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/linting-rules/linting-rules.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/modules/modules.invariants.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/modules/modules.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/modules/modules.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/rust-coding-rules/rust-coding-rules.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/rust-coding-rules/rust-coding-rules.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/schema-catalog/lute/schema-catalog.invariants.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/schema-catalog/lute/schema-catalog.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/schema-catalog/lute/schema-catalog.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/versioning/versioning.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/versioning/versioning.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/vocabulary/lute/vocabulary.invariants.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/vocabulary/lute/vocabulary.render.json": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "docs/vocabulary/lute/vocabulary.schema.json": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  }
+}
