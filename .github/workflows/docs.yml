@@ -201,6 +201,30 @@ jobs:
             exit 1
           fi
 
+      # The two files an agent reads are written by the build. Every English
+      # page but the landing is in both, once, and code survives whole.
+      - name: llms.txt and llms-full.txt carry the pages
+        working-directory: packages/website
+        run: |
+          bun -e '
+            const { readFileSync } = require("node:fs");
+            const read = (path) => readFileSync(path, "utf8");
+            const index = read("dist/llms.txt"), full = read("dist/llms-full.txt");
+            const count = (text, part) => text.split(part).length - 1;
+            const docs = "src/content/docs/", bad = [];
+            for (const file of new Bun.Glob("**/*.{md,mdx}").scanSync(docs)) {
+              if (file === "index.mdx" || file.startsWith("ko/")) continue;
+              const { title } = Bun.YAML.parse(read(docs + file).split("---")[1]);
+              const url = `https://lute-lang.vercel.app/${file.replace(/\.mdx?$/, "").replace(/\/index$/, "")}/`;
+              if (count(full, `# ${title}\n\nSource: ${url}\n`) !== 1) bad.push(`llms-full.txt: ${file}`);
+              if (count(index, `- [${title}](${url})`) !== 1) bad.push(`llms.txt: ${file}`);
+            }
+            const [block] = read(docs + "getting-started/first-scene.md").match(/^```lute[^]*?^```$/m);
+            if (!full.includes(block)) bad.push("llms-full.txt: the first lute block of first-scene.md is not whole");
+            if (full.includes("<!-- lute-diagnostics")) bad.push("llms-full.txt: a marker comment is left");
+            if (bad.length) throw new Error("\n" + bad.join("\n"));
+          '
+
       # Colour findings must stay at zero; the dated waivers in
       # packages/website/design-waivers.json cover the non-colour findings and
       # fail the run once they expire.

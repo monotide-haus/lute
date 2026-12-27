@@ -51,8 +51,10 @@ function, wasm) or interpret the IR themselves against a conformance corpus. The
 - Sections: getting started, language, state, connectivity, plugins, tooling, player,
   reference (cheatsheet, diagnostics, reserved names), guides, examples, spec/history.
 - Interactive playground at `/playground/` (browser check/compile/trace of a scene).
-- Generated pages (diagnostics reference, reserved names) and hand-maintained LLM mirrors
-  (`public/llms.txt`, `public/llms-full.txt`) must stay consistent with page content.
+- `/llms.txt` and `/llms-full.txt` are built from the English pages with the site
+  (`src/pages/llms.txt.ts`, `src/pages/llms-full.txt.ts`).
+- Generated pages (diagnostics reference, reserved names) must stay consistent with their
+  sources.
 - Code samples are checked in CI against the real `lute` binary (`scripts/check-doc-snippets.py`).
 
 ## Capabilities and Constraints

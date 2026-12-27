@@ -2,10 +2,9 @@
 """Docs / website / schema consistency checker.
 
 Single-source-of-truth guard for the documentation surface. The Rust crates
-own the version strings; the website's `llms.txt`/`llms-full.txt` and the IR
-schema files merely restate them. This script fails the moment those restated
-claims drift from the crate consts, or a stale canonical domain leaks into the
-docs.
+own the version strings; the docs pages and the IR schema files merely restate
+them. This script fails the moment those restated claims drift from the crate
+consts, or a stale canonical domain leaks into the docs.
 
 Checks (all stdlib python3, no third-party deps — same constraint as
 scripts/check-release-workflow-safety.py):
@@ -14,19 +13,17 @@ scripts/check-release-workflow-safety.py):
    - `LUTE_LANG_VERSION` is read from crates/lute-check/src/lib.rs and
      `LUTE_IR_VERSION` from crates/lute-compile/src/lib.rs (the canonical
      definitions — see those files' doc comments).
-   - Every CURRENT-version claim in packages/website/public/llms.txt,
-     llms-full.txt, and every page under packages/website/src/content/docs/
-     must equal `LUTE_LANG_VERSION`. Claims are found two ways — an exact
-     phrasing list AND a cue-plus-bold-version rule (both described at
-     VERSION_CLAIM_PATTERNS below) — because a list of sentences someone
-     thought of only catches the sentences someone thought of. What must stay
+   - Every CURRENT-version claim in every page under
+     packages/website/src/content/docs/ must equal `LUTE_LANG_VERSION`. Claims
+     are found two ways — an exact phrasing list AND a cue-plus-bold-version
+     rule (both described at VERSION_CLAIM_PATTERNS below) — because a list of
+     sentences someone thought of only catches the sentences someone thought
+     of. What must stay
      unmatched are the two hazards this tree really contains: `tooling/**`
      says `0.8.0` about the IR line and about release history, and `spec/**`
      maps every feature to the version that introduced or last changed it.
-     Both write a historical version in `backticks`, never in **bold**. The
-     llms files must each carry at least one claim (they are generated
-     summaries and losing the claim would be drift); an ordinary docs page
-     needs none.
+     Both write a historical version in `backticks`, never in **bold**. A
+     page need not carry a claim.
    - The IR schema `schemas/lute-ir-<major.minor>.schema.json` for the current
      IR version's major.minor must exist.
    - Every MARKDOWN link to an IR schema in the living docs surface must name
@@ -84,8 +81,6 @@ IR_CONST_FILE = ROOT / "crates/lute-compile/src/lib.rs"
 SCHEMA_DIR = ROOT / "schemas"
 LINT_DOC = ROOT / "docs/linting.md"
 LINT_TESTS = ROOT / "crates/lute-lint/tests"
-LLMS = ROOT / "packages/website/public/llms.txt"
-LLMS_FULL = ROOT / "packages/website/public/llms-full.txt"
 DOCS_CONTENT = ROOT / "packages/website/src/content/docs"
 DOCS_CONTENT_SUFFIXES = (".md", ".mdx")
 
@@ -155,11 +150,10 @@ VERSION_CLAIM_PATTERNS = (
 # Pass 2 — the one that does not depend on anyone predicting a sentence.
 #
 # Pass 1 is a list of exact phrasings, and a list only catches what someone
-# thought of. It has already been escaped once: llms-full.txt mirrored
-# spec/current.md and spec/index.md, drifted a whole release behind on
-# "what is *current* at language version **0.8.0**" and a "| **0.8.0** |
-# Current tip" table row, and neither phrasing was in the list — so a guard
-# sitting directly on that file said OK.
+# thought of. It has already been escaped once: a file under this guard
+# drifted a whole release behind on "what is *current* at language version
+# **0.8.0**" and a "| **0.8.0** | Current tip" table row, and neither phrasing
+# was in the list — so the guard sitting directly on that file said OK.
 #
 # So instead of adding those two sentences, pin the CONVENTION the docs
 # already follow, which is much harder to slip past:
@@ -364,14 +358,10 @@ def check_changelog_classes(lang_version: str) -> None:
 
 
 
-def check_version_claims(
-    path: pathlib.Path, expected: str, *, require_claim: bool = True
-) -> int:
+def check_version_claims(path: pathlib.Path, expected: str) -> int:
     """Pin every CURRENT-language-version claim in `path` to `expected`.
 
-    Returns the number of claims found. `require_claim` is for the two llms
-    files, which are generated summaries whose claim going missing is itself
-    drift; an ordinary docs page is free to carry none.
+    Returns the number of claims found.
     """
     text = read(path)
     rel = path.relative_to(ROOT)
@@ -382,13 +372,6 @@ def check_version_claims(
     exact = set(found)
     cued = [c for c in cue_claims(text) if c not in exact]
     found.extend(cued)
-    if require_claim:
-        check(
-            len(found) > 0,
-            f"{rel}: no current-language-version claim found (expected a phrasing "
-            f"like 'current language version is **{expected}**'); did the wording "
-            f"change? Update VERSION_CLAIM_PATTERNS in this script.",
-        )
     for line, v in sorted(found):
         check(
             v == expected,
@@ -536,19 +519,13 @@ def main() -> int:
     lang_version = extract_const(LANG_CONST_FILE, "LUTE_LANG_VERSION")
     ir_version = extract_const(IR_CONST_FILE, "LUTE_IR_VERSION")
 
-    # 1. Version claims in the website llms files match the crate const. Both
-    # are generated summaries, so a MISSING claim is drift too.
-    claims = check_version_claims(LLMS, lang_version)
-    claims += check_version_claims(LLMS_FULL, lang_version)
-
-    # 1a. …and so does every claim on every page of the docs content tree,
-    # AND on the repo-side prose surface. Scope is what failed twice here: the
+    # 1. Version claims match the crate const: every claim on every page of the
+    # docs content tree, AND on the repo-side prose surface. Scope is what failed twice here: the
     # first time the website tree was unscanned and spec/index.md shipped
     # stale; the second time the website tree was scanned but README.md was
     # not, and it went eight releases stale in a block quoting a real file.
     pages = docs_content_pages() + repo_doc_pages()
-    for page in pages:
-        claims += check_version_claims(page, lang_version, require_claim=False)
+    claims = sum(check_version_claims(page, lang_version) for page in pages)
 
     # 1b. The IR schema for the current IR major.minor exists.
     ir_mm = ".".join(ir_version.split(".")[:2])
@@ -568,9 +545,7 @@ def main() -> int:
         if p != ROOT / "CHANGELOG.md"
         and p.relative_to(ROOT).parts[:2] != ("docs", "adoption")
     ]
-    ir_schema_links = check_ir_schema_links(
-        ir_schema_pages + [LLMS, LLMS_FULL], ir_version
-    )
+    ir_schema_links = check_ir_schema_links(ir_schema_pages, ir_version)
 
     # 2. No stale canonical domain under the docs/website trees or the root.
     check_stale_domain()
@@ -604,8 +579,8 @@ def main() -> int:
     print(
         f"check-docs-consistency: OK — language version {lang_version}, "
         f"IR version {ir_version} (schema {schema.relative_to(ROOT)}); "
-        f"{claims} current-language-version claim(s) across llms.txt, "
-        f"llms-full.txt and {len(pages)} docs page(s) all read "
+        f"{claims} current-language-version claim(s) across "
+        f"{len(pages)} docs page(s) all read "
         f"{lang_version}; {ir_schema_links} IR-schema link(s) checked; "
         f"canonical domain is coherent; {status_count} status-marked docs "
         f"under proposals/design/records/superpowers."

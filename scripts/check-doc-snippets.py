@@ -172,17 +172,6 @@ quote without a marker fails; the pinned-record count is floored by
 `MIN_PINNED_DIAGNOSTICS`, so deleting a marker fails. Same floor-and-cap shape
 as the snippet counters above, for the same reason.
 
-The two `packages/website/public/llms*.txt` bundles are covered too, under a
-STRICTER rule. They are excluded from the ```lute scan above for a measured
-reason (see the comment on SNIPPET_ROOTS) that does not apply here: a quoted
-message is the binary's or it is not, no project layout required. They are
-flattened copies of pages whose every quote is now declared, so there is no
-independent authoring decision to declare in them — an unmarked quote there
-must simply PIN. The marker still works if a mirrored quote ever needs the
-`unverified=` escape hatch; it is only not required. llms-full.txt:847 is a
-byte-identical copy of the `E-DOMAIN-UNKNOWN` sentence on
-`language/vocabulary.md`, i.e. exactly the copy a reword would strand.
-
 
 WHERE THE EXPECTED TEXT COMES FROM: the Rust sources, not a fixture run
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -364,32 +353,6 @@ SNIPPET_ROOTS = (
         # says so with `unverified="<reason>"` rather than by silence.
         max_unmarked_whole=0,
     ),
-)
-
-# `packages/website/public/llms*.txt` are deliberately NOT snippet roots, and
-# this is an ACKNOWLEDGED GAP rather than an oversight. llms.txt carries no
-# ```lute block at all; llms-full.txt carries 46, and measured against the
-# binary, 9 of its 12 whole documents fail standalone BY CONSTRUCTION — they are
-# flattened excerpts of pages whose project layout the surrounding prose
-# establishes, and 6 of the 12 have no byte-identical counterpart on any page,
-# so a mirror-inheritance rule would cover only a quarter of them. Treating a
-# whole document there as implicitly `check`-marked would therefore report ~9
-# errors on a correct file: the same false-failure trap that made checkability a
-# DECLARED property everywhere else in this script. Marking them would mean
-# putting fence meta into a machine-oriented plain-text bundle, which is a call
-# for that file's owner, not this script's.
-#
-# What DOES guard them today: the capability-hash pin below (it caught a
-# release-stale `78a2f619…` there), and every current-language-version claim,
-# via scripts/check-docs-consistency.py — which is what caught llms-full.txt's
-# three stale `lute version` transcript values. Their ```lute blocks themselves
-# are hand-verified only.
-
-# The capability-hash scan covers the same trees plus the two generated llms
-# bundles that mirror the website.
-HASH_SCAN_EXTRA = (
-    ROOT / "packages/website/public/llms.txt",
-    ROOT / "packages/website/public/llms-full.txt",
 )
 
 # Reference projects whose capabilitySnapshot a doc may legitimately quote: the
@@ -883,7 +846,7 @@ def capability_snapshots(lute: str) -> dict[str, str]:
 def check_pinned_hashes(known: dict[str, str], pages: list[pathlib.Path]) -> int:
     valid = set(known.values())
     seen = 0
-    for p in pages + [q for q in HASH_SCAN_EXTRA if q.is_file()]:
+    for p in pages:
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in HASH_RE.finditer(line):
                 seen += 1
@@ -1354,25 +1317,16 @@ def check_quoted_diagnostics(
     fences: list[dict],
     pinned: list[str],
     opted_out: list[tuple[str, str]],
-    unmarked: list[str] | None,
+    unmarked: list[str],
 ) -> None:
-    """Pin, opt out, or report every fence in one file that quotes output.
-
-    `unmarked is None` selects the MIRROR rule used for the llms bundles: they
-    are flattened copies of pages whose every quote is already declared, so
-    there is no independent authoring decision to declare there and an unmarked
-    quote must simply PIN. The marker still works if a future mirrored quote
-    needs the `unverified=` escape hatch; it is just not required.
-    """
+    """Pin, opt out, or report every fence in one file that quotes output."""
     for f in fences:
         where = f"{rel_page}:{f['line']}"
         recs = unwrap_records(f["body"])
         if f["diag_meta"] is None:
-            if not recs:
-                continue
-            if unmarked is not None:
+            if recs:
                 unmarked.append(f"{where}  ({len(recs)} record(s), first is [{recs[0][1]}])")
-                continue
+            continue
         else:
             marker_at = f"{rel_page}:{f['marker_line']}"
             marks, other = parse_meta(f["diag_meta"], DIAG_MARKERS)
@@ -1683,23 +1637,6 @@ def main() -> int:
                 f"fence, or `<!-- lute-diagnostics unverified=\"<reason>\" -->` "
                 f"if the quote is deliberately abridged.\n"
                 + "\n".join(f"      {w}" for w in root_unmarked_diags)
-            )
-
-    # The llms bundles are flattened mirrors of pages whose every quote is now
-    # declared, and they were already a scanned surface for the capability
-    # pin. They get the MIRROR rule (see `check_quoted_diagnostics`): no marker
-    # required, but every quote must pin. One of their eleven — the
-    # `E-DOMAIN-UNKNOWN` sentence at llms-full.txt:847 — is a byte-identical
-    # copy of a page quote, which is exactly the copy a reword would strand.
-    for bundle in HASH_SCAN_EXTRA:
-        if bundle.is_file():
-            check_quoted_diagnostics(
-                corpus,
-                bundle.relative_to(ROOT),
-                extract_fences(bundle),
-                pinned,
-                diag_opted_out,
-                None,
             )
 
     caps = capability_snapshots(lute)
