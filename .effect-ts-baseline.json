@@ -7,23 +7,7 @@
       "issue": "monotide-haus/lute#465"
     }
   },
-  "max-file-lines": {
-    "packages/player/src/cues/index.ts": {
-      "count": 1018,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/director/index.ts": {
-      "count": 1031,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/machine/playerMachine.ts": {
-      "count": 1080,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
+  "max-file-lines": {},
   "no-silent-swallow": {},
   "no-sync-fs-outside-try": {
     "packages/cli/src/index.ts": {
@@ -39,11 +23,5 @@
       "issue": "monotide-haus/lute#465"
     }
   },
-  "unguarded-union-split": {
-    "packages/player/src/director": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  }
+  "unguarded-union-split": {}
 }

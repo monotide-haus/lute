@@ -11,7 +11,7 @@ import type { Contract } from "@lute-lang/runtime";
 import { decode } from "./bindings/load.js";
 import type { BindingsInvalid } from "./bindings/load.js";
 import type { Bindings } from "./bindings/schema.js";
-import { bundleLocales } from "./cues/index.js";
+import { bundleLocales } from "./cues/text.js";
 import { make as makeDirector } from "./director/index.js";
 import type { Autosave, DirectorHandle, LinePacing } from "./director/index.js";
 import type { CueFactoryWrapper } from "./model.js";

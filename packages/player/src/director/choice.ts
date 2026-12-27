@@ -44,11 +44,14 @@ export const makeChoiceMenu = Effect.fn("Lute.Player.Director.makeChoiceMenu")(f
     const current = () => at === generation;
     return { current, offer: (event: MachineEvent) => queue(event, current) };
   };
+  let timer: Fiber.Fiber<void, never> | undefined;
+  const remaining = yield* SubscriptionRef.make<number>(0);
+  let paused = false;
   return {
-    opened,
-    show: (view: () => ChoiceView, seconds: Effect.Effect<number>) =>
+    show: (view: () => ChoiceView) =>
       Effect.gen(function* () {
         const { current, offer } = opened();
+        const seconds = SubscriptionRef.get(remaining);
         const asked = askMenu(presenter, view, seconds, offer, current, inTurn);
         fiber = yield* Effect.forkScoped(asked);
       }),
@@ -58,6 +61,36 @@ export const makeChoiceMenu = Effect.fn("Lute.Player.Director.makeChoiceMenu")(f
       fiber?.interruptUnsafe();
       fiber = undefined;
       return presenter.hideChoice;
+    }),
+    startCountdown: (from: number) =>
+      Effect.gen(function* () {
+        if (timer !== undefined) yield* Fiber.interrupt(timer);
+        paused = false;
+        const offer = opened().offer;
+        timer = yield* Effect.forkScoped(countdown(from, remaining, () => paused, offer));
+      }),
+    pauseCountdown: Effect.sync(() => {
+      paused = true;
+    }),
+    resumeCountdown: Effect.sync(() => {
+      paused = false;
+    }),
+    cancelCountdown: Effect.suspend(() =>
+      timer === undefined
+        ? Effect.void
+        : Fiber.interrupt(timer).pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                timer = undefined;
+              }),
+            ),
+          ),
+    ),
+    /** The countdown's part of stopping every timer. */
+    stopCountdown: Effect.gen(function* () {
+      if (timer !== undefined) yield* Fiber.interrupt(timer);
+      timer = undefined;
+      paused = false;
     }),
   };
 });
@@ -106,7 +139,7 @@ const askMenu = (
 };
 
 /** Count a timed choice down in tenths of a second, then offer its expiry. */
-export const countdown = (
+const countdown = (
   from: number,
   seconds: SubscriptionRef.SubscriptionRef<number>,
   paused: () => boolean,

@@ -2,7 +2,8 @@
 import { Context, Effect, Exit, Layer, Result, Schema, Semaphore, SubscriptionRef } from "effect";
 import { Session as RuntimeSession } from "@lute-lang/runtime";
 import type { Contract, Errors } from "@lute-lang/runtime";
-import { declaredRaises, recordTranslations } from "../cues/index.js";
+import { declaredRaises } from "../cues/plugin.js";
+import { recordTranslations } from "../cues/text.js";
 import type {
   Bindings,
   Input,
