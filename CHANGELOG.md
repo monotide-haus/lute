@@ -66,6 +66,7 @@ table.
 - `@lute-lang/player`: a save or a delete the reader asked for that fails no longer shows the Halted screen. It is logged and told, and the line, the choice, its countdown and the open screen stay as they were. A load whose save cannot be read no longer stops the running story before it fails: the story goes on, and Continue or a load from the title stays at the title. (#468)
 - `@lute-lang/player`: read history that cannot be written no longer leaves the story stuck after its last line, with no choice and nothing logged. A settings write that fails is now logged and told; it used to be dropped without a word. An autosave or lineage write that fails is told once. (#468)
 - `@lute-lang/player-web`: a slot whose save cannot be read is named as such, and the load screen lists it, with no Load button. It used to read `Slot in use` when saving and was missing when loading. A list of saves that cannot be read is said so, instead of showing empty slots. (#468)
+- `@lute-lang/player-web`: a long save label stays inside its card on the save and load screens, in at most two lines ending in an ellipsis, instead of running under the next card.
 
 ## [0.55.0] - 2026-12-26
 
