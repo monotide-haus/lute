@@ -3,7 +3,7 @@ title: Providers and catalog
 description: Snapshot-first provider resolution, including why the checker never depends on a live catalog, the --providers flag, catalog refresh re-stamping, and capabilitySnapshot.
 ---
 
-Plugins add **providers** — id registries that supply the concrete ids a directive's attrs resolve against (background locations, music tracks, character ids, asset ids). Compiler and checker correctness must **never depend on a live or remote catalog**, so providers resolve against a pinned **snapshot artifact** on disk. The parser never calls providers; only the checker does.
+Plugins add **providers**: id registries that supply the concrete ids a directive's attrs resolve against (background locations, music tracks, character ids, asset ids). Compiler and checker correctness must **never depend on a live or remote catalog**, so providers resolve against a pinned **snapshot artifact** on disk. The parser never calls providers; only the checker does.
 
 ## Snapshot-first resolution
 

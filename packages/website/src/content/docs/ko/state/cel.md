@@ -1,6 +1,6 @@
 ---
 title: CEL 표현식
-description: 제한된 Lute-CEL 프로필 — 모든 조건과 대입의 기반이 되는 폐쇄 환경, CEL이 나타나는 위치, 허용되는 팩트 질의 표면, 인라인 CEL 문자열로 컴파일되는 방식을 설명합니다.
+description: 제한된 Lute-CEL 프로필은 모든 조건과 대입의 기반이 되는 폐쇄 환경입니다. CEL이 나타나는 위치, 허용되는 팩트 질의 표면, 인라인 CEL 문자열로 컴파일되는 방식을 설명합니다.
 ---
 
 Lute의 모든 조건과 모든 `::set` 우변은 [CEL](https://cel.dev)입니다. 즉, 종료가 보장되고 부작용이 없으며, **Lute-CEL 프로필**이라는 극도로 제한된 부분집합 아래에서 해석됩니다. CEL은 언어를 *튜링 완전하지 않고 전체적으로 만들기* 위한 장치입니다. 어디에도 호스트 언어(JS, Lua, …) 평가가 없습니다.
@@ -54,7 +54,7 @@ defs:
 @narrator: This is your {{user.deaths:ordinal}} death.
 ```
 
-조건은 선언된 상태 경로와, 선언 없이 엔진이 쓰는 예약 경로를 읽습니다. 예약 경로에는 퀘스트 슬롯 `quest.<id>.state`, `quest.<id>.activatedAt`, `quest.<id>.objectives.<o>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy` 및 `quest.<id>.objectives.<o>.failed`가 있습니다. 또한 로어 엔트리 플래그 `entry.<id>.read`(런 계층)와 `entry.<id>.everRead`(사용자 계층, 0.22.0부터), 0.23.0부터 `prev.run.<path>`는 이전 런이 끝났을 때 각 선언된 `run.<path>`가 가졌던 값입니다(항상 미설정일 수 있음; [이전 런](/ko/state/state-model/#이전-런) 참고). 그리고 스키마가 [시계](/ko/language/clock/)를 선언한 경우 `clock.index`, `clock.weekday`, `clock.weekdayLabel`(0.24.0)이 있습니다. 이 중 어느 것도 `::set` 대상이 될 수 없습니다 — [엔진이 쓰는 경로](/ko/state/state-model/#엔진이-쓰는-경로)를 참고하세요.
+조건은 선언된 상태 경로와, 선언 없이 엔진이 쓰는 예약 경로를 읽습니다. 예약 경로에는 퀘스트 슬롯 `quest.<id>.state`, `quest.<id>.activatedAt`, `quest.<id>.objectives.<o>.done`, 그리고 0.24.0부터 `quest.<id>.failedBy` 및 `quest.<id>.objectives.<o>.failed`가 있습니다. 또한 로어 엔트리 플래그 `entry.<id>.read`(런 계층)와 `entry.<id>.everRead`(사용자 계층, 0.22.0부터), 0.23.0부터 `prev.run.<path>`는 이전 런이 끝났을 때 각 선언된 `run.<path>`가 가졌던 값입니다(항상 미설정일 수 있음; [이전 런](/ko/state/state-model/#이전-런) 참고). 그리고 스키마가 [시계](/ko/language/clock/)를 선언한 경우 `clock.index`, `clock.weekday`, `clock.weekdayLabel`(0.24.0)이 있습니다. 이 중 어느 것도 `::set` 대상이 될 수 없습니다. [엔진이 쓰는 경로](/ko/state/state-model/#엔진이-쓰는-경로)를 참고하세요.
 
 관계형 계층이 사용 중이면 조건은 제한된 술어 표면을 통해 팩트 데이터베이스도 읽을 수 있습니다: `holds('rel', ['args|_'])`(현재 유효한 멤버십, 어떤 슬롯이든 `_`일 수 있음), `count('rel', ['args|_']) OP n`(서로 다른 유효 튜플 수), `countDistinct('rel', ['args|_'], int) OP n`(0.24.0부터: 리스트 요소가 `'_'`인 0부터 시작하는 위치의 서로 다른 값. 따라서 `countDistinct('sawAt', ['_', '_', '_'], 0)`은 서로 다른 목격자를 세고, `count('sawAt', ['_', '_', '_'])`은 목격 횟수를 셉니다), 그리고 `validAt('rel', ['args|_'], T)`(기본 관계에 대한 과거 시점 형식)입니다. `T`는 `narrativeTime` 표현식으로, `now()`이거나 작성자가 이름을 지정할 수 있는 유일한 경로인 `quest.<id>.activatedAt`입니다([퀘스트와 씬](/ko/language/quests-and-scenes/) 참고). 집계 아래의 조인은 [파생 관계](/ko/state/facts-and-datalog/)로 표현하며, 여러 관계를 쓰는 `count`는 절대 사용하지 않습니다. `<match on>` subject는 스칼라/enum 경로로 유지해야 합니다. 팩트 질의는 가드 안에서만 사용하며, 어떤 팩트 질의도 규칙의 `cel()` 가드 안에 나타날 수 없습니다.
 
@@ -81,7 +81,7 @@ defs:
 
 ## 컴파일 대상
 
-`@ref` 매크로는 **컴파일 타임**에 확장됩니다. 그 결과인 인라인 CEL 문자열은 평면 명령 레코드 아티팩트에 담기며, 엔진이 **런타임**에 평가합니다. 모든 것이 평면 레코드와 CEL 문자열로 디슈거됩니다 — 이것이 컴파일러↔엔진 계약입니다. 미설정 센티넬은 CEL `null`입니다(`!has(path)` 또는 `<when is="unset">` arm으로 검사). 문자열 `'unset'`은 절대 아닙니다. 따라서 해당 문자열과 비교하면 `E-UNSET-LITERAL`입니다. 유일한 예외는 `quest.<id>.state`입니다. 이 값은 항상 대입되어 있고 `unset`이 첫 생명 주기 멤버이므로, `quest.q.state == 'unset'`은 “아직 시작하지 않음”을 검사하는 올바른 방법입니다. `has(quest.q.state)`는 항상 true이므로 `W-QUEST-STATE-HAS`입니다. dsl 0.26.0부터 값이 이름의 폐쇄 집합인 경로 — enum 경로, `occasion.target`, 퀘스트의 `state` 또는 `failedBy`, `scene.choices.<id>`, enum 매개변수, `$`(`<match>` 안에서 사용됨) — 와 비교하는 문자열은 `==`, `!=`(어느 쪽이든), 또는 `in [...]` 요소로 사용하든 그 집합의 멤버여야 합니다. `quest.q.state == 'actve'`는 `E-WHEN-LITERAL-DOMAIN`입니다(`` did you mean `'active'`? ``). 이는 비교가 일으킬 데드 가드 오류 대신 외부 `<when is>` 리터럴이 받는 코드입니다.
+`@ref` 매크로는 **컴파일 타임**에 확장됩니다. 그 결과인 인라인 CEL 문자열은 평면 명령 레코드 아티팩트에 담기며, 엔진이 **런타임**에 평가합니다. 모든 것이 평면 레코드와 CEL 문자열로 디슈거되며, 이것이 컴파일러↔엔진 계약입니다. 미설정 센티넬은 CEL `null`입니다(`!has(path)` 또는 `<when is="unset">` arm으로 검사). 문자열 `'unset'`은 절대 아닙니다. 따라서 해당 문자열과 비교하면 `E-UNSET-LITERAL`입니다. 유일한 예외는 `quest.<id>.state`입니다. 이 값은 항상 대입되어 있고 `unset`이 첫 생명 주기 멤버이므로, `quest.q.state == 'unset'`은 “아직 시작하지 않음”을 검사하는 올바른 방법입니다. `has(quest.q.state)`는 항상 true이므로 `W-QUEST-STATE-HAS`입니다. dsl 0.26.0부터 값이 이름의 폐쇄 집합인 경로와 비교하는 문자열은 `==`, `!=`(어느 쪽이든), 또는 `in [...]` 요소 중 무엇으로 비교하든 그 집합의 멤버여야 합니다. 이런 경로에는 enum 경로, `occasion.target`, 퀘스트의 `state` 또는 `failedBy`, `scene.choices.<id>`, enum 매개변수, `<match>` 안에서 쓰는 `$`가 있습니다. `quest.q.state == 'actve'`는 `E-WHEN-LITERAL-DOMAIN`입니다(`` did you mean `'active'`? ``). 이는 비교가 일으킬 데드 가드 오류 대신 외부 `<when is>` 리터럴이 받는 코드입니다.
 
 ## 0.32 표준 CEL 계약
 
