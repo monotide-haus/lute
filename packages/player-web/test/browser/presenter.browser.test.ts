@@ -1,7 +1,7 @@
-import { Effect, Fiber, Layer } from "effect";
+import { Deferred, Effect, Fiber, Layer, Stream } from "effect";
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type Application } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
-import type { Bindings, Stage, StageCue } from "@lute-lang/player";
+import type { Bindings, PlayerAction, Stage, StageCue } from "@lute-lang/player";
 import type { Layers, Theme } from "../../src/engine/types.js";
 import { PixiApp } from "../../src/engine/app.js";
 import { World } from "../../src/engine/world.js";
@@ -78,7 +78,7 @@ const withPresenter = async (
     presenter: PixiPresenter,
     pixi: { readonly layers: Layers; readonly app: Application },
   ) => Promise<void>,
-  extra: Pick<PresenterOptions, "debug"> = {},
+  extra: Pick<PresenterOptions, "debug" | "beforeAction"> = {},
 ): Promise<void> => {
   const element = document.createElement("div");
   element.style.width = "320px";
@@ -121,6 +121,41 @@ const actorCue = (
 });
 
 describe("PixiPresenter scene cues", () => {
+  it("answers a pick once, through showChoice, after what an action waits for", async () => {
+    const unlocked = Deferred.makeUnsafe<void>();
+    await withPresenter(
+      async (presenter) => {
+        const actions: PlayerAction[] = [];
+        const reading = Effect.runFork(
+          Stream.runForEach(presenter.actions, (action) => Effect.sync(() => actions.push(action))),
+        );
+        let answer: string | undefined;
+        const answered = Effect.runPromise(
+          presenter.showChoice(
+            {
+              id: "menu-1",
+              construct: "branch",
+              prompt: "Choose",
+              timeout: 10,
+              default: "first",
+              options: [{ id: "first", text: "First", exit: false, once: false, verdict: "open" }],
+            },
+            Stream.empty,
+          ),
+        ).then((option) => (answer = option));
+        presenter.handleChoiceKey("1");
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        expect(answer).toBeUndefined();
+        Effect.runSync(Deferred.succeed(unlocked, undefined));
+        await expect(answered).resolves.toBe("first");
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        expect(actions).toEqual([]);
+        await Effect.runPromise(Fiber.interrupt(reading));
+      },
+      { beforeAction: Deferred.await(unlocked) },
+    );
+  });
+
   it("stages backgrounds with bound time variants", async () =>
     withPresenter(async (presenter, pixi) => {
       await Effect.runPromise(

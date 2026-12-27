@@ -303,6 +303,25 @@ const settledEndsSkip: Transition = (_args, enq) => {
   return { target: "#playerModeNormal", context: { mode: "normal" } };
 };
 
+const readerRollback: Transition = (args, enq) => {
+  if (noOverlay(args)) emit(enq, { type: "rollback" });
+};
+
+/** Left for the title: no choice, countdown or line of the run stays. */
+const leftForTitle: Transition = ({ context, event }) => {
+  if (event.type !== "confirm" || !event.yes || context.pendingConfirm?.type !== "toTitle") return;
+  return {
+    target: "#playerStoryRunning",
+    context: { await: undefined, line: undefined, countdownRemaining: undefined },
+  };
+};
+
+const releaseShown: Transition = (args, enq) => {
+  if (!noOverlay(args)) return;
+  emit(enq, { type: "line.release" });
+  return { target: "#playerStoryRunning", context: { line: undefined, autoPending: false } };
+};
+
 const initial = setup({
   schemas: { context: types<PlayerMachineContext>(), events: eventSchemas },
 });
@@ -472,10 +491,7 @@ export const playerMachine = initial.createMachine({
                 context: { line: undefined, autoPending: false },
               };
             },
-            rollback: ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "rollback" });
-            },
+            rollback: readerRollback,
             "line.shown": ({ context, event }, enq) => {
               if (context.advanceBuffered && context.mode !== "skip") {
                 emit(enq, { type: "line.release" });
@@ -505,30 +521,13 @@ export const playerMachine = initial.createMachine({
         shown: {
           id: "playerStoryShown",
           on: {
-            advance: ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "line.release" });
-              return {
-                target: "#playerStoryRunning",
-                context: { line: undefined, autoPending: false },
-              };
-            },
-            "auto.elapsed": ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "line.release" });
-              return {
-                target: "#playerStoryRunning",
-                context: { line: undefined, autoPending: false },
-              };
-            },
+            advance: releaseShown,
+            "auto.elapsed": releaseShown,
             "line.released": ({ context }) => ({
               target: "#playerStoryRunning",
               context: { line: undefined, autoPending: false },
             }),
-            rollback: ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "rollback" });
-            },
+            rollback: readerRollback,
           },
         },
         choice: {
@@ -573,10 +572,7 @@ export const playerMachine = initial.createMachine({
                 context: { await: undefined, countdownRemaining: undefined },
               };
             },
-            rollback: ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "rollback" });
-            },
+            rollback: readerRollback,
           },
         },
         bridge: {
@@ -599,10 +595,7 @@ export const playerMachine = initial.createMachine({
           id: "playerStoryIdle",
           on: {
             "batch.settled": settled,
-            rollback: ({ context }, enq) => {
-              if (context.overlayStack.length !== 0 || context.uiHidden) return;
-              emit(enq, { type: "rollback" });
-            },
+            rollback: readerRollback,
           },
         },
         ended: {
@@ -629,6 +622,7 @@ export const playerMachine = initial.createMachine({
         "line.released": () => undefined,
         "save.done": () => undefined,
         "batch.settled": settled,
+        confirm: leftForTitle,
         // A `failed` reaches only the flow; this takes the story with it.
         halted: {
           target: "#playerStoryHalted",
