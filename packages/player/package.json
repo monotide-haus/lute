@@ -34,6 +34,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
     "@lute-lang/runtime": "workspace:*",
     "@types/bun": "catalog:",

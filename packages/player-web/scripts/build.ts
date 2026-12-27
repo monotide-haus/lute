@@ -16,7 +16,7 @@ if (!result.success) {
   process.exit(1);
 }
 if (!existsSync(join(dist, "index.js"))) process.exit(1);
-const declarations = Bun.spawnSync(["tsc", "-p", join(pkg, "tsconfig.build.json")], {
+const declarations = Bun.spawnSync(["effect-tsgo", "tsc", "-p", join(pkg, "tsconfig.build.json")], {
   cwd: pkg,
   stdout: "inherit",
   stderr: "inherit",

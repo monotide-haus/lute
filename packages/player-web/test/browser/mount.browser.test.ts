@@ -48,4 +48,11 @@ describe("a mount that fails", () => {
     expect(destroy).toHaveBeenCalled();
     expect(error).not.toBe(closing);
   });
+
+  it("rejects with what PixiJS refused to start with", async () => {
+    const refused = new Error("no renderer");
+    vi.spyOn(Application.prototype, "init").mockRejectedValue(refused);
+    const element = document.createElement("div");
+    await expect(mountPlayer(element, options)).rejects.toBe(refused);
+  });
 });

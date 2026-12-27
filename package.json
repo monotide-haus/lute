@@ -12,6 +12,7 @@
       "@effect/platform-browser": "4.2.2",
       "@effect/platform-bun": "4.2.2",
       "@effect/platform-node-shared": "4.2.2",
+      "@effect/tsgo": "0.80.0",
       "@effect/vitest": "4.2.2",
       "@fontsource-variable/jetbrains-mono": "^5.2.5",
       "@fontsource-variable/libre-caslon-condensed": "^5.3.1",
@@ -44,6 +45,7 @@
     }
   },
   "devDependencies": {
+    "@effect/tsgo": "catalog:",
     "typescript": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:"

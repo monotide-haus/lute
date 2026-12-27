@@ -134,7 +134,7 @@ const runMount = (
     // Built in the caller's scope: the app, its canvas and the ticker live
     // until the player is unmounted (`Effect.provide(layer)` would close them
     // as soon as this effect returned).
-    const services = yield* Layer.build(worldLayer);
+    const services = yield* Layer.build(worldLayer).pipe(Effect.mapError((error) => error.cause));
     const pixi = Context.get(services, PixiApp);
     const world = Context.get(services, World);
     const assetsOptions: PixiAssetsOptions = { assetsBase, backend: createPixiAssetsBackend() };

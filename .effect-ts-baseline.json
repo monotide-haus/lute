@@ -100,23 +100,6 @@
       "issue": "monotide-haus/lute#465"
     }
   },
-  "no-direct-tsc": {
-    "packages/player-web/scripts/build.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/scripts/build.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/runtime/scripts/build.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
   "no-silent-swallow": {},
   "no-sync-fs-outside-try": {
     "packages/cli/src/index.ts": {
