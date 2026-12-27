@@ -1,6 +1,6 @@
 /**
  * The core's shared vocabulary (docs/player/architecture.md "Module contracts").
- * Modules import only this file, `ports/`, and `@lute-lang/runtime`.
+ * Modules import only this file, `errors.ts`, `ports/`, and `@lute-lang/runtime`.
  */
 import type { Effect, Scope, Stream, SubscriptionRef } from "effect";
 import type { Contract, Program } from "@lute-lang/runtime";

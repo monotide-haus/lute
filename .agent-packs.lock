@@ -1,7 +1,7 @@
 {
   "schema": "agent-packs-lock/1",
   "writer": "forca 0.160.82",
-  "declaration": "sha256:adffdee5908af75d81c7761530ed31290729842fd647ab452f43a4d475c78d04",
+  "declaration": "sha256:10ce1f695ee20eb2301e2ff61169f4ba05499689862bbb83f399114dc4e6f2a5",
   "harnesses": [],
   "packs": {
     "cli-design": {

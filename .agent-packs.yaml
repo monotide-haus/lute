@@ -17,7 +17,6 @@ packs:
   effect-ts:
     version: 27.1.1
     config:
-      baseline: .effect-ts-baseline.json
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
       # The files a person or a tool starts, and `mountPlayer`, the Promise facade
       # for hosts without Effect: there the environment is read and Effects are run.

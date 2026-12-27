@@ -12,7 +12,6 @@ on:
       - "package.json"
       - "bun.lock"
       - ".agent-packs.yaml"
-      - ".effect-ts-baseline.json"
       - ".github/workflows/packs.yml"
   pull_request:
     paths: *checked

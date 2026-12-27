@@ -4,6 +4,7 @@ import { Session as RuntimeSession } from "@lute-lang/runtime";
 import type { Contract, Errors } from "@lute-lang/runtime";
 import { declaredRaises } from "../cues/plugin.js";
 import { recordTranslations } from "../cues/text.js";
+import { SaveIncompatible } from "../errors.js";
 import type {
   Bindings,
   Input,
@@ -23,10 +24,7 @@ export class NothingToRollback extends Schema.TaggedError<NothingToRollback>()(
   },
 ) {}
 
-/** A save belongs to another runtime program or cannot be restored. */
-export class SaveIncompatible extends Schema.TaggedError<SaveIncompatible>()("SaveIncompatible", {
-  message: Schema.String,
-}) {}
+export { SaveIncompatible };
 
 /** Result of resolving the configured idle flow. */
 export type IdleResult =
