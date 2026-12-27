@@ -14,7 +14,7 @@ import {
 } from "effect";
 import { createActor } from "xstate";
 import { makeBatches } from "./batch.js";
-import { countdown, makeChoiceMenu } from "./choice.js";
+import { makeChoiceMenu } from "./choice.js";
 import { makeReport } from "./failure.js";
 import { makeHost } from "./host.js";
 import { makeRestores } from "./restore.js";
@@ -175,9 +175,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
   const work = yield* Queue.unbounded<Work>();
   const actor = createActor(playerMachine);
-  let countdownFiber: Fiber.Fiber<void, never> | undefined;
-  const countdownRef = yield* SubscriptionRef.make<number>(0);
-  let countdownPaused = false;
   // Spec 0.47.0 §2.2: the bundle's locales; a saved locale it does not carry reads source text.
   const { source: sourceLocale, locales } = bundleLocales(options.bundle);
   const localeOf = (value: Settings): string =>
@@ -256,9 +253,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
 
   const stopTimers = Effect.fn("Lute.Player.Director.stopTimers")(function* () {
-    if (countdownFiber !== undefined) yield* Fiber.interrupt(countdownFiber);
-    countdownFiber = undefined;
-    countdownPaused = false;
+    yield* choiceMenu.stopCountdown;
     yield* stopAuto;
   });
 
@@ -318,36 +313,17 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "auto.cancel":
         return cancelAuto();
       case "countdown.start":
-        return Effect.gen(function* () {
-          if (countdownFiber !== undefined) yield* Fiber.interrupt(countdownFiber);
-          countdownPaused = false;
-          const offer = choiceMenu.opened().offer;
-          countdownFiber = yield* Effect.forkScoped(
-            countdown(command.seconds, countdownRef, () => countdownPaused, offer),
-          );
-        });
+        return choiceMenu.startCountdown(command.seconds);
       case "countdown.pause":
-        return Effect.sync(() => {
-          countdownPaused = true;
-        });
+        return choiceMenu.pauseCountdown;
       case "countdown.resume":
-        return Effect.sync(() => {
-          countdownPaused = false;
-        });
+        return choiceMenu.resumeCountdown;
       case "countdown.cancel":
-        return countdownFiber === undefined
-          ? Effect.void
-          : Fiber.interrupt(countdownFiber).pipe(
-              Effect.andThen(
-                Effect.sync(() => {
-                  countdownFiber = undefined;
-                }),
-              ),
-            );
+        return choiceMenu.cancelCountdown;
       case "choice.show": {
         const locale = localeOf(live.settings);
         const view = () => factory.choiceView(command.await, locale);
-        return choiceMenu.show(view, SubscriptionRef.get(countdownRef));
+        return choiceMenu.show(view);
       }
       case "choice.hide":
         // A menu still open (a timeout or an action answered) is interrupted: it has no say left.
