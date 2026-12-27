@@ -202,27 +202,48 @@ jobs:
           fi
 
       # The two files an agent reads are written by the build. Every English
-      # page but the landing is in both, once, and code survives whole.
+      # page but the landing is in both, once, and llms-full.txt holds each line
+      # of it but the marker comments, in order. Blank lines are not compared.
       - name: llms.txt and llms-full.txt carry the pages
         working-directory: packages/website
         run: |
           bun -e '
             const { readFileSync } = require("node:fs");
             const read = (path) => readFileSync(path, "utf8");
-            const index = read("dist/llms.txt"), full = read("dist/llms-full.txt");
+            const written = (lines) => "\n" + lines.filter((line) => line.trim()).join("\n") + "\n";
             const count = (text, part) => text.split(part).length - 1;
+            const text = (body) => {
+              let fence = "", comment = "";
+              return body.split("\n").filter((line) => {
+                const bare = line.trim();
+                if (fence) {
+                  if (bare.startsWith(fence) && !bare.replace(/^[`~]+/, "")) fence = "";
+                  return true;
+                }
+                if (!comment) {
+                  fence = bare.match(/^(`{3,}|~{3,})/)?.[1] ?? "";
+                  comment = line.startsWith("<!--") ? "-->" : line.startsWith("{/*") ? "*/}" : "";
+                  if (!comment) return true;
+                }
+                const end = line.indexOf(comment);
+                if (end < 0) return false;
+                const rest = line.slice(end + comment.length).trim();
+                comment = "";
+                return rest !== "";
+              });
+            };
+            const index = read("dist/llms.txt"), full = written(read("dist/llms-full.txt").split("\n"));
             const docs = "src/content/docs/", bad = [];
             for (const file of new Bun.Glob("**/*.{md,mdx}").scanSync(docs)) {
               if (file === "index.mdx" || file.startsWith("ko/")) continue;
-              const { title } = Bun.YAML.parse(read(docs + file).split("---")[1]);
+              const [, head, body] = read(docs + file).match(/^---\n([^]*?)\n---\n([^]*)$/);
+              const { title, description } = Bun.YAML.parse(head);
               const url = `https://lute-lang.vercel.app/${file.replace(/\.mdx?$/, "").replace(/\/index$/, "")}/`;
-              if (count(full, `# ${title}\n\nSource: ${url}\n`) !== 1) bad.push(`llms-full.txt: ${file}`);
+              const page = written([`# ${title}`, `Source: ${url}`, `> ${description}`, ...text(body)]);
+              if (count(full, page) !== 1) bad.push(`llms-full.txt: ${file}`);
               if (count(index, `- [${title}](${url})`) !== 1) bad.push(`llms.txt: ${file}`);
             }
-            const [block] = read(docs + "getting-started/first-scene.md").match(/^```lute[^]*?^```$/m);
-            if (!full.includes(block)) bad.push("llms-full.txt: the first lute block of first-scene.md is not whole");
-            if (full.includes("<!-- lute-diagnostics")) bad.push("llms-full.txt: a marker comment is left");
-            if (bad.length) throw new Error("\n" + bad.join("\n"));
+            if (bad.length) throw new Error("not carried whole, once:\n" + bad.join("\n"));
           '
 
       # Colour findings must stay at zero; the dated waivers in

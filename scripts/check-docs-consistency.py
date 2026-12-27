@@ -526,6 +526,11 @@ def main() -> int:
     # not, and it went eight releases stale in a block quoting a real file.
     pages = docs_content_pages() + repo_doc_pages()
     claims = sum(check_version_claims(page, lang_version) for page in pages)
+    check(
+        claims > 0,
+        "no docs page carries a current-language-version claim this script can "
+        "find; did the wording change? Update VERSION_CLAIM_PATTERNS.",
+    )
 
     # 1b. The IR schema for the current IR major.minor exists.
     ir_mm = ".".join(ir_version.split(".")[:2])
