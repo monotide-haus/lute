@@ -115,7 +115,7 @@ function loaderPresent(prefix: string): boolean {
         return true;
       }
     } catch {
-      // Directory unreadable or missing; try the next one.
+      // failure-policy: a directory unreadable or missing holds no loader; try the next one.
     }
   }
   return false;
@@ -232,6 +232,7 @@ function tryRealpath(p: string): string {
   try {
     return realpathSync(p);
   } catch {
+    // failure-policy: a path that does not resolve is compared as it is written.
     return p;
   }
 }
@@ -288,7 +289,7 @@ function replaceWith(bin: string, args: string[]): void {
   try {
     execve.call(process, bin, [bin, ...args], process.env);
   } catch {
-    // Not replaced (e.g. a file the system cannot execute): the child path below handles it.
+    // failure-policy: not replaced (e.g. a file the system cannot execute): the child path below runs it.
   } finally {
     process.emitWarning = emitWarning;
   }
