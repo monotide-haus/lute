@@ -6,7 +6,7 @@ use crate::check::{Diagnostic, Document};
 /// keys the meta parse admits) for `doc`, plus the kind diagnostics (dsl 0.2.0
 /// §3.1). Unresolved defaults to `Scene`, the degrade-safe path; a fragment
 /// opened standalone takes its import role from its shape. One rule for
-/// [`fold_env`] and every caller that lifts frontmatter on its own
+/// [`fold_env`](crate::check::fold_env) and every caller that lifts frontmatter on its own
 /// ([`crate::ProjectDocs::parse`]), so both see the same typed metadata.
 pub(crate) fn resolve_kinds(
     doc: &Document,

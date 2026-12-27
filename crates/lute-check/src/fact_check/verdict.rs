@@ -77,7 +77,7 @@ impl SlotVerdict {
         self.newly(false)
     }
 
-    /// dsl 0.23.0 §10: a dead-guard error reported as [`W_WIP`] when the
+    /// dsl 0.23.0 §10: a dead-guard error reported as [`W_WIP`](super::W_WIP) when the
     /// guard is dead only for want of content not written yet.
     pub(crate) fn grade(&self, d: Diagnostic) -> Diagnostic {
         if !self.wip {

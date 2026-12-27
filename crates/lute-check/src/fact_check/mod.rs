@@ -314,7 +314,7 @@ enum Atom {
     Undecided,
 }
 
-/// An owned [`HoldsVerdict`]; a guaranteed query carries its reason, an
+/// An owned [`HoldsVerdict`](crate::fact_env::HoldsVerdict); a guaranteed query carries its reason, an
 /// impossible one the stable fact that defeats it, if any, an excluded one
 /// (dsl 0.25.0 §1) why it cannot hold.
 enum HoldsOutcome {

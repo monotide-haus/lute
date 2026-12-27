@@ -384,7 +384,7 @@ fn undecide_ids_mut_entry(entry: &mut EntryExpr, ids: &[u64]) {
     }
 }
 
-/// The §2.1/§2.3 entry point (mirrors [`decide_slot`]'s expand-then-parse
+/// The §2.1/§2.3 entry point (mirrors [`decide_slot`](super::decide_slot)'s expand-then-parse
 /// pipeline exactly, so the lint and R2 can never see different trees for
 /// the same raw text): expand `@def`s, re-parse MARKED, collect every
 /// faulty literal comparison, then (§2.3) re-decide a COPY of the tree with

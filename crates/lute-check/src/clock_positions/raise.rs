@@ -157,7 +157,7 @@ impl<'c> RaiseModel<'c> {
     /// declared raise reaches the answerer ([`crate::raises::RaiseTable::reaches`]), so the
     /// occasion counts as raised at every position — only schedule-only
     /// claims go; the `when` is still judged. `None` without a clock, when
-    /// `when` reads no clock path, or past [`MAX_POSITIONS`].
+    /// `when` reads no clock path, or past [`MAX_POSITIONS`](super::MAX_POSITIONS).
     fn new(
         when: &str,
         prev: Option<&str>,

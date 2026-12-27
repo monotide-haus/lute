@@ -33,7 +33,7 @@ impl Walk<'_, '_> {
     /// `<on>` arm (§4.4), so it gets the SAME may-write join as [`Self::on`].
     /// `done` is a value READ (like a `<match>` subject,
     /// [`Self::match_arms`]) — it does not gate the body, so it is checked
-    /// via [`check_reads`], not [`apply_condition`]. `when` DOES gate
+    /// via [`check_reads`](super::reads::check_reads), not [`apply_condition`]. `when` DOES gate
     /// visibility (mirrors a hub/branch choice guard) and proves paths for
     /// this arm only. Like a handler, it starts from the walk's entry flow
     /// at a point no route of the body reaches.

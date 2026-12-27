@@ -6,7 +6,7 @@ use super::state::{prev_run_mirrors, results_under, state_decl_report};
 use crate::check::{CelArena, DefTable, SchemaImports, Type};
 
 /// The project-wide fold stages over `imports`, run once per vocab (spec
-/// 0.49.0 §9.2): what [`fold_env`] reuses for a document that changes none
+/// 0.49.0 §9.2): what [`fold_env`](crate::check::fold_env) reuses for a document that changes none
 /// of their inputs. The frontmatter-reading stages run against an empty
 /// frontmatter spanning [`crate::vocab::KEY_PLACEHOLDER`]; a diagnostic that
 /// carries it depends on the document, and the stage is then rerun per

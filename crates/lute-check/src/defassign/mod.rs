@@ -254,7 +254,7 @@ struct Flow {
 /// `E-MAYBE-UNSET` here, mirrored by path (connectivity T11/§4.3's
 /// `crate::envelope::check_envelope` reclassifies exactly these reads
 /// against a node's project-wide `Env` instead of re-deriving its own
-/// read-collection walk — see [`check_read`]'s doc comment for why a
+/// read-collection walk — see [`check_read`](reads::check_read)'s doc comment for why a
 /// schema-defaulted read is safely excluded here too).
 ///
 /// `assume` is the condition the whole node stream runs under (dsl 0.24.0): a
@@ -371,7 +371,7 @@ pub(crate) fn assumed_present(assume: Option<&CelSlot>, cx: &Scope<'_>) -> Assig
 /// [`check_definite_assignment`] call.
 ///
 /// dsl 0.10.0 §12.2: intra-expression narrowing DOES run here. Before 0.10.0
-/// this reused [`check_reads`], on the argument that `has(p)` in a quest-entry
+/// this reused [`check_reads`](reads::check_reads), on the argument that `has(p)` in a quest-entry
 /// predicate "proves nothing, because there is no guarded body to prove into".
 /// That conflated two different guarantees. There is indeed no body — nothing
 /// here may leak into a caller's lattice, and nothing does: the `Assigned` below

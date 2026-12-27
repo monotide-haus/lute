@@ -9,7 +9,7 @@ use lute_syntax::ast::{Arm, Node};
 /// `nodes` never writes, in a scene another scene may precede, says
 /// that a single file cannot see those scenes and whole-project `lute check`
 /// decides it. `reads[i]` is the path of the i-th `E-MAYBE-UNSET` in
-/// `diags` ([`check_read`] pushes both together). The hint is part of the
+/// `diags` ([`check_read`](super::reads::check_read) pushes both together). The hint is part of the
 /// message both `check()` and whole-project `check`'s envelope pass derive, so
 /// the project pass still recognises the per-file diagnostic it replaces.
 pub(crate) fn hint_other_scenes(
