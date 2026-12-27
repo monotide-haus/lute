@@ -1,6 +1,6 @@
 ---
 title: Timeline & property tracks
-description: The <timeline> multi-track choreography block — a local clock, subject/channel/property tracks, absolute at offsets, and the one-writer-per-track rule.
+description: "The <timeline> multi-track choreography block: a local clock, subject/channel/property tracks, absolute at offsets, and the one-writer-per-track rule."
 ---
 
 A `<timeline>` is a bounded, non-interactive **choreography unit** with its own local clock. Where
@@ -27,19 +27,19 @@ as the playhead advances, and the whole block blocks the following content until
 </timeline>
 ```
 
-*(From [`docs/examples/marina-s01ep02.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/marina-s01ep02.lute) — the "finger-beam performance" as one four-track beat.)*
+*(From [`docs/examples/marina-s01ep02.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/marina-s01ep02.lute): the "finger-beam performance" as one four-track beat.)*
 
 ## Tracks and keys
 
 A `<track>` is identified by its key, given one of three ways:
 
-- **`subject="camera"`** — a subject track (a whole staged entity, e.g. the camera or a character).
-- **`channel="fg"`** — a channel track (a staging channel such as foreground CGs, vfx, sfx,
+- **`subject="camera"`**: a subject track (a whole staged entity, e.g. the camera or a character).
+- **`channel="fg"`**: a channel track (a staging channel such as foreground CGs, vfx, sfx,
   music).
-- **`subject="marina" property="pos"`** — a **property track**: split one subject across
+- **`subject="marina" property="pos"`**: a **property track**, which splits one subject across
   property-scoped concurrent tracks.
 
-Each track key must be **distinct** — one writer per key. Two `subject="camera"` tracks would
+Each track key must be **distinct**: one writer per key. Two `subject="camera"` tracks would
 silently fight and are rejected; a track with no usable key is `E-TRACK-KEY`.
 
 ### Property tracks
@@ -70,7 +70,7 @@ The keys `marina.pos`, `marina.opacity`, and `camera` are all distinct, so the c
 
 Within a `<timeline>` the local clock starts at `0`. For each track:
 
-- a clip's **`at`** is an **absolute** time on that clock — never a relative nudge;
+- a clip's **`at`** is an **absolute** time on that clock, never a relative nudge;
 - an **omitted** `at` starts the clip after the previous clip in that track (the first clip starts
   at `0.0`);
 - clips lower to the same flat command records, sorted by resolved time, with a final barrier at
@@ -93,7 +93,7 @@ its duration. Use it when the pause is the point.
 ## Constraints
 
 Tracks are **staging-only and non-interactive**: they hold `::` staging leaves (plus `::set` for
-state marks). No dialogue, prose, `<choice>`, `<branch>`, or `<match>` may appear inside — those
+state marks). No dialogue, prose, `<choice>`, `<branch>`, or `<match>` may appear inside, since those
 would make the beat reader-paced rather than clock-paced. Timelines do not nest, and are not
 admitted in quest documents. The checker warns when a timeline grows unwieldy (past roughly 8
 tracks, 12 clips per track, or 40 clips total).

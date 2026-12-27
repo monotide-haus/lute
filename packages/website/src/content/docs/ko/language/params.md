@@ -1,6 +1,6 @@
 ---
 title: 정의와 params
-description: defs에 선언하고 @name으로 참조하며 @name(args)로 매개변수화하는 이름 있는 타입 지정 CEL 매크로 — 언어의 재사용 가능한 값 레이어입니다.
+description: "defs에 선언하고 @name으로 참조하며 @name(args)로 매개변수화하는 이름 있는 타입 지정 CEL 매크로로, 언어의 재사용 가능한 값 레이어입니다."
 ---
 
 Lute의 모든 조건과 `::set` 오른쪽 값은 [CEL](https://cel.dev) 표현식입니다. 필요한 곳마다 조건을 반복하는 대신 **def**로 한 번 이름 붙이고 `@name`으로 참조합니다. def는 언어의 재사용 가능한 *값* 레이어이며, 스키마 재사용([가져오기](/ko/language/imports/)) 및 콘텐츠 재사용([컴포넌트와 extends](/ko/language/components-and-extends/))과는 다릅니다.
@@ -27,7 +27,7 @@ def는 `@name`으로 참조합니다. `@`는 **컴파일 타임 매크로**이�
 
 `@ref`는 필요한 타입이 def가 선언한 `type`과 일치하는 위치에 있어야 하며, 이름은 `defs`에 선언되어 있어야 합니다. def 이름과 param 이름은 식별자입니다(문자 또는 `_`로 시작하고 그 뒤에 문자, 숫자, `_`가 옴). 조건에서는 JavaScript 변수처럼 그대로 읽으므로 `lamp-lit`은 `lampLit`을 가리키는 `E-PATH-IDENT`입니다.
 
-디렉티브 속성의 ref는 **따옴표 없이** 씁니다 — `framing=@tight`. `framing="@tight"`은 리터럴 문자열 `@tight`이므로 `framing` 도메인이 `E-BAD-ENUM`으로 거부합니다. 속성 값은 표현식이 아니라 상수이므로 컴파일러는 def가 접히는 리터럴(`"framing": "closeUp"`)을 기록하고, 작성한 값과 동일하게 검사합니다(`E-BAD-ENUM`, `E-ATTR-TYPE`). 상태를 읽는 def는 접히지 않으며 해당 위치에서 사용하면 `E-ATTR-DEF-DYNAMIC`입니다. 대신 각 분기에 리터럴을 하나씩 두고 분기하세요.
+디렉티브 속성의 ref는 `framing=@tight`처럼 **따옴표 없이** 씁니다. `framing="@tight"`은 리터럴 문자열 `@tight`이므로 `framing` 도메인이 `E-BAD-ENUM`으로 거부합니다. 속성 값은 표현식이 아니라 상수이므로 컴파일러는 def가 접히는 리터럴(`"framing": "closeUp"`)을 기록하고, 작성한 값과 동일하게 검사합니다(`E-BAD-ENUM`, `E-ATTR-TYPE`). 상태를 읽는 def는 접히지 않으며 해당 위치에서 사용하면 `E-ATTR-DEF-DYNAMIC`입니다. 대신 각 분기에 리터럴을 하나씩 두고 분기하세요.
 
 ```lute
 <match subject="scene.affect.elena">
@@ -69,7 +69,7 @@ defs:
 
 *([`docs/examples/showcase/episode01.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/episode01.lute)의 호출 위치이며, 최소 매개변수화 def는 [`docs/examples/param-def.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/param-def.lute)에 있습니다.)*
 
-인수는 하나의 단위로 본문에 삽입됩니다. 원자 인수 — 경로, 정수 또는 소수 리터럴, 일반 문자열 리터럴, 또는 이미 괄호로 묶인 그룹 — 는 그대로 들어가므로 `@atLeast(3)`은 `(user.level >= 3)`으로 확장됩니다. 그 밖의 것은 괄호를 유지하므로 `@atLeast(user.level + 1)`은 `(user.level >= (user.level + 1))`으로 확장되고, 인수는 본문의 연산자와 다시 묶일 수 없습니다. (0.24.0 전에는 모든 인수에 괄호가 붙었으며, 컴파일된 표현식은 같고 IR의 `raw` 텍스트만 더 짧아졌습니다.)
+인수는 하나의 단위로 본문에 삽입됩니다. 원자 인수(경로, 정수 또는 소수 리터럴, 일반 문자열 리터럴, 또는 이미 괄호로 묶인 그룹)는 그대로 들어가므로 `@atLeast(3)`은 `(user.level >= 3)`으로 확장됩니다. 그 밖의 것은 괄호를 유지하므로 `@atLeast(user.level + 1)`은 `(user.level >= (user.level + 1))`으로 확장되고, 인수는 본문의 연산자와 다시 묶일 수 없습니다. (0.24.0 전에는 모든 인수에 괄호가 붙었으며, 컴파일된 표현식은 같고 IR의 `raw` 텍스트만 더 짧아졌습니다.)
 
 ### trace와 beat 테이블의 def
 
@@ -127,11 +127,11 @@ rules:
 
 정적 검사기는 다섯 가지 `@ref` 검사를 소유하며, 각각 보수적입니다(명백히 잘못된 경우만 표시).
 
-- 이름이 `defs`에 선언되어 있어야 합니다 — 그렇지 않으면 `E-UNDECLARED-REF`입니다.
-- 호출 arity가 선언된 `params`와 일치해야 합니다 — 그렇지 않으면 `E-REF-ARITY`입니다.
-- 정적으로 해석 가능한 각 인수가 해당 param의 타입과 일치해야 합니다 — 그렇지 않으면 `E-REF-ARG-TYPE`입니다.
-- 전체 슬롯의 `@ref`가 해당 위치에 필요한 타입을 만들어야 합니다 — 그렇지 않으면 `E-REF-TYPE`입니다.
-- def 본문이 읽는 모든 상태 경로를 **def가 사용되는 위치에서** 안전하게 읽을 수 있어야 합니다 — 그렇지 않으면 경로와 def를 명시한 `E-MAYBE-UNSET`입니다.
+- 이름이 `defs`에 선언되어 있어야 합니다. 그렇지 않으면 `E-UNDECLARED-REF`입니다.
+- 호출 arity가 선언된 `params`와 일치해야 합니다. 그렇지 않으면 `E-REF-ARITY`입니다.
+- 정적으로 해석 가능한 각 인수가 해당 param의 타입과 일치해야 합니다. 그렇지 않으면 `E-REF-ARG-TYPE`입니다.
+- 전체 슬롯의 `@ref`가 해당 위치에 필요한 타입을 만들어야 합니다. 그렇지 않으면 `E-REF-TYPE`입니다.
+- def 본문이 읽는 모든 상태 경로를 **def가 사용되는 위치에서** 안전하게 읽을 수 있어야 합니다. 그렇지 않으면 경로와 def를 명시한 `E-MAYBE-UNSET`입니다.
 
 마지막 검사는 모든 사용 위치에서 실행됩니다: `{{@lastF}}`, `when="@lastF > 30"`, `::use` 인수 `fathoms=@lastF`, `::set` 오른쪽 값, `<match subject="@lastF">` subject가 모두 def 본문이 읽는 것을 읽습니다. 따라서 기본값이 없는 경로 위의 def는 사용 위치에서 guard를 달거나 스스로 guard해야 합니다.
 

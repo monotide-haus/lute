@@ -551,7 +551,7 @@ lints:
 A balance rule is a rule about an opener that must be closed: `::group{mode="begin"}` and
 `::group{mode="end"}`, a window that opens and closes. It is a `target: pair` lint (since 0.51), in the same
 places as a `node` lint. A `pair` rule declares `open` and `close` predicates over the same `node` row, an
-optional `inside` predicate, and a `scope` (`body`, `section`, or — since 0.53 — `document`); it has no `when`. A `pair` rule with a `when`, or any other rule
+optional `inside` predicate, and a `scope` (`body`, `section`, or, since 0.53, `document`); it has no `when`. A `pair` rule with a `when`, or any other rule
 with `open`, `close`, `inside` or `scope`, is `E-PLUGIN-PARSE` in a plugin's `lints:` and `E-LINT-CONFIG` in
 `lute.lint.yaml`.
 
@@ -714,7 +714,7 @@ player takes an `exit` choice.
 
 A source set that is cut into shots maps to one `##` section per shot, and a port may keep that cut: the importer
 emits `## Arrival {#shot-01}`, `## The lock {#shot-02}`, … and no longer has to merge shots to keep a loop inside one
-section. A section is presentation and identity — its heading, its `{#id}` in the artifact's `sections` table — and not a
+section. A section is presentation and identity (its heading, its `{#id}` in the artifact's `sections` table) and not a
 runtime boundary: the sections of a scene run as one range, and a `##` heading is not a jump target, a resume point or a
 host entry. Since 0.53 a bounded `::jump` may therefore loop back to a label in an **earlier** section; the loop's region is every node
 from the head through the jump, across the sections between. Every other loop rule is unchanged (`E-JUMP-INTO-LOOP`,

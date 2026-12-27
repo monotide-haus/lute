@@ -1,6 +1,6 @@
 ---
 title: The clock
-description: "A declared day clock (dsl 0.24.0 §1) — the schema's clock: over engine-owned paths (day, optional slot and slots, raise as one occasion or a slot / dayStart / dayEnd map, week), day-granular clocks, what E-CLOCK-DECL rejects, the read-only clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week (dsl 0.27.0) and once: slot beats and entries, moving time with lute play's advance: and include: steps, the lute calendar clock axis — and the three pieces that shipped beside it: enum member display labels, integer %, and the guarded write ::set{… when=…}."
+description: "A declared day clock (dsl 0.24.0 §1). The page covers the schema's clock: over engine-owned paths (day, optional slot and slots, raise as one occasion or a slot / dayStart / dayEnd map, week), day-granular clocks, what E-CLOCK-DECL rejects, the read-only clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week (dsl 0.27.0) and once: slot beats and entries, moving time with lute play's advance: and include: steps, the lute calendar clock axis, and the three pieces that shipped beside it: enum member display labels, integer %, and the guarded write ::set{… when=…}."
 ---
 
 Plenty of games keep time as a day and a part of the day: morning, afternoon, night, then the next
@@ -527,8 +527,8 @@ clock            slotStart (sequence)
 
 An occasion raised once a day should be read once a day, not in every slot row. The calendar
 follows the clock's raise map: a cell where no advance would raise the occasion reads `not raised`
-— `dayStart` anywhere but a day's first slot, and never on the day the run starts; `dayEnd`
-anywhere but a day's last slot; the `slot` occasion at the position the run starts at. With
+(such cells are `dayStart` anywhere but a day's first slot, and never on the day the run starts; `dayEnd`
+anywhere but a day's last slot; and the `slot` occasion at the position the run starts at). With
 `raiseAtStart: true`, the `slot` occasion and `dayStart` are raised at that position. A beat
 only such cells would take is listed as never eligible. `--occasion-axes dayEnd=clock.day` evaluates
 `dayEnd` once per day, at the day's last slot where the clock raises it (`dayEnd=run.day`, the clock's
@@ -579,7 +579,7 @@ the hour again. With it:
 
 Any `advance:` after the end is `E-CLOCK-END` (exit 1), and so is one that starts past the end
 because an `engine:` step moved the day on. A `newRun` resets the day and slot paths and starts the
-clock over — when they are run-tier. A clock whose day path is `user.*` keeps its position across
+clock over, provided they are run-tier. A clock whose day path is `user.*` keeps its position across
 runs, and with it its `once: day` / `once: slot` / `once: week` spends and its end. The play's
 new-run step says which: ``the clock is kept: its day `user.dive` outlives the run, so its position,
 its once: day / slot / week spends and its end stay``.

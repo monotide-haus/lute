@@ -198,7 +198,7 @@ Entry ids carry no document prefix, so they are the easiest to collide on; two d
 declare one entry id are `E-ENTRY-ID-DUP`. Plays and tests may name an entry
 `<document id>.<entry id>` since dsl 0.26.0 (`north.guards.northGullAfterStorm`), which makes a
 play easier to read, but the entry id itself must still be unique. Two documents with one
-`<branch>` or `<hub>` id draw `W-BRANCH-ID-SHARED` from whole-project `lute check` — but since 0.49.0
+`<branch>` or `<hub>` id draw `W-BRANCH-ID-SHARED` from whole-project `lute check`. Since 0.49.0, though, they do so
 only when a `*.play.yaml` or `*.test.yaml` under the root names that id as a `choose:` key (at top
 level or in a step), because only then does one key answer both menus. Two documents that share an
 id no script ever chooses by stay quiet.
@@ -389,14 +389,14 @@ Rules for an included steps file:
   the top level of the steps file: the spine play owns the top level. Since 0.27.0 the spine can
   also put them on its `include:` step (`- include: steps/north.steps.yaml` with
   `choose: { gate: open }` beside it): they script every step that include splices in, before the
-  spine's own top-level lists, and are dropped when the segment ends — the natural fit when the
+  spine's own top-level lists, and are dropped when the segment ends. That is the natural fit when the
   same area file plays twice with different choices. See [Sharing a routine](/tooling/play/#advancing-the-clock).
 - Name winners by their canonical ids: a scene by its id, a bundle beat as `<doc>.<beat>`, an entry
   by its id or `<doc>.<entry>`.
 - An accept-driven quest the engine takes up outside any document (`accept="external"`, a quest
   board) is accepted mid-play with an `engine: { accept: [northLostBuoy] }` step instead of a save
   seed.
-- A quest only the host grants — a quest board, a shop, a cutscene outside Lute — is written
+- A quest only the host grants (a quest board, a shop, a cutscene outside Lute) is written
   `accept="external"` without a `start`. Do not write a `start` that reads the quest's own state
   (`E-QUEST-START-SELF`), and do not let two areas' quests wait on each other with nothing outside
   the cycle to start either (`E-QUEST-START-CYCLE`): start one of them from a scene or beat outside

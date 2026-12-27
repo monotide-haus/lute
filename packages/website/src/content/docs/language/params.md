@@ -1,6 +1,6 @@
 ---
 title: Definitions & params
-description: Named typed CEL macros declared in defs, referenced as @name, and parameterized as @name(args) — the reusable-value layer of the language.
+description: "Named typed CEL macros declared in defs, referenced as @name, and parameterized as @name(args): the reusable-value layer of the language."
 ---
 
 All conditions and `::set` right-hand sides in Lute are [CEL](https://cel.dev) expressions. Rather
@@ -21,7 +21,7 @@ defs:
 ```
 
 A def is referenced with `@name`. Because `@` is a **compile-time macro**, the reference is expanded
-to its inline CEL before evaluation — a def is not a runtime function call, just a named piece of
+to its inline CEL before evaluation. A def is not a runtime function call, just a named piece of
 CEL. A bool def reads as a guard; a def that folds to a constant reads as a staging value:
 
 ```lute
@@ -34,7 +34,7 @@ CEL. A bool def reads as a guard; a def that folds to a constant reads as a stag
 A `@ref` must appear in a position whose required type matches the def's declared `type`, and its
 name must be declared in `defs`. Def names and param names are identifiers (a letter or `_`, then letters, digits or `_`): a condition reads them bare, like a JavaScript variable, so `lamp-lit` is `E-PATH-IDENT` naming `lampLit`.
 
-In a directive attribute the ref is **bare** — `framing=@tight`. A quoted `framing="@tight"` is the
+In a directive attribute the ref is **bare**, as in `framing=@tight`. A quoted `framing="@tight"` is the
 literal string `@tight`, which the `framing` domain rejects as `E-BAD-ENUM`. An attribute value is
 a constant, not an expression, so the compiler writes the literal the def folds to
 (`"framing": "closeUp"`) and checks it like an authored one (`E-BAD-ENUM`, `E-ATTR-TYPE`). A def
@@ -90,8 +90,8 @@ defs:
 
 *(Call site from [`docs/examples/showcase/episode01.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/episode01.lute); a minimal parameterized def is in [`docs/examples/param-def.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/param-def.lute).)*
 
-An argument is spliced into the body as a unit. An atomic argument — a path, an integer or fractional
-literal, a plain string literal, or an already parenthesized group — goes in bare, so `@atLeast(3)` expands to
+An argument is spliced into the body as a unit. An atomic argument (a path, an integer or fractional
+literal, a plain string literal, or an already parenthesized group) goes in bare, so `@atLeast(3)` expands to
 `(user.level >= 3)`. Anything else keeps parentheses, so `@atLeast(user.level + 1)` expands to
 `(user.level >= (user.level + 1))` and the argument can never regroup with the body's operators.
 (Before 0.24.0 every argument was parenthesized; the compiled expression is the same, only the IR's
@@ -129,7 +129,7 @@ beside it (`authoredGuard` and friends in a trace, `whenAuthored` in `lute beats
 A def whose CEL reads `run`/`user`/`app` state belongs in the shared schema document, so it can be
 imported by every scene that needs it (and refined via [`extends:`](/language/components-and-extends/)).
 A def that reads only `scene.*` can live inline in the scene. Duplicate def names across imports are
-a static error — no silent shadowing.
+a static error: there is no silent shadowing.
 
 ## Defs in rule guards
 
@@ -168,11 +168,11 @@ evaluated unexpanded. See [Facts & Datalog](/state/facts-and-datalog/) for rules
 
 The static checker owns five `@ref` checks, each conservative (only provably-wrong cases flag):
 
-- the name is declared in `defs` — else `E-UNDECLARED-REF`;
-- the call arity matches the declared `params` — else `E-REF-ARITY`;
-- each statically-resolvable argument matches its param's type — else `E-REF-ARG-TYPE`;
-- a whole-slot `@ref` produces the position's required type — else `E-REF-TYPE`;
-- every state path the def body reads is safe to read **where the def is used** — else
+- the name is declared in `defs`, else `E-UNDECLARED-REF`;
+- the call arity matches the declared `params`, else `E-REF-ARITY`;
+- each statically-resolvable argument matches its param's type, else `E-REF-ARG-TYPE`;
+- a whole-slot `@ref` produces the position's required type, else `E-REF-TYPE`;
+- every state path the def body reads is safe to read **where the def is used**, else
   `E-MAYBE-UNSET`, naming the path and the def.
 
 The last check runs at every use: `{{@lastF}}`, a `when="@lastF > 30"`, a `::use` argument
