@@ -99,7 +99,6 @@ on:
       - "bun.lock"
       - ".agent-packs.yaml"
       - ".agent-packs.lock"
-      - ".rust-baseline.json"
       - "deny.toml"
       - "rust-toolchain.toml"
       - "docs/rust-coding-rules/rust-coding-rules.json"

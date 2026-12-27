@@ -1029,7 +1029,7 @@ declared type: `bool`/`enum` params are coverable by `is` arms (a param is **nev
 exactly as at scene level: component-body `<match>`es are walked by the same reachability
 per-construct functions, reused rather than duplicated.
 
-**Compile-time fold (§6.4, `lute-compile/src/normalize/::fold_component_matches`, run
+**Compile-time fold (§6.4, `lute-check/src/component_effects.rs::fold_component_matches`, run
 inside `expand_use`).** `::use` expansion decides the param-`<match>` under §5.1 with the
 bound args substituted as `DollarBinding::Value`:
 
