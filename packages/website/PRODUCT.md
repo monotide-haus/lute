@@ -22,7 +22,7 @@ All three are confirmed audiences; none outranks the others on the documentation
 
 ## Product Purpose
 
-Lute is a scenario-authoring language and toolchain for branching game narrative —
+Lute is a scenario-authoring language and toolchain for branching game narrative:
 visual-novel episodes, story-driven RPG quests, branching cinematic scenes, and the
 conditions and rewards that tie them together. The website introduces Lute to newcomers and
 is the reference everyone returns to.
@@ -38,7 +38,7 @@ Success has two halves, both required:
 ## Positioning
 
 Lute is **total, not Turing-complete**: what an author writes is statically checkable and
-compiles to data an engine replays — versioned JSON IR plus CEL conditions. The checker
+compiles to data an engine replays (versioned JSON IR plus CEL conditions). The checker
 proves reachability and simulates outcomes before anything ships ("what ships is what you
 analyzed"). Engines either embed the official runtime (`@lute-lang/runtime`, pure step
 function, wasm) or interpret the IR themselves against a conformance corpus. The player
@@ -57,8 +57,8 @@ function, wasm) or interpret the IR themselves against a conformance corpus. The
 
 ## Capabilities and Constraints
 
-- **Astro (Starlight) stays.** Everything else — theme, components, landing composition,
-  typography, color, imagery, logo — may change.
+- **Astro (Starlight) stays.** Everything else (theme, components, landing composition,
+  typography, color, imagery, logo) may change.
 - English and Korean must both read well; Korean body text is long-form and needs a
   typeface that sets Hangul properly.
 - Documentation pages are long and code-heavy (`.lute`, YAML, JSON, shell); code blocks are

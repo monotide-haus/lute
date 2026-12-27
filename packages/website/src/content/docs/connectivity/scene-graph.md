@@ -3,11 +3,11 @@ title: The scene graph and `after:`
 description: How Lute assembles a project-wide prerequisite graph from each document's after declaration, the restricted visited/completed/active formula grammar, and the lute scenario graph view with its per-edge atom kinds and its bundle beat nodes.
 ---
 
-Scenes and quests declare their **prerequisites** — what must have happened before this node is available — and whole-project `lute check` assembles them into a project-wide graph. This closes the one asymmetry in the language: quests already had a declarative activation predicate (`<quest start>`), but scenes had no prerequisite surface at all. `after:` gives episodes what quests already had.
+Scenes and quests declare their **prerequisites** (what must have happened before this node is available), and whole-project `lute check` assembles them into a project-wide graph. This closes the one asymmetry in the language: quests already had a declarative activation predicate (`<quest start>`), but scenes had no prerequisite surface at all. `after:` gives episodes what quests already had.
 
 ## Declaring `after`
 
-A scene declares its prerequisites via a frontmatter key `after:`; a quest declares them via an `after` attribute on its `<quest>` element, sibling to `start` / `fail`. The placement differs because a scene document is exactly one node while a quest document packs one or more `<quest>` declarations — but both share the **same formula grammar**.
+A scene declares its prerequisites via a frontmatter key `after:`; a quest declares them via an `after` attribute on its `<quest>` element, sibling to `start` / `fail`. The placement differs because a scene document is exactly one node while a quest document packs one or more `<quest>` declarations, but both share the **same formula grammar**.
 
 ```yaml
 # scene frontmatter
@@ -18,28 +18,28 @@ after: 'visited("elena.ep02") && (completed("sideQuestA") || completed("sideQues
 <quest id="riverDebt" follows="visited('elena.ep02')" start="…" fail="…">
 ```
 
-The value is CEL under a maximally-restricted profile admitting exactly conjunction and disjunction over three opaque predicates — **no negation, no arithmetic, no state reads**:
+The value is CEL under a maximally-restricted profile admitting exactly conjunction and disjunction over three opaque predicates: **no negation, no arithmetic, no state reads**:
 
 ```
 Formula ::= "visited(" StringLit ")" | "completed(" StringLit ")" | "active(" StringLit ")"
           | "(" Formula ")" | Formula "&&" Formula | Formula "||" Formula
 ```
 
-`visited(K)`'s string is the project's canonical `{character}.{episodeId}` episode key — the same join the compiler computes for `lineId`. `completed(Q)` and `active(Q)` both name a `<quest id>`. `completed` and `active` are scoped to this one slot (in an ordinary CEL guard, read `quest.<id>.state` instead); `visited(...)` is, since 0.21.0, also an ordinary condition function over the same visited set (see [Quests & scenes](/language/quests-and-scenes/#quests-meet-scenes-and-occasions)). Anything outside the grammar above is `E-CONN-PROFILE`.
+`visited(K)`'s string is the project's canonical `{character}.{episodeId}` episode key, the same join the compiler computes for `lineId`. `completed(Q)` and `active(Q)` both name a `<quest id>`. `completed` and `active` are scoped to this one slot (in an ordinary CEL guard, read `quest.<id>.state` instead); `visited(...)` is, since 0.21.0, also an ordinary condition function over the same visited set (see [Quests & scenes](/language/quests-and-scenes/#quests-meet-scenes-and-occasions)). Anything outside the grammar above is `E-CONN-PROFILE`.
 
-`active(Q)` (0.8.0) is the third prerequisite atom. The quest lifecycle is `unset → active → complete | failed`, so a profile carrying only `visited`/`completed` could express two of the three observable states: "this scene unlocks *while* the investigation is running" had no spelling. It is the **strictly weaker** lifecycle claim — `completed(Q)` licenses "`Q` finished and its completion writes ran", `active(Q)` licenses only "`Q` reached `active`" — which is why [reachability](/connectivity/reachability/) treats the two identically while [envelopes](/connectivity/envelopes/) do not.
+`active(Q)` (0.8.0) is the third prerequisite atom. The quest lifecycle is `unset → active → complete | failed`, so a profile carrying only `visited`/`completed` could express two of the three observable states: "this scene unlocks *while* the investigation is running" had no spelling. It is the **strictly weaker** lifecycle claim: `completed(Q)` licenses "`Q` finished and its completion writes ran", `active(Q)` licenses only "`Q` reached `active`". That is why [reachability](/connectivity/reachability/) treats the two identically while [envelopes](/connectivity/envelopes/) do not.
 
 ## Node assembly and edges
 
-When whole-project `lute check` runs, the tooling walks every document's frontmatter, computes each episode's canonical key into a project-wide **set**, and resolves each `visited(K)` / `completed(K)` / `active(K)` by exact string equality — never by decomposing the key. From each formula it derives a **topological-precedence DAG**: an edge `p → n` for every node `p` referenced anywhere in `n`'s formula, regardless of `&&`/`||` position and regardless of which atom named it. This over-approximating edge set is used for cycle detection and as the traversal order for the reachability and envelope passes.
+When whole-project `lute check` runs, the tooling walks every document's frontmatter, computes each episode's canonical key into a project-wide **set**, and resolves each `visited(K)` / `completed(K)` / `active(K)` by exact string equality, never by decomposing the key. From each formula it derives a **topological-precedence DAG**: an edge `p → n` for every node `p` referenced anywhere in `n`'s formula, regardless of `&&`/`||` position and regardless of which atom named it. This over-approximating edge set is used for cycle detection and as the traversal order for the reachability and envelope passes.
 
-The checker's claims are entirely **graph-structural** — is the edge set acyclic, do referenced ids exist, is there a satisfiable route, what does the graph guarantee. The formula's truth at a play session is a runtime question the engine evaluates, exactly as it evaluates `<quest start>`; Lute never runs it.
+The checker's claims are entirely **graph-structural**: is the edge set acyclic, do referenced ids exist, is there a satisfiable route, what does the graph guarantee. The formula's truth at a play session is a runtime question the engine evaluates, exactly as it evaluates `<quest start>`; Lute never runs it.
 
 ### It is an availability lattice, not a route graph
 
 An edge says a node *becomes available* once its prerequisite holds. It does not say a player went
 that way, and nothing in the language records which way they went. Two scenes written as
-alternatives are simply two edges out of the same prerequisite — both land in the same topological
+alternatives are simply two edges out of the same prerequisite. Both land in the same topological
 layer, and both are `Reachable`:
 
 ```console
@@ -56,11 +56,11 @@ project root: .
 Availability is also monotone by construction: the grammar above admits no negation, so no formula
 can say "unless", and nothing an author can write takes an unlocked node back. Two alternatives both
 unlock, and both stay unlocked. If your story needs the *choice* to matter, that belongs in state a
-`<branch>` writes and a guard reads — not in `after:`.
+`<branch>` writes and a guard reads, not in `after:`.
 
 ## Viewing the graph
 
-`lute scenario --project <DIR>` prints the assembled node/edge graph as deterministic topological waves, per resolved project root — the whole-graph view, without any centralized edge-manifest file to keep in sync with frontmatter.
+`lute scenario --project <DIR>` prints the assembled node/edge graph as deterministic topological waves, per resolved project root. This is the whole-graph view, without any centralized edge-manifest file to keep in sync with frontmatter.
 
 ```console
 $ lute scenario --project .
@@ -77,15 +77,15 @@ project root: .
     quest(findkai) -> scene(narrator.s01ep03) [completed]
 ```
 
-A quest joins the graph by declaring `follows` (even `follows=""`; graph metadata only — it never gates the quest), or through its anchors: the `::accept`s that take it up (`[accept]`, dsl 0.24.0 §2; since 0.53 an accept-driven quest keeps them beside a declared `follows`, which is then ordering metadata and never its entry route, so its [envelope](/connectivity/envelopes/#quest-addressing) stays the defaults-only table), and, when it declares no `follows`, its parent quest (`[subquest]`, dsl 0.25.0 §4) and the `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` conjuncts of its `start` (`[start]`, dsl 0.25.0 §4; an entry becomes the node `entry(X)`). See [Quests & scenes](/language/quests-and-scenes/#quest). A quest with none of these is listed as unanchored; it is still addressable by `lute scenario --project <DIR> envelope --node quest:<id>`, but contributes no edges.
+A quest joins the graph by declaring `follows` (even `follows=""`; graph metadata only, which never gates the quest), or through its anchors: the `::accept`s that take it up (`[accept]`, dsl 0.24.0 §2; since 0.53 an accept-driven quest keeps them beside a declared `follows`, which is then ordering metadata and never its entry route, so its [envelope](/connectivity/envelopes/#quest-addressing) stays the defaults-only table), and, when it declares no `follows`, its parent quest (`[subquest]`, dsl 0.25.0 §4) and the `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` conjuncts of its `start` (`[start]`, dsl 0.25.0 §4; an entry becomes the node `entry(X)`). See [Quests & scenes](/language/quests-and-scenes/#quest). A quest with none of these is listed as unanchored; it is still addressable by `lute scenario --project <DIR> envelope --node quest:<id>`, but contributes no edges.
 
 ### Edge kinds
 
-`completed(Q)` and `active(Q)` both land on the same `quest(Q)` node and are indistinguishable once the formula is flattened — so the graph records, alongside each edge, the atom kind(s) that justify it. All three output formats report it:
+`completed(Q)` and `active(Q)` both land on the same `quest(Q)` node and are indistinguishable once the formula is flattened, so the graph records, alongside each edge, the atom kind(s) that justify it. All three output formats report it:
 
-- **`text`** — a bracketed list after each edge, as above. One edge can carry both kinds when a formula names the same quest twice: `after: 'active("findkai") || completed("findkai")'` prints `[completed, active]`.
-- **`json`** (`--json`) — each edge is `{"from":…,"to":…,"kinds":[…]}`; `kinds` is an array for the same reason.
-- **`dot`** (`--format dot`) — an edge justified **only** by `active` atoms renders `[style=dashed]`; anything carrying a `visited` or `completed` atom stays solid, because the stronger claim is what a reader should see.
+- **`text`**: a bracketed list after each edge, as above. One edge can carry both kinds when a formula names the same quest twice: `after: 'active("findkai") || completed("findkai")'` prints `[completed, active]`.
+- **`json`** (`--json`): each edge is `{"from":…,"to":…,"kinds":[…]}`; `kinds` is an array for the same reason.
+- **`dot`** (`--format dot`): an edge justified **only** by `active` atoms renders `[style=dashed]`; anything carrying a `visited` or `completed` atom stays solid, because the stronger claim is what a reader should see.
 
 The kind is presentational and analytical, never structural: the DAG shape is identical either way, since an `active` edge constrains ordering exactly as a `completed` edge does. Besides the three atom kinds, an edge may be an anchor that no `after` formula wrote: `[accept]` from a unit that `::accept`s a quest, `[subquest]` from a parent quest to its child, and `[start]` from a source its `start` reads (dsl 0.24.0, 0.25.0); since 0.51, `[raises]` from the node whose directive call or reward raises an occasion to the scene or beat that answers it ([below](#edges-that-declared-raises-draw)).
 

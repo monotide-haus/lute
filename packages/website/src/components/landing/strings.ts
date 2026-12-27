@@ -59,7 +59,7 @@ export const strings: Record<Lang, Strings> = {
     stateLabel: "Scene state",
     defaultWord: "(declared default)",
     copy: "Copy the command",
-    copied: "Copied — paste it in a terminal",
+    copied: "Copied. Paste it in a terminal",
   },
   ko: {
     home: "/ko/",
@@ -86,6 +86,6 @@ export const strings: Record<Lang, Strings> = {
     stateLabel: "장면 상태",
     defaultWord: "(선언된 기본값)",
     copy: "명령 복사",
-    copied: "복사했습니다 — 터미널에 붙여 넣으세요",
+    copied: "복사했습니다. 터미널에 붙여 넣으세요",
   },
 };
