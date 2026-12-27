@@ -100,7 +100,7 @@
         },
         "exports": {
           "type": "object",
-          "description": "loader/'s export dispatch — an unrecognized key is a real LoadError::UnknownExport.",
+          "description": "The plugin loader's export dispatch — an unrecognized key is a real LoadError::UnknownExport.",
           "propertyNames": {
             "enum": [
               "directives",
