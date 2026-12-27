@@ -50,6 +50,7 @@ table.
 - `lute check` reports `E-BEAT-UNREACHABLE` (`E-ENTRY-UNREACHABLE` for an entry) for a beat its occasion's `raisedWhen` makes impossible when one of the two reads `occasion.target` and the other any member (`holds('ready', ['_'])`). (#446)
 - A beat's `when` is no longer reported as impossible against the occasion's `raisedWhen` or the project's `terminal:` when something can run between the raise and the `when`: on a `select: sequence` occasion another beat of the same raise, under `judge: before` a quest with an `<objective on>` for the occasion (`<on>` handlers run after the beats). Where neither exists the report stands, and on such occasions it now comes from whole-project `check` only: `lute check <file>` cannot know whether anything runs there. A gate that can never hold is still reported. (#446, #457)
 - `@lute-lang/player-web`: a `mountPlayer` that fails now closes what it had opened (its canvas, listeners, audio and fibres) before it rejects, with the same error as before. It used to close nothing. (#467)
+- `@lute-lang/player-web`: a load or rollback during a camera transition can no longer leave the characters invisible. It did, until the next camera cue, when the transition's hiding half ended in the same frame as the restore's curtain.
 
 ## [0.55.0] - 2026-12-26
 
