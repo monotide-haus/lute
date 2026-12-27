@@ -7,9 +7,12 @@ packs:
     version: 1.3.4
   docs:
     version: 12.2.5
+    config:
+      baseline: .docs-baseline.json
   effect-ts:
     version: 27.0.0
     config:
+      baseline: .effect-ts-baseline.json
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
   rust:
     version: 8.1.10
