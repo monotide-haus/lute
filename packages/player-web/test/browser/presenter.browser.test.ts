@@ -135,7 +135,10 @@ describe("PixiPresenter scene cues", () => {
             {
               id: "menu-1",
               construct: "branch",
-              options: [{ id: "first", exit: false, once: false, verdict: "open" }],
+              prompt: "Choose",
+              timeout: 10,
+              default: "first",
+              options: [{ id: "first", text: "First", exit: false, once: false, verdict: "open" }],
             },
             Stream.empty,
           ),
