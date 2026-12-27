@@ -13,7 +13,7 @@ import {
   SubscriptionRef,
 } from "effect";
 import { createActor } from "xstate";
-import { askMenu } from "./choice.js";
+import { countdown, makeChoiceMenu } from "./choice.js";
 import * as Runtime from "@lute-lang/runtime";
 import type { Errors } from "@lute-lang/runtime";
 import { derivePlayerView, isResumable, playerMachine } from "../machine/playerMachine.js";
@@ -141,6 +141,7 @@ type Work =
       readonly reply: Deferred.Deferred<void, RestoreError>;
     }
   /** A host hook's result, applied in the loop while its await is still current. */
+  | { readonly _tag: "choice"; readonly event: MachineEvent; readonly current: () => boolean }
   | {
       readonly _tag: "host";
       readonly generation: number;
@@ -203,7 +204,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     | undefined;
   let countdownFiber: Fiber.Fiber<void, never> | undefined;
   let autoFiber: Fiber.Fiber<void, never> | undefined;
-  let choiceFiber: Fiber.Fiber<void, never> | undefined;
   // The host hook (idle flow, bridge handler) of the current await, on a fiber
   // of its own; `hostGeneration` invalidates results of an abandoned await.
   let hostFiber: Fiber.Fiber<void, never> | undefined;
@@ -234,6 +234,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
   const offerEvent = (event: MachineEvent): Effect.Effect<void> =>
     Queue.offer(work, { _tag: "event", event });
+  const choiceMenu = yield* makeChoiceMenu(options.presenter, (event, current) =>
+    Queue.offer(work, { _tag: "choice", event, current }),
+  );
   const markVoiceEnded = (lineId: string): Effect.Effect<void> =>
     Effect.gen(function* () {
       const waiter = voiceWaiters.get(lineId);
@@ -271,13 +274,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* Fiber.interrupt(hostFiber);
       hostFiber = undefined;
     }
-  });
-
-  /** Close the open choice, if any: its menu must not answer for what comes next. */
-  const closeChoice = Effect.fn("Lute.Player.Director.closeChoice")(function* () {
-    if (choiceFiber !== undefined) yield* Fiber.interrupt(choiceFiber);
-    choiceFiber = undefined;
-    yield* options.presenter.hideChoice;
   });
 
   /** Run a host hook on its own fiber; `apply` its result in the loop while the await is current. */
@@ -497,20 +493,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     countdownPaused = false;
   });
 
-  const countdownLoop = (initial: number): Effect.Effect<void> =>
-    Effect.gen(function* () {
-      let remaining = initial;
-      yield* SubscriptionRef.set(countdownRef, remaining);
-      while (remaining > 0) {
-        yield* Effect.sleep(100);
-        if (countdownPaused) continue;
-        remaining = Math.max(0, Math.round(((remaining * 1000 - 100) / 1000) * 1000) / 1000);
-        yield* SubscriptionRef.set(countdownRef, remaining);
-        yield* offerEvent({ type: "countdown.tick", remaining });
-      }
-      yield* offerEvent({ type: "countdown.expired" });
-    });
-
   /**
    * The restored stage's music (§7.7): silent without music or at `stop` / `fadeOut`.
    * Begun on a fiber of the player scope, started at once and not awaited: a port
@@ -537,7 +519,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     Effect.gen(function* () {
       yield* interruptBatch();
       yield* interruptHost();
-      yield* closeChoice();
+      yield* choiceMenu.close;
       const saved = yield* options.saves.load(slot);
       const point = yield* options.session.restore(saved.runtime);
       // A loaded save starts another lineage: its input points are not the journal's.
@@ -565,15 +547,20 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* playBatch(output);
     });
 
-  /** Stop everything the current await runs: batch, timers, host hook, choice UI, overlays. */
-  const abandonPresentation = Effect.gen(function* () {
+  /** Stop what the current await runs: batch, timers, host hook and choice menu. */
+  const stopAwait = Effect.gen(function* () {
     yield* interruptBatch();
     yield* stopTimers();
     yield* interruptHost();
-    yield* closeChoice();
+    yield* choiceMenu.close;
+    idleOptions = [];
+  });
+
+  /** Stop everything the current await runs, and take down what it shows. */
+  const abandonPresentation = Effect.gen(function* () {
+    yield* stopAwait;
     lineReleased = undefined;
     currentLine = undefined;
-    idleOptions = [];
     yield* options.presenter.hideScreen;
     yield* options.presenter.clearLine;
   });
@@ -593,7 +580,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* abandonPresentation;
       const point = yield* options.session
         .restore(save)
-        .pipe(Effect.tapCause(() => offerEvent({ type: "failed", message: "restore failed" })));
+        .pipe(Effect.tapCause(() => fail("restore failed")));
       // The abandoned presentation's read marks go; the marks up to the save stay.
       const dropped: string[] = [];
       for (const [inputPoint, lineIds] of readJournal) {
@@ -670,10 +657,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   };
 
+  /** Told to the machine at once: queued, it could land behind a load and halt what came after. */
+  const fail = (message: string) => Effect.sync(() => actor.send({ type: "failed", message }));
+
   // failure-policy: logged; the Halted screen follows only from boot, title, loading and playing.
   const reportFailure = (message: string) =>
     Effect.catchCause((cause) =>
-      Effect.logError(message, cause).pipe(Effect.andThen(offerEvent({ type: "failed", message }))),
+      Effect.logError(message, cause).pipe(Effect.andThen(fail(message))),
     );
 
   const handleCommand = (command: DirectorCommand): Effect.Effect<void, unknown, Scope.Scope> => {
@@ -749,7 +739,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         return Effect.gen(function* () {
           if (countdownFiber !== undefined) yield* Fiber.interrupt(countdownFiber);
           countdownPaused = false;
-          countdownFiber = yield* Effect.forkScoped(countdownLoop(command.seconds));
+          const offer = choiceMenu.opened().offer;
+          countdownFiber = yield* Effect.forkScoped(
+            countdown(command.seconds, countdownRef, () => countdownPaused, offer),
+          );
         });
       case "countdown.pause":
         return Effect.sync(() => {
@@ -769,17 +762,14 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
                 }),
               ),
             );
-      case "choice.show":
-        return Effect.gen(function* () {
-          const menu = factory.choiceView(command.await, localeOf(currentSettings));
-          const seconds = SubscriptionRef.get(countdownRef);
-          choiceFiber = yield* Effect.forkScoped(
-            askMenu(options.presenter, menu, seconds, offerEvent, stopTimers),
-          );
-        });
+      case "choice.show": {
+        const locale = localeOf(currentSettings);
+        const view = () => factory.choiceView(command.await, locale);
+        return choiceMenu.show(view, SubscriptionRef.get(countdownRef));
+      }
       case "choice.hide":
         // A menu still open (a timeout or an action answered) is interrupted: it has no say left.
-        return closeChoice();
+        return choiceMenu.close;
       case "bridge.call": {
         const handler = options.host?.bridge?.[command.await.tag];
         if (handler === undefined)
@@ -856,26 +846,27 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           // Without an earlier point the player stays where it is, so what
           // the current await runs is abandoned only once one is restored, or
           // when the session fails for another reason.
-          const abandon = Effect.gen(function* () {
-            yield* interruptBatch();
-            yield* stopTimers();
-            yield* interruptHost();
-            yield* closeChoice();
-          });
           const point = yield* options.session.rollback(1).pipe(
             Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
-            Effect.onError(() => abandon),
+            Effect.onError(() => stopAwait),
           );
           if (point === undefined) return;
-          yield* abandon;
+          yield* stopAwait;
           // Input points past the rolled-back one are an abandoned branch.
           for (const inputPoint of readJournal.keys())
             if (inputPoint > point.logLength) readJournal.delete(inputPoint);
           yield* presentStage(point.stage);
           yield* offerEvent({ type: "load.done", await: point.await });
         });
-      case "screen.show":
-        return options.presenter.showScreen(command.screen);
+      case "screen.show": {
+        const show = options.presenter.showScreen(command.screen);
+        if (command.screen._tag !== "Halted") return show;
+        // Every halt, whatever failed: nothing runs on. Screen first: a slow stop cannot keep it away.
+        return Effect.sync(() => actor.send({ type: "halted" })).pipe(
+          Effect.andThen(show),
+          Effect.ensuring(stopAwait),
+        );
+      }
       case "screen.hide":
         return options.presenter.hideScreen;
       case "overlay.show":
@@ -907,13 +898,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           : options.audio.play("voice", { file, loop: false, volume: 1, fade: 0, restart: true });
       }
       case "toTitle":
-        return Effect.gen(function* () {
-          yield* interruptBatch();
-          yield* stopTimers();
-          yield* interruptHost();
-          yield* closeChoice();
-          idleOptions = [];
-        });
+        return stopAwait;
     }
   };
 
@@ -963,7 +948,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           answer = Deferred.done(item.reply, exit).pipe(Effect.asVoid);
           break;
         }
-        default: // "host": another kind has no `generation`, so a new one stops the type check.
+        case "choice":
+          // A menu or countdown of a choice already closed has no say.
+          if (item.current()) actor.send(item.event);
+          break;
+        default: // "host": another kind has no `apply`, so a new one stops the type check.
           if (item.generation === hostGeneration) {
             hostFiber = undefined;
             yield* item.apply.pipe(reportFailure("host hook failed"));

@@ -1,0 +1,179 @@
+/** Whatever puts up the Halted screen stops the choice, its countdown and what would follow. */
+import { Deferred, Effect, Fiber } from "effect";
+import { describe, expect, it } from "@effect/vitest";
+import { join } from "node:path";
+import { compileBundle, sessionRoot } from "../../../runtime/test/support.js";
+import type { Bindings } from "../../src/bindings/schema.js";
+import { quayProject } from "../fixtures.js";
+import { flush, withHarness } from "./support.js";
+import type { Harness, Options } from "./support.js";
+
+const bindings: Bindings = {
+  bindingsVersion: "0.55",
+  canvas: { width: 1920, height: 1080 },
+  flow: { newGame: { occasion: "visit" } },
+  voice: { pattern: "voice/{voiceKey}.ogg" },
+};
+const silent = Effect.die(new Error("no sound"));
+
+/** Start the door scene: one line, then a choice that answers itself after 5 s. */
+const atDoor = <A, E, R>(options: Options, use: (h: Harness) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(compileBundle(join(sessionRoot, "timed-choice", "project")), (bundle) =>
+    withHarness(bundle, { bindings, ...options }, (h) =>
+      h.action({ type: "newGame" }).pipe(Effect.andThen(use(h))),
+    ),
+  );
+
+const read = (h: Harness) =>
+  Effect.gen(function* () {
+    for (let i = 0; i < 20; i++) {
+      const { story } = yield* h.view;
+      if (story !== "typing" && story !== "shown" && story !== "running") return;
+      yield* h.action({ type: "advance" });
+    }
+  });
+
+const replay = (h: Harness) => h.action({ type: "replayVoice", lineId: "x", voiceKey: "x" });
+
+const shown = (h: Harness) => h.screens.at(-1)?._tag;
+
+/** A `capture` that holds the director's loop in a save until released. */
+const holding = () => {
+  const gate = Deferred.makeUnsafe<void>();
+  let held = false;
+  return {
+    capture: Effect.suspend(() => (held ? Deferred.await(gate) : Effect.void)),
+    hold: (h: Harness) =>
+      Effect.suspend(() => {
+        held = true;
+        return h.action({ type: "quickSave" });
+      }),
+    release: Deferred.succeed(gate, undefined).pipe(Effect.andThen(flush)),
+  };
+};
+
+describe("a failure that shows the Halted screen", () => {
+  it.effect("stops a timed choice and its countdown", () =>
+    atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* h.tick(1000);
+        yield* replay(h);
+        expect(shown(h)).toBe("Halted");
+        yield* h.tick(6000);
+        yield* h.action({ type: "choose", option: "open" });
+        expect((yield* h.session.current).await.type).toBe("awaitChoice");
+        expect(yield* h.view).toMatchObject({ flow: "error", story: "halted" });
+        expect((yield* h.view).countdownRemaining).toBeUndefined();
+        expect(h.hiddenChoices()).toBeGreaterThan(0);
+      }),
+    ),
+  );
+
+  it.effect("stops the batch being presented", () =>
+    atDoor({ voice: silent, typing: true }, (h) =>
+      Effect.gen(function* () {
+        expect((yield* h.view).story).toBe("typing");
+        yield* replay(h);
+        yield* h.confirmLine;
+        expect(yield* h.view).toMatchObject({ flow: "error", story: "halted" });
+        expect(h.lines).toHaveLength(1);
+        expect(shown(h)).toBe("Halted");
+      }),
+    ),
+  );
+
+  it.effect("takes down the overlay it replaced, so that closing cannot hide it", () =>
+    atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* h.action({ type: "openBacklog" });
+        yield* replay(h);
+        const hidden = h.hiddenScreens();
+        yield* h.action({ type: "close" });
+        expect((yield* h.view).overlay).toBe("none");
+        expect(h.hiddenScreens()).toBe(hidden);
+        expect(shown(h)).toBe("Halted");
+      }),
+    ),
+  );
+
+  it.effect("is left by a load, which runs the countdown anew", () =>
+    atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        const save = yield* h.session.snapshot;
+        yield* replay(h);
+        yield* h.director.restore(save);
+        yield* flush;
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+        yield* h.tick(5100);
+        expect((yield* h.session.current).await.type).not.toBe("awaitChoice");
+      }),
+    ),
+  );
+
+  it.effect("is left by the title and a new game", () =>
+    atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* replay(h);
+        yield* h.action({ type: "toTitle" });
+        yield* h.action({ type: "confirm", yes: true });
+        expect((yield* h.view).flow).toBe("title");
+        expect((yield* h.view).countdownRemaining).toBeUndefined();
+        yield* h.action({ type: "newGame" });
+        expect((yield* h.view).countdownRemaining).toBeUndefined();
+        yield* read(h);
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+      }),
+    ),
+  );
+
+  it.effect("is not shown at the end of a run, where the failure only logs", () =>
+    Effect.flatMap(compileBundle(quayProject), (bundle) =>
+      withHarness(bundle, { bindings, choices: ["dock"], voice: silent }, (h) =>
+        Effect.gen(function* () {
+          yield* h.action({ type: "newGame" });
+          yield* read(h);
+          yield* read(h);
+          yield* replay(h);
+          expect(yield* h.view).toMatchObject({ flow: "ended", story: "ended" });
+          expect(h.screens.at(-1)).toMatchObject({ _tag: "Ended" });
+        }),
+      ),
+    ),
+  );
+});
+
+describe("what was queued for the state a load left", () => {
+  const loadOver = (
+    options: Options,
+    meanwhile: (h: Harness) => Effect.Effect<unknown>,
+    queuedFirst: (h: Harness) => Effect.Effect<unknown> = () => Effect.void,
+  ) => {
+    const loop = holding();
+    return atDoor({ ...options, capture: loop.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        const save = yield* h.session.snapshot;
+        yield* loop.hold(h);
+        yield* queuedFirst(h);
+        const restored = yield* Effect.forkChild(h.director.restore(save));
+        yield* flush;
+        yield* meanwhile(h);
+        yield* loop.release;
+        yield* Fiber.join(restored);
+        yield* flush;
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+        expect((yield* h.session.current).await.type).toBe("awaitChoice");
+      }),
+    );
+  };
+
+  it.effect("does not time the loaded choice out", () => loadOver({}, (h) => h.tick(6000)));
+
+  it.effect("does not halt the loaded run", () =>
+    loadOver({ voice: silent }, () => Effect.void, replay),
+  );
+});

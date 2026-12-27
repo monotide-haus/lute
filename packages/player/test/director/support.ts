@@ -60,6 +60,12 @@ export interface Options {
   readonly settings?: SettingsChanges;
   /** A `showChoice` of the test's own; also one a host without types could write (it may fail). */
   readonly menu?: () => Effect.Effect<string, string>;
+  /** What `hideChoice` also does, for a `menu` that waits for it. */
+  readonly hide?: Effect.Effect<void>;
+  /** Runs before a capture answers, so a test can hold the director's loop in a save. */
+  readonly capture?: Effect.Effect<void>;
+  /** What playing a voice does, instead of sounding for `voiceMs`. */
+  readonly voice?: Effect.Effect<void>;
   /** A default-factory wrapper, or a pre-composed factory built from the loaded bundle. */
   readonly cueFactory?:
     | CueFactoryWrapper
@@ -129,8 +135,9 @@ export const harness = (options: Options = {}) =>
           const next = choices.shift();
           return next === undefined ? Effect.never : Effect.succeed(next);
         }),
-      hideChoice: Effect.sync(() => {
+      hideChoice: Effect.suspend(() => {
         hiddenChoices++;
+        return options.hide ?? Effect.void;
       }),
       showScreen: (screen) =>
         Effect.sync(() => {
@@ -144,9 +151,9 @@ export const harness = (options: Options = {}) =>
           uiHidden.push(hidden);
         }),
       applySettings: () => Effect.void,
-      capture: Effect.sync(() => {
+      capture: Effect.suspend(() => {
         captures++;
-        return "data:image/png;base64,test";
+        return Effect.as(options.capture ?? Effect.void, "data:image/png;base64,test");
       }),
       actions: Stream.empty,
       ...(options.confirmsLines === undefined ? {} : { confirmsLines: options.confirmsLines }),
@@ -178,7 +185,7 @@ export const harness = (options: Options = {}) =>
           Effect.gen(function* () {
             plays.push({ channel, sound });
             media.push(`play ${channel} ${sound.file}`);
-            if (channel === "voice") yield* Effect.sleep(options.voiceMs ?? 2000);
+            if (channel === "voice") yield* options.voice ?? Effect.sleep(options.voiceMs ?? 2000);
           }),
         stop: (channel, fade) =>
           Effect.sync(() => {
