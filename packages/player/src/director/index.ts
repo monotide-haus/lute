@@ -48,14 +48,9 @@ import type {
   Settings,
   SlotId,
 } from "../ports/index.js";
-import {
-  bundleLocales,
-  make as makeCues,
-  mergePlugin,
-  stageFiles,
-  stageMusic,
-  voiceFile,
-} from "../cues/index.js";
+import { make as makeCues, mergePlugin } from "../cues/index.js";
+import { stageFiles, stageMusic, voiceFile } from "../cues/files.js";
+import { bundleLocales } from "../cues/text.js";
 import { AssetMissing } from "../ports/index.js";
 import type { ProfileStoreShape, SaveStoreShape } from "../stores/index.js";
 import { autosavesAt } from "../stores/autosave.js";

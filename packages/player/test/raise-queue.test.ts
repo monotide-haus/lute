@@ -13,7 +13,7 @@ import * as Errors from "../../runtime/src/Errors.js";
 import type * as Contract from "../../runtime/src/generated/Contract.js";
 import * as InputLog from "../../runtime/src/InputLog.js";
 import * as RuntimeSession from "../../runtime/src/Session.js";
-import { bundleLocales } from "../src/cues/index.js";
+import { bundleLocales } from "../src/cues/text.js";
 import { NothingToRollback, PlayerSession, layer as sessionLayer } from "../src/session/index.js";
 import type { PlayerSessionShape, SessionLineage } from "../src/session/index.js";
 import type { Bindings } from "../src/bindings/schema.js";
