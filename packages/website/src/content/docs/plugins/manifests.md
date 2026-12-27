@@ -3,7 +3,7 @@ title: Manifests & resolution
 description: The plugin.yaml manifest and its export files, cross-cutting stampAttrs, declarative lowering to core staging records, and how installed plugins resolve deterministically into one capability snapshot.
 ---
 
-A plugin is a directory whose entry is a single `plugin.yaml`. Its `exports` map names which sub-directories the loader reads; any directory not listed is ignored. Everything is declarative YAML behind one plugin id — consumers reference the id only.
+A plugin is a directory whose entry is a single `plugin.yaml`. Its `exports` map names which sub-directories the loader reads; any directory not listed is ignored. Everything is declarative YAML behind one plugin id, and consumers reference the id only.
 
 ## `plugin.yaml` (manifest entry)
 
@@ -35,7 +35,7 @@ options:                   # OPTIONAL — typed activation options
   - { name: allowedKinds, type: { list: { enum: [rhythm, puzzle, timing] } }, default: [rhythm, puzzle, timing] }
 ```
 
-`depends[].range` is pinned to two forms only — caret (`^x.y.z`, pre-1.0 semantics) or an exact three-component version. Any other spelling is unsatisfiable by definition.
+`depends[].range` is pinned to two forms only: caret (`^x.y.z`, pre-1.0 semantics) or an exact three-component version. Any other spelling is unsatisfiable by definition.
 
 An option's value is the active profile's, otherwise its declared `default:`. An attribute typed `{ enumFromOption: <option> }` is checked against that effective value (0.41.1): with the manifest above and a profile that only enables the plugin (`plugins: { arcia.minigame: true }`), `kind="racing"` on an attribute typed `{ enumFromOption: allowedKinds }` is `E-BAD-ENUM` against `rhythm, puzzle, timing`, and so is an omitted attribute's declared `default:` outside the list. A profile that sets `allowedKinds: [rhythm]` narrows it to that list. An option with neither a profile value nor a `default:` leaves the attribute unchecked.
 
@@ -43,20 +43,20 @@ An option's value is the active profile's, otherwise its declared `default:`. An
 
 Each export kind has a normative schema. All are typed by one small manifest type system (`bool` / `int` / `double` / `string`, `enum`, `list`, `record`, `map`, plus `enumFromOption`, `providerRef`, `slotId`, `assetKind`, `domain`, and shape refs; since dsl 0.26.0 a directive attribute may also be typed `{ entity: <kind> }`, [below](#engine-ids-typed-by-an-entity-kind); since 0.51 a directive attribute may be typed `text`, [below](#localizable-text-attributes-type-text)). State paths use **structured segments**, never `$name` interpolation. A *directive attribute* or `stampAttrs` entry cannot be typed `list`, `map` or `record` at its top level (since 0.49): an attribute value is written as one scalar, so no `.lute` value could satisfy it, and the plugin load fails with `E-PLUGIN-INVALID-DIRECTIVE`, naming the attribute (``stamp attribute `tags` `` for a stamp). Since 0.51 the message ends with this hint: `` … so no `.lute` value can satisfy a `list`, `map` or `record` (structured attribute values are not supported yet): where it fits, give each field its own attribute (a stamp can be scoped to its surfaces with `on:`), use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements ``. For a stamp the `text` clause is omitted, because a stamp cannot be `text`. Structured authoring itself (enum-list metadata such as `::tagged{tags=…}`, language-keyed voice-asset maps) is deferred: 0.51 gives it no spelling, so use the scalar decompositions the hint names. Plugin `options:`, frontmatter keys, state shapes and bridge results keep these types, because YAML can write them.
 
-- `directives/*.yaml` — `::name` directive declarations (see [Bridge](/plugins/bridge/)).
-- `state/*.yaml` — reusable typed record shapes (`stateShapes:`) and structured path templates (`stateTemplates:`); one file may hold both (since 0.24.0; before, the second was dropped). A template declares its `shape`'s fields under `scope` + `path` in every document of a profile that activates the plugin, as a `state:` row does, and a path the project declares itself keeps its own row; a template whose path has a `fromAttr` segment has no call to take the value from and declares nothing by itself. A `shape` no active plugin declares is [`E-PLUGIN-UNKNOWN-SHAPE`](/reference/diagnostics/#e-plugin-unknown-shape).
-- `providers/*.yaml` — id registries resolved against a pinned snapshot. The optional `idShape` is a shape every id of the provider's catalog has; the one shape is `Ident` (an ASCII letter, then letters, digits, `_` or `-`). Any other value is refused when the plugin loads, and a catalog id outside the shape is [`E-PROVIDER-ID-SHAPE`](/reference/diagnostics/#e-provider-id-shape). Leave `idShape` off for ids of another form, such as dotted asset ids.
-- `bridge/*.yaml` — typed runtime bridge capabilities.
-- `defs/*.yaml` — shared typed-CEL `@refs`.
-- `assetKinds` (`assetkinds/*.yaml`) — asset-id kinds: `segments` joined by `sep`, or a `provider` catalog. The toolchain validates authored ids only: each segment's `const`, enum, number or provider membership, or, for a kind without `segments`, membership in its `provider`. `resolve: query`, `match`, `aliases`, `fallback` and `persistence` load, but `lute check` / `lute compile` neither perform nor check query matching, alias resolution, fallback hooks or persistence: no id is looked up from other attributes, and a hook or alias provider that does not exist is accepted.
-- `stampAttrs` (`stampattrs/*.yaml`) — extra attributes on content lines, directives and (since 0.50) `<branch>` / `<hub>` / `<choice>`, cross-cutting or scoped to named surfaces with `on:` (below).
-- `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md` — named enum domains, plugin-owned meta keys, and hover docs.
-- `events/*.yaml` — world events a quest's `<on event>` may name and `lute trace --event` fires.
-- `occasions/*.yaml` — the engine moments [beats](/language/beats/) answer (dsl 0.21.0), each optionally raised for a target drawn from a project entity kind (dsl 0.22.0), presented as one winner, an offered list, or a sequence (dsl 0.23.0), and optionally gated by a [`raisedWhen`](#occasion-gates-raisedwhen) condition (dsl 0.27.0).
-- `rewardKinds` (`rewardkinds/*.yaml`) — the closed set of `<reward kind>` values, with an optional [target contract](#reward-target-contracts), extra attributes, the state path a grant credits (dsl 0.23.0), and (since 0.50) the facts and quest accepts a grant applies ([Reward effects](#reward-effects)).
-- `cast/*.yaml` — the speakers content lines may use, with display names (dsl 0.23.0).
-- `hostTokens` (`hosttokens/*.yaml`) — names the engine substitutes into `{{name}}` interpolations at render time (since 0.50; [below](#host-interpolation-tokens-hosttokens)).
-- `lints/*.yaml` — advisory [lint rules](/tooling/linting/), namespaced `<plugin-id>/<rule-id>`; excluded from the capability snapshot.
+- `directives/*.yaml`: `::name` directive declarations (see [Bridge](/plugins/bridge/)).
+- `state/*.yaml`: reusable typed record shapes (`stateShapes:`) and structured path templates (`stateTemplates:`); one file may hold both (since 0.24.0; before, the second was dropped). A template declares its `shape`'s fields under `scope` + `path` in every document of a profile that activates the plugin, as a `state:` row does, and a path the project declares itself keeps its own row; a template whose path has a `fromAttr` segment has no call to take the value from and declares nothing by itself. A `shape` no active plugin declares is [`E-PLUGIN-UNKNOWN-SHAPE`](/reference/diagnostics/#e-plugin-unknown-shape).
+- `providers/*.yaml`: id registries resolved against a pinned snapshot. The optional `idShape` is a shape every id of the provider's catalog has; the one shape is `Ident` (an ASCII letter, then letters, digits, `_` or `-`). Any other value is refused when the plugin loads, and a catalog id outside the shape is [`E-PROVIDER-ID-SHAPE`](/reference/diagnostics/#e-provider-id-shape). Leave `idShape` off for ids of another form, such as dotted asset ids.
+- `bridge/*.yaml`: typed runtime bridge capabilities.
+- `defs/*.yaml`: shared typed-CEL `@refs`.
+- `assetKinds` (`assetkinds/*.yaml`): asset-id kinds, made of `segments` joined by `sep`, or a `provider` catalog. The toolchain validates authored ids only: each segment's `const`, enum, number or provider membership, or, for a kind without `segments`, membership in its `provider`. `resolve: query`, `match`, `aliases`, `fallback` and `persistence` load, but `lute check` / `lute compile` neither perform nor check query matching, alias resolution, fallback hooks or persistence: no id is looked up from other attributes, and a hook or alias provider that does not exist is accepted.
+- `stampAttrs` (`stampattrs/*.yaml`): extra attributes on content lines, directives and (since 0.50) `<branch>` / `<hub>` / `<choice>`, cross-cutting or scoped to named surfaces with `on:` (below).
+- `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md`: named enum domains, plugin-owned meta keys, and hover docs.
+- `events/*.yaml`: world events a quest's `<on event>` may name and `lute trace --event` fires.
+- `occasions/*.yaml`: the engine moments [beats](/language/beats/) answer (dsl 0.21.0), each optionally raised for a target drawn from a project entity kind (dsl 0.22.0), presented as one winner, an offered list, or a sequence (dsl 0.23.0), and optionally gated by a [`raisedWhen`](#occasion-gates-raisedwhen) condition (dsl 0.27.0).
+- `rewardKinds` (`rewardkinds/*.yaml`): the closed set of `<reward kind>` values, with an optional [target contract](#reward-target-contracts), extra attributes, the state path a grant credits (dsl 0.23.0), and (since 0.50) the facts and quest accepts a grant applies ([Reward effects](#reward-effects)).
+- `cast/*.yaml`: the speakers content lines may use, with display names (dsl 0.23.0).
+- `hostTokens` (`hosttokens/*.yaml`): names the engine substitutes into `{{name}}` interpolations at render time (since 0.50; [below](#host-interpolation-tokens-hosttokens)).
+- `lints/*.yaml`: advisory [lint rules](/tooling/linting/), namespaced `<plugin-id>/<rule-id>`; excluded from the capability snapshot.
 
 An export name outside this list is a load error. Every export file is also read strictly (0.24.0): a key the declaration does not know is `E-PLUGIN-KEY` at its line, with a did-you-mean, instead of being ignored (0.28.0 also reads `plugin.yaml` itself this way). This covers directives and their attrs, state, effects and bridge, state shapes and templates, providers, bridge capabilities, defs, enums, events, frontmatter, asset kinds, stamp attributes, reward kinds, occasions, cast entries and lints. Before, `{ selct: all }` loaded as `select: first` without a word:
 
@@ -146,7 +146,7 @@ lints:
     options: { max: 6 }
 ```
 
-`enums/` is the third route a project gets its [content vocabulary](/language/vocabulary/) from, and the only one that is *capability* rather than project data: `lute.core` declares the vocabulary slots and exports an **empty** `enums`, so an engine or genre pack ships members to every project that activates it. Its entries take the same long form as an author's `enums:` block — a bare sequence is shorthand for `{ members: [...] }`, and `action` must carry `exits:` while `anchor` must carry `default:`.
+`enums/` is the third route a project gets its [content vocabulary](/language/vocabulary/) from, and the only one that is *capability* rather than project data: `lute.core` declares the vocabulary slots and exports an **empty** `enums`, so an engine or genre pack ships members to every project that activates it. Its entries take the same long form as an author's `enums:` block: a bare sequence is shorthand for `{ members: [...] }`, and `action` must carry `exits:` while `anchor` must carry `default:`.
 
 ### Occasion gates: `raisedWhen`
 
@@ -234,7 +234,7 @@ shapes. So does a `fromAttr` naming an attr the directive does not declare, with
 #### Facts a directive asserts or retracts
 
 Beside `writes:`, a directive's `effects:` may declare the facts it **asserts** and
-**retracts** (dsl 0.27.0 §4). Every list is optional. An inventory the player carries items in —
+**retracts** (dsl 0.27.0 §4). Every list is optional. In an inventory of items the player carries,
 `give` adds one item to the bag, `consume` takes that one item out:
 
 ```yaml
@@ -525,7 +525,7 @@ Since dsl 0.26.0 §2.8 an entry may also say `sharedName: true`: its `name` is a
 
 ## Cross-cutting attributes (`stampAttrs`)
 
-Ordinary attributes are declared per directive. An engine that tags *every* record with the same key — an analytics id, an experiment bucket, a bonus hook — had no declaration site for one, and could never put it on a content line at all. `stampattrs/*.yaml` is that site:
+Ordinary attributes are declared per directive. An engine that tags *every* record with the same key (an analytics id, an experiment bucket, a bonus hook) had no declaration site for one, and could never put it on a content line at all. `stampattrs/*.yaml` is that site:
 
 ```yaml
 stampAttrs:
@@ -533,9 +533,9 @@ stampAttrs:
   - { name: bonusScore, type: int }
 ```
 
-Entries are ordinary `AttrDecl`s — the same `{ name, required?, type, default? }` shape a directive attr uses. An entry without `on:` is **cross-cutting**: admissible on **every** directive that has a stamp carrier *and* on content lines (`@speaker{…}: text`), on top of that surface's own attributes, and never on `<branch>`, `<hub>` or `<choice>`. An entry with `on:` is **scoped** to the surfaces it names (since 0.50, [below](#scoping-a-stamp-to-surfaces-on)). Resolution is strict: the surface's own declarations win, then `stampAttrs`, then `E-UNKNOWN-ATTR`. Value typing rides the existing attribute path, so a mistyped one is a plain `E-ATTR-TYPE` / `E-BAD-ENUM` — no new rules.
+Entries are ordinary `AttrDecl`s, with the same `{ name, required?, type, default? }` shape a directive attr uses. An entry without `on:` is **cross-cutting**: admissible on **every** directive that has a stamp carrier *and* on content lines (`@speaker{…}: text`), on top of that surface's own attributes, and never on `<branch>`, `<hub>` or `<choice>`. An entry with `on:` is **scoped** to the surfaces it names (since 0.50, [below](#scoping-a-stamp-to-surfaces-on)). Resolution is strict: the surface's own declarations win, then `stampAttrs`, then `E-UNKNOWN-ATTR`. Value typing rides the existing attribute path, so a mistyped one is a plain `E-ATTR-TYPE` / `E-BAD-ENUM`, with no new rules.
 
-`::sfx{sound="chime" bonusId="b-02"}` followed by `@marina{code="0010" bonusId="b-01" bonusScore="7"}: Welcome back.` compiles to two records that each carry the attribute in **one nested `stamps` object** (since 0.49), after the core keys (`kind`, `family`, `position`, `timing`) — never flattened beside the record's own keys and never in its `fields`:
+`::sfx{sound="chime" bonusId="b-02"}` followed by `@marina{code="0010" bonusId="b-01" bonusScore="7"}: Welcome back.` compiles to two records that each carry the attribute in **one nested `stamps` object** (since 0.49), after the core keys (`kind`, `family`, `position`, `timing`), never flattened beside the record's own keys and never in its `fields`:
 
 ```json
 { "kind": "sfx", "family": "staging", "position": "001-0100", "sound": "chime", "stamps": { "bonusId": "b-02" } }
@@ -546,7 +546,7 @@ Entries are ordinary `AttrDecl`s — the same `{ name, required?, type, default?
 
 Each entry's JSON value is typed by the declaring plugin's attribute declaration, as before. The object is omitted when no stamp was authored, so a record without one is unchanged. Because the stamps live under their own key, a plugin stamp named like a key of its carrier (`tag`, `speaker`, `text`, `label`, `name`, `id`, …) can no longer collide with it; before 0.49 such a stamp wrote that key twice. The same `stamps` object reaches the host beside, and never merged into, the `attrs` of a plugin event record and of a [bridge](/plugins/bridge/) call.
 
-An **unauthored** stamp attribute is not injected — not even when its declaration carries a `default`. Absent means absent, so declaring a cross-cutting vocabulary and authoring none of it leaves the artifact byte-identical. The declaration is not free, though: `stampAttrs` participates in `capabilitySnapshot`, because a changed cross-cutting vocabulary is a changed capability surface and an engine must be able to refuse the mismatch.
+An **unauthored** stamp attribute is not injected, not even when its declaration carries a `default`. Absent means absent, so declaring a cross-cutting vocabulary and authoring none of it leaves the artifact byte-identical. The declaration is not free, though: `stampAttrs` participates in `capabilitySnapshot`, because a changed cross-cutting vocabulary is a changed capability surface and an engine must be able to refuse the mismatch.
 
 ### Scoping a stamp to surfaces: `on:`
 
@@ -619,7 +619,7 @@ The rule applies wherever the surface is authored, component bodies included; a 
 
 ### Reserved stamp keys
 
-The core stamp owns eight names — `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance`, `source`. `at`, `duration`, `delay`, `wait` and `timeline` are authoring keys that compile into `timing`; `timing`, `provenance` and `source` stay flattened record keys. The nested `stamps` object removes the *JSON* collision for every other name, but these eight stay reserved, since a plugin stamp named like one would still be ambiguous to the author. A plugin declaring an attribute under any of them is rejected at assembly with **`E-PLUGIN-RESERVED-STAMP-ATTR`**:
+The core stamp owns eight names: `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance`, `source`. `at`, `duration`, `delay`, `wait` and `timeline` are authoring keys that compile into `timing`; `timing`, `provenance` and `source` stay flattened record keys. The nested `stamps` object removes the *JSON* collision for every other name, but these eight stay reserved, since a plugin stamp named like one would still be ambiguous to the author. A plugin declaring an attribute under any of them is rejected at assembly with **`E-PLUGIN-RESERVED-STAMP-ATTR`**:
 
 <!-- lute-diagnostics -->
 ```
@@ -627,7 +627,7 @@ $ lute check scene.lute --project .
 lute: E-PLUGIN-RESERVED-STAMP-ATTR: plugin `arcia.bonus` declares reserved stamp attribute `duration`; `at`/`duration`/`delay`/`wait`/`timeline`/`timing`/`provenance`/`source` are owned by the core stamp (plugin §14)
 ```
 
-Both surfaces are covered — the `stampAttrs` export *and* an ordinary per-directive `attrs` entry — so a plugin cannot reach a reserved key through either door. The offending declaration is dropped rather than merged; its non-reserved siblings still land. This is why a blocking plugin directive names its own flag `sync` and not `wait` (see [Bridge](/plugins/bridge/)).
+Both surfaces are covered (the `stampAttrs` export *and* an ordinary per-directive `attrs` entry), so a plugin cannot reach a reserved key through either door. The offending declaration is dropped rather than merged; its non-reserved siblings still land. This is why a blocking plugin directive names its own flag `sync` and not `wait` (see [Bridge](/plugins/bridge/)).
 
 ## Host interpolation tokens (`hostTokens`)
 
@@ -665,7 +665,7 @@ A `builtin` name must be one of the hooks the core registers for its own directi
 ./plugins/demo.pack/directives/d.yaml:6:5: error [E-PLUGIN-PARSE] directives[1]: `clearStag` is not a builtin lowering hook (did you mean `clearStage`?); the core registers actorStage, cameraTransform, clearStage, end, jump, label, sequence; omit `lower:` for the generic `kind: "plugin"` passthrough
 ```
 
-The `record` form targets one of the nine **non-control-flow staging kinds** — `bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence` — binding each target field to a `fromAttr` reference or a literal:
+The `record` form targets one of the nine **non-control-flow staging kinds** (`bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence`), binding each target field to a `fromAttr` reference or a literal:
 
 ```yaml
 directives:
@@ -680,7 +680,7 @@ directives:
         time:    { fromAttr: time }
 ```
 
-`::backdrop{img="bg.lounge" time="night"}` then compiles to a real `bg` record — not a `kind: "plugin"` passthrough:
+`::backdrop{img="bg.lounge" time="night"}` then compiles to a real `bg` record, not a `kind: "plugin"` passthrough:
 
 ```json
 { "kind": "bg", "family": "staging", "position": "001-0300", "time": "night", "assetId": "bg.lounge", "timing": { "wait": true } }
@@ -690,14 +690,14 @@ The emitted record inherits the **target kind's** `wait` default (`bg`, `video` 
 
 **Stage meaning follows the lowered record kind (0.45).** A plugin directive lowered to `bg` changes the scene like `::bg`: it auto-hides characters on stage before the record, records their departures, drops pending pose resets, and records the new background. A directive lowered to `actor` stages its resolved `character` like `::actor`; an `exit: true` field takes that character off stage. Its `character` field must bind to a required `fromAttr` attribute (`required: true`) or a literal string; assembly reports `E-LOWER-RECORD-FIELD` otherwise. Bound `posReset` and `preload` fields are neutral to the stage model. `music` only updates music bookkeeping; other lowered record kinds do not affect the stage.
 
-Those nine are the whole vocabulary, and the exclusion is principled rather than a shortlist: control-flow kinds (`jump`, `choice`, `match`, `hub`, `barrier`, `end`, `quest`, `on`) carry positions the compiler's own passes resolve, and content kinds (`line`) carry identity — `lineId` / `voiceKey` — derived from the authored `code`. Neither is a finite attrs→fields mapping, so neither is data.
+Those nine are the whole vocabulary, and the exclusion is principled rather than a shortlist: control-flow kinds (`jump`, `choice`, `match`, `hub`, `barrier`, `end`, `quest`, `on`) carry positions the compiler's own passes resolve, and content kinds (`line`) carry identity (`lineId` / `voiceKey`) derived from the authored `code`. Neither is a finite attrs→fields mapping, so neither is data.
 
 Like the core staging directive it stands for, a directive with a `lower:` record refuses the [`when=` guard](/language/directives/#guarding-a-directive-when) (`E-UNKNOWN-ATTR`); a passthrough or bridge directive takes it. Since dsl 0.26.0 §4 `when` is that guard on every directive, so a plugin attribute of that name can no longer be written: a use of it is `E-UNKNOWN-ATTR`, asking to rename the attribute in the plugin.
 
-Both failures are caught at **assembly**, before anything is lowered — a declaration that fails validation never reaches the compiler:
+Both failures are caught at **assembly**, before anything is lowered: a declaration that fails validation never reaches the compiler:
 
-- **`E-LOWER-RECORD-UNKNOWN`** — `record:` names something outside the nine.
-- **`E-LOWER-RECORD-FIELD`** — a target field the record kind does not have, or a `fromAttr` naming an attribute the directive never declares.
+- **`E-LOWER-RECORD-UNKNOWN`**: `record:` names something outside the nine.
+- **`E-LOWER-RECORD-FIELD`**: a target field the record kind does not have, or a `fromAttr` naming an attribute the directive never declares.
 
 <!-- lute-diagnostics -->
 ```
@@ -752,10 +752,10 @@ profiles:
       arcia.minigame: { resultScope: scene, allowedKinds: [rhythm, timing] }
 ```
 
-`plugins` is a **map** from plugin id to a typed option object (or `true`, normalizing to defaults). Presence of a legal key **activates** the plugin — there is no `plugins.use` list. See [Profiles](/plugins/profiles/) for selection and merge rules.
+`plugins` is a **map** from plugin id to a typed option object (or `true`, normalizing to defaults). Presence of a legal key **activates** the plugin; there is no `plugins.use` list. See [Profiles](/plugins/profiles/) for selection and merge rules.
 
 ## Resolution & the capability snapshot
 
 Given the same installed plugins, selected profile, and scene frontmatter, resolution produces a **byte-identical** capability snapshot. It applies, in exact order: `lute.core` → `profiles.global` → the selected profile's `extends` chain (parent first) → the selected profile → scene-local `plugins:` → the dependency closure. Scalar options override, maps deep-merge, lists replace.
 
-The snapshot is one immutable artifact carrying `plugins`, `enums`, `providers`, `stateShapes`, `stateTemplates`, `assetKinds`, `directives`, `bridgeCapabilities`, `frontmatter`, `events`, `stampAttrs`, `diagnostics`, and more. Its `capabilitySnapshot` is a content hash over that whole resolved surface — plugin ids+versions and their merged option objects, and every directive, enum, provider, state shape, bridge capability, def, frontmatter key and stamp attribute in it. Any drift in a populated field yields a different hash, and adding a directive to `lute.core` moves it for every project. Every generated artifact is stamped with the `capabilitySnapshot` it targets, and a consumer refuses mismatched stamps. Providers are **snapshot-first**: the compiler fails if required catalog data is missing but never blocks on the network, and the LSP keeps a stale snapshot with a *catalog-stale* diagnostic rather than false *unknown-id* errors.
+The snapshot is one immutable artifact carrying `plugins`, `enums`, `providers`, `stateShapes`, `stateTemplates`, `assetKinds`, `directives`, `bridgeCapabilities`, `frontmatter`, `events`, `stampAttrs`, `diagnostics`, and more. Its `capabilitySnapshot` is a content hash over that whole resolved surface: plugin ids+versions and their merged option objects, and every directive, enum, provider, state shape, bridge capability, def, frontmatter key and stamp attribute in it. Any drift in a populated field yields a different hash, and adding a directive to `lute.core` moves it for every project. Every generated artifact is stamped with the `capabilitySnapshot` it targets, and a consumer refuses mismatched stamps. Providers are **snapshot-first**: the compiler fails if required catalog data is missing but never blocks on the network, and the LSP keeps a stale snapshot with a *catalog-stale* diagnostic rather than false *unknown-id* errors.
