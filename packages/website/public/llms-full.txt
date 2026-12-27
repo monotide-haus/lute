@@ -9865,7 +9865,7 @@ enums:
 </hub>
 ```
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the second message splices ACTOR_LOWERING_HINT (crates/lute-check/src/inject.rs), whose span two literals match, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the second message splices ACTOR_LOWERING_HINT (crates/lute-check/src/inject/diagnostics.rs), whose span two literals match, so the scraper cannot pin it to one" -->
 ```
 head.lute:16:5: warning [W-STAGE-ABSENT] `mira` already left on the declared exit at line 16 on a path that reaches here and has not been shown again, so this exit does nothing. Delete it, or show them again with an `::actor` before it
 head.lute:19:5: warning [W-STAGE-ABSENT] `mira` left the stage on an earlier declared exit (line 16) on a path that reaches here and has not been shown again, so a spoken line here stages someone who is not present. Show them again with an `::actor` (or a plugin directive declared `lower: { record: actor, fields: { character: { fromAttr: character } } }`) before this point, or remove the earlier exit
