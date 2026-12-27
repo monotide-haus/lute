@@ -464,7 +464,7 @@ pub fn lower_directive(
             leaves: None,
         }),
         // `COMPONENT_BEGIN`/`END`: normalization sentinels → no record. `use`:
-        // DEFENSIVE/unreachable — normalize.rs fail-louds a timeline-clip `::use`
+        // DEFENSIVE/unreachable — `normalize` fail-louds a timeline-clip `::use`
         // (E-COMPILE-COMPONENT) so `compile()` aborts at the §5 diag gate before any
         // artifact is kept; a Node-position `::use` is already expanded away (D8).
         "use" | COMPONENT_BEGIN | COMPONENT_END => return None,

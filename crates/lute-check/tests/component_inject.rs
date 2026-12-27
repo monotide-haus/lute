@@ -24,7 +24,7 @@
 //!
 //! `lute compile`'s own CFG walk DID derive it (it folds the NORMALIZED tree,
 //! where the body is already inlined) but threw it away at
-//! `lute-compile/src/lib.rs`'s `state.diags.clear()`, on a premise —
+//! `lute-compile/src/pipeline.rs`'s `state.diags.clear()`, on a premise —
 //! "check() already reported it" — that was true for root-level content and
 //! FALSE for a component body. So the warning was reported by no tool at all.
 //!

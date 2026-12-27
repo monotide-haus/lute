@@ -28,7 +28,7 @@ an engine as a universal runtime guarantee.
 
 One execution IR is produced per `.lute` document (`lute compile <file>` →
 `crates/lute-compile/src/lib.rs::compile`). Its shape is the `ExecutionIr`
-struct (`ir.rs`):
+struct (`ir/`):
 
 - an **envelope** — `kind` (`"scene"` | `"quest"` | `"lore"`), `lute`
   (language version), `irVersion` (the version you gate on),
@@ -796,7 +796,7 @@ already hold the bound facts. The `grant` record's `reward` copies `attrs`.
 ## Dispatcher loop
 
 A minimal engine is a program counter over `commands`, dispatching on `family`
-and then `kind`. The kinds below are exactly the `Command` variants (`ir.rs`);
+and then `kind`. The kinds below are exactly the `Command` variants (`ir/`);
 an unknown `kind` must halt with an error.
 
 This loop describes artifact dispatch. The resumable runtime hands resolved

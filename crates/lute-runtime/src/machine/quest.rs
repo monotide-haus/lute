@@ -66,7 +66,7 @@ struct Obj {
     target: Option<String>,
 }
 
-/// One `RewardEntry` (`ir.rs`, dsl 0.16.0 §3) parsed straight off the
+/// One `RewardEntry` (`ir/reward.rs`, dsl 0.16.0 §3) parsed straight off the
 /// artifact JSON, with `outcome` normalized to `Option<String>` (only ever
 /// `Some("failed")` after the checker's `E-REWARD-ATTR` gate — the runner
 /// filters strictly on that value). `when` is the raw CEL fragment

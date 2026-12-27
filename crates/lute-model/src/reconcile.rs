@@ -269,7 +269,7 @@ pub(crate) fn reconcile_collected_with(
     // `E-QUEST-ID-DUP` retain-pass precedent, §5). Matched by (path, span,
     // exact message) -- NOT (path, span) alone: `check_reads`/
     // `apply_condition` give every path in ONE CEL slot the SAME `Span`
-    // (defassign.rs has no per-path span), so a mixed expression like
+    // (defassign/reads.rs has no per-path span), so a mixed expression like
     // `run.upstream && scene.local` has BOTH reads at an IDENTICAL span --
     // only the message (which embeds the exact path text verbatim,
     // uniquely) tells them apart. `envelope::in_envelope_scope` is applied
@@ -646,7 +646,7 @@ pub(crate) fn reconcile_collected_with(
         // it needs `local_diags`, discarded everywhere else -- `reads[i]`
         // and the i-th `E-MAYBE-UNSET` in `local_diags` are pushed
         // TOGETHER, unconditionally, at the SAME `check_read` call site
-        // (defassign.rs), so zipping them by position is exact, not a
+        // (defassign/reads.rs), so zipping them by position is exact, not a
         // heuristic.
         let mut sites_per_scene: BTreeMap<String, Vec<(String, Span, String)>> = BTreeMap::new();
         // `owner: engine` paths: an unavailable read of one is advised a

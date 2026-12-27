@@ -152,7 +152,7 @@ fn fold_hub(
 /// level AND when that same component file was checked STANDALONE.
 /// `lute compile`'s own CFG walk DID derive it (it folds the NORMALIZED tree,
 /// body already inlined) but discarded it — see the `state.diags.clear()`
-/// comment in `lute-compile/src/lib.rs` — so the diagnostic was reported by no
+/// comment in `lute-compile/src/pipeline.rs` — so the diagnostic was reported by no
 /// tool at all. (The original instance was `W-INJECT-CONFLICT`, removed in
 /// 0.10.0 §12.3; the seam is structural and outlives the code.)
 ///

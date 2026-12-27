@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use lute_core_span::DIAGNOSTICS_REFERENCE;
 
 /// One registered code.
+#[derive(Clone, Copy)]
 pub(crate) struct Code {
     pub(crate) code: &'static str,
     /// One plain sentence: the situation that raises the code.

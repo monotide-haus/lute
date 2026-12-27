@@ -14,7 +14,7 @@
 //! as §3.1's unary domain predicate `K(X)` in a rule body — gets its own
 //! small closure ([`check_kind_predicate_arg`]), duplicating just the
 //! `KindShape` match `check_atom` runs internally (its own copy is private to
-//! `rel_schema.rs`).
+//! `rel_schema/atom.rs`).
 //!
 //! Stratification + guard-taint ([`check_stratification`], Task 9) are the
 //! whole-rule-set graph analyses: Tarjan SCC over the predicate-dependency

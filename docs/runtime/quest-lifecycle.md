@@ -3,7 +3,7 @@
 A quest-kind artifact (`kind: "quest"`) carries `quest` and `on` records that
 are **declaration data**, not sequential steps. The engine derives the whole
 lifecycle from them; the author never writes `quest.<id>.state` (dsl §5.4). The
-grounding here is `ir.rs::{QuestCmd, ObjectiveEntry, OnCmd, AcceptCmd, CelPair}`
+grounding here is `ir::{QuestCmd, ObjectiveEntry, OnCmd, AcceptCmd, CelPair}`
 and the proposal specs 0.2.0 §5–§6, 0.4.0 §4.6, 0.21.0 §7a, 0.22.0 §7, and
 0.24.0 §2.
 

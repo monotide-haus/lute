@@ -526,7 +526,7 @@ fn eval_formula(f: &PrereqFormula, per_doc: &PerDocEffects, envs: &BTreeMap<Node
 /// every document's own resolved schema in one resolved project root to
 /// get the PROJECT-RESOLVED `D` [`propagate`] expects: "a `run.*`/`user.*`
 /// path with a schema default is already seeded/assigned at scene entry by
-/// `defassign`'s own existing rule (`has_default` in `defassign.rs`)" —
+/// `defassign`'s own existing rule (`has_default` in `defassign/presence.rs`)" —
 /// cross-schema default conflicts are already that layer's own job, so
 /// this never re-derives or re-resolves anything, only filters+extracts.
 pub fn schema_defaults(schema: &crate::StateView) -> BTreeSet<String> {

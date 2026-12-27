@@ -248,7 +248,7 @@ pub(crate) fn check_fact_query_call(
     // `check_assert`/`check_retract`/`build_rel_vocab` already consult.
     // Previously this passed an empty map, so a relation arg declared
     // against a plugin/core/project *domain* (`build_rel_vocab`'s
-    // `domains.contains_key(arg)` acceptance, rel_schema.rs) rather than a
+    // `domains.contains_key(arg)` acceptance, rel_schema/build.rs) rather than a
     // RelVocab entity kind or `enums:` name silently skipped `E-FACT-DOMAIN`
     // membership checking inside a `holds`/`count`/`validAt` query pattern —
     // a soundness gap the seed/write paths never had.

@@ -277,7 +277,7 @@ fn assembled_snapshot(directives: Vec<DirectiveDecl>, stamps: &[&str]) -> Capabi
 /// metadata is the plugin's own business.
 ///
 /// That is only correct because a `stampAttr` lands in `Stamp.stamps` and
-/// carries NO sprite semantics. Task 7 deleted `lute-check/src/inject.rs`'s
+/// carries NO sprite semantics. Task 7 deleted `lute-check/src/inject/reducer.rs`'s
 /// two `pose` reads (`line_is_stateful`, and the `stage_bookkeeping_line`
 /// pose write) as unreachable; a plugin declaring `pose` would have made them
 /// reachable, and the reducer would then have silently reinterpreted that

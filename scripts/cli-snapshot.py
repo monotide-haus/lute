@@ -304,8 +304,8 @@ def nearest_project(path: Path) -> Path | None:
 
 
 def diagnostic_codes() -> list[str]:
-    registry = ROOT / "crates" / "lute-cli" / "src" / "codes" / "registry.rs"
-    text = registry.read_text(encoding="utf-8")
+    registry = ROOT / "crates" / "lute-cli" / "src" / "codes" / "registry"
+    text = "".join(path.read_text(encoding="utf-8") for path in sorted(registry.glob("*.rs")))
     return sorted(set(re.findall(r'\bcode:\s*"([EW]-[A-Z0-9-]+)"', text)))
 
 

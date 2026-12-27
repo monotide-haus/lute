@@ -18,7 +18,7 @@ read engine-owned paths but never write them; the runner refuses such writes.
 The engine initializes each declared path from `default` where present, and
 treats a slot with **no `default` as unset** until the first write. Reading an
 unset path is an engine-defined error/`unset` sentinel; the checker's
-definite-assignment pass (`crates/lute-check/src/defassign.rs`) already proves
+definite-assignment pass (`crates/lute-check/src/defassign/mod.rs`) already proves
 that no *guaranteed* read precedes a write for the monotonic tiers, so a clean
 artifact never reads a provably-unset path — but a *maybe-unset* read can still
 occur down a conditional path and is the engine's to define.
@@ -389,7 +389,7 @@ field, and each effect fires once per grant (see
 
 `line.text` / choice option `text` keep their verbatim `{{…}}` markers (and so
 do the text runs of a line's `segments`); the parallel `placeholders` list
-(IR A3, `ir.rs::Placeholder`) names each referent — a state `path`, an
+(IR A3, `ir::Placeholder`) names each referent — a state `path`, an
 `@`-`ref`, or a `reserved` token (any host token a plugin declares in
 `hostTokens`, 0.50, and the core `userName`). The engine or host substitutes
 these at present time; every host-token marker stays verbatim in the rendered

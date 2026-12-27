@@ -118,7 +118,7 @@ and judges expectations on the report. Its `*.play.yaml` files go to
 
 `R` = `crates/lute-cli/src/runner.rs`, `P` = `crates/lute-cli/src/play.rs`,
 `W` = `crates/lute-trace/src/walk.rs`, `E` = `crates/lute-trace/src/eval.rs`,
-`M` = `crates/lute-trace/src/mock.rs`, `X` = `crates/lute-cli/src/play_expect.rs`.
+`M` = `crates/lute-trace/src/mock/`, `X` = `crates/lute-cli/src/play_expect.rs`.
 
 | # | Concern | play / run | trace / test | Difference |
 |---|---|---|---|---|
@@ -183,7 +183,7 @@ crates/lute-trace/src/
   exec/session.rs      (S5) World, tiers, spends, clock advance, eligibility, selection, quest advance, newRun
   exec/record.rs       canonical transcript (said) with attribute blocks, needle matcher (S5)
   trace.rs             trace pipeline (check → compile_mapped → Machine + TraceDriver → TraceReport)
-  mock.rs report.rs quest_refs.rs lib.rs    kept; walk.rs deleted (S4)
+  mock/ report.rs quest_refs.rs lib.rs    kept; walk.rs deleted (S4)
 crates/lute-cli/src/
   runner.rs            run_artifact, RunDriver, print_human / output_value only
   play.rs              script parse/plan, PlayDriver, rendering, run_play; orchestration moves out in S5

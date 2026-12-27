@@ -101,7 +101,7 @@ its own version axis (`docs/versioning.md`).
   machinery (three-valued unknowns, `unknown()` / `observe()` /
   `premise_hint()`, mocks) belongs to `trace`, not the runtime.
 - The machine reads the artifact as `serde_json::Value`
-  (`Store::of_artifact`); typed IR structs live in `crates/lute-compile/src/ir.rs`.
+  (`Store::of_artifact`); typed IR structs live in `crates/lute-compile/src/ir/`.
   Decide whether the runtime parses into typed structs from a small shared IR
   types crate or keeps JSON.
 - Users of `lute-trace`: `lute-cli`, `lute-bench`, `lute-wasm`.
@@ -150,7 +150,7 @@ Answered by the owner before the phase-1 spec; the spec makes them normative.
 9. **(Found during spec research) CEL evaluation:** the owner chose "the
    compiler lowers every slot to `expr`". Verified at v0.37.0: it already
    does — `CelPair::from_slot` panics on an unlowerable slot
-   (`crates/lute-compile/src/ir.rs:1827-1864`), the schema requires
+   (`crates/lute-compile/src/ir/cel_pair.rs`), the schema requires
    `{cel, expr}` on every `celSlot`, and host calls (`holds`, `count`,
    `countDistinct`, `validAt`, `now`, `visited`) lower to `{call, args}`
    (`crates/lute-compile/src/expr.rs:371-392`). The executor ignores `expr`

@@ -3,7 +3,7 @@
 A lore artifact (`kind: "lore"`, dsl 0.19.0) carries `entry` records: text the
 engine **looks up** — an item description, a found note, a place inscription,
 a codex page, an ambient bark — rather than content it plays in sequence. The
-grounding here is `ir.rs::EntryCmd`, `ProjectIndex.entries`, and the proposals
+grounding here is `ir::EntryCmd`, `ProjectIndex.entries`, and the proposals
 [`0.19.0.md`](../proposals/scenario-dsl/0.19.0.md) and
 [`0.22.0.md`](../proposals/scenario-dsl/0.22.0.md) (§7: `everRead`, entry
 `once`).

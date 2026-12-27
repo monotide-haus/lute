@@ -10,7 +10,7 @@ clock; the compiler has already done the scheduling math.
 ## What the IR carries
 
 Records emitted inside a timeline carry these members of their `timing`
-object (`ir.rs::Timing`), beside whatever `wait` the directive resolved:
+object (`ir::Timing`), beside whatever `wait` the directive resolved:
 
 - `timeline` — the **timeline ordinal** (`u32`): zero-based, assigned in
   document order (`stage.rs`), so the first `<timeline>` in a document is `0`.
@@ -22,7 +22,7 @@ object (`ir.rs::Timing`), beside whatever `wait` the directive resolved:
 - `duration` — the record's resolved duration in seconds, when known;
 - `delay` — a relative nudge in seconds, when authored.
 
-The timeline is closed by a **`barrier` command** (`ir.rs::BarrierCmd`,
+The timeline is closed by a **`barrier` command** (`ir::BarrierCmd`,
 `family: "control"`, no `timing`): `{ kind, family, position, timeline, at }`,
 where `timeline` is the same ordinal and `at` is the barrier time in seconds.
 The barrier's `timeline` and `at` are direct fields, never inside a `timing`

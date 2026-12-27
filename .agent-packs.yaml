@@ -37,10 +37,6 @@ packs:
     # Why the workspace leaves out a lint of the guide's starting block.
     decisions: docs/rust-coding-rules/rust-coding-rules.json
     config:
-      # The modules over 1,500 lines (ARCH-2), each with its length: one may
-      # only shrink, and the list expires. Splitting them moves module
-      # boundaries, which is a change of its own.
-      baseline: .rust-baseline.json
       layers:
         - name: foundation
           paths: ["crates/lute-core-span", "crates/lute-manifest", "crates/lute-ir"]

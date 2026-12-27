@@ -99,7 +99,6 @@ on:
       - "bun.lock"
       - ".agent-packs.yaml"
       - ".agent-packs.lock"
-      - ".rust-baseline.json"
       - "deny.toml"
       - "rust-toolchain.toml"
       - "docs/rust-coding-rules/rust-coding-rules.json"
@@ -523,7 +522,7 @@ jobs:
       # Both doc trees are scanned, exactly as in `docs.yml`. It also pins the
       # diagnostic MESSAGE TEXT the docs quote against the `format!` literals
       # in `crates/*/src`, which is the half `crates/**` uniquely moves:
-      # rewording `E-DOMAIN-DUP` in `crates/lute-check/src/schema_import.rs`
+      # rewording `E-DOMAIN-DUP` in `crates/lute-check/src/schema_import/domains.rs`
       # now fails here, naming `language/vocabulary.md` and the drifted
       # sentence. Before that pin existed the same reword passed at exit 0.
       - name: Doc snippet + pinned-capability gate (docs vs this binary)

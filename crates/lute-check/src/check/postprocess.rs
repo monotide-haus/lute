@@ -356,7 +356,7 @@ pub(crate) fn collapse_same_root(diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
             if d.code == "E-UNDECLARED" {
                 // Finding 5: an `E-UNDECLARED` message's first backtick token
                 // IS the root subject for most producers (`cel_resolve.rs`,
-                // `defassign.rs`, the persist-target check) — but `set_op.rs`
+                // `defassign/writes.rs`, the persist-target check) — but `set_op.rs`
                 // quotes the DIRECTIVE first (`` `::set` target `run.x` … ``),
                 // so collapsing on the shared literal "::set" wrongly merged
                 // every DISTINCT undeclared `::set` target into one primary.

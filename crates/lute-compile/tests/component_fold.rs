@@ -1,7 +1,7 @@
 //! Task 8 (dsl 0.4.0 §6.4) — the compile-time static-selection/residual fold
 //! for a param-scoped `<match>` inside `::use` expansion
 //! (`normalize::fold_component_matches`). Written FIRST (TDD): every test
-//! here fails to compile against a pre-T8 `normalize.rs` (the function does
+//! here fails to compile against a pre-T8 `normalize` (the function does
 //! not exist), then fails to pass against a stub, then passes once the fold
 //! is implemented.
 //!

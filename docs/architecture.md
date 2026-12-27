@@ -706,11 +706,11 @@ above, never a rule-body dependency):
   *Existing directives* / *State* above.
 - **Fact envelopes (dsl 0.20.0, project-level).** `check --project` decides every `holds`/`count`
   query in a guard slot from two sets: the argument-level, flow-insensitive **may** set
-  (`fact_env.rs`, seeds, every live `::assert` in the root, reserved-relation universes, and the
-  rules' closure over them) and the path-sensitive **must** set (`fact_must.rs`, a forward
+  (`fact_env/`, seeds, every live `::assert` in the root, reserved-relation universes, and the
+  rules' closure over them) and the path-sensitive **must** set (`fact_must/`, a forward
   must-dataflow over each document, propagated across the `after:` graph with the scalar
   envelope's structural recursion; only monotone facts cross a document boundary, and guards
-  are assumptions inside their regions). `fact_check.rs` feeds the verdict (impossible,
+  are assumptions inside their regions). `fact_check/eval.rs` feeds the verdict (impossible,
   guaranteed, or possible) into `decide`, so a dead relational guard reuses its slot's code
   (`E-ARM-DEAD`, `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`, `W-OBJECTIVE-HIDDEN`, and
   the new `E-ENTRY-UNREACHABLE`) and a guaranteed one inside a guard is `W-FACT-GUARANTEED`.
@@ -718,7 +718,7 @@ above, never a rule-body dependency):
   to it.
 - **Beats (dsl 0.21.0).** A scene's `when:` beat condition is a CEL slot checked like a quest
   `start` (`check/guard.rs::check_beat_when`: profile, definite assignment, no `scene.*` reads) and
-  decided per file by `reachability.rs` and under the project fact envelope by `fact_check.rs`,
+  decided per file by `reachability.rs` and under the project fact envelope by `fact_check/mod.rs`,
   so a never-eligible beat is `E-BEAT-UNREACHABLE` (an entry beat keeps
   `E-ENTRY-UNREACHABLE`). `beats.rs` owns the shape rules (`E-BEAT-ATTR`), the occasion
   vocabulary folded from plugin `occasions:` exports (`E-OCCASION-UNKNOWN`, shape-only when no
@@ -739,7 +739,7 @@ above, never a rule-body dependency):
   `check --project` verdicts to each ladder row) and play all read it. `lute calendar`
   (`play/calendar.rs`) seeds a world per grid cell from a save and runs play's own
   `eligible_at`, so the calendar and `lute play` cannot disagree; `lute scenario knowledge`
-  (`knowledge.rs`) traces queried atoms through rules to their asserting sites via
+  (`knowledge/`) traces queried atoms through rules to their asserting sites via
   `connectivity.rs::collect_asserts`. `decide` flattens an undecided `&&` / `||`, groups
   operands by path, and compares their solution sets (`solution.rs`: intervals, value sets,
   exclusions, with `unset` as a value), so a same-path contradiction decides false and a
@@ -758,22 +758,22 @@ above, never a rule-body dependency):
   its `::use` sits for both the checker and `normalize`, `rule_index.rs` grounds a rule
   guard's entity-indexed read into one IR rule per member, and `usage.rs` owns the
   project-wide `W-RELATION-UNREAD` / `W-DEF-UNUSED` advisories.
-- **Exclusion, shared spends and graph anchors (dsl 0.25.0).** `rel_schema.rs` owns a
+- **Exclusion, shared spends and graph anchors (dsl 0.25.0).** `rel_schema/` owns a
   relation's `excludes:` (the symmetric closure, `E-RELATION-DECL` for mismatched argument
   kinds or a malformed `changedOn:`, `E-RULE-EXCLUSIVE` for a rule that derives one side from
-  the other); `decide.rs::exclusive_pairs` lets the decider read a guard needing both sides as
-  false and a negation as following, and `fact_check.rs` reports the provable
+  the other); `decide/chain.rs::exclusive_pairs` lets the decider read a guard needing both sides as
+  false and a negation as following, and `fact_check/exclusive.rs` reports the provable
   `E-FACT-EXCLUSIVE` assert. The dynamic half is `lute_trace::eval`'s
   `exclusive_violations`, which the trace walk and `lute test` refuse at the write, and
   `lute play`'s own, which halts at the step. `beats.rs` groups beats by `share` key and checks one
   `once` per key, and `lute play` spends the key together; `connectivity.rs` draws the bundle
   beat `after=`, `[subquest]` and `[start]` edges (`quest_anchors` / `start_anchors`), and
   `cast.rs` reads a reserved relation's `changedOn:` to narrow `assume: true`.
-- **Scale and many authors (dsl 0.26.0).** `fact_env.rs` prepares one root's derived must
+- **Scale and many authors (dsl 0.26.0).** `fact_env/` prepares one root's derived must
   closure once and extends it semi-naively with a route's asserts (a slot that reads no fact
   never computes it), and `lute test` (`testcmd.rs`) loads and checks a project once and runs
   its tests in parallel. `state_decls.rs` compares every frontmatter `state:` declaration of
-  one path (`E-STATE-DECL-CONFLICT`); `rel_schema.rs` / `schema_import.rs` merge each
+  one path (`E-STATE-DECL-CONFLICT`); `rel_schema/` / `schema_import/` merge each
   `add:` into the one declaration of its kind and fold a `subsetOf:` child's members into its
   parent, and `lute_manifest::project` expands `defaults.uses` globs and `questTier`.
   `match_check/` checks entity-typed directive attributes and a reward kind's `target:`
@@ -803,7 +803,7 @@ above, never a rule-body dependency):
   refused where they are declared by `reserved_names.rs` (`E-RESERVED-NAME`);
   `lute_manifest::yaml_text` locates every YAML surface's unknown keys with a did-you-mean
   (`E-MANIFEST-KEY`, `E-PLUGIN-KEY`, `E-STATE-DECL`). `chapters.rs` replaces `sequence.rs`,
-  `target_writes.rs` checks each `occasion.target` write once per member, `clock_positions.rs`
+  `target_writes.rs` checks each `occasion.target` write once per member, `clock_positions/`
   decides clock-reading guards at every position the clock can stand (`W-BEAT-UNRAISED`,
   `W-CHAPTER-STALL`), `check/literal_text.rs` owns the `W-TEXT-*` markup advisories, and the
   parser's `foreign.rs` names the Lute form of an Ink or Yarn line.
@@ -813,7 +813,7 @@ above, never a rule-body dependency):
   entry, quest, objective, branch, hub, choice and mark ids, `share` keys, seasons,
   relations, defs, kinds, members, component params and plugin exports all refuse a `-` the
   same way under their own codes. `gates.rs` reads `terminal:`'s long form
-  (`{ when, persists }`, keys closed) and `check/fold.rs` folds `terminal_persists`, which
+  (`{ when, persists }`, keys closed) and `check/fold/mod.rs` folds `terminal_persists`, which
   silences `W-TERMINAL-PERSISTENT`, reaches the IR as `terminalPersists` and tells
   `lute play` the game is over for good. `lute-cli`'s `cmd_check_project.rs` ranks
   project-wide rows by cause (`CauseRank`: manifest, plugins, schemas, documents in path
@@ -865,7 +865,7 @@ No part of this implementation is a Datalog evaluator, fixpoint loop, semi-naive
 store, or timestamp logic: every checker pass above is a compile-time property of the
 DECLARED schema/rule set, never a runtime derivation over live facts.
 
-### Checker pass ordering (`lute-check/src/check/fold.rs::fold_env`)
+### Checker pass ordering (`lute-check/src/check/fold/mod.rs::fold_env`)
 
 1. **Schema**: `rel_schema::build_rel_vocab` merges the `uses`/`extends`-composed vocabulary
    into one `RelVocab`, validating decl shape (`E-RELATION-*`, `E-ENTITY-KIND-*`,
@@ -905,7 +905,7 @@ records: **zero new grammar productions** (spec §3 B1; see *Highlighting model*
 
 ### `decide()`: the §5.1 decided-constant fragment
 
-The one reusable primitive of this release (`lute-check/src/decide.rs`), consumed by
+The one reusable primitive of this release (`lute-check/src/decide/mod.rs`), consumed by
 reachability (below), param-scoped `<match>` (§6), the compile-time §6.4 fold, `when=` dead
 guards (§7.2), and `lute-trace`'s ground-operation evaluator (D3: the ONE shared seam,
 `apply_op`). `decide(expr, ctx) -> Option<Decided>` is **total** (never panics) and
@@ -1029,7 +1029,7 @@ declared type: `bool`/`enum` params are coverable by `is` arms (a param is **nev
 exactly as at scene level: component-body `<match>`es are walked by the same reachability
 per-construct functions, reused rather than duplicated.
 
-**Compile-time fold (§6.4, `lute-compile/src/normalize.rs::fold_component_matches`, run
+**Compile-time fold (§6.4, `lute-check/src/component_effects.rs::fold_component_matches`, run
 inside `expand_use`).** `::use` expansion decides the param-`<match>` under §5.1 with the
 bound args substituted as `DollarBinding::Value`:
 
@@ -1055,7 +1055,7 @@ the content-line attr vocabulary (`lute-syntax/src/ast.rs`: `Line.when: Option<C
 parsed by `parse_line`'s `take_cel`) as a `CelString` guard; same key/type/closed profile as
 `<choice when>`/`<on when>`.
 
-- **Desugar shape (D8, `lute-compile/src/normalize.rs::synth_when_match`)**: a normalize-pass
+- **Desugar shape (D8, `lute-compile/src/normalize/guard.rs::synth_when_match`)**: a normalize-pass
   rewrite, running BEFORE expand/stage/address: `Line{when: Some(g), ..}` ⇒
   `Match{ subject: g, arms: [When{is: None, test: "$", body: [the line, when=None]},
   Otherwise{body: []}] }`. This is exactly the spec's canonical equivalence

@@ -411,10 +411,10 @@ At minimum, the implementation would touch:
 - `crates/lute-model/Cargo.toml`, plus new manifests and workspace membership;
 - `crates/lute-cli/Cargo.toml`, `src/main.rs`, and the command modules using
   model APIs: `cmd_catalog.rs`, `cmd_check.rs`, `cmd_check_project.rs`,
-  `cmd_compile.rs`, `cmd_constraints.rs`, `cmd_context.rs`, `cmd_diff.rs`,
+  `cmd_compile.rs`, `cmd_constraints.rs`, `cmd_context/`, `cmd_diff.rs`,
   `cmd_fmt.rs`, `cmd_impact.rs`, `cmd_patch.rs`, `cmd_trace.rs`,
   `compile_all.rs`, `differential.rs`, `doctor.rs`, `endings.rs`, `lint.rs`,
-  `loc.rs`, `manifests.rs`, and `cmd_scenario/**`;
+  `loc/`, `manifests.rs`, and `cmd_scenario/**`;
 - `crates/lute-lsp/Cargo.toml`, `src/backend.rs`, and `src/features/mod.rs`;
 - `crates/lute-bench/Cargo.toml` and `src/main.rs`;
 - `crates/lute-resolve/Cargo.toml` and `src/lib.rs`;

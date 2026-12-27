@@ -1997,7 +1997,7 @@ these two project-wide diagnostics:
 ./scenes/crime-scene.lute:26:23: warning [W-FACT-GUARANTEED] guard `holds('foundClue', ['ledger'])` is redundant: `holds('foundClue', ['ledger'])` is asserted on every route to here (./scenes/crime-scene.lute:16)
 ```
 
-{/* lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from whole-project check output" */}
+{/* lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check/walk.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from whole-project check output" */}
 ```
 ./scenes/interview.lute:22:3: error [E-ARM-DEAD] choice can never fire: guard `holds('foundClue', ['knife'])` is provably false — no seed, assert, rule, or engine relation produces `holds('foundClue', ['knife'])` under your declared routes
 ```
@@ -9865,7 +9865,7 @@ enums:
 </hub>
 ```
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the second message splices ACTOR_LOWERING_HINT (crates/lute-check/src/inject.rs), whose span two literals match, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the second message splices ACTOR_LOWERING_HINT (crates/lute-check/src/inject/diagnostics.rs), whose span two literals match, so the scraper cannot pin it to one" -->
 ```
 head.lute:16:5: warning [W-STAGE-ABSENT] `mira` already left on the declared exit at line 16 on a path that reaches here and has not been shown again, so this exit does nothing. Delete it, or show them again with an `::actor` before it
 head.lute:19:5: warning [W-STAGE-ABSENT] `mira` left the stage on an earlier declared exit (line 16) on a path that reaches here and has not been shown again, so a spoken line here stages someone who is not present. Show them again with an `::actor` (or a plugin directive declared `lower: { record: actor, fields: { character: { fromAttr: character } } }`) before this point, or remove the earlier exit
@@ -15135,7 +15135,7 @@ Whole-project `lute check` settles the first and third and leaves the second alo
 ./scenes/bridge.lute:10:13: warning [W-FACT-GUARANTEED] guard `holds('knows', ['player', 'lumen'])` is redundant: `knows(player, lumen)` is asserted on every route to here (./scenes/archive.lute:10)
 ```
 
-<!-- lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from whole-project check output" -->
+<!-- lute-diagnostics unverified="the relational E-ARM-DEAD message is composed in crates/lute-check/src/fact_check/walk.rs, which names the code through the reachability::E_ARM_DEAD constant rather than a string literal, so the scraper cannot pair quote and code; copied verbatim from whole-project check output" -->
 ```
 ./scenes/bridge.lute:12:13: error [E-ARM-DEAD] this gated line can never be shown: its `when` guard `holds('knows', ['eris', 'heading'])` is provably false — no seed, assert, rule, or engine relation produces `knows(eris, heading)` under your declared routes
 ```
@@ -21510,7 +21510,7 @@ proof of all paths.
 ## The envelope
 
 Every artifact opens with a fixed envelope (the `ExecutionIr` struct in
-`crates/lute-compile/src/ir.rs`):
+`crates/lute-compile/src/ir/`):
 
 | field | meaning |
 | ----- | ------- |

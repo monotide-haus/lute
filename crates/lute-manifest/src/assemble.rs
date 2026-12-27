@@ -155,7 +155,7 @@ impl AssembleError {
 }
 
 impl std::fmt::Display for AssembleError {
-    /// Human-readable rendering, surfaced by `project.rs` as the
+    /// Human-readable rendering, surfaced by `project` as the
     /// [`crate::project::ResolveDiag`] message. Every variant renders prose:
     /// since 0.8.0 an `E-`-severity resolution diagnostic gates the CLI exit
     /// code, so this text is the whole of what a failing author sees — a

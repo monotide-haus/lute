@@ -4,7 +4,7 @@
 //! argument-level successor that decides guards (dsl 0.20.0 §3) is
 //! [`crate::fact_env::MaySet`].
 //!
-//! D1 applies throughout, but INVERTED from `rel_schema.rs`'s usual
+//! D1 applies throughout, but INVERTED from `rel_schema`'s usual
 //! quarantine note: `producible()` is a boolean SATISFIABILITY walk over
 //! declared rule STRUCTURE — it never runs the real Datalog fixpoint or
 //! evaluates facts against runtime state, so it sits entirely OUTSIDE the

@@ -151,7 +151,7 @@ routes, `E-DOMAIN-DUP` names the two ways out. Those strings ARE the feature's
 user experience, and nothing above reads them: the markers up there assert exit
 codes and code SETS (`DIAG_RE` captures the bracketed code and throws the
 message away). That gap was measured, not assumed — rewording `E-DOMAIN-DUP` in
-`crates/lute-check/src/schema_import.rs` left this script at exit 0 while
+`crates/lute-check/src/schema_import/domains.rs` left this script at exit 0 while
 `language/vocabulary.md` quoted a sentence the binary no longer emits.
 
 So a fenced block holding real CLI diagnostic output is DECLARED, the same way
