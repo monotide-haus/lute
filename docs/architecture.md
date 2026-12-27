@@ -739,7 +739,7 @@ above, never a rule-body dependency):
   `check --project` verdicts to each ladder row) and play all read it. `lute calendar`
   (`play/calendar.rs`) seeds a world per grid cell from a save and runs play's own
   `eligible_at`, so the calendar and `lute play` cannot disagree; `lute scenario knowledge`
-  (`knowledge.rs`) traces queried atoms through rules to their asserting sites via
+  (`knowledge/`) traces queried atoms through rules to their asserting sites via
   `connectivity.rs::collect_asserts`. `decide` flattens an undecided `&&` / `||`, groups
   operands by path, and compares their solution sets (`solution.rs`: intervals, value sets,
   exclusions, with `unset` as a value), so a same-path contradiction decides false and a
