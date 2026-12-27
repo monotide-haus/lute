@@ -1,14 +1,14 @@
 ---
 title: AI 하네스 가이드
-description: Lute를 AI 작성 파이프라인에 연결하는 방법 — 신뢰된 permission-profile 상한, 필터링된 lute context, lute check --json 피드백 루프, 종료 코드, 진단, 증명과 검토의 경계입니다.
+description: "Lute를 AI 작성 파이프라인에 연결하는 방법입니다. 신뢰된 permission-profile 상한, 필터링된 lute context, lute check --json 피드백 루프, 종료 코드, 진단, 증명과 검토의 경계를 다룹니다."
 ---
 ## 기계 판독 CLI 계약
 
 `--` 앞에 `--json`을 주면 모든 명령이 stdout에 JSON 한 줄 `{ok, data | error, meta}`를 출력하고 stderr는 비웁니다. `lute`는 `ATIP 2.0 CLI L0`을 따르므로, 공개 계약 [ATIP](https://github.com/journeyWorker/atip)를 이미 다루는 하네스는 lute 전용 파서가 필요 없습니다. 종료 코드로 분기하세요.
 
-- **0** — `data`의 보고서를 읽습니다.
-- **1** — 명령이 실행되었고 결과가 부정적입니다. `error.code`가 무엇인지 알려 주며(`CHECK_FAILED`, `TRACE_INCOMPLETE`), 보고서가 있으면 `data`에 있습니다.
-- **2** — 호출이 거부되었고 아무것도 바뀌지 않았습니다. `error.code`, `error.reason`, `error.field`가 고칠 것을, `error.expected`, `error.suggestions`, `error.hint`가 고치는 방법을 알려 줍니다.
+- **0**: `data`의 보고서를 읽습니다.
+- **1**: 명령이 실행되었고 결과가 부정적입니다. `error.code`가 무엇인지 알려 주며(`CHECK_FAILED`, `TRACE_INCOMPLETE`), 보고서가 있으면 `data`에 있습니다.
+- **2**: 호출이 거부되었고 아무것도 바뀌지 않았습니다. `error.code`, `error.reason`, `error.field`가 고칠 것을, `error.expected`, `error.suggestions`, `error.hint`가 고치는 방법을 알려 줍니다.
 
 텍스트 모드가 stderr에 출력하는 안내는 `meta.warnings`에 있습니다. `lute schema --json`은 명령을 나열하고, `lute schema <command> --json`은 한 명령의 인자와 출력을 설명합니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 모든 멤버를 정의하고 모든 코드를 나열합니다. 이 가이드의 `files[]` 같은 필드 경로는 `data` 안의 경로입니다.
 
@@ -27,15 +27,15 @@ lute context scene.lute --json --project . \
 
 0.22.0부터 표면에는 모델이 그 밖에는 형제 파일을 읽거나 추측해야 하는 내용도 담깁니다:
 
-- **`defs`** — 문서가 `@name`으로 읽을 수 있는 모든 이름 있는 조건. 각각 `{ name, type, params, body }`입니다(`defs: { firstDay: "run.day == 1" }`라는 축약형은 추론된 `type: "bool"`과 빈 `params`로 도착합니다).
-- **`builtinDirectives`** — 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives` 권한 상한이 거부하는 것은 빠집니다. `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
-- **`ids`** — `{ scenes, quests, entries }`: 전체 `--project`에서 모든 씬 id는 `visited('<id>')`로, 모든 퀘스트 id는 `quest.<id>.state`와 `::accept`로, 모든 로어 엔트리 id는 `entry.<id>.read` / `entry.<id>.everRead`로 가드가 읽습니다( `--project`가 없으면 문서 자신의 id만).
+- **`defs`**: 문서가 `@name`으로 읽을 수 있는 모든 이름 있는 조건. 각각 `{ name, type, params, body }`입니다(`defs: { firstDay: "run.day == 1" }`라는 축약형은 추론된 `type: "bool"`과 빈 `params`로 도착합니다).
+- **`builtinDirectives`**: 언어 자체의 `::set`, `::assert`, `::retract`, `::accept`, `::use`. 각각 `{ name, syntax, meaning }`이며 `directives` 권한 상한이 거부하는 것은 빠집니다. `directives`에는 프로젝트와 플러그인의 것만 나열됩니다.
+- **`ids`**: `{ scenes, quests, entries }`입니다. 전체 `--project`에서 모든 씬 id는 `visited('<id>')`로, 모든 퀘스트 id는 `quest.<id>.state`와 `::accept`로, 모든 로어 엔트리 id는 `entry.<id>.read` / `entry.<id>.everRead`로 가드가 읽습니다( `--project`가 없으면 문서 자신의 id만).
 - `relations`에서 각 관계의 `tier`와 `reserved` 여부, `stateSchema`에서 엔진이 쓰는 경로의 `owner: "engine"`(콘텐츠가 이를 `::set`으로 쓰면 `E-ENGINE-OWNED-WRITE`)가 표시됩니다.
-- `occasions`에서 각 계기의 `description`과 `target` — `false`, `true`(모양만 검사), 또는 비트 대상이 `<prefix>.<member>`여야 하는 `{ prefix, entity }` 도메인 — 이 표시됩니다.
-- 인간용 개요의 **컴포넌트 시그니처** — 매개변수와 타입을 포함해 가져온 각 컴포넌트가 표시되고, JSON의 `components`에도 이미 들어 있습니다. 따라서 모델은 이름만이 아니라 시그니처에 맞춰 `::use{component="…" …}`를 씁니다.
-- **`textModifiers`** — 줄의 텍스트가 사용할 수 있는 인라인 modifier 표면: core의 `:pause{s=…}` leaf와 `:speed[…]{rate=…}` span, 각각의 `syntax`와 `meaning`, 그리고 modifier가 적용된 줄이 lower되는 방식입니다. 그 밖의 `:name[…]`은 프로젝트의 `textStyle` 도메인(`projectEnums`/`enums`)의 멤버여야 하며, 절대로 만들어 내면 안 됩니다.
+- `occasions`에서 각 계기의 `description`과 `target`이 표시됩니다. 뒤의 값은 `false`, `true`(모양만 검사), 또는 비트 대상이 `<prefix>.<member>`여야 하는 `{ prefix, entity }` 도메인입니다.
+- 인간용 개요의 **컴포넌트 시그니처**: 매개변수와 타입을 포함해 가져온 각 컴포넌트가 표시되고, JSON의 `components`에도 이미 들어 있습니다. 따라서 모델은 이름만이 아니라 시그니처에 맞춰 `::use{component="…" …}`를 씁니다.
+- **`textModifiers`**: 줄의 텍스트가 사용할 수 있는 인라인 modifier 표면입니다. core의 `:pause{s=…}` leaf와 `:speed[…]{rate=…}` span, 각각의 `syntax`와 `meaning`, 그리고 modifier가 적용된 줄이 lower되는 방식이 여기에 담깁니다. 그 밖의 `:name[…]`은 프로젝트의 `textStyle` 도메인(`projectEnums`/`enums`)의 멤버여야 하며, 절대로 만들어 내면 안 됩니다.
 
-인간용 개요에도 같은 추가 정보가 출력됩니다 — `defs (N):`, `builtinDirectives (N):`, `scenes`/`quests`/`entries` id 목록, `run.day: int (owner: engine)`, `knows/1(item) [run]`, `talk (select: first, target: npc.<npc>)`입니다.
+인간용 개요에도 같은 추가 정보가 출력됩니다. `defs (N):`, `builtinDirectives (N):`, `scenes`/`quests`/`entries` id 목록, `run.day: int (owner: engine)`, `knows/1(item) [run]`, `talk (select: first, target: npc.<npc>)`입니다.
 
 ## 피드백 루프: `lute check --json`
 
@@ -67,7 +67,7 @@ lute compile --stream scene.lute --project . \
 
 ## capability-resolution 오류가 종료 코드를 결정합니다
 
-일부 오류는 문서 위치의 span이 아니라 **프로젝트**를 설명합니다. 예를 들면 존재하지 않거나 선언된 타입에 맞지 않는 플러그인 옵션, 알 수 없는 토큰을 이름 붙인 `identity:` 템플릿, 설치되지 않은 플러그인을 활성화한 profile, 잘못된 permission 객체, 또는 빠진 `--permission-profile`입니다. `check`에서는 보고서의 일부입니다. 문서의 플러그인/profile 해석 오류는 `files[]`의 그 문서 항목(`ok: false`)과 그 `diagnostics`의 해석 진단이 되고, 전체 프로젝트 모드의 잘못된 매니페스트는 `files: []`와 `project_diagnostics`의 매니페스트 진단이 됩니다. 전체 프로젝트 실행의 그 밖의 해석 오류는 실패가 난 `lute.project.yaml`을 가리키는 `project_diagnostics`의 행입니다. 다른 명령은 붙일 문서 위치가 없으므로 `lute:` 채널 — stderr, `lute: <CODE>: <message>` — 에 출력합니다. `--json`이면 그 텍스트는 `error.message`이고, 명령이 계속 진행되면 `meta.warnings`의 항목입니다. 권한 설정 오류는 제한 없는 동작으로 fallback하지 않습니다.
+일부 오류는 문서 위치의 span이 아니라 **프로젝트**를 설명합니다. 예를 들면 존재하지 않거나 선언된 타입에 맞지 않는 플러그인 옵션, 알 수 없는 토큰을 이름 붙인 `identity:` 템플릿, 설치되지 않은 플러그인을 활성화한 profile, 잘못된 permission 객체, 또는 빠진 `--permission-profile`입니다. `check`에서는 보고서의 일부입니다. 문서의 플러그인/profile 해석 오류는 `files[]`의 그 문서 항목(`ok: false`)과 그 `diagnostics`의 해석 진단이 되고, 전체 프로젝트 모드의 잘못된 매니페스트는 `files: []`와 `project_diagnostics`의 매니페스트 진단이 됩니다. 전체 프로젝트 실행의 그 밖의 해석 오류는 실패가 난 `lute.project.yaml`을 가리키는 `project_diagnostics`의 행입니다. 다른 명령은 붙일 문서 위치가 없으므로 `lute:` 채널(stderr, `lute: <CODE>: <message>`)에 출력합니다. `--json`이면 그 텍스트는 `error.message`이고, 명령이 계속 진행되면 `meta.warnings`의 항목입니다. 권한 설정 오류는 제한 없는 동작으로 fallback하지 않습니다.
 
 0.8.0부터 이런 오류는 종료 코드를 설정합니다. 이전에는 출력만 하고 빌드가 통과했으므로, 오타 난 플러그인 옵션이 조용히 배포되었습니다:
 
@@ -121,7 +121,7 @@ $ echo $?
 
 이는 모델 기반 루프가 실제로 만나는 진단을 대응 방법별로 묶은 것입니다.
 
-**`E-DOMAIN-UNKNOWN` — 가장 먼저 걸리는 진단입니다.** `0.9.0`부터 compiler는 콘텐츠 어휘의 일곱 *slot*을 선언하지만 **멤버는 제공하지 않으므로**, 프로젝트가 `emotion`을 선언하기 전에는 `@mira{emotion="delighted"}`가 실패합니다. 모델은 프로젝트의 palette를 추측할 방법이 없고, 추측은 바로 잘못된 방법입니다. 멤버는 capability snapshot에 있으므로 **읽고, 절대로 발명하지 마세요.** `lute context --json`은 경로별로 나눕니다. `enums:` 블록(인라인 또는 `uses:`/`extends:`를 통해)이 선언한 멤버는 `projectEnums`, 활성 플러그인이 export하는 멤버는 `enums`입니다:
+**`E-DOMAIN-UNKNOWN`: 가장 먼저 걸리는 진단입니다.** `0.9.0`부터 compiler는 콘텐츠 어휘의 일곱 *slot*을 선언하지만 **멤버는 제공하지 않으므로**, 프로젝트가 `emotion`을 선언하기 전에는 `@mira{emotion="delighted"}`가 실패합니다. 모델은 프로젝트의 palette를 추측할 방법이 없고, 추측은 바로 잘못된 방법입니다. 멤버는 capability snapshot에 있으므로 **읽고, 절대로 발명하지 마세요.** `lute context --json`은 경로별로 나눕니다. `enums:` 블록(인라인 또는 `uses:`/`extends:`를 통해)이 선언한 멤버는 `projectEnums`, 활성 플러그인이 export하는 멤버는 `enums`입니다:
 
 ```console
 $ lute context docs/examples/property-tracks.lute --project docs/examples --json
@@ -129,9 +129,9 @@ $ lute context docs/examples/property-tracks.lute --project docs/examples --json
   "emotion": ["neutral", "surprised", "delighted", "shy", "content", "angry", "sad"], … }, … }, "meta":{ … }}
 ```
 
-두 키 모두 `capabilitySnapshot`에 접혀 들어가므로 vocabulary가 바뀌면 prompt-cache 키도 이미 바뀝니다. 문서에 필요한 slot의 union이 비어 있으면 수정은 다른 attribute 값이 아니라 *선언*입니다. 세 경로는 [콘텐츠 어휘](/ko/language/vocabulary/)를 참고하세요. 모델이 선언 자체를 작성할 때를 포착하는 후속 코드는 `E-ENUM-MISSING-SEMANTICS`(`action`이 `exits:` 없이 선언되거나 `anchor`가 `default:` 없이 선언됨 — compiler는 더 이상 멤버 이름 접두사로 추론하지 않고 해당 멤버를 기준으로 분기)와 `E-DOMAIN-DUP`(같은 root에서 plugin과 project 경로가 하나의 slot을 함께 선언함 — slot마다 한 경로를 선택)입니다.
+두 키 모두 `capabilitySnapshot`에 접혀 들어가므로 vocabulary가 바뀌면 prompt-cache 키도 이미 바뀝니다. 문서에 필요한 slot의 union이 비어 있으면 수정은 다른 attribute 값이 아니라 *선언*입니다. 세 경로는 [콘텐츠 어휘](/ko/language/vocabulary/)를 참고하세요. 모델이 선언 자체를 작성할 때를 포착하는 후속 코드는 `E-ENUM-MISSING-SEMANTICS`(`action`이 `exits:` 없이 선언되거나 `anchor`가 `default:` 없이 선언됨. compiler는 더 이상 멤버 이름 접두사로 추론하지 않고 해당 멤버를 기준으로 분기)와 `E-DOMAIN-DUP`(같은 root에서 plugin과 project 경로가 하나의 slot을 함께 선언함. slot마다 한 경로를 선택)입니다.
 
-**`E-MONO-POV` / `E-MONO-NO-POV` — `mono`는 POV의 것입니다.** `{mono}` 줄(속마음)은 유효한 POV — frontmatter `pov:`, 없으면 프로젝트 `defaults.pov` — 의 화자이거나 유효한 `monoSpeakers`(frontmatter 또는 프로젝트 defaults)에 적힌 화자일 때만 유효합니다. 다른 화자는 `E-MONO-POV`이고 POV 자체가 해석되지 않으면 `E-MONO-NO-POV`입니다. 다른 캐릭터의 생각을 원하는 모델은 `mono`를 쓰지 말고 줄을 `dialogue`, `os`, 또는 `vo`로 작성하거나 작가가 화자를 `monoSpeakers`에 추가하게 해야 합니다. 생성기가 `pov:`나 `monoSpeakers`를 스스로 고르게 하지 마세요. 이는 corpus 소유자의 결정이며 `lute fix`도 추측하지 않습니다. 컴포넌트 줄은 각 `::use` 지점에서 호출자의 POV와 허용 목록에 따라 검사됩니다.
+**`E-MONO-POV` / `E-MONO-NO-POV`: `mono`는 POV의 것입니다.** `{mono}` 줄(속마음)은 화자가 유효한 POV(frontmatter `pov:`, 없으면 프로젝트 `defaults.pov`)이거나 유효한 `monoSpeakers`(frontmatter 또는 프로젝트 defaults)에 적힌 화자일 때만 유효합니다. 다른 화자는 `E-MONO-POV`이고 POV 자체가 해석되지 않으면 `E-MONO-NO-POV`입니다. 다른 캐릭터의 생각을 원하는 모델은 `mono`를 쓰지 말고 줄을 `dialogue`, `os`, 또는 `vo`로 작성하거나 작가가 화자를 `monoSpeakers`에 추가하게 해야 합니다. 생성기가 `pov:`나 `monoSpeakers`를 스스로 고르게 하지 마세요. 이는 corpus 소유자의 결정이며 `lute fix`도 추측하지 않습니다. 컴포넌트 줄은 각 `::use` 지점에서 호출자의 POV와 허용 목록에 따라 검사됩니다.
 
 ```lute expect="E-MONO-POV"
 ---
@@ -179,19 +179,19 @@ scene.lute:7:3: error [E-STATE-COLLECTION] state path `run.inventory` cannot dec
 failed: scene.lute (1 error(s), 0 warning(s))
 ```
 
-**`W-CODE-AFTER-END`** — 같은 직선 본문(섹션 본문, `<choice>` 본문, `<when>` arm, 목표 본문, `<on>` 본문)의 `::end` 뒤 콘텐츠는 도달할 수 없습니다. 각 본문마다 첫 번째 그런 노드에서 한 번 보고됩니다. terminator를 출력한 뒤 계속 작성하는 생성기가 정확히 이를 만듭니다. 죽은 콘텐츠가 루프를 차단해야 한다면 `--deny W-CODE-AFTER-END`로 승격하세요.
+**`W-CODE-AFTER-END`**: 같은 직선 본문(섹션 본문, `<choice>` 본문, `<when>` arm, 목표 본문, `<on>` 본문)의 `::end` 뒤 콘텐츠는 도달할 수 없습니다. 각 본문마다 첫 번째 그런 노드에서 한 번 보고됩니다. terminator를 출력한 뒤 계속 작성하는 생성기가 정확히 이를 만듭니다. 죽은 콘텐츠가 루프를 차단해야 한다면 `--deny W-CODE-AFTER-END`로 승격하세요.
 
-**`E-IDENTITY-TEMPLATE`** — `lute.project.yaml`의 `identity:` 템플릿이 `{prefix}`, `{speaker}`, `{code}` 이외의 token을 사용합니다. 프로젝트 수준 오류이므로 JSON이 아니라 위에서 설명한 `lute:` 채널로 옵니다.
+**`E-IDENTITY-TEMPLATE`**: `lute.project.yaml`의 `identity:` 템플릿이 `{prefix}`, `{speaker}`, `{code}` 이외의 token을 사용합니다. 프로젝트 수준 오류이므로 JSON이 아니라 위에서 설명한 `lute:` 채널로 옵니다.
 
-**`W-L10N-MISSING` / `E-LOCALE-BUNDLE`** — localization round trip입니다. `compile --locale-bundle` bundle이 채우지 못한 `(lineId, locale)` 쌍마다 경고 하나가 나오며, `loc import`에서 malformed bundle(파싱 불가 입력, 한 locale 안에서 `lineId`가 두 번 등장, 빈 locale tag)이 오류입니다. 번역을 소유한 하네스는 `--deny W-L10N-MISSING`을 실행해 불완전한 bundle이 아티팩트에 도달하지 못하게 해야 합니다.
+**`W-L10N-MISSING` / `E-LOCALE-BUNDLE`**: localization round trip입니다. `compile --locale-bundle` bundle이 채우지 못한 `(lineId, locale)` 쌍마다 경고 하나가 나오며, `loc import`에서 malformed bundle(파싱 불가 입력, 한 locale 안에서 `lineId`가 두 번 등장, 빈 locale tag)이 오류입니다. 번역을 소유한 하네스는 `--deny W-L10N-MISSING`을 실행해 불완전한 bundle이 아티팩트에 도달하지 못하게 해야 합니다.
 
-**플러그인 계열** — 모델이 문서가 아니라 *플러그인*을 작성할 때 발생합니다:
+**플러그인 계열.** 모델이 문서가 아니라 *플러그인*을 작성할 때 발생합니다:
 
 | 코드 | 원인 | 채널 |
 |---|---|---|
 | `E-PLUGIN-OPTION-UNKNOWN` | 활성화된 option 이름이 plugin manifest에 선언되지 않음 | `lute:` |
 | `E-PLUGIN-OPTION-TYPE` | 병합된 option 값이 선언된 타입에 맞지 않음 | `lute:` |
-| `E-PLUGIN-RESERVED-STAMP-ATTR` | `at`/`duration`/`delay`/`wait`/`timeline`/`timing`/`provenance`/`source`라는 attr — `stampAttrs`와 per-directive 표면 모두에서 예약된 stamp 키 | `lute:` |
+| `E-PLUGIN-RESERVED-STAMP-ATTR` | `at`/`duration`/`delay`/`wait`/`timeline`/`timing`/`provenance`/`source`라는 attr. `stampAttrs`와 per-directive 표면 모두에서 예약된 stamp 키 | `lute:` |
 | `E-LOWER-RECORD-UNKNOWN` | core staging kind이 아닌 것을 `lower: { record }`가 이름 붙임 | `lute:` |
 | `E-LOWER-RECORD-FIELD` | record kind에 없는 field, 디렉티브가 선언하지 않은 `fromAttr`, 또는 field를 채울 수 없는 literal을 `lower: { fields }`가 이름 붙임 | `lute:` |
 | `E-FRONTMATTER-SCHEMA` | plugin 소유 frontmatter 키의 값이 선언된 schema를 위반 | JSON, span 포함 |
@@ -205,8 +205,8 @@ failed: scene.lute (1 error(s), 0 warning(s))
 
 `check`는 sound하지만 관계형 계층에 대해서는 의도적으로 불완전합니다. 따라서 어느 영역이 증명으로 덮이고 어느 영역이 검토로 덮이는지 알아야 합니다:
 
-- **Scalar gate는 증명으로 덮입니다** — 도달 가능성과 Guaranteed/Possible envelope(§5)가 정적으로 결정합니다.
-- **관계형 팩트 gate는 극단값에서, 프로젝트 전체 `check`에서만 증명으로 덮입니다** — 가드 안 모든 `holds(…)`/`count(…)`를 프로젝트 전체에서 불가능, 보장, 가능으로 판정합니다(dsl 0.20.0). 절대로 성립하지 않는 gate는 해당 슬롯의 dead-code 오류(`E-ARM-DEAD`, `E-ENTRY-UNREACHABLE`, `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`)입니다. 항상 성립하는 가드는 `W-FACT-GUARANTEED`입니다. *가능*한 gate — 어떤 경로에는 팩트가 있고 다른 경로에는 없는 경우 — 는 조용히 지나가며 검토 대상으로 남습니다. 단일 파일 `check`는 모든 관계형 질의를 미결정 상태로 두므로 생성된 팩트 gate를 신뢰하기 전에 `lute check --project .`를 실행하세요. (모든 관계형 gate를 표시하던 `W-UNPROVEN-RELATIONAL`은 0.20.0에서 제거되었습니다. `--deny`에서 이름을 지정하면 사용법 오류입니다.)
+- **Scalar gate는 증명으로 덮입니다**: 도달 가능성과 Guaranteed/Possible envelope(§5)가 정적으로 결정합니다.
+- **관계형 팩트 gate는 극단값에서, 프로젝트 전체 `check`에서만 증명으로 덮입니다**: 가드 안 모든 `holds(…)`/`count(…)`를 프로젝트 전체에서 불가능, 보장, 가능으로 판정합니다(dsl 0.20.0). 절대로 성립하지 않는 gate는 해당 슬롯의 dead-code 오류(`E-ARM-DEAD`, `E-ENTRY-UNREACHABLE`, `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`)입니다. 항상 성립하는 가드는 `W-FACT-GUARANTEED`입니다. *가능*한 gate(어떤 경로에는 팩트가 있고 다른 경로에는 없는 경우)는 조용히 지나가며 검토 대상으로 남습니다. 단일 파일 `check`는 모든 관계형 질의를 미결정 상태로 두므로 생성된 팩트 gate를 신뢰하기 전에 `lute check --project .`를 실행하세요. (모든 관계형 gate를 표시하던 `W-UNPROVEN-RELATIONAL`은 0.20.0에서 제거되었습니다. `--deny`에서 이름을 지정하면 사용법 오류입니다.)
 - `W-TRACE-MOCK-UNPRODUCIBLE`은 `lute trace` mock이 작성된 producer가 절대로 assert할 수 없는 관계에 팩트를 seed할 때 경고합니다. 이 walk는 도달 가능한 플레이에 대해 아무것도 증명하지 않습니다.
 - `W-LUTE-VERSION-STALE`은 모델이 오래된 예시에서 복사한 낡은 `luteVersion` stamp를 감지합니다.
 
