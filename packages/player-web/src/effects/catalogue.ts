@@ -247,19 +247,12 @@ const parseName = (name: string): Effect.Effect<EffectName, EffectDecodeError> =
       );
   }
 };
-const wipeDirection = (name: EffectName): WipeDirection => {
-  switch (name) {
-    case "wipeLeft":
-      return "left";
-    case "wipeRight":
-      return "right";
-    case "wipeUp":
-      return "up";
-    case "wipeDown":
-      return "down";
-    default:
-      return "left";
-  }
+type WipeEffect = Extract<EffectName, `wipe${string}`>;
+const wipeDirections: Readonly<Record<WipeEffect, WipeDirection>> = {
+  wipeLeft: "left",
+  wipeRight: "right",
+  wipeUp: "up",
+  wipeDown: "down",
 };
 
 /** Build behaviours for one catalogue effect, returning typed decoding failures. */
@@ -282,7 +275,7 @@ export const build = (
       case "wipeRight":
       case "wipeUp":
       case "wipeDown":
-        return [wipe(target, wipeDirection(effect), seconds, true)];
+        return [wipe(target, wipeDirections[effect], seconds, true)];
       case "slideLeft":
         return [slide(target, target.x + dimension(target, ctx), target.x, seconds)];
       case "slideRight":
@@ -348,6 +341,8 @@ export const build = (
             : veil(ctx.overlay, to, seconds),
         ];
       }
+      default:
+        return effect satisfies never;
     }
   });
 
@@ -397,8 +392,8 @@ export const hidingTransition = (
       case "wipeDown":
         return {
           hide: (seconds) =>
-            concealing(target, wipe(target, wipeDirection(effect), seconds, false, ctx.design)),
-          show: (seconds) => shown(wipe(target, wipeDirection(effect), seconds, true, ctx.design)),
+            concealing(target, wipe(target, wipeDirections[effect], seconds, false, ctx.design)),
+          show: (seconds) => shown(wipe(target, wipeDirections[effect], seconds, true, ctx.design)),
         };
       case "slideLeft":
       case "slideOut":
@@ -415,8 +410,20 @@ export const hidingTransition = (
           show: (seconds) =>
             shown(slide(target, target.x - dimension(target, ctx), target.x, seconds)),
         };
-      default:
+      case "cut":
+      case "fadeIn":
+      case "slideIn":
+      case "hop":
+      case "shake":
+      case "none":
+      case "zoom":
+      case "pan":
+      case "flash":
+      case "blur":
+      case "tint":
         return undefined;
+      default:
+        return effect satisfies never;
     }
   });
 

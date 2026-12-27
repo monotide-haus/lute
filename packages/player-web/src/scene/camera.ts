@@ -204,7 +204,13 @@ export class Camera {
       duration ?? (typeof move.params.duration === "number" ? move.params.duration : 0),
       { design: this.design, camera: this.target },
     ).pipe(
-      Effect.catch(() => Effect.succeed([])),
+      // failure-policy: logged; a move that cannot be built does not move.
+      Effect.catch((error) =>
+        Effect.sync((): ReadonlyArray<Behaviour> => {
+          this.logger(`Camera move ${move.effect}: ${error.message}`);
+          return [];
+        }),
+      ),
       Effect.flatMap((behaviours) =>
         Effect.forEach(
           behaviours,
@@ -292,7 +298,12 @@ export class Camera {
                   )
                 : this.hideAndShow(hiding, seconds / 2, cue, current),
           ),
-          Effect.catch(() => Effect.void),
+          // failure-policy: logged; the camera takes the cue's framing without the transition.
+          Effect.catch((error) =>
+            Effect.sync(() =>
+              this.logger(`Camera transition ${transition.effect}: ${error.message}`),
+            ),
+          ),
           Effect.andThen(settle),
         );
         // The sequence runs on the camera's own fiber: a cue the scheduler does

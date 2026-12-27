@@ -245,16 +245,31 @@ export function layer(
             if (screenKey !== undefined) uiKey?.(screenKey);
             return;
           }
-          if (input.type === "key") choiceKey?.(input.key);
-          else if (input.type !== "advance" || choiceKey?.("Enter") !== true) emit(input);
+          switch (input.type) {
+            case "key":
+              choiceKey?.(input.key);
+              return;
+            case "advance":
+              if (choiceKey?.("Enter") !== true) emit(input);
+              return;
+            case "openMenu":
+            case "openBacklog":
+            case "rollback":
+            case "skipHold":
+              emit(input);
+              return;
+            default:
+              input satisfies never;
+          }
         };
         let frame: number | undefined;
         const poll = (): void => {
           let gamepads: readonly (Gamepad | null)[];
           try {
             gamepads = navigator.getGamepads();
+            // failure-policy: the permissions policy denies the pad (an embedded frame), and
+            // asking again cannot help.
           } catch {
-            // The permissions policy denies the pad (an embedded frame): asking again cannot help.
             return;
           }
           frame = window.requestAnimationFrame(poll);

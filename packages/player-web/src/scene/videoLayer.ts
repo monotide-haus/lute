@@ -82,7 +82,8 @@ export class VideoLayer {
       const finish = (): void => resume(Effect.succeed(undefined));
       resource.addEventListener("ended", finish, { once: true });
       resource.addEventListener("error", finish, { once: true });
-      void play.catch(finish);
+      // failure-policy: a refused play ends the wait, and the story goes on.
+      void play.catch((error: unknown) => resume(Effect.logDebug("video did not play", error)));
       return Effect.sync(() => {
         resource.removeEventListener("ended", finish);
         resource.removeEventListener("error", finish);

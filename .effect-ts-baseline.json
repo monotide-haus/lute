@@ -117,58 +117,7 @@
       "issue": "monotide-haus/lute#465"
     }
   },
-  "no-silent-swallow": {
-    "packages/player-web/src/assets/pixiAssets.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/audio/pixiAudio.ts": {
-      "count": 5,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/input/map.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/mount.ts": {
-      "count": 5,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/presenter/pixiPresenter.ts": {
-      "count": 3,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/scene/actor.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/scene/camera.ts": {
-      "count": 2,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/scene/vfx.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/scene/videoLayer.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/ui/ended.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
+  "no-silent-swallow": {},
   "no-sync-fs-outside-try": {
     "packages/cli/src/index.ts": {
       "count": 4,
@@ -226,21 +175,6 @@
     }
   },
   "unguarded-union-split": {
-    "packages/player-web/src/effects": {
-      "count": 3,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/engine": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/input": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
     "packages/player/src/director": {
       "count": 1,
       "expires": "2027-01-31",

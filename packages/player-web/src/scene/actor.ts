@@ -210,7 +210,13 @@ export class ActorSprite {
       action.params,
       durationOverride ?? (typeof action.params.duration === "number" ? action.params.duration : 0),
     ).pipe(
-      Effect.catch(() => Effect.succeed<ReadonlyArray<Behaviour>>([])),
+      // failure-policy: logged; an effect that cannot be built is not played.
+      Effect.catch((error) =>
+        Effect.sync((): ReadonlyArray<Behaviour> => {
+          this.logger(`Actor effect ${action.effect}: ${error.message}`);
+          return [];
+        }),
+      ),
       Effect.flatMap((behaviours) =>
         Effect.forEach(behaviours, (behaviour) => this.world.run(this.target, behaviour), {
           discard: true,
