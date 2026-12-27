@@ -200,7 +200,9 @@ export function mountBook(book: HTMLElement): void {
       const command = button.dataset.copy ?? "";
       try {
         await navigator.clipboard.writeText(command);
-      } catch {
+      } catch (error) {
+        // The button keeps its label, so nothing claims the command was copied.
+        console.debug("the clipboard refused the command", error);
         return;
       }
       button.classList.add("is-copied");

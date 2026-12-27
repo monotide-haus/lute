@@ -187,16 +187,6 @@
       "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
-    },
-    "packages/website/src/components/landing/book-client.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/website/src/lib/presence.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
     }
   },
   "no-sync-fs-outside-try": {
