@@ -350,7 +350,16 @@ export const mountPlayer = async (
   const scope = Scope.makeUnsafe("parallel");
   try {
     const handle = await runtime.runPromise(
-      Effect.provideService(mount(element, options), Scope.Scope, scope),
+      Effect.provideService(mount(element, options), Scope.Scope, scope).pipe(
+        Effect.onError((cause) =>
+          // failure-policy: the caller gets the mount's error; a failing close is only logged.
+          Scope.close(scope, Exit.failCause(cause)).pipe(
+            Effect.catchCause((failed) =>
+              Effect.logWarning("closing the failed mount failed", failed),
+            ),
+          ),
+        ),
+      ),
     );
     let closed = false;
     return {
@@ -371,12 +380,6 @@ export const mountPlayer = async (
       bundle: handle.bundle,
     };
   } catch (error) {
-    // The caller gets the mount's error, so a close that fails too is only logged.
-    await runtime.runPromise(
-      Scope.close(scope, Exit.fail(error)).pipe(
-        Effect.catchCause((cause) => Effect.logWarning("closing the failed mount failed", cause)),
-      ),
-    );
     await runtime.dispose();
     throw error;
   }
