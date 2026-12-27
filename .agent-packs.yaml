@@ -7,7 +7,7 @@ packs:
     version: 3.1.9
     config:
       tool: ["target/debug/lute"]
-      vocabulary: { file: docs/design/cli-vocabulary.jsonl }
+      vocabulary: { file: crates/lute-cli/cli-vocabulary.jsonl }
   docs:
     version: 12.2.5
   effect-ts:

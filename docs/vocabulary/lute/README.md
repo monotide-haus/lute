@@ -13,7 +13,7 @@ The glossary of this repository: the words it defines, the closed lists its code
 
 ## Related lists that already exist
 
-- [`docs/design/cli-vocabulary.tsv`](../../design/cli-vocabulary.tsv) is the one list of CLI option names with a concept for each; a row no command uses fails a test.
+- [`crates/lute-cli/cli-vocabulary.jsonl`](../../../crates/lute-cli/cli-vocabulary.jsonl) is the one list of CLI option names with a concept for each; a row no command uses fails a test.
 - The reserved names a project may not declare are in the [reserved names reference](../../../packages/website/src/content/docs/reference/reserved-names.md).
 - A project's own content vocabulary (emotions, anchors, transitions, ...) is a language feature and lives in each project, not here.
 

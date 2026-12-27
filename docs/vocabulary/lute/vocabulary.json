@@ -622,7 +622,7 @@
   ],
   "sources": [
     {
-      "path": "docs/design/cli-vocabulary.tsv",
+      "path": "crates/lute-cli/cli-vocabulary.jsonl",
       "note": "The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar.rs."
     },
     {
