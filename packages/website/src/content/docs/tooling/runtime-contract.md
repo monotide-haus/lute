@@ -1,10 +1,10 @@
 ---
 title: Runtime contract
-description: What a game engine must implement to run a compiled Lute artifact — the envelope, exact-minor IR and semantic negotiation, engine capability matrix, refusal-before-playback rule, and dispatcher loop over the scene and quest command kinds.
+description: What a game engine must implement to run a compiled Lute artifact. Covers the envelope, exact-minor IR and semantic negotiation, engine capability matrix, refusal-before-playback rule, and dispatcher loop over the scene and quest command kinds.
 ---
 
 Lute is a total, side-effect-free compiler. `lute compile <file>` checks a
-`.lute` document and lowers it to a JSON artifact — and then stops. It runs
+`.lute` document and lowers it to a JSON artifact, and then stops. It runs
 **no CEL, no Datalog fixpoint, keeps no fact store, fires no bridge**. Every
 behavior lives on the far side of the artifact, in the **engine**. This page is
 the condensed runtime contract; the full, source-grounded specification is in
@@ -232,7 +232,7 @@ any other bridge result. The complete project, with its `.test.yaml`, is
 
 ## 0.44 runtime additions
 
-**Writes that belong to the ending.** Once the runtime answers `ended`, it accepts only `newRun` or an `outsideRun` raise. A host write that belongs to the ending run — ending metadata, a final score — rides as `writes` on the input that causes the terminal transition, when that input carries writes: `raiseOccasion`, `advanceClock`, `bridgeResult` or `hostWrite`, whose writes land before the transition (`{"type": "raiseOccasion", "occasion": "dawn", "writes": {"state": [{"path": "run.endedBy", "value": "dawnSeven"}]}}`). `choose`, `timeout` and `worldEvent` carry no writes: an ending they cause records its state in the story (a `::set` in the branch that ends) or in a `hostWrite` sent before them. `newRun`'s writes seed the run it starts, where the ended run's `run.*` values read as `prev.run.*`. A `hostWrite` after the ending is still refused `E-RUNTIME-BUSY` with the state unchanged; its message now says where the write belongs.
+**Writes that belong to the ending.** Once the runtime answers `ended`, it accepts only `newRun` or an `outsideRun` raise. A host write that belongs to the ending run (ending metadata, a final score) rides as `writes` on the input that causes the terminal transition, when that input carries writes: `raiseOccasion`, `advanceClock`, `bridgeResult` or `hostWrite`, whose writes land before the transition (`{"type": "raiseOccasion", "occasion": "dawn", "writes": {"state": [{"path": "run.endedBy", "value": "dawnSeven"}]}}`). `choose`, `timeout` and `worldEvent` carry no writes: an ending they cause records its state in the story (a `::set` in the branch that ends) or in a `hostWrite` sent before them. `newRun`'s writes seed the run it starts, where the ended run's `run.*` values read as `prev.run.*`. A `hostWrite` after the ending is still refused `E-RUNTIME-BUSY` with the state unchanged; its message now says where the write belongs.
 
 ## 0.45 runtime additions
 
@@ -251,7 +251,7 @@ and the [full event contract](https://github.com/journeyWorker/lute/blob/main/do
 
 ## 0.42 runtime additions
 
-Every staging record — `bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video` and `sequence` — carries `attrs`: the command's resolved fields, as a `plugin` record's `attrs` already do. Authored values and the defaults lowering filled in are present (a `cg`'s `display: "show"`, an actor's declared default `anchor`); an absent optional field is omitted; `attrs` is always an object. The record envelope (`kind`, `position`), `timing`, provenance and the nested plugin `stamps` stay where they were (stamps are not mixed into `attrs`), so a host reads a staging record without looking its command up in the artifact. `volume` stays a member of the project's `volume` domain; the player turns it into a gain through [`volumes`](/player/bindings/).
+Every staging record (`bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video` and `sequence`) carries `attrs`: the command's resolved fields, as a `plugin` record's `attrs` already do. Authored values and the defaults lowering filled in are present (a `cg`'s `display: "show"`, an actor's declared default `anchor`); an absent optional field is omitted; `attrs` is always an object. The record envelope (`kind`, `position`), `timing`, provenance and the nested plugin `stamps` stay where they were (stamps are not mixed into `attrs`), so a host reads a staging record without looking its command up in the artifact. `volume` stays a member of the project's `volume` domain; the player turns it into a gain through [`volumes`](/player/bindings/).
 
 | kind | `attrs` |
 | --- | --- |
@@ -314,7 +314,7 @@ real effect. See the
 
 | Lute (compile time) | Engine (runtime) |
 | ------------------- | ---------------- |
-| Statically check the document; refuse to emit on any error. | Trust the artifact — it compiled clean. |
+| Statically check the document; refuse to emit on any error. | Trust the artifact, which compiled clean. |
 | Fold the state schema into an init/type table. | Initialize state from that table; own the tier lifetimes. |
 | Lower every CEL guard **whose text is inside the closed §8.4 profile** to a portable `expr` AST; leave the rest as CEL text in `cel`. | **Evaluate** guards against live state. |
 | Emit facts, `assert`/`retract` deltas, and Datalog rules as **data**; prove the rules are stratified and safe. | **Compute the minimal model** (least fixpoint) over the fact store. |
@@ -325,13 +325,13 @@ real effect. See the
 `holds()` and `count()` are inside the §8.4 CEL profile that authors may write
 and are deliberately **absent** from the `expr` AST, so a guard that queries
 facts reaches the engine as its `cel` text alone (`option.when`, `arm.test`,
-`set.value`) with no `expr` sibling — and an engine MUST therefore have a CEL
+`set.value`) with no `expr` sibling, and an engine MUST therefore have a CEL
 evaluator, not merely an AST walker. `lute run`'s module doc says the same:
 it resolves every slot from the `cel` text "including the `holds`/`count`
 fact-query functions the structured `expr` AST deliberately omits".
 The same holds for `visited('<scene id>')` (dsl 0.21.0): legal in every condition slot, true once
-that scene has been presented in this save — the visited set the engine already keeps for
-`after:` — and carried as `cel` text alone.
+that scene has been presented in this save (the visited set the engine already keeps for
+`after:`), and carried as `cel` text alone.
 
 ## Identity migration (0.36.6)
 
@@ -359,7 +359,7 @@ id: runtime-identity
 
 The through-line: Lute proves *shape and structure*; the engine supplies
 *evaluation and effect*. Lute's static analyses are also honest about their
-limits — reachability is conservative under the declared `after:` routes,
+limits: reachability is conservative under the declared `after:` routes,
 relational fact gates yield **Unknown** verdicts behind a human-review
 boundary, and `lute trace` walks one deterministic mock-driven path, never a
 proof of all paths.
@@ -371,7 +371,7 @@ Every artifact opens with a fixed envelope (the `ExecutionIr` struct in
 
 | field | meaning |
 | ----- | ------- |
-| `kind` | `"scene"` \| `"quest"` — read first; selects `meta`'s shape. |
+| `kind` | `"scene"` \| `"quest"`: read first; selects `meta`'s shape. |
 | `lute` | language-version pin (informational for the runtime). |
 | `irVersion` | the IR schema version you **gate on first**. |
 | `capabilitySnapshot` | the plugin capability snapshot hash; refuse a mismatch. |
@@ -416,7 +416,7 @@ Every command record has three required fields and four optional siblings:
 
 `timing.wait` is a boolean; `duration`, `delay`, and `at` are finite,
 non-negative seconds; `timeline` is the zero-based ordinal of the
-`<timeline>` the record was emitted from — an ordinal, not seconds. A
+`<timeline>` the record was emitted from, an ordinal, not seconds. A
 `barrier` has no `timing`: its `timeline` ordinal and `at` seconds are direct
 fields. Read timing only from `timing`.
 
@@ -431,10 +431,10 @@ finishes presenting it before advancing. An actor exit is the derived
 false.
 
 A `line` carries `role` (`dialogue`, `narration`, `mono`, `os`, or `vo`),
-`speaker`, `text`, `lineId`, and a `voiceKey` on every role — a join key, not a
+`speaker`, `text`, `lineId`, and a `voiceKey` on every role: a join key, not a
 promise that a recording exists. `text` is the plain derivation of the
 authored text: inline modifiers removed, escapes decoded, `{{…}}` markers kept,
-one `placeholders` entry per marker, in order — except that (lute 0.47.1) a
+one `placeholders` entry per marker, in order, except that (lute 0.47.1) a
 literal `{{` (authored `\{{`) is written `\{{` and every literal backslash
 directly before a `{{` is doubled; segment runs, `texts` and `localeSegments`
 use the same encoding. Read it left to right: a run of *n* backslashes directly
@@ -486,13 +486,13 @@ across every artifact it loads, exactly as it concatenates the command streams.
 `enums` is the one field whose **content** moved at language `0.9.0` while the
 schema stood still. It has always carried the domains an author declares in an
 `enums:` block; since content-vocabulary members became the project's to
-declare, those domains — `emotion`, `action`, `anchor`, `mood`, `volume`,
-`musicPlayback`, `vfxType` — arrive through the same array. A project declaring
+declare, those domains (`emotion`, `action`, `anchor`, `mood`, `volume`,
+`musicPlayback`, `vfxType`) arrive through the same array. A project declaring
 them inline or through `uses:`/`extends:` emits them; a project whose members
 come from a plugin's `enums` export emits **no** `enums` at all, because a
 plugin vocabulary is capability surface (folded into `capabilitySnapshot`), not
 per-document data. Either way this is data an engine already unions, so nothing
-new is required of it — the `enums` move added, renamed, and moved no field.
+new is required of it. The `enums` move added, renamed, and moved no field.
 That move did not change the IR shape. (The unrelated `meta.plugin` key arrived
 in the same release; see the history entry
 [What IR 0.10.2 changed](#what-ir-0102-changed).) Members carrying
@@ -572,14 +572,14 @@ come from `lute-contract-schema`, and refer to the artifact shapes
 them. Three keys change (spec 0.41.0 §4):
 
 - **`bridgeResults`**: each bridge result field carries its declared type in
-  the `occasions[*].payload` form — `"bool"`, `"int"`, `"double"`,
-  `"string"`, `{"enum": [...]}`, `{"domain": "<name>"}`, … — instead of
+  the `occasions[*].payload` form (`"bool"`, `"int"`, `"double"`,
+  `"string"`, `{"enum": [...]}`, `{"domain": "<name>"}`, …) instead of
   `"number"`/`"string"`.
 - **`enums[].labels: { <member>: "<text>" }`**: the long-form `labels:` of the
   merged `enums:` declaration, on index and artifact rows alike, omitted when
   none is declared.
-- **`defs`**: one row per plugin or `uses:` schema def, keyed by name —
-  `{ cel, expr, authored?, params?, host? }`. `params` lists
+- **`defs`**: one row per plugin or `uses:` schema def, keyed by name
+  (`{ cel, expr, authored?, params?, host? }`). `params` lists
   `[{ name, type }]` in argument order, each parameter appears in `expr` as
   `{"param": "<name>"}`, and `host: true` marks a def the host reads. Defs
   with a non-scalar parameter, a body that does not lower, or different
@@ -634,12 +634,12 @@ that loads 0.29 artifacts loads 0.30 ones, provided it reads paths and condition
   `path`, an `expr` node's `path` / `isSet` / `has` and a `{{…}}` placeholder's `path` join names
   with `.`: `quest.zero-coke-001.state`, `run.visits.lab-b2`,
   `run.visits.001`. A segment may contain `-` or start with a digit but never contains `.`, so
-  `split('.')` recovers it — key state on that string or on its segments, never re-parse it as
+  `split('.')` recovers it. Key state on that string or on its segments, never re-parse it as
   CEL.
 - **Conditions ship as written.** A condition's `raw` is the author's CEL, and a name that is not
   an identifier is reached with a quoted index, as in JavaScript: `quest["zero-coke-001"].state`,
-  `run.visits['lab-b2'] >= 2`. That is ordinary CEL over nested maps — `m["k"]` and `m.k` read the
-  same entry — so an engine evaluating `raw` over its state maps needs nothing new. The portable
+  `run.visits['lab-b2'] >= 2`. That is ordinary CEL over nested maps (`m["k"]` and `m.k` read the
+  same entry), so an engine evaluating `raw` over its state maps needs nothing new. The portable
   `expr` of such a condition carries the canonical path (`{"path": "run.visits.lab-b2"}`).
 - **Fact arguments are names.** `holds('at', ["lab-b2"])` in `raw` asks about the fact an
   `assert` command writes as `{"relation": "at", "args": ["lab-b2"]}`; the quotes are the
@@ -659,7 +659,7 @@ ones unchanged (dsl 0.29.0 §5):
 - **`terminalPersists: true`** on the artifact and `project.index.json`, serialized after
   `terminal`, when every `terminal:` declaration is the long form with `persists: true`. The
   ending outlives runs on purpose (a roguelike's permanent ending): once `terminal` holds, raise
-  no occasion in this run or any later one — a new run does not reopen the game (a condition that
+  no occasion in this run or any later one. A new run does not reopen the game (a condition that
   may persist reads state a new run keeps, so it still holds). Omitted when false.
 
 The schema file renames per release line: `lute-ir-0.28.schema.json` is now
@@ -669,10 +669,10 @@ The schema file renames per release line: `lute-ir-0.28.schema.json` is now
 
 **Three quest-layer fields renamed; everything else additive.** There is no new command `kind`
 and no field is retyped or removed, so under the MAJOR-only gate an engine that loads 0.27
-artifacts loads 0.28 ones — but one that reads the renamed fields must read them under their new
+artifacts loads 0.28 ones. But one that reads the renamed fields must read them under their new
 names (dsl 0.28.0 §6):
 
-- **`ObjectiveEntry.visibleWhen`** (was `when`): visibility only — show the objective while it
+- **`ObjectiveEntry.visibleWhen`** (was `when`): visibility only. Show the objective while it
   holds; it never gates `done`.
 - **`RewardEntry.outcome`** (was `on`): only ever `"failed"`, on a quest-level reward that grants
   on a fresh `failed` transition.
@@ -686,7 +686,7 @@ New behaviour and optional fields, each omitted when unauthored:
   occasions even after `terminal` holds (a title screen, a gallery between runs); every other
   occasion stays closed once the game is over.
 - **`HubCmd.return`**: the position of the hub's `<return>` segment. Run it each time a non-exit
-  option's segment ends, before the hub is judged and presented again — never before the first
+  option's segment ends, before the hub is judged and presented again, never before the first
   menu and never after an `exit` option. Like an option target, it bounds the segment before it.
 - **`clock.raiseAtStart: true`**: raise the clock's slot occasion (the string form, or the map's
   `slot`) and the map's `dayStart` yourself at the run's first position, where no advance stops.
@@ -707,7 +707,7 @@ New behaviour and optional fields, each omitted when unauthored:
   `seasons[].live`) when `@def` expansion changed it: for messages only; evaluate
   `cel`.
 - **`spentBy` latches**: the `once` of a `spentBy` beat is now its period (`run` unless written),
-  not `"none"` — never spend such a beat on presentation (see `spentBy` below).
+  not `"none"`. Never spend such a beat on presentation (see `spentBy` below).
 - **A `forKind` beat spends `once` per member**: each member's presentation counts separately, and
   a `for` entry's first-read writes apply on each member's first read in the run.
 - **`occasion.target` writes**: see *Writes through `occasion.target`* below.
@@ -731,10 +731,10 @@ artifacts loads 0.27 ones. Cadence (dsl 0.27.0 §5):
 - **`spentBy: {cel, expr, authored?}`** on `BeatIr`, `BeatCmd` and `EntryCmd` (its `raw` alone on the index
   beat row): the beat is spent by this condition instead of by being presented. Observe it at
   every quest settle (per member of a kind or `for` beat, `occasion.target` bound) and when the
-  beat is judged: once it has held, the beat is spent for its `once` period — `run` when `once`
+  beat is judged: once it has held, the beat is spent for its `once` period: `run` when `once`
   is `run` or absent (a new run clears it), `user` never, `day` / `slot` / `week` while the
   clock stays in the period it was first seen holding in, `season:<name>` until that season
-  opens again — even if the condition turns false. A presentation of a `spentBy` beat spends
+  opens again, even if the condition turns false. A presentation of a `spentBy` beat spends
   nothing. Omitted when unauthored.
 - **`QuestCmd.rearm: {cel, expr, authored?}`**: observe it at every quest settle of a playthrough, the first
   observation being the baseline. Each time it goes false→true, return the quest to `unset`
@@ -767,7 +767,7 @@ The finite clock (dsl 0.27.0 §4):
   `last: { day: N }`; `slot` omitted means that day's last slot). The clock stops at that
   position: an advance whose destination lies past it moves only to the last position (raising
   `dayEnd` / `dayStart` at every midnight it crosses on the way), raises the last day's `dayEnd`
-  once and no `slot` occasion, and the clock is ended — advance no further until a new run resets
+  once and no `slot` occasion, and the clock is ended. Advance no further until a new run resets
   the day and slot paths. Both omitted on a clock that never ends.
 
 The engine seam (dsl 0.27.0 §4):
@@ -778,7 +778,7 @@ The engine seam (dsl 0.27.0 §4):
   `dayEnd`) whose gate is false is simply not made; the clock still moves. The checker has judged
   every beat of the occasion under its gate, so a beat you would never present is reported to the
   author. Omitted when no occasion declares a gate.
-- **`terminal: { cel, expr, authored? }`** (top level): the game is over once it holds — raise no occasion
+- **`terminal: { cel, expr, authored? }`** (top level): the game is over once it holds. Raise no occasion
   and advance no clock until a new run. Several schemas' declarations arrive joined by `||`.
   Omitted without one.
 - **Directive fact effects**: a `kind: "plugin"` record may carry **`retracts`** and
@@ -857,7 +857,7 @@ beat repeats. To play them as written:
 
 ### What IR 0.10.2 changed
 
-**One additive field — no field renamed, retyped, or removed.** `meta` (both
+**One additive field: no field renamed, retyped, or removed.** `meta` (both
 `sceneMeta` and `questMeta`) gains `plugin`: a plugin-owned, checker-validated
 top-level frontmatter key, folded in as `{ "<key>": <json value> }`, skipped
 entirely when the document authors no plugin-owned key:
@@ -868,7 +868,7 @@ entirely when the document authors no plugin-owned key:
 ```
 
 A key is present only when it is both declared by an active plugin and its
-authored value independently passes that plugin's declared schema — the same
+authored value independently passes that plugin's declared schema, the same
 predicate the checker already gates `E-FRONTMATTER-SCHEMA` on, so a value the
 checker would reject can never reach `meta.plugin`. See [plugin-system
 0.0.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.4.md)
@@ -876,7 +876,7 @@ for the normative membership rule.
 
 **No gate widening, by the ignore-unknown-fields rule.** `0.10.2` shares major
 minor `0.10` with `0.10.0`/`0.10.1`, and `plugin` is a genuinely new object
-key — an engine that already accepts a `0.10.x` artifact and ignores keys it
+key. An engine that already accepts a `0.10.x` artifact and ignores keys it
 does not read keeps working unchanged. If you validate strictly against the
 published JSON Schema rather than merely parsing, `sceneMeta`/`questMeta` in
 `lute-ir-0.10.schema.json` now admit `plugin` as a typed property (still
@@ -886,7 +886,7 @@ gated major.minor did not move.
 ### What IR 0.10.1 changed
 
 *History, retained for anyone still on the `0.10.1` line.* **Nothing in the
-shape.** IR `0.10.1` was shape-identical to IR `0.10.0` — no field added,
+shape.** IR `0.10.1` was shape-identical to IR `0.10.0`: no field added,
 renamed, moved, or retyped, no new command `kind`. The number moved only
 because a release re-aligns every visible axis; widening the gate to accept
 `0.10.1` cost nothing beyond what `0.10.0` already required, since both share
@@ -895,7 +895,7 @@ major.minor `0.10`.
 ### What IR 0.10.0 changed
 
 *History, retained for anyone still on the `0.10.0` line.* **One field
-rename — the first shape change since `0.8.0`.** The injection
+rename, the first shape change since `0.8.0`.** The injection
 provenance stamp's `reason` becomes **`explanation`**:
 
 ```json
@@ -904,7 +904,7 @@ provenance stamp's `reason` becomes **`explanation`**:
 ```
 
 The old name was a collision, not a synonym. `end.reason` is an **opaque author
-token you dispatch on** — the author writes it, you branch on it. This field is
+token you dispatch on**: the author writes it, you branch on it. This field is
 **human-readable English the compiler wrote** to explain why a record it
 synthesized exists, and nothing dispatches on it. Two keys with the same name
 and nothing else in common is exactly the trap a renamed field removes, and
@@ -918,7 +918,7 @@ one.** An engine that implements IR `0.9` **must refuse** an artifact stamped
 `0.10.0`, because `0.10` is a newer major.minor. The update is:
 
 > **Widen the gate to accept `0.10`,** and if you read the injection provenance
-> stamp, **rename `reason` to `explanation`.** Nothing after that — no new
+> stamp, **rename `reason` to `explanation`.** Nothing after that: no new
 > `kind` to dispatch, no behavioural difference.
 
 If you validate against the JSON Schema, repoint at
@@ -927,20 +927,20 @@ If you validate against the JSON Schema, repoint at
 Artifact **content** also moves, in a way that costs nothing: clip `at`,
 `duration`, `delay` and the barrier `at` are still JSON numbers in seconds, but
 they are now computed from integer milliseconds, so a cursor-derived `1.2` stops
-serializing as `1.2000000000000002`. And the capability snapshot changes —
+serializing as `1.2000000000000002`. And the capability snapshot changes:
 `W-INJECT-CONFLICT` left the code set and eleven codes joined it.
 
 ### What IR 0.9.0 changed
 
 *History, retained for anyone still on the `0.9` line.* **Nothing in the shape.**
-IR `0.9.0` was shape-identical to IR `0.8.0` — no field added, renamed, moved,
+IR `0.9.0` was shape-identical to IR `0.8.0`: no field added, renamed, moved,
 or retyped, no new command `kind`. The number moved only because Lute's
 [versioning policy](https://github.com/journeyWorker/lute/blob/main/docs/versioning.md)
 re-aligns every visible axis number on every release, and widening the gate to
 accept `0.9` was the entire migration. What *did* move was artifact **content**:
 `enums` began carrying the project's content-vocabulary domains (see
 [the envelope](#the-envelope)) and the capability snapshot changed because the
-core's vocabulary emptied — both new values in fields that already existed.
+core's vocabulary emptied. Both are new values in fields that already existed.
 
 ### What IR 0.8.0 changed
 
@@ -950,7 +950,7 @@ renamed
 with the minor bump. Three deltas matter to a consumer:
 
 - **`end` is a new command `kind`.** By the unknown-kind rule above, an engine
-  implementing only IR 0.7 **must refuse** an artifact carrying one — it cannot
+  implementing only IR 0.7 **must refuse** an artifact carrying one. It cannot
   fall through the record, because `end` terminates the walk and falling
   through would play content the author marked unreachable. This is why
   termination is a core kind rather than a plugin directive: a plugin directive
@@ -966,7 +966,7 @@ with the minor bump. Three deltas matter to a consumer:
 Every command record carries a `position`, a string
 `"{section}-{(index + 1) * 100}"` (e.g. `"001-0300"`): the one-based `##`
 section number, then the record's order within that section. It is
-**regenerated on every compile** — a build-local execution position, never an
+**regenerated on every compile**: a build-local execution position, never an
 identity, a localization key, or a save key. The stable content joins are
 `lineId` / `voiceKey`; a section's stable identity is its optional `id` in
 `sections`.
@@ -977,8 +977,8 @@ no section entry a host can address and no section jump target, and a bounded
 loop may span sections. Content a host routes to is a bridge result that the
 script `<match>`es, not a section it enters.
 
-Both segments are zero-padded to a width computed from the document — at least
-`3` for the section and `4` for the index, wider when the document needs it —
+Both segments are zero-padded to a width computed from the document (at least
+`3` for the section and `4` for the index, wider when the document needs it),
 and that width is **uniform across the whole artifact**. The guarantee that
 follows is the one you can rely on:
 
@@ -1021,9 +1021,9 @@ synthesizes an `end`.
 
 ## The dispatcher
 
-The `commands` array is already in execution order. Control-flow fields —
-`jump.target`, choice/hub option `target` and `converge`, match arm
-`target`/`otherwise`/`converge` — are all [positions](#positions). Walk with a
+The `commands` array is already in execution order. Control-flow fields
+(`jump.target`, choice/hub option `target` and `converge`, match arm
+`target`/`otherwise`/`converge`) are all [positions](#positions). Walk with a
 program counter over a `position → index` map, dispatching on `family` and
 `kind`:
 
@@ -1094,7 +1094,7 @@ declaration heads, which the engine looks up rather than plays
 that accept-driven quest if its state is still `unset` and ignores the record
 otherwise ([Quests & scenes](/language/quests-and-scenes/#quests-meet-scenes-and-occasions)).
 
-`end` carries an optional free-form `reason` — an author string
+`end` carries an optional free-form `reason`, an author string
 (`"completed"`, an ending id) Lute assigns no meaning to and the host MAY
 surface. Terminating on it is identical to running off the end of `commands`,
 except the reason is available.
@@ -1111,7 +1111,7 @@ carries `promptLineId` (`{prefix}.{branchOrHubId}.prompt`, present whenever
 `prompt` is, dsl 0.47.0) and, when the bundle translates it, `promptTexts`
 (locale tag → translated prompt). A line with inline modifiers carries `segments`
 for the source and, per translated locale, `localeSegments` beside the plain
-`texts` entry — every translated locale always has its `texts` entry, so
+`texts` entry. Every translated locale always has its `texts` entry, so
 backlog, TTS, and search never need to flatten segments:
 
 ```json
@@ -1148,7 +1148,7 @@ The locale maps are omitted when empty, so an artifact compiled without
 `--locale-bundle` is byte-identical to before, and a consumer that ignores them keeps
 rendering the source language. Present a locale by looking it up in `texts`
 (and `localeSegments` for a modified line; `promptTexts` for a prompt) and
-falling back to `text` (`prompt`) — the
+falling back to `text` (`prompt`). The
 compiler warns at build time (`W-L10N-MISSING`) about exactly those gaps, so a
 complete bundle leaves nothing to fall back to.
 
@@ -1158,7 +1158,7 @@ and `segments` with their `{{…}}` markers replaced, it carries `texts` and
 `localeSegments` (when the line command has them) with each translation's
 marker replaced by the value the source rendered for the marker with the same
 referent (the text inside `{{ }}`, trimmed, so `{{ user.voyages }}` matches
-`{{user.voyages}}`) — a translator may reorder markers, and a marker the source
+`{{user.voyages}}`). A translator may reorder markers, and a marker the source
 does not have stays as written. The record holds decoded text (lute 0.47.1:
 no encoding backslashes), and a translation may write `\{{`, which stays a
 literal `{{` there as in the source. Show a runtime line from its record, not from the
@@ -1172,12 +1172,12 @@ out like the other delivery fields. Option labels and prompts are rendered too, 
 Each surface has its own contract document under
 [`docs/runtime/`](https://github.com/journeyWorker/lute/tree/main/docs/runtime):
 
-- **[incremental-continuations.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/incremental-continuations.md)** — checked continuation compilation, full-snapshot replacement, cursor/state retention, stream finalization, and prefix stability.
-- **[execution-model.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/execution-model.md)** — the artifact shape, version gate, positions, and the dispatcher loop.
-- **[state-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/state-lifecycle.md)** — the `scene`/`run`/`user`/`app`/`quest.<id>` tiers, initialization, and reset boundaries.
-- **[cel-and-facts.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/cel-and-facts.md)** — evaluating the `expr` AST, the fact store's assert/retract deltas, and the stratified least-fixpoint the engine computes.
-- **[quest-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/quest-lifecycle.md)** — `start`/`fail` precedence, required vs. optional objectives, monotone completion, run-tier quests, and lifecycle events.
-- **[beats-and-occasions.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/beats-and-occasions.md)** — occasions and their target domains, beat candidates, eligibility and `once` spending, and the selection order.
-- **[lore-entries.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/lore-entries.md)** — entry eligibility, presentation, first-read effects, and the `read` / `everRead` flags.
-- **[timeline-semantics.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/timeline-semantics.md)** — the local clock, per-track cursors, barriers, and the one-writer-per-target invariant the checker guarantees.
-- **[bridge-protocol.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/bridge-protocol.md)** — typed bridge calls, return shapes, `wait`, and resolved state effects.
+- **[incremental-continuations.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/incremental-continuations.md)**: checked continuation compilation, full-snapshot replacement, cursor/state retention, stream finalization, and prefix stability.
+- **[execution-model.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/execution-model.md)**: the artifact shape, version gate, positions, and the dispatcher loop.
+- **[state-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/state-lifecycle.md)**: the `scene`/`run`/`user`/`app`/`quest.<id>` tiers, initialization, and reset boundaries.
+- **[cel-and-facts.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/cel-and-facts.md)**: evaluating the `expr` AST, the fact store's assert/retract deltas, and the stratified least-fixpoint the engine computes.
+- **[quest-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/quest-lifecycle.md)**: `start`/`fail` precedence, required vs. optional objectives, monotone completion, run-tier quests, and lifecycle events.
+- **[beats-and-occasions.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/beats-and-occasions.md)**: occasions and their target domains, beat candidates, eligibility and `once` spending, and the selection order.
+- **[lore-entries.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/lore-entries.md)**: entry eligibility, presentation, first-read effects, and the `read` / `everRead` flags.
+- **[timeline-semantics.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/timeline-semantics.md)**: the local clock, per-track cursors, barriers, and the one-writer-per-target invariant the checker guarantees.
+- **[bridge-protocol.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/bridge-protocol.md)**: typed bridge calls, return shapes, `wait`, and resolved state effects.

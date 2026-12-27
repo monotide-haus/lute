@@ -1,6 +1,6 @@
 ---
 title: 런타임 계약
-description: 컴파일된 Lute 아티팩트를 실행하기 위해 게임 엔진이 구현해야 하는 것 — 엔벨로프, 정확한 마이너 IR 및 의미 협상, 엔진 캐퍼빌리티 매트릭스, 플레이백 전 거부 규칙, 씬 및 퀘스트 명령 종류를 순회하는 디스패처 루프입니다.
+description: 컴파일된 Lute 아티팩트를 실행하기 위해 게임 엔진이 구현해야 하는 것을 설명합니다. 엔벨로프, 정확한 마이너 IR 및 의미 협상, 엔진 캐퍼빌리티 매트릭스, 플레이백 전 거부 규칙, 씬 및 퀘스트 명령 종류를 순회하는 디스패처 루프를 다룹니다.
 ---
 
 Lute는 완전하고 부작용이 없는 컴파일러입니다. `lute compile <file>`은
@@ -238,7 +238,7 @@ bridge가 대기 중일 때는 해당 응답만 받습니다. 호스트는 `cand
 
 ## 0.42 런타임 추가 사항
 
-모든 스테이징 레코드 — `bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence` — 는 `plugin` 레코드의 `attrs`처럼 명령의 해석된 필드를 `attrs`로 담습니다. 작성한 값과 lowering이 채운 기본값이 들어가고(`cg`의 `display: "show"`, actor의 선언된 기본 `anchor`), 없는 선택 필드는 생략되며 `attrs`는 항상 객체입니다. 레코드 엔벨로프(`kind`, `position`), `timing`, provenance, 중첩된 플러그인 `stamps`는 원래 자리에 있으며(스탬프는 `attrs`에 섞이지 않습니다), 호스트는 아티팩트에서 명령을 찾지 않고 스테이징 레코드를 읽습니다. `volume`은 여전히 프로젝트 `volume` 도메인의 멤버이며, 플레이어가 [`volumes`](/ko/player/bindings/)로 gain으로 바꿉니다.
+모든 스테이징 레코드(`bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence`)는 `plugin` 레코드의 `attrs`처럼 명령의 해석된 필드를 `attrs`로 담습니다. 작성한 값과 lowering이 채운 기본값이 들어가고(`cg`의 `display: "show"`, actor의 선언된 기본 `anchor`), 없는 선택 필드는 생략되며 `attrs`는 항상 객체입니다. 레코드 엔벨로프(`kind`, `position`), `timing`, provenance, 중첩된 플러그인 `stamps`는 원래 자리에 있으며(스탬프는 `attrs`에 섞이지 않습니다), 호스트는 아티팩트에서 명령을 찾지 않고 스테이징 레코드를 읽습니다. `volume`은 여전히 프로젝트 `volume` 도메인의 멤버이며, 플레이어가 [`volumes`](/ko/player/bindings/)로 gain으로 바꿉니다.
 
 | kind | `attrs` |
 | --- | --- |
@@ -289,7 +289,7 @@ request는 계속 `E-RUNTIME-REQUEST`입니다. 시간 제한 branch는 `timeout
 
 | Lute(컴파일 시점) | 엔진(런타임) |
 | ------------------- | ---------------- |
-| 문서를 정적으로 검사하고, 오류가 있으면 출력을 거부합니다. | 아티팩트를 신뢰합니다 — 깨끗하게 컴파일되었습니다. |
+| 문서를 정적으로 검사하고, 오류가 있으면 출력을 거부합니다. | 아티팩트를 신뢰합니다. 깨끗하게 컴파일되었습니다. |
 | 상태 스키마를 초기화/타입 테이블로 접습니다. | 그 테이블에서 상태를 초기화하고 등급별 수명을 소유합니다. |
 | **닫힌 §8.4 프로필 안에 텍스트가 있는** 모든 CEL 가드를 이식 가능한 `expr` AST로 낮추고, 나머지는 CEL 텍스트로 `cel`에 남깁니다. | 실제 상태에 대해 가드를 **평가합니다**. |
 | 팩트, `assert`/`retract` 델타, Datalog 규칙을 **데이터**로 내보내고, 규칙이 층화되고 안전한지 증명합니다. | 팩트 저장소에서 **최소 모델**(최소 고정점)을 **계산합니다**. |
@@ -304,8 +304,8 @@ request는 계속 `E-RUNTIME-REQUEST`입니다. 시간 제한 branch는 `timeout
 합니다. `lute run`의 모듈 문서도 같은 내용을 말합니다. 즉, 구조화된 `expr` AST가 의도적으로
 생략한 `holds`/`count` 팩트 질의 함수를 포함해 모든 슬롯을 `cel` 텍스트에서 해석합니다.
 `visited('<scene id>')`(dsl 0.21.0)도 마찬가지입니다. 모든 조건 슬롯에서 사용할 수 있으며, 해당
-씬이 이 세이브에서 제시되면 참이 됩니다 — 엔진이 이미 `after:`를 위해 유지하는 visited 집합입니다 —
-그리고 `cel` 텍스트만으로 전달됩니다.
+씬이 이 세이브에서 제시되면 참이 되며(엔진이 이미 `after:`를 위해 유지하는 visited 집합입니다),
+`cel` 텍스트만으로 전달됩니다.
 
 ## identity 마이그레이션 (0.36.6)
 
@@ -331,7 +331,7 @@ id: runtime-identity
 ```
 
 핵심은 다음과 같습니다. Lute는 *형태와 구조*를 증명하고, 엔진은 *평가와 효과*를 제공합니다.
-Lute의 정적 분석도 한계를 정직하게 드러냅니다 — 도달 가능성은 선언된 `after:` 경로 아래에서
+Lute의 정적 분석도 한계를 정직하게 드러냅니다. 도달 가능성은 선언된 `after:` 경로 아래에서
 보수적으로 계산되고, 관계형 팩트 게이트는 사람 검토 경계 뒤에서 **Unknown** 판정을 내리며,
 `lute trace`는 결정적인 목업 기반 경로 하나를 순회할 뿐 모든 경로의 증명이 아닙니다.
 
@@ -342,7 +342,7 @@ Lute의 정적 분석도 한계를 정직하게 드러냅니다 — 도달 가�
 
 | 필드 | 의미 |
 | ----- | ------- |
-| `kind` | `"scene"` \| `"quest"` — 먼저 읽으며 `meta`의 형태를 선택합니다. |
+| `kind` | `"scene"` \| `"quest"`: 먼저 읽으며 `meta`의 형태를 선택합니다. |
 | `lute` | 언어 버전 고정값(런타임에 정보를 제공하기 위한 값). |
 | `irVersion` | **가장 먼저 게이트할** IR 스키마 버전입니다. |
 | `capabilitySnapshot` | 플러그인 캐퍼빌리티 스냅숏 해시입니다. 불일치하면 거부합니다. |
@@ -433,7 +433,7 @@ Lute의 정적 분석도 한계를 정직하게 드러냅니다 — 도달 가�
 같은 방식으로 로드하는 모든 아티팩트에서 `relations` / `rules` / `seedFacts` /
 `entities` / `enums` / `prereqEdges`를 **합집합**합니다.
 
-스키마가 그대로인 동안 언어 `0.9.0`에서 **내용**이 이동한 필드는 `enums`가 유일합니다. 이 필드는 항상 저자가 `enums:` 블록에서 선언하는 도메인을 담아 왔습니다. 콘텐츠 어휘 멤버가 프로젝트가 선언할 대상이 된 이후에는 `emotion`, `action`, `anchor`, `mood`, `volume`, `musicPlayback`, `vfxType` 도메인도 같은 배열을 통해 전달됩니다. 프로젝트가 이를 인라인으로 선언하거나 `uses:`/`extends:`를 통해 선언하면 이를 내보냅니다. 반면 멤버가 플러그인의 `enums` export에서 오면 프로젝트는 `enums`를 전혀 내보내지 않습니다. 플러그인 어휘는 문서별 데이터가 아니라 캐퍼빌리티 표면(`capabilitySnapshot`에 접힘)이기 때문입니다. 어느 경우든 엔진이 이미 합집합하는 데이터이므로 엔진에 새로운 요구 사항은 없습니다 — `enums` 이동은 필드를 추가하거나 이름을 바꾸거나 옮기지 않았습니다.
+스키마가 그대로인 동안 언어 `0.9.0`에서 **내용**이 이동한 필드는 `enums`가 유일합니다. 이 필드는 항상 저자가 `enums:` 블록에서 선언하는 도메인을 담아 왔습니다. 콘텐츠 어휘 멤버가 프로젝트가 선언할 대상이 된 이후에는 `emotion`, `action`, `anchor`, `mood`, `volume`, `musicPlayback`, `vfxType` 도메인도 같은 배열을 통해 전달됩니다. 프로젝트가 이를 인라인으로 선언하거나 `uses:`/`extends:`를 통해 선언하면 이를 내보냅니다. 반면 멤버가 플러그인의 `enums` export에서 오면 프로젝트는 `enums`를 전혀 내보내지 않습니다. 플러그인 어휘는 문서별 데이터가 아니라 캐퍼빌리티 표면(`capabilitySnapshot`에 접힘)이기 때문입니다. 어느 경우든 엔진이 이미 합집합하는 데이터이므로 엔진에 새로운 요구 사항은 없습니다. `enums` 이동은 필드를 추가하거나 이름을 바꾸거나 옮기지 않았습니다.
 이 이동은 IR 형태를 변경하지 않았습니다. (관련 없는 `meta.plugin` 키는 같은 릴리스에서 추가되었습니다. 변경 이력의 [IR 0.10.2에서 변경된 내용](#ir-0102에서-변경된-내용)을 참고하세요.) 컴파일러 의미를 담은 멤버(`action`의 `exits:`, `anchor`의 `default:`)는 컴파일 시점에 해석되어 사라지고 직렬화되지 않습니다. 엔진은 런타임에 멤버 의미가 필요하지 않습니다.
 
 ## 버전 협상과 엔진 통합
@@ -496,7 +496,7 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 다시 정의하지 않고 참조합니다. 바뀐 키는 세 개입니다(spec 0.41.0 §4).
 
 - **`bridgeResults`**: 각 브리지 결과 필드가 `"number"`/`"string"` 대신
-  `occasions[*].payload`와 같은 형태의 선언 타입을 가집니다 — `"bool"`, `"int"`,
+  `occasions[*].payload`와 같은 형태의 선언 타입을 가집니다: `"bool"`, `"int"`,
   `"double"`, `"string"`, `{"enum": [...]}`, `{"domain": "<name>"}`, ….
 - **`enums[].labels: { <member>: "<text>" }`**: 병합된 `enums:` 선언의 긴 형식
   `labels:`이며, 인덱스와 아티팩트 행에 똑같이 실립니다. 선언이 없으면 생략됩니다.
@@ -533,7 +533,7 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 **필드가 추가·이름 변경·재타입되지 않았으며, 이제 이름에 `-`를 포함하거나 숫자로 시작할 수 있습니다.** 0.29 아티팩트를 로드하는 엔진은 다음과 같이 경로와 조건을 읽는다면 0.30 아티팩트도 로드할 수 있습니다(dsl 0.30.0 §3).
 
 - **경로 필드는 표준 점 표기 문자열입니다.** `set` 명령의 `path`, `state` 항목의 `path`, `expr` 노드의 `path` / `isSet` / `has`, `{{…}}` 플레이스홀더의 `path`는 이름을 `.`으로 연결합니다: `quest.zero-coke-001.state`, `run.visits.lab-b2`, `run.visits.001`. 세그먼트에는 `-`가 포함되거나 숫자로 시작할 수 있지만 `.`은 포함하지 않으므로 `split('.')`으로 세그먼트를 복원할 수 있습니다. 해당 문자열 또는 그 세그먼트에 대해 상태를 조회하고, 이를 CEL로 다시 파싱하지 마세요.
-- **조건은 작성된 형태로 전달됩니다.** 조건의 `raw`는 작성자가 쓴 CEL이며, 식별자가 아닌 이름은 JavaScript처럼 따옴표 인덱스로 접근합니다: `quest["zero-coke-001"].state`, `run.visits['lab-b2'] >= 2`. 이는 중첩 맵에 대한 일반 CEL입니다 — `m["k"]`와 `m.k`는 같은 항목을 읽으므로, 상태 맵에 대해 `raw`를 평가하는 엔진에는 새로 필요한 것이 없습니다. 이러한 조건의 이식 가능한 `expr`에는 표준 경로가 담깁니다(`{"path": "run.visits.lab-b2"}`).
+- **조건은 작성된 형태로 전달됩니다.** 조건의 `raw`는 작성자가 쓴 CEL이며, 식별자가 아닌 이름은 JavaScript처럼 따옴표 인덱스로 접근합니다: `quest["zero-coke-001"].state`, `run.visits['lab-b2'] >= 2`. 이는 중첩 맵에 대한 일반 CEL입니다. `m["k"]`와 `m.k`는 같은 항목을 읽으므로, 상태 맵에 대해 `raw`를 평가하는 엔진에는 새로 필요한 것이 없습니다. 이러한 조건의 이식 가능한 `expr`에는 표준 경로가 담깁니다(`{"path": "run.visits.lab-b2"}`).
 - **팩트 인자는 이름입니다.** `raw`의 `holds('at', ["lab-b2"])`는 `assert` 명령이 `{"relation": "at", "args": ["lab-b2"]}`로 쓰는 팩트를 묻습니다. 따옴표는 조건의 표기일 뿐 이름의 일부가 아닙니다. 시드 팩트와 규칙 헤드·본문의 구조화된 항도 같은 방식으로 따옴표 없는 이름을 담습니다.
 
 스키마 파일은 릴리스 계열마다 이름이 변경됩니다: `lute-ir-0.29.schema.json`은 이제 `lute-ir-0.30.schema.json`이며, 이름 패턴(season, occasion, `share` 키, `series`, 문서 id)은 `-`가 포함되거나 숫자로 시작하는 이름을 허용합니다.
@@ -542,28 +542,28 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 
 **선택적 필드 하나이며, 이름 변경은 없습니다.** 새 명령 `kind`는 없고 필드가 이름 변경·재타입·삭제되지 않았으므로, MAJOR 전용 게이트 아래에서 0.28 아티팩트를 로드하는 엔진은 0.29 아티팩트도 변경 없이 로드합니다(dsl 0.29.0 §5).
 
-- **아티팩트와 `project.index.json`의 `terminalPersists: true`**: 모든 `terminal:` 선언이 `persists: true`를 포함한 긴 형식일 때 `terminal` 뒤에 직렬화됩니다. 종료 상태는 의도적으로 런을 넘어 유지됩니다(로그라이크의 영구 엔딩): `terminal`이 성립하면 이 런이나 이후 런에서 계기를 발생시키지 않습니다 — 새 런이 게임을 다시 열지 않습니다(지속될 수 있는 조건은 새 런에서도 유지되는 상태를 읽으므로 여전히 성립할 수 있습니다). 거짓이면 생략됩니다.
+- **아티팩트와 `project.index.json`의 `terminalPersists: true`**: 모든 `terminal:` 선언이 `persists: true`를 포함한 긴 형식일 때 `terminal` 뒤에 직렬화됩니다. 종료 상태는 의도적으로 런을 넘어 유지됩니다(로그라이크의 영구 엔딩): `terminal`이 성립하면 이 런이나 이후 런에서 계기를 발생시키지 않습니다. 새 런이 게임을 다시 열지 않습니다(지속될 수 있는 조건은 새 런에서도 유지되는 상태를 읽으므로 여전히 성립할 수 있습니다). 거짓이면 생략됩니다.
 
 스키마 파일은 릴리스 계열마다 이름이 변경됩니다: `lute-ir-0.28.schema.json`은 이제 `lute-ir-0.29.schema.json`입니다.
 
 ### IR 0.28.0에서 변경된 내용
 
-**퀘스트 계층 필드 세 개의 이름이 변경되었고 나머지는 모두 추가되었습니다.** 새 명령 `kind`는 없고 필드가 재타입·삭제되지 않았으므로, MAJOR 전용 게이트 아래에서 0.27 아티팩트를 로드하는 엔진은 0.28 아티팩트도 로드합니다. — 단, 이름이 변경된 필드를 읽는 엔진은 새 이름으로 읽어야 합니다(dsl 0.28.0 §6).
+**퀘스트 계층 필드 세 개의 이름이 변경되었고 나머지는 모두 추가되었습니다.** 새 명령 `kind`는 없고 필드가 재타입·삭제되지 않았으므로, MAJOR 전용 게이트 아래에서 0.27 아티팩트를 로드하는 엔진은 0.28 아티팩트도 로드합니다. 단, 이름이 변경된 필드를 읽는 엔진은 새 이름으로 읽어야 합니다(dsl 0.28.0 §6).
 
-- **`ObjectiveEntry.visibleWhen`** (이전 `when`): 가시성만 제어합니다 — 성립하는 동안 목표를 표시하며 `done`을 제한하지 않습니다.
+- **`ObjectiveEntry.visibleWhen`** (이전 `when`): 가시성만 제어합니다. 성립하는 동안 목표를 표시하며 `done`을 제한하지 않습니다.
 - **`RewardEntry.outcome`** (이전 `on`): 퀘스트 수준 보상에서 새로운 `failed` 전환이 발생할 때만 지급되며, 값은 오직 `"failed"`입니다.
 - **퀘스트의 `prereqEdges` 행은 `follows`**(이전 `after`)를 담습니다: 퀘스트 그래프 메타데이터이며 퀘스트를 제한하지 않습니다(`start`가 제한합니다). 스크립트 안의 accept도 제한하지 않으며, `accept="external"` 퀘스트에서는 호스트가 부여하는 조건입니다(호스트가 적용하고 Lute는 강제하지 않습니다). 씬과 번들 비트 행은 `after`를 유지합니다.
 
 새 동작과 선택적 필드는 다음과 같으며, 작성되지 않았으면 각각 생략됩니다.
 
 - 아티팩트와 `project.index.json`의 **`outsideRun: [occasion]`**(이름순): `terminal`이 성립한 뒤에도 이 계기들을 발생시킵니다(타이틀 화면, 런 사이의 갤러리). 게임이 끝나면 나머지 모든 계기는 닫힌 상태로 유지됩니다.
-- **`HubCmd.return`**: 허브의 `<return>` 세그먼트 위치입니다. 종료가 아닌 옵션의 세그먼트가 끝날 때마다 허브를 다시 판정하고 제시하기 전에 실행합니다 — 첫 메뉴 전이나 `exit` 옵션 뒤에는 실행하지 않습니다. 옵션 대상과 마찬가지로 그 앞의 세그먼트 범위를 정합니다.
+- **`HubCmd.return`**: 허브의 `<return>` 세그먼트 위치입니다. 종료가 아닌 옵션의 세그먼트가 끝날 때마다 허브를 다시 판정하고 제시하기 전에 실행합니다. 첫 메뉴 전이나 `exit` 옵션 뒤에는 실행하지 않습니다. 옵션 대상과 마찬가지로 그 앞의 세그먼트 범위를 정합니다.
 - **`clock.raiseAtStart: true`**: 런의 첫 위치에서 시계 슬롯 계기(문자열 형식이면 그 문자열, 맵이면 `slot`)와 맵의 `dayStart`를 직접 발생시킵니다. 이 위치에서는 advance가 중지되지 않습니다. `false`이면 생략됩니다.
 - 예약된 시계 읽기 값은 `clock.day`와 `clock.slot`(시계의 day 및 slot 경로 별칭)이며, 유한 시계에서는 **`clock.ended`**도 제공합니다: 시계를 끝내는 advance 전에는 `false`, 해당 advance의 정착부터 새 런이 런 계층 시계를 다시 시작할 때까지 `true`입니다.
 - **`labelForms: { <member>: { start?, indefinite? } }`**는 `entities[]`와 `state[]` 항목에 제공되며, 플레이스홀더 형식 **`cardinalWord`**(`one` … `twenty`, 그 이상은 숫자), **`capitalize`**, **`start`**, **`indefinite`**도 `reserved`와 `occasionTarget` 플레이스홀더에 제공됩니다. `capitalize`는 렌더링된 텍스트의 첫 글자를 대문자로 만듭니다. `start`는 멤버의 `start` 형식을 렌더링하고, 없으면 대문자로 시작합니다. `indefinite`는 멤버의 `indefinite` 형식을 렌더링하고, 없으면 첫 글자에 따라 `a` / `an`, 공백, 텍스트를 사용합니다. `plural` 형식에서는 `#word` / `#Word`가 (대문자로 시작하는) 수사로서의 숫자입니다.
 - **관계 `tier: "season:<name>"`**: 해당 관계의 팩트는 그 시즌이 열릴 때마다 시드 팩트로 되돌아갑니다.
 - **`authored`**: `@def` 확장이 seam 조건(`gates[].raisedWhen`, `terminal`, `seasons[].live`)을 변경했을 때 `cel` 옆에 표시됩니다. 메시지용일 뿐이며 `cel`을 평가합니다.
-- **`spentBy` 래치**: 이제 `spentBy` 비트의 `once`는 `"none"`이 아니라 해당 비트의 기간(작성되지 않으면 `run`)입니다 — 이러한 비트는 제시 시 소진하지 않습니다(`spentBy` 아래 참조).
+- **`spentBy` 래치**: 이제 `spentBy` 비트의 `once`는 `"none"`이 아니라 해당 비트의 기간(작성되지 않으면 `run`)입니다. 이러한 비트는 제시 시 소진하지 않습니다(`spentBy` 아래 참조).
 - **`forKind` 비트는 멤버마다 `once`를 소진합니다**: 각 멤버의 제시가 별도로 계산되며, `for` 항목의 첫 읽기 쓰기는 런에서 각 멤버의 첫 읽기에 적용됩니다.
 - **`occasion.target`을 통한 쓰기**: 아래의 *`occasion.target`을 통한 쓰기*를 참조하세요.
 - **seam이 결정되는 시점**: 계기가 발생할 때 `terminal`과 계기의 `raisedWhen`을 판정합니다. `terminal`을 성립시키는 `judge: before` 판정은 해당 계기 자체의 비트를 닫지 않습니다. `select: sequence` 발생은 앞선 비트가 재생된 뒤, 각 비트의 차례 직전에 다시 판정합니다.
@@ -574,7 +574,7 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 
 - **`once: "week"`**: `BeatIr`(씬의 `meta.beat`), `BeatCmd`, `EntryCmd`, `project.index.json` 비트 행에 사용되며, 제시 시점부터 다음 시계 주가 시작될 때까지 소진됩니다. 주 *n*은 `(day - 1) div week.length`가 *n*인 날을 포함하므로 `clock.weekday`가 `week.first`로 돌아올 때 주가 시작됩니다. 시계가 `week:`를 선언한 경우에만 출력됩니다.
 - **`once: "season:<name>"`**: 같은 레코드에 사용되며, 제시 시점부터 `<name>` 시즌이 다시 열릴 때까지 소진됩니다.
-- **`spentBy: {cel, expr, authored?}`**: `BeatIr`, `BeatCmd`, `EntryCmd`에 제공됩니다(index 비트 행에는 `raw`만 제공). 비트가 제시되어서가 아니라 이 조건으로 소진됩니다. 모든 퀘스트 정착 시(종류 또는 `for` 비트의 멤버별, `occasion.target` 바인딩 시)와 비트 판정 시 관찰합니다. 한 번 성립하면 `once` 기간 동안 비트가 소진됩니다 — `once`가 `run`이거나 없으면 `run`(새 런이 초기화), `user`이면 절대 소진되지 않고, `day` / `slot` / `week`이면 처음 성립한 기간에 시계가 머무는 동안, `season:<name>`이면 해당 시즌이 다시 열릴 때까지 유지됩니다 — 조건이 거짓으로 바뀌어도 마찬가지입니다. `spentBy` 비트를 제시해도 아무것도 소진되지 않습니다. 작성되지 않았으면 생략됩니다.
+- **`spentBy: {cel, expr, authored?}`**: `BeatIr`, `BeatCmd`, `EntryCmd`에 제공됩니다(index 비트 행에는 `raw`만 제공). 비트가 제시되어서가 아니라 이 조건으로 소진됩니다. 모든 퀘스트 정착 시(종류 또는 `for` 비트의 멤버별, `occasion.target` 바인딩 시)와 비트 판정 시 관찰합니다. 한 번 성립하면 `once` 기간 동안 비트가 소진됩니다. 그 기간은 `once`가 `run`이거나 없으면 `run`(새 런이 초기화)이고, `user`이면 끝나지 않으며, `day` / `slot` / `week`이면 처음 성립한 기간에 시계가 머무는 동안이고, `season:<name>`이면 해당 시즌이 다시 열릴 때까지입니다. 조건이 거짓으로 바뀌어도 마찬가지입니다. `spentBy` 비트를 제시해도 아무것도 소진되지 않습니다. 작성되지 않았으면 생략됩니다.
 - **`QuestCmd.rearm: {cel, expr, authored?}`**: 플레이스루의 모든 퀘스트 정착 시 관찰하며, 첫 관찰은 기준선입니다. false→true가 될 때마다 퀘스트를 `unset`으로 되돌립니다(완료되지 않은 목표, 삭제된 `failedBy`, 잊힌 기한). 성립하는 `start`는 같은 정착에서 퀘스트를 활성화합니다. 작성되지 않았으면 생략됩니다.
 - **`QuestCmd.tier: "season:<name>"`**: 시즌이 다시 열릴 때 퀘스트를 `unset`으로 되돌리며, 새 런에서는 `"run"` 퀘스트가 됩니다.
 - 아티팩트(`clock`, `gates`, `terminal` 뒤)와 `project.index.json`의 **`seasons: [{ name, live: {cel, expr, authored?} }]`**: `live`는 `@def` 확장 이후의 값입니다. 시즌의 `live`가 false→true가 되면 모든 `season.<name>.*` 값을 `prev.season.<name>.*`에 복사하고, `season.<name>.*`을 선언된 기본값으로 초기화하며, `once: "season:<name>"` 비트의 제시 기록을 지우고, 해당 시즌 계층 퀘스트를 `unset`으로 되돌립니다. 시즌은 서로 독립적이며 겹칠 수 있습니다. `prev.season.*`은 `prev.run.*`처럼 읽기 전용 미러입니다.
@@ -586,7 +586,7 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 
 유한 시계(dsl 0.27.0 §4):
 
-- **`clock.last: { day, slot? }`** 또는 **`clock.days: N`**은 선언된 그대로입니다(`days: N`은 `last: { day: N }`이며 `slot`이 없으면 해당 날의 마지막 슬롯). 시계는 그 위치에서 멈춥니다. 목적지가 이를 지나가는 advance는 마지막 위치로만 이동하고(그 과정에서 통과하는 매 자정마다 `dayEnd` / `dayStart`를 발생시킴), 마지막 날의 `dayEnd`를 한 번 발생시키며 `slot` 계기는 발생시키지 않고 시계를 종료합니다 — 새 런이 day 및 slot 경로를 초기화할 때까지 더 advance하지 않습니다. 절대 종료되지 않는 시계에서는 둘 다 생략됩니다.
+- **`clock.last: { day, slot? }`** 또는 **`clock.days: N`**은 선언된 그대로입니다(`days: N`은 `last: { day: N }`이며 `slot`이 없으면 해당 날의 마지막 슬롯). 시계는 그 위치에서 멈춥니다. 목적지가 이를 지나가는 advance는 마지막 위치로만 이동하고(그 과정에서 통과하는 매 자정마다 `dayEnd` / `dayStart`를 발생시킴), 마지막 날의 `dayEnd`를 한 번 발생시키며 `slot` 계기는 발생시키지 않고 시계를 종료합니다. 새 런이 day 및 slot 경로를 초기화할 때까지 더 advance하지 않습니다. 절대 종료되지 않는 시계에서는 둘 다 생략됩니다.
 
 엔진 seam(dsl 0.27.0 §4):
 
@@ -621,13 +621,13 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
     "episodeId": "s01ep02", "plugin": { "cast": { "ana": { "costume": "school" } } } } }
 ```
 
-키는 활성 플러그인이 선언했고 작성된 값이 해당 플러그인의 선언된 스키마를 독립적으로 통과할 때만 존재합니다 — 이는 검사기가 이미 `E-FRONTMATTER-SCHEMA` 적용 여부를 판단하는 데 사용하는 것과 같은 조건이므로 검사기가 거부할 값은 `meta.plugin`에 도달할 수 없습니다. 규범적 소속 규칙은 [plugin-system 0.0.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.4.md)를 참조하세요.
+키는 활성 플러그인이 선언했고 작성된 값이 해당 플러그인의 선언된 스키마를 독립적으로 통과할 때만 존재합니다. 이는 검사기가 이미 `E-FRONTMATTER-SCHEMA` 적용 여부를 판단하는 데 사용하는 것과 같은 조건이므로 검사기가 거부할 값은 `meta.plugin`에 도달할 수 없습니다. 규범적 소속 규칙은 [plugin-system 0.0.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/plugin-system/0.0.4.md)를 참조하세요.
 
 **알 수 없는 필드 무시 규칙에 따라 게이트는 넓어지지 않습니다.** `0.10.2`는 `0.10.0`/`0.10.1`과 major.minor `0.10`을 공유하고 `plugin`은 진정으로 새로 추가된 객체 키이므로, 이미 `0.10.x` 아티팩트를 받아들이고 읽지 않는 키를 무시하는 엔진은 변경 없이 계속 작동합니다. 단순히 파싱하는 것이 아니라 공개 JSON Schema를 엄격히 검증한다면, `lute-ir-0.10.schema.json`의 `sceneMeta`/`questMeta`는 이제 `plugin`을 타입이 지정된 속성으로 허용합니다(그 외에는 여전히 `additionalProperties: false`). 게이트된 major.minor가 이동하지 않았으므로 파일 이름은 유지됩니다.
 
 ### IR 0.10.1에서 변경된 내용
 
-*아직 `0.10.1` 계열을 사용하는 사람을 위해 보존한 이력입니다.* **형태에는 아무것도 없습니다.** IR `0.10.1`은 IR `0.10.0`과 형태가 동일했습니다 — 필드의 추가·이름 변경·이동·재타입이 없고 새 명령 `kind`도 없습니다. 릴리스가 보이는 모든 축을 다시 정렬했기 때문에 숫자만 이동했으며, `0.10.1`을 받아들이도록 게이트를 넓히는 데는 `0.10.0`이 이미 요구한 것 외에는 비용이 없었습니다. 둘 다 major.minor `0.10`을 공유하기 때문입니다.
+*아직 `0.10.1` 계열을 사용하는 사람을 위해 보존한 이력입니다.* **형태에는 아무것도 없습니다.** IR `0.10.1`은 IR `0.10.0`과 형태가 동일했습니다. 필드의 추가·이름 변경·이동·재타입이 없고 새 명령 `kind`도 없습니다. 릴리스가 보이는 모든 축을 다시 정렬했기 때문에 숫자만 이동했으며, `0.10.1`을 받아들이도록 게이트를 넓히는 데는 `0.10.0`이 이미 요구한 것 외에는 비용이 없었습니다. 둘 다 major.minor `0.10`을 공유하기 때문입니다.
 
 ### IR 0.10.0에서 변경된 내용
 
@@ -644,21 +644,21 @@ match 주제가 유효한 값이 없는 단순 상태 경로일 때 `"unset"`이
 
 **위 게이트가 규범적이며, 이번 버전 상승에는 편집이 하나가 아니라 두 개 필요합니다.** IR `0.9`를 구현하는 엔진은 `0.10`이 더 새로운 major.minor이므로 `0.10.0`으로 표시된 아티팩트를 **거부해야 합니다**. 변경 사항은 다음과 같습니다.
 
-> **게이트를 넓혀 `0.10`을 허용하고**, 주입 provenance 스탬프를 읽는다면 **`reason`을 `explanation`으로 이름 변경하세요.** 그 외에는 없습니다 — 디스패치할 새 `kind`도, 동작 차이도 없습니다.
+> **게이트를 넓혀 `0.10`을 허용하고**, 주입 provenance 스탬프를 읽는다면 **`reason`을 `explanation`으로 이름 변경하세요.** 그 외에는 없습니다. 디스패치할 새 `kind`도, 동작 차이도 없습니다.
 
 JSON Schema에 대해 검증한다면 `lute-ir-0.10.schema.json`을 가리키세요. `0.9` 파일은 함께 보존됩니다.
 
-아티팩트 **내용**도 비용 없이 변경됩니다. clip의 `at`, `duration`, `delay`, barrier의 `at`은 여전히 초 단위 JSON 숫자이지만 이제 정수 밀리초에서 계산되므로, 커서에서 파생된 `1.2`가 `1.2000000000000002`로 직렬화되지 않습니다. capability snapshot도 변경됩니다 — `W-INJECT-CONFLICT`가 코드 집합에서 빠지고 11개 코드가 추가되었습니다.
+아티팩트 **내용**도 비용 없이 변경됩니다. clip의 `at`, `duration`, `delay`, barrier의 `at`은 여전히 초 단위 JSON 숫자이지만 이제 정수 밀리초에서 계산되므로, 커서에서 파생된 `1.2`가 `1.2000000000000002`로 직렬화되지 않습니다. capability snapshot도 변경됩니다. `W-INJECT-CONFLICT`가 코드 집합에서 빠지고 11개 코드가 추가되었습니다.
 
 ### IR 0.9.0에서 변경된 내용
 
-*아직 `0.9` 계열을 사용하는 사람을 위해 보존한 이력입니다.* **형태에는 아무것도 없습니다.** IR `0.9.0`은 IR `0.8.0`과 형태가 동일했습니다 — 필드의 추가·이름 변경·이동·재타입이 없고 새 명령 `kind`도 없습니다. Lute의 [버전 정책](https://github.com/journeyWorker/lute/blob/main/docs/versioning.md)이 모든 릴리스에서 보이는 모든 축의 번호를 다시 정렬하기 때문에 숫자만 이동했으며, 게이트를 넓혀 `0.9`를 허용하는 것이 전체 마이그레이션이었습니다. 실제로 이동한 것은 아티팩트 **내용**입니다: `enums`가 프로젝트 콘텐츠 어휘 도메인을 담기 시작했고([엔벨로프](#엔벨로프) 참조), core의 어휘가 비면서 capability snapshot이 변경되었습니다. 둘 다 이미 존재하던 필드의 새 값입니다.
+*아직 `0.9` 계열을 사용하는 사람을 위해 보존한 이력입니다.* **형태에는 아무것도 없습니다.** IR `0.9.0`은 IR `0.8.0`과 형태가 동일했습니다. 필드의 추가·이름 변경·이동·재타입이 없고 새 명령 `kind`도 없습니다. Lute의 [버전 정책](https://github.com/journeyWorker/lute/blob/main/docs/versioning.md)이 모든 릴리스에서 보이는 모든 축의 번호를 다시 정렬하기 때문에 숫자만 이동했으며, 게이트를 넓혀 `0.9`를 허용하는 것이 전체 마이그레이션이었습니다. 실제로 이동한 것은 아티팩트 **내용**입니다: `enums`가 프로젝트 콘텐츠 어휘 도메인을 담기 시작했고([엔벨로프](#엔벨로프) 참조), core의 어휘가 비면서 capability snapshot이 변경되었습니다. 둘 다 이미 존재하던 필드의 새 값입니다.
 
 ### IR 0.8.0에서 변경된 내용
 
 *아직 `0.8` 계열을 사용하는 사람을 위해 보존한 이력입니다.* 스키마 파일은 minor 상승과 함께 `schemas/lute-ir-0.7.schema.json` → `schemas/lute-ir-0.8.schema.json`으로 이름이 변경되었습니다. 소비자에게 중요한 변경은 세 가지입니다.
 
-- **`end`는 새 명령 `kind`입니다.** 알 수 없는 kind 규칙에 따라 IR 0.7만 구현한 엔진은 이를 포함한 아티팩트를 **거부해야 합니다** — 레코드를 통과시킬 수 없습니다. `end`는 순회를 종료하는데 통과시키면 작성자가 도달 불가로 표시한 콘텐츠를 실행하게 되기 때문입니다. 이것이 종료가 플러그인 디렉티브가 아니라 core kind인 이유입니다. 플러그인 디렉티브는 `kind: "plugin"`으로 낮춰지므로 이전 엔진이 아무 문제 없이 건너뛸 수 있습니다.
+- **`end`는 새 명령 `kind`입니다.** 알 수 없는 kind 규칙에 따라 IR 0.7만 구현한 엔진은 이를 포함한 아티팩트를 **거부해야 합니다**. 레코드를 통과시킬 수 없습니다. `end`는 순회를 종료하는데 통과시키면 작성자가 도달 불가로 표시한 콘텐츠를 실행하게 되기 때문입니다. 이것이 종료가 플러그인 디렉티브가 아니라 core kind인 이유입니다. 플러그인 디렉티브는 `kind: "plugin"`으로 낮춰지므로 이전 엔진이 아무 문제 없이 건너뛸 수 있습니다.
 - **섹션 제목 표와 로케일 맵은 추가 전용 선택 필드**이므로, 알 수 없는 필드 무시 규칙에 따라 `end` 레코드가 없는 0.8 아티팩트는 0.7 엔진도 여전히 로드합니다.
 - **위치 폭 불변식이 새로 생겼으며**, 이미 소비 중인 아티팩트의 바이트를 바꿀 수 있는 유일한 변경입니다. 아래를 참조하세요.
 ## 위치
@@ -792,12 +792,12 @@ locale 맵은 비어 있으면 생략됩니다. 따라서 `--locale-bundle` 없�
 
 각 표면에는 [`docs/runtime/`](https://github.com/journeyWorker/lute/tree/main/docs/runtime) 아래에 자체 계약 문서가 있습니다.
 
-- **[incremental-continuations.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/incremental-continuations.md)** — 검사된 연속 컴파일, 전체 스냅숏 교체, 커서/상태 유지, 스트림 최종화 및 접두 안정성을 설명합니다.
-- **[execution-model.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/execution-model.md)** — 아티팩트 형태, 버전 게이트, 위치 및 디스패처 루프를 설명합니다.
-- **[state-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/state-lifecycle.md)** — `scene`/`run`/`user`/`app`/`quest.<id>` 계층, 초기화 및 리셋 경계를 설명합니다.
-- **[cel-and-facts.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/cel-and-facts.md)** — `expr` AST 평가, 팩트 저장소의 assert/retract 델타 및 엔진이 계산하는 계층화된 최소 고정점을 설명합니다.
-- **[quest-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/quest-lifecycle.md)** — `start`/`fail` 우선순위, 필수 및 선택 목표, 단조 증가하는 완료, run 계층 퀘스트 및 수명 주기 이벤트를 설명합니다.
-- **[beats-and-occasions.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/beats-and-occasions.md)** — 계기와 대상 도메인, 비트 후보, 자격 및 `once` 소진, 선택 순서를 설명합니다.
-- **[lore-entries.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/lore-entries.md)** — 엔트리 자격, 제시, 첫 읽기 효과 및 `read` / `everRead` 플래그를 설명합니다.
-- **[timeline-semantics.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/timeline-semantics.md)** — 로컬 시계, 트랙별 커서, 장벽 및 검사기가 보장하는 대상별 단일 writer 불변식을 설명합니다.
-- **[bridge-protocol.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/bridge-protocol.md)** — 타입이 지정된 브리지 호출, 반환 형태, `wait` 및 확정된 상태 효과를 설명합니다.
+- **[incremental-continuations.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/incremental-continuations.md)**: 검사된 연속 컴파일, 전체 스냅숏 교체, 커서/상태 유지, 스트림 최종화 및 접두 안정성을 설명합니다.
+- **[execution-model.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/execution-model.md)**: 아티팩트 형태, 버전 게이트, 위치 및 디스패처 루프를 설명합니다.
+- **[state-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/state-lifecycle.md)**: `scene`/`run`/`user`/`app`/`quest.<id>` 계층, 초기화 및 리셋 경계를 설명합니다.
+- **[cel-and-facts.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/cel-and-facts.md)**: `expr` AST 평가, 팩트 저장소의 assert/retract 델타 및 엔진이 계산하는 계층화된 최소 고정점을 설명합니다.
+- **[quest-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/quest-lifecycle.md)**: `start`/`fail` 우선순위, 필수 및 선택 목표, 단조 증가하는 완료, run 계층 퀘스트 및 수명 주기 이벤트를 설명합니다.
+- **[beats-and-occasions.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/beats-and-occasions.md)**: 계기와 대상 도메인, 비트 후보, 자격 및 `once` 소진, 선택 순서를 설명합니다.
+- **[lore-entries.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/lore-entries.md)**: 엔트리 자격, 제시, 첫 읽기 효과 및 `read` / `everRead` 플래그를 설명합니다.
+- **[timeline-semantics.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/timeline-semantics.md)**: 로컬 시계, 트랙별 커서, 장벽 및 검사기가 보장하는 대상별 단일 writer 불변식을 설명합니다.
+- **[bridge-protocol.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/bridge-protocol.md)**: 타입이 지정된 브리지 호출, 반환 형태, `wait` 및 확정된 상태 효과를 설명합니다.

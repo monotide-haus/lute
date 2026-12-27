@@ -1,13 +1,13 @@
 ---
 title: Facts and Datalog
-description: The relational fact layer beside Lute's scalar tiers — declared entities, sub-kinds and relations, relations that exclude each other (excludes:), ground facts asserted and retracted as deltas, and a total Datalog derivation layer that stays terminating by construction.
+description: The relational fact layer beside Lute's scalar tiers, with declared entities, sub-kinds and relations, relations that exclude each other (excludes:), ground facts asserted and retracted as deltas, and a total Datalog derivation layer that stays terminating by construction.
 ---
 
-Scalar tiers hold magnitudes; they cannot express *relationships between entities* — "Shadowheart is in the party," "the player told Halsin about the grove." Lute adds a **relational fact kernel** beside the scalar tiers: a closed, n-ary fact database over a declared finite vocabulary. A document opts in simply by declaring relations; a document with none behaves exactly as before.
+Scalar tiers hold magnitudes; they cannot express *relationships between entities*: "Shadowheart is in the party," "the player told Halsin about the grove." Lute adds a **relational fact kernel** beside the scalar tiers: a closed, n-ary fact database over a declared finite vocabulary. A document opts in simply by declaring relations; a document with none behaves exactly as before.
 
 ## Entities, relations, ground facts
 
-Entity **kinds** enumerate their members (`members:`) or are engine-open (`open: engine`). A **relation** is a declared predicate with fixed arity and a typed argument signature; each argument ranges over an entity kind, a named enum, or `bool`. A **fact** is a relation applied to matching entities — it is *symbolic* (it holds or it does not; no numeric value slot). Every fact carries a valid-time interval, so retraction is a tombstone, never a deletion.
+Entity **kinds** enumerate their members (`members:`) or are engine-open (`open: engine`). A **relation** is a declared predicate with fixed arity and a typed argument signature; each argument ranges over an entity kind, a named enum, or `bool`. A **fact** is a relation applied to matching entities. It is *symbolic* (it holds or it does not; no numeric value slot). Every fact carries a valid-time interval, so retraction is a tombstone, never a deletion.
 
 ```yaml
 entities:
@@ -23,7 +23,7 @@ facts:
   - "atLocation(player, camp)"
 ```
 
-Content writes **deltas** with the leaf directives `::assert` and `::retract`; the engine maintains the cumulative, time-scoped view. A relation with a functional `key:` holds one fact per key: asserting another fact on the same `key:` arguments replaces the live one, and asserting the live fact again changes nothing. Every assert does this — `::assert`, a directive's or reward's declared asserts, a `lute play` `engine:` step, and a script's or mock's `facts:` — and the transcript shows the replaced fact as a `retract` just before the `assert`. The project's own `facts:` seeds, in one document or in two, may not hold two different facts on one key: that is [`E-FACT-KEY-CONFLICT`](/reference/diagnostics/#e-fact-key-conflict) (seeds of two documents are compared by `lute check --project`, not by a single-file `lute check`). Of the two, only `::retract` admits wildcards (`_`); queries and rule bodies take them too (see [The anonymous variable](#the-anonymous-variable-and-countdistinct)). A `reserved: true` relation (`wounded` above) is the engine's to populate — the facts counterpart of an [`owner: engine`](/state/state-model/#owner-engine) state path. Content never asserts or retracts one (`E-RELATION-RESERVED-WRITE`); in the toolchain, a trace mock or a `lute play` `engine:` step supplies its facts.
+Content writes **deltas** with the leaf directives `::assert` and `::retract`; the engine maintains the cumulative, time-scoped view. A relation with a functional `key:` holds one fact per key: asserting another fact on the same `key:` arguments replaces the live one, and asserting the live fact again changes nothing. Every assert does this (`::assert`, a directive's or reward's declared asserts, a `lute play` `engine:` step, and a script's or mock's `facts:`), and the transcript shows the replaced fact as a `retract` just before the `assert`. The project's own `facts:` seeds, in one document or in two, may not hold two different facts on one key: that is [`E-FACT-KEY-CONFLICT`](/reference/diagnostics/#e-fact-key-conflict) (seeds of two documents are compared by `lute check --project`, not by a single-file `lute check`). Of the two, only `::retract` admits wildcards (`_`); queries and rule bodies take them too (see [The anonymous variable](#the-anonymous-variable-and-countdistinct)). A `reserved: true` relation (`wounded` above) is the engine's to populate, the facts counterpart of an [`owner: engine`](/state/state-model/#owner-engine) state path. Content never asserts or retracts one (`E-RELATION-RESERVED-WRITE`); in the toolchain, a trace mock or a `lute play` `engine:` step supplies its facts.
 
 ```lute
 ::assert{ atLocation(shadowheart, grove) }
@@ -32,7 +32,7 @@ Content writes **deltas** with the leaf directives `::assert` and `::retract`; t
 
 A reserved relation may also say *when* the engine changes it: `changedOn: [battleEnd]` names the occasions whose raise may write it (dsl 0.25.0 §6). It is a checker input, not an IR field, and it matters to cast presence: see [Presence after engine events](/language/dialogue-and-cast/#presence-after-engine-events-changedon). `changedOn` on a relation that is not `reserved: true`, or naming an occasion no plugin declares, is `E-RELATION-DECL`.
 
-A relation cannot take the name of a CEL call, macro or keyword — `has`, `holds`, `count`, `has`, `now`, and the like — nor of an `after:` call (`completed`, `active`) or a rule word (`cel`, `not`). `has(lamp)` could never be written, so declaring such a relation is `E-RESERVED-NAME` at its declaration, with a name to use instead (`visited` → `wasAt`). Every reserved name is on the [Reserved names](/reference/reserved-names/) page.
+A relation cannot take the name of a CEL call, macro or keyword (`has`, `holds`, `count`, `has`, `now`, and the like), nor of an `after:` call (`completed`, `active`) or a rule word (`cel`, `not`). `has(lamp)` could never be written, so declaring such a relation is `E-RESERVED-NAME` at its declaration, with a name to use instead (`visited` → `wasAt`). Every reserved name is on the [Reserved names](/reference/reserved-names/) page.
 
 ### Sub-kinds: `subsetOf:`
 
@@ -62,7 +62,7 @@ rules:
 
 A sub-kind's members are members of its parent (dsl 0.26.0 §2.3): a member it shares with its parent, or with a sibling sub-kind, is no clash, and the parent need not list it again (restating it there is allowed and is no duplicate). A sub-kind is legal wherever a kind is: a relation argument, a `per:` index ([State model](/state/state-model/)), an occasion's target domain, a [kind target](/language/beats/#kind-targets). A value of the sub-kind is also a value of the parent, so `trusts(isolde, player)` is legal and the rule above joins a `companion` with a `person` argument. The reverse does not hold: `::assert{ inParty(hollis) }` is `E-FACT-DOMAIN`, because `hollis` is a person but not a companion.
 
-**Member order.** Wherever a kind's members are listed in order — a [`for="kind:…"`](/language/beats/#once-per-member-for) beat's presentations, the artifact's `forKind.members`, a target domain, the members `lute test` and `lute trace` suggest mocking — a kind's own `members:` come first (then any it gains with `add:`), followed by its sub-kinds' members in the order the sub-kinds are declared, each member once, where it first appears. With `hero: { members: [] }`, then `ssr: { subsetOf: hero, members: [aria, cyra] }`, then `sr: { subsetOf: hero, members: [bram] }`, `hero` is `aria, cyra, bram`. Sub-kinds in different schema files follow file by file, the shallowest import first, then by path.
+**Member order.** Wherever a kind's members are listed in order (a [`for="kind:…"`](/language/beats/#once-per-member-for) beat's presentations, the artifact's `forKind.members`, a target domain, the members `lute test` and `lute trace` suggest mocking), a kind's own `members:` come first (then any it gains with `add:`), followed by its sub-kinds' members in the order the sub-kinds are declared, each member once, where it first appears. With `hero: { members: [] }`, then `ssr: { subsetOf: hero, members: [aria, cyra] }`, then `sr: { subsetOf: hero, members: [bram] }`, `hero` is `aria, cyra, bram`. Sub-kinds in different schema files follow file by file, the shallowest import first, then by path.
 
 A sub-kind lists its own `members:`. A parent the document does not declare, a parent declared `open:`, a sub-kind declared `open:`, and a `subsetOf:` chain that loops back on itself are `E-ENTITY-KIND-SHAPE`, reported once at the schema line. Before 0.26.0 a sub-kind member missing from the parent's list was an error too. A kind's members may also be assembled across schema files with [`add:`](/state/schemas/#kinds-assembled-across-files-add).
 
@@ -81,7 +81,7 @@ entities:
 
 ### Ids that are not names: `providerRef`
 
-An entity or enum member is a **name** — letters, digits, `_` or `-` — so an id from another system such as `vendor:reply` is `E-PATH-IDENT`. To validate ids that are not names, declare a provider (`plugins/<id>/providers/`, with a pinned snapshot in `catalogDir`) and type the attribute `{ providerRef: <provider> }`. Since 0.49.0 `E-PATH-IDENT` for an entity or enum member says so. See [Providers & catalog](/tooling/providers-and-catalog/).
+An entity or enum member is a **name** (letters, digits, `_` or `-`), so an id from another system such as `vendor:reply` is `E-PATH-IDENT`. To validate ids that are not names, declare a provider (`plugins/<id>/providers/`, with a pinned snapshot in `catalogDir`) and type the attribute `{ providerRef: <provider> }`. Since 0.49.0 `E-PATH-IDENT` for an entity or enum member says so. See [Providers & catalog](/tooling/providers-and-catalog/).
 
 ### Exclusive relations: `excludes:`
 
@@ -134,11 +134,11 @@ When both facts are only *possible*, say `panicked(maren)` is asserted down one 
 
 ## Querying history with `validAt`
 
-Because every fact carries a valid-time interval, a guard can ask whether a fact held *at a past instant* rather than right now: `validAt('rel', ['args'], t)`, beside the valid-now `holds('rel', ['args'])` and `count('rel', ['args']) OP n` (see [CEL expressions](/state/cel/)). It is admitted over base relations, and over derived ones whose rules carry no CEL guard in any feeding stratum — a guard reads scalar state, scalars keep no history, so a point-in-the-past derivation through one is ill-defined (`E-VALIDAT-DERIVED`).
+Because every fact carries a valid-time interval, a guard can ask whether a fact held *at a past instant* rather than right now: `validAt('rel', ['args'], t)`, beside the valid-now `holds('rel', ['args'])` and `count('rel', ['args']) OP n` (see [CEL expressions](/state/cel/)). It is admitted over base relations, and over derived ones whose rules carry no CEL guard in any feeding stratum. A guard reads scalar state, scalars keep no history, so a point-in-the-past derivation through one is ill-defined (`E-VALIDAT-DERIVED`).
 
 `t` must be a `narrativeTime` expression: `now()`, or the one path an author can write, **`quest.<id>.activatedAt`**, the instant the engine stamps when a quest goes `unset` → `active` (see [Quests & scenes](/language/quests-and-scenes/)). Declaring a `narrativeTime` path of your own is `E-TEMPORAL-ARG`, so before 0.8.0 reserved that slot `validAt` had no anchor to point at and the query was unusable in practice.
 
-Together they express the gate a quest actually wants — not *did this ever happen*, but *did it happen since the quest was taken up*:
+Together they express the gate a quest actually wants: not *did this ever happen*, but *did it happen since the quest was taken up*:
 
 ```lute
 <quest id="theCoffeeDebt" title="Settle the coffee debt">
@@ -146,13 +146,13 @@ Together they express the gate a quest actually wants — not *did this ever hap
 </quest>
 ```
 
-The fact is valid now and was *not* valid at the activation instant, so the objective completes only on a visit made after the debt was accepted — never on one the player had already made. (A tag and all of its attributes must sit on one physical line; that `<objective …/>` cannot be wrapped.)
+The fact is valid now and was *not* valid at the activation instant, so the objective completes only on a visit made after the debt was accepted, never on one the player had already made. (A tag and all of its attributes must sit on one physical line; that `<objective …/>` cannot be wrapped.)
 
 The reference tools cannot evaluate `validAt`: they keep no narrative time history, so `lute play`, `test`, `run` and `trace` read it as unknown, and `play` and `run` stop as incomplete when a gate depends on it. A gate like this one needs an engine that keeps narrative time.
 
 ## Datalog derivation
 
-A relation marked `derive: true` is computed by `rules:` — Horn clauses, function-free, with stratified negation. Multiple rules for one head union.
+A relation marked `derive: true` is computed by `rules:`, which are Horn clauses, function-free, with stratified negation. Multiple rules for one head union.
 
 ```yaml
 rules:
@@ -180,7 +180,7 @@ rules:
   - "canReach(player, moonrise) :- cel(\"run.act >= 2\")"
 ```
 
-Because there are no function symbols, the Herbrand base is finite: bottom-up evaluation reaches a least fixpoint in finitely many steps, so **every derivation terminates** — this is Datalog, not Prolog. Safety requires every head/negated/guard variable to be bound: it appears in a positive body atom (an entity-kind atom such as `character(P)` counts), or `=` names it, as in `X = b`, or `X = Y` where `Y` is bound, in any order; `!=` never binds. Violations are `E-DATALOG-UNSAFE`. A rule whose head has no variables needs no positive atom at all, so a ground head behind a scalar guard alone — `canReach(player, moonrise) :- cel("run.act >= 2")` — is a legal rule. A negation cycle is `E-DATALOG-UNSTRATIFIED`, and a would-be function term is `E-DATALOG-FUNCTION`. A rule body may carry a scalar CEL guard (`cel("run.act == 1")`) but never a fact query — that firewall (`E-DATALOG-GUARD-FACT`) keeps every dependency visible to the analysis. Derived and `reserved:` relations are read-only to content. The whole layer reduces to data the engine evaluates deterministically; nothing is author-iterated.
+Because there are no function symbols, the Herbrand base is finite: bottom-up evaluation reaches a least fixpoint in finitely many steps, so **every derivation terminates**. This is Datalog, not Prolog. Safety requires every head/negated/guard variable to be bound: it appears in a positive body atom (an entity-kind atom such as `character(P)` counts), or `=` names it, as in `X = b`, or `X = Y` where `Y` is bound, in any order; `!=` never binds. Violations are `E-DATALOG-UNSAFE`. A rule whose head has no variables needs no positive atom at all, so a ground head behind a scalar guard alone (`canReach(player, moonrise) :- cel("run.act >= 2")`) is a legal rule. A negation cycle is `E-DATALOG-UNSTRATIFIED`, and a would-be function term is `E-DATALOG-FUNCTION`. A rule body may carry a scalar CEL guard (`cel("run.act == 1")`) but never a fact query. That firewall (`E-DATALOG-GUARD-FACT`) keeps every dependency visible to the analysis. Derived and `reserved:` relations are read-only to content. The whole layer reduces to data the engine evaluates deterministically; nothing is author-iterated.
 
 An entity-kind atom is a test against the kind's members, never a lookup of `character(…)` facts: no fact is ever asserted under a kind's name. `lute trace`, `test`, `play` and `run` evaluate it that way in a join, under `not`, and in `--derivation`. Before 0.24.0 they looked for such facts, so a rule like `inParty(P) :- companion(P), …` passed `check` and derived nothing at run time.
 
@@ -364,7 +364,7 @@ member with the variable's kind is `E-FACT-DOMAIN`, since the comparison can nev
 
 ## Derivation in trace, test, and play
 
-The engine computes the minimal model at run time, and since 0.22.0 the toolchain computes the same one wherever it plays content. `lute trace`, `lute test`, and `lute play` load the project's seed `facts:` and apply its `rules:` — stratified negation included — over the facts you mock and the facts content asserts along the way. All three share one evaluator with the reference runner (`lute run`), so the toolchain cannot disagree with itself about what a rule concludes.
+The engine computes the minimal model at run time, and since 0.22.0 the toolchain computes the same one wherever it plays content. `lute trace`, `lute test`, and `lute play` load the project's seed `facts:` and apply its `rules:` (stratified negation included) over the facts you mock and the facts content asserts along the way. All three share one evaluator with the reference runner (`lute run`), so the toolchain cannot disagree with itself about what a rule concludes.
 
 A derived fact therefore behaves like any other. Given
 
@@ -381,9 +381,9 @@ rules:
 
 a guard `holds('canMend', ['lamp'])` is decided by the rule: mock `knows(lamp)` and it holds, add `broken(lamp)` and it does not. You never mock the conclusion, and "false because a negated premise holds" is testable. A mocked derived atom is still accepted; it joins the base facts like a seed. When a rule's `cel(…)` guard reads state the trace has not decided, that rule derives nothing, and the trace reports the conclusion unknown and names the state path that would decide it.
 
-`derive: false` — a key of a trace mock, a `*.test.yaml`, or a play script — or the `--no-derive` flag, which wins over the key, restores the 0.21 model: the seed `facts:` are not loaded, an unmocked derived atom is unknown, and a note names each derived relation read. A test written against that model (an unmocked derived atom reading unknown, or a seeded relation reading empty) pins `derive: false` to keep its verdict. See the [Tracing guide](/tooling/tracing/) and [Playing a story](/tooling/play/).
+`derive: false` (a key of a trace mock, a `*.test.yaml`, or a play script), or the `--no-derive` flag, which wins over the key, restores the 0.21 model: the seed `facts:` are not loaded, an unmocked derived atom is unknown, and a note names each derived relation read. A test written against that model (an unmocked derived atom reading unknown, or a seeded relation reading empty) pins `derive: false` to keep its verdict. See the [Tracing guide](/tooling/tracing/) and [Playing a story](/tooling/play/).
 
-To see *why* an atom holds, `lute play --derivation <ATOM>` (repeatable) prints its derivation at the end of the playthrough: the rule used, each premise's own support — a seed fact, asserted, or derived in turn — and a negated premise shown `(absent)`:
+To see *why* an atom holds, `lute play --derivation <ATOM>` (repeatable) prints its derivation at the end of the playthrough: the rule used, each premise's own support (a seed fact, asserted, or derived in turn), and a negated premise shown `(absent)`:
 
 ```
 explain canMend(lamp): holds
@@ -403,23 +403,23 @@ explain canMend(lamp): does not hold
 
 ## How whole-project `lute check` analyzes relational guards
 
-A guard that presumes knowledge is the right tool — `@eris{when="holds('knows', ['player', 'lumen'])"}` shows the line only once the player knows. Since 0.20.0, whole-project `lute check` (`lute check --project <DIR>`) decides every relational query (`holds(…)`, `count(…)`) in every guard slot — a line `when=`, a `<choice when>`, a `<when test>`, a `::jump` guard, a lore entry `when`, a quest `start`/`fail`, an objective `done`/`visibleWhen` — as one of three verdicts:
+A guard that presumes knowledge is the right tool: `@eris{when="holds('knows', ['player', 'lumen'])"}` shows the line only once the player knows. Since 0.20.0, whole-project `lute check` (`lute check --project <DIR>`) decides every relational query (`holds(…)`, `count(…)`) in every guard slot (a line `when=`, a `<choice when>`, a `<when test>`, a `::jump` guard, a lore entry `when`, a quest `start`/`fail`, an objective `done`/`visibleWhen`) as one of three verdicts:
 
-- **impossible** — no seed, assert, rule, or engine relation anywhere in the project can produce a matching fact;
-- **guaranteed** — a matching fact holds on **every** declared route reaching the guard;
-- **possible** — anything else: some routes have it, some do not, or the analysis cannot separate them. This is the normal case for a guard, and it is silent.
+- **impossible**: no seed, assert, rule, or engine relation anywhere in the project can produce a matching fact;
+- **guaranteed**: a matching fact holds on **every** declared route reaching the guard;
+- **possible**: anything else. Some routes have it, some do not, or the analysis cannot separate them. This is the normal case for a guard, and it is silent.
 
 The verdicts come from two sets:
 
-- **May** — project-wide and flow-insensitive: every ground fact that can be live at any point of any run. The `facts:` seeds, the fact of every `::assert` anywhere in the project root (scenes, quest `<on>`/`<objective>` bodies, lore entries) whose document is not proven unreachable, every fact of a `reserved:` relation (the engine may populate any of them — except a `tier: scene` or `tier: quest` one, which it fills only through an answer to a call with a bridge result, anywhere for `scene` and in a quest body for `quest`; without such a call only its seeds and declared effects count, dsl 0.55.0), and whatever the `rules:` derive over that set. May only knows *that* some route can produce a fact, not when. It reads a negated body atom as satisfiable, with one exception (dsl 0.23.0): a negation over a seed fact that nothing in the project retracts or displaces through its `key:` is false. With the seed `inParty(shadowheart)`, `suspect(P) :- character(P), not inParty(P)` can never conclude `suspect(shadowheart)`, so a guard `holds('suspect', ['shadowheart'])` is dead, while `suspect(astarion)` still follows. Once any `::retract{inParty(shadowheart)}` exists, the negation is satisfiable again.
-- **Must** — path-sensitive: the facts live on every route to one program point. Within a document it is a forward walk: `::assert` adds a fact (and drops the one its `key:` supersedes), `::retract` removes every match, `<branch>`/`<match>` arms **intersect** where they rejoin (a branch with no unguarded choice, or a non-exhaustive match, also intersects with the set before the block, because no arm may run), and a `<hub>` body may run zero or more times. Across scenes it follows the `after:` graph, exactly like the [scalar envelope](/connectivity/envelopes/): a scene starts from the seeds plus the facts its `after:` formula guarantees — `visited(A)` contributes the facts that hold when `A` ends and that no reset clears, `&&` unions, `||` intersects, and `completed(q)`/`active(q)` contribute nothing. Quest bodies and lore entry bodies run at engine-chosen times, so they start from the seeds plus their own guards.
+- **May** is project-wide and flow-insensitive: every ground fact that can be live at any point of any run. The `facts:` seeds, the fact of every `::assert` anywhere in the project root (scenes, quest `<on>`/`<objective>` bodies, lore entries) whose document is not proven unreachable, every fact of a `reserved:` relation (the engine may populate any of them, except a `tier: scene` or `tier: quest` one, which it fills only through an answer to a call with a bridge result, anywhere for `scene` and in a quest body for `quest`; without such a call only its seeds and declared effects count, dsl 0.55.0), and whatever the `rules:` derive over that set. May only knows *that* some route can produce a fact, not when. It reads a negated body atom as satisfiable, with one exception (dsl 0.23.0): a negation over a seed fact that nothing in the project retracts or displaces through its `key:` is false. With the seed `inParty(shadowheart)`, `suspect(P) :- character(P), not inParty(P)` can never conclude `suspect(shadowheart)`, so a guard `holds('suspect', ['shadowheart'])` is dead, while `suspect(astarion)` still follows. Once any `::retract{inParty(shadowheart)}` exists, the negation is satisfiable again.
+- **Must** is path-sensitive: the facts live on every route to one program point. Within a document it is a forward walk: `::assert` adds a fact (and drops the one its `key:` supersedes), `::retract` removes every match, `<branch>`/`<match>` arms **intersect** where they rejoin (a branch with no unguarded choice, or a non-exhaustive match, also intersects with the set before the block, because no arm may run), and a `<hub>` body may run zero or more times. Across scenes it follows the `after:` graph, exactly like the [scalar envelope](/connectivity/envelopes/): a scene starts from the seeds plus the facts its `after:` formula guarantees. `visited(A)` contributes the facts that hold when `A` ends and that no reset clears, `&&` unions, `||` intersects, and `completed(q)`/`active(q)` contribute nothing. Quest bodies and lore entry bodies run at engine-chosen times, so they start from the seeds plus their own guards.
 
 Five rules keep Must sound:
 
-- **Only monotone facts cross time the author does not control.** A fact survives a document boundary only if no `::retract` anywhere in the project matches it, no other assert shares its `key:` tuple with a different value, and its relation is neither `reserved:` nor has an `open: engine` argument. Facts of `tier: scene` and `tier: quest` relations never cross a document boundary — the engine clears them with their episode or quest.
+- **Only monotone facts cross time the author does not control.** A fact survives a document boundary only if no `::retract` anywhere in the project matches it, no other assert shares its `key:` tuple with a different value, and its relation is neither `reserved:` nor has an `open: engine` argument. Facts of `tier: scene` and `tier: quest` relations never cross a document boundary. The engine clears them with their episode or quest.
 - **A reset that clears a fact must also undo what carried it.** A new run clears `tier: run` facts (the default tier), and a season opening clears its `tier: season:<name>` facts. `visited()` stays true through both, so only `tier: user` and `tier: app` facts cross through `after:`. `entry.X.read` is cleared by a new run, so it carries run facts but no season fact.
-- **Guards are assumptions.** Inside `<when test="holds(F)">`, a `<choice when="holds(F)">`, a guarded `::jump`, an `<on when>`, an objective `done`, an entry `when`, or — for the whole scene — a beat scene's frontmatter `when:`, each positive top-level `&&` conjunct `holds(F)` with a ground `F` is in Must — so a nested guard on the same fact is shown redundant. A line `when=` guards only its own line.
-- **A guard holds only as long as its fact can (0.50).** A quest's `start=` is judged once, when the quest activates, but its body runs while the quest stays active, possibly after a `newRun` or a season opening. So a `holds(F)` of `start=` is in Must in the quest's body only when `F` crosses and outlasts the quest: its relation is `tier: user` / `app`, `tier: run` (the default) in a `tier="run"` quest, or `tier: season:<name>` in a `tier="season:<name>"` quest of the same season. In a default (`user`-tier) quest a `start=` fact of the default `run` tier is possible only. Likewise a `questComplete` / `questFailed` handler's guard is judged when the quest settles, but under a `judge: before` occasion its body runs after the occasion's beats and other quests' grants: its `when=` adds to Must only facts that outlast that deferral — monotone (nothing in the project may retract or displace them) and not of a `tier: season:<name>` relation. 0.49.1 reported a false `E-ARM-DEAD` (or `W-FACT-GUARANTEED`) on a body test of such a fact (#203, #205).
+- **Guards are assumptions.** Inside `<when test="holds(F)">`, a `<choice when="holds(F)">`, a guarded `::jump`, an `<on when>`, an objective `done`, an entry `when`, or, for the whole scene, a beat scene's frontmatter `when:`, each positive top-level `&&` conjunct `holds(F)` with a ground `F` is in Must, so a nested guard on the same fact is shown redundant. A line `when=` guards only its own line.
+- **A guard holds only as long as its fact can (0.50).** A quest's `start=` is judged once, when the quest activates, but its body runs while the quest stays active, possibly after a `newRun` or a season opening. So a `holds(F)` of `start=` is in Must in the quest's body only when `F` crosses and outlasts the quest: its relation is `tier: user` / `app`, `tier: run` (the default) in a `tier="run"` quest, or `tier: season:<name>` in a `tier="season:<name>"` quest of the same season. In a default (`user`-tier) quest a `start=` fact of the default `run` tier is possible only. Likewise a `questComplete` / `questFailed` handler's guard is judged when the quest settles, but under a `judge: before` occasion its body runs after the occasion's beats and other quests' grants: its `when=` adds to Must only facts that outlast that deferral: monotone (nothing in the project may retract or displace them) and not of a `tier: season:<name>` relation. 0.49.1 reported a false `E-ARM-DEAD` (or `W-FACT-GUARANTEED`) on a body test of such a fact (#203, #205).
 - **Counts are intervals.** `count(P)` lies between the number of Must facts matching `P` and the number of May facts matching it; a comparison against `n` is decided when the whole interval falls on one side.
 
 A guard may also assume that a lore entry was read (dsl 0.24.0 §6). Under `entry.X.read` (or `entry.X.read == true`), Must gains the facts that X's body asserts on every route through it and that nothing in the project retracts, except `tier: season:<name>` facts, which a season opening clears while the entry stays read. The player has read the entry, so its asserts have run. Take an entry that records a suspicion:
@@ -459,15 +459,15 @@ The verdict feeds the same decision procedure that already reports dead scalar g
 | --- | --- | --- |
 | `<when test>`, `<choice when>`, content line `when=`, `::jump` guard | `E-ARM-DEAD` | `W-FACT-GUARANTEED` (not `::jump`) |
 | lore entry `when` | `E-ENTRY-UNREACHABLE` | `W-FACT-GUARANTEED` |
-| objective `done` | `E-OBJECTIVE-UNSATISFIABLE` | — (a predicate, not a guard) |
-| required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | — |
-| quest `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail` also when it always holds) | — |
+| objective `done` | `E-OBJECTIVE-UNSATISFIABLE` | none (a predicate, not a guard) |
+| required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | none |
+| quest `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail` also when it always holds) | none |
 
-In a kind or `for=` beat a condition that reads `occasion.target` is judged whole, once per member: it can never hold only when it holds for no member. A query over the member is also a query over some member — `holds(R, [occasion.target])` with `!holds(R, ['_'])` can never hold — and never the reverse.
+In a kind or `for=` beat a condition that reads `occasion.target` is judged whole, once per member: it can never hold only when it holds for no member. A query over the member is also a query over some member (`holds(R, [occasion.target])` with `!holds(R, ['_'])` can never hold), and never the reverse.
 
 **Impossible** takes a relation as closed: unless it is `reserved: true`, its facts are what the `facts:` seeds, the `::assert`s and the `rules:` give, so a beat that is merely empty under the recorded facts is reported as dead. A relation the engine or host writes is declared `reserved: true`, seeds or not; the message names the relations it took as closed that could change the verdict, never one an `::assert`, `::retract` or reward writes.
 
-A query the document cannot even state — an undeclared relation, a wrong arity, an argument outside a closed domain — stays undecided; its own error (`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`) owns it. `E-ENTRY-UNREACHABLE` is new with this analysis, and also fires in single-file `lute check` for an entry `when` that decides false on scalars alone. `W-UNPROVEN-RELATIONAL`, which used to mark every relational gate as "not proven", is gone: its premise no longer holds, and naming it in `--deny` is a usage error.
+A query the document cannot even state (an undeclared relation, a wrong arity, an argument outside a closed domain) stays undecided; its own error (`E-RELATION-UNKNOWN`, `E-RELATION-ARITY`, `E-FACT-DOMAIN`) owns it. `E-ENTRY-UNREACHABLE` is new with this analysis, and also fires in single-file `lute check` for an entry `when` that decides false on scalars alone. `W-UNPROVEN-RELATIONAL`, which used to mark every relational gate as "not proven", is gone: its premise no longer holds, and naming it in `--deny` is a usage error.
 
 A small example, with `knows: { args: [character, topic], tier: user }` so that a new run keeps what the player learned. The archive asserts one fact unconditionally and another only down one branch arm:
 
@@ -497,7 +497,7 @@ The bridge is sequenced `after: 'visited("demo.archive")'` and guards three line
 @eris{when="holds('knows', ['eris', 'heading'])"}: I changed it myself.
 ```
 
-Whole-project `lute check` settles the first and third and leaves the second alone — `knows(player, heading)` holds only if the player chose `readOn`, which is exactly what that guard is for:
+Whole-project `lute check` settles the first and third and leaves the second alone: `knows(player, heading)` holds only if the player chose `readOn`, which is exactly what that guard is for:
 
 <!-- lute-diagnostics -->
 ```
@@ -511,7 +511,7 @@ Whole-project `lute check` settles the first and third and leaves the second alo
 
 The same two sets decide counts: after the archive, `count('knows', ['player', '_'])` lies between 1 and 2, so a guard `count('knows', ['player', '_']) >= 3` is dead and `count('knows', ['player', '_']) >= 1` is redundant.
 
-The analysis needs the whole project — an assert in a sibling document is invisible to a single file, and claiming "never asserted" from one file would be false — so it runs in whole-project `lute check` only. `lute check <file>` leaves each relational query undecided, but still sees a contradiction between two queries in one condition: `holds(P) && !holds(P)` is false whatever holds (dsl 0.23.0, see [How a `when` is decided](/language/beats/#how-a-when-is-decided)). To see why a guard was judged guaranteed, `lute scenario --project <DIR> envelope --node <scene>` lists the **guaranteed facts** at the scene's entry beside the scalar tables (see [envelopes](/connectivity/envelopes/#guaranteed-facts)). To see which documents produce the facts a guard queries, `lute scenario --project <DIR> knowledge` traces each queried atom through the rules to its producers, or to **no producer** (see [Overviews](/tooling/overviews/#lute-scenario-knowledge)).
+The analysis needs the whole project (an assert in a sibling document is invisible to a single file, and claiming "never asserted" from one file would be false), so it runs in whole-project `lute check` only. `lute check <file>` leaves each relational query undecided, but still sees a contradiction between two queries in one condition: `holds(P) && !holds(P)` is false whatever holds (dsl 0.23.0, see [How a `when` is decided](/language/beats/#how-a-when-is-decided)). To see why a guard was judged guaranteed, `lute scenario --project <DIR> envelope --node <scene>` lists the **guaranteed facts** at the scene's entry beside the scalar tables (see [envelopes](/connectivity/envelopes/#guaranteed-facts)). To see which documents produce the facts a guard queries, `lute scenario --project <DIR> knowledge` traces each queried atom through the rules to its producers, or to **no producer** (see [Overviews](/tooling/overviews/#lute-scenario-knowledge)).
 
 ### Relations nothing reads
 
