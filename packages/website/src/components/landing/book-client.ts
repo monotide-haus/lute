@@ -18,6 +18,7 @@ const OUTCOMES = {
 } as const;
 
 type Choice = keyof typeof OUTCOMES;
+const isChoice = (value: string): value is Choice => Object.hasOwn(OUTCOMES, value);
 
 export function mountBook(book: HTMLElement): void {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,14 +58,14 @@ export function mountBook(book: HTMLElement): void {
     }
     if (note) {
       [...note.children].forEach((line, i) => {
-        swapText(line as HTMLElement, noteLines[i] ?? "");
+        swapText(line, noteLines[i] ?? "");
       });
     }
   };
 
   /** Replace an element's text: the old text fades out, the new fades in. */
-  const swapping = new WeakMap<HTMLElement, { text: string; animation: Animation }>();
-  const swapText = (el: HTMLElement, text: string) => {
+  const swapping = new WeakMap<Element, { text: string; animation: Animation }>();
+  const swapText = (el: Element, text: string) => {
     const pending = swapping.get(el);
     if ((pending?.text ?? el.textContent) === text) return;
     pending?.animation.cancel();
@@ -157,7 +158,7 @@ export function mountBook(book: HTMLElement): void {
   book.querySelectorAll<HTMLAnchorElement>("a[data-choose]").forEach((link) => {
     link.addEventListener("click", (event) => {
       const target = document.querySelector<HTMLElement>(link.hash);
-      const choice = link.dataset.choose as Choice | undefined;
+      const choice = link.dataset.choose;
       if (!target || !choice) return;
       event.preventDefault();
       turnPage(() => {
@@ -168,7 +169,7 @@ export function mountBook(book: HTMLElement): void {
         target.focus({ preventScroll: true });
         history.pushState(null, "", link.hash);
         show(target);
-        tick(choice);
+        if (isChoice(choice)) tick(choice);
       });
     });
   });
