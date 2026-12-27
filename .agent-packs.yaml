@@ -9,8 +9,8 @@ packs:
     version: 12.4.0
     config:
       language: en
-      # String tables that `lute loc export` writes: input of the examples, not
-      # document data.
+      # Translation files of the examples (`lute loc export`, `lute loc import`),
+      # not document data.
       exclude:
         - "docs/examples/**/loc/*.json"
         - "docs/examples/**/locales/*.json"

@@ -22,8 +22,8 @@ quoted `prefix...` strings in `file`) and `derived-edges`.
 
 Exit codes:
   0: the tables were written, or all checks passed
-  1: an invariant or a link is broken, or the renderer refused the data
-  2: fatal input, I/O, or configuration error
+  1: an invariant or a link is broken
+  2: fatal input, I/O, or configuration error, or the renderer refused the data
 """
 
 from __future__ import annotations
@@ -88,13 +88,13 @@ _PATH_SEGMENT_RE = re.compile(
 
 
 def eval_path(data: Any, expr: str) -> Any:
-    """Evaluate the narrow JSONPath subset used by `.render.json` and `.invariants.json`.
+    """Evaluate the narrow JSONPath subset used by `.repo-invariants.json`.
 
     Segments: `.name` (a key), `[*]` (every element; after a `[*]`, a `.name` is
     taken from each element and the next `[*]` flattens one level), and
     `[?@.field=='value']` (the elements whose `field` equals `value`). A key an
     element lacks (an optional property) is skipped after a `[*]` and reads as
-    `None` otherwise; the schema check has already required the required keys.
+    `None` otherwise.
     """
     if expr == "$":
         return data
