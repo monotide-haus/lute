@@ -199,7 +199,7 @@ pub(crate) fn authoring_surface(
     // Entity kinds (dsl 0.3.0 §3.1): BTreeMap key == name ⇒ name-sorted. A
     // closed kind (`members: [...]`) carries its member list; an `open: true`
     // kind carries no member list (any id is legal); `Invalid` (neither/both)
-    // is preserved as data (rel_schema.rs's discipline) rather than hidden.
+    // is preserved as data (`rel_schema`'s discipline) rather than hidden.
     let entities: Vec<Value> = rel_vocab
         .kinds
         .iter()

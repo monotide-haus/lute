@@ -221,9 +221,9 @@ fn quest_lifecycle_guards_admit_fact_queries() {
 
 /// 0.3.0 T11 fix (soundness gap, f06c650): a relation arg MAY be typed
 /// against a plugin/core/project merged *domain* — `build_rel_vocab`
-/// (rel_schema.rs) accepts an arg name via `domains.contains_key(arg)`, not
+/// (rel_schema/build.rs) accepts an arg name via `domains.contains_key(arg)`, not
 /// only a RelVocab entity kind or `enums:` name. `check_atom`'s membership
-/// check for such an arg (rel_schema.rs `domains.get(dname)`) is reachable
+/// check for such an arg (rel_schema/atom.rs `domains.get(dname)`) is reachable
 /// exactly the same way for a seeded `facts:`, an `::assert`/`::retract`
 /// write, AND a `holds`/`count`/`validAt` query pattern — but
 /// `check_fact_queries` used to hand `check_atom` an EMPTY domains map, so a
