@@ -68,7 +68,7 @@ scene must **not** redeclare or override an imported `run`/`user`/`app` path.
 [`components:`](/language/components-and-extends/) all share one import discipline. They form a
 **directed acyclic graph**:
 
-- **Cycles are a static error** — the diagnostic prints the offending chain (`E-USES-CYCLE`).
+- **Cycles are a static error**: the diagnostic prints the offending chain (`E-USES-CYCLE`).
 - Imported schemas are **loaded and checked before** any scene.
 - **Duplicate `defs` names** across imports are an error, with no silent shadowing.
 - Import refs are **canonicalized**, so two paths to the same file are one schema identity, and a
