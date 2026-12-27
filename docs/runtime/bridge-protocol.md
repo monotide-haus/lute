@@ -7,7 +7,7 @@ compiles a plugin directive that *references* a bridge into a `plugin` command
 carrying the fully-resolved call and its result bindings. The engine makes the
 call and applies the effects.
 
-Grounding: `ir.rs::{PluginCmd, Effect, EffectSource}` (the compiled form),
+Grounding: `ir::{PluginCmd, Effect, EffectSource}` (the compiled form),
 `crates/lute-compile/src/lower.rs::resolve_effect` (the resolution), and
 `crates/lute-manifest/src/schema.rs::{DirectiveDecl, BridgeRef,
 BridgeCapability, DirectiveEffects, WriteDecl, WriteValue}` (the plugin

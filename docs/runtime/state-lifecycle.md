@@ -389,7 +389,7 @@ field, and each effect fires once per grant (see
 
 `line.text` / choice option `text` keep their verbatim `{{…}}` markers (and so
 do the text runs of a line's `segments`); the parallel `placeholders` list
-(IR A3, `ir.rs::Placeholder`) names each referent — a state `path`, an
+(IR A3, `ir::Placeholder`) names each referent — a state `path`, an
 `@`-`ref`, or a `reserved` token (any host token a plugin declares in
 `hostTokens`, 0.50, and the core `userName`). The engine or host substitutes
 these at present time; every host-token marker stays verbatim in the rendered

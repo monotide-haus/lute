@@ -4,7 +4,7 @@ A narrative game picks its next piece of story at moments of its own: a hub
 visit, entering a room, talking to an NPC, a new day, the start of a run. Lute
 calls those moments **occasions** and the story pieces that answer them
 **beats** (dsl 0.21.0). The engine raises occasions; Lute defines which beats
-are eligible and which one wins. The grounding here is `ir.rs::{SceneMeta,
+are eligible and which one wins. The grounding here is `ir::{SceneMeta,
 BeatIr, EntryCmd}`, `ProjectIndex.beats`, and the proposals
 [`0.21.0.md`](../proposals/scenario-dsl/0.21.0.md) and
 [`0.22.0.md`](../proposals/scenario-dsl/0.22.0.md) (entry `once`, target

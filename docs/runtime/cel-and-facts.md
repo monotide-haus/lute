@@ -99,7 +99,7 @@ only, so restoring it replaces nothing.
 `body` of literals — never evaluated by the compiler. The engine runs the
 **least-fixpoint** over `seedFacts` ∪ asserted facts ∪ `rules`, deriving every
 `derive: true` relation (`RelationEntry.derive`). A rule body literal
-(`ir.rs::BodyEntry`) is one of:
+(`ir::BodyEntry`) is one of:
 
 - `{"kind": "atom", "atom": …, "negated": <bool>}` — a positive or negated
   relation atom. An atom whose `relation` names an **entity kind** (an

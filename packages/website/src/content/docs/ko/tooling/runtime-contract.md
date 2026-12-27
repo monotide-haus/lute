@@ -337,7 +337,7 @@ Lute의 정적 분석도 한계를 정직하게 드러냅니다 — 도달 가�
 
 ## 엔벨로프
 
-모든 아티팩트는 고정된 엔벨로프로 시작합니다(`crates/lute-compile/src/ir.rs`의
+모든 아티팩트는 고정된 엔벨로프로 시작합니다(`crates/lute-compile/src/ir/`의
 `ExecutionIr` 구조체).
 
 | 필드 | 의미 |

@@ -277,9 +277,9 @@ data, not a roll, the reference runtime carries `N..M` verbatim and
 the engine resolves it
 ([`proposals/scenario-dsl/0.16.0.md`](proposals/scenario-dsl/0.16.0.md)).
 The IR moves additively under `0.13.0`'s MAJOR-only gate:
-[`ir::QuestCmd`](../crates/lute-compile/src/ir.rs) and
-[`ir::ObjectiveEntry`](../crates/lute-compile/src/ir.rs) each gain an
-optional `rewards` array of the new [`ir::RewardEntry`](../crates/lute-compile/src/ir.rs)
+[`ir::QuestCmd`](../crates/lute-compile/src/ir/quest.rs) and
+[`ir::ObjectiveEntry`](../crates/lute-compile/src/ir/quest.rs) each gain an
+optional `rewards` array of the new [`ir::RewardEntry`](../crates/lute-compile/src/ir/reward.rs)
 (both `skip_serializing_if = "Vec::is_empty"`, so a rewardless
 document is byte-identical to its `0.15.1` artifact plus the version
 strings; `RewardEntry` carries `kind`, optional `target`, exactly one

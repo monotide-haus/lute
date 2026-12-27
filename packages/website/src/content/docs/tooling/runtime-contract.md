@@ -367,7 +367,7 @@ proof of all paths.
 ## The envelope
 
 Every artifact opens with a fixed envelope (the `ExecutionIr` struct in
-`crates/lute-compile/src/ir.rs`):
+`crates/lute-compile/src/ir/`):
 
 | field | meaning |
 | ----- | ------- |

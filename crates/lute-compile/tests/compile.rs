@@ -1058,7 +1058,7 @@ fn rewards_serialize_in_declaration_order_with_wire_names() {
     // Declaration-order stability contract: the emitted JSON object keys
     // (in insertion order) place `rewards` AFTER `objectives` on the quest
     // and AFTER `quest` on each objective — the exact field-declaration
-    // order pinned by the ir.rs header. This is what keeps every
+    // order pinned by the ir/mod.rs header. This is what keeps every
     // pre-0.16.0 artifact byte-identical below `objectives[].quest`.
     let quest_keys: Vec<&str> = quest
         .as_object()
