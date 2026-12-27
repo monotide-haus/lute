@@ -1,20 +1,3 @@
-# Baseline of advisories in bun.lock that cannot be fixed inside the locked semver ranges.
-# Each ignore names its blocker: svgo moving to css-what 8
-# (https://github.com/monotide-haus/lute/issues/304); remove entries as it lands. The scan runs on lockfile and
-# ignore-list PRs, on push to main and weekly (osv.yml `schedule:`), so new advisories fail CI.
+# Advisories in the root bun.lock that cannot be fixed inside the locked semver ranges.
+# None now. An `[[IgnoredVulns]]` entry names its blocker and has an `ignoreUntil`.
 # Scope: root bun.lock only; tree-sitter-lute/bun.lock is not scanned.
-
-[[IgnoredVulns]]
-id = "GHSA-2xp8-p559-r942"
-ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
-
-[[IgnoredVulns]]
-id = "GHSA-4x64-245j-54h4"
-ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
-
-[[IgnoredVulns]]
-id = "GHSA-9j36-46c5-8qff"
-ignoreUntil = 2027-01-08
-reason = "css-what 7.0.0 comes from svgo 4.1.0, which requires css-what ^7; the fix is only in 8.1.0 (https://github.com/monotide-haus/lute/issues/304). svgo runs at build time on the docs site's own SVG files."
