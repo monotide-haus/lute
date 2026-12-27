@@ -14,6 +14,21 @@ packs:
     config:
       baseline: .effect-ts-baseline.json
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
+      # The files a person or a tool starts, and `mountPlayer`, the Promise facade
+      # for hosts without Effect: there the environment is read and Effects are run.
+      # `packages/cli/src/index.ts` is one too, and stays out: listing it would
+      # also stop this edition's check of its synchronous file calls.
+      scopes:
+        entry:
+          - packages/player/scripts/build.ts
+          - packages/player-web/scripts/build.ts
+          - packages/player-web/scripts/demo.ts
+          - packages/player-web/playwright.config.ts
+          - packages/player-web/vitest.browser.config.ts
+          - packages/player-web/src/mountPlayer.ts
+          - packages/runtime/scripts/build.ts
+          - packages/runtime/scripts/contract-codegen.ts
+          - packages/runtime/scripts/wasm-build.ts
   rust:
     version: 8.2.0
     # Why the workspace leaves out a lint of the guide's starting block.

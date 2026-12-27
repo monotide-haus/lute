@@ -57,10 +57,14 @@ export interface Behaviour {
 export interface WorldShape {
   /** Run `behaviour` on `target`; completes when it finished (or was finished by `finishAll`). */
   readonly run: (target: Container, behaviour: Behaviour) => Effect.Effect<void>;
+  /** `run` that nothing waits for, for callbacks and other plain code. */
+  readonly launch: (target: Container, behaviour: Behaviour) => void;
   /** Finish every behaviour on `target` (or all) at once. */
   readonly finishAll: (target?: Container) => Effect.Effect<void>;
   /** Cancel behaviours on `target` without finishing them (e.g. superseded tweens). */
   readonly cancel: (target: Container) => Effect.Effect<void>;
+  /** `cancel`, done before it returns, for callbacks and other plain code. */
+  readonly cancelNow: (target: Container) => void;
   /** Number of running behaviours (tests, debug overlay). */
   readonly size: Effect.Effect<number>;
 }

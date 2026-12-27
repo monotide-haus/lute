@@ -215,13 +215,12 @@ export class DialogueWindow {
    * round from where it is.
    */
   private present = (show: boolean, animate: boolean): void => {
-    const cancel = (): void => Effect.runSync(this.world.cancel(this.target));
     if (show) {
       if (this.uiHidden) return;
       const wasShown = this.shown;
       this.shown = true;
       if (wasShown && this.target.visible && this.target.alpha >= 1) return;
-      cancel();
+      this.world.cancelNow(this.target);
       const resuming = this.target.visible && this.target.alpha > 0;
       this.target.visible = true;
       if (!animate) {
@@ -244,7 +243,7 @@ export class DialogueWindow {
     }
     this.shown = false;
     if (!this.target.visible) return;
-    cancel();
+    this.world.cancelNow(this.target);
     const gone = (): void => {
       if (this.shown) return;
       this.target.visible = false;
@@ -262,10 +261,9 @@ export class DialogueWindow {
 
   /** The speaker's name plate arrives or leaves; the name it shows stays until it has left. */
   private setPlate = (show: boolean, animate: boolean): void => {
-    const cancel = (): void => Effect.runSync(this.world.cancel(this.namePlate));
     if (show) {
       if (this.namePlate.visible && this.namePlate.alpha >= 1) return;
-      cancel();
+      this.world.cancelNow(this.namePlate);
       const resuming = this.namePlate.visible && this.namePlate.alpha > 0;
       this.namePlate.visible = true;
       if (!animate) {
@@ -287,7 +285,7 @@ export class DialogueWindow {
       return;
     }
     if (!this.namePlate.visible) return;
-    cancel();
+    this.world.cancelNow(this.namePlate);
     // What leaves is a copy: the plate itself is already gone, so nothing
     // reading the window sees a speaker who no longer speaks.
     if (animate) this.retirePlate();
@@ -323,7 +321,7 @@ export class DialogueWindow {
   /** The advance indicator (▼) fades in once the line is whole and out when the next begins. */
   private showIndicator = (animate: boolean): void => {
     if (this.indicator.visible && this.indicator.alpha >= 1) return;
-    Effect.runSync(this.world.cancel(this.indicator));
+    this.world.cancelNow(this.indicator);
     const resuming = this.indicator.visible && this.indicator.alpha > 0;
     this.indicator.visible = true;
     this.indicator.y = this.indicatorY;
@@ -344,7 +342,7 @@ export class DialogueWindow {
 
   private hideIndicator = (animate: boolean): void => {
     if (!this.indicator.visible) return;
-    Effect.runSync(this.world.cancel(this.indicator));
+    this.world.cancelNow(this.indicator);
     const gone = (): void => {
       this.indicator.visible = false;
       this.indicator.alpha = 1;

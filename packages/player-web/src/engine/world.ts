@@ -4,7 +4,7 @@ import type { Behaviour, Running, WorldShape } from "./types.js";
 import { PixiApp } from "./app.js";
 
 const resume = (ended: ReadonlyArray<Running>): void => {
-  for (const entry of ended) Effect.runSync(Deferred.succeed(entry.done, undefined));
+  for (const entry of ended) Deferred.doneUnsafe(entry.done, Effect.void);
 };
 
 /**
@@ -44,12 +44,18 @@ export class World extends Context.Service<World, WorldShape>()("Lute.Web.World"
         }
         return taken;
       };
+      const start = (target: Container, behaviour: Behaviour): Deferred.Deferred<void> => {
+        const done = Deferred.makeUnsafe<void>();
+        entries.push({ target, behaviour, done });
+        return done;
+      };
+      const cancelNow = (target: Container): void => {
+        const taken = takeMatching(target);
+        if (taken !== undefined) end(taken);
+      };
       const world: WorldShape = {
-        run: (target: Container, behaviour: Behaviour) => {
-          const done = Deferred.makeUnsafe<void>();
-          entries.push({ target, behaviour, done });
-          return Deferred.await(done);
-        },
+        run: (target, behaviour) => Deferred.await(start(target, behaviour)),
+        launch: start,
         finishAll: (target) =>
           Effect.sync(() => {
             const taken = takeMatching(target);
@@ -62,11 +68,8 @@ export class World extends Context.Service<World, WorldShape>()("Lute.Web.World"
             }
             resume(taken);
           }),
-        cancel: (target) =>
-          Effect.sync(() => {
-            const taken = takeMatching(target);
-            if (taken !== undefined) end(taken);
-          }),
+        cancel: (target) => Effect.sync(() => cancelNow(target)),
+        cancelNow,
         size: Effect.sync(() => entries.length),
       };
       const ticker = Stream.runForEach(pixi.frames, (dt) =>

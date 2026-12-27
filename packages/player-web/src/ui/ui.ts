@@ -55,7 +55,7 @@ export class Ui implements UiShape {
   private design = { width: 1280, height: 720 };
   private titleName: string | undefined;
   /** Made with the Ui: what a screen or the quick bar asks before anyone listens waits here. */
-  private readonly queue = Effect.runSync(Queue.unbounded<PlayerAction>());
+  private readonly queue: Queue.Queue<PlayerAction>;
   private readonly push = (action: PlayerAction): void => {
     Queue.offerUnsafe(this.queue, action);
   };
@@ -64,12 +64,25 @@ export class Ui implements UiShape {
    * `world` steps the screens' enter and exit motion (durations: `../motion.ts`).
    * A standalone Ui without one changes at once.
    */
-  constructor(
+  static readonly make = (
     root: Container,
     theme: Theme,
     world?: WorldShape,
     textureFor?: (file: string) => Texture | undefined,
+  ): Effect.Effect<Ui> =>
+    Effect.map(
+      Queue.unbounded<PlayerAction>(),
+      (queue) => new Ui(queue, root, theme, world, textureFor),
+    );
+
+  private constructor(
+    queue: Queue.Queue<PlayerAction>,
+    root: Container,
+    theme: Theme,
+    world: WorldShape | undefined,
+    textureFor: ((file: string) => Texture | undefined) | undefined,
   ) {
+    this.queue = queue;
     this.root = root;
     this.world = world;
     this.theme = theme;
@@ -186,7 +199,7 @@ export class Ui implements UiShape {
     hud.visible = previous?.visible ?? false;
     hud.alpha = previous?.alpha ?? 1;
     if (previous) {
-      if (this.world) Effect.runSync(this.world.cancel(previous));
+      this.world?.cancelNow(previous);
       previous.removeFromParent();
       previous.visible = false;
     }
@@ -225,7 +238,7 @@ export class Ui implements UiShape {
     }
     if (show) {
       if (hud.visible && hud.alpha >= 1) return;
-      Effect.runSync(this.world.cancel(hud));
+      this.world.cancelNow(hud);
       const resuming = hud.visible && hud.alpha > 0;
       hud.visible = true;
       launch(
@@ -236,7 +249,7 @@ export class Ui implements UiShape {
       return;
     }
     if (!hud.visible) return;
-    Effect.runSync(this.world.cancel(hud));
+    this.world.cancelNow(hud);
     launch(
       this.world,
       hud,
@@ -347,5 +360,5 @@ export class Ui implements UiShape {
 
 /** Construct a renderer service on an existing design-space root. */
 export function uiLayer(root: Container, theme: Theme, world?: WorldShape): Layer.Layer<UiShape> {
-  return Layer.succeed(UiTag, new Ui(root, theme, world));
+  return Layer.effect(UiTag, Ui.make(root, theme, world));
 }

@@ -132,7 +132,7 @@ export class ChoiceMenu {
         self.deferred = yield* Deferred.make<string>();
         const deferred = self.deferred;
         self.resolveChoice = (id: string): void => {
-          if (self.deferred === deferred) Effect.runSync(Deferred.succeed(deferred, id));
+          if (self.deferred === deferred) Deferred.doneUnsafe(deferred, Effect.succeed(id));
         };
         yield* Stream.runForEach(remaining, (seconds) =>
           Effect.sync(() => {
@@ -157,7 +157,7 @@ export class ChoiceMenu {
 
   /** Back to the empty, hidden state at once (before the next menu is built). */
   private readonly reset: Effect.Effect<void> = Effect.sync(() => {
-    Effect.runSync(this.world.cancel(this.target));
+    this.world.cancelNow(this.target);
     this.empty();
   });
 
@@ -195,7 +195,7 @@ export class ChoiceMenu {
     if (!this.target.visible || this.leaving) return;
     this.leaving = true;
     this.target.eventMode = "none";
-    Effect.runSync(this.world.cancel(this.target));
+    this.world.cancelNow(this.target);
     const motion = uiMotion();
     launch(
       this.world,

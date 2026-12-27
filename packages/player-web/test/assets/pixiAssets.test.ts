@@ -61,7 +61,7 @@ describe("PixiAssets", () => {
     Effect.gen(function* () {
       const loaded = new Set<string>();
       const unloaded = new Set<string>();
-      const assets = new PixiAssets({
+      const assets = yield* PixiAssets.make({
         assetsBase: "https://example.test/assets/",
         backend: backend(loaded, unloaded),
         graceSeconds: 1,
@@ -84,7 +84,7 @@ describe("PixiAssets", () => {
   it.effect("closing unloads at once what waits out its grace, and what is released later", () =>
     Effect.gen(function* () {
       const unloaded = new Set<string>();
-      const assets = new PixiAssets({
+      const assets = yield* PixiAssets.make({
         assetsBase: "https://example.test/assets/",
         backend: backend(new Set(), unloaded),
         graceSeconds: 1,
@@ -105,7 +105,7 @@ describe("PixiAssets", () => {
     Effect.gen(function* () {
       const loaded = new Set<string>();
       const unloaded = new Set<string>();
-      const assets = new PixiAssets({
+      const assets = yield* PixiAssets.make({
         assetsBase: "https://example.test/assets/",
         backend: backend(loaded, unloaded),
         graceSeconds: 1,
@@ -125,7 +125,7 @@ describe("PixiAssets", () => {
     Effect.gen(function* () {
       const values: Array<number> = [];
       const loaded = new Set<string>();
-      const assets = new PixiAssets({
+      const assets = yield* PixiAssets.make({
         backend: backend(loaded, new Set()),
         graceSeconds: 0,
         concurrency: 1,
@@ -156,7 +156,7 @@ describe("PixiAssets", () => {
         loadAudio: () => Effect.void,
         unloadAudio: () => Effect.void,
       };
-      const assets = new PixiAssets({ backend: missingBackend });
+      const assets = yield* PixiAssets.make({ backend: missingBackend });
       const error = yield* Effect.flip(Effect.scoped(assets.ensure(["missing.png"])));
       expect(error).toBeInstanceOf(AssetMissing);
       expect(error.file).toBe("missing.png");

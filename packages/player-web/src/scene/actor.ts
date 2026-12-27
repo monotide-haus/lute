@@ -185,7 +185,7 @@ export class ActorSprite {
 
   /** The default departure: no action was authored, so the actor fades out and is then removed. Does not wait. */
   readonly depart = (): void => {
-    Effect.runSync(this.world.cancel(this.target));
+    this.world.cancelNow(this.target);
     launch(
       this.world,
       this.target,
