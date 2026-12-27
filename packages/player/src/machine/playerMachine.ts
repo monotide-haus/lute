@@ -628,7 +628,7 @@ export const playerMachine = initial.createMachine({
           target: "#playerStoryHalted",
           context: { line: undefined, countdownRemaining: undefined },
         },
-        "load.done": ({ event }, enq) => {
+        "load.done": ({ event }, enq): TransitionResult => {
           const await_ = event.await;
           if (await_.type === "awaitChoice") {
             emit(enq, { type: "choice.show", await: await_ });
@@ -961,7 +961,7 @@ export const playerMachine = initial.createMachine({
             },
           };
         },
-        "load.done": ({ context, event }, enq) => {
+        "load.done": ({ context, event }, enq): TransitionResult => {
           if (context.uiHidden) emit(enq, { type: "ui.hidden", hidden: false });
           return {
             target: "#playerOverlayNone",
