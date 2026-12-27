@@ -1,4 +1,4 @@
-<!-- 생성됨: context-map.json에서 `pack-docs render`가 만든다. 손으로 고치지 않는다. -->
+<!-- Generated from context-map.json by `pack-docs render`. Do not edit by hand. -->
 
 # Lute context map
 

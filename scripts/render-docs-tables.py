@@ -10,10 +10,8 @@ Usage:
   python3 scripts/render-docs-tables.py --check          # cross-checks and links
 
 `<checkout>` is a clone of https://github.com/monotide-haus/ci at the commit
-`.github/workflows/packs.yml` pins. Rendering needs `bun`. The renderer takes
-every JSON file under `docs/` as a data file and stops at
-`docs/examples/quayside/locales/ko.json`, an array that `lute loc export`
-writes, so it works on a copy of the tree without `docs/examples`.
+`.github/workflows/packs.yml` pins. Rendering needs `bun`. `.agent-packs.yaml`
+names the JSON files under `docs/` that are not data files.
 
 The definitions of a data set `docs/**/<name>.json` are in `schemas/docs/`:
 `<name>.schema.json`, `<name>.render.json`, `<name>.invariants.json` (the pack's
@@ -35,10 +33,8 @@ import glob
 import json
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -255,22 +251,12 @@ def render(ci: pathlib.Path) -> int:
     if not cli.is_file():
         print(f"render-docs-tables: FATAL: no renderer at {cli}", file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory() as tmp:
-        copy = pathlib.Path(tmp)
-        shutil.copy(ROOT / ".agent-packs.yaml", copy)
-        shutil.copytree(DOCS_DIR, copy / "docs", ignore=shutil.ignore_patterns("examples"))
-        shutil.copytree(SPEC_DIR, copy / "schemas/docs")
-        # From the pack's directory, so that bun reads no configuration of this tree.
-        proc = subprocess.run(
-            ["bun", "--no-install", str(cli), "render", "--root", str(copy)],
-            cwd=cli.parent.parent,
-            check=False,
-        )
-        if proc.returncode != 0:
-            return proc.returncode
-        for gen in copy.glob("docs/**/*.gen.md"):
-            shutil.copyfile(gen, ROOT / gen.relative_to(copy))
-    return 0
+    # From the pack's directory, so that bun reads no configuration of this tree.
+    return subprocess.run(
+        ["bun", "--no-install", str(cli), "render", "--root", str(ROOT)],
+        cwd=cli.parent.parent,
+        check=False,
+    ).returncode
 
 
 def check() -> int:

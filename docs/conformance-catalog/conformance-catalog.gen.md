@@ -1,4 +1,4 @@
-<!-- 생성됨: conformance-catalog.json에서 `pack-docs render`가 만든다. 손으로 고치지 않는다. -->
+<!-- Generated from conformance-catalog.json by `pack-docs render`. Do not edit by hand. -->
 
 # Lute conformance suite catalog
 
