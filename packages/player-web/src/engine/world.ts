@@ -3,8 +3,18 @@ import type { Container } from "pixi.js";
 import type { Behaviour, Running, WorldShape } from "./types.js";
 import { PixiApp } from "./app.js";
 
-const complete = (entry: Running): void => {
-  Effect.runSync(Deferred.succeed(entry.done, undefined));
+const resume = (ended: ReadonlyArray<Running>): void => {
+  for (const entry of ended) Effect.runSync(Deferred.succeed(entry.done, undefined));
+};
+
+/**
+ * End behaviours already taken out of the world: all are disposed before the
+ * first waiter resumes. A waiter may cancel the rest and put their targets at
+ * rest (a restore does), which a dispose still to come would undo.
+ */
+const end = (ended: ReadonlyArray<Running>): void => {
+  for (const entry of ended) entry.behaviour.dispose();
+  resume(ended);
 };
 
 /** The scene behaviour scheduler. */
@@ -44,20 +54,18 @@ export class World extends Context.Service<World, WorldShape>()("Lute.Web.World"
           Effect.sync(() => {
             const taken = takeMatching(target);
             if (taken === undefined) return;
+            // Each is disposed before the next finishes: a dispose may hide the
+            // target that a later one on it leaves shown.
             for (const entry of taken) {
               if (!entry.target.destroyed) entry.behaviour.finish();
               entry.behaviour.dispose();
-              complete(entry);
             }
+            resume(taken);
           }),
         cancel: (target) =>
           Effect.sync(() => {
             const taken = takeMatching(target);
-            if (taken === undefined) return;
-            for (const entry of taken) {
-              entry.behaviour.dispose();
-              complete(entry);
-            }
+            if (taken !== undefined) end(taken);
           }),
         size: Effect.sync(() => entries.length),
       };
@@ -82,14 +90,9 @@ export class World extends Context.Service<World, WorldShape>()("Lute.Web.World"
             }
             index -= 1;
           }
-          // Dispose and resume waiters only after `entries` is consistent: a
-          // waiter or `onEnd` callback may synchronously cancel or launch
-          // behaviours on this same world.
-          if (completed === undefined) return;
-          for (const entry of completed) {
-            entry.behaviour.dispose();
-            complete(entry);
-          }
+          // Only once `entries` is consistent: a waiter or `onEnd` callback may
+          // synchronously cancel or launch behaviours on this same world.
+          if (completed !== undefined) end(completed);
         }),
       );
       yield* Effect.forkScoped(ticker);
