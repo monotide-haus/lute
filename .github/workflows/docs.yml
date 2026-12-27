@@ -201,6 +201,51 @@ jobs:
             exit 1
           fi
 
+      # The two files an agent reads are written by the build. Every English
+      # page but the landing is in both, once, and llms-full.txt holds each line
+      # of it but the marker comments, in order. Blank lines are not compared.
+      - name: llms.txt and llms-full.txt carry the pages
+        working-directory: packages/website
+        run: |
+          bun -e '
+            const { readFileSync } = require("node:fs");
+            const read = (path) => readFileSync(path, "utf8");
+            const written = (lines) => "\n" + lines.filter((line) => line.trim()).join("\n") + "\n";
+            const count = (text, part) => text.split(part).length - 1;
+            const text = (body) => {
+              let fence = "", comment = "";
+              return body.split("\n").filter((line) => {
+                const bare = line.trim();
+                if (fence) {
+                  if (bare.startsWith(fence) && !bare.replace(/^[`~]+/, "")) fence = "";
+                  return true;
+                }
+                if (!comment) {
+                  fence = bare.match(/^(`{3,}|~{3,})/)?.[1] ?? "";
+                  comment = line.startsWith("<!--") ? "-->" : line.startsWith("{/*") ? "*/}" : "";
+                  if (!comment) return true;
+                }
+                const end = line.indexOf(comment);
+                if (end < 0) return false;
+                const rest = line.slice(end + comment.length).trim();
+                comment = "";
+                return rest !== "";
+              });
+            };
+            const index = read("dist/llms.txt"), full = written(read("dist/llms-full.txt").split("\n"));
+            const docs = "src/content/docs/", bad = [];
+            for (const file of new Bun.Glob("**/*.{md,mdx}").scanSync(docs)) {
+              if (file === "index.mdx" || file.startsWith("ko/")) continue;
+              const [, head, body] = read(docs + file).match(/^---\n([^]*?)\n---\n([^]*)$/);
+              const { title, description } = Bun.YAML.parse(head);
+              const url = `https://lute-lang.vercel.app/${file.replace(/\.mdx?$/, "").replace(/\/index$/, "")}/`;
+              const page = written([`# ${title}`, `Source: ${url}`, `> ${description}`, ...text(body)]);
+              if (count(full, page) !== 1) bad.push(`llms-full.txt: ${file}`);
+              if (count(index, `- [${title}](${url})`) !== 1) bad.push(`llms.txt: ${file}`);
+            }
+            if (bad.length) throw new Error("not carried whole, once:\n" + bad.join("\n"));
+          '
+
       # Colour findings must stay at zero; the dated waivers in
       # packages/website/design-waivers.json cover the non-colour findings and
       # fail the run once they expire.

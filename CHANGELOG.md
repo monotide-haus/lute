@@ -39,6 +39,7 @@ table.
 
 ### Changed
 
+- The documentation site writes `/llms.txt` and `/llms-full.txt` from the pages when it is built, so they cannot fall behind them. `llms.txt` is now what Lute is, how to check a file, the current versions and the list of pages; `llms-full.txt` is every English page in the sidebar's order. (#485)
 - `lute play`, `calendar`, `test` and the runtime are faster on projects with many facts: a condition no longer copies the world's facts, a fact query or a rule reads only the facts it can match, and a rule runs again only when a relation it reads has gained facts. Output is unchanged. (#450)
 - **Breaking (Rust API).** `World::facts`, `Carry::base_facts` and the `facts_*` fields of `Presented` are now a `datalog::Facts`, a set that copies of a world share until one writes to it; iterate it with `.iter()`, and build one from a `BTreeSet<Fact>` with `.into()`. `Carry::world` and `ExecProject::assert_fact` take it too. Snapshots and schemas are unchanged. (#450)
 - **Breaking (Rust API).** `lute_check::check_fact_guards` takes the project root's `gates::Interleaving` (what can run between a raise and a beat's `when`), and `gates::beat_never_eligible` whether something can. (#446)
