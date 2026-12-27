@@ -25,14 +25,14 @@ The same files, for reference, live in the repository at
 [`docs/examples/investigation/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/investigation).
 
 This is not the project `lute init --template investigation` creates. That
-template scaffolds a different, larger whodunit — beats driven by occasions, a
-plugin, lore, plays and tests — worth exploring once you have finished here.
+template scaffolds a different, larger whodunit (beats driven by occasions, a
+plugin, lore, plays and tests), worth exploring once you have finished here.
 None of its files are the ones below.
 
 ## 1. The project manifest
 
 A project is any directory with a `lute.project.yaml` at its root. This one is
-**core-only** — no plugins — so every document resolves against the built-in
+**core-only** (no plugins), so every document resolves against the built-in
 `lute.core` capabilities. Create `lute.project.yaml`:
 
 ```yaml
@@ -143,7 +143,7 @@ The frontmatter names the scene with `id:`. The other scenes refer to it by that
 name; `detective.s01ep01` is just a name, and any dotted name works. `pov:` names
 the player character: `{mono}`, the inner voice the detective's thoughts use, is
 reserved for that character and any speaker listed in `monoSpeakers:`. The scene
-has **no `after:`**, so it is the graph root — where the case starts. It writes
+has **no `after:`**, so it is the graph root, where the case starts. It writes
 relational-fact deltas with `::assert{ foundClue(...) }` and bumps a scalar
 counter the quest gates on.
 
@@ -209,7 +209,7 @@ pov: detective
 
 The interview is sequenced `after:` the crime scene (step 7) and uses a revisit
 `<hub>` whose first two choices press the clues the crime scene logged. `leave`
-is the unguarded `exit` that satisfies the no-dead-end guarantee — every hub
+is the unguarded `exit` that satisfies the no-dead-end guarantee: every hub
 must offer a way out. See [choices & hubs](/language/choices-and-hubs/). After
 the hub, a `<match>` reads the `run.suspectFocus` the choices wrote; it covers
 every member of the enum, so it needs no `<otherwise>`.
@@ -250,7 +250,7 @@ when such a quest reads only run state.) Completion is derived: the
 quest completes once every non-`optional` objective is `done`.
 `gatherEvidence` and `nameSuspect` gate on scalar run state the scenes write, so
 both are statically satisfiable. The optional `followClues` gates on a
-relational fact query over the derived `points` — hold that thought for step 8.
+relational fact query over the derived `points`. Hold that thought for step 8.
 
 ## 7. The confrontation, and sequencing with `after:`
 
@@ -339,8 +339,8 @@ ok: . (4 file(s), 0 project-wide warning(s))
 That silence is a proof, not an absence of one. Whole-project `lute check` decides every
 relational fact query (`holds(…)`, `count(…)`) in every guard: **impossible**
 (no seed, assert, rule, or engine relation can produce the fact), **guaranteed**
-(it holds on every declared route to the guard), or **possible** — the normal
-case for a guard, and silent. Put a redundant guard and a dead one in to see
+(it holds on every declared route to the guard), or **possible** (the normal
+case for a guard, and silent). Put a redundant guard and a dead one in to see
 it. In `scenes/crime-scene.lute`, give the last line the guard
 `when="holds('foundClue', ['ledger'])"`, and in `scenes/interview.lute`, move
 `pressLetter`'s guard to a clue nobody ever logs,
@@ -387,8 +387,8 @@ for the full model.
 
 ## 9. Reachability & the scene graph
 
-`lute scenario` reports pure graph structure over the declared `after:` routes —
-no CEL, no Datalog. Ask about the last scene by its `id:`:
+`lute scenario` reports pure graph structure over the declared `after:` routes,
+with no CEL and no Datalog. Ask about the last scene by its `id:`:
 
 ```sh
 lute scenario --project . reach --node detective.s01ep03
@@ -410,7 +410,7 @@ See [reachability](/connectivity/reachability/).
 ## 10. Trace both endings
 
 `lute trace` walks **one** document along **one** deterministic, mock-driven
-path — a preview, not a proof of all paths. A mock is a small YAML file that
+path. It is a preview, not a proof of all paths. A mock is a small YAML file that
 names the document it previews (`file:`, relative to the mock), seeds state,
 and forces choices. Both mocks drive the confrontation scene: they seed the
 truth and force the `accuse` branch to a different choice.
