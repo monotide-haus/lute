@@ -124,19 +124,13 @@ const SaveHeader = Schema.Struct({
 const decode = <S extends Schema.Codec<unknown, unknown, never, never>>(
   schema: S,
   raw: string,
-): Effect.Effect<S["Type"], Error, never> =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(raw),
-    (error) => new Error(error.message),
-  );
+): Effect.Effect<S["Type"], Schema.SchemaError, never> =>
+  Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(raw);
 const encode = <S extends Schema.Codec<unknown, unknown, never, never>>(
   schema: S,
   value: S["Type"],
-): Effect.Effect<string, Error, never> =>
-  Effect.mapError(
-    Schema.encodeEffect(Schema.fromJsonString(schema))(value),
-    (error) => new Error(error.message),
-  );
+): Effect.Effect<string, Schema.SchemaError, never> =>
+  Schema.encodeEffect(Schema.fromJsonString(schema))(value);
 
 /** Layer backed by Effect's KeyValueStore (use `KeyValueStore.layerMemory` in tests). */
 export const layer = (
@@ -155,7 +149,7 @@ export const layer = (
             (error) => new SaveCorrupt({ slot: String(slot), message: error.message }),
           );
           if (raw === undefined) continue;
-          // A save another release line or a broken write left behind is no
+          // failure-policy: a save another release line or a broken write left behind is no
           // entry of this list; it must not hide the others or stop the boot.
           const metadata = yield* decode(Metadata, raw).pipe(
             Effect.catch((error) =>

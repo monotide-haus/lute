@@ -15,7 +15,7 @@ if (!result.success) {
   for (const log of result.logs) console.error(log);
   process.exit(1);
 }
-const tsc = Bun.spawnSync(["tsc", "-p", "tsconfig.build.json"], {
+const tsc = Bun.spawnSync(["effect-tsgo", "tsc", "-p", "tsconfig.build.json"], {
   cwd: pkg,
   stdout: "inherit",
   stderr: "inherit",

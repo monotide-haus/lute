@@ -29,6 +29,8 @@ export class FocusManager {
   private ring: Graphics | undefined;
   /** Where the ring is drawn now (mid-flight while it moves). */
   private ringBox: Box | undefined;
+  /** The animation frame the ring's glide or fade is waiting for. */
+  private frame: number | undefined;
 
   /** Register a focusable widget in tab order. */
   register(item: Focusable): void {
@@ -49,6 +51,7 @@ export class FocusManager {
     this.items.length = 0;
     this.index = -1;
     this.ring?.removeFromParent();
+    this.stopRing();
     this.ring = undefined;
   }
 
@@ -112,10 +115,15 @@ export class FocusManager {
     return this.items[this.index];
   }
 
+  private stopRing(): void {
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+  }
+
   /**
    * The focus ring glides to the focused widget (it fades in place under
-   * reduced motion), and fades in when it first appears. It is drawn on the
-   * render clock, so a screen needs no world to move it.
+   * reduced motion), and fades in when it first appears. It is timed by the
+   * frame timestamps, so a screen needs no world to move it.
    */
   private drawRing(item: Focusable): void {
     const parent = item.focusNode.parent;
@@ -146,7 +154,6 @@ export class FocusManager {
       parent.addChild(this.ring);
     }
     const ring = this.ring;
-    const start = performance.now();
     const seconds = motion.enter;
     const paint = (box: Box, alpha: number): void => {
       this.ringBox = box;
@@ -156,9 +163,14 @@ export class FocusManager {
         .stroke({ color: 0xffffff, width: 2, alpha: 0.9 });
       ring.alpha = alpha;
     };
+    this.stopRing();
     paint(from, fromAlpha);
-    ring.onRender = () => {
-      const progress = Math.min(1, (performance.now() - start) / (seconds * 1000));
+    let start: number | undefined;
+    const step = (now: number): void => {
+      // The screen may have been destroyed since the last frame.
+      if (ring.destroyed) return;
+      start ??= now;
+      const progress = Math.min(1, (now - start) / (seconds * 1000));
       const eased = quadOut(progress);
       paint(
         {
@@ -169,8 +181,9 @@ export class FocusManager {
         },
         lerp(fromAlpha, 1, eased),
       );
-      if (progress >= 1) ring.onRender = null;
+      this.frame = progress < 1 ? requestAnimationFrame(step) : undefined;
     };
+    this.frame = requestAnimationFrame(step);
   }
 }
 

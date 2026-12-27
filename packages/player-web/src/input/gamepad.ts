@@ -20,8 +20,14 @@ export interface GamepadState {
 /** The arrow key a D-pad button or a push of the left stick stands for. */
 export type PadKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
 
+/** The player actions a gamepad has a button for. */
+type PadAction = Extract<
+  PlayerAction,
+  { readonly type: "advance" | "openMenu" | "openBacklog" | "rollback" | "skipHold" }
+>;
+
 /** What a gamepad reading gives: a player action, or a direction to move in. */
-export type PadInput = PlayerAction | { readonly type: "key"; readonly key: PadKey };
+export type PadInput = PadAction | { readonly type: "key"; readonly key: PadKey };
 
 /** Read the standard mapping indices into the portable gamepad state. */
 export function readGamepadState(gamepad: Gamepad): GamepadState {
@@ -45,7 +51,7 @@ export function readGamepadState(gamepad: Gamepad): GamepadState {
 const stickPush = 0.5;
 const stickRest = 0.3;
 
-const none: ReadonlyArray<PlayerAction> = [];
+const none: ReadonlyArray<PadAction> = [];
 
 /**
  * Poll the first connected gamepad with the standard mapping (other layouts put
@@ -115,14 +121,14 @@ export class GamepadEdgeDetector {
   }
 
   /** End the skip a held RB started, if one did. */
-  release(): ReadonlyArray<PlayerAction> {
+  release(): ReadonlyArray<PadAction> {
     if (!this.holdingSkip) return none;
     this.holdingSkip = false;
     return [{ type: "skipHold", held: false }];
   }
 
   /** Forget the device after a disconnect; returns the release a held RB owes. */
-  reset(): ReadonlyArray<PlayerAction> {
+  reset(): ReadonlyArray<PadAction> {
     this.device = undefined;
     this.previous = undefined;
     this.stickPushed = false;

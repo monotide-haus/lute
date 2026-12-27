@@ -84,6 +84,7 @@ export class Vfx {
           discard: true,
         }),
       ),
+      // failure-policy: logged; an effect that cannot be built is not run.
       Effect.catch((error) =>
         Effect.sync(() => this.logger(`Vfx ${effect.effect}: ${error.message}`)),
       ),

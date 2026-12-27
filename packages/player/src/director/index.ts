@@ -356,13 +356,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           }),
         ).pipe(Effect.andThen(options.presenter.showScreen({ _tag: "Loading", progress: 0 }))),
       );
+      // failure-policy: held only to take the Loading screen down, then raised again.
       const result = yield* Effect.exit(effect);
       yield* Fiber.interrupt(timer);
       if (shown) yield* options.presenter.hideScreen;
-      return yield* Exit.match(result, {
-        onFailure: (cause) => Effect.failCause(cause),
-        onSuccess: (value) => Effect.succeed(value),
-      });
+      return yield* result;
     });
 
   const ensureAssets = (files: ReadonlyArray<string>): Effect.Effect<void, never, Scope.Scope> => {
@@ -403,12 +401,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* offerEvent({ type: "slot.occupied", slot, occupied: true });
     });
 
-  // An autosave that fails is logged; it never stops the story.
+  // failure-policy: an autosave that fails is logged; it never stops the story.
   const autosave = saveSlot("auto").pipe(
     Effect.catchCause((cause) => Effect.logWarning("autosave failed", cause)),
   );
 
-  // A lineage that cannot be written is logged; it never stops the story.
+  // failure-policy: a lineage that cannot be written is logged; it never stops the story.
   const writeLineage = options.session.snapshot.pipe(
     Effect.flatMap(({ snapshot }) => options.profile.setLineage(snapshot)),
     Effect.catchCause((cause) => Effect.logWarning("lineage write failed", cause)),
@@ -520,7 +518,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
    */
   const restartMusic = (stage: Stage): Effect.Effect<void, never, Scope.Scope> => {
     const music = stageMusic(options.bindings, stage);
-    // Nothing joins the fiber, so a failing custom port is logged here (the command loop no longer sees it).
+    // failure-policy: nothing joins this fiber, so a failing custom port is logged here.
     const call = (
       music === undefined ? options.audio.stop("music", 0) : options.audio.play("music", music)
     ).pipe(Effect.catchCause((cause) => Effect.logWarning("stage music failed", cause)));
@@ -592,12 +590,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         );
       }
       yield* abandonPresentation;
-      const restored = yield* Effect.exit(options.session.restore(save));
-      if (Exit.isFailure(restored)) {
-        yield* offerEvent({ type: "failed", message: "restore failed" });
-        return yield* Effect.failCause(restored.cause);
-      }
-      const point = restored.value;
+      const point = yield* options.session
+        .restore(save)
+        .pipe(Effect.tapCause(() => offerEvent({ type: "failed", message: "restore failed" })));
       // The abandoned presentation's read marks go; the marks up to the save stay.
       const dropped: string[] = [];
       for (const [inputPoint, lineIds] of readJournal) {
@@ -606,11 +601,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         readJournal.delete(inputPoint);
       }
       if (dropped.length > 0)
-        yield* options.profile
-          .unmarkRead(dropped)
-          .pipe(
-            Effect.catchCause((cause) => Effect.logWarning("read history update failed", cause)),
-          );
+        yield* options.profile.unmarkRead(dropped).pipe(
+          // failure-policy: the abandoned read marks stay, and the restore goes on.
+          Effect.catchCause((cause) => Effect.logWarning("read history update failed", cause)),
+        );
       yield* presentStage(point.stage);
       if (options.autosave !== false) yield* autosave;
       actor.send({ type: "load.done", await: point.await });
@@ -675,10 +669,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   };
 
-  const failed =
-    (message: string) =>
-    (cause: unknown): Effect.Effect<void> =>
-      Effect.logError(message, cause).pipe(Effect.andThen(offerEvent({ type: "failed", message })));
+  // failure-policy: logged; the Halted screen follows only from boot, title, loading and playing.
+  const reportFailure = (message: string) =>
+    Effect.catchCause((cause) =>
+      Effect.logError(message, cause).pipe(Effect.andThen(offerEvent({ type: "failed", message }))),
+    );
 
   const handleCommand = (command: DirectorCommand): Effect.Effect<void, unknown, Scope.Scope> => {
     switch (command.type) {
@@ -703,10 +698,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "session.send":
         return Effect.gen(function* () {
           yield* interruptBatch();
+          // failure-policy: a refused answer (a closed option, a stale request) changes nothing in
+          // the runtime, so the same await is presented again; another input's failure is raised.
           const sent = yield* Effect.exit(options.session.send(command.input));
           if (Exit.isSuccess(sent)) return yield* playBatch(sent.value);
-          // A refused answer (a closed option, a stale request) changes
-          // nothing in the runtime: present the same await again.
           if (command.input.type === "choose" || command.input.type === "timeout") {
             yield* Effect.logWarning("runtime refused the answer", sent.cause);
             const point = yield* options.session.current;
@@ -815,12 +810,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
             });
             yield* playBatch(output);
             yield* offerEvent({ type: "bridge.answered" });
-          }).pipe(Effect.catchCause(failed("bridge answer failed"))),
+          }).pipe(reportFailure("bridge answer failed")),
         );
       }
       case "idle.flow": {
         const sendIdle = (input: Input) =>
-          sendInput(input).pipe(Effect.catchCause(failed("idle input failed")));
+          sendInput(input).pipe(reportFailure("idle input failed"));
         return Effect.gen(function* () {
           // 0.51.0 §4.6: the story settled at `idle` (after a batch, a load or
           // a rollback). The pending declared raises go first, one batch each,
@@ -946,9 +941,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
             // key) must not send a second input while the first one runs.
             const selected = idleOptions[event.index];
             if (selected !== undefined)
-              yield* sendInput(selected.input).pipe(Effect.catchCause(failed("idle input failed")));
+              yield* sendInput(selected.input).pipe(reportFailure("idle input failed"));
           } else if (event.type === "send") {
             yield* sendInput(event.input).pipe(
+              // failure-policy: a UI send has no caller to answer; it is logged.
               Effect.catchCause((cause) => Effect.logWarning("send refused", cause)),
             );
           } else if (event.type === "replayVoice") {
@@ -956,38 +952,38 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               type: "voice.replay",
               lineId: event.lineId,
               voiceKey: event.voiceKey,
-            }).pipe(Effect.catchCause(failed("voice replay failed")));
+            }).pipe(reportFailure("voice replay failed"));
           } else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
             // The presenter takes the reader's confirm itself.
           } else actor.send(event);
           break;
         }
         case "command":
-          yield* handleCommand(item.command).pipe(
-            Effect.catchCause(failed("director command failed")),
-          );
+          yield* handleCommand(item.command).pipe(reportFailure("director command failed"));
           break;
         case "send": {
+          // failure-policy: not dropped: the exit is the answer the caller of `send` gets.
           const exit = yield* Effect.exit(sendInput(item.input));
           answer = Deferred.done(item.reply, exit).pipe(Effect.asVoid);
           break;
         }
         case "restore": {
+          // failure-policy: not dropped: the exit is the answer the caller of `restore` gets.
           const exit = yield* Effect.exit(restoreSave(item.save));
           answer = Deferred.done(item.reply, exit).pipe(Effect.asVoid);
           break;
         }
-        case "host":
+        default: // "host": another kind has no `generation`, so a new one stops the type check.
           if (item.generation === hostGeneration) {
             hostFiber = undefined;
-            yield* item.apply.pipe(Effect.catchCause(failed("host hook failed")));
+            yield* item.apply.pipe(reportFailure("host hook failed"));
           }
           break;
       }
       while (commandBuffer.length > 0) {
         const command = commandBuffer.shift();
         if (command !== undefined)
-          yield* handleCommand(command).pipe(Effect.catchCause(failed("director command failed")));
+          yield* handleCommand(command).pipe(reportFailure("director command failed"));
       }
       yield* updateView;
       yield* answer;
@@ -1013,7 +1009,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   while (commandBuffer.length > 0) {
     const command = commandBuffer.shift();
     if (command !== undefined)
-      yield* handleCommand(command).pipe(Effect.catchCause(failed("boot command failed")));
+      yield* handleCommand(command).pipe(reportFailure("boot command failed"));
   }
 
   /** Hand `make` to the loop and wait for its reply; a closed director is busy. */

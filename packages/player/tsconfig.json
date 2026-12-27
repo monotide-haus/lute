@@ -1,6 +1,12 @@
 {
   "compilerOptions": {
-    "plugins": [{ "name": "@effect/language-service", "diagnosticSeverity": { "outdatedApi": "error" } }],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": { "outdatedApi": "error" },
+        "allowedUnstableApis": ["effect/http/HttpClient", "effect/persistence/KeyValueStore"]
+      }
+    ],
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,

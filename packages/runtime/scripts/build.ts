@@ -38,5 +38,5 @@ run([
   "--external",
   "./wasm/*",
 ]);
-run(["tsc", "-p", "tsconfig.build.json"]);
+run(["effect-tsgo", "tsc", "-p", "tsconfig.build.json"]);
 cpSync(join(pkg, "src/wasm"), join(dist, "wasm"), { recursive: true });

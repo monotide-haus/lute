@@ -76,6 +76,8 @@ export function takePointer(event: FederatedPointerEvent): void {
   if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
 }
 
+const LONG_PRESS_MS = 500;
+
 /** Recognizes a pointer hold without allocating per move event. */
 export class LongPressRecognizer {
   private started = -1;
@@ -86,15 +88,15 @@ export class LongPressRecognizer {
     this.emitted = false;
   }
   /** End the gesture and return true when it was a long press. */
-  end(at: number, threshold = 500): boolean {
+  end(at: number, threshold = LONG_PRESS_MS): boolean {
     const result = this.started >= 0 && at - this.started >= threshold && !this.emitted;
     this.started = -1;
     this.emitted = result;
     return result;
   }
   /** Check a held gesture and emit at most once. */
-  check(at: number, threshold = 500): boolean {
-    if (this.started < 0 || this.emitted || at - this.started < threshold) return false;
+  check(at: number, threshold = LONG_PRESS_MS): boolean {
+    if (this.started < 0 || this.emitted || at < this.started + threshold) return false;
     this.emitted = true;
     return true;
   }
@@ -159,9 +161,12 @@ export function layer(
           }
           longPress.start(event.timeStamp);
           swipe.start(event.clientY);
+          // The timer's own due time, computed as `check` computes it: a timer an
+          // earlier press left behind is due too early for this one.
+          const due = event.timeStamp + LONG_PRESS_MS;
           window.setTimeout(() => {
-            if (longPress.check(performance.now())) emit({ type: "openMenu" });
-          }, 500);
+            if (longPress.check(due)) emit({ type: "openMenu" });
+          }, LONG_PRESS_MS);
         };
         const up = (event: PointerEvent): void => {
           if (event.button !== 0) return;
@@ -240,16 +245,31 @@ export function layer(
             if (screenKey !== undefined) uiKey?.(screenKey);
             return;
           }
-          if (input.type === "key") choiceKey?.(input.key);
-          else if (input.type !== "advance" || choiceKey?.("Enter") !== true) emit(input);
+          switch (input.type) {
+            case "key":
+              choiceKey?.(input.key);
+              return;
+            case "advance":
+              if (choiceKey?.("Enter") !== true) emit(input);
+              return;
+            case "openMenu":
+            case "openBacklog":
+            case "rollback":
+            case "skipHold":
+              emit(input);
+              return;
+            default:
+              input satisfies never;
+          }
         };
         let frame: number | undefined;
         const poll = (): void => {
           let gamepads: readonly (Gamepad | null)[];
           try {
             gamepads = navigator.getGamepads();
+            // failure-policy: the permissions policy denies the pad (an embedded frame), and
+            // asking again cannot help.
           } catch {
-            // The permissions policy denies the pad (an embedded frame): asking again cannot help.
             return;
           }
           frame = window.requestAnimationFrame(poll);

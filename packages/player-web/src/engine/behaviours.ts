@@ -275,12 +275,28 @@ class WipeBehaviour implements Behaviour {
   pooled = false;
   updateMask(progress: number): void {
     const p = this.reveal ? progress : 1 - progress;
-    const x = this.direction === "right" ? this.width * (1 - p) : 0;
-    const y = this.direction === "down" ? this.height * (1 - p) : 0;
-    const width =
-      this.direction === "left" || this.direction === "right" ? this.width * p : this.width;
-    const height =
-      this.direction === "up" || this.direction === "down" ? this.height * p : this.height;
+    let x = 0;
+    let y = 0;
+    let width = this.width;
+    let height = this.height;
+    switch (this.direction) {
+      case "left":
+        width *= p;
+        break;
+      case "right":
+        x = this.width * (1 - p);
+        width *= p;
+        break;
+      case "up":
+        height *= p;
+        break;
+      case "down":
+        y = this.height * (1 - p);
+        height *= p;
+        break;
+      default:
+        this.direction satisfies never;
+    }
     this.maskGraphic.clear().rect(x, y, Math.max(0, width), Math.max(0, height)).fill(0xffffff);
   }
   update(dt: number): "running" | "done" {

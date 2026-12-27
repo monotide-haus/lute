@@ -35,6 +35,9 @@ export const resolveEndedScreen = <State, E, R>(
         : undefined;
       return selected === undefined ? undefined : { ...screen, ...selected };
     }),
-    Effect.catchCause(() => Effect.succeed(undefined)),
+    // failure-policy: logged; a query that cannot answer leaves the stock screen.
+    Effect.catchCause((cause) =>
+      Effect.logWarning("the ended screen's query failed", cause).pipe(Effect.as(undefined)),
+    ),
   );
 };

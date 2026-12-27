@@ -52,6 +52,7 @@ const pathKind = (file: string): AssetRecord["kind"] => {
 const resolveAssetUrl = (file: string, base: string): string => {
   try {
     return new URL(file, base).href;
+    // failure-policy: a base that is no URL by itself is resolved against the page.
   } catch {
     const origin =
       typeof globalThis.location === "object" ? globalThis.location.href : "http://localhost/";

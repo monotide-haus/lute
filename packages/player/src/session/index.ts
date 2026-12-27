@@ -335,6 +335,7 @@ export const layer = (
           const [head, ...rest] = pending;
           if (head === undefined) break;
           pending = rest;
+          // failure-policy: an input log failure is raised below; a refused raise is logged, dropped.
           const sent = yield* Effect.result(submit(raiseInput(head), false));
           if (Result.isSuccess(sent)) return sent.success;
           // Its input log failed, so the runtime did not apply it: still owed.
@@ -368,12 +369,14 @@ export const layer = (
       const continueLineage = Effect.gen(function* () {
         const lineage = options.lineage === undefined ? undefined : yield* options.lineage.get;
         if (options.lineage === undefined || lineage === undefined) return undefined;
+        // failure-policy: a lineage the runtime refuses is logged and dropped; New game starts over.
         const restored = yield* Effect.exit(runtime.restore(lineage));
         if (Exit.isSuccess(restored)) {
           log = [{ snapshot: lineage }];
           history = [];
           pending = [];
           yield* SubscriptionRef.set(backlog, []);
+          // failure-policy: a refused `newRun` is logged; New game starts from the start point.
           const sent = yield* Effect.exit(submit({ type: "newRun" }, true));
           if (Exit.isSuccess(sent)) return sent.value;
           yield* Effect.logWarning(

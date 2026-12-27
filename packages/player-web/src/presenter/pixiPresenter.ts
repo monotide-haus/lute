@@ -176,6 +176,7 @@ export class PixiPresenter implements Presenter {
       if (style.color != null) {
         try {
           color = new Color(style.color).toNumber();
+          // failure-policy: logged; the style keeps the theme's colour.
         } catch {
           this.logMissing(`Invalid colour of text style ${name}: ${style.color}`);
         }
@@ -227,7 +228,7 @@ export class PixiPresenter implements Presenter {
           );
       const resolved =
         screen._tag === "Ended" && this.resolveEnded !== undefined
-          ? this.resolveEnded(screen).pipe(Effect.catch(() => Effect.succeed(screen)))
+          ? this.resolveEnded(screen)
           : Effect.succeed(screen);
       return Effect.andThen(
         hideDialogue,
@@ -263,7 +264,15 @@ export class PixiPresenter implements Presenter {
         format: "png",
         resolution: Math.min(320 / design.width, 180 / design.height),
       }),
-    ).pipe(Effect.catch(() => Effect.succeed("data:image/png;base64,")));
+    ).pipe(
+      // failure-policy: logged; the save gets an empty thumbnail.
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          this.logger("Could not capture the thumbnail", error);
+          return "data:image/png;base64,";
+        }),
+      ),
+    );
   }
 
   private defaultSettings: Settings = {
@@ -452,7 +461,6 @@ export class PixiPresenter implements Presenter {
     remaining: Stream.Stream<number>,
   ): Effect.Effect<string> =>
     this.choice.show(choice, remaining).pipe(
-      Effect.catch(() => Effect.succeed("")),
       Effect.tap((option) =>
         Effect.sync(() => {
           Effect.runSync(PubSub.publish(this.choiceActions, { type: "choose", option }));

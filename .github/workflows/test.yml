@@ -27,7 +27,7 @@ name: Test
 # and nothing `vscode:prepublish` writes. Besides the extension they read
 # `tree-sitter-lute/grammar.js`, the list of tags the TextMate grammar scopes.
 # `launcher-typecheck` compiles the `@lute-lang/lute` JS launcher
-# (packages/cli) under `tsc --noEmit` so a type regression in the
+# (packages/cli) with `bun check` so a type regression in the
 # platform-detection / binary-resolution logic is caught without a native
 # build, then runs `packages/cli/test` (the built launcher under Node 26:
 # execve replacement and the child-process fallback).
@@ -609,7 +609,7 @@ jobs:
           fi
 
   launcher-typecheck:
-    name: typecheck @lute-lang/lute launcher (tsc --noEmit)
+    name: typecheck @lute-lang/lute launcher (bun check)
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -629,14 +629,12 @@ jobs:
       - name: oxfmt --check (packages/*)
         run: bun run fmt:check
 
-      # Run from INSIDE the package, not from the repo root with `-p`: there
-      # `tsc` and `@types/node` are the versions the package declares, whatever
-      # bun hoists to the root. A `tsc` that is not installed where it is looked
-      # for is DOWNLOADED from npm without a word, in another version, and one
-      # that cannot see the types reports `TS2591 Cannot find name 'node:…'`.
+      # Run from INSIDE the package: `bun check` reads the `tsconfig.json` there,
+      # and its `types: ["node"]` finds the `@types/node` the package declares,
+      # whatever bun hoists to the root.
       - name: Typecheck launcher
         working-directory: packages/cli
-        run: bunx tsc --noEmit
+        run: bun check
 
       # The launcher tests run the built launcher under real `node`; Node 26
       # (>= 26.1, where a failed execve throws) covers both the replace path and (with

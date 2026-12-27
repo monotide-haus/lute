@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, PubSub, Stream } from "effect";
+import { Context, Effect, Layer, PubSub, Schema, Stream } from "effect";
 import { Application, Container } from "pixi.js";
 import type { Layers, PixiAppShape } from "./types.js";
 
@@ -37,6 +37,12 @@ const makeLayers = (): Layers => {
   };
 };
 
+/** PixiJS did not start; `mount` fails with `cause`, what PixiJS gave. */
+export class RendererInitFailed extends Schema.TaggedError<RendererInitFailed>()(
+  "RendererInitFailed",
+  { cause: Schema.Defect() },
+) {}
+
 /** Scoped PixiJS application and stage graph. */
 export class PixiApp extends Context.Service<PixiApp, PixiAppShape>()("Lute.Web.PixiApp") {
   /** Initialize an application and attach its canvas to `element`. */
@@ -44,7 +50,7 @@ export class PixiApp extends Context.Service<PixiApp, PixiAppShape>()("Lute.Web.
     element: HTMLElement,
     design: DesignSize,
     background = 0x000000,
-  ): Layer.Layer<PixiApp, unknown> =>
+  ): Layer.Layer<PixiApp, RendererInitFailed> =>
     Layer.effect(
       PixiApp,
       Effect.gen(function* () {
@@ -59,7 +65,7 @@ export class PixiApp extends Context.Service<PixiApp, PixiAppShape>()("Lute.Web.
               autoDensity: true,
               resolution: typeof window === "undefined" ? 1 : window.devicePixelRatio,
             }),
-          catch: (cause) => cause,
+          catch: (cause) => new RendererInitFailed({ cause }),
         });
         element.appendChild(app.canvas);
         const root = new Container();

@@ -73,7 +73,7 @@ export interface PixiAudioOptions {
  */
 export class PixiAudio implements AudioPort {
   readonly unlocked: SubscriptionRef.SubscriptionRef<boolean>;
-  readonly unlock: Effect.Effect<void, AudioDecodeError>;
+  readonly unlock: Effect.Effect<void>;
   private readonly backend: AudioBackend;
   private readonly logger: (message: string, error?: unknown) => void;
   private readonly active: Record<AudioChannel, Array<ActivePlayback>> = {
@@ -100,6 +100,7 @@ export class PixiAudio implements AudioPort {
     const self = this;
     this.unlock = Effect.gen(function* () {
       if (!SubscriptionRef.getUnsafe(self.unlocked)) {
+        // failure-policy: logged to the logger; the gate opens anyway, so nothing waits for good.
         yield* self.backend.unlock.pipe(
           Effect.catch((error) => {
             self.logger("Audio context could not be resumed", error);
@@ -180,10 +181,12 @@ export class PixiAudio implements AudioPort {
           }
         }
         const loaded = yield* restore(self.backend.load(soundToPlay.file)).pipe(
-          Effect.catch((error) => {
-            self.logger(`Audio file missing or undecodable: ${soundToPlay.file}`, error);
-            return Effect.fail(error);
-          }),
+          Effect.tapError((error) =>
+            Effect.sync(() =>
+              self.logger(`Audio file missing or undecodable: ${soundToPlay.file}`, error),
+            ),
+          ),
+          // failure-policy: logged above; a sound that does not load is not played.
           Effect.option,
         );
         if (Option.isNone(loaded) || superseded()) return;
@@ -195,10 +198,10 @@ export class PixiAudio implements AudioPort {
             volume: self.effectiveVolume(channel, inputVolume),
           }),
         ).pipe(
-          Effect.catch((error) => {
-            self.logger(`Audio playback failed: ${soundToPlay.file}`, error);
-            return Effect.fail(error);
-          }),
+          Effect.tapError((error) =>
+            Effect.sync(() => self.logger(`Audio playback failed: ${soundToPlay.file}`, error)),
+          ),
+          // failure-policy: logged above; a sound the backend refuses is not played.
           Effect.option,
         );
         if (Option.isNone(playback)) return;

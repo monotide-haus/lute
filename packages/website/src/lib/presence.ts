@@ -26,7 +26,8 @@ export const setVisible = async (el: HTMLElement, visible: boolean): Promise<voi
       { duration: enter, easing: easeOut },
     );
     running.set(el, animation);
-    await animation.finished.catch(() => undefined);
+    // failure-policy: a newer call cancels this fade and takes over the element.
+    await animation.finished.catch((error) => console.debug("fade-in cancelled", error));
     return;
   }
   if (el.hidden) return;

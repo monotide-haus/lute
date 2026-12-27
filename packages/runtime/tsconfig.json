@@ -1,6 +1,20 @@
 {
   "compilerOptions": {
-    "plugins": [{ "name": "@effect/language-service", "diagnosticSeverity": { "outdatedApi": "error" } }],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": { "outdatedApi": "error" },
+        "allowedUnstableApis": [
+          "effect/FileSystem",
+          "effect/Path",
+          "effect/http/FetchHttpClient",
+          "effect/http/HttpClient",
+          "effect/persistence/KeyValueStore",
+          "@effect/platform-browser/BrowserKeyValueStore",
+          "@effect/platform-bun/BunServices"
+        ]
+      }
+    ],
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,

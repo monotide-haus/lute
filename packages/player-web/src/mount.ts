@@ -69,6 +69,7 @@ const absoluteUrl = (value: string): string => {
       value,
       typeof globalThis.location === "object" ? globalThis.location.href : "http://localhost/",
     ).href;
+    // failure-policy: what does not parse is passed on as written, and whatever fetches it fails.
   } catch {
     return value;
   }
@@ -94,6 +95,7 @@ const resolveAsset = (bindings: Bindings, base: string, file: string): string =>
   if (isUrl(mapped)) return mapped;
   try {
     return new URL(mapped.replace(/^\/+/, ""), slash(base)).href;
+    // failure-policy: a base that is no URL by itself is resolved against the page.
   } catch {
     const origin =
       typeof globalThis.location === "object" ? globalThis.location.href : "http://localhost/";
@@ -132,7 +134,7 @@ const runMount = (
     // Built in the caller's scope: the app, its canvas and the ticker live
     // until the player is unmounted (`Effect.provide(layer)` would close them
     // as soon as this effect returned).
-    const services = yield* Layer.build(worldLayer);
+    const services = yield* Layer.build(worldLayer).pipe(Effect.mapError((error) => error.cause));
     const pixi = Context.get(services, PixiApp);
     const world = Context.get(services, World);
     const assetsOptions: PixiAssetsOptions = { assetsBase, backend: createPixiAssetsBackend() };
@@ -178,7 +180,12 @@ const runMount = (
         return { ...selected, background };
       }).pipe(
         Effect.scoped,
-        Effect.catch(() => Effect.succeed(screen)),
+        // failure-policy: logged; the stock ended screen is shown instead of the bound one.
+        Effect.catch((error) =>
+          Effect.logWarning("the ended screen's background did not load", error).pipe(
+            Effect.as(screen),
+          ),
+        ),
       );
     const scope = yield* Scope.Scope;
     // The latest key or pointer press's unlock, given up 500 ms after the press. Once one
@@ -240,11 +247,10 @@ const runMount = (
     );
     // Forked: a gamepad press is no user gesture, so the browser may hold the unlock
     // until a later key or pointer press, and pad input must not wait for that.
-    const unlock = audio.unlock.pipe(Effect.catch(() => Effect.void));
     const unlockOnce = Effect.suspend(() =>
       SubscriptionRef.getUnsafe(audio.unlocked)
         ? Effect.void
-        : Effect.asVoid(Effect.forkIn(unlock, scope, { startImmediately: true })),
+        : Effect.asVoid(Effect.forkIn(audio.unlock, scope, { startImmediately: true })),
     );
     const dispatch = (action: PlayerAction): Effect.Effect<void> =>
       Effect.gen(function* () {
@@ -258,7 +264,9 @@ const runMount = (
       if (SubscriptionRef.getUnsafe(audio.unlocked)) return;
       // A held key repeats: that is no new press.
       if (event instanceof KeyboardEvent && event.repeat) return;
-      const attempt = Effect.runSync(Effect.forkIn(unlock, scope, { startImmediately: true }));
+      const attempt = Effect.runSync(
+        Effect.forkIn(audio.unlock, scope, { startImmediately: true }),
+      );
       if (gaveUp) return;
       const wait = Effect.timeoutOption(Fiber.await(attempt), "500 millis").pipe(
         Effect.andThen(
@@ -307,9 +315,7 @@ const runMount = (
     if (title?.music !== undefined && title.music !== null) {
       const file = resolveAsset(bindings, assetsBase, title.music);
       yield* Effect.forkScoped(
-        audio
-          .play("music", { file, loop: true, volume: 1, fade: 0, restart: true })
-          .pipe(Effect.catch(() => Effect.void)),
+        audio.play("music", { file, loop: true, volume: 1, fade: 0, restart: true }),
       );
     }
     return { ...player, bundle };
@@ -350,7 +356,16 @@ export const mountPlayer = async (
   const scope = Scope.makeUnsafe("parallel");
   try {
     const handle = await runtime.runPromise(
-      Effect.provideService(mount(element, options), Scope.Scope, scope),
+      Effect.provideService(mount(element, options), Scope.Scope, scope).pipe(
+        Effect.onError((cause) =>
+          // failure-policy: the caller gets the mount's error; a failing close is only logged.
+          Scope.close(scope, Exit.failCause(cause)).pipe(
+            Effect.catchCause((failed) =>
+              Effect.logWarning("closing the failed mount failed", failed),
+            ),
+          ),
+        ),
+      ),
     );
     let closed = false;
     return {
@@ -372,7 +387,6 @@ export const mountPlayer = async (
     };
   } catch (error) {
     await runtime.dispose();
-    await Scope.close(scope, Exit.fail(error));
     throw error;
   }
 };
