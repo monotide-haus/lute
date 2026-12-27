@@ -1,6 +1,6 @@
 ---
 title: The clock
-description: "A declared day clock (dsl 0.24.0 §1). The page covers the schema's clock: over engine-owned paths (day, optional slot and slots, raise as one occasion or a slot / dayStart / dayEnd map, week), day-granular clocks, what E-CLOCK-DECL rejects, the read-only clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week (dsl 0.27.0) and once: slot beats and entries, moving time with lute play's advance: and include: steps, the lute calendar clock axis, and the three pieces that shipped beside it: enum member display labels, integer %, and the guarded write ::set{… when=…}."
+description: "How to declare a day clock (dsl 0.24.0 §1). The page covers the schema's clock: over engine-owned paths (day, optional slot and slots, raise as one occasion or a slot / dayStart / dayEnd map, week), day-granular clocks, what E-CLOCK-DECL rejects, the read-only clock.index / clock.weekday / clock.weekdayLabel, once: day, once: week (dsl 0.27.0) and once: slot beats and entries, moving time with lute play's advance: and include: steps, the lute calendar clock axis, and the three pieces that shipped beside it: enum member display labels, integer %, and the guarded write ::set{… when=…}."
 ---
 
 Plenty of games keep time as a day and a part of the day: morning, afternoon, night, then the next

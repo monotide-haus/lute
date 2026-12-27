@@ -174,7 +174,7 @@ See [Once per member](/language/beats/#once-per-member-for).
 When the engine raises occasion `O`, optionally for target `T`:
 
 1. **Candidates** are the beats with `on: O` whose `target` is absent or equal to `T`, and since dsl 0.26.0 the beats targeting `kind:<K>` for a kind `T`'s member belongs to ([Kind targets](#kind-targets)). An occasion raised without a target has only untargeted candidates.
-2. A candidate is **eligible** when its `after:` holds (scene beats; a bundle beat's `after=`), its `when` holds, and its `once` is not spent. A scene's (or bundle beat's) `once` is one of `run` (not yet presented this run), `user` (never presented), `day` / `slot` (not yet presented since the clock's day / slot last changed, dsl 0.24.0 §1) and `false` (never spent). An entry's `once` is one of `run` (`entry.<id>.read` not set), `user` (`entry.<id>.everRead` not set), `day` / `slot` (as a scene's) and absent (never spent). A beat with a [`share`](/language/beats/#one-event-several-places-share) key (dsl 0.25.0 §2) is also spent when any other beat of its key was presented (an entry: read) within its `once` period: ``✗ talks.solRoof [beat, priority 0] — once: day — `share: solWarm` already spent today by talks.solRadio``.
+2. A candidate is **eligible** when its `after:` holds (scene beats; a bundle beat's `after=`), its `when` holds, and its `once` is not spent. A scene's (or bundle beat's) `once` is one of `run` (not yet presented this run), `user` (never presented), `day` / `slot` (not yet presented since the clock's day / slot last changed, dsl 0.24.0 §1) or `false` (never spent). An entry's `once` is one of `run` (`entry.<id>.read` not set), `user` (`entry.<id>.everRead` not set), `day` / `slot` (as a scene's) or absent (never spent). A beat with a [`share`](/language/beats/#one-event-several-places-share) key (dsl 0.25.0 §2) is also spent when any other beat of its key was presented (an entry: read) within its `once` period: ``✗ talks.solRoof [beat, priority 0] — once: day — `share: solWarm` already spent today by talks.solRadio``.
 3. Eligible beats are **ordered by priority, descending, then project order**: document path, then declaration order within the document, which is the order of `beats` in `project.index.json`. Scene, entry, and bundle beats on the same occasion compete in one list. At equal priority a kind beat comes after the other candidates (dsl 0.26.0 §5).
 4. `select: first` presents the first eligible beat that is not `also`, then every eligible `also` beat; `select: all` offers the ordered list and presents the one the player picks; `select: sequence` presents the whole ordered list.
 5. **No eligible beat**: the occasion passes with no story, and the engine's default behavior for that moment applies.
@@ -612,7 +612,7 @@ An ending meant to outlive every run says so in the schema: `terminal: { when: "
 | `- end: true` in a script | the playthrough, at that step; later steps are skipped | no (`end: complete`) |
 | `terminal:` in a schema | the game: the engine raises no occasion (but `outsideRun` ones) until a new run makes it false; with `persists: true`, for good | only after a `newRun` that resets it (`end: terminal`); never with `persists: true` |
 | `last:` / `days:` on the clock | the clock: `clock.ended` turns true, and an `advance:` past the last position halts the play (`E-CLOCK-END`) | yes, with steps that do not move the clock; write `terminal: "clock.ended"` to end the game there |
-| `expect: { end: … }` | nothing: it asserts how the walk ended (`complete`, `terminal`, `incomplete`, `error`) | none |
+| `expect: { end: … }` | nothing: it asserts how the walk ended (`complete`, `terminal`, `incomplete`, `error`) | not applicable |
 
 ### Advancing the clock
 
@@ -1110,7 +1110,7 @@ A fact of a `tier: scene` relation is gone when the scene, beat or entry that ho
 
 ### Run boundaries
 
-`newRun: true` starts a new run. First it snapshots every `run.*` value as **`prev.run.*`** (dsl 0.23.0), which is the value each path had when the run ended. It says so on its first line (`…; prev.run.* holds the ended run (1 value)`) and prints each value it took, `prev.run.floor = 6` (dsl 0.24.0; `--json`: the step's `prevRun`, path → value). Then it resets:
+`newRun: true` starts a new run. First it snapshots every `run.*` value as **`prev.run.*`** (dsl 0.23.0), which is the value each path had when the run ended. The step says so on its first line (`…; prev.run.* holds the ended run (1 value)`) and prints each value it took, `prev.run.floor = 6` (dsl 0.24.0; `--json`: the step's `prevRun`, path → value). Then it resets:
 
 - `run.*` state to its declared defaults, and every run-tier `entry.<id>.read` flag, so an entry's effects apply again on its first read in the new run and a `once="run"` entry is eligible again;
 - run-tier facts to the project's seed facts;

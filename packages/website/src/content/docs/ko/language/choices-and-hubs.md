@@ -1,6 +1,6 @@
 ---
 title: 선택지와 허브
-description: 선택지 메커니즘(when 가드와 into= 실행 기록 축약 문법)과, once/exit 플래그, 허브 프롬프트, 막다른 길 없음 보장을 갖춘 <hub> 재방문 대화를 다룹니다.
+description: 선택지 메커니즘(when 가드와 into= 실행 기록 축약 문법)과 once/exit 플래그, 허브 프롬프트, 막다른 길 없음 보장을 갖춘 <hub> 재방문 대화를 다룹니다.
 ---
 
 `<choice>`는 [`<branch>`](/ko/language/branch-match-when/) 또는 `<hub>` 안에 있는 하나의 선택지입니다. 모든

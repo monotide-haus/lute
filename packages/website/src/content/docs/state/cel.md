@@ -1,6 +1,6 @@
 ---
 title: CEL expressions
-description: The restricted Lute-CEL profile, which is the closed environment behind every condition and assignment. Covers where it appears, the fact-query surface it admits, and how it compiles to inline CEL strings.
+description: The restricted Lute-CEL profile, the closed environment behind every condition and assignment. The page covers where it appears, the fact-query surface it admits, and how it compiles to inline CEL strings.
 ---
 
 Every condition and every `::set` right-hand side in Lute is [CEL](https://cel.dev) (terminating and side-effect-free), interpreted under the **Lute-CEL profile**, a maximally restricted subset. CEL is what keeps the language *total, not Turing-complete*: there is no host-language (JS, Lua, …) evaluation anywhere.

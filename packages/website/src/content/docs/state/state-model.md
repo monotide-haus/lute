@@ -1,6 +1,6 @@
 ---
 title: The state model
-description: Lute's tiered scalar state. Covers the run, user, and app lifetime namespaces (plus episode-local scene and schema-declared season tiers), how paths are declared (including enum-typed and per-entity paths), the path-sensitive definite-assignment rules that govern reads and writes, the paths only the engine writes, and prev.run / prev.season, the previous run's or season window's final values.
+description: "Lute's tiered scalar state: the run, user, and app lifetime namespaces (plus episode-local scene and schema-declared season tiers), how paths are declared (including enum-typed and per-entity paths), the path-sensitive definite-assignment rules that govern reads and writes, the paths only the engine writes, and prev.run / prev.season, the previous run's or season window's final values."
 ---
 
 Lute scalar state is a set of typed paths (`int`, `double`, `bool`, `string`, `enum`) grouped into **namespaces named by their reset boundary** (the moment the engine clears them). There are four tiers on one axis (*when does it reset?*):

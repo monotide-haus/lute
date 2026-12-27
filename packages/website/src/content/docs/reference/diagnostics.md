@@ -3,7 +3,7 @@ title: Diagnostics reference
 description: "Every diagnostic code Lute reports: what raises it, and the spec sections behind it."
 ---
 
-<!-- Generated from crates/lute-cli/src/codes.rs. Edit the registry, then run
+<!-- Generated from crates/lute-cli/src/codes/registry. Edit the registry, then run
      LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --lib codes -->
 
 Every diagnostic Lute prints carries a code. `E-` codes are errors: the document fails the check and `lute check` exits 1. `W-` codes are warnings: the document passes, unless `--deny <CODE>` or `--deny-warnings` promotes them. An `E-` code is never printed as a warning: whole-project `check --wip` reports the dead guards it spares as `W-WIP`, and the message names the error code the same guard has without the flag. `lute --explain <CODE>` prints a code's entry below in the terminal, and an editor links each code to its section here.

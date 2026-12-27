@@ -857,7 +857,7 @@ steps:
 | 스크립트의 `- end: true` | 그 스텝에서 플레이스루; 이후 스텝은 건너뜀 | 아니요(`end: complete`) |
 | 스키마의 `terminal:` | 게임: 새 런이 거짓으로 만들 때까지 엔진은 계기를 발생시키지 않음(`outsideRun` 제외). `persists: true`면 영영 | 그것을 초기화하는 `newRun` 뒤에만(`end: terminal`). `persists: true`면 이어지지 않음 |
 | 시계의 `last:` / `days:` | 시계: `clock.ended`가 참이 되고, 마지막 위치를 넘는 `advance:`는 플레이를 멈춤(`E-CLOCK-END`) | 예, 시계를 옮기지 않는 스텝으로; 거기서 게임을 끝내려면 `terminal: "clock.ended"` |
-| `expect: { end: … }` | 없음: 워크가 어떻게 끝났는지 단언(`complete`, `terminal`, `incomplete`, `error`) | 없음 |
+| `expect: { end: … }` | 없음: 워크가 어떻게 끝났는지 단언(`complete`, `terminal`, `incomplete`, `error`) | 해당 없음 |
 
 관문이 있는 시계 발생: 시계가 발생시키는 계기(`raise.slot`, `dayStart`, `dayEnd`)의 `raisedWhen:` 관문이
 시계가 선 자리에서 거짓이면 전진은 그 계기를 발생시키지 않습니다. 오류가 아닙니다: 시계는 움직이고 퀘스트도
@@ -2191,7 +2191,7 @@ steps:
   assert pulled(rope)  (effect of ::battle)
 ```
 
-긴 형식은 최상위, 스텝, `include:`에서 모두 쓸 수 있고 같은 목록에 평면 응답과 섞을 수 있습니다. 큐 순서, 스텝 응답 우선 소비, 남은 응답 처리는 그대로입니다. `lute play --events`는 응답과 함께 쓰기를 보냅니다(`bridgeResult { request, fields, writes }`). 다른 키가 있는 긴 형식 응답, 스칼라가 아닌 `fields`, 형식이 틀린 `writes`는 사용 오류(종료 코드 2)이며, 런타임이 거부할 쓰기(선언되지 않은 경로, 시계 자신의 `day` / `slot`. 시계는 `advance:` 스텝으로 옮기세요)도 마찬가지입니다: `` top level: `bridges.battle` answer 1 `writes`: state `run.nope` is not a declared state path in this project ``. 트레이스 mock(`lute trace`, `lute run --mock`, `*.test.yaml` 시나리오 테스트)은 평면 응답만 받습니다.
+긴 형식은 최상위, 스텝, `include:`에서 모두 쓸 수 있고 같은 목록에 평면 응답과 섞을 수 있습니다. 큐 순서, 스텝 응답 우선 소비, 남은 응답 처리는 그대로입니다. `lute play --events`는 응답과 함께 쓰기를 보냅니다(`bridgeResult { request, fields, writes }`). 다른 키가 있는 긴 형식 응답, 스칼라가 아닌 `fields`, 형식이 틀린 `writes`는 사용 오류(종료 코드 2)이며, 시계는 `advance:` 스텝으로 옮기세요. 런타임이 거부할 쓰기(선언되지 않은 경로, 시계 자신의 `day` / `slot`)도 마찬가지로 사용 오류입니다: `` top level: `bridges.battle` answer 1 `writes`: state `run.nope` is not a declared state path in this project ``. 트레이스 mock(`lute trace`, `lute run --mock`, `*.test.yaml` 시나리오 테스트)은 평면 응답만 받습니다.
 
 ### 기대값
 

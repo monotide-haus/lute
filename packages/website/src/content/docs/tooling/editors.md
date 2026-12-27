@@ -1,6 +1,6 @@
 ---
 title: Editors and LSP
-description: Editor support for .lute. Covers installing lute-lsp, wiring clients, sharing project/plugin/capability-permission diagnostics and completions with the CLI checker, and a server that notices its own binary was replaced.
+description: Editor support for .lute, covering installing lute-lsp, wiring clients, sharing project/plugin/capability-permission diagnostics and completions with the CLI checker, and a server that notices its own binary was replaced.
 ---
 
 All editor clients associate `.lute` with the `lute` language and drive the same `lute-lsp` stdio language server, so you get identical language intelligence everywhere. A project root is located by the markers `lute.project.yaml`, then `.git`.

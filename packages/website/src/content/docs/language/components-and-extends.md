@@ -1,6 +1,6 @@
 ---
 title: Components & extends
-description: Two reuse mechanisms. Reusable content components are invoked with ::use, including string params that carry a sentence into each call site, speaker params a body speaks as with @@who, param defaults, a body that reads its own plugin directive results, guarded ::use, and effects components that write state. extends composes schemas with base-layer override precedence.
+description: Two reuse mechanisms. Reusable content components are invoked with ::use, including string params that carry a sentence into each call site, speaker params a body speaks as with @@who, param defaults, a body that reads its own plugin directive results, guarded ::use, and effects components that write state. The extends key composes schemas with base-layer override precedence.
 ---
 
 Lute has three reuse mechanisms, each for a different thing: `defs` reuse typed CEL *values*,

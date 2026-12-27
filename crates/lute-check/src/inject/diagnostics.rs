@@ -146,7 +146,7 @@ pub(crate) fn stage_absent_diag(
 /// declares the domain", the whole meaning of `E-DOMAIN-UNKNOWN` — merely used
 /// implicitly rather than spelled out. A separate code would split one fact
 /// across two names and need registering in the CLI's code registry
-/// (`crates/lute-cli/src/codes.rs`), where `E-DOMAIN-UNKNOWN` already sits.
+/// (`crates/lute-cli/src/codes/registry`), where `E-DOMAIN-UNKNOWN` already sits.
 pub(crate) fn missing_anchor_domain_diag(
     character: &str,
     span: Span,

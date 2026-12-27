@@ -1,6 +1,6 @@
 ---
 title: Runtime contract
-description: What a game engine must implement to run a compiled Lute artifact. Covers the envelope, exact-minor IR and semantic negotiation, engine capability matrix, refusal-before-playback rule, and dispatcher loop over the scene and quest command kinds.
+description: What a game engine must implement to run a compiled Lute artifact. The page covers the envelope, exact-minor IR and semantic negotiation, engine capability matrix, refusal-before-playback rule, and dispatcher loop over the scene and quest command kinds.
 ---
 
 Lute is a total, side-effect-free compiler. `lute compile <file>` checks a

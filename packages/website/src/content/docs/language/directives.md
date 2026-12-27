@@ -1,6 +1,6 @@
 ---
 title: Core directives
-description: The thirteen lute.core directives, which are ten staging leaves (::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), the walk terminator ::end, and the jump pair ::jump / ::label (forward, or bounded backward with max). Covers their attributes, the project-declared staging vocabulary, attribute quoting, timing keys, the wait blocking model, and the when= guard.
+description: The thirteen lute.core directives, that is, ten staging leaves (::bg, ::music, ::sfx, ::actor, ::clear, ::camera, ::cg, ::vfx, ::video, ::sequence), the walk terminator ::end, and the jump pair ::jump / ::label (forward, or bounded backward with max). The page covers their attributes, the project-declared staging vocabulary, attribute quoting, timing keys, the wait blocking model, and the when= guard.
 ---
 
 A **staging directive** is a single-line leaf that stages the scene: background, music, sound,

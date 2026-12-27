@@ -1,6 +1,6 @@
 ---
 title: State schemas
-description: The shared, imported source of truth for run/user/app state, defs, entities, the cast, the clock, seasons and the end of the game. Covers the schema document shape, and how uses composes peers while extends refines a base layer.
+description: "The shared, imported source of truth for run/user/app state, defs, entities, the cast, the clock, seasons and the end of the game: the schema document shape, and how uses composes peers while extends refines a base layer."
 ---
 
 The `run` / `user` / `app` tiers are game/season-global: one persisted value cannot carry per-scene types. So they live in a single **schema document**, the source of truth every scene imports with `uses:`. Scenes then declare only their own `scene.*` locals. Since 0.2.2 a declaration file is plain `.yaml` (no `---`/Lute envelope): a pure declaration, not a scene.
