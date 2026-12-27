@@ -9,7 +9,7 @@ use super::units::Unit;
 
 /// The component region a walk is currently inside: the component's file path
 /// and the byte offset of the `::use` site IN THE CALLER (the sentinel's own
-/// span, `normalize.rs:290-296`). `None` outside any region.
+/// span, `normalize/use_expand.rs`). `None` outside any region.
 type Region<'a> = Option<(&'a str, usize)>;
 
 /// Everything one document's walk needs to stamp a `lineId`: the display path,

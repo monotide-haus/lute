@@ -1029,7 +1029,7 @@ declared type: `bool`/`enum` params are coverable by `is` arms (a param is **nev
 exactly as at scene level: component-body `<match>`es are walked by the same reachability
 per-construct functions, reused rather than duplicated.
 
-**Compile-time fold (§6.4, `lute-compile/src/normalize.rs::fold_component_matches`, run
+**Compile-time fold (§6.4, `lute-compile/src/normalize/::fold_component_matches`, run
 inside `expand_use`).** `::use` expansion decides the param-`<match>` under §5.1 with the
 bound args substituted as `DollarBinding::Value`:
 
@@ -1055,7 +1055,7 @@ the content-line attr vocabulary (`lute-syntax/src/ast.rs`: `Line.when: Option<C
 parsed by `parse_line`'s `take_cel`) as a `CelString` guard; same key/type/closed profile as
 `<choice when>`/`<on when>`.
 
-- **Desugar shape (D8, `lute-compile/src/normalize.rs::synth_when_match`)**: a normalize-pass
+- **Desugar shape (D8, `lute-compile/src/normalize/guard.rs::synth_when_match`)**: a normalize-pass
   rewrite, running BEFORE expand/stage/address: `Line{when: Some(g), ..}` ⇒
   `Match{ subject: g, arms: [When{is: None, test: "$", body: [the line, when=None]},
   Otherwise{body: []}] }`. This is exactly the spec's canonical equivalence

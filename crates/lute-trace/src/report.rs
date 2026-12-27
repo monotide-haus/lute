@@ -39,7 +39,7 @@ pub struct Seeds {
 }
 
 /// A component `::use` boundary annotation (D8's `__component-begin`/`-end`
-/// sentinels, normalize.rs) — rendered so a trace reader can tell inlined
+/// sentinels, `normalize`) — rendered so a trace reader can tell inlined
 /// component content apart from the authoring document's own. A template's
 /// `::body` pauses the one expansion around the `<beat use>`'s own body
 /// (`body` … `bodyEnd`) rather than closing it.
@@ -890,7 +890,7 @@ fn render_step(step: &Step, out: &mut String, expand: bool, premises: &BTreeMap<
             reason,
         } => match component_boundary {
             // §3.3: `tag` on a boundary step IS the internal
-            // `__component-begin`/`-end` sentinel (`normalize.rs`'s
+            // `__component-begin`/`-end` sentinel (`normalize`'s
             // `COMPONENT_BEGIN`/`COMPONENT_END`) — never interpolated into
             // the human transcript (it would both leak the sentinel name
             // and double the marker word, "begin begin"/"end end"). One

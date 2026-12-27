@@ -4,7 +4,7 @@
 //! IDENTITY-PRESERVING — the desugared line keeps the SAME `lineId`/
 //! `voiceKey`/`code` its hand-written explicit-match twin gets (§7.4).
 //! Written FIRST (TDD): every test here fails to compile against a pre-T11
-//! `normalize.rs` (`synth_when_match` does not exist / the `Node::Line`
+//! `normalize` (`synth_when_match` does not exist / the `Node::Line`
 //! rewrite is absent), then fails to pass against a stub, then passes once
 //! the desugar is implemented.
 //!
@@ -171,7 +171,7 @@ fn code_backfill_is_unaffected() {
     assert_eq!(el.len(), 2);
 
     // Authored code= survives, either way (encoded in lineId — `code` is
-    // never itself serialized, ir.rs `LineCmd.code` is `#[serde(skip)]`).
+    // never itself serialized, ir/line.rs `LineCmd.code` is `#[serde(skip)]`).
     assert!(
         sl[0]["lineId"].as_str().unwrap().ends_with("elena_0010"),
         "authored code= must survive on the anchor line: {:?}",
