@@ -1,6 +1,6 @@
 ---
 title: Connect scenes into a story
-description: Chain scenes into a whole story you can play and test without a game engine — one made-up occasion answered by every scene, after for the order, priority for the running order, when for branching endings, and a play script for lute play.
+description: "Chain scenes into a whole story you can play and test without a game engine: one made-up occasion answered by every scene, after for the order, priority for the running order, when for branching endings, and a play script for lute play."
 ---
 
 [Write your first scene](/getting-started/first-scene/) ended with two scenes and an `after:` line

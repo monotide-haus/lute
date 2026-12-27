@@ -11,7 +11,7 @@ lute check docs/examples/showcase/episode01.lute --project docs/examples/showcas
 
 여기에는 export 종류 여섯 가지(`directives/`, `state/` (형태 + 템플릿), `providers/`, `bridge/`, `assetkinds/`, `defs/`)를 다루는 완전한 플러그인(`showcase.pack`)과 base/child 스키마 쌍, 재사용 가능한 콘텐츠 컴포넌트, 고정된 `castId` 카탈로그가 들어 있습니다. 세 개의 씬 파일이 이를 구동합니다.
 
-## `episode01.lute` — 전체 기능 지도
+## `episode01.lute`: 전체 기능 지도
 
 이 에피소드는 모든 요소를 하나로 연결합니다. 씬 로컬 플러그인 옵션을 지정하는 루트 `profile` 선택, `extends:` 구성과 함께 사용하는 `uses:` 스키마 import, 네 가지 상태 단계 모두, `when` 가드 및 `into=` 실행 기록 단축 표기를 사용하는 `<branch>`/`<choice>`, `<match>`/`<when>`/`<otherwise>`, 네 트랙 `<timeline>`, 그리고 `providerRef` id와 `assetKind` id를 속성에 결합한 플러그인 브리지 디렉티브 `::serve`를 사용합니다.
 
@@ -33,7 +33,7 @@ lute check docs/examples/showcase/episode01.lute --project docs/examples/showcas
 </match>
 ```
 
-## `hub-demo.lute` — 재방문 허브, `<when is>`, 보간
+## `hub-demo.lute`: 재방문 허브, `<when is>`, 보간
 
 검사를 통과할 뿐 아니라 *컴파일되는* 비에피소드 보조 파일입니다. 재방문 `<hub>`(여기에는 `once` 선택지, `when`으로 가드된 선택지, `exit` 선택지가 있어 막다른 끝이 생기지 않아야 한다는 조건을 충족합니다), 허브의 암시적 기록 enum에 대한 `<when is="…">` 리터럴 패턴 분기, `{{…}}` 콘텐츠 보간을 보여 줍니다.
 
@@ -52,7 +52,7 @@ lute check docs/examples/showcase/episode01.lute --project docs/examples/showcas
 </hub>
 ```
 
-## `when-is-demo.lute` — 일반 enum에 대한 `<when is>`
+## `when-is-demo.lute`: 일반 enum에 대한 `<when is>`
 
 hub-demo의 짝인 보조 파일입니다. 동일한 `<when is="…">` 리터럴 패턴 분기를 사용하지만, 이번에는 일반적인 씬 로컬 유한 enum을 대상으로 하며 **대안 분기**도 포함합니다. 기본값이 있는 enum은 확실히 할당되므로, `is`를 모두 다루면 `<otherwise>` 없이도 완전합니다.
 
