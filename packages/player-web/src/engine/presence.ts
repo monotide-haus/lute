@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import type { Container } from "pixi.js";
 import type { Behaviour, WorldShape } from "./types.js";
 import { quadIn, quadOut, type Easing } from "./easing.js";
@@ -13,7 +12,7 @@ import { tween } from "./behaviours.js";
 
 /** Run `behaviour` on `target` without waiting for it; the world steps it each frame. */
 export const launch = (world: WorldShape, target: Container, behaviour: Behaviour): void => {
-  Effect.runFork(world.run(target, behaviour));
+  world.launch(target, behaviour);
 };
 
 /**

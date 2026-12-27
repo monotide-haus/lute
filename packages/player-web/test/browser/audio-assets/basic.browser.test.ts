@@ -35,7 +35,9 @@ const wavBlob = (): Blob => {
 describe("browser audio and assets", () => {
   it("loads and unloads a generated PNG and WAV", async () => {
     const wavUrl = `${URL.createObjectURL(wavBlob())}#tone.wav`;
-    const assets = new PixiAssets({ backend: pixiAssetsBackend, graceSeconds: 0 });
+    const assets = await Effect.runPromise(
+      PixiAssets.make({ backend: pixiAssetsBackend, graceSeconds: 0 }),
+    );
     const scope = await Effect.runPromise(Scope.make());
     await Effect.runPromise(Scope.provide(scope)(assets.ensure([png, wavUrl])));
     expect(assets.texture(png)).toBeDefined();
@@ -62,7 +64,9 @@ describe("browser audio and assets", () => {
 
   it("keeps a released sound while it plays, and removes it when it stops", async () => {
     const wavUrl = `${URL.createObjectURL(wavBlob())}#tone.wav`;
-    const assets = new PixiAssets({ backend: pixiAssetsBackend, graceSeconds: 0 });
+    const assets = await Effect.runPromise(
+      PixiAssets.make({ backend: pixiAssetsBackend, graceSeconds: 0 }),
+    );
     const audio = new PixiAudio({ backend: pixiSoundBackend });
     await Effect.runPromise(audio.unlock);
     // As a batch does: its scope loads the music, starts it, and closes.
@@ -160,7 +164,9 @@ describe("sounds while the window is unfocused", () => {
   it("music changed, stopped or closed then does not come back at focus", async () => {
     const blob = URL.createObjectURL(wavBlob());
     const [one, two] = [`${blob}#one.wav`, `${blob}#two.wav`];
-    const assets = new PixiAssets({ backend: pixiAssetsBackend, graceSeconds: 0 });
+    const assets = await Effect.runPromise(
+      PixiAssets.make({ backend: pixiAssetsBackend, graceSeconds: 0 }),
+    );
     const audio = new PixiAudio({ backend: pixiSoundBackend });
     await Effect.runPromise(audio.unlock);
     const play = (file: string): Promise<void> =>

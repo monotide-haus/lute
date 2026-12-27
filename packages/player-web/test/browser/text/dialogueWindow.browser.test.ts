@@ -44,25 +44,26 @@ const line: LineView = {
  */
 const worldFor = (): WorldShape => {
   const active = new Map<Container, Behaviour[]>();
-  const end = (target: Container | undefined, how: "finish" | "dispose"): Effect.Effect<void> =>
-    Effect.sync(() => {
-      for (const [key, behaviours] of [...active]) {
-        if (target !== undefined && key !== target) continue;
-        active.delete(key);
-        for (const behaviour of behaviours) {
-          if (how === "finish") behaviour.finish();
-          behaviour.dispose();
-        }
+  const end = (target: Container | undefined, how: "finish" | "dispose"): void => {
+    for (const [key, behaviours] of [...active]) {
+      if (target !== undefined && key !== target) continue;
+      active.delete(key);
+      for (const behaviour of behaviours) {
+        if (how === "finish") behaviour.finish();
+        behaviour.dispose();
       }
-    });
+    }
+  };
+  const launch: WorldShape["launch"] = (target, behaviour) => {
+    if (behaviour.update(0.25) === "done") return behaviour.dispose();
+    active.set(target, [...(active.get(target) ?? []), behaviour]);
+  };
   return {
-    run: (target, behaviour) =>
-      Effect.sync(() => {
-        if (behaviour.update(0.25) === "done") return behaviour.dispose();
-        active.set(target, [...(active.get(target) ?? []), behaviour]);
-      }),
-    finishAll: (target) => end(target, "finish"),
-    cancel: (target) => end(target, "dispose"),
+    run: (target, behaviour) => Effect.sync(() => launch(target, behaviour)),
+    launch,
+    finishAll: (target) => Effect.sync(() => end(target, "finish")),
+    cancel: (target) => Effect.sync(() => end(target, "dispose")),
+    cancelNow: (target) => end(target, "dispose"),
     size: Effect.sync(() => [...active.values()].reduce((sum, list) => sum + list.length, 0)),
   };
 };

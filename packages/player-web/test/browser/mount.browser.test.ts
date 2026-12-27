@@ -1,7 +1,8 @@
 import { Application } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pixiAppOf } from "../../src/engine/app.js";
-import { mountPlayer, type MountOptions } from "../../src/mount.js";
+import type { MountOptions } from "../../src/mount.js";
+import { mountPlayer } from "../../src/mountPlayer.js";
 
 // Neither the bundle nor the wasm is there: the mount fails once the app is open.
 const options: MountOptions = {

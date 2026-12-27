@@ -127,6 +127,8 @@ const Input: Layer<Stream<PlayerAction>>          // keyboard/pointer/touch (tap
 
 // mount.ts
 LuteWeb.mount(element, options): Effect<WebPlayerHandle, MountError, Scope>   // WebPlayerHandle = LutePlayerHandle (send, restore, session, program)
+
+// mountPlayer.ts
 mountPlayer(element, options): Promise<{ act, view, unmount }>              // the only Promise API; options.host is the core's PlayerHost
 ```
 

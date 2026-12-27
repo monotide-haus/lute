@@ -96,7 +96,7 @@ it("Hud has all nine quick actions", () => {
 });
 it("Ui passes on what its quick bar asks, also when the bar is built before anyone listens", async () => {
   const root = new Container();
-  const ui = new Ui(root, theme);
+  const ui = Effect.runSync(Ui.make(root, theme));
   ui.setPlaying(true, { auto: false, skip: false });
   const press = (caption: string): void =>
     buttons(root)
@@ -227,7 +227,7 @@ it("SaveLoad pages through the saves by keyboard", () => {
 });
 it("SaveLoad keeps its page when a delete is cancelled and starts over when reopened", () => {
   const root = new Container();
-  const ui = new Ui(root, theme);
+  const ui = Effect.runSync(Ui.make(root, theme));
   const show = (screen: ScreenModel): void => Effect.runSync(ui.show(screen));
   const model = () => saveLoad("save", [save(1), save(7)]);
   show(model());
@@ -344,7 +344,7 @@ it("draws no backlog row over the heading", async () => {
 });
 
 it("SaveLoad keeps keyboard focus on its card when the slots are listed again", async () => {
-  const ui = new Ui(new Container(), theme);
+  const ui = Effect.runSync(Ui.make(new Container(), theme));
   const emitted: PlayerAction[] = [];
   const fiber = Effect.runFork(
     Stream.runForEach(ui.actions, (action) => Effect.sync(() => emitted.push(action))),

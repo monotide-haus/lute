@@ -98,7 +98,7 @@ describe("ChoiceMenu browser scene", () => {
     // Behaviours that never end: the exit stays in flight.
     const entity = new ChoiceMenu(new Container(), theme, {
       ...instantWorld(),
-      run: () => Effect.never,
+      launch: () => {},
     });
     const first = Effect.runPromise(entity.show(menu, Stream.empty));
     entity.handleKey("1");
