@@ -78,7 +78,7 @@ const withPresenter = async (
     presenter: PixiPresenter,
     pixi: { readonly layers: Layers; readonly app: Application },
   ) => Promise<void>,
-  extra: Pick<PresenterOptions, "debug" | "beforeAction"> = {},
+  extra: Partial<Pick<PresenterOptions, "debug" | "beforeAction" | "logger" | "bindings">> = {},
 ): Promise<void> => {
   const element = document.createElement("div");
   element.style.width = "320px";
@@ -282,6 +282,39 @@ describe("PixiPresenter scene cues", () => {
       expect((tired as Text).style.fontWeight).toBe("bold");
       expect((tired as Text).alpha).toBe(0.5);
     }));
+
+  it("logs and leaves out a font word PixiJS does not declare", async () => {
+    const logged: Array<string> = [];
+    await withPresenter(
+      async (presenter, pixi) => {
+        const line = {
+          lineId: "line",
+          voiceKey: "",
+          role: "",
+          speaker: "guide",
+          speakerName: "Guide",
+          segments: [{ _tag: "Text" as const, text: "odd", styles: ["emphasis", "odd"] }],
+          read: false,
+        };
+        await Effect.runPromise(presenter.showLine(line, "skip"));
+        const odd = pixi.layers.dialogue.children[0]?.children[2]?.children[0];
+        expect(odd).toBeInstanceOf(Text);
+        expect((odd as Text).style.fontWeight).toBe("bold");
+        expect((odd as Text).style.fontStyle).toBe("italic");
+      },
+      {
+        bindings: {
+          ...bindings,
+          textStyles: {
+            emphasis: { fontWeight: "bold" },
+            odd: { fontWeight: "heavy", fontStyle: "Italic" },
+          },
+        },
+        logger: (message) => logged.push(message),
+      },
+    );
+    expect(logged).toContain("Invalid font weight of text style odd: heavy");
+  });
 
   it("plays nothing for a custom vfx and logs each name once at debug level", async () => {
     const debug: Array<string> = [];

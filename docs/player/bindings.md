@@ -63,7 +63,9 @@ flow:
   Anchors have `x` plus optional `y` and `scale`; framing has `zoom` plus
   optional `x` and `y`; CG layouts have `fit: cover|contain` plus optional
   `scale`, `x`, and `y`; text styles accept `fontWeight`, `fontStyle`, `color`,
-  `alpha`, `scale`, and `letterSpacing`.
+  `alpha`, `scale`, and `letterSpacing`. `fontWeight` is `normal`, `bold`,
+  `bolder`, `lighter`, or `100` to `900` in hundreds, and `fontStyle` is
+  `normal`, `italic`, or `oblique`; the web player logs and ignores another.
 - `music.moods`, `sfx`, and `vfx` are keyed by values used by compiled
   documents. `sequences` values contain `video`; `voice.pattern` is a
   `{voiceKey}` path template.

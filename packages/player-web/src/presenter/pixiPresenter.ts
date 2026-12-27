@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Stream, type Scope } from "effect";
+import { Context, Effect, Layer, Schema, Stream, type Scope } from "effect";
 import type {
   Bindings,
   ChoiceView,
@@ -31,6 +31,28 @@ import { appear, launch, vanish } from "../engine/presence.js";
 import { sceneMotion } from "../motion.js";
 import { Color, Graphics } from "pixi.js";
 import type { Theme } from "../engine/types.js";
+
+/** The font styles PixiJS declares. Canvas drops the whole font for a word it cannot read. */
+const isFontStyle = Schema.is(Schema.Literals(["normal", "italic", "oblique"]));
+
+/** The font weights PixiJS declares. */
+const isFontWeight = Schema.is(
+  Schema.Literals([
+    "normal",
+    "bold",
+    "bolder",
+    "lighter",
+    "100",
+    "200",
+    "300",
+    "400",
+    "500",
+    "600",
+    "700",
+    "800",
+    "900",
+  ]),
+);
 
 export interface PresenterOptions {
   readonly pixi: PixiAppShape;
@@ -180,13 +202,20 @@ export class PixiPresenter implements Presenter {
           this.logMissing(`Invalid colour of text style ${name}: ${style.color}`);
         }
       }
+      // CSS font keywords ignore case.
+      const styleWord = style.fontStyle?.toLowerCase();
+      const fontStyle = isFontStyle(styleWord) ? styleWord : undefined;
+      if (style.fontStyle != null && fontStyle === undefined) {
+        this.logMissing(`Invalid font style of text style ${name}: ${style.fontStyle}`);
+      }
+      const weightWord = style.fontWeight?.toLowerCase();
+      const fontWeight = isFontWeight(weightWord) ? weightWord : undefined;
+      if (style.fontWeight != null && fontWeight === undefined) {
+        this.logMissing(`Invalid font weight of text style ${name}: ${style.fontWeight}`);
+      }
       textStyles[name] = {
-        ...(style.fontWeight == null
-          ? {}
-          : { fontWeight: style.fontWeight as TextStyleBinding["fontWeight"] }),
-        ...(style.fontStyle == null
-          ? {}
-          : { fontStyle: style.fontStyle as TextStyleBinding["fontStyle"] }),
+        ...(fontWeight === undefined ? {} : { fontWeight }),
+        ...(fontStyle === undefined ? {} : { fontStyle }),
         ...(color === undefined ? {} : { color }),
         ...(style.alpha == null ? {} : { alpha: style.alpha }),
         ...(style.scale == null ? {} : { scale: style.scale }),
