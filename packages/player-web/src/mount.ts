@@ -371,8 +371,13 @@ export const mountPlayer = async (
       bundle: handle.bundle,
     };
   } catch (error) {
+    // The caller gets the mount's error, so a close that fails too is only logged.
+    await runtime.runPromise(
+      Scope.close(scope, Exit.fail(error)).pipe(
+        Effect.catchCause((cause) => Effect.logWarning("closing the failed mount failed", cause)),
+      ),
+    );
     await runtime.dispose();
-    await Scope.close(scope, Exit.fail(error));
     throw error;
   }
 };
