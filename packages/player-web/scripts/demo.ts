@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 const repo = resolve(import.meta.dir, "../../..");
+// The environment is read here, once, and used from `env` below.
+const env = process.env;
 const project = join(repo, "examples/player-demo");
 const web = join(project, "web");
 const output = mkdtempSync(join(tmpdir(), "lute-player-demo-"));
@@ -11,7 +13,7 @@ const wasm = join(output, "wasm");
 mkdirSync(wasm, { recursive: true });
 const assets = join(project, "assets");
 const binCandidates = [
-  process.env.LUTE_BIN,
+  env.LUTE_BIN,
   join(repo, "target/release/lute"),
   join(repo, "target/debug/lute"),
   "lute",
@@ -25,7 +27,7 @@ if (lute === undefined)
 const locales = join(project, "locales/bundle.json");
 const compile = Bun.spawnSync(
   [lute, "compile", "--project", project, "--locale-bundle", locales, "-o", bundle],
-  { cwd: repo, env: { ...process.env, LUTE_TELEMETRY: "0" }, stdout: "inherit", stderr: "inherit" },
+  { cwd: repo, env: { ...env, LUTE_TELEMETRY: "0" }, stdout: "inherit", stderr: "inherit" },
 );
 if (compile.exitCode !== 0) process.exit(compile.exitCode ?? 1);
 
@@ -62,7 +64,7 @@ cpSync(
   { recursive: true },
 );
 
-const port = Number.parseInt(process.env.PORT ?? "4173", 10);
+const port = Number.parseInt(env.PORT ?? "4173", 10);
 const contentType = (path: string): string =>
   path.endsWith(".html")
     ? "text/html; charset=utf-8"

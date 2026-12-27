@@ -20,16 +20,22 @@ import { Effect } from "effect";
 import { sound } from "@pixi/sound";
 import type { AssetBackend } from "./pixiAssets.js";
 
+/**
+ * Pixi's video parser, as the loader's parser type has it: there `load` may get
+ * no asset or loader, which the video parser needs and Pixi's loader always passes.
+ */
+const videoTextures: LoaderParser = {
+  ...loadVideoTextures,
+  load: (url, asset, loader) =>
+    asset === undefined || loader === undefined
+      ? Promise.reject(new Error(`cannot load the video ${url} without its asset and loader`))
+      : loadVideoTextures.load(url, asset, loader),
+};
+
 /** Create a private Pixi asset manager with the built-in image parsers attached. */
 const createAssetManager = (): AssetsClass => {
   const assets = new AssetsClass();
-  assets.loader.parsers.push(
-    loadJson,
-    loadTxt,
-    loadSvg,
-    loadTextures,
-    loadVideoTextures as unknown as LoaderParser,
-  );
+  assets.loader.parsers.push(loadJson, loadTxt, loadSvg, loadTextures, videoTextures);
   assets.resolver.parsers.push(resolveJsonUrl, resolveTextureUrl);
   assets.detections.push(detectDefaults, detectAvif, detectWebp, detectMp4, detectOgv, detectWebm);
   return assets;
