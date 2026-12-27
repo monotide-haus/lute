@@ -576,7 +576,7 @@ fn envelope_out_of_scope_quest_state_read_is_clean_in_check_project() {
 fn envelope_mixed_slot_span_collision_only_reconciles_the_in_scope_path() {
     // `run.out = user.upstream && scene.local` -- BOTH reads sit in the
     // SAME CEL slot, so `check_read` fires each with the IDENTICAL `Span`
-    // (defassign.rs has no per-path span within one slot). `user.upstream`
+    // (defassign/reads.rs has no per-path span within one slot). `user.upstream`
     // is Guaranteed at `x` (its only predecessor route, `y8`, sets it
     // unconditionally) -- reconciled away. `scene.local` is scene-tier,
     // out of scope, and genuinely never set -- its E-MAYBE-UNSET at that
