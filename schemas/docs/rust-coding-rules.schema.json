@@ -1,17 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/conformance-catalog/conformance-catalog.schema.json",
-  "title": "Lute conformance suite catalog",
-  "description": "Fixture layout, exit codes, runtime conformance fixtures, diagnostic fixtures, and collected semantic IDs.",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/rust-coding-rules.schema.json",
+  "title": "Rust coding rules data",
+  "description": "Workspace lint decisions, enabled clippy lints with measured site counts, declined lints, and error-handling responses.",
   "type": "object",
   "required": [
     "$schema",
     "schemaVersion",
-    "fixtureFiles",
-    "exitCodes",
-    "fixtures",
-    "diagnosticFixtures",
-    "semanticFixtures"
+    "decisions",
+    "enabledLints",
+    "lints",
+    "panicPolicy"
   ],
   "additionalProperties": false,
   "properties": {
@@ -21,15 +20,15 @@
     "schemaVersion": {
       "const": 1
     },
-    "fixtureFiles": {
+    "decisions": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "required": [
           "id",
-          "file",
-          "role"
+          "topic",
+          "decision"
         ],
         "additionalProperties": false,
         "properties": {
@@ -37,24 +36,27 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
-          "file": {
+          "topic": {
             "type": "string"
           },
-          "role": {
+          "decision": {
             "type": "string"
           }
         }
       }
     },
-    "exitCodes": {
+    "enabledLints": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "required": [
           "id",
-          "code",
-          "meaning"
+          "lint",
+          "source",
+          "src",
+          "tests",
+          "autofix"
         ],
         "additionalProperties": false,
         "properties": {
@@ -62,49 +64,63 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
-          "code": {
+          "lint": {
             "type": "string"
           },
-          "meaning": {
+          "source": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "tests": {
+            "type": "string"
+          },
+          "autofix": {
             "type": "string"
           }
         }
       }
     },
-    "fixtures": {
+    "lints": {
+      "description": "The lints and groups not enabled. The shared Rust check reads this list as its decisions (`.agent-packs.yaml` `packs.rust.decisions`): a row whose `id` is a lint or group of its guide's starting block answers for leaving it out.",
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "required": [
           "id",
-          "fixture",
-          "contractSurfaceExercised"
+          "lintOrGroup",
+          "sites",
+          "reason"
         ],
         "additionalProperties": false,
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*$"
+            "pattern": "^[a-z][a-z0-9_-]*$"
           },
-          "fixture": {
+          "lintOrGroup": {
             "type": "string"
           },
-          "contractSurfaceExercised": {
+          "sites": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           }
         }
       }
     },
-    "diagnosticFixtures": {
+    "panicPolicy": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "required": [
           "id",
-          "fixture",
-          "diagnostics"
+          "situation",
+          "response"
         ],
         "additionalProperties": false,
         "properties": {
@@ -112,35 +128,10 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
-          "fixture": {
+          "situation": {
             "type": "string"
           },
-          "diagnostics": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "semanticFixtures": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "fixture",
-          "collectedSemanticIdsCompiledSource"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "fixture": {
-            "type": "string"
-          },
-          "collectedSemanticIdsCompiledSource": {
+          "response": {
             "type": "string"
           }
         }

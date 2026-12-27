@@ -2,7 +2,7 @@
 
 The bounded contexts of this repository, the contexts outside it that touch Lute, and the relationships between them.
 
-- Source data: [`context-map.json`](context-map.json) (shape: [`context-map.schema.json`](context-map.schema.json), cross-checks: [`context-map.invariants.json`](context-map.invariants.json))
+- Source data: [`context-map.json`](context-map.json) (shape: [`context-map.schema.json`](../../../schemas/docs/context-map.schema.json), cross-checks: [`context-map.invariants.json`](../../../schemas/docs/context-map.invariants.json) and [`context-map.repo-invariants.json`](../../../schemas/docs/context-map.repo-invariants.json))
 - Generated tables and graph: [`context-map.gen.md`](context-map.gen.md)
 
 Regenerate and verify with `python3 scripts/render-docs-tables.py` and `python3 scripts/render-docs-tables.py --check`; the `Docs` workflow runs the check.
@@ -11,13 +11,7 @@ Regenerate and verify with `python3 scripts/render-docs-tables.py` and `python3 
 
 Lute has five contexts. Each crate or package belongs to one of them.
 
-| context | what it owns | layers in `.agent-packs.yaml` |
-| --- | --- | --- |
-| `kernel` | spans, the manifest model, the execution-IR wire types | `foundation` |
-| `language` | parsing, checking, diagnostics, lowering to IR, the project model | `language` |
-| `runtime` | the pure step function, events, snapshots, the trace evaluator, the TypeScript runtime, conformance | `runtime`, `trace` |
-| `player` | the renderer-free player core and the web player | none yet |
-| `tooling` | the CLI and its launchers, the language server, WASM bindings, editors, benchmarks | `bindings`, `server`, `apps` |
+The Contexts table in [`context-map.gen.md`](context-map.gen.md) says what each one owns and which layers of `.agent-packs.yaml` it holds.
 
 The `codePaths` of every crate are the paths of the rust pack's `layers:` verbatim, and one layer belongs to one context, so the direction allowed between contexts is the layers' `mayImport`. The `crate-paths-are-layer-paths` invariant fails when `.agent-packs.yaml` and the map disagree. The TypeScript packages have no layers yet; their boundary is the package graph (`@lute-lang/player` imports `@lute-lang/runtime`, never the reverse).
 

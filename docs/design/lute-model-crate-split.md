@@ -44,10 +44,10 @@ The manifest has direct dependencies on `lute-core-span`, `lute-manifest`,
 | Revisions and edit operations | `revision.rs`, `diff.rs`, `patch.rs`, `patch/*` | Exact-input SHA-256 project revisions; semantic comparison; patch wire decoding; target/edit/preserve validation; staged source mutation; rebuild, diff, and preservation reporting. |
 
 The architectural audit and related inventories corroborate the seam: project
-build/reconciliation is a measured hot path (`docs/design/quality-audit-0.36/performance.md`),
+build/reconciliation is a measured hot path (`docs/records/quality-audit-0.36/performance.md`),
 while semantic graph/impact and patch/diff are separate consumers of an
-immutable model (`docs/design/phase3-inventory/project-model.md` and
-`docs/design/phase4-inventory/context-patch-diff.md`).
+immutable model (`docs/records/phase3-inventory/project-model.md` and
+`docs/records/phase4-inventory/context-patch-diff.md`).
 
 ### Direct consumers
 

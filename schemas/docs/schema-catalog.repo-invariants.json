@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "kind": "schema-catalog",
+  "invariants": [
+    {
+      "id": "schema-files-exist",
+      "rule": "Every cataloged schema file exists.",
+      "type": "paths-exist",
+      "values": "$.schemas[*].path"
+    },
+    {
+      "id": "derived-copies-exist",
+      "rule": "Every derived copy exists.",
+      "type": "paths-exist",
+      "values": "$.derivedCopies[*].path"
+    },
+    {
+      "id": "source-paths-exist",
+      "rule": "Every source path exists.",
+      "type": "paths-exist",
+      "values": "$.sources[*].path"
+    }
+  ]
+}

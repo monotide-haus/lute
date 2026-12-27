@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/monotide-haus/lute/docs/vocabulary/lute/vocabulary.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/vocabulary.schema.json",
   "title": "Lute repository vocabulary",
   "description": "The glossary of the repository: concepts with a preferred label in English and optionally Korean, a definition and the context that owns the word; the closed lists (enums) the code enforces; and the retired spellings (banned terms) with their replacement and the diagnostic that enforces the ban. Field names follow the team vocabulary scheme (prefLabel, hiddenLabel as banned terms, ownerContext); governance fields of the internal registry are not used in this public repository.",
   "type": "object",

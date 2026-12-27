@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "kind": "context-map",
+  "invariants": [
+    {
+      "id": "code-paths-exist",
+      "rule": "Every code path names files that exist in the repository.",
+      "type": "paths-exist",
+      "values": "$.contexts[*].codePaths[*]"
+    },
+    {
+      "id": "published-contracts-exist",
+      "rule": "Every published contract names files that exist in the repository.",
+      "type": "paths-exist",
+      "values": "$.contexts[*].publishedContracts[*]"
+    },
+    {
+      "id": "crate-paths-are-layer-paths",
+      "rule": "The crate code paths are exactly the crate paths of the rust pack's layers in .agent-packs.yaml (STD-CTX-4).",
+      "type": "same-paths-as-file",
+      "values": "$.contexts[*].codePaths[*]",
+      "prefix": "crates/",
+      "file": ".agent-packs.yaml"
+    },
+    {
+      "id": "source-paths-exist",
+      "rule": "Every source path exists in the repository.",
+      "type": "paths-exist",
+      "values": "$.sources[*].path"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "$schema": "./documents-by-role.schema.json",
+  "$schema": "../../schemas/docs/documents-by-role.schema.json",
   "schemaVersion": 1,
   "roles": [
     {

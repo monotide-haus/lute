@@ -4,20 +4,19 @@
 Dependency-free (Python 3 standard library only) so any contributor and public
 CI runner can regenerate or verify documentation tables without extra tooling.
 
-For every `<dir>/<name>.render.json` under `docs/` (or explicitly passed paths),
-this script reads:
-  - `<dir>/<name>.json`             (source data)
-  - `<dir>/<name>.schema.json`      (JSON Schema 2020-12 subset + document title)
-  - `<dir>/<name>.invariants.json`  (optional cross-reference and edge invariants)
-  - `<dir>/<name>.render.json`      (table and Mermaid graph layout)
+For every `schemas/docs/<name>.render.json` this script reads:
+  - `docs/**/<name>.json`                     (source data)
+  - `schemas/docs/<name>.schema.json`         (JSON Schema 2020-12 subset + document title)
+  - `schemas/docs/<name>.render.json`         (table and Mermaid graph layout)
+  - `schemas/docs/<name>.repo-invariants.json` (optional)
 
 Modes:
   python3 scripts/render-docs-tables.py          # write/update all `.gen.md`
   python3 scripts/render-docs-tables.py --check  # verify schemas, invariants, links, and byte-exact `.gen.md`
 
-Invariant types (`<name>.invariants.json`): `references` (every `values` item is in
-the `in` path or list of paths), `unique` (no `values` item repeats), `paths-exist`
-(every `values` glob matches a path under the repository root), `derived-edges`, and
+The repo invariants are the ones the `docs` pack has no type for; the others are
+in `<name>.invariants.json`, which the pack checks. Types: `paths-exist` (every
+`values` glob matches a path under the repository root), `derived-edges`, and
 `same-paths-as-file` (the `values` items that start with `prefix` are exactly the
 quoted `prefix...` strings in `file`).
 
@@ -37,6 +36,7 @@ from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
+SPEC_DIR = ROOT / "schemas/docs"
 
 MARKDOWN_LINK_RE = re.compile(
     r"\[[^\]\n]*\]\(\s*(?P<destination><[^>\n]+>|[^\s)\n]+)"
@@ -116,7 +116,7 @@ def eval_path(data: Any, expr: str) -> Any:
 
 
 def validate_schema(instance: Any, schema: dict[str, Any], path: str, errors: list[str]) -> None:
-    """Validate `instance` against the JSON Schema 2020-12 subset used in `docs/*/*.schema.json`."""
+    """Validate `instance` against the JSON Schema 2020-12 subset used in `schemas/docs/*.schema.json`."""
     if "const" in schema and instance != schema["const"]:
         errors.append(f"{path}: expected const {schema['const']!r}, got {instance!r}")
         return
@@ -178,25 +178,7 @@ def check_invariants(
     for inv in inv_spec.get("invariants", []):
         inv_id = inv.get("id", "<unnamed>")
         inv_type = inv.get("type")
-        if inv_type == "references":
-            values = eval_path(data, inv["values"])
-            sources = inv["in"] if isinstance(inv["in"], list) else [inv["in"]]
-            allowed = {item for source in sources for item in eval_path(data, source)}
-            for val in values:
-                if val not in allowed:
-                    errors.append(
-                        f"{label}: invariant {inv_id!r} failed: {val!r} not in {', '.join(sources)}"
-                    )
-        elif inv_type == "unique":
-            seen: set[Any] = set()
-            for val in eval_path(data, inv["values"]):
-                if val in seen:
-                    errors.append(
-                        f"{label}: invariant {inv_id!r} failed: {val!r} appears more than once "
-                        f"in {inv['values']}"
-                    )
-                seen.add(val)
-        elif inv_type == "paths-exist":
+        if inv_type == "paths-exist":
             for pattern in eval_path(data, inv["values"]):
                 if not glob.glob(pattern, root_dir=ROOT, recursive=True):
                     errors.append(
@@ -365,21 +347,12 @@ def check_markdown_links(
     return checked
 
 
-def discover_render_specs(explicit: list[str]) -> list[pathlib.Path]:
-    if explicit:
-        specs: list[pathlib.Path] = []
-        for raw in explicit:
-            p = pathlib.Path(raw).resolve()
-            if p.is_dir():
-                specs.extend(sorted(p.rglob("*.render.json")))
-            elif p.name.endswith(".render.json") and p.is_file():
-                specs.append(p)
-            else:
-                raise FileNotFoundError(f"not a directory or *.render.json file: {raw}")
-        return sorted(set(specs))
-    if not DOCS_DIR.is_dir():
-        return []
-    return sorted(DOCS_DIR.rglob("*.render.json"))
+def data_file(stem: str) -> pathlib.Path:
+    """The one `docs/**/<stem>.json` that `schemas/docs/<stem>.render.json` renders."""
+    found = sorted(DOCS_DIR.rglob(f"{stem}.json"))
+    if len(found) != 1:
+        raise FileNotFoundError(f"expected one data file docs/**/{stem}.json, found {len(found)}")
+    return found[0]
 
 
 def citing_markdown_files() -> list[pathlib.Path]:
@@ -408,19 +381,9 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Check that every .gen.md matches its JSON/schema/render spec and all links resolve.",
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Optional directories or *.render.json files (default: docs/**/*.render.json).",
-    )
     args = parser.parse_args(argv)
 
-    try:
-        render_paths = discover_render_specs(args.paths)
-    except FileNotFoundError as exc:
-        print(f"render-docs-tables: FATAL: {exc}", file=sys.stderr)
-        return 2
-
+    render_paths = sorted(SPEC_DIR.glob("*.render.json"))
     if not render_paths:
         mode = "checked" if args.check else "rendered"
         print(f"render-docs-tables: OK — 0 table specs {mode}.")
@@ -432,11 +395,14 @@ def main(argv: list[str] | None = None) -> int:
 
     for render_path in render_paths:
         stem = render_path.name[: -len(".render.json")]
-        base_dir = render_path.parent
-        data_path = base_dir / f"{stem}.json"
-        schema_path = base_dir / f"{stem}.schema.json"
-        inv_path = base_dir / f"{stem}.invariants.json"
-        gen_path = base_dir / f"{stem}.gen.md"
+        try:
+            data_path = data_file(stem)
+        except FileNotFoundError as exc:
+            print(f"render-docs-tables: FATAL: {exc}", file=sys.stderr)
+            return 2
+        schema_path = SPEC_DIR / f"{stem}.schema.json"
+        inv_path = SPEC_DIR / f"{stem}.repo-invariants.json"
+        gen_path = data_path.with_name(f"{stem}.gen.md")
 
         try:
             rel_label = str(data_path.relative_to(ROOT))
@@ -495,15 +461,14 @@ def main(argv: list[str] | None = None) -> int:
                 gen_path, rendered, anchor_cache, errors
             )
 
-    if not args.paths:
-        for md_file in citing_markdown_files():
-            total_links += check_markdown_links(
-                md_file,
-                md_file.read_text(encoding="utf-8"),
-                anchor_cache,
-                errors,
-                only_gen_targets=True,
-            )
+    for md_file in citing_markdown_files():
+        total_links += check_markdown_links(
+            md_file,
+            md_file.read_text(encoding="utf-8"),
+            anchor_cache,
+            errors,
+            only_gen_targets=True,
+        )
 
     if errors:
         print("render-docs-tables: DRIFT OR VALIDATION FAILURE\n", file=sys.stderr)
