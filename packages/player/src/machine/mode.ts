@@ -87,6 +87,12 @@ export const mode = initial.createStateConfig({
         },
         "auto.elapsed": ({ context }) =>
           context.autoPending ? { context: { autoPending: false } } : undefined,
+        // The load's confirm cancelled the timer of the line that stays.
+        "load.failed": ({ context }, enq) => {
+          if (context.line !== "shown" || context.overlayStack.length > 0) return;
+          emit(enq, { type: "auto.start", waitVoice: context.hasVoice });
+          return { context: { autoPending: true } };
+        },
         "load.done": ({ context }, enq) => {
           if (context.autoPending) emit(enq, { type: "auto.cancel" });
           emit(enq, { type: "mode.changed", mode: "normal" });

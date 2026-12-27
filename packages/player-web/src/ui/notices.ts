@@ -63,8 +63,16 @@ export class Notices extends Container {
     this.interactiveChildren = false;
   }
 
-  /** Show `text`, after the notices before it; one that is up or waiting is not told twice. */
+  /**
+   * Show `text`, after the notices before it. The one that is up, told again,
+   * holds its time again; one that waits is not queued twice.
+   */
   show(text: string): void {
+    if (this.queue[0] === text && this.card !== undefined) {
+      this.world.cancelNow(this.card);
+      this.hold(this.card, true);
+      return;
+    }
     if (this.queue.includes(text)) return;
     this.queue.push(text);
     if (this.queue.length === 1) this.next();
@@ -101,8 +109,15 @@ export class Notices extends Container {
     this.addChild(card);
     this.card = card;
     this.layout();
+    this.hold(card, false);
+  }
+
+  /** Bring `card` in, from where it is when `resume`, and let it leave after its time. */
+  private hold(card: Container, resume: boolean): void {
     const motion = uiMotion();
-    // The exit starts from a shown card, so it is made before the entrance hides it.
+    // The exit starts from a shown card, so it is made while the card is one.
+    const from = card.alpha;
+    card.alpha = 1;
     const leave = vanish(card, {
       duration: motion.exit,
       onGone: () => {
@@ -112,7 +127,8 @@ export class Notices extends Container {
         this.next();
       },
     });
-    launch(this.world, card, appear(card, { duration: motion.enter }));
+    card.alpha = from;
+    launch(this.world, card, appear(card, { duration: motion.enter, resume }));
     launch(this.world, card, delayed(motion.enter + MOTION.noticeHold, leave));
   }
 }

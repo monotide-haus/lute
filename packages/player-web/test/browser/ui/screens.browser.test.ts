@@ -5,6 +5,7 @@ import { Container, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent
 import type { PlayerAction, ScreenModel, Settings, SlotId, SlotInfo } from "@lute-lang/player";
 import { layer } from "../../../src/input/map.js";
 import { PixiApp } from "../../../src/engine/app.js";
+import type { Behaviour, WorldShape } from "../../../src/engine/types.js";
 import { BacklogScreen, HudScreen } from "../../../src/ui/screens/backlog.js";
 import {
   ConfirmScreen,
@@ -17,6 +18,7 @@ import {
 } from "../../../src/ui/screens/common.js";
 import { SaveLoadScreen } from "../../../src/ui/screens/save-load.js";
 import { SettingsScreen } from "../../../src/ui/screens/settings.js";
+import { Notices } from "../../../src/ui/notices.js";
 import { Ui } from "../../../src/ui/ui.js";
 import {
   Button,
@@ -750,4 +752,31 @@ it("Input layer consumes game keys while UI is open", async () => {
   open = false;
   document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await collect;
+});
+it("a notice told again while it is up holds its time again", () => {
+  // A world stepped by hand: no time passes but what the test gives.
+  const running = new Set<Behaviour>();
+  const world = {
+    launch: (_target: Container, behaviour: Behaviour) => void running.add(behaviour),
+    cancelNow: () => {
+      for (const behaviour of running) behaviour.dispose();
+      running.clear();
+    },
+  } as unknown as WorldShape;
+  const pass = (seconds: number) => {
+    for (let at = 0; at < seconds; at += 0.05)
+      for (const behaviour of running)
+        if (behaviour.update(0.05) === "done") {
+          running.delete(behaviour);
+          behaviour.dispose();
+        }
+  };
+  const notices = new Notices(theme, world, () => ({ width: 1280, left: 0, top: 0, scale: 1 }));
+  notices.show("Not saved.");
+  pass(4);
+  notices.show("Not saved.");
+  pass(4);
+  expect(notices.children.map((card) => card.alpha)).toEqual([1]);
+  pass(4);
+  expect(notices.children).toHaveLength(0);
 });

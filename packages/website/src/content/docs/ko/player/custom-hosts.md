@@ -362,7 +362,7 @@ factory와 `host.plugin`이 같은 tag를 처리하면 host handler가 우선하
 
 ## 저장이 실패할 때
 
-저장에 실패해도 이야기는 멈추지 않습니다. 플레이어는 실패를 기록하고, presenter에 `notify`가 있으면 `Presenter.notify`로 독자에게 알린 뒤 그 자리에 머뭅니다. line, choice, countdown, 열려 있던 overlay가 그대로입니다(확인 대화상자는 성공했을 때처럼 닫힙니다).
+저장에 실패해도 이야기는 멈추지 않습니다. 플레이어는 실패를 기록하고, presenter에 `notify`가 있으면 `Presenter.notify`로 독자에게 알린 뒤 그 자리에 머뭅니다. line, choice, countdown, 열려 있던 overlay가 그대로입니다. 다만 독자가 확인한 덮어쓰기, 삭제, 불러오기는 확인 대화상자와 그 화면을 이미 닫았으므로, 성공했을 때처럼 게임으로 돌아갑니다.
 
 | `PlayerNotice` | 알리는 때 |
 |---|---|
@@ -372,14 +372,14 @@ factory와 `host.plugin`이 같은 tag를 처리하면 host handler가 우선하
 | `SettingsNotSaved` | 바꾼 설정은 적용됐지만 저장되지 않음 |
 | `ProgressNotSaved` | 플레이 기록(읽기 기록이나 lineage)이 저장되지 않음. 저장 슬롯 이야기가 아니므로 저장을 잃은 것처럼 쓰지 마세요 |
 
-`notify`는 선택 사항입니다. 플레이어는 `notify`를 기다리지 않고, 실패하면 기록만 합니다. 알림은 입력과 focus를 가져가지 않고 스스로 사라지게 그리세요. 자동 저장과 `ProgressNotSaved`는 처음 실패했을 때 알리고, 그 사이에 같은 쓰기가 한 번 성공한 뒤에야 다시 알립니다. 저장이나 삭제는 일부만 반영됐을 수 있으므로 예전 저장이 남아 있다고 말하지 마세요.
+`notify`는 선택 사항입니다. 플레이어는 `notify`를 기다리지 않고, 실패하면 기록만 합니다. 알림은 입력과 focus를 가져가지 않고 스스로 사라지게 그리세요. 자동 저장과 `ProgressNotSaved`는 처음 실패했을 때 알리고, 그 사이에 같은 쓰기가 한 번 성공한 뒤에야 다시 알립니다. runtime이 거절한 lineage를 store가 버리지 못한 것은 기록만 합니다. 저장이나 삭제는 일부만 반영됐을 수 있으므로 예전 저장이 남아 있다고 말하지 마세요.
 
 불러오기는 무언가를 멈추기 전에 저장을 읽습니다. 그래서 읽지 못하는 저장을 불러오면 이야기는 계속 진행되고, 타이틀의 Continue나 불러오기는 타이틀에 머뭅니다. `Machine.playerMachine`을 직접 구동하는 호스트는 이때 `load.failed`를 보냅니다.
 
 ### store가 지켜야 할 것
 
 - **`KeyValueStore`**(`Stores.layer`와 `Stores.profileLayer`가 쓰는 것): 저장 공간이 찼을 때의 `BrowserKeyValueStore`처럼, 연산은 `KeyValueStoreError`로 실패시키세요. die하지 마세요.
-- 직접 만든 **`SaveStore`**: `save`, `delete`, `list`, `occupied`는 `SaveCorrupt`로, `load`는 `SaveCorrupt`나 `SaveIncompatible`로 실패시키세요. defect는 여전히 플레이어를 중단시킵니다.
+- 직접 만든 **`SaveStore`**: `save`, `delete`, `list`, `occupied`는 `SaveCorrupt`로, `load`는 `SaveCorrupt`나 `SaveIncompatible`로 실패시키세요. 독자가 요청한 작업에서 난 defect는 여전히 플레이어를 중단시키고, 자동 저장, lineage, 읽기 기록을 쓰다가 난 defect는 실패한 쓰기로 알립니다.
 - 직접 만든 **`ProfileStore`**: `markRead`, `unmarkRead`, `setLineage`는 `ProfileCorrupt`로 실패시키세요. `updateSettings`는 설정을 쓰기 전에 반환하므로, 실패한 쓰기는 하나씩 `settingsWriteFailures`(`Stream<ProfileCorrupt>`)로 내보내야 합니다. director가 이 stream을 읽습니다.
 
 플레이어를 시작할 때 store를 읽지 못하면 `LutePlayer.make`는 전처럼 실패합니다.

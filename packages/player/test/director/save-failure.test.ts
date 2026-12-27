@@ -259,6 +259,13 @@ describe("a save that cannot be read", () => {
         expect((yield* h.view).story).toBe("typing");
         yield* h.confirmLine;
         expect(yield* h.view).toMatchObject({ flow: "playing", story: "shown" });
+        // Auto play goes on: the confirm of a load stops its timer, the failed load runs it again.
+        yield* h.action({ type: "setSettings", settings: { autoDelay: 1 } });
+        yield* h.action({ type: "toggleAuto" });
+        yield* h.action({ type: "quickLoad" });
+        yield* h.action({ type: "confirm", yes: true });
+        yield* h.tick(1000);
+        expect((yield* h.view).story).toBe("choice");
       }),
     );
   });

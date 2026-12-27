@@ -376,7 +376,7 @@ Since 0.47 a profile also holds the **lineage** when one was written (see the cr
 
 ## When a save fails
 
-A save that fails does not halt the story. The player logs it, tells the reader through `Presenter.notify` when the presenter has one, and stays where it is: the line, the choice, its countdown and the open overlay are as they were (a confirm dialog closes, as it does when the operation succeeds).
+A save that fails does not halt the story. The player logs it, tells the reader through `Presenter.notify` when the presenter has one, and stays where it is: the line, the choice, its countdown and the open overlay are as they were. An overwrite, delete or load the reader confirmed has already closed the dialog and its screen: the player returns to the game, as on success.
 
 | `PlayerNotice` | Told when |
 |---|---|
@@ -386,14 +386,14 @@ A save that fails does not halt the story. The player logs it, tells the reader 
 | `SettingsNotSaved` | a settings change is in force but was not stored |
 | `ProgressNotSaved` | the record of the playthrough, its read history or lineage, was not stored; this is not a save, so do not word it as a lost one |
 
-`notify` is optional. The player never waits for it, and only logs it if it fails. Draw a notice that takes no input or focus and leaves by itself. The autosave and `ProgressNotSaved` are told when they first fail, and again only after such a write succeeded in between. A save or delete may have been written in part, so do not tell the reader that the old save is still there.
+`notify` is optional. The player never waits for it, and only logs it if it fails. Draw a notice that takes no input or focus and leaves by itself. The autosave and `ProgressNotSaved` are told when they first fail, and again only after such a write succeeded in between. A lineage the runtime refuses and the store cannot drop is only logged. A save or delete may have been written in part, so do not tell the reader that the old save is still there.
 
 A load reads its save before it stops anything. A save that cannot be read therefore leaves the story running, and Continue or a load from the title stays at the title. A host that drives `Machine.playerMachine` itself sends `load.failed` for this.
 
 ### What a store must do
 
 - **`KeyValueStore`** (the one `Stores.layer` and `Stores.profileLayer` use): fail an operation with `KeyValueStoreError`, as `BrowserKeyValueStore` does when storage is full. Do not die.
-- **`SaveStore`** of your own: fail `save`, `delete`, `list` and `occupied` with `SaveCorrupt`, and `load` with `SaveCorrupt` or `SaveIncompatible`. A defect still halts the player.
+- **`SaveStore`** of your own: fail `save`, `delete`, `list` and `occupied` with `SaveCorrupt`, and `load` with `SaveCorrupt` or `SaveIncompatible`. A defect in an operation the reader asked for still halts the player; one in a write of the autosave, the lineage or the read history is told as a failed write.
 - **`ProfileStore`** of your own: fail `markRead`, `unmarkRead` and `setLineage` with `ProfileCorrupt`. `updateSettings` returns before the settings are written, so give each failed write to `settingsWriteFailures`, a `Stream<ProfileCorrupt>` the director reads.
 
 A store that cannot be read when the player starts still fails `LutePlayer.make`.

@@ -7,6 +7,7 @@ import {
   type SlotInfo,
 } from "@lute-lang/player";
 import type { Theme } from "../../engine/types.js";
+import { graphemes } from "../../text/segments.js";
 import { Button, Panel, type Focusable } from "../widgets/index.js";
 import { ScreenView, type EmitAction } from "./common.js";
 
@@ -162,7 +163,7 @@ export class SaveLoadScreen extends ScreenView {
     const [first = "", second, ...more] = linesOf(text);
     let shown = text;
     if (second !== undefined && more.length > 0) {
-      const last = Array.from(second.trimEnd());
+      const last = [...graphemes(second.trimEnd(), this.model.locale)];
       while (last.length > 0 && linesOf(`${last.join("")}…`).length > 1) last.pop();
       shown = `${first.trimEnd()}\n${last.join("").trimEnd()}…`;
     }
