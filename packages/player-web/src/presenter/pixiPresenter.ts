@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, PubSub, Stream, type Scope } from "effect";
+import { Context, Effect, Layer, Stream, type Scope } from "effect";
 import type {
   Bindings,
   ChoiceView,
@@ -102,7 +102,6 @@ export class PixiPresenter implements Presenter {
   private readonly resolveEnded: PresenterOptions["resolveEnded"];
   private readonly dialogue: DialogueWindow;
   private readonly choice: ChoiceMenu;
-  private readonly choiceActions: PubSub.PubSub<PlayerAction>;
   private readonly missing = new Set<string>();
   private readonly customVfx = new Set<string>();
   /** Black cover over the scene (not the UI) while a restored stage is rebuilt. */
@@ -200,11 +199,9 @@ export class PixiPresenter implements Presenter {
     });
     this.dialogue.relayout(design);
     this.choice = new ChoiceMenu(this.pixi.layers.choice, this.theme, this.world);
-    this.choiceActions = Effect.runSync(PubSub.unbounded<PlayerAction>());
-    this.actions = Stream.tap(
-      Stream.merge(this.ui.actions, Stream.fromPubSub(this.choiceActions)),
-      () => options.beforeAction ?? Effect.void,
-    );
+    const beforeAction = options.beforeAction ?? Effect.void;
+    // A pick is one answer: `showChoice` resolves with it, and it is not an action too.
+    this.actions = Stream.tap(this.ui.actions, () => beforeAction);
     // Skipping leaves no screen effect on: all that is staged or said in skip mode clears them.
     const inMode = <A>(mode: PlayMode, effect: Effect.Effect<A>): Effect.Effect<A> =>
       mode === "skip" ? Effect.andThen(this.vfx.clear, effect) : effect;
@@ -214,7 +211,8 @@ export class PixiPresenter implements Presenter {
     this.revealLine = this.dialogue.reveal;
     this.clearLine = this.dialogue.clear;
     this.restore = (stage) => this.restoreStage(stage);
-    this.showChoice = (choice, remaining) => this.showChoiceInternal(choice, remaining);
+    this.showChoice = (choice, remaining) =>
+      Effect.tap(this.choice.show(choice, remaining), () => beforeAction);
     this.hideChoice = this.choice.hide;
     this.showScreen = (screen) => {
       const modal = ["Menu", "Backlog", "SaveLoad", "Settings", "Confirm"].includes(screen._tag);
@@ -455,18 +453,6 @@ export class PixiPresenter implements Presenter {
     curtain.visible = true;
     return curtain;
   };
-
-  private readonly showChoiceInternal = (
-    choice: ChoiceView,
-    remaining: Stream.Stream<number>,
-  ): Effect.Effect<string> =>
-    this.choice.show(choice, remaining).pipe(
-      Effect.tap((option) =>
-        Effect.sync(() => {
-          Effect.runSync(PubSub.publish(this.choiceActions, { type: "choose", option }));
-        }),
-      ),
-    );
 
   /** Offer a key to the open choice menu; false while no menu takes answers. */
   readonly handleChoiceKey = (key: string): boolean => this.choice.handleKey(key);
