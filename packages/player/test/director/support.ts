@@ -58,6 +58,8 @@ export interface Options {
   readonly stored?: Readonly<Record<string, string>>;
   /** Settings the profile holds before the player boots. */
   readonly settings?: SettingsChanges;
+  /** A `showChoice` of the test's own; also one a host without types could write (it may fail). */
+  readonly menu?: () => Effect.Effect<string, string>;
   /** A default-factory wrapper, or a pre-composed factory built from the loaded bundle. */
   readonly cueFactory?:
     | CueFactoryWrapper
@@ -149,6 +151,7 @@ export const harness = (options: Options = {}) =>
       actions: Stream.empty,
       ...(options.confirmsLines === undefined ? {} : { confirmsLines: options.confirmsLines }),
     };
+    if (options.menu !== undefined) Reflect.set(presenter, "showChoice", options.menu);
     const bindings = options.bindings ?? defaultBindings;
     if (options.settings !== undefined) yield* profile.updateSettings(options.settings);
     const director = yield* makeDirector({

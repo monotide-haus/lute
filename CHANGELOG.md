@@ -51,6 +51,7 @@ table.
 - A beat's `when` is no longer reported as impossible against the occasion's `raisedWhen` or the project's `terminal:` when something can run between the raise and the `when`: on a `select: sequence` occasion another beat of the same raise, under `judge: before` a quest with an `<objective on>` for the occasion (`<on>` handlers run after the beats). Where neither exists the report stands, and on such occasions it now comes from whole-project `check` only: `lute check <file>` cannot know whether anything runs there. A gate that can never hold is still reported. (#446, #457)
 - `@lute-lang/player-web`: a `mountPlayer` that fails now closes what it had opened (its canvas, listeners, audio and fibres) before it rejects, with the same error as before. It used to close nothing. (#467)
 - `@lute-lang/player-web`: a load or rollback during a camera transition can no longer leave the characters invisible. It did, until the next camera cue, when the transition's hiding half ended in the same frame as the restore's curtain.
+- `@lute-lang/player`: a presenter whose choice menu fails, or answers an option the menu does not have, now halts the player and logs why. It used to leave the reader at the choice with no menu, or to show the same menu again for ever. A menu that a timeout or an action answered is now interrupted. (#469)
 
 ## [0.55.0] - 2026-12-26
 

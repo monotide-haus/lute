@@ -13,6 +13,7 @@ import {
   SubscriptionRef,
 } from "effect";
 import { createActor } from "xstate";
+import { askMenu } from "./choice.js";
 import * as Runtime from "@lute-lang/runtime";
 import type { Errors } from "@lute-lang/runtime";
 import { derivePlayerView, isResumable, playerMachine } from "../machine/playerMachine.js";
@@ -770,26 +771,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
             );
       case "choice.show":
         return Effect.gen(function* () {
+          const menu = factory.choiceView(command.await, localeOf(currentSettings));
+          const seconds = SubscriptionRef.get(countdownRef);
           choiceFiber = yield* Effect.forkScoped(
-            Effect.gen(function* () {
-              const remaining = Stream.fromEffectRepeat(
-                Effect.andThen(Effect.sleep(100), SubscriptionRef.get(countdownRef)),
-              );
-              const option = yield* options.presenter.showChoice(
-                factory.choiceView(command.await, localeOf(currentSettings)),
-                remaining,
-              );
-              yield* offerEvent({ type: "choose", option });
-            }),
+            askMenu(options.presenter, menu, seconds, offerEvent, stopTimers),
           );
         });
       case "choice.hide":
-        return Effect.andThen(
-          Effect.sync(() => {
-            choiceFiber = undefined;
-          }),
-          options.presenter.hideChoice,
-        );
+        // A menu still open (a timeout or an action answered) is interrupted: it has no say left.
+        return closeChoice();
       case "bridge.call": {
         const handler = options.host?.bridge?.[command.await.tag];
         if (handler === undefined)

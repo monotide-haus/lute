@@ -131,7 +131,12 @@ export interface Presenter {
   readonly clearLine: Effect.Effect<void>;
   /** Rebuild the whole stage at once (load, rollback, presentation start). */
   readonly restore: (stage: Stage) => Effect.Effect<void>;
-  /** Show a choice menu; `remaining` streams seconds left for a timed choice. Resolves with the chosen option id. */
+  /**
+   * Show a choice menu; `remaining` streams seconds left for a timed choice.
+   * Resolves with the chosen option id. A menu that fails, or resolves with an
+   * id it was not given, halts the player. It is interrupted once the choice is
+   * answered another way, times out or is left.
+   */
   readonly showChoice: (
     choice: ChoiceView,
     remaining: Stream.Stream<number>,
