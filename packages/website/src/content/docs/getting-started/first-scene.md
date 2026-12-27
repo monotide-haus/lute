@@ -297,7 +297,7 @@ which lists every code:
 $ lute --explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
-A content line uses the old `:` speaker sigil, which `@` replaced — write `@speaker{…}: text` instead.
+A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
 
 Spec: dsl §7.1
 More: https://lute-lang.vercel.app/reference/diagnostics/#e-legacy-content-sigil

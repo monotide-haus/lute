@@ -16,7 +16,7 @@ A position `file:line:column` counts lines and columns from 1, and the column co
 
 ### E-ACCEPT-TARGET
 
-An `::accept` directive names no quest, gives `quest` a value that is not a quoted quest id, gives `at` a value other than `"nextRun"`, or targets a quest declared `accept="external"` that already activates with its parent (making the acceptance a no-op). Whole-project `check` also judges each quest an `::accept` or a reward kind's `effects.accepts` names: it must be declared in the project (did-you-mean) and accept-driven — not a quest with `start`, nor a subquest child that activates with its parent; a reward's is reported at its `target=` (or `kind=`) and names the reward.
+An `::accept` directive names no quest, gives `quest` a value that is not a quoted quest id, gives `at` a value other than `"nextRun"`, or targets a quest declared `accept="external"` that already activates with its parent (making the acceptance a no-op). Whole-project `check` also judges each quest an `::accept` or a reward kind's `effects.accepts` names: it must be declared in the project (did-you-mean) and accept-driven (not a quest with `start`, nor a subquest child that activates with its parent); a reward's is reported at its `target=` (or `kind=`) and names the reward.
 
 Spec: [dsl 0.21.0 §7a.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.24.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.25.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.25.0.md), [dsl 0.50.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md)
 
@@ -88,7 +88,7 @@ Spec: [dsl §4.4](/spec/), [dsl §4.5](/spec/)
 
 ### E-ATTR-TYPE
 
-An attribute's value does not match its declared type — for example a non-numeric `duration`/`zoom`/`shake`, a non-boolean flag, a bare identifier where a quoted string is required, or a value naming no member of its provider, domain, or entity kind. A `text` attribute (or the `code` beside one) is a quoted string: an `@ref` value is refused, since a `@def` has no translation of its own.
+An attribute's value does not match its declared type: for example, a non-numeric `duration`/`zoom`/`shake`, a non-boolean flag, a bare identifier where a quoted string is required, or a value naming no member of its provider, domain, or entity kind. A `text` attribute (or the `code` beside one) is a quoted string: an `@ref` value is refused, since a `@def` has no translation of its own.
 
 Spec: [dsl 0.51.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -100,19 +100,19 @@ Spec: [dsl 0.37.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-BAD-ENUM
 
-A value is not a member of the closed enum, domain, or entity kind it must belong to — for example a content line's `emotion=` outside the speaker's declared `emotions:`, or an entity id outside its kind.
+A value is not a member of the closed enum, domain, or entity kind it must belong to: for example, a content line's `emotion=` outside the speaker's declared `emotions:`, or an entity id outside its kind.
 
 Spec: [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
 ### E-BEAT-ATTR
 
-A beat's `on`, `target`, `priority`, or `once` attribute is malformed — an `on` that is not a name, a `target` on an occasion not declared `target: true`, a non-integer `priority`, a `once` outside `run`/`user`/`false`, a beat key with no `on`, a `when` reading the scene's own not-yet-existing `scene.*` state, or a `spentBy` beside `once: false` or a `share` key.
+A beat's `on`, `target`, `priority`, or `once` attribute is malformed: an `on` that is not a name, a `target` on an occasion not declared `target: true`, a non-integer `priority`, a `once` outside `run`/`user`/`false`, a beat key with no `on`, a `when` reading the scene's own not-yet-existing `scene.*` state, or a `spentBy` beside `once: false` or a `share` key.
 
 Spec: [dsl 0.21.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.21.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.28.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
 ### E-BEAT-ID-DUP
 
-Two declarations of one lore document share an id: a bundle `<beat>` id repeated, or an `<entry>` whose id is a `<beat>`'s — the beat's canonical id `<document id>.<id>` is also the entry's alias, so `visited()` or a play's `expect.winner` would name both.
+Two declarations of one lore document share an id: a bundle `<beat>` id repeated, or an `<entry>` whose id is a `<beat>`'s. The beat's canonical id `<document id>.<id>` is also the entry's alias, so `visited()` or a play's `expect.winner` would name both.
 
 Spec: [dsl 0.28.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
@@ -220,7 +220,7 @@ Spec: [dsl 0.4.0 §8.1](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### E-CEL-PROFILE
 
-A CEL expression uses a construct outside the restricted Lute-CEL profile — a disallowed function call, a comprehension macro, a map/struct literal, a bare identifier that is not a state path or def, a reserved internal token, or `visited(…)` used outside a condition slot. A `{{…}}` interpolation that is not a state path, a def `@ref`, or a declared host token (the message lists them; an undeclared bare name is told to declare it in a plugin's `hostTokens:` export).
+A CEL expression uses a construct outside the restricted Lute-CEL profile: a disallowed function call, a comprehension macro, a map/struct literal, a bare identifier that is not a state path or def, a reserved internal token, or `visited(…)` used outside a condition slot. A `{{…}}` interpolation that is not a state path, a def `@ref`, or a declared host token (the message lists them; an undeclared bare name is told to declare it in a plugin's `hostTokens:` export).
 
 Spec: [dsl §8.4](/spec/), [dsl 0.21.0 §7a.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md), [dsl 0.50.0 §4.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md)
 
@@ -238,7 +238,7 @@ Spec: [dsl 0.37.0 §3.3](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-CHAPTERS
 
-The project's `chapters:` is malformed — not a list of `{ on, scenes }` chains, a key that is neither (a chain names its occasion with `on:`, not `occasion:`), an entry that is no scene id, a scene listed twice, two chains on one occasion — or the manifest still uses the retired `sequence:` key; or a chain names an occasion no plugin declares (or, shape-only, a near-miss of one other beats answer), lists an id no scene declares (a bundle beat, lore entry or document is named as such), lists a scene whose own `on:` answers another occasion, or, on an occasion raised for a target, lists a scene with no `target:` (it would play for every target). A malformed chain is not applied; the other chains are. Reported at the manifest line — a missing `target:` at the scene's `id:` — and the documents are still checked.
+The project's `chapters:` is malformed: not a list of `{ on, scenes }` chains, a key that is neither (a chain names its occasion with `on:`, not `occasion:`), an entry that is no scene id, a scene listed twice, or two chains on one occasion. The code is also raised when the manifest still uses the retired `sequence:` key, or when a chain names an occasion no plugin declares (or, shape-only, a near-miss of one other beats answer), lists an id no scene declares (a bundle beat, lore entry or document is named as such), lists a scene whose own `on:` answers another occasion, or, on an occasion raised for a target, lists a scene with no `target:` (it would play for every target). A malformed chain is not applied; the other chains are. Reported at the manifest line (a missing `target:` at the scene's `id:`), and the documents are still checked.
 
 Spec: [dsl 0.28.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
@@ -250,7 +250,7 @@ Spec: [dsl 0.33.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-CHOICE-DUP
 
-A `<branch>` or `<hub>` declares two `<choice>` elements with the same `id`, but choice ids must be unique within their branch or hub; or a branch or hub with `prompt=` has a `<choice id="prompt">`, whose lineId would be the prompt's (`{prefix}.{branchOrHubId}.prompt`) — rename the choice.
+A `<branch>` or `<hub>` declares two `<choice>` elements with the same `id`, but choice ids must be unique within their branch or hub; or a branch or hub with `prompt=` has a `<choice id="prompt">`, whose lineId would be the prompt's (`{prefix}.{branchOrHubId}.prompt`). Rename the choice.
 
 Spec: [dsl §11.1](/spec/), [dsl 0.47.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md)
 
@@ -280,7 +280,7 @@ Spec: [dsl 0.24.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-CLOCK-END
 
-A `lute play`/`lute test` `advance:` step runs while a finite clock has ended, or starts past its last position — the clock already raised its last `dayEnd` and stopped, so play a `newRun` or end the script.
+A `lute play`/`lute test` `advance:` step runs while a finite clock has ended, or starts past its last position. The clock already raised its last `dayEnd` and stopped, so play a `newRun` or end the script.
 
 Spec: [dsl 0.27.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md)
 
@@ -292,11 +292,11 @@ Spec: [dsl §4.2](/spec/)
 
 ### E-COMPILE-COMPONENT
 
-A `::use` invocation reaches compilation still unresolved — used inside a `<timeline>` clip (not allowed), naming no resolvable component, or with args that do not match the component's params — a case the check gate should already have caught.
+A `::use` invocation reaches compilation still unresolved: used inside a `<timeline>` clip (not allowed), naming no resolvable component, or with args that do not match the component's params. The check gate should already have caught such a case.
 
 ### E-COMPILE-EXPAND
 
-A CEL slot or beat `when` fails to expand at compile time — an expansion cycle, an unknown def, or an arity mismatch.
+A CEL slot or beat `when` fails to expand at compile time: an expansion cycle, an unknown def, or an arity mismatch.
 
 ### E-COMPILE-INTERNAL
 
@@ -304,13 +304,13 @@ The compiler reached a state it cannot recover from; this is a Lute bug, so plea
 
 ### E-COMPONENT-ARG
 
-A `::use` invocation's arguments do not match the named component's declared params — an unknown argument, a missing required param, a value of the wrong type, an incompatible default, or (for a `speaker` param) an argument that is not a literal cast id.
+A `::use` invocation's arguments do not match the named component's declared params: an unknown argument, a missing required param, a value of the wrong type, an incompatible default, or (for a `speaker` param) an argument that is not a literal cast id.
 
 Spec: [dsl §13](/spec/), [dsl 0.24.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.26.0 §3.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.26.0.md)
 
 ### E-COMPONENT-BODY
 
-A component body contains a construct that is not presentational — a `::set`, `<branch>`, `<hub>`, `<timeline>`, `<objective>`, `<on>`, `::assert`, or `::retract` that writes or affects state, or a `::use` of an effectful inner component without declaring `effects: true` itself.
+A component body contains a construct that is not presentational: a `::set`, `<branch>`, `<hub>`, `<timeline>`, `<objective>`, `<on>`, `::assert`, or `::retract` that writes or affects state, or a `::use` of an effectful inner component without declaring `effects: true` itself.
 
 Spec: [dsl 0.4.0 §6.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -338,11 +338,11 @@ Spec: [dsl 0.36.0 §2.3](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-COMPONENT-PARSE
 
-A component file cannot be read, resolved, or parsed cleanly — an unresolvable `components:` import path, a missing `component:` name, or a malformed `params:` entry.
+A component file cannot be read, resolved, or parsed cleanly: an unresolvable `components:` import path, a missing `component:` name, or a malformed `params:` entry.
 
 ### E-COMPONENT-STATE
 
-A component body reads or writes ambient state directly — a CEL reference to a state path, a fact query, or a directive that declares state/bridge-result writes — instead of binding it through a param.
+A component body reads or writes ambient state directly (a CEL reference to a state path, a fact query, or a directive that declares state/bridge-result writes) instead of binding it through a param.
 
 Spec: [dsl 0.4.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.4.0 §6.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -378,7 +378,7 @@ Spec: [dsl §4.1](/spec/)
 
 ### E-CONN-PROFILE
 
-An `after` prerequisite formula uses a construct outside the restricted prerequisite profile — anything other than `visited(…)`/`completed(…)`/`active(…)` atoms combined with `&&`/`||` and parentheses.
+An `after` prerequisite formula uses a construct outside the restricted prerequisite profile: anything other than `visited(…)`/`completed(…)`/`active(…)` atoms combined with `&&`/`||` and parentheses.
 
 Spec: [dsl §4.1](/spec/)
 
@@ -390,7 +390,7 @@ Spec: [dsl §2.3](/spec/), [dsl §4.1](/spec/)
 
 ### E-CONN-UNREACHABLE
 
-A scene, quest, or beat is provably unreachable — no evaluation order can ever satisfy its `after` prerequisite.
+A scene, quest, or beat is provably unreachable: no evaluation order can ever satisfy its `after` prerequisite.
 
 Spec: [dsl §4.1](/spec/), [dsl §4.2](/spec/)
 
@@ -462,7 +462,7 @@ Spec: [dsl §7.2](/spec/)
 
 ### E-DEF-DECL
 
-A `defs:` entry is malformed — not a CEL string or a `{ type?, params?, cel }` mapping, an unknown key, a missing `cel:`, or a `type:` that is neither inferable from the body nor consistent with it.
+A `defs:` entry is malformed: not a CEL string or a `{ type?, params?, cel }` mapping, an unknown key, a missing `cel:`, or a `type:` that is neither inferable from the body nor consistent with it.
 
 Spec: [dsl 0.21.0 §7b](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md)
 
@@ -552,7 +552,7 @@ Spec: [dsl 0.3.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 ### E-DOMAIN-NAME-CLASH
 
-One name is declared both as an `enums:` domain and as an entity kind — in one document or across the schemas a document merges. Enums and entity kinds share one domain namespace, so the kind's members would silently replace the enum's wherever the name types a value.
+One name is declared both as an `enums:` domain and as an entity kind, in one document or across the schemas a document merges. Enums and entity kinds share one domain namespace, so the kind's members would silently replace the enum's wherever the name types a value.
 
 ### E-DOMAIN-UNKNOWN
 
@@ -568,7 +568,7 @@ Spec: [dsl §11.1](/spec/), [dsl §7.3.2](/spec/)
 
 ### E-DUP-LINE-CODE
 
-Two content lines from the same speaker share the same `:line` `code=`, though a (speaker, code) pair must be unique — it is the voice-key/i18n identity join key. Likewise two calls of one directive with `text` attributes in one identity scope sharing `code=`: a (directive, code) pair is the localization identity of its `text` attributes.
+Two content lines from the same speaker share the same `:line` `code=`, though a (speaker, code) pair must be unique. It is the voice-key/i18n identity join key. Likewise two calls of one directive with `text` attributes in one identity scope sharing `code=`: a (directive, code) pair is the localization identity of its `text` attributes.
 
 Spec: [dsl §12](/spec/), [dsl 0.51.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -578,7 +578,7 @@ Two `<track>`s in a `<timeline>` share the same track key.
 
 ### E-DUP-VOICEKEY
 
-Two lines whose plain text (inline modifier markup removed) differs compile to the same `voiceKey`, so one recording would voice both — usually because the `voiceKey` template lacks `{prefix}` and collides across documents.
+Two lines whose plain text (inline modifier markup removed) differs compile to the same `voiceKey`, so one recording would voice both. This usually happens because the `voiceKey` template lacks `{prefix}` and collides across documents.
 
 Spec: [dsl 0.37.0 §3.6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
 
@@ -614,13 +614,13 @@ Spec: [dsl 0.3.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### E-ENTITY-KIND-SHAPE
 
-An entity kind declaration is malformed — it declares neither or both of `members:`/`open:`, has an unknown key, lists a member more than once, or a `labels:`/`add:` entry names a member the kind doesn't have or targets an `open:`/unknown kind; a YAML list must be rewritten as `{ members: [...] }`.
+An entity kind declaration is malformed: it declares neither or both of `members:`/`open:`, has an unknown key, lists a member more than once, or a `labels:`/`add:` entry names a member the kind doesn't have or targets an `open:`/unknown kind; a YAML list must be rewritten as `{ members: [...] }`.
 
 Spec: [dsl 0.3.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.26.0 §2.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.26.0.md), [dsl 0.27.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md), [dsl 0.46.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.46.0.md)
 
 ### E-ENTRY-ATTR
 
-A `<entry>` attribute has a malformed shape — a non-quoted-string value, a missing or invalid `id`, or a `series=`/`order=` authored under a document-level `series:`.
+A `<entry>` attribute has a malformed shape: a non-quoted-string value, a missing or invalid `id`, or a `series=`/`order=` authored under a document-level `series:`.
 
 Spec: [dsl 0.19.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.19.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md)
 
@@ -744,7 +744,7 @@ A document's frontmatter key, declared by an active plugin, holds a value whose 
 
 ### E-GRAMMAR-NOT-ADMITTED
 
-A document uses a construct its document kind's grammar forbids in that context — such as a `<quest>` in a scene, anything but `<on>`/`<objective>` at a quest's top level (a quest runs only its handlers and objective bodies), `<hub>`/`<timeline>` anywhere in a quest, or staging/choices in a lore `<entry>`.
+A document uses a construct its document kind's grammar forbids in that context, such as a `<quest>` in a scene, anything but `<on>`/`<objective>` at a quest's top level (a quest runs only its handlers and objective bodies), `<hub>`/`<timeline>` anywhere in a quest, or staging/choices in a lore `<entry>`.
 
 Spec: [dsl 0.2.0 §3.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md), [dsl 0.2.0 §6.7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md), [dsl 0.19.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.52.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
@@ -768,13 +768,13 @@ Spec: [dsl 0.37.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-INTERP-BRACE
 
-A `{{…}}` marker in line text directly follows an odd run of literal `{`, which compiled text cannot tell apart from the marker — or a marker in line text or a label opens on a literal brace run (`{{{run.a}}`: its expression begins with `{`) — or a `::use` argument ending in a plain `{{` is spliced right before one and swallows it. Put a character between the braces and the marker, or show each brace from a string state path; in an argument write a literal `{{` as `\\{{`.
+A `{{…}}` marker in line text directly follows an odd run of literal `{`, which compiled text cannot tell apart from the marker. The code is also raised when a marker in line text or a label opens on a literal brace run (`{{{run.a}}`: its expression begins with `{`), or when a `::use` argument ending in a plain `{{` is spliced right before one and swallows it. Put a character between the braces and the marker, or show each brace from a string state path; in an argument write a literal `{{` as `\\{{`.
 
 Spec: [dsl 0.52.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md), [dsl 0.53.0 §8](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md)
 
 ### E-INTERP-DEF
 
-A `{{@def}}` interpolation cannot inline into one standalone expression — its body has an expansion cycle, reads `$`, or fails to parse.
+A `{{@def}}` interpolation cannot inline into one standalone expression: its body has an expansion cycle, reads `$`, or fails to parse.
 
 ### E-INTERP-UNTERMINATED
 
@@ -814,7 +814,7 @@ Spec: [dsl 0.12.0](https://github.com/journeyWorker/lute/blob/main/docs/proposal
 
 ### E-JUMP-INTO-BODY
 
-A `::jump` targets a label in a body that runs as its own range — a `<hub>` option or `<return>` body, an `<on>` or `<objective>` body, an entry or a beat — from outside that body. A jump stays in its own body or leaves `<hub>` option and `<return>` bodies for a label in a body around them (after the hub); `<choice>` bodies of a `<branch>` and `<match>` arms are part of the body around them, and a scene's sections are one body.
+A `::jump` targets a label in a body that runs as its own range (a `<hub>` option or `<return>` body, an `<on>` or `<objective>` body, an entry or a beat) from outside that body. A jump stays in its own body or leaves `<hub>` option and `<return>` bodies for a label in a body around them (after the hub); `<choice>` bodies of a `<branch>` and `<match>` arms are part of the body around them, and a scene's sections are one body.
 
 Spec: [dsl 0.52.0 §5.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
@@ -862,7 +862,7 @@ Spec: [dsl 0.3.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 ### E-L10N-MARKERS
 
-A translated text — a line, an option label, a prompt or a directive `text` attribute — does not show its source's `{{…}}` markers: a marker does not parse (a marker opened on a literal brace, `{{{run.a}}`; at `lute loc import` also a line's `{{` with no `}}`, which `compile` reports as `E-L10N-MODIFIERS`), or the markers are not the source's, each as often (any order; the spaces at a marker's edges do not count, a space inside it or a format hint does). The runtime would show such a marker verbatim, so the translation is not merged; `lute loc import` refuses a marker that does not parse.
+A translated text (a line, an option label, a prompt or a directive `text` attribute) does not show its source's `{{…}}` markers: a marker does not parse (a marker opened on a literal brace, `{{{run.a}}`; at `lute loc import` also a line's `{{` with no `}}`, which `compile` reports as `E-L10N-MODIFIERS`), or the markers are not the source's, each as often (any order; the spaces at a marker's edges do not count, a space inside it or a format hint does). The runtime would show such a marker verbatim, so the translation is not merged; `lute loc import` refuses a marker that does not parse.
 
 Spec: [dsl 0.53.0 §8.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md)
 
@@ -874,13 +874,13 @@ Spec: [dsl 0.37.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-LABEL-DUP
 
-A label name — a `::label{name}` — is declared more than once anywhere in the document; every label shares one document-wide namespace.
+A label name (a `::label{name}`) is declared more than once anywhere in the document; every label shares one document-wide namespace.
 
 Spec: [dsl 0.12.0](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.12.0.md)
 
 ### E-LEGACY-CONTENT-SIGIL
 
-A content line uses the old `:` speaker sigil, which `@` replaced — write `@speaker{…}: text` instead.
+A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
 
 Spec: [dsl §7.1](/spec/)
 
@@ -892,19 +892,19 @@ Spec: [dsl 0.51.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-LINE-ID-DUP
 
-Two localization units of the project — lines, choice and hub options, prompts, directive texts — compile to one final `lineId` (reported at the later unit, the first one related), as a `lineId` template without `{prefix}` can produce across documents. A `lineId` keys one translation, so `lute loc import` and `--locale-bundle` could not tell them apart. Whole-project `check` and `compile --project`.
+Two localization units of the project (lines, choice and hub options, prompts, directive texts) compile to one final `lineId` (reported at the later unit, the first one related), as a `lineId` template without `{prefix}` can produce across documents. A `lineId` keys one translation, so `lute loc import` and `--locale-bundle` could not tell them apart. Whole-project `check` and `compile --project`.
 
 Spec: [dsl 0.51.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
 ### E-LINT-CONFIG
 
-`lute.lint.yaml` is malformed — a wrong-typed or unknown top-level key, a bad rule override, or a custom rule id that collides with a core rule id. Since 0.49.0 it also covers an `asset-exists` `options.providers` key that is none of the selector shapes (`<tag>`, `<tag>.<attr>`, `@<attr>`). A `rules:` id that is a checker code is named as one: a warning's level is set in `lute.project.yaml` `diagnostics:`, and an error cannot be re-levelled. Since 0.51.0 it also covers a custom rule whose keys do not fit its target: `when` on `target: pair`, a `pair` rule without `open` or `close`, or `open`, `close`, `inside` or `scope` on any other target.
+`lute.lint.yaml` is malformed: a wrong-typed or unknown top-level key, a bad rule override, or a custom rule id that collides with a core rule id. Since 0.49.0 it also covers an `asset-exists` `options.providers` key that is none of the selector shapes (`<tag>`, `<tag>.<attr>`, `@<attr>`). A `rules:` id that is a checker code is named as one: a warning's level is set in `lute.project.yaml` `diagnostics:`, and an error cannot be re-levelled. Since 0.51.0 it also covers a custom rule whose keys do not fit its target: `when` on `target: pair`, a `pair` rule without `open` or `close`, or `open`, `close`, `inside` or `scope` on any other target.
 
 Spec: [dsl 0.49.0 §7.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md), [dsl 0.50.0 §6.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md), [dsl 0.51.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
 ### E-LINT-EXPR
 
-A lint rule's predicate — `when`, or a `pair` rule's `open`, `close` or `inside` (named in the message) — fails to parse or resolve, or is mistyped, so that rule is skipped for the document.
+A lint rule's predicate (`when`, or a `pair` rule's `open`, `close` or `inside`, named in the message) fails to parse or resolve, or is mistyped, so that rule is skipped for the document.
 
 Spec: [dsl 0.51.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -914,7 +914,7 @@ A plugin or custom lint rule declaration is malformed, such as reusing a core ru
 
 ### E-LOCALE-BUNDLE
 
-`lute compile --locale-bundle` failed to merge a locale import file — bad syntax, a row with an empty `locale`, or a duplicate `lineId` for the same locale.
+`lute compile --locale-bundle` failed to merge a locale import file: bad syntax, a row with an empty `locale`, or a duplicate `lineId` for the same locale.
 
 ### E-LOGIC-CONTENT
 
@@ -938,7 +938,7 @@ Spec: [dsl 0.28.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-MANIFEST-KEY
 
-`lute.project.yaml` has a key it does not define — at the top level, in a profile, or in `identity:` — or a key another layer owns (a schema key such as `terminal:`, a document key that belongs under `defaults:`).
+`lute.project.yaml` has a key it does not define (at the top level, in a profile, or in `identity:`), or a key another layer owns (a schema key such as `terminal:`, a document key that belongs under `defaults:`).
 
 Spec: [dsl 0.28.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
@@ -960,7 +960,7 @@ Spec: [dsl 0.27.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-MAYBE-UNSET
 
-A state path is read where it may not yet be set — no default, no dominating `::set`, and no guard proves it is set.
+A state path is read where it may not yet be set: no default, no dominating `::set`, and no guard proves it is set.
 
 Spec: [dsl §9.4](/spec/)
 
@@ -972,7 +972,7 @@ Spec: [dsl 0.30.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-META-MISSING
 
-A required frontmatter key — such as `character`/`season`/`episode`, or an `id:` — is missing from a document that must declare scene identity.
+A required frontmatter key (such as `character`/`season`/`episode`, or an `id:`) is missing from a document that must declare scene identity.
 
 Spec: [dsl 0.15.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md), [dsl 0.15.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md)
 
@@ -986,7 +986,7 @@ A document declares a top-level meta key that is neither a core key nor owned by
 
 ### E-META-VALUE
 
-A frontmatter value has the wrong shape — a malformed `extra:` mapping or key, a `series:` that is not a name, a malformed `cast:`/`enums:`/`terminal:` entry (in `terminal:`'s long form, a key other than `when`/`persists` or a `persists` that is not `true`/`false`), `persists: true` on a `terminal:` that reads only run state (its ending cannot outlive the run), or a bad `effects:` flag.
+A frontmatter value has the wrong shape: a malformed `extra:` mapping or key, a `series:` that is not a name, a malformed `cast:`/`enums:`/`terminal:` entry (in `terminal:`'s long form, a key other than `when`/`persists` or a `persists` that is not `true`/`false`), `persists: true` on a `terminal:` that reads only run state (its ending cannot outlive the run), or a bad `effects:` flag.
 
 Spec: [dsl 0.15.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md), [dsl 0.19.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.23.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md), [dsl 0.29.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.29.0.md)
 
@@ -1022,7 +1022,7 @@ Spec: [dsl §7.3](/spec/)
 
 ### E-NONEXHAUSTIVE
 
-A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms — the message names the missing values or the first uncovered gap.
+A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms. The message names the missing values or the first uncovered gap.
 
 Spec: [dsl 0.18.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.18.0.md), [dsl §11.2](/spec/)
 
@@ -1050,7 +1050,7 @@ An `<objective>` carries both a `quest=` subquest reference and a non-empty `don
 
 ### E-OBJECTIVE-TITLE-INTERP
 
-An `<objective title>` holds `{{` — a marker, escaped or not — but a quest UI shows the title as written, so it takes no `{{…}}`. Write the title as plain text and show a value that changes in a line.
+An `<objective title>` holds `{{` (a marker, escaped or not), but a quest UI shows the title as written, so it takes no `{{…}}`. Write the title as plain text and show a value that changes in a line.
 
 Spec: [dsl 0.52.0 §6.7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
@@ -1074,7 +1074,7 @@ Spec: [dsl 0.21.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-ON-NO-EVENT
 
-An `<on>` has no `event` attribute — every `<on>` must be anchored to a discrete event.
+An `<on>` has no `event` attribute. Every `<on>` must be anchored to a discrete event.
 
 Spec: [dsl 0.2.0 §4.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md)
 
@@ -1130,7 +1130,7 @@ A `::set`/`::assert`/`::retract` or plugin directive is forbidden by the effecti
 
 ### E-PERMISSION-FACT
 
-A fact write — `::assert`/`::retract`, a plugin effect, or a seed fact — targets a relation the effective `factWrites` permission ceiling forbids.
+A fact write (`::assert`/`::retract`, a plugin effect, or a seed fact) targets a relation the effective `factWrites` permission ceiling forbids.
 
 ### E-PERMISSION-PROFILE
 
@@ -1146,17 +1146,17 @@ A `<reward>` is declared where the effective `rewards` permission ceiling forbid
 
 ### E-PERMISSION-STATE
 
-A state write — a `::set`, a choice `into=`, a state/plugin default initialization, or an unresolved plugin write path — targets a path the effective `stateWrites` permission ceiling forbids.
+A state write (a `::set`, a choice `into=`, a state/plugin default initialization, or an unresolved plugin write path) targets a path the effective `stateWrites` permission ceiling forbids.
 
 ### E-PERSIST-REMOVED
 
-A directive uses the removed `persist` attribute — `into=` alone records the run fact.
+A directive uses the removed `persist` attribute. `into=` alone records the run fact.
 
 Spec: [dsl 0.6.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.6.0.md)
 
 ### E-PLUGIN-ASSET-SEGMENT-TYPE
 
-A plugin's `assetKinds` export declares a segment type outside the four a segment position admits — `enum`, `number`, `string`, or `providerRef`.
+A plugin's `assetKinds` export declares a segment type outside the four a segment position admits: `enum`, `number`, `string`, or `providerRef`.
 
 ### E-PLUGIN-BRIDGE-BINDING
 
@@ -1178,7 +1178,7 @@ Spec: [dsl 0.50.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-PLUGIN-INVALID-DIRECTIVE
 
-A plugin directive declaration uses a `semantics:` flag outside the closed vocabulary, declares the same attribute name more than once, or declares an attribute `default:` that is not a value of the attribute's `type` (an integer defaulting a `double` is one); or a directive attribute or `stampAttrs` entry is typed `list`, `map` or `record`, which no authored attribute value can satisfy (structured values are not supported yet: give each field its own attribute, use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements); or a `stampAttrs` entry is typed `text`; or a directive whose `lower:` builds a staging record or runs a builtin hook declares `effects.raises`, which no such lowering carries to the host (only a `plugin` record does) — the raises are dropped.
+A plugin directive declaration uses a `semantics:` flag outside the closed vocabulary, declares the same attribute name more than once, or declares an attribute `default:` that is not a value of the attribute's `type` (an integer defaulting a `double` is one); or a directive attribute or `stampAttrs` entry is typed `list`, `map` or `record`, which no authored attribute value can satisfy (structured values are not supported yet: give each field its own attribute, use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements); or a `stampAttrs` entry is typed `text`; or a directive whose `lower:` builds a staging record or runs a builtin hook declares `effects.raises`, which no such lowering carries to the host (only a `plugin` record does). The raises are dropped.
 
 Spec: [dsl 0.49.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md), [dsl 0.51.0 §4.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md), [dsl 0.51.0 §5.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md), [dsl 0.51.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -1278,7 +1278,7 @@ Spec: [plugin §6.3](/spec/)
 
 ### E-PLURAL-FORM
 
-A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.
+A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|`: quoted forms, a `,` separator, a missing or empty form.
 
 Spec: [dsl 0.27.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md), [dsl 0.28.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
@@ -1338,7 +1338,7 @@ Spec: [dsl 0.2.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### E-QUEST-RESERVED-WRITE
 
-An `::set` writes a reserved, engine-populated path — `quest.<id>.state`, `objectives.<oid>.done`, an `entry.*` path, `prev.run.*`, `prev.season.*`, or `clock.*`.
+An `::set` writes a reserved, engine-populated path: `quest.<id>.state`, `objectives.<oid>.done`, an `entry.*` path, `prev.run.*`, `prev.season.*`, or `clock.*`.
 
 Spec: [dsl 0.2.0 §5.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md), [dsl 0.19.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md)
 
@@ -1372,7 +1372,7 @@ Spec: [dsl 0.4.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### E-RAISES-TARGET
 
-A declared raise's resolved target — the call's attribute value (an `@def` folded to its constant) or its declared `default:`, a reward's `target=`, or a literal — lies outside its occasion's `members:` (a literal: outside its entity kind), or no scene or beat answers the occasion for it (with a did-you-mean). A target that reads `occasion.target` is bound by the runtime and not judged; an attribute with no value and no `default:` raises nothing. A call in a component body is judged at each `::use`. Whole-project `check` only.
+A declared raise's resolved target lies outside its occasion's `members:` (a literal: outside its entity kind), or no scene or beat answers the occasion for it (with a did-you-mean). That target is the call's attribute value (an `@def` folded to its constant) or its declared `default:`, a reward's `target=`, or a literal. A target that reads `occasion.target` is bound by the runtime and not judged; an attribute with no value and no `default:` raises nothing. A call in a component body is judged at each `::use`. Whole-project `check` only.
 
 Spec: [dsl 0.51.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -1390,7 +1390,7 @@ Spec: [dsl §8.1](/spec/)
 
 ### E-REF-TYPE
 
-A `@ref` produces a type incompatible with the CEL slot, component-arg, or `{{…}}` interpolation position it fills — including a non-renderable produced type or a `:number` format hint on a non-number.
+A `@ref` produces a type incompatible with the CEL slot, component-arg, or `{{…}}` interpolation position it fills, including a non-renderable produced type or a `:number` format hint on a non-number.
 
 Spec: [dsl §8](/spec/), [dsl §7.6](/spec/), [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -1492,7 +1492,7 @@ Spec: [dsl 0.37.0 §3.5](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-RESERVED-NAME
 
-A declared name is one the language keeps for itself — a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list — so the name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.
+A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.
 
 Every reserved name, where it is refused and what to write instead: [Reserved names](/reference/reserved-names/).
 
@@ -1542,7 +1542,7 @@ Spec: [dsl 0.25.0 §1](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-RULE-GUARD-DEF
 
-A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references — the def is undeclared, its arity is wrong, or it is otherwise not usable in a guard.
+A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references: the def is undeclared, its arity is wrong, or it is otherwise not usable in a guard.
 
 ### E-RUN-OWNED-WRITE
 
@@ -1714,7 +1714,7 @@ A streaming continuation's template is not a scene with at least one section.
 
 ### E-STRING-ESCAPE
 
-A quoted attribute value uses a backslash escape other than the four defined ones (`\"`, `\\`, `\n`, `\t`), or `\{{` (a literal `{{`) in a value that does not take the label grammar — only a `<choice text>`, a `prompt` and a plugin `text` attribute do.
+A quoted attribute value uses a backslash escape other than the four defined ones (`\"`, `\\`, `\n`, `\t`), or `\{{` (a literal `{{`) in a value that does not take the label grammar. Only a `<choice text>`, a `prompt` and a plugin `text` attribute do.
 
 Spec: [dsl §4.4](/spec/), [dsl 0.52.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
@@ -1750,7 +1750,7 @@ Spec: [dsl 0.27.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### E-TEMPORAL-ARG
 
-A narrative-time value (`now()` etc.) is used somewhere other than an ordering comparison against another narrative-time value or `validAt`'s second argument — as a bare value, in arithmetic, indexing, field access, a list literal, or with `!=`.
+A narrative-time value (`now()` etc.) is used somewhere other than an ordering comparison against another narrative-time value or `validAt`'s second argument: as a bare value, in arithmetic, indexing, field access, a list literal, or with `!=`.
 
 Spec: [dsl 0.3.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
 
@@ -1844,13 +1844,13 @@ Spec: [dsl 0.4.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### E-TRACE-MOCK-PARSE
 
-A `--mock`/`mocks/*.yaml` file is malformed — invalid YAML, not a mapping, an unrecognized top-level key, or a `state:`/`facts:`/`choose:`/`events:`/`quests:` section with the wrong shape.
+A `--mock`/`mocks/*.yaml` file is malformed: invalid YAML, not a mapping, an unrecognized top-level key, or a `state:`/`facts:`/`choose:`/`events:`/`quests:` section with the wrong shape.
 
 Spec: [dsl 0.4.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.10.0 §8](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md)
 
 ### E-TRACE-MOCK-TYPE
 
-A mock or test seed's literal (`--state <path>=<literal>`, `state:`, `quests:`) or a test's `expect.state` value is not compatible with the path's reserved domain or declared type — for a `{ domain: K }`, `{ entity: K }` or enum path, not one of its members — or an answered bridge result lacks a field that content reads.
+A mock or test seed's literal (`--state <path>=<literal>`, `state:`, `quests:`) or a test's `expect.state` value is not compatible with the path's reserved domain or declared type (for a `{ domain: K }`, `{ entity: K }` or enum path, not one of its members), or an answered bridge result lacks a field that content reads.
 
 Spec: [dsl 0.4.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.24.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.27.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md)
 
@@ -1868,31 +1868,31 @@ Spec: [dsl §7.4](/spec/)
 
 ### E-TYPE-NUMBER
 
-A declaration is typed `number`, which is no longer a numeric type — a state row, a def or its parameter, a component parameter, a directive attribute, a bridge result, an occasion payload or a plugin state-shape field must choose `int` or `double`.
+A declaration is typed `number`, which is no longer a numeric type. A state row, a def or its parameter, a component parameter, a directive attribute, a bridge result, an occasion payload or a plugin state-shape field must choose `int` or `double`.
 
 Spec: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md)
 
 ### E-UNCLASSIFIED
 
-A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.
+A body line is no Lute construct (not a content line, directive, `::set` or known block, or a directive with text other than a comment after it), or a block stands where it cannot, such as a `<quest>` inside a section.
 
 Spec: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
 
 ### E-UNCLOSED-BRACE
 
-A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.
+A `{` has no closing `}` on its line (the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`), or an `@name(` in such a list has no `)` and so takes the `}`. The list or body cannot continue on the next line, so nothing else is reported for that line.
 
 Spec: [dsl §2.3](/spec/)
 
 ### E-UNCLOSED-QUOTE
 
-A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.
+A quoted value is never closed on its line (in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows). It cannot continue on the next line, so nothing else is reported for that line.
 
 Spec: [dsl §2.3](/spec/)
 
 ### E-UNCLOSED-TAG
 
-A block is never closed — its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>` — or a `</tag>` closes no open block.
+A block is never closed (its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>`), or a `</tag>` closes no open block.
 
 Spec: [dsl §5](/spec/), [dsl §7.3](/spec/)
 
@@ -1980,7 +1980,7 @@ Spec: [dsl §8](/spec/)
 
 ### E-WHEN-LITERAL-DOMAIN
 
-A `<when is="…">` literal falls outside the subject's decided finite domain — a foreign enum member (a typo), a number/bool literal against a mismatched domain, or `unset` on a subject that is never unset.
+A `<when is="…">` literal falls outside the subject's decided finite domain: a foreign enum member (a typo), a number/bool literal against a mismatched domain, or `unset` on a subject that is never unset.
 
 Spec: [dsl 0.4.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl §6.3](/spec/)
 
@@ -2034,13 +2034,13 @@ Spec: [dsl 0.21.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-BEAT-SPENT-AT-START
 
-A beat's `spentBy` already holds at the start of play (every state path at its default, only the seed facts, each quest `unset` until its `start` holds — a `start="true"` quest is already `active`) — often `spentBy` read as "repeat while", or an inverted `!holds(…)` copied from an old `when` — so the beat is spent before it can play: a `spentBy` beat stays spent once its condition has held. The message names the rewrite: `when: "!(…)"` (with `once: false` to repeat) for a beat that plays while the condition does not hold.
+A beat's `spentBy` already holds at the start of play (every state path at its default, only the seed facts, each quest `unset` until its `start` holds, while a `start="true"` quest is already `active`), so the beat is spent before it can play: a `spentBy` beat stays spent once its condition has held. Often `spentBy` was read as "repeat while", or an inverted `!holds(…)` was copied from an old `when`. The message names the rewrite: `when: "!(…)"` (with `once: false` to repeat) for a beat that plays while the condition does not hold.
 
 Spec: [dsl 0.27.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md), [dsl 0.28.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
 ### W-BEAT-UNRAISED
 
-A beat answers an occasion the clock's `raise:` map raises, and its `when` can hold only where the clock does not raise it — a `dayEnd` beat for a slot other than the day's last, a `dayStart` beat for a later slot of the day the run starts — or only at the last `dayEnd`, which the advance that ends the clock raises after `clock.ended` turns true, when a `terminal:` that holds with `clock.ended` has already ended the game. So it never plays. Answer an occasion raised where it holds, or change its `when`; for the last `dayEnd`, raise it before the clock ends or write `terminal:` so it holds only once the beat has played. A beat whose `when` holds where the run starts — the slot occasion or `dayStart` there, which the clock does not raise because no `advance:` stops there — is warned too, but it plays if the engine raises the occasion when a run starts: then declare `raiseAtStart: true` on the clock, which silences it; otherwise answer an occasion raised where it holds. A beat some declared raise reaches (a directive's or reward kind's `effects.raises` of its occasion, for its target or for any when it declares no `target:`) may be raised at any position, so it is not reported.
+A beat answers an occasion the clock's `raise:` map raises, and its `when` can hold only where the clock does not raise it (a `dayEnd` beat for a slot other than the day's last, a `dayStart` beat for a later slot of the day the run starts), or only at the last `dayEnd`, which the advance that ends the clock raises after `clock.ended` turns true, when a `terminal:` that holds with `clock.ended` has already ended the game. So it never plays. Answer an occasion raised where it holds, or change its `when`; for the last `dayEnd`, raise it before the clock ends or write `terminal:` so it holds only once the beat has played. A beat whose `when` holds where the run starts (the slot occasion or `dayStart` there, which the clock does not raise because no `advance:` stops there) is warned too, but it plays if the engine raises the occasion when a run starts: then declare `raiseAtStart: true` on the clock, which silences it; otherwise answer an occasion raised where it holds. A beat some declared raise reaches (a directive's or reward kind's `effects.raises` of its occasion, for its target or for any when it declares no `target:`) may be raised at any position, so it is not reported.
 
 Spec: [dsl 0.28.0](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md), [dsl 0.51.0 §4.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -2058,7 +2058,7 @@ Spec: [dsl 0.40.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-BINDINGS-VERSION-STALE
 
-The player bindings' `bindingsVersion` is not the toolchain line (the toolchain version's `MAJOR.MINOR`): older — update it to the line (`lute fix` does it); newer — upgrade the toolchain, do not downgrade the stamp; not `MAJOR.MINOR` — restamp it.
+The player bindings' `bindingsVersion` is not the toolchain line (the toolchain version's `MAJOR.MINOR`). If it is older, update it to the line (`lute fix` does it). If it is newer, upgrade the toolchain, do not downgrade the stamp. If it is not `MAJOR.MINOR`, restamp it.
 
 Spec: [dsl 0.47.0 §4.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md)
 
@@ -2094,7 +2094,7 @@ Spec: [dsl 0.28.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-CHAPTER-STALL
 
-A scene listed in a chain of the project's `chapters:` has its own `when:` that can stay false for good — it reads state the story may never set, or a window of the clock that closes: a `when` no raise of the chain's occasion meets (a `dayStart` chain whose scene needs the day the run starts, unless the clock declares `raiseAtStart: true` because the engine raises it there), or one that no later raise meets once the scene before it has played late (a slot of the last day of a clock that ends) — and the next listed scene's `after:` (the one the chain writes, or one it wrote itself) waits on it, so the chapters can stop there. A clock condition that a later raise still meets only delays the chain, and a condition over other `owner: engine` state is the engine's to make true; neither is reported. Only a chain stalls: a hand-written `after:` on a scene outside `chapters:` is itself the statement "wait for that scene" and never warns. If the scene may be skipped, let the next one follow the scene before it (`after: visited("<previous>")`; the skipped one still plays first while eligible, as it ranks higher); if it must play, make sure the story makes its condition true, or let its `when` hold at a later raise. A scene some declared raise reaches (`effects.raises`) may be raised at any position: a `when` that only the clock's schedule never meets is not reported, but one that has already expired by every position after the scene before it still is.
+A scene listed in a chain of the project's `chapters:` has its own `when:` that can stay false for good, and the next listed scene's `after:` (the one the chain writes, or one it wrote itself) waits on it, so the chapters can stop there. That condition reads state the story may never set, or a window of the clock that closes: a `when` no raise of the chain's occasion meets (a `dayStart` chain whose scene needs the day the run starts, unless the clock declares `raiseAtStart: true` because the engine raises it there), or one that no later raise meets once the scene before it has played late (a slot of the last day of a clock that ends). A clock condition that a later raise still meets only delays the chain, and a condition over other `owner: engine` state is the engine's to make true; neither is reported. Only a chain stalls: a hand-written `after:` on a scene outside `chapters:` is itself the statement "wait for that scene" and never warns. If the scene may be skipped, let the next one follow the scene before it (`after: visited("<previous>")`; the skipped one still plays first while eligible, as it ranks higher); if it must play, make sure the story makes its condition true, or let its `when` hold at a later raise. A scene some declared raise reaches (`effects.raises`) may be raised at any position: a `when` that only the clock's schedule never meets is not reported, but one that has already expired by every position after the scene before it still is.
 
 Spec: [dsl 0.28.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md), [dsl 0.29.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.29.0.md), [dsl 0.51.0 §4.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -2118,7 +2118,7 @@ Spec: [dsl 0.36.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### W-COMPONENT-UNVERIFIED
 
-A standalone component check has no caller in scope — either no project was resolved, or the resolved project has no document that `::use`s the component — so the verdict covers only the component's own frontmatter and body.
+A standalone component check has no caller in scope (either no project was resolved, or the resolved project has no document that `::use`s the component), so the verdict covers only the component's own frontmatter and body.
 
 Spec: [dsl 0.10.0 §9](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md)
 
@@ -2130,13 +2130,13 @@ Spec: [dsl 0.24.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### W-DEADLINE-BEFORE-WINDOW
 
-An objective's `done` can only hold at clock positions where its `by=` deadline already holds — typically a `visited` beat whose `when` opens after the deadline — so the deadline fails the objective before it can be done.
+An objective's `done` can only hold at clock positions where its `by=` deadline already holds, so the deadline fails the objective before it can be done. Typically this is a `visited` beat whose `when` opens after the deadline.
 
 Spec: [dsl 0.28.0](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
 ### W-DEADLINE-NEVER
 
-An objective's `by=` deadline can never hold — typically a moment past the end of a clock that ends — so it never fails the objective.
+An objective's `by=` deadline can never hold, so it never fails the objective. Typically it is a moment past the end of a clock that ends.
 
 Spec: [dsl 0.24.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -2154,7 +2154,7 @@ Spec: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### W-DERIVE-NO-RULES
 
-A relation declared `derive: true` has no rules that produce it, so it is legal but permanently empty — almost always a typo'd rule head.
+A relation declared `derive: true` has no rules that produce it, so it is legal but permanently empty. This is almost always a typo'd rule head.
 
 Spec: [dsl 0.3.0 §7.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
 
@@ -2166,7 +2166,7 @@ Spec: [dsl 0.26.0 §2.8](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### W-DOMAIN-UNREAD
 
-A declared domain is not read by any active construct — no directive attribute, content-line slot, plugin frontmatter key, state path, `relations:` argument, `per:`/`subsetOf:` family, or rule/condition query names it — so it enforces nothing.
+A declared domain is not read by any active construct. No directive attribute, content-line slot, plugin frontmatter key, state path, `relations:` argument, `per:`/`subsetOf:` family, or rule/condition query names it, so it enforces nothing.
 
 Spec: [dsl 0.10.0 §11.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md), [dsl 0.53.0 §6.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md)
 
@@ -2184,7 +2184,7 @@ Spec: [dsl 0.26.0 §8](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-EXIT-INERT
 
-A content line's `action` names a declared exit member of the `action` domain, but on a content line it has no staging effect — the character stays on stage.
+A content line's `action` names a declared exit member of the `action` domain, but on a content line it has no staging effect: the character stays on stage.
 
 Spec: [dsl 0.10.0 §11.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md)
 
@@ -2208,7 +2208,7 @@ Spec: [dsl 0.8.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/propo
 
 ### W-L10N-STALE
 
-A merged translation was made from a different source text than the record's current one — the line, option label or prompt changed after the `lute loc export` the translator worked from (its stored `sourceHash` differs). The translation is still merged; re-export and update it.
+A merged translation was made from a different source text than the record's current one: the line, option label or prompt changed after the `lute loc export` the translator worked from (its stored `sourceHash` differs). The translation is still merged; re-export and update it.
 
 Spec: [dsl 0.47.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md)
 
@@ -2244,7 +2244,7 @@ Spec: [dsl 0.31.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-OCCASION-NEVER-RAISED
 
-A scene, entry or bundle beat answers an occasion declared `raisedBy: declared` — the host raises it only through a directive's or reward kind's `effects.raises` — but no declared raise in the project reaches it (none raises the occasion for its `target:`, for `occasion.target`, or, when it declares no `target:`, for any target), so it never plays. Add a `raises` entry to the directive or reward kind that leads there, or drop `raisedBy: declared` if the host raises the occasion on its own. An occasion the project clock's `raise:` map raises is raised outside any declared raise and is not reported; a `lute play`/`lute test` step that raises the occasion is no raise (a test proves a test, not the game). Whole-project `check` only.
+A scene, entry or bundle beat answers an occasion declared `raisedBy: declared` (the host raises it only through a directive's or reward kind's `effects.raises`), but no declared raise in the project reaches it (none raises the occasion for its `target:`, for `occasion.target`, or, when it declares no `target:`, for any target), so it never plays. Add a `raises` entry to the directive or reward kind that leads there, or drop `raisedBy: declared` if the host raises the occasion on its own. An occasion the project clock's `raise:` map raises is raised outside any declared raise and is not reported; a `lute play`/`lute test` step that raises the occasion is no raise (a test proves a test, not the game). Whole-project `check` only.
 
 Spec: [dsl 0.51.0 §4.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -2272,7 +2272,7 @@ A manifest does not govern under the forced `--project` root and would have reso
 
 ### W-QUEST-HANDLER-DEAD
 
-A quest's `<on event="questFailed">` handler never runs because the quest can never fail — no `fail` condition, no required objective with a `by=` deadline, no failing required subquest, and no parent quest that could cascade-fail it.
+A quest's `<on event="questFailed">` handler never runs because the quest can never fail: no `fail` condition, no required objective with a `by=` deadline, no failing required subquest, and no parent quest that could cascade-fail it.
 
 Spec: [dsl 0.22.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.22.0.md)
 
@@ -2296,11 +2296,11 @@ Spec: [dsl 0.5.1 §1.4](https://github.com/journeyWorker/lute/blob/main/docs/pro
 
 ### W-QUEST-STATE-HAS
 
-A `has(quest.<id>.state)` guard is always true, since a quest's state is always assigned — `unset` until activation, then a real state — so the check tests nothing.
+A `has(quest.<id>.state)` guard is always true, since a quest's state is always assigned (`unset` until activation, then a real state), so the check tests nothing.
 
 ### W-QUEST-TIER-IMPLICIT
 
-A quest with no `tier=` (so it defaults to user-tier, persisting across runs) reads only run-tier state in its conditions — `run.*`, `clock.*` over a `run.*` day, run-tier facts, or subquests that are run-tier or flagged too, but not `visited()`, which a new run keeps — suggesting it (and its quest tree) was meant to reset each run.
+A quest with no `tier=` (so it defaults to user-tier, persisting across runs) reads only run-tier state in its conditions (`run.*`, `clock.*` over a `run.*` day, run-tier facts, or subquests that are run-tier or flagged too, but not `visited()`, which a new run keeps). This suggests it (and its quest tree) was meant to reset each run.
 
 ### W-RELATION-TIER-IMPLICIT
 
@@ -2310,7 +2310,7 @@ Spec: [dsl 0.28.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-RELATION-UNREAD
 
-A declared, non-reserved relation is written (asserted, seeded, or derived) but never read by any condition, rule body, or def — the facts it records change nothing.
+A declared, non-reserved relation is written (asserted, seeded, or derived) but never read by any condition, rule body, or def. The facts it records change nothing.
 
 Spec: [dsl 0.24.0](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -2334,7 +2334,7 @@ Spec: [dsl 0.31.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/prop
 
 ### W-SPENT-BY-REVERSIBLE
 
-A beat's `spentBy` can turn false again after it has held — it reads a fact some `::retract` / `::assert` or a directive's declared effect can undo, a season's state, facts or quest (reset each time the season opens), or a quest `rearm` returns to `unset` — but with no `once` written the beat stays spent for the rest of the run, unlike a condition judged afresh at each raise. The message names the rewrite: `once: false` with `when: "!(…)"` to judge it afresh, `once: season:<name>` for a season, or `once: run` to keep it spent on purpose (a written `once` silences the warning).
+A beat's `spentBy` can turn false again after it has held: it reads a fact some `::retract` / `::assert` or a directive's declared effect can undo, a season's state, facts or quest (reset each time the season opens), or a quest `rearm` returns to `unset`. But with no `once` written the beat stays spent for the rest of the run, unlike a condition judged afresh at each raise. The message names the rewrite: `once: false` with `when: "!(…)"` to judge it afresh, `once: season:<name>` for a season, or `once: run` to keep it spent on purpose (a written `once` silences the warning).
 
 Spec: [dsl 0.28.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 

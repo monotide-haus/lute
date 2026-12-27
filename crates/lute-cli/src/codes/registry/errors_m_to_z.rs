@@ -10,7 +10,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-MANIFEST-KEY",
-        summary: "`lute.project.yaml` has a key it does not define — at the top level, in a profile, or in `identity:` — or a key another layer owns (a schema key such as `terminal:`, a document key that belongs under `defaults:`).",
+        summary: "`lute.project.yaml` has a key it does not define (at the top level, in a profile, or in `identity:`), or a key another layer owns (a schema key such as `terminal:`, a document key that belongs under `defaults:`).",
         spec: &["dsl 0.28.0 §1"],
     },
     Code {
@@ -30,7 +30,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-MAYBE-UNSET",
-        summary: "A state path is read where it may not yet be set — no default, no dominating `::set`, and no guard proves it is set.",
+        summary: "A state path is read where it may not yet be set: no default, no dominating `::set`, and no guard proves it is set.",
         spec: &["dsl §9.4"],
     },
     Code {
@@ -40,7 +40,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-META-MISSING",
-        summary: "A required frontmatter key — such as `character`/`season`/`episode`, or an `id:` — is missing from a document that must declare scene identity.",
+        summary: "A required frontmatter key (such as `character`/`season`/`episode`, or an `id:`) is missing from a document that must declare scene identity.",
         spec: &["dsl 0.15.0 §2", "dsl 0.15.0 §4"],
     },
     Code {
@@ -55,7 +55,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-META-VALUE",
-        summary: "A frontmatter value has the wrong shape — a malformed `extra:` mapping or key, a `series:` that is not a name, a malformed `cast:`/`enums:`/`terminal:` entry (in `terminal:`'s long form, a key other than `when`/`persists` or a `persists` that is not `true`/`false`), `persists: true` on a `terminal:` that reads only run state (its ending cannot outlive the run), or a bad `effects:` flag.",
+        summary: "A frontmatter value has the wrong shape: a malformed `extra:` mapping or key, a `series:` that is not a name, a malformed `cast:`/`enums:`/`terminal:` entry (in `terminal:`'s long form, a key other than `when`/`persists` or a `persists` that is not `true`/`false`), `persists: true` on a `terminal:` that reads only run state (its ending cannot outlive the run), or a bad `effects:` flag.",
         spec: &[
             "dsl 0.15.0 §3",
             "dsl 0.19.0 §2.1",
@@ -90,7 +90,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-NONEXHAUSTIVE",
-        summary: "A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms — the message names the missing values or the first uncovered gap.",
+        summary: "A `<match>` has no `<otherwise>` and its subject's domain is not fully covered by the `<when>` arms. The message names the missing values or the first uncovered gap.",
         spec: &["dsl 0.18.0 §4", "dsl §11.2"],
     },
     Code {
@@ -120,7 +120,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-OBJECTIVE-TITLE-INTERP",
-        summary: "An `<objective title>` holds `{{` — a marker, escaped or not — but a quest UI shows the title as written, so it takes no `{{…}}`. Write the title as plain text and show a value that changes in a line.",
+        summary: "An `<objective title>` holds `{{` (a marker, escaped or not), but a quest UI shows the title as written, so it takes no `{{…}}`. Write the title as plain text and show a value that changes in a line.",
         spec: &["dsl 0.52.0 §6.7"],
     },
     Code {
@@ -140,7 +140,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-ON-NO-EVENT",
-        summary: "An `<on>` has no `event` attribute — every `<on>` must be anchored to a discrete event.",
+        summary: "An `<on>` has no `event` attribute. Every `<on>` must be anchored to a discrete event.",
         spec: &["dsl 0.2.0 §4.1"],
     },
     Code {
@@ -190,7 +190,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-PERMISSION-FACT",
-        summary: "A fact write — `::assert`/`::retract`, a plugin effect, or a seed fact — targets a relation the effective `factWrites` permission ceiling forbids.",
+        summary: "A fact write (`::assert`/`::retract`, a plugin effect, or a seed fact) targets a relation the effective `factWrites` permission ceiling forbids.",
         spec: &[],
     },
     Code {
@@ -210,17 +210,17 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-PERMISSION-STATE",
-        summary: "A state write — a `::set`, a choice `into=`, a state/plugin default initialization, or an unresolved plugin write path — targets a path the effective `stateWrites` permission ceiling forbids.",
+        summary: "A state write (a `::set`, a choice `into=`, a state/plugin default initialization, or an unresolved plugin write path) targets a path the effective `stateWrites` permission ceiling forbids.",
         spec: &[],
     },
     Code {
         code: "E-PERSIST-REMOVED",
-        summary: "A directive uses the removed `persist` attribute — `into=` alone records the run fact.",
+        summary: "A directive uses the removed `persist` attribute. `into=` alone records the run fact.",
         spec: &["dsl 0.6.0 §2.2"],
     },
     Code {
         code: "E-PLUGIN-ASSET-SEGMENT-TYPE",
-        summary: "A plugin's `assetKinds` export declares a segment type outside the four a segment position admits — `enum`, `number`, `string`, or `providerRef`.",
+        summary: "A plugin's `assetKinds` export declares a segment type outside the four a segment position admits: `enum`, `number`, `string`, or `providerRef`.",
         spec: &[],
     },
     Code {
@@ -240,7 +240,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-PLUGIN-INVALID-DIRECTIVE",
-        summary: "A plugin directive declaration uses a `semantics:` flag outside the closed vocabulary, declares the same attribute name more than once, or declares an attribute `default:` that is not a value of the attribute's `type` (an integer defaulting a `double` is one); or a directive attribute or `stampAttrs` entry is typed `list`, `map` or `record`, which no authored attribute value can satisfy (structured values are not supported yet: give each field its own attribute, use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements); or a `stampAttrs` entry is typed `text`; or a directive whose `lower:` builds a staging record or runs a builtin hook declares `effects.raises`, which no such lowering carries to the host (only a `plugin` record does) — the raises are dropped.",
+        summary: "A plugin directive declaration uses a `semantics:` flag outside the closed vocabulary, declares the same attribute name more than once, or declares an attribute `default:` that is not a value of the attribute's `type` (an integer defaulting a `double` is one); or a directive attribute or `stampAttrs` entry is typed `list`, `map` or `record`, which no authored attribute value can satisfy (structured values are not supported yet: give each field its own attribute, use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements); or a `stampAttrs` entry is typed `text`; or a directive whose `lower:` builds a staging record or runs a builtin hook declares `effects.raises`, which no such lowering carries to the host (only a `plugin` record does). The raises are dropped.",
         spec: &[
             "dsl 0.49.0 §3.2",
             "dsl 0.51.0 §4.2",
@@ -343,7 +343,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-PLURAL-FORM",
-        summary: "A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|` — quoted forms, a `,` separator, a missing or empty form.",
+        summary: "A `{{n:plural(…)}}` hint whose forms are not a bare singular and a bare plural separated by `|`: quoted forms, a `,` separator, a missing or empty form.",
         spec: &["dsl 0.27.0 §7", "dsl 0.28.0 §5"],
     },
     Code {
@@ -398,7 +398,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-QUEST-RESERVED-WRITE",
-        summary: "An `::set` writes a reserved, engine-populated path — `quest.<id>.state`, `objectives.<oid>.done`, an `entry.*` path, `prev.run.*`, `prev.season.*`, or `clock.*`.",
+        summary: "An `::set` writes a reserved, engine-populated path: `quest.<id>.state`, `objectives.<oid>.done`, an `entry.*` path, `prev.run.*`, `prev.season.*`, or `clock.*`.",
         spec: &["dsl 0.2.0 §5.4", "dsl 0.19.0 §5"],
     },
     Code {
@@ -428,7 +428,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RAISES-TARGET",
-        summary: "A declared raise's resolved target — the call's attribute value (an `@def` folded to its constant) or its declared `default:`, a reward's `target=`, or a literal — lies outside its occasion's `members:` (a literal: outside its entity kind), or no scene or beat answers the occasion for it (with a did-you-mean). A target that reads `occasion.target` is bound by the runtime and not judged; an attribute with no value and no `default:` raises nothing. A call in a component body is judged at each `::use`. Whole-project `check` only.",
+        summary: "A declared raise's resolved target lies outside its occasion's `members:` (a literal: outside its entity kind), or no scene or beat answers the occasion for it (with a did-you-mean). That target is the call's attribute value (an `@def` folded to its constant) or its declared `default:`, a reward's `target=`, or a literal. A target that reads `occasion.target` is bound by the runtime and not judged; an attribute with no value and no `default:` raises nothing. A call in a component body is judged at each `::use`. Whole-project `check` only.",
         spec: &["dsl 0.51.0 §4.3"],
     },
     Code {
@@ -443,7 +443,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-REF-TYPE",
-        summary: "A `@ref` produces a type incompatible with the CEL slot, component-arg, or `{{…}}` interpolation position it fills — including a non-renderable produced type or a `:number` format hint on a non-number.",
+        summary: "A `@ref` produces a type incompatible with the CEL slot, component-arg, or `{{…}}` interpolation position it fills, including a non-renderable produced type or a `:number` format hint on a non-number.",
         spec: &["dsl §8", "dsl §7.6", "dsl 0.24.0 §4"],
     },
     Code {
@@ -528,7 +528,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RESERVED-NAME",
-        summary: "A declared name is one the language keeps for itself — a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list — so the name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.",
+        summary: "A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.",
         spec: &["dsl 0.28.0 §1"],
     },
     Code {
@@ -573,7 +573,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RULE-GUARD-DEF",
-        summary: r#"A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references — the def is undeclared, its arity is wrong, or it is otherwise not usable in a guard."#,
+        summary: r#"A rule's `cel("...")` guard cannot expand its `@def`/`@def(args)` references: the def is undeclared, its arity is wrong, or it is otherwise not usable in a guard."#,
         spec: &[],
     },
     Code {
@@ -728,7 +728,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-STRING-ESCAPE",
-        summary: r#"A quoted attribute value uses a backslash escape other than the four defined ones (`\"`, `\\`, `\n`, `\t`), or `\{{` (a literal `{{`) in a value that does not take the label grammar — only a `<choice text>`, a `prompt` and a plugin `text` attribute do."#,
+        summary: r#"A quoted attribute value uses a backslash escape other than the four defined ones (`\"`, `\\`, `\n`, `\t`), or `\{{` (a literal `{{`) in a value that does not take the label grammar. Only a `<choice text>`, a `prompt` and a plugin `text` attribute do."#,
         spec: &["dsl §4.4", "dsl 0.52.0 §3.2"],
     },
     Code {
@@ -758,7 +758,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-TEMPORAL-ARG",
-        summary: "A narrative-time value (`now()` etc.) is used somewhere other than an ordering comparison against another narrative-time value or `validAt`'s second argument — as a bare value, in arithmetic, indexing, field access, a list literal, or with `!=`.",
+        summary: "A narrative-time value (`now()` etc.) is used somewhere other than an ordering comparison against another narrative-time value or `validAt`'s second argument: as a bare value, in arithmetic, indexing, field access, a list literal, or with `!=`.",
         spec: &["dsl 0.3.0 §6"],
     },
     Code {
@@ -843,12 +843,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-TRACE-MOCK-PARSE",
-        summary: "A `--mock`/`mocks/*.yaml` file is malformed — invalid YAML, not a mapping, an unrecognized top-level key, or a `state:`/`facts:`/`choose:`/`events:`/`quests:` section with the wrong shape.",
+        summary: "A `--mock`/`mocks/*.yaml` file is malformed: invalid YAML, not a mapping, an unrecognized top-level key, or a `state:`/`facts:`/`choose:`/`events:`/`quests:` section with the wrong shape.",
         spec: &["dsl 0.4.0 §4.3", "dsl 0.10.0 §8"],
     },
     Code {
         code: "E-TRACE-MOCK-TYPE",
-        summary: "A mock or test seed's literal (`--state <path>=<literal>`, `state:`, `quests:`) or a test's `expect.state` value is not compatible with the path's reserved domain or declared type — for a `{ domain: K }`, `{ entity: K }` or enum path, not one of its members — or an answered bridge result lacks a field that content reads.",
+        summary: "A mock or test seed's literal (`--state <path>=<literal>`, `state:`, `quests:`) or a test's `expect.state` value is not compatible with the path's reserved domain or declared type (for a `{ domain: K }`, `{ entity: K }` or enum path, not one of its members), or an answered bridge result lacks a field that content reads.",
         spec: &["dsl 0.4.0 §4.3", "dsl 0.24.0 §5", "dsl 0.27.0 §2"],
     },
     Code {
@@ -863,27 +863,27 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-TYPE-NUMBER",
-        summary: "A declaration is typed `number`, which is no longer a numeric type — a state row, a def or its parameter, a component parameter, a directive attribute, a bridge result, an occasion payload or a plugin state-shape field must choose `int` or `double`.",
+        summary: "A declaration is typed `number`, which is no longer a numeric type. A state row, a def or its parameter, a component parameter, a directive attribute, a bridge result, an occasion payload or a plugin state-shape field must choose `int` or `double`.",
         spec: &["dsl 0.41.0 §3.2"],
     },
     Code {
         code: "E-UNCLASSIFIED",
-        summary: "A body line is no Lute construct — not a content line, directive, `::set` or known block, or a directive with text other than a comment after it — or a block stands where it cannot, such as a `<quest>` inside a section.",
+        summary: "A body line is no Lute construct (not a content line, directive, `::set` or known block, or a directive with text other than a comment after it), or a block stands where it cannot, such as a `<quest>` inside a section.",
         spec: &["dsl 0.5.0 §2.1"],
     },
     Code {
         code: "E-UNCLOSED-BRACE",
-        summary: "A `{` has no closing `}` on its line — the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`, or an `@name(` in such a list has no `)` and so takes the `}` — and it cannot continue on the next line, so nothing else is reported for that line.",
+        summary: "A `{` has no closing `}` on its line (the attribute list of a directive or content line, or the body of a `::set`, `::assert` or `::retract`), or an `@name(` in such a list has no `)` and so takes the `}`. The list or body cannot continue on the next line, so nothing else is reported for that line.",
         spec: &["dsl §2.3"],
     },
     Code {
         code: "E-UNCLOSED-QUOTE",
-        summary: "A quoted value is never closed on its line — in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows — and it cannot continue on the next line, so nothing else is reported for that line.",
+        summary: "A quoted value is never closed on its line (in a `{…}` attribute list, in a `::set`, `::assert` or `::retract`, or in a `<tag …>` whose final `>` it swallows). It cannot continue on the next line, so nothing else is reported for that line.",
         spec: &["dsl §2.3"],
     },
     Code {
         code: "E-UNCLOSED-TAG",
-        summary: "A block is never closed — its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>` — or a `</tag>` closes no open block.",
+        summary: "A block is never closed (its body reaches the end of the file, a `## ` heading, or the close of an enclosing block before its own `</tag>`), or a `</tag>` closes no open block.",
         spec: &["dsl §5", "dsl §7.3"],
     },
     Code {
@@ -974,7 +974,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-WHEN-LITERAL-DOMAIN",
-        summary: r#"A `<when is="…">` literal falls outside the subject's decided finite domain — a foreign enum member (a typo), a number/bool literal against a mismatched domain, or `unset` on a subject that is never unset."#,
+        summary: r#"A `<when is="…">` literal falls outside the subject's decided finite domain: a foreign enum member (a typo), a number/bool literal against a mismatched domain, or `unset` on a subject that is never unset."#,
         spec: &["dsl 0.4.0 §5.2", "dsl §6.3"],
     },
     Code {

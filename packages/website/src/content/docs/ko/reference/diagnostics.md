@@ -251,7 +251,7 @@ CEL 식이 제한된 Lute-CEL 프로파일 밖의 구문을 사용합니다. 허
 
 ### E-CHOICE-DUP
 
-`<branch>` 또는 `<hub>`가 같은 `id`를 가진 `<choice>`를 두 번 선언했습니다. 선택지 id는 같은 branch/hub 안에서 유일해야 합니다. 또는 `prompt=`가 있는 branch/hub에 `<choice id="prompt">`가 있어, 그 lineId가 프롬프트의 lineId(`{prefix}.{branchOrHubId}.prompt`)와 겹칩니다 — 선택지 이름을 바꾸세요.
+`<branch>` 또는 `<hub>`가 같은 `id`를 가진 `<choice>`를 두 번 선언했습니다. 선택지 id는 같은 branch/hub 안에서 유일해야 합니다. 또는 `prompt=`가 있는 branch/hub에 `<choice id="prompt">`가 있어, 그 lineId가 프롬프트의 lineId(`{prefix}.{branchOrHubId}.prompt`)와 겹칩니다. 선택지 이름을 바꾸세요.
 
 명세: [dsl §11.1](/ko/spec/), [dsl 0.47.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md)
 
@@ -463,7 +463,7 @@ context 대상 키가 프로젝트 그래프에서 없거나 모호합니다.
 
 ### E-DEF-DECL
 
-`defs:` 항목이 잘못되었습니다 — CEL 문자열이나 `{ type?, params?, cel }` 매핑이 아니거나, 알 수 없는 키가 있거나, `cel:`이 없거나, `type:`이 본문에서 추론할 수도 본문과 일치하지도 않습니다.
+`defs:` 항목이 잘못되었습니다: CEL 문자열이나 `{ type?, params?, cel }` 매핑이 아니거나, 알 수 없는 키가 있거나, `cel:`이 없거나, `type:`이 본문에서 추론할 수도 본문과 일치하지도 않습니다.
 
 명세: [dsl 0.21.0 §7b](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.21.0.md)
 
@@ -523,7 +523,7 @@ context 대상 키가 프로젝트 그래프에서 없거나 모호합니다.
 
 ### E-DIAGNOSTICS-CONFIG
 
-`lute.project.yaml`의 `diagnostics:` 항목이 잘못되었거나 허용되지 않습니다. 매니페스트 진단이며 매니페스트당 한 번 보고하고(CLI 매니페스트 패스와 LSP), 해당 항목은 버려지고 나머지는 로드되지만 매니페스트는 유효하지 않게 됩니다. 원인과 메시지(level·`paths` 등 항목 모양의 오류에는 메시지 앞에 `` `<code>`: ``가 붙습니다): `E-*` 코드(`` `E-UNKNOWN-ATTR` is an error: an error is a contract violation and cannot be re-levelled; fix the reported source instead ``), `L-*` 코드(`` `L-…` is a lint rule; set its level in `lute.lint.yaml` `rules:` ``), 툴체인이 정의하지 않은 코드(`` `W-STAGE-ABSNT` is not a diagnostic code — did you mean `W-STAGE-ABSENT`? ``), 잘못된 level(`` level `silent` is not one of `off`, `info`, `warn`, `error` ``), 잘못된 `paths` — `[]`, 문자열이 아닌 값, 절대 경로 또는 `..` 세그먼트(`` `paths` takes project-relative globs, e.g. `scenes/imported/**` ``). `level:`이 없는 매핑 항목이나 `level`/`paths` 외의 키도 이 코드입니다. 설정 가능한 것은 `W-*` 코드뿐입니다.
+`lute.project.yaml`의 `diagnostics:` 항목이 잘못되었거나 허용되지 않습니다. 매니페스트 진단이며 매니페스트당 한 번 보고하고(CLI 매니페스트 패스와 LSP), 해당 항목은 버려지고 나머지는 로드되지만 매니페스트는 유효하지 않게 됩니다. 원인과 메시지(level·`paths` 등 항목 모양의 오류에는 메시지 앞에 `` `<code>`: ``가 붙습니다): `E-*` 코드(`` `E-UNKNOWN-ATTR` is an error: an error is a contract violation and cannot be re-levelled; fix the reported source instead ``), `L-*` 코드(`` `L-…` is a lint rule; set its level in `lute.lint.yaml` `rules:` ``), 툴체인이 정의하지 않은 코드(`` `W-STAGE-ABSNT` is not a diagnostic code — did you mean `W-STAGE-ABSENT`? ``), 잘못된 level(`` level `silent` is not one of `off`, `info`, `warn`, `error` ``), `[]`이거나 문자열이 아닌 값, 절대 경로 또는 `..` 세그먼트가 든 잘못된 `paths`(`` `paths` takes project-relative globs, e.g. `scenes/imported/**` ``). `level:`이 없는 매핑 항목이나 `level`/`paths` 외의 키도 이 코드입니다. 설정 가능한 것은 `W-*` 코드뿐입니다.
 
 명세: [dsl 0.50.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md)
 
@@ -569,7 +569,7 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 ### E-DUP-LINE-CODE
 
-같은 화자의 콘텐츠 줄 두 개가 동일한 `:line` `code=`를 공유했지만, (화자, 코드) 쌍은 고유해야 합니다 — 이는 voiceKey/번역 식별 조인 키입니다. 0.51.0부터는 `text` 속성이 있는 같은 디렉티브의 호출 두 개가 한 식별 범위에서 `code=`를 공유하는 경우도 같은 코드입니다. (디렉티브, 코드) 쌍이 그 `text` 속성들의 현지화 식별자입니다: `` `::banner` calls at lines N and M share `code="0010"`; a (directive, code) pair is the localization identity of its `text` attributes ``.
+같은 화자의 콘텐츠 줄 두 개가 동일한 `:line` `code=`를 공유했지만, (화자, 코드) 쌍은 고유해야 합니다. 이는 voiceKey/번역 식별 조인 키입니다. 0.51.0부터는 `text` 속성이 있는 같은 디렉티브의 호출 두 개가 한 식별 범위에서 `code=`를 공유하는 경우도 같은 코드입니다. (디렉티브, 코드) 쌍이 그 `text` 속성들의 현지화 식별자입니다: `` `::banner` calls at lines N and M share `code="0010"`; a (directive, code) pair is the localization identity of its `text` attributes ``.
 
 명세: [dsl §12](/ko/spec/), [dsl 0.51.0 §5.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -579,7 +579,7 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 ### E-DUP-VOICEKEY
 
-평문 텍스트(인라인 수식 마크업을 제거한 텍스트)가 다른 두 줄이 동일한 `voiceKey`로 컴파일되어, 하나의 녹음이 둘 다를 대신 말하게 됩니다 — 보통 `voiceKey` 템플릿에 `{prefix}`가 없어 문서 간에 충돌하기 때문입니다.
+평문 텍스트(인라인 수식 마크업을 제거한 텍스트)가 다른 두 줄이 동일한 `voiceKey`로 컴파일되어, 하나의 녹음이 둘 다를 대신 말하게 됩니다. 보통 `voiceKey` 템플릿에 `{prefix}`가 없어 문서 간에 충돌하기 때문입니다.
 
 명세: [dsl 0.37.0 §3.6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.37.0.md)
 
@@ -615,13 +615,13 @@ diff 한쪽을 읽거나 안전하게 임시 materialize하거나 완전한 프�
 
 ### E-ENTITY-KIND-SHAPE
 
-엔티티 종류 선언이 잘못되었습니다 — `members:`/`open:` 중 어느 것도 또는 둘 다 선언했거나, 알 수 없는 키가 있거나, 멤버를 두 번 이상 나열했거나, `labels:`/`add:` 항목이 그 종류에 없는 멤버를 지정하거나 `open:`/알 수 없는 종류를 대상으로 합니다. YAML 목록은 `{ members: [...] }`로 고쳐 써야 합니다.
+엔티티 종류 선언이 잘못되었습니다: `members:`/`open:` 중 어느 것도 또는 둘 다 선언했거나, 알 수 없는 키가 있거나, 멤버를 두 번 이상 나열했거나, `labels:`/`add:` 항목이 그 종류에 없는 멤버를 지정하거나 `open:`/알 수 없는 종류를 대상으로 합니다. YAML 목록은 `{ members: [...] }`로 고쳐 써야 합니다.
 
 명세: [dsl 0.3.0 §3.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md), [dsl 0.26.0 §2.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.26.0.md), [dsl 0.27.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md), [dsl 0.46.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.46.0.md)
 
 ### E-ENTRY-ATTR
 
-`<entry>` 속성의 형태가 잘못되었습니다 — 값이 인용된 문자열이 아니거나, `id`가 없거나 잘못되었거나, 문서 수준 `series:` 아래에서 `series=`/`order=`를 작성했습니다.
+`<entry>` 속성의 형태가 잘못되었습니다: 값이 인용된 문자열이 아니거나, `id`가 없거나 잘못되었거나, 문서 수준 `series:` 아래에서 `series=`/`order=`를 작성했습니다.
 
 명세: [dsl 0.19.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.19.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md)
 
@@ -744,13 +744,13 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-GRAMMAR-NOT-ADMITTED
 
-문서가 해당 맥락에서 그 문서 종류의 문법이 금지하는 구성을 사용했습니다 — 예를 들어 씬 안의 `<quest>`, 퀘스트 최상위의 `<on>`/`<objective>` 이외의 모든 것(퀘스트는 핸들러와 목표 본문만 실행합니다), 퀘스트 어디서든 `<hub>`/`<timeline>`, 로어 `<entry>` 안의 연출/선택지 등입니다.
+문서가 해당 맥락에서 그 문서 종류의 문법이 금지하는 구성을 사용했습니다. 예를 들면 씬 안의 `<quest>`, 퀘스트 최상위의 `<on>`/`<objective>` 이외의 모든 것(퀘스트는 핸들러와 목표 본문만 실행합니다), 퀘스트 어디서든 `<hub>`/`<timeline>`, 로어 `<entry>` 안의 연출/선택지 등입니다.
 
 명세: [dsl 0.2.0 §3.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md), [dsl 0.2.0 §6.7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md), [dsl 0.19.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.52.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
 ### E-HUB-NO-EXIT
 
-`<hub>`가 결코 빠져나갈 수 없습니다 — 가드 없는(`when` 없는) `exit` 선택지도 없고, 자격 있는 집합이 확실히 비도록 모든 선택지가 `once`인 것도 아닙니다.
+`<hub>`가 결코 빠져나갈 수 없습니다: 가드 없는(`when` 없는) `exit` 선택지도 없고, 자격 있는 집합이 확실히 비도록 모든 선택지가 `once`인 것도 아닙니다.
 
 명세: [dsl §7.3.2](/ko/spec/), [dsl §11.1.3](/ko/spec/)
 
@@ -774,7 +774,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-INTERP-DEF
 
-`{{@def}}` 보간이 하나의 독립된 표현식으로 인라인될 수 없습니다 — 본문에 확장 순환이 있거나, `$`를 읽거나, 파싱에 실패합니다.
+`{{@def}}` 보간이 하나의 독립된 표현식으로 인라인될 수 없습니다: 본문에 확장 순환이 있거나, `$`를 읽거나, 파싱에 실패합니다.
 
 ### E-INTERP-UNTERMINATED
 
@@ -814,7 +814,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-JUMP-INTO-BODY
 
-`::jump`가 따로 실행되는 본문 — `<hub>` 선택지 본문이나 `<return>` 본문, `<on>`·`<objective>` 본문, 엔트리, 비트 — 안의 레이블을 그 본문 밖에서 가리킵니다. 점프는 자기 본문 안에 머물거나, `<hub>` 선택지·`<return>` 본문을 떠나 그 바깥 본문(허브 뒤)의 레이블로 갑니다. `<branch>`의 `<choice>` 본문과 `<match>` 갈래는 바깥 본문의 일부이고, 씬의 섹션들은 하나의 본문입니다.
+`::jump`가 따로 실행되는 본문(`<hub>` 선택지 본문이나 `<return>` 본문, `<on>`·`<objective>` 본문, 엔트리, 비트) 안의 레이블을 그 본문 밖에서 가리킵니다. 점프는 자기 본문 안에 머물거나, `<hub>` 선택지·`<return>` 본문을 떠나 그 바깥 본문(허브 뒤)의 레이블로 갑니다. `<branch>`의 `<choice>` 본문과 `<match>` 갈래는 바깥 본문의 일부이고, 씬의 섹션들은 하나의 본문입니다.
 
 명세: [dsl 0.52.0 §5.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.52.0.md)
 
@@ -874,13 +874,13 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-LABEL-DUP
 
-레이블 이름(`::label{name}`)이 문서 내 어딘가에서 두 번 이상 선언되었습니다 — 모든 레이블은 문서 전체에서 하나의 네임스페이스를 공유합니다.
+레이블 이름(`::label{name}`)이 문서 내 어딘가에서 두 번 이상 선언되었습니다. 모든 레이블은 문서 전체에서 하나의 네임스페이스를 공유합니다.
 
 명세: [dsl 0.12.0](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.12.0.md)
 
 ### E-LEGACY-CONTENT-SIGIL
 
-콘텐츠 줄이 `@`로 대체된 예전 `:` 화자 기호를 사용합니다 — `@speaker{…}: text` 형식으로 쓰십시오.
+콘텐츠 줄이 `@`로 대체된 예전 `:` 화자 기호를 사용합니다. `@speaker{…}: text` 형식으로 쓰십시오.
 
 명세: [dsl §7.1](/ko/spec/)
 
@@ -898,15 +898,15 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-LINT-CONFIG
 
-`lute.lint.yaml`가 잘못되었습니다 — 타입이 틀렸거나 알 수 없는 최상위 키, 잘못된 규칙 오버라이드, 또는 코어 규칙 id와 충돌하는 커스텀 규칙 id입니다. 0.49.0부터는 `options.providers`의 `asset-exists` 키가 셀렉터 형태(`<tag>`, `<tag>.<attr>`, `@<attr>`) 중 어느 것도 아닌 경우도 포함합니다. 0.50.0부터 `rules:`의 id가 checker 코드이면 "알 수 없는 규칙 id" 대신 올바른 위치를 알려 줍니다: `` `W-STAGE-ABSENT` is a checker code, not a lint rule — set its level in `lute.project.yaml` `diagnostics:` ``. `E-*` id는 `… an error cannot be re-levelled`로 끝납니다.
+`lute.lint.yaml`가 잘못되었습니다: 타입이 틀렸거나 알 수 없는 최상위 키, 잘못된 규칙 오버라이드, 또는 코어 규칙 id와 충돌하는 커스텀 규칙 id입니다. 0.49.0부터는 `options.providers`의 `asset-exists` 키가 셀렉터 형태(`<tag>`, `<tag>.<attr>`, `@<attr>`) 중 어느 것도 아닌 경우도 포함합니다. 0.50.0부터 `rules:`의 id가 checker 코드이면 "알 수 없는 규칙 id" 대신 올바른 위치를 알려 줍니다: `` `W-STAGE-ABSENT` is a checker code, not a lint rule — set its level in `lute.project.yaml` `diagnostics:` ``. `E-*` id는 `… an error cannot be re-levelled`로 끝납니다.
 
-0.51.0부터 커스텀 규칙의 키가 대상에 맞지 않는 경우 — `target: pair`의 `when`, `open`이나 `close`가 없는 `pair` 규칙, 다른 대상의 `open`·`close`·`inside`·`scope` — 도 이 코드입니다: `` bad custom rule: rule `g`: `when` is refused on `target: pair`, which states `open` and `close` instead ``.
+0.51.0부터 커스텀 규칙의 키가 대상에 맞지 않는 경우(`target: pair`의 `when`, `open`이나 `close`가 없는 `pair` 규칙, 다른 대상의 `open`·`close`·`inside`·`scope`)도 이 코드입니다: `` bad custom rule: rule `g`: `when` is refused on `target: pair`, which states `open` and `close` instead ``.
 
 명세: [dsl 0.49.0 §7.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.49.0.md), [dsl 0.50.0 §6.4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.50.0.md), [dsl 0.51.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
 ### E-LINT-EXPR
 
-린트 규칙의 술어 — `when`, 또는 `pair` 규칙의 `open`·`close`·`inside`(메시지에 이름이 나옵니다) — 를 파싱하거나 해석할 수 없거나 타입이 잘못되어, 해당 규칙이 이 문서에서 건너뛰어집니다.
+린트 규칙의 술어, 즉 `when`이나 `pair` 규칙의 `open`·`close`·`inside`(메시지에 이름이 나옵니다)를 파싱하거나 해석할 수 없거나 타입이 잘못되어, 해당 규칙이 이 문서에서 건너뛰어집니다.
 
 명세: [dsl 0.51.0 §6.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -916,7 +916,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-LOCALE-BUNDLE
 
-`lute compile --locale-bundle`가 로케일 임포트 파일을 병합하지 못했습니다 — 구문 오류, `locale`이 비어 있는 행, 또는 같은 로케일에 대한 중복된 `lineId`입니다.
+`lute compile --locale-bundle`가 로케일 임포트 파일을 병합하지 못했습니다: 구문 오류, `locale`이 비어 있는 행, 또는 같은 로케일에 대한 중복된 `lineId`입니다.
 
 ### E-LOGIC-CONTENT
 
@@ -962,7 +962,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-MAYBE-UNSET
 
-상태 경로가 아직 설정되지 않았을 수 있는 지점에서 읽혔습니다 — 기본값도, 지배하는 `::set`도, 이를 증명하는 가드도 없습니다.
+상태 경로가 아직 설정되지 않았을 수 있는 지점에서 읽혔습니다. 기본값도, 지배하는 `::set`도, 이를 증명하는 가드도 없습니다.
 
 명세: [dsl §9.4](/ko/spec/)
 
@@ -988,7 +988,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-META-VALUE
 
-프런트매터 값의 형태가 잘못되었습니다 — 잘못된 `extra:` 매핑이나 키, 이름이 아닌 `series:`, 잘못된 `cast:`/`enums:`/`terminal:` 항목(`terminal:` 긴 형식에서 `when`/`persists` 외의 키, 또는 `true`/`false`가 아닌 `persists`), run 상태만 읽는 `terminal:`에 쓴 `persists: true`(그 결말은 run을 넘어 남을 수 없음), 또는 잘못된 `effects:` 플래그입니다.
+프런트매터 값의 형태가 잘못되었습니다: 잘못된 `extra:` 매핑이나 키, 이름이 아닌 `series:`, 잘못된 `cast:`/`enums:`/`terminal:` 항목(`terminal:` 긴 형식에서 `when`/`persists` 외의 키, 또는 `true`/`false`가 아닌 `persists`), run 상태만 읽는 `terminal:`에 쓴 `persists: true`(그 결말은 run을 넘어 남을 수 없음), 또는 잘못된 `effects:` 플래그입니다.
 
 명세: [dsl 0.15.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.15.0.md), [dsl 0.19.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md), [dsl 0.23.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md), [dsl 0.29.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.29.0.md)
 
@@ -1026,7 +1026,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-NONEXHAUSTIVE
 
-`<match>`에 `<otherwise>`가 없고 주어의 도메인이 `<when>` 분기들로 완전히 덮이지 않았습니다 — 메시지에 빠진 값이나 처음 덮이지 않은 구간이 표시됩니다.
+`<match>`에 `<otherwise>`가 없고 주어의 도메인이 `<when>` 분기들로 완전히 덮이지 않았습니다. 메시지에 빠진 값이나 처음 덮이지 않은 구간이 표시됩니다.
 
 명세: [dsl 0.18.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.18.0.md), [dsl §11.2](/ko/spec/)
 
@@ -1066,7 +1066,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-OCCASION-GATE
 
-`lute play` 단계가 `raisedWhen` 게이트가 거짓인 상태에서, 또는 스키마의 `terminal:` 조건이 이미 참인 상태에서 occasion을 발생시키려 했습니다 — 엔진은 실제로는 이를 발생시키지 않습니다.
+`lute play` 단계가 `raisedWhen` 게이트가 거짓인 상태에서, 또는 스키마의 `terminal:` 조건이 이미 참인 상태에서 occasion을 발생시키려 했습니다. 엔진은 실제로는 이를 발생시키지 않습니다.
 
 명세: [dsl 0.27.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md)
 
@@ -1078,7 +1078,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-ON-NO-EVENT
 
-`<on>`에 `event` 속성이 없습니다 — 모든 `<on>`은 하나의 명확한 이벤트에 연결되어야 합니다.
+`<on>`에 `event` 속성이 없습니다. 모든 `<on>`은 하나의 명확한 이벤트에 연결되어야 합니다.
 
 명세: [dsl 0.2.0 §4.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.2.0.md)
 
@@ -1156,7 +1156,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-PERSIST-REMOVED
 
-디렉티브가 제거된 `persist` 속성을 사용합니다 — `into=`만으로 run 팩트가 기록됩니다.
+디렉티브가 제거된 `persist` 속성을 사용합니다. `into=`만으로 run 팩트가 기록됩니다.
 
 명세: [dsl 0.6.0 §2.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.6.0.md)
 
@@ -1383,7 +1383,7 @@ flag 속성(`<choice once>`/`exit`, `<objective optional>`, `<beat also>`)에 `t
 
 ### E-RAISES-TARGET
 
-선언된 raise의 확정된 대상 — 호출의 속성 값(`@def`는 상수로 접힙니다)이나 선언된 `default:`, 보상의 `target=`, 또는 리터럴 — 이 occasion의 `members:` 밖에 있거나(리터럴은 엔티티 종류 밖), 그 대상으로 occasion에 응답하는 장면이나 비트가 없습니다(비슷한 대상을 제안합니다). `occasion.target`을 읽는 대상은 런타임이 묶으므로 판정하지 않고, 값도 `default:`도 없는 속성은 아무것도 raise하지 않습니다. 컴포넌트 본문 안의 호출은 각 `::use`에서 판정합니다. 프로젝트 전체 `check`에서만 보고합니다.
+선언된 raise의 확정된 대상은 호출의 속성 값(`@def`는 상수로 접힙니다)이나 선언된 `default:`, 보상의 `target=`, 또는 리터럴입니다. 이 대상이 occasion의 `members:` 밖에 있거나(리터럴은 엔티티 종류 밖), 그 대상으로 occasion에 응답하는 장면이나 비트가 없습니다(비슷한 대상을 제안합니다). `occasion.target`을 읽는 대상은 런타임이 묶으므로 판정하지 않고, 값도 `default:`도 없는 속성은 아무것도 raise하지 않습니다. 컴포넌트 본문 안의 호출은 각 `::use`에서 판정합니다. 프로젝트 전체 `check`에서만 보고합니다.
 
 명세: [dsl 0.51.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -1401,7 +1401,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-REF-TYPE
 
-`@ref`가 채우는 CEL 슬롯·컴포넌트 인자·`{{…}}` 보간 위치와 맞지 않는 타입을 산출합니다 — 렌더링 불가능한 산출 타입이거나, `int`/`double`이 아닌 값에 숫자 형식 힌트를 붙인 경우를 포함합니다.
+`@ref`가 채우는 CEL 슬롯·컴포넌트 인자·`{{…}}` 보간 위치와 맞지 않는 타입을 산출합니다. 렌더링 불가능한 산출 타입인 경우와, `int`/`double`이 아닌 값에 숫자 형식 힌트를 붙인 경우도 포함합니다.
 
 명세: [dsl §8](/ko/spec/), [dsl §7.6](/ko/spec/), [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 
@@ -1555,7 +1555,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-RULE-GUARD-DEF
 
-규칙의 `cel("...")` 가드가 `@def`/`@def(args)` 참조를 전개할 수 없습니다 — def가 선언되지 않았거나, 인자 개수가 맞지 않거나, 가드에서 사용할 수 없는 형태입니다.
+규칙의 `cel("...")` 가드가 `@def`/`@def(args)` 참조를 전개할 수 없습니다: def가 선언되지 않았거나, 인자 개수가 맞지 않거나, 가드에서 사용할 수 없는 형태입니다.
 
 ### E-RUN-OWNED-WRITE
 
@@ -1854,13 +1854,13 @@ state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로�
 
 ### E-TRACE-MOCK-PARSE
 
-`--mock`/`mocks/*.yaml` 파일이 잘못되었습니다 — 유효하지 않은 YAML이거나, 맵이 아니거나, 인식되지 않는 최상위 키가 있거나, `state:`/`facts:`/`choose:`/`events:`/`quests:` 섹션의 형식이 맞지 않습니다.
+`--mock`/`mocks/*.yaml` 파일이 잘못되었습니다: 유효하지 않은 YAML이거나, 맵이 아니거나, 인식되지 않는 최상위 키가 있거나, `state:`/`facts:`/`choose:`/`events:`/`quests:` 섹션의 형식이 맞지 않습니다.
 
 명세: [dsl 0.4.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.10.0 §8](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md)
 
 ### E-TRACE-MOCK-TYPE
 
-목 또는 테스트 시드의 리터럴(`--state <path>=<literal>`, `state:`, `quests:`)이나 테스트의 `expect.state` 값이 해당 경로의 예약된 도메인이나 선언된 타입과 맞지 않거나 — `{ domain: K }`, `{ entity: K }` 또는 enum 경로라면 그 멤버가 아니거나 — 응답한 브리지 결과에 콘텐츠가 읽는 필드가 빠져 있습니다.
+목 또는 테스트 시드의 리터럴(`--state <path>=<literal>`, `state:`, `quests:`)이나 테스트의 `expect.state` 값이 해당 경로의 예약된 도메인이나 선언된 타입과 맞지 않거나(`{ domain: K }`, `{ entity: K }` 또는 enum 경로라면 그 멤버가 아닌 경우), 응답한 브리지 결과에 콘텐츠가 읽는 필드가 빠져 있습니다.
 
 명세: [dsl 0.4.0 §4.3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl 0.24.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md), [dsl 0.27.0 §2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md)
 
@@ -1878,13 +1878,13 @@ state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로�
 
 ### E-TYPE-NUMBER
 
-선언의 타입이 `number`입니다. `number`는 더 이상 숫자 타입이 아닙니다 — 상태 행, def와 그 매개변수, 컴포넌트 매개변수, 디렉티브 속성, 브리지 결과, 오케이전 페이로드, 플러그인 상태 셰이프 필드는 `int`나 `double` 중 하나를 골라야 합니다.
+선언의 타입이 `number`입니다. `number`는 더 이상 숫자 타입이 아닙니다. 상태 행, def와 그 매개변수, 컴포넌트 매개변수, 디렉티브 속성, 브리지 결과, 오케이전 페이로드, 플러그인 상태 셰이프 필드는 `int`나 `double` 중 하나를 골라야 합니다.
 
 명세: [dsl 0.41.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.41.0.md)
 
 ### E-UNCLASSIFIED
 
-본문 줄이 Lute 구문이 아닙니다 — 콘텐츠 줄, 디렉티브, `::set`, 알려진 블록 중 어느 것도 아니거나, 디렉티브 뒤에 주석이 아닌 텍스트가 남아 있거나 — 블록이 올 수 없는 자리(예: 섹션 안의 `<quest>`)에 있습니다.
+본문 줄이 Lute 구문이 아닙니다: 콘텐츠 줄, 디렉티브, `::set`, 알려진 블록 중 어느 것도 아니거나, 디렉티브 뒤에 주석이 아닌 텍스트가 남아 있거나, 블록이 올 수 없는 자리(예: 섹션 안의 `<quest>`)에 있습니다.
 
 명세: [dsl 0.5.0 §2.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.5.0.md)
 
@@ -1902,7 +1902,7 @@ state 경로를 읽는 지점에 도달하는 어떤 선언된 `after:` 경로�
 
 ### E-UNCLOSED-TAG
 
-블록이 닫히지 않았습니다 — 자기 `</tag>`보다 먼저 파일 끝, `## ` 제목, 또는 바깥 블록의 닫는 태그에 이르렀습니다 — 또는 `</tag>`가 열려 있는 어떤 블록도 닫지 않습니다.
+블록이 닫히지 않았거나(자기 `</tag>`보다 먼저 파일 끝, `## ` 제목, 또는 바깥 블록의 닫는 태그에 이른 경우), `</tag>`가 열려 있는 어떤 블록도 닫지 않습니다.
 
 명세: [dsl §5](/ko/spec/), [dsl §7.3](/ko/spec/)
 
@@ -1994,7 +1994,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### E-WHEN-LITERAL-DOMAIN
 
-`<when is="…">` 리터럴이 주체의 결정된 유한 도메인 밖에 있습니다 — 다른 열거형 멤버(오타), 도메인과 맞지 않는 숫자/불리언 리터럴, 또는 결코 unset이 될 수 없는 주체에 대한 `unset`입니다.
+`<when is="…">` 리터럴이 주체의 결정된 유한 도메인 밖에 있습니다: 다른 열거형 멤버(오타), 도메인과 맞지 않는 숫자/불리언 리터럴, 또는 결코 unset이 될 수 없는 주체에 대한 `unset`입니다.
 
 명세: [dsl 0.4.0 §5.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.4.0.md), [dsl §6.3](/ko/spec/)
 
@@ -2049,7 +2049,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-BEAT-SPENT-AT-START
 
-비트의 `spentBy`가 플레이 시작 시점(모든 상태 경로가 기본값이고 시드 팩트만 있으며, 각 퀘스트는 `start`가 성립할 때까지 `unset`인 때 — `start="true"` 퀘스트는 이미 `active`)에 이미 성립합니다. 흔히 `spentBy`를 "성립하는 동안 반복"으로 읽었거나, 예전 `when`의 뒤집힌 `!holds(…)`를 그대로 옮긴 경우입니다. `spentBy` 비트는 조건이 한 번 성립하면 소진된 채로 남으므로, 이 비트는 한 번도 제시되기 전에 소진됩니다. 메시지는 고쳐 쓸 형태를 알려 줍니다: 조건이 성립하지 않는 동안 재생할 비트라면 `when: "!(…)"`(반복하려면 `once: false`와 함께)로 씁니다.
+비트의 `spentBy`가 플레이 시작 시점(모든 상태 경로가 기본값이고 시드 팩트만 있으며, 각 퀘스트는 `start`가 성립할 때까지 `unset`인 때이고 `start="true"` 퀘스트는 이미 `active`)에 이미 성립합니다. 흔히 `spentBy`를 "성립하는 동안 반복"으로 읽었거나, 예전 `when`의 뒤집힌 `!holds(…)`를 그대로 옮긴 경우입니다. `spentBy` 비트는 조건이 한 번 성립하면 소진된 채로 남으므로, 이 비트는 한 번도 제시되기 전에 소진됩니다. 메시지는 고쳐 쓸 형태를 알려 줍니다: 조건이 성립하지 않는 동안 재생할 비트라면 `when: "!(…)"`(반복하려면 `once: false`와 함께)로 씁니다.
 
 명세: [dsl 0.27.0 §5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.27.0.md), [dsl 0.28.0 §6](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.28.0.md)
 
@@ -2168,7 +2168,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-DERIVE-NO-RULES
 
-`derive: true`로 선언된 관계에 이를 생성하는 규칙이 없어서, 문법적으로는 유효하지만 항상 비어 있습니다 — 대개는 규칙 head 이름의 오타입니다.
+`derive: true`로 선언된 관계에 이를 생성하는 규칙이 없어서, 문법적으로는 유효하지만 항상 비어 있습니다. 대개는 규칙 head 이름의 오타입니다.
 
 명세: [dsl 0.3.0 §7.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.3.0.md)
 
@@ -2180,7 +2180,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-DOMAIN-UNREAD
 
-선언된 도메인을 어떤 활성 구성 요소도 읽지 않습니다 — 지시어 속성, 대사 슬롯, 플러그인 프런트매터 키, 상태 경로, `relations:` 인자, `per:`/`subsetOf:` 패밀리, 규칙·조건 질의 중 어느 것도 이를 참조하지 않아 아무것도 강제하지 않습니다.
+선언된 도메인을 어떤 활성 구성 요소도 읽지 않습니다. 지시어 속성, 대사 슬롯, 플러그인 프런트매터 키, 상태 경로, `relations:` 인자, `per:`/`subsetOf:` 패밀리, 규칙·조건 질의 중 어느 것도 이를 참조하지 않아 아무것도 강제하지 않습니다.
 
 명세: [dsl 0.10.0 §11.1](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.10.0.md), [dsl 0.53.0 §6.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.53.0.md)
 
@@ -2222,7 +2222,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-L10N-STALE
 
-병합된 번역이 레코드의 현재 원문과 다른 원문으로 만들어졌습니다 — 번역자가 작업한 `lute loc export` 이후 대사, 선택지 라벨 또는 프롬프트가 바뀌었습니다(저장된 `sourceHash`가 다릅니다). 번역은 그대로 병합됩니다. 다시 내보내고 번역을 갱신하세요.
+병합된 번역이 레코드의 현재 원문과 다른 원문으로 만들어졌습니다. 번역자가 작업한 `lute loc export` 이후 대사, 선택지 라벨 또는 프롬프트가 바뀌었습니다(저장된 `sourceHash`가 다릅니다). 번역은 그대로 병합됩니다. 다시 내보내고 번역을 갱신하세요.
 
 명세: [dsl 0.47.0 §3.2](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.47.0.md)
 
@@ -2258,7 +2258,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-OCCASION-NEVER-RAISED
 
-장면이나 항목, 묶음 비트가 `raisedBy: declared`로 선언된 계기 — 호스트가 지시문이나 보상 종류의 `effects.raises`로만 raise하는 계기 — 에 응답하는데, 프로젝트의 어떤 선언된 raise도 거기에 닿지 않습니다(그 `target:`으로도, `occasion.target`으로도, `target:`을 선언하지 않았다면 어떤 대상으로도 그 계기를 raise하지 않음). 그래서 재생되지 않습니다. 그곳으로 이어지는 지시문이나 보상 종류에 `raises` 항목을 추가하거나, 호스트가 그 계기를 스스로 raise한다면 `raisedBy: declared`를 지우세요. 프로젝트 시계의 `raise:` 맵이 raise하는 계기는 선언된 raise 밖에서 raise되므로 보고하지 않습니다. 그 계기를 raise하는 `lute play`/`lute test` 단계는 raise가 아닙니다(테스트는 게임이 아니라 테스트를 증명합니다). 프로젝트 전체 `check`에서만 보고합니다.
+장면이나 항목, 묶음 비트가 `raisedBy: declared`로 선언된 계기(호스트가 지시문이나 보상 종류의 `effects.raises`로만 raise하는 계기)에 응답하는데, 프로젝트의 어떤 선언된 raise도 거기에 닿지 않습니다(그 `target:`으로도, `occasion.target`으로도, `target:`을 선언하지 않았다면 어떤 대상으로도 그 계기를 raise하지 않음). 그래서 재생되지 않습니다. 그곳으로 이어지는 지시문이나 보상 종류에 `raises` 항목을 추가하거나, 호스트가 그 계기를 스스로 raise한다면 `raisedBy: declared`를 지우세요. 프로젝트 시계의 `raise:` 맵이 raise하는 계기는 선언된 raise 밖에서 raise되므로 보고하지 않습니다. 그 계기를 raise하는 `lute play`/`lute test` 단계는 raise가 아닙니다(테스트는 게임이 아니라 테스트를 증명합니다). 프로젝트 전체 `check`에서만 보고합니다.
 
 명세: [dsl 0.51.0 §4.5](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.51.0.md)
 
@@ -2285,7 +2285,7 @@ CEL 가드 슬롯이 unset일 수 있는 유한 도메인 주체를 실제로는
 
 ### W-QUEST-HANDLER-DEAD
 
-퀘스트가 결코 실패할 수 없어서 `<on event="questFailed">` 핸들러가 실행되지 않습니다 — `fail` 조건도, `by=` 마감이 있는 필수 목표도, 실패 가능한 필수 하위 퀘스트도, 실패를 전파할 상위 퀘스트도 없습니다.
+퀘스트가 결코 실패할 수 없어서 `<on event="questFailed">` 핸들러가 실행되지 않습니다. `fail` 조건도, `by=` 마감이 있는 필수 목표도, 실패 가능한 필수 하위 퀘스트도, 실패를 전파할 상위 퀘스트도 없습니다.
 
 명세: [dsl 0.22.0 §7](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.22.0.md)
 
