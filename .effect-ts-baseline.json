@@ -58,7 +58,7 @@
   },
   "env-only-at-entry": {
     "packages/cli/src/index.ts": {
-      "count": 3,
+      "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
@@ -109,11 +109,6 @@
     }
   },
   "no-unchecked-casts": {
-    "packages/cli/src/index.ts": {
-      "count": 3,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
     "packages/player-web/src/presenter/pixiPresenter.ts": {
       "count": 2,
       "expires": "2027-01-31",

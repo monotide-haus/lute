@@ -17,11 +17,14 @@ import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The environment is read here, once, and used from `env` below.
+const env = process.env;
+
 // Entry selection: `bin.js` launches `lute`; `lsp-bin.js` sets
 // LUTE_LAUNCHER_BINARY=lute-lsp before importing this module. Closed
 // allowlist — an unknown value falls back to `lute`, never an arbitrary
 // binary name from the environment.
-const binaryBase = process.env.LUTE_LAUNCHER_BINARY === "lute-lsp" ? "lute-lsp" : "lute";
+const binaryBase = env.LUTE_LAUNCHER_BINARY === "lute-lsp" ? "lute-lsp" : "lute";
 const binaryName = process.platform === "win32" ? `${binaryBase}.exe` : binaryBase;
 
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
@@ -44,35 +47,36 @@ const workspaceRoot = resolve(scopeDir, "..");
 
 type LibcKind = "gnu" | "musl";
 
+/** `value[key]` of an object, else `undefined`. */
+function field(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+}
+
 function detectLibcKind(): LibcKind {
-  const override = process.env.LUTE_LIBC?.trim().toLowerCase();
+  const override = env.LUTE_LIBC?.trim().toLowerCase();
   if (override === "musl") return "musl";
   if (override === "gnu" || override === "glibc") return "gnu";
 
-  const report = process.report?.getReport?.() as
-    | {
-        header?: {
-          glibcVersionRuntime?: string;
-          release?: { sourceUrl?: string };
-        };
-        sharedObjects?: string[];
-      }
-    | undefined;
+  // `getReport` is typed `object`: each field is read by the shape it has.
+  const report: unknown = process.report?.getReport?.();
+  const header = field(report, "header");
 
-  if (report?.header?.glibcVersionRuntime) {
+  if (field(header, "glibcVersionRuntime")) {
     return "gnu";
   }
 
+  const sharedObjects = field(report, "sharedObjects");
   if (
-    Array.isArray(report?.sharedObjects) &&
-    report.sharedObjects.some((obj) => obj.toLowerCase().includes("musl"))
+    Array.isArray(sharedObjects) &&
+    sharedObjects.some((obj) => typeof obj === "string" && obj.toLowerCase().includes("musl"))
   ) {
     return "musl";
   }
 
   // Bun reports neither glibcVersionRuntime nor sharedObjects, but its
   // release.sourceUrl names the build flavor (e.g. bun-linux-x64-musl-baseline.zip).
-  if (report?.header?.release?.sourceUrl?.toLowerCase().includes("musl")) {
+  const sourceUrl = field(field(header, "release"), "sourceUrl");
+  if (typeof sourceUrl === "string" && sourceUrl.toLowerCase().includes("musl")) {
     return "musl";
   }
 
@@ -86,8 +90,8 @@ function detectLibcKind(): LibcKind {
   } catch (error) {
     // musl's ldd rejects --version: it prints "musl libc" to stderr and
     // exits non-zero, so the answer is in the error, not the output.
-    const { stdout, stderr } = (error ?? {}) as { stdout?: unknown; stderr?: unknown };
-    const combined = `${stdout ?? ""}\n${stderr ?? ""}`.toLowerCase();
+    const combined =
+      `${field(error, "stdout") ?? ""}\n${field(error, "stderr") ?? ""}`.toLowerCase();
     if (combined.includes("musl")) return "musl";
     if (combined.includes("glibc") || combined.includes("gnu")) return "gnu";
   }
@@ -272,9 +276,7 @@ if (!binary) {
 // Returns only when replacing is not possible here (and nothing has run yet).
 function replaceWith(bin: string, args: string[]): void {
   // `execve` is not in @types/node ^20; probe it at runtime.
-  const execve = (
-    process as { execve?: (file: string, args: string[], env: NodeJS.ProcessEnv) => never }
-  ).execve;
+  const execve = field(process, "execve");
   if (process.platform === "win32" || typeof execve !== "function") return;
   // Node 22.15 to 26.0 has execve, but a failed execve(2) aborts the process
   // (SIGABRT) instead of throwing (nodejs/node#62878, fixed in 26.1). Bun
@@ -287,7 +289,7 @@ function replaceWith(bin: string, args: string[]): void {
   const emitWarning = process.emitWarning;
   process.emitWarning = () => {};
   try {
-    execve.call(process, bin, [bin, ...args], process.env);
+    Reflect.apply(execve, process, [bin, [bin, ...args], env]);
   } catch {
     // failure-policy: not replaced (e.g. a file the system cannot execute): the child path below runs it.
   } finally {
