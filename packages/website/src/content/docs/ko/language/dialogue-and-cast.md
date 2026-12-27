@@ -1,6 +1,6 @@
 ---
 title: 대사와 캐스트
-description: 콘텐츠 줄 — 대사와 내레이션을 위한 @speaker 구문 — 및 문서 섹션과 안정적인 id, 화자 집합을 닫는 선언된 캐스트(화자별 presence와 감정 포함), 전달 플래그와 mono 시점 규칙, 줄 속성과 voice key, 보간과 서수, 인라인 텍스트 수식자, 표시 이름을 설명합니다.
+description: 콘텐츠 줄(대사와 내레이션을 위한 @speaker 구문)과 문서 섹션과 안정적인 id, 화자 집합을 닫는 선언된 캐스트(화자별 presence와 감정 포함), 전달 플래그와 mono 시점 규칙, 줄 속성과 voice key, 보간과 서수, 인라인 텍스트 수식자, 표시 이름을 설명합니다.
 ---
 
 콘텐츠는 씬의 대사와 내레이션 텍스트입니다. 모든 콘텐츠 줄은 같은 형태를 가집니다.
@@ -20,7 +20,7 @@ description: 콘텐츠 줄 — 대사와 내레이션을 위한 @speaker 구문 
 주인공을 다르게 렌더링하는 엔진(초상화 없음, 플레이어가 선택한 이름을 라벨로 표시)은 화자 id로 이를 결정합니다.
 줄 텍스트에서는 플레이어 이름에 `{{userName}}`을 씁니다.
 
-별도의 생각 노드나 산문 노드는 없습니다 — 역할은 화자와 그 전달 방식(아래 참조)에서 파생됩니다.
+별도의 생각 노드나 산문 노드는 없습니다. 역할은 화자와 그 전달 방식(아래 참조)에서 파생됩니다.
 
 ```lute
 @narrator: Venny's again. The chain restaurant that has never offended anyone.
@@ -33,7 +33,7 @@ description: 콘텐츠 줄 — 대사와 내레이션을 위한 @speaker 구문 
 ## 섹션
 
 콘텐츠는 **섹션**에 들어갑니다. 섹션은 `## ` 헤딩에서 시작해 다음 헤딩까지 이어지며, 헤딩 텍스트는 작가와
-도구를 위한 것입니다. 문서에는 본문 제목이 없습니다 — 제목은 프런트매터의 `title:`이고, 본문에 `# ` 헤딩을
+도구를 위한 것입니다. 문서에는 본문 제목이 없습니다. 제목은 프런트매터의 `title:`이고, 본문에 `# ` 헤딩을
 쓰면 `E-INERT-TITLE`입니다.
 
 헤딩은 끝에 안정적인 id `{#id}`를 붙일 수 있습니다. id는 문자로 시작하고 뒤에 최대 63개의 문자, 숫자,
@@ -68,13 +68,13 @@ title: Night Shift
 섹션의 번호는 그 안의 모든 record `position`의 첫 세그먼트이기도 합니다(`001-0100`은 섹션 1의 첫 record).
 position과 번호는 소스 순서를 따르므로 섹션이 이동하면 바뀝니다. 편집을 거쳐도 섹션의 정체성을 유지해야 하는
 도구는 `{#id}`를 읽으며, id가 없는 섹션은 안정적인 정체성이 없는 것으로 보고합니다. 섹션 id는 정체성일
-뿐입니다. 점프 대상이 아니며 — [`::jump`](/ko/language/directives/#jump와-label--앞으로-이동과-한정된-뒤로-이동)는 `::label`로 이동합니다.
+뿐이며 점프 대상이 아닙니다. [`::jump`](/ko/language/directives/#jump와-label--앞으로-이동과-한정된-뒤로-이동)는 `::label`로 이동합니다.
 
 ## 줄 속성
 
 `{…}` 안의 속성은 콘텐츠 메타데이터입니다. `code`(줄마다 안정적인 id), `emotion`, `variant`, `action`,
 `dialogMotion`, `as`(한 줄에만 적용되는 화자 라벨 오버라이드)가 있습니다. `emotion`과 `action`의 *도메인*은
-문법이 아니라 프로젝트 어휘입니다 — `lute context <file>`로 프로젝트에서 허용하는 값을 나열할 수 있습니다.
+문법이 아니라 프로젝트 어휘입니다. `lute context <file>`로 프로젝트에서 허용하는 값을 나열할 수 있습니다.
 `variant`는 정수이며(`variant="1"`), 그 밖의 값은 `E-ATTR-TYPE`입니다.
 어느 속성도 필수는 아닙니다. `code`가 없으면 컴파일 시 결정론적으로 나중에 채워지며 `lute tag`로 저장할 수 있습니다.
 
@@ -82,7 +82,7 @@ position과 번호는 소스 순서를 따르므로 섹션이 이동하면 바�
 없는 값은 `E-UNCLOSED-QUOTE`이므로, 줄 중간에서 잘린 파일은 검사를 통과하지 못합니다. 디렉티브의 `{…}`에도
 같은 규칙이 적용됩니다.
 
-모든 줄은 `lineId`와 **`voiceKey`**로 컴파일됩니다 — 내레이션과 `{mono}` 줄도 포함됩니다.
+모든 줄은 내레이션과 `{mono}` 줄까지 `lineId`와 **`voiceKey`**로 컴파일됩니다.
 
 ```json
 {"kind": "line", "family": "content", "position": "001-0100", "role": "narration", "speaker": "narrator", "text": "The diner hums.", "lineId": "diner.night.narrator_0010", "voiceKey": "diner.night.narrator-0010"}
@@ -112,8 +112,8 @@ voice key는 녹음을 위한 조인 키이지 녹음이 존재한다는 주장�
 
 `as`는 해당 줄의 표시 라벨만 덮어씁니다. 없으면 줄은 화자 id를 라벨로 렌더링하고, 엔진은 그 id를 프로젝트
 [캐스트](#캐스트)가 제공하는 표시 이름인 `name`에 매핑합니다. 소스에서 라벨을 설정하는 유일한 방법은 `as=`입니다.
-더 풍부한 표시 이름 기능 — 의상과 이름 공개를 포함하는
-[character/cast 제안](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md) — 은 초안이며,
+의상과 이름 공개까지 담은 더 풍부한 표시 이름 기능인
+[character/cast 제안](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md)은 초안이며,
 그런 플러그인은 아직 제공되지 않습니다.
 
 ## 캐스트
@@ -346,9 +346,9 @@ presence는 플레이어와 *함께 있는* 사람이 누구인지에 대한 것
 
 **전달 플래그(delivery flag)**는 중괄호 안의 맨 단어(`=value` 없음)로, 줄이 전달되는 방식을 바꿉니다:
 
-- **`{mono}`** — 속마음/생각(씬 안에서 소리 내어 말하지 않음).
-- **`{os}`** — 화면 밖(off-screen): 화자의 목소리는 들리지만 현재 무대에 올라와 있거나 보이는 상태는 아님.
-- **`{vo}`** — 보이스오버(voice-over): 씬 위에 겹쳐지는 내레이션 방식의 전달.
+- **`{mono}`**: 속마음/생각(씬 안에서 소리 내어 말하지 않음).
+- **`{os}`**: 화면 밖(off-screen). 화자의 목소리는 들리지만 현재 무대에 올라와 있거나 보이는 상태는 아닙니다.
+- **`{vo}`**: 보이스오버(voice-over). 씬 위에 겹쳐지는 내레이션 방식의 전달입니다.
 
 ```lute
 @fixer{mono}: An android, then. Which would, on reflection, explain the ramen.
@@ -378,7 +378,7 @@ monoSpeakers: [mira]
 @fixer{vo}: I remember that night.
 ```
 
-`monoSpeakers: [mira]`가 없으면 `@mira{mono}`는 `E-MONO-POV`입니다. POV가 전혀 해석되지 않을 때 — `pov:`도 `defaults.pov`도 없을 때 — `monoSpeakers` 밖의 화자가 쓴 `{mono}` 줄은 `E-MONO-NO-POV`입니다:
+`monoSpeakers: [mira]`가 없으면 `@mira{mono}`는 `E-MONO-POV`입니다. `pov:`도 `defaults.pov`도 없어 POV가 전혀 해석되지 않으면, `monoSpeakers` 밖의 화자가 쓴 `{mono}` 줄은 `E-MONO-NO-POV`입니다:
 
 <!-- lute-diagnostics -->
 ```
@@ -501,7 +501,7 @@ entities:
 
 `{{occasion.target:start}} is quiet.`는 `cut`에 대해 `The smugglers' cut is quiet.`로 읽힙니다. 형식이 없으면 힌트가 대체 동작을 합니다. `:start`는 텍스트를 대문자로 만들고(`Ashwraith den`), `:indefinite`는 첫 글자가 모음이면 `an`, 그 밖에는 `a`를 텍스트 앞에 붙입니다(`an ashwraith den`). 규칙이 틀리는 단어(`an hour`, `a unicorn`)에는 `indefinite:`를 선언하세요. 라벨 항목은 문자열이거나 `{ text, start, indefinite }`이며 `text:`가 필수입니다. 다른 키는 모두 `E-ENTITY-KIND-SHAPE`입니다. IR은 힌트를 플레이스홀더의 `format`으로, 형식을 종류의 `entities[]` 항목과 종류로 타입 지정된 상태 경로의 `labelForms`로 전달하므로 엔진이 지역화할 수 있습니다. 리터럴로 삽입된 컴포넌트 매개변수는 대체 형식을 사용합니다.
 
-힌트는 `int` 또는 `double`(또는 `int` 호스트 토큰)에 대한 `ordinal`, `ordinalWord`, `cardinalWord`, `plural`과 텍스트에 대한 `capitalize`, `start`, `indefinite`입니다. 그 밖의 힌트 — `{{run.floor:roman}}`, 잘못 쓴 `{{run.day:ordinalword}}` — 는 `E-CEL-PROFILE`입니다. 문자열, enum 또는 bool 경로/def에 숫자 힌트를 쓰거나 `{{userName}}` 같은 `string` 또는 `enum` 호스트 토큰에 숫자 힌트를 쓰면 `E-REF-TYPE`이고, `int`, `double`, bool 또는 `int` 호스트 토큰에 텍스트 힌트를 써도 같습니다.
+힌트는 `int` 또는 `double`(또는 `int` 호스트 토큰)에 대한 `ordinal`, `ordinalWord`, `cardinalWord`, `plural`과 텍스트에 대한 `capitalize`, `start`, `indefinite`입니다. 그 밖의 힌트(`{{run.floor:roman}}`, 잘못 쓴 `{{run.day:ordinalword}}`)는 `E-CEL-PROFILE`입니다. 문자열, enum 또는 bool 경로/def에 숫자 힌트를 쓰거나 `{{userName}}` 같은 `string` 또는 `enum` 호스트 토큰에 숫자 힌트를 쓰면 `E-REF-TYPE`이고, `int`, `double`, bool 또는 `int` 호스트 토큰에 텍스트 힌트를 써도 같습니다.
 
 ## 지역화 가능한 디렉티브 텍스트 (0.51부터)
 
@@ -521,11 +521,11 @@ entities:
 
 ## 인라인 텍스트 수식자
 
-줄의 텍스트는 표현을 위해 일부를 마크업할 수 있습니다 — 스타일이 지정된 단어, 일시 정지, 느려진 구절 등입니다. **수식자(modifier)**는 콜론, lowerCamel 이름, 그리고 대괄호로 감싼 스팬, 중괄호 속성 목록 또는 둘 다로 이루어집니다:
+줄의 텍스트는 표현을 위해 일부를 마크업할 수 있습니다(스타일이 지정된 단어, 일시 정지, 느려진 구절 등). **수식자(modifier)**는 콜론, lowerCamel 이름, 그리고 대괄호로 감싼 스팬, 중괄호 속성 목록 또는 둘 다로 이루어집니다:
 
-- **스팬** — `:name[text]`는 텍스트를 감쌉니다.
-- **말단** — `:name{attrs}`는 텍스트의 한 지점을 표시합니다.
-- **속성이 있는 스팬** — `:name[text]{attrs}`.
+- **스팬**: `:name[text]`는 텍스트를 감쌉니다.
+- **말단**: `:name{attrs}`는 텍스트의 한 지점을 표시합니다.
+- **속성이 있는 스팬**: `:name[text]{attrs}`.
 
 수식자는 콘텐츠 줄의 두 번째 콜론 뒤 텍스트에서만 유효하며, 헤딩, 속성, 태그 텍스트 또는 `<choice>`의 `text`에서는 절대 유효하지 않습니다. 코어에는 다음 두 가지가 있습니다:
 
@@ -585,7 +585,7 @@ sign.lute:14:20: error [E-INTERP-BRACE] a literal `{` directly before `{{run.a}}
 sign.lute:14:24: error [E-INTERP-BRACE] a literal `{{{` directly before `{{run.a}}` cannot be told apart from the marker in compiled text (lute 0.47.1 §3): put a character between them (`\{{{ {{run.a}}`), or show each brace from a string state path (`{{run.lbrace}}{{run.lbrace}}{{run.lbrace}}{{run.a}}`, with `run.lbrace` declared `{ type: string, default: "{" }`)
 ```
 
-형식이 잘못된 수식자는 `E-TEXT-MODIFIER`입니다. 여기에는 닫히지 않은 스팬, 코어 수식자도 `textStyle` 멤버도 아닌 이름, 스타일에 붙인 속성, 위치 인자(`:pause{0.5}` — `s=0.5`로 쓰세요)가 포함됩니다:
+형식이 잘못된 수식자는 `E-TEXT-MODIFIER`입니다. 여기에는 닫히지 않은 스팬, 코어 수식자도 `textStyle` 멤버도 아닌 이름, 스타일에 붙인 속성, 위치 인자(`:pause{0.5}`가 아니라 `s=0.5`로 쓰세요)가 포함됩니다:
 
 <!-- lute-diagnostics unverified="verbatim lute check output; crates/lute-check/src/content_line.rs splices a did-you-mean `{hint}` mid-message, empty here since no member is near `shout`, so no single `format!` literal matches" -->
 ```
@@ -594,9 +594,9 @@ diner.lute:12:10: error [E-TEXT-MODIFIER] `:shout` is neither a core modifier (`
 diner.lute:13:26: error [E-TEXT-MODIFIER] text style `:emphasis` takes no attributes, got `size` — only the core `pause`/`speed` carry attributes
 ```
 
-보이스 키는 평문을 비교하므로 줄의 스타일만 바꾸어도 녹음과 충돌하지 않습니다. [`lute loc export`](/ko/tooling/cli/#loc-export)는 소스 마크업을 내보내며, 번역은 동일한 수식자를 전달해야 합니다 — 이름, 형식, 속성이 같아야 하고 순서는 달라도 됩니다 — 그렇지 않으면 병합되지 않습니다(`E-L10N-MODIFIERS`). 번역된 로케일에는 항상 `texts`에 평문이 들어가며, 수식자가 있는 줄에는 해당 로케일의 `localeSegments`도 들어갑니다.
+보이스 키는 평문을 비교하므로 줄의 스타일만 바꾸어도 녹음과 충돌하지 않습니다. [`lute loc export`](/ko/tooling/cli/#loc-export)는 소스 마크업을 내보내며, 번역은 동일한 수식자를 전달해야 합니다. 이름, 형식, 속성이 같아야 하고 순서는 달라도 됩니다. 그렇지 않으면 병합되지 않습니다(`E-L10N-MODIFIERS`). 번역된 로케일에는 항상 `texts`에 평문이 들어가며, 수식자가 있는 줄에는 해당 로케일의 `localeSegments`도 들어갑니다.
 
-export의 각 행에는 `sourceHash`도 있습니다 — 줄의 평문(마크업과 이스케이프를 제거한, 컴파일된 `text`), 선택지 텍스트 또는 프롬프트의 `"sha256:<hex>"`입니다. 번역 파일에 그대로 두세요. [`lute loc import`](/ko/tooling/cli/#loc-import)가 이를 lineId와 로케일별로 번들(`schemaVersion: 2`, `sourceHashes`)에 저장하고, `lute compile --locale-bundle`는 번역의 바탕이 된 export 이후 줄이 수정되었으면 `W-L10N-STALE`을 보고합니다 — 다시 내보내 그 번역을 갱신하세요. 갱신하기 전까지 오래된 번역도 그대로 병합됩니다.
+export의 각 행에는 `sourceHash`도 있습니다. 이 값은 줄의 평문(마크업과 이스케이프를 제거한, 컴파일된 `text`), 선택지 텍스트 또는 프롬프트의 `"sha256:<hex>"`입니다. 번역 파일에 그대로 두세요. [`lute loc import`](/ko/tooling/cli/#loc-import)가 이를 lineId와 로케일별로 번들(`schemaVersion: 2`, `sourceHashes`)에 저장하고, `lute compile --locale-bundle`는 번역의 바탕이 된 export 이후 줄이 수정되었으면 `W-L10N-STALE`을 보고합니다. 다시 내보내 그 번역을 갱신하세요. 갱신하기 전까지 오래된 번역도 그대로 병합됩니다.
 
 ### 번역은 소스의 마커를 유지합니다
 

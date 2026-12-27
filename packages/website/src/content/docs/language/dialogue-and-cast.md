@@ -1,6 +1,6 @@
 ---
 title: Dialogue & cast
-description: Content lines — the @speaker syntax for dialogue and narration — plus document sections and their stable ids, the declared cast that closes the set of speakers (with per-speaker presence and emotions), delivery flags and the mono point-of-view rule, line attributes and voice keys, interpolation and ordinals, inline text modifiers, and display names.
+description: Content lines (the @speaker syntax for dialogue and narration), plus document sections and their stable ids, the declared cast that closes the set of speakers (with per-speaker presence and emotions), delivery flags and the mono point-of-view rule, line attributes and voice keys, interpolation and ordinals, inline text modifiers, and display names.
 ---
 
 Content is the spoken and narrated text of a scene. Every content line has the same shape:
@@ -21,7 +21,7 @@ may speak [`{mono}`](#delivery-flags). An engine that renders its protagonist di
 portrait, the player's chosen name as the label) keys that on the speaker id; in line text, write
 `{{userName}}` for the player's name.
 
-There is no separate thought or prose node — role is derived from the speaker plus its delivery
+There is no separate thought or prose node. Role is derived from the speaker plus its delivery
 (below).
 
 ```lute
@@ -35,7 +35,7 @@ There is no separate thought or prose node — role is derived from the speaker 
 ## Sections
 
 Content lives in **sections**. A section starts at a `## ` heading and runs to the next one; the
-heading text is for the author and tools. A document has no body title — its title is frontmatter
+heading text is for the author and tools. A document has no body title. Its title is frontmatter
 `title:`, and a `# ` heading in the body is `E-INERT-TITLE`.
 
 A heading may end in a **stable id**, `{#id}`: a letter followed by up to 63 letters, digits, `-`
@@ -71,13 +71,13 @@ A section's number is also the first segment of every record `position` in it (`
 first record of section 1). Positions and numbers follow source order, so they change when sections
 move; tools that need a section to keep its identity across edits read its `{#id}`, and report a
 section without one as having no stable identity. A section id is identity only: it is not a jump
-target — [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-backward-jumps) goes to a `::label`.
+target. [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-backward-jumps) goes to a `::label`.
 
 ## Line attributes
 
 Attributes in `{…}` are content metadata: `code` (a stable per-line id), `emotion`, `variant`,
 `action`, `dialogMotion`, and `as` (a one-off speaker-label override). The *domains* of `emotion`
-and `action` are project vocabulary, not grammar — run `lute context <file>` to list them for your
+and `action` are project vocabulary, not grammar. Run `lute context <file>` to list them for your
 project. `variant` is an integer (`variant="1"`); anything else is `E-ATTR-TYPE`. None is required;
 a missing `code` is back-filled deterministically at compile time and can be persisted with
 `lute tag`.
@@ -86,7 +86,7 @@ A `{…}` and every quoted value in it close on the line they open on. A `{` wit
 `E-UNCLOSED-BRACE`, and a value with no closing quote is `E-UNCLOSED-QUOTE`, so a file cut off in
 the middle of a line does not check clean. The same holds for a directive's `{…}`.
 
-Every line compiles with a `lineId` and a **`voiceKey`** — narration and `{mono}` lines included:
+Every line compiles with a `lineId` and a **`voiceKey`**, narration and `{mono}` lines included:
 
 ```json
 {"kind": "line", "family": "content", "position": "001-0100", "role": "narration", "speaker": "narrator", "text": "The diner hums.", "lineId": "diner.night.narrator_0010", "voiceKey": "diner.night.narrator-0010"}
@@ -106,9 +106,9 @@ it (`provenance.by: "auto-pose-reset"`). This is a delivery detail, not staging.
 everyone's (see [Core directives](/language/directives/); `lute context` lists
 `mayExitCharacter` among `actor`'s semantics for the core directive). Writing a member of the
 `action` domain's `exits:` list on a content line is `W-EXIT-INERT`: the pose is honoured, the
-character stays on stage, and the artifact gets no `exit` record. Once a character has left — by
+character stays on stage, and the artifact gets no `exit` record. Once a character has left (by
 a declared actor exit, a `bg` staging record (including a plugin directive lowered to `bg`), or a
-`::clear` — a line from them before an actor record stages them again is `W-STAGE-ABSENT`, judged
+`::clear`), a line from them before an actor record stages them again is `W-STAGE-ABSENT`, judged
 along every path through choices and `<match>` arms (see [Stage state](/language/directives/#stage-state)).
 
 ```lute
@@ -118,9 +118,9 @@ along every path through choices and `<match>` arms (see [Stage state](/language
 `as` overrides only the shown label for that one line. When absent, a line renders its speaker id
 as the label, and the engine maps that id to a display name: the `name` the project's
 [cast](#the-cast) gives it. `as=` is the only way to set a label from the source. A richer
-display-name capability — the
+display-name capability (the
 [character/cast proposal](https://github.com/journeyWorker/lute/blob/main/docs/proposals/character-cast/0.0.1.md),
-with costumes and name-reveal — is a draft, and no such plugin ships yet.
+with costumes and name-reveal) is a draft, and no such plugin ships yet.
 
 ## The cast
 
@@ -326,16 +326,16 @@ Presence is about who is *with the player*. Who is *on stage* is the stage state
 A **delivery flag** is a bare word in the braces (no `=value`) that changes how a line is
 delivered:
 
-- **`{mono}`** — interior monologue / thought (not spoken aloud in-scene).
-- **`{os}`** — off-screen: the speaker is heard but not currently staged or visible.
-- **`{vo}`** — voice-over: narration-style delivery layered over the scene.
+- **`{mono}`**: interior monologue / thought (not spoken aloud in-scene).
+- **`{os}`**: off-screen. The speaker is heard but not currently staged or visible.
+- **`{vo}`**: voice-over, a narration-style delivery layered over the scene.
 
 ```lute
 @fixer{mono}: An android, then. Which would, on reflection, explain the ramen.
 ```
 
-The three are **mutually exclusive** — at most one per line (`E-DELIVERY-CONFLICT` on two) — and
-none is allowed on `@narrator` (`E-DELIVERY-NARRATOR`).
+The three are **mutually exclusive**: at most one per line (`E-DELIVERY-CONFLICT` on two). None is
+allowed on `@narrator` (`E-DELIVERY-NARRATOR`).
 
 Roles derive from speaker + delivery, and the artifact's `role` uses the same words: `narrator` →
 `narration`; `{mono}` → `mono`; `{os}` → `os`; `{vo}` → `vo`; any character otherwise →
@@ -345,7 +345,7 @@ Roles derive from speaker + delivery, and the artifact's `role` uses the same wo
 
 A `{mono}` line is the point-of-view character's inner voice. The **effective POV** is the
 document's `pov:`, else the project's `defaults.pov`. A `{mono}` line is legal when its speaker is
-the effective POV or is listed in **`monoSpeakers:`** — a list of speaker ids in the document's
+the effective POV or is listed in **`monoSpeakers:`**, a list of speaker ids in the document's
 frontmatter, or in the project's `defaults:` for every document (the document's own list wins).
 Use it for a scene that shares the inner voice, such as a second protagonist:
 
@@ -365,8 +365,8 @@ monoSpeakers: [mira]
 @fixer{vo}: I remember that night.
 ```
 
-Without `monoSpeakers: [mira]`, `@mira{mono}` is `E-MONO-POV`; when no POV resolves at all — no
-`pov:` and no `defaults.pov` — a `{mono}` line by a speaker outside `monoSpeakers` is
+Without `monoSpeakers: [mira]`, `@mira{mono}` is `E-MONO-POV`; when no POV resolves at all (no
+`pov:` and no `defaults.pov`), a `{mono}` line by a speaker outside `monoSpeakers` is
 `E-MONO-NO-POV`:
 
 <!-- lute-diagnostics -->
@@ -394,7 +394,7 @@ render time:
 **declared** state path; an interpolation is a *read* for definite-assignment analysis, so a
 maybe-unset path interpolated without a guard is `E-MAYBE-UNSET`. Apart from interpolations and
 [inline modifiers](#inline-text-modifiers), the text after the second colon is opaque to end of
-line — parentheses, `<`, `//`, `#`, single braces and anything else are literal, never parsed. The
+line: parentheses, `<`, `//`, `#`, single braces and anything else are literal, never parsed. The
 checker warns on the shapes that are markup in Ink or Yarn, since the player would see them: a
 single-brace `{run.oil}` or `{run.oil > 0: …}` (`W-TEXT-SINGLE-BRACE`; interpolation is
 `{{run.oil}}`, conditional text is a guarded line), and a ` // note` or trailing `# tag`
@@ -415,8 +415,8 @@ prompt is checked as an option label is: an undeclared path is `E-CEL-PROFILE`, 
 `E-MAYBE-UNSET`, and the runtime renders the prompt's markers onto the menu with the labels'
 (see [Choices & hubs](/language/choices-and-hubs/#the-compiled-record)). `\{{` writes a literal `{{` in
 all three (0.52, #211), as in line text: `text="Say \{{open}}"` shows `Say {{open}}` and has no
-placeholder. In a quoted value that does not take the label grammar — a `::bg` `location`, a `when`,
-a `::use` argument — `\{{` is `E-STRING-ESCAPE`:
+placeholder. In a quoted value that does not take the label grammar (a `::bg` `location`, a `when`,
+a `::use` argument), `\{{` is `E-STRING-ESCAPE`:
 
 <!-- lute-diagnostics -->
 ```
@@ -507,7 +507,7 @@ That line reads `Eleven wagons wait at the ford, eleven in all.` Plural forms ar
 
 ### Text hints and label forms: `{{x:capitalize}}`, `{{x:start}}`, `{{x:indefinite}}`
 
-Three hints format text — a string, an enum or kind label, a cast name, `{{occasion.target}}`, a `string` or `enum` [host token](#host-tokens) such as `{{userName}}`. `:capitalize` upper-cases the first letter. `:start` and `:indefinite` read the forms a kind's `labels:` entry may declare beside its text:
+Three hints format text: a string, an enum or kind label, a cast name, `{{occasion.target}}`, a `string` or `enum` [host token](#host-tokens) such as `{{userName}}`. `:capitalize` upper-cases the first letter. `:start` and `:indefinite` read the forms a kind's `labels:` entry may declare beside its text:
 
 ```yaml
 entities:
@@ -520,7 +520,7 @@ entities:
 
 `{{occasion.target:start}} is quiet.` reads `The smugglers' cut is quiet.` for `cut`. When a form is absent the hint falls back: `:start` capitalizes the text (`Ashwraith den`), and `:indefinite` puts `an` before a text whose first letter is a vowel and `a` before any other (`an ashwraith den`). Declare `indefinite:` for the words that rule gets wrong (`an hour`, `a unicorn`). A label entry is a string or `{ text, start, indefinite }` with `text:` required; any other key is `E-ENTITY-KIND-SHAPE`. The IR carries the hint as the placeholder's `format` and the forms as `labelForms` on the kind's `entities[]` entry and on a state path typed by the kind, so an engine can localize them. A component param spliced as a literal takes the fallbacks.
 
-The hints are `ordinal`, `ordinalWord`, `cardinalWord` and `plural` for an `int` or `double` (or an `int` host token), and `capitalize`, `start` and `indefinite` for text. Any other — `{{run.floor:roman}}`, a misspelt `{{run.day:ordinalword}}` — is `E-CEL-PROFILE`. A numeric hint on a string, enum or bool path or def, or on a `string` or `enum` host token such as `{{userName}}`, is `E-REF-TYPE`, and so is a text hint on an `int`, `double`, or bool, or on an `int` host token.
+The hints are `ordinal`, `ordinalWord`, `cardinalWord` and `plural` for an `int` or `double` (or an `int` host token), and `capitalize`, `start` and `indefinite` for text. Any other (`{{run.floor:roman}}`, a misspelt `{{run.day:ordinalword}}`) is `E-CEL-PROFILE`. A numeric hint on a string, enum or bool path or def, or on a `string` or `enum` host token such as `{{userName}}`, is `E-REF-TYPE`, and so is a text hint on an `int`, `double`, or bool, or on an `int` host token.
 
 ## Localizable directive text (since 0.51)
 
@@ -532,7 +532,7 @@ A plugin directive can carry text that a translator must see, such as a banner t
 
 - **Value grammar.** A `text` value is a quoted string in the same grammar as a `<choice>` label: `{{…}}` interpolations of state paths, `@def`s and [host tokens](#host-tokens) with their modifiers. `\{{` writes a literal `{{` (since 0.52, #211; see [Labels and prompts](#labels-and-prompts)). [Inline text modifiers](#inline-text-modifiers) are not parsed in it. Each interpolation is checked as a label's is. An `@ref` value (`title=@greeting`) is `E-ATTR-TYPE`: a `@def` value has no translation of its own.
 - **`code=`.** A directive with at least one `text` attribute takes `code="…"` as a content line does: a string, trimmed. On any other directive `code` stays `E-UNKNOWN-ATTR`. A directive that declares its own attribute named `code` beside a `text` attribute is refused when the plugin loads.
-- **`lineId`.** The id of a `text` attribute is `{prefix}~{tag}~{code}~{attr}`, for example `intro~banner~0010~title`. It does not go through the `lineId` template, and position is never identity. `~` is the separator, so a `code` containing `~` is `E-LINE-CODE-RESERVED` and an identity template whose literal text contains `~` is `E-IDENTITY-TEMPLATE`. As a backstop, whole-project `lute check` reports two units with the same final `lineId` — a line, option, prompt or directive text — as `E-LINE-ID-DUP`, since a `lineId` keys one translation. Two `::banner` calls in one scope sharing a `code` are `E-DUP-LINE-CODE`.
+- **`lineId`.** The id of a `text` attribute is `{prefix}~{tag}~{code}~{attr}`, for example `intro~banner~0010~title`. It does not go through the `lineId` template, and position is never identity. `~` is the separator, so a `code` containing `~` is `E-LINE-CODE-RESERVED` and an identity template whose literal text contains `~` is `E-IDENTITY-TEMPLATE`. As a backstop, whole-project `lute check` reports two units with the same final `lineId` (a line, option, prompt or directive text) as `E-LINE-ID-DUP`, since a `lineId` keys one translation. Two `::banner` calls in one scope sharing a `code` are `E-DUP-LINE-CODE`.
 - **Back-fill.** An untagged directive gets the next code in its scope, counted per directive tag, as a line does; in a component the codes are counted over the whole component source. [`lute tag`](/tooling/cli/#tag) writes `code="…"` into every untagged directive that has a `text` attribute. A component is tagged under the snapshots of the documents that use it, and when those users resolve its text directives differently it is `E-COMPONENT-TEXT-DIRECTIVE`. With `identity.requireStable`, such a directive without `code` is `W-LINE-CODE-UNTAGGED`.
 - **Artifact.** The record's `fields.<attr>` keeps the source-language string with its `{{…}}` markers as authored, so a host that ignores localization reads what it read before. The `lineId` and the placeholders ride in `localized.<attr>`, and `code` itself is written to neither `fields` nor `stamps`. A directive without `text` attributes compiles exactly as in 0.50.
 
@@ -540,15 +540,15 @@ The strings are exported, translated and merged with [`lute loc export`, `lute l
 
 ## Inline text modifiers
 
-A line's text may mark up part of itself for presentation — a styled word, a pause, a slowed
+A line's text may mark up part of itself for presentation: a styled word, a pause, a slowed
 phrase. A **modifier** is a colon, a lowerCamel name, then a bracketed span, a braced attribute
 list, or both:
 
-- **span** — `:name[text]` wraps text;
-- **leaf** — `:name{attrs}` marks a point in the text;
-- **span with attributes** — `:name[text]{attrs}`.
+- **span**: `:name[text]` wraps text;
+- **leaf**: `:name{attrs}` marks a point in the text;
+- **span with attributes**: `:name[text]{attrs}`.
 
-Modifiers are legal only in the text after a content line's second colon — never in headings,
+Modifiers are legal only in the text after a content line's second colon, never in headings,
 attributes, tag text or a `<choice>`'s `text`. The core has two:
 
 | Modifier | Form | Meaning |
@@ -582,8 +582,8 @@ state:
 ```
 
 In the artifact, `text` is always the **plain** text: modifier markup removed, escapes decoded
-(except a literal `{{`, see below), `{{…}}` kept. A line that uses a modifier also gets `segments` — text runs carrying the active
-`styles` (outermost first) and `rate`, and `{pause}` leaves; a line without one has no `segments`:
+(except a literal `{{`, see below), `{{…}}` kept. A line that uses a modifier also gets `segments`, which are text runs carrying the active
+`styles` (outermost first) and `rate`, plus `{pause}` leaves. A line without one has no `segments`:
 
 ```json
 {"kind": "line", "family": "content", "position": "001-0100", "role": "dialogue", "speaker": "mira", "text": "You look tired. Coffee?", "lineId": "diner.night.mira_0010", "voiceKey": "diner.night.mira-0010", "segments": [{"text": "You look "}, {"text": "tired", "styles": ["emphasis"]}, {"text": "."}, {"pause": 0.5}, {"text": " Coffee?"}]}
@@ -638,7 +638,7 @@ sign.lute:14:24: error [E-INTERP-BRACE] a literal `{{{` directly before `{{run.a
 ```
 
 A malformed modifier is `E-TEXT-MODIFIER`: an unterminated span, a name that is neither core nor a
-`textStyle` member, attributes on a style, or a positional value (`:pause{0.5}` — write `s=0.5`):
+`textStyle` member, attributes on a style, or a positional value (`:pause{0.5}`; write `s=0.5`):
 
 <!-- lute-diagnostics unverified="verbatim lute check output; crates/lute-check/src/content_line.rs splices a did-you-mean `{hint}` mid-message, empty here since no member is near `shout`, so no single `format!` literal matches" -->
 ```
@@ -649,15 +649,15 @@ diner.lute:13:26: error [E-TEXT-MODIFIER] text style `:emphasis` takes no attrib
 
 Voice keys compare the plain text, so restyling a line never collides with its recording.
 [`lute loc export`](/tooling/cli/#loc-export) exports the source markup; a translation must carry
-the same modifiers — same names, forms and attributes, in any order — or it is not merged
+the same modifiers (same names, forms and attributes, in any order), or it is not merged
 (`E-L10N-MODIFIERS`). A translated locale always gets its plain text in `texts`, and a modified
 line also gets `localeSegments` for that locale.
 
-Each export row also carries a `sourceHash` — `"sha256:<hex>"` of the line's plain text (markup
+Each export row also carries a `sourceHash`: `"sha256:<hex>"` of the line's plain text (markup
 and escapes removed, as `text` compiles), of an option's text, or of a prompt. Keep it in the
 translated file: [`lute loc import`](/tooling/cli/#loc-import) stores it per lineId and locale in
 the bundle (`schemaVersion: 2`, `sourceHashes`), and `lute compile --locale-bundle` reports
-`W-L10N-STALE` when a line was edited after the export its translation came from — re-export and
+`W-L10N-STALE` when a line was edited after the export its translation came from. Re-export and
 update that translation. The stale translation is still merged until you do.
 
 ### Translations keep the source's markers
@@ -671,7 +671,7 @@ literal brace, or one that is not the source's, is `E-L10N-MARKERS`: the transla
 and `lute compile --locale-bundle` fails. A line translation whose `{{` has no `}}` fails the
 compile as any inline markup that does not parse, `E-L10N-MODIFIERS` (wrapping
 `E-INTERP-UNTERMINATED`). `lute loc import` has only the translated rows, so it refuses a marker
-that does not parse — that unterminated `{{` in a line included, there as `E-L10N-MARKERS` — and
+that does not parse (that unterminated `{{` in a line included, there as `E-L10N-MARKERS`) and
 writes no bundle. Without this the runtime would show a marker it cannot match to the source
 verbatim. Given `Score {{run.a}} now.` as the source and `점수 {{run.zzz}}` as the `ko` text:
 
