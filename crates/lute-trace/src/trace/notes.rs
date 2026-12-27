@@ -473,7 +473,7 @@ pub(crate) fn collect_assert_relations(nodes: &[Node], out: &mut BTreeSet<String
 
 /// Every `<on event=…>` name reachable in `nodes`, recursing into nested
 /// constructs (a `<branch>`/`<hub>` choice body, a `<match>` arm body, an
-/// `<objective>`/`<on>` body) — mirrors `mock.rs`'s
+/// `<objective>`/`<on>` body) — mirrors `mock/validate.rs`'s
 /// `collect_choice_ids_nodes` recursion shape.
 pub(crate) fn collect_on_events<'a>(nodes: &'a [Node], out: &mut BTreeSet<&'a str>) {
     for node in nodes {
