@@ -761,7 +761,7 @@ above, never a rule-body dependency):
 - **Exclusion, shared spends and graph anchors (dsl 0.25.0).** `rel_schema.rs` owns a
   relation's `excludes:` (the symmetric closure, `E-RELATION-DECL` for mismatched argument
   kinds or a malformed `changedOn:`, `E-RULE-EXCLUSIVE` for a rule that derives one side from
-  the other); `decide.rs::exclusive_pairs` lets the decider read a guard needing both sides as
+  the other); `decide/chain.rs::exclusive_pairs` lets the decider read a guard needing both sides as
   false and a negation as following, and `fact_check.rs` reports the provable
   `E-FACT-EXCLUSIVE` assert. The dynamic half is `lute_trace::eval`'s
   `exclusive_violations`, which the trace walk and `lute test` refuse at the write, and
@@ -905,7 +905,7 @@ records: **zero new grammar productions** (spec §3 B1; see *Highlighting model*
 
 ### `decide()`: the §5.1 decided-constant fragment
 
-The one reusable primitive of this release (`lute-check/src/decide.rs`), consumed by
+The one reusable primitive of this release (`lute-check/src/decide/mod.rs`), consumed by
 reachability (below), param-scoped `<match>` (§6), the compile-time §6.4 fold, `when=` dead
 guards (§7.2), and `lute-trace`'s ground-operation evaluator (D3: the ONE shared seam,
 `apply_op`). `decide(expr, ctx) -> Option<Decided>` is **total** (never panics) and

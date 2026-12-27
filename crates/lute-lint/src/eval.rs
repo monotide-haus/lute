@@ -326,7 +326,7 @@ fn eval_call<'e>(c: &CallExpr, env: &'e Env<'_>) -> Result<Ref<'e>, EvalError> {
     if let Some(target) = &c.target {
         return member_call(name, target, &c.args, env).map(Ref::Owned);
     }
-    // Short-circuit connectives (Kleene-style, matching decide.rs). A bare
+    // Short-circuit connectives (Kleene-style, matching decide/mod.rs). A bare
     // scalar op is dispatched to `apply_op`; anything list/map-shaped is
     // handled inline.
     match (name, c.args.as_slice()) {

@@ -34,7 +34,7 @@ pub enum Domain {
 }
 
 /// The inferred domain of a subject plus whether the subject is maybe-unset.
-/// `pub`: shared with `decide.rs`'s R2 (§5.1 finite-domain membership) and
+/// `pub`: shared with `decide/mod.rs`'s R2 (§5.1 finite-domain membership) and
 /// re-exported at the crate root for `lute-compile`/`lute-trace` (0.4.0 T2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct DomainInfo {

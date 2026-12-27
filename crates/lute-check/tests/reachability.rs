@@ -242,7 +242,7 @@ fn in_domain_literal_never_flags() {
 
 // ---------------------------------------------------------------------
 // 0.4.0 T4: `E-ARM-DEAD` (dead guard + subsumption) + `W-OTHERWISE-DEAD`
-// (dsl 0.4 §5.2). Cause 1 (dead guard) is driven by `decide.rs`'s
+// (dsl 0.4 §5.2). Cause 1 (dead guard) is driven by `decide/mod.rs`'s
 // `decide_slot`; cause 2 (subsumption) walks the arms' `is` patterns.
 // ---------------------------------------------------------------------
 

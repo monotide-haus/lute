@@ -13,7 +13,7 @@
 //! provably subsumed by earlier UNGUARDED sibling arms' `is` sets. An
 //! UNDECIDED guard (`decide_slot` returns `None` — a state-path read, a fact
 //! query, `now()`, …) is NEVER flagged: `decide()` already implements
-//! exactly R1–R5 (closed, `decide.rs`), so correctly consuming its `Option`
+//! exactly R1–R5 (closed, `decide/mod.rs`), so correctly consuming its `Option`
 //! result (never treating `None` as `false`) is the whole soundness argument
 //! here.
 //!
