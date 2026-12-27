@@ -2,16 +2,103 @@ import { access, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import * as Schema from "effect/Schema";
 
-type JsonSchema = any;
-/** A schema file is a JSON object; what is in it is read by shape below. */
-const readSchemaFile = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)),
+/** A JSON Schema node: `true`, `false`, or an object of the keywords the schema files use. */
+type JsonSchema = boolean | SchemaObject;
+interface SchemaObject {
+  readonly $ref?: string;
+  readonly type?: string | ReadonlyArray<string>;
+  readonly const?: Schema.Json;
+  readonly enum?: ReadonlyArray<Schema.Json>;
+  readonly oneOf?: ReadonlyArray<JsonSchema>;
+  readonly anyOf?: ReadonlyArray<JsonSchema>;
+  readonly properties?: Readonly<Record<string, JsonSchema>>;
+  readonly required?: ReadonlyArray<string>;
+  readonly additionalProperties?: JsonSchema;
+  readonly items?: JsonSchema;
+  readonly prefixItems?: ReadonlyArray<JsonSchema>;
+  readonly uniqueItems?: boolean;
+  readonly minimum?: number;
+  readonly pattern?: string;
+  readonly description?: string;
+  // In the schema files, and no generated check comes from these.
+  readonly $schema?: string;
+  readonly $id?: string;
+  readonly title?: string;
+  readonly default?: Schema.Json;
+  readonly allOf?: ReadonlyArray<JsonSchema>;
+  readonly if?: JsonSchema;
+  readonly then?: JsonSchema;
+  readonly dependentRequired?: Readonly<Record<string, ReadonlyArray<string>>>;
+  readonly exclusiveMinimum?: number;
+  readonly maximum?: number;
+  readonly minItems?: number;
+  readonly maxItems?: number;
+  readonly minLength?: number;
+  readonly minProperties?: number;
+}
+
+const jsonSchema: Schema.Codec<JsonSchema> = Schema.suspend((): Schema.Codec<JsonSchema> =>
+  Schema.Union([Schema.Boolean, Schema.Struct(keywords)]),
 );
+const subschemas = Schema.optionalKey(Schema.Array(jsonSchema));
+const subschema = Schema.optionalKey(jsonSchema);
+const text = Schema.optionalKey(Schema.String);
+const numeric = Schema.optionalKey(Schema.Number);
+const json = Schema.optionalKey(Schema.Json);
+const names = Schema.Array(Schema.String);
+const keywords = {
+  $ref: text,
+  type: Schema.optionalKey(Schema.Union([Schema.String, names])),
+  const: json,
+  enum: Schema.optionalKey(Schema.Array(Schema.Json)),
+  oneOf: subschemas,
+  anyOf: subschemas,
+  properties: Schema.optionalKey(Schema.Record(Schema.String, jsonSchema)),
+  required: Schema.optionalKey(names),
+  additionalProperties: subschema,
+  items: subschema,
+  prefixItems: subschemas,
+  uniqueItems: Schema.optionalKey(Schema.Boolean),
+  minimum: numeric,
+  pattern: text,
+  description: text,
+  $schema: text,
+  $id: text,
+  title: text,
+  default: json,
+  allOf: subschemas,
+  if: subschema,
+  then: subschema,
+  dependentRequired: Schema.optionalKey(Schema.Record(Schema.String, names)),
+  exclusiveMinimum: numeric,
+  maximum: numeric,
+  minItems: numeric,
+  maxItems: numeric,
+  minLength: numeric,
+  minProperties: numeric,
+};
+const decodeSchemaFile = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({ ...keywords, $defs: Schema.Record(Schema.String, jsonSchema) }),
+  ),
+);
+/** A keyword that `keywords` does not list stops the run: none is dropped without a word. */
+const readSchemaFile = async (path: string) =>
+  decodeSchemaFile(await readFile(path, "utf8"), { onExcessProperty: "error" });
 const root = resolve(import.meta.dir, "../../..");
 
-const cargoManifest = Bun.TOML.parse(await readFile(resolve(root, "Cargo.toml"), "utf8")) as {
-  workspace?: { package?: { version?: unknown } };
-};
+const decodeCargoManifest = Schema.decodeUnknownSync(
+  Schema.Struct({
+    workspace: Schema.optionalKey(
+      Schema.Struct({
+        package: Schema.optionalKey(Schema.Struct({ version: Schema.optionalKey(Schema.Unknown) })),
+      }),
+    ),
+  }),
+);
+const cargoManifest = decodeCargoManifest(
+  Bun.TOML.parse(await readFile(resolve(root, "Cargo.toml"), "utf8")),
+);
 const workspaceVersion = cargoManifest.workspace?.package?.version;
 const releaseLine =
   typeof workspaceVersion === "string" ? /^(\d+\.\d+)\.\d+/.exec(workspaceVersion)?.[1] : undefined;
@@ -47,10 +134,10 @@ for (const path of generationTable.flatMap((entry) => entry.inputPaths)) {
     throw new Error(`missing contract schema input: ${path}`, { cause });
   }
 }
-const schemaPaths = generationTable[0].inputPaths;
-const schemas = await Promise.all(
-  schemaPaths.map(async (path) => readSchemaFile(await readFile(path, "utf8"))),
-);
+const [eventsSchema, snapshotSchema] = await Promise.all([
+  readSchemaFile(generationTable[0].inputPaths[0]),
+  readSchemaFile(generationTable[0].inputPaths[1]),
+]);
 const defs = new Map<string, JsonSchema>();
 const canonical = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonical);
@@ -64,8 +151,8 @@ const canonical = (value: unknown): unknown => {
   }
   return value;
 };
-for (const schema of schemas) {
-  for (const [name, definition] of Object.entries(schema.$defs as Record<string, JsonSchema>)) {
+for (const schema of [eventsSchema, snapshotSchema]) {
+  for (const [name, definition] of Object.entries(schema.$defs)) {
     const prior = defs.get(name);
     if (prior && JSON.stringify(canonical(prior)) !== JSON.stringify(canonical(definition))) {
       throw new Error(`conflicting shared definition: ${name}`);
@@ -78,16 +165,15 @@ const pointer = (path: string): never => {
   throw new Error(`unsupported JSON Schema shape at ${path}`);
 };
 const quote = (value: unknown): string => JSON.stringify(value);
-const refName = (ref: string, path: string): string => {
-  const match = /^#\/\$defs\/([^/]+)$/.exec(ref);
-  if (!match) return pointer(`${path}/$ref`);
-  return match[1]!;
-};
+const defName = (ref: string | undefined): string | undefined =>
+  ref === undefined ? undefined : /^#\/\$defs\/([^/]+)$/.exec(ref)?.[1];
+const refName = (ref: string | undefined, path: string): string =>
+  defName(ref) ?? pointer(`${path}/$ref`);
 const opaqueDefs: Record<string, true> = { exprNode: true, prereqFormula: true };
 const refExpr = (ref: string, _path?: string): string => {
-  const match = /^#\/\$defs\/([^/]+)$/.exec(ref);
-  if (!match || opaqueDefs[match[1]!]) return "Schema.Json";
-  return `Schema.suspend(() => ${match[1]!})`;
+  const name = defName(ref);
+  if (name === undefined || opaqueDefs[name]) return "Schema.Json";
+  return `Schema.suspend(() => ${name})`;
 };
 function formatExpression(source: string): string[] {
   const lines: string[] = [];
@@ -100,7 +186,7 @@ function formatExpression(source: string): string[] {
     current = "  ".repeat(indent);
   };
   for (let index = 0; index < source.length; index += 1) {
-    const character = source[index]!;
+    const character = source.charAt(index);
     if (quoted) {
       current += character;
       if (character === quoted && source[index - 1] !== "\\") quoted = undefined;
@@ -163,25 +249,31 @@ function formatExpression(source: string): string[] {
 }
 
 function nullable(schema: JsonSchema): { base: JsonSchema; isNullable: boolean } {
-  if (Array.isArray(schema.type) && schema.type.includes("null")) {
-    const types = schema.type.filter((type: string) => type !== "null");
-    if (types.length !== 1) return { base: schema, isNullable: false };
-    return { base: { ...schema, type: types[0] }, isNullable: true };
+  if (typeof schema === "boolean") return { base: schema, isNullable: false };
+  if (typeof schema.type === "object" && schema.type.includes("null")) {
+    const [only, ...others] = schema.type.filter((type) => type !== "null");
+    if (only === undefined || others.length > 0) return { base: schema, isNullable: false };
+    return { base: { ...schema, type: only }, isNullable: true };
   }
   const choices = schema.anyOf;
-  if (Array.isArray(choices) && choices.length === 2) {
-    const nullIndex = choices.findIndex((choice: JsonSchema) => choice.type === "null");
-    if (nullIndex >= 0) return { base: choices[1 - nullIndex], isNullable: true };
+  if (choices?.length === 2) {
+    const nullIndex = choices.findIndex(
+      (choice) => typeof choice === "object" && choice.type === "null",
+    );
+    const other = choices[1 - nullIndex];
+    if (nullIndex >= 0 && other !== undefined) return { base: other, isNullable: true };
   }
   return { base: schema, isNullable: false };
 }
 
-function taggedUnion(branches: JsonSchema[]): string | undefined {
+function taggedUnion(branches: ReadonlyArray<JsonSchema>): string | undefined {
   for (const tag of ["type", "kind", "verdict", "premise"]) {
     if (
-      branches.every(
-        (branch) => branch.type === "object" && branch.properties?.[tag]?.const !== undefined,
-      )
+      branches.every((branch) => {
+        if (typeof branch !== "object" || branch.type !== "object") return false;
+        const property = branch.properties?.[tag];
+        return typeof property === "object" && property.const !== undefined;
+      })
     ) {
       return tag;
     }
@@ -189,44 +281,50 @@ function taggedUnion(branches: JsonSchema[]): string | undefined {
   return undefined;
 }
 
+/** The alternatives of a `oneOf`, else of an `anyOf`. */
+function branchesOf(
+  schema: JsonSchema,
+): { readonly key: "oneOf" | "anyOf"; readonly branches: ReadonlyArray<JsonSchema> } | undefined {
+  if (typeof schema === "boolean") return undefined;
+  if (schema.oneOf !== undefined) return { key: "oneOf", branches: schema.oneOf };
+  if (schema.anyOf !== undefined) return { key: "anyOf", branches: schema.anyOf };
+  return undefined;
+}
+
+interface KeySets {
+  readonly key: "oneOf" | "anyOf";
+  readonly sets: ReadonlyArray<ReadonlyArray<string>>;
+}
+
 /**
  * An object schema whose `oneOf` / `anyOf` branches only name `required` key
  * sets (`{ properties, required, oneOf: [{ required: [a] }, { required: [b] }] }`):
  * the branches constrain which properties are present, they are not alternative shapes.
  */
-function requiredKeySets(
-  schema: JsonSchema,
-): { readonly key: "oneOf" | "anyOf"; readonly sets: string[][] } | undefined {
-  if (schema.properties === undefined || typeof schema.properties !== "object") return undefined;
-  const key = Array.isArray(schema.oneOf)
-    ? "oneOf"
-    : Array.isArray(schema.anyOf)
-      ? "anyOf"
-      : undefined;
-  if (key === undefined) return undefined;
-  const branches = schema[key] as JsonSchema[];
-  const requiredOnly = branches.every(
-    (branch) =>
-      branch !== null &&
-      typeof branch === "object" &&
-      Array.isArray(branch.required) &&
-      Object.keys(branch).every((name) => name === "required"),
-  );
-  return requiredOnly
-    ? { key, sets: branches.map((branch) => branch.required as string[]) }
-    : undefined;
+function requiredKeySets(schema: JsonSchema): KeySets | undefined {
+  const union = branchesOf(schema);
+  if (typeof schema === "boolean" || schema.properties === undefined || union === undefined)
+    return undefined;
+  const sets: Array<ReadonlyArray<string>> = [];
+  for (const branch of union.branches) {
+    if (
+      typeof branch !== "object" ||
+      branch.required === undefined ||
+      Object.keys(branch).some((name) => name !== "required")
+    )
+      return undefined;
+    sets.push(branch.required);
+  }
+  return { key: union.key, sets };
 }
 
-const withoutBranches = (schema: JsonSchema): JsonSchema => {
+const withoutBranches = (schema: SchemaObject): SchemaObject => {
   const { oneOf: _oneOf, anyOf: _anyOf, ...rest } = schema;
   return rest;
 };
 
 /** `struct` checked against `requiredKeySets`: exactly one (`oneOf`) or at least one (`anyOf`) set fully present. */
-function keySetCheck(
-  struct: string,
-  keySets: { readonly key: "oneOf" | "anyOf"; readonly sets: string[][] },
-): string {
+function keySetCheck(struct: string, keySets: KeySets): string {
   const exactlyOne = keySets.key === "oneOf";
   const message = `expected ${exactlyOne ? "exactly one" : "at least one"} of the key sets: ${keySets.sets.map((set) => set.join(" + ")).join(" | ")}`;
   const count = `${quote(keySets.sets)}.filter((keys) => keys.every((key) => key in value)).length`;
@@ -239,32 +337,34 @@ function expression(schema: JsonSchema, path: string): string {
   if (schema.$ref) return refExpr(schema.$ref, path);
 
   if (schema.const !== undefined) return `Schema.Literal(${quote(schema.const)})`;
-  if (Array.isArray(schema.enum)) return `Schema.Literals(${quote(schema.enum)})`;
+  if (schema.enum !== undefined) return `Schema.Literals(${quote(schema.enum)})`;
 
   const keySets = requiredKeySets(schema);
   if (keySets !== undefined) return keySetCheck(expression(withoutBranches(schema), path), keySets);
-  if (Array.isArray(schema.oneOf) || Array.isArray(schema.anyOf)) {
-    const key = Array.isArray(schema.oneOf) ? "oneOf" : "anyOf";
-    const branches = schema[key] as JsonSchema[];
+  const union = branchesOf(schema);
+  if (union !== undefined) {
+    const { key, branches } = union;
     const maybeNullable = nullable(schema);
     if (maybeNullable.isNullable)
       return `Schema.NullOr(${expression(maybeNullable.base, `${path}/${key}`)})`;
     const members = branches.map((branch, index) => expression(branch, `${path}/${key}/${index}`));
     const tag = key === "oneOf" ? taggedUnion(branches) : undefined;
-    const union = `Schema.Union([${members.join(", ")}])`;
-    return tag ? `${union}.pipe(Schema.toTaggedUnion(${quote(tag)}))` : union;
+    const source = `Schema.Union([${members.join(", ")}])`;
+    return tag ? `${source}.pipe(Schema.toTaggedUnion(${quote(tag)}))` : source;
   }
 
-  if (Array.isArray(schema.type)) {
-    const types = schema.type.filter((type: string) => type !== "null");
-    if (types.length === 1 && schema.type.includes("null")) {
-      return `Schema.NullOr(${expression({ ...schema, type: types[0] }, path)})`;
+  if (typeof schema.type === "object") {
+    const types = schema.type.filter((type) => type !== "null");
+    if (schema.type.includes("null")) {
+      const [only] = types;
+      if (only === undefined) return "Schema.Null";
+      if (types.length === 1)
+        return `Schema.NullOr(${expression({ ...schema, type: only }, path)})`;
     }
-    if (types.length === 0 && schema.type.includes("null")) return "Schema.Null";
-    return `Schema.Union([${types.map((type: string) => expression({ ...schema, type }, path)).join(", ")}])`;
+    return `Schema.Union([${types.map((type) => expression({ ...schema, type }, path)).join(", ")}])`;
   }
   if (schema.type === undefined) {
-    if (Array.isArray(schema.required)) return expression({ ...schema, type: "object" }, path);
+    if (schema.required !== undefined) return expression({ ...schema, type: "object" }, path);
     return "Schema.Json";
   }
   switch (schema.type) {
@@ -287,25 +387,25 @@ function expression(schema: JsonSchema, path: string): string {
         ? `Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(${quote(schema.minimum)})))`
         : "Schema.Int";
     case "array": {
-      if (Array.isArray(schema.prefixItems)) {
+      if (schema.prefixItems !== undefined) {
         if (schema.items !== undefined && schema.items !== false) return pointer(`${path}/items`);
-        return `Schema.Tuple([${schema.prefixItems.map((item: JsonSchema, index: number) => expression(item, `${path}/prefixItems/${index}`)).join(", ")}])`;
+        return `Schema.Tuple([${schema.prefixItems.map((item, index) => expression(item, `${path}/prefixItems/${index}`)).join(", ")}])`;
       }
       if (schema.items === undefined) return pointer(`${path}/items`);
       const item = expression(schema.items, `${path}/items`);
       return schema.uniqueItems === true ? `Schema.UniqueArray(${item})` : `Schema.Array(${item})`;
     }
     case "object": {
-      const properties = schema.properties as Record<string, JsonSchema> | undefined;
+      const properties = schema.properties;
       if (properties === undefined && schema.additionalProperties === undefined) {
-        const required = (schema.required ?? []) as string[];
+        const required = schema.required ?? [];
         return required.length === 0
           ? "Schema.Json"
           : `Schema.Struct({${required.map((name) => `${quote(name)}: Schema.Json`).join(", ")}})`;
       }
       const propertyEntries = Object.entries(properties ?? {});
       const additional = schema.additionalProperties;
-      const required = new Set<string>((schema.required ?? []) as string[]);
+      const required = new Set(schema.required ?? []);
       if (propertyEntries.length === 0 && additional === true)
         return "Schema.Record(Schema.String, Schema.Json)";
       if (propertyEntries.length === 0 && additional && typeof additional === "object") {
@@ -353,16 +453,16 @@ function jsdoc(description: unknown): string[] {
   return ["/**", ...clean.split("\n").map((line) => ` * ${line}`), " */"];
 }
 
-function refsOf(schema: JsonSchema, into: Set<string>): Set<string> {
-  if (Array.isArray(schema)) {
-    for (const item of schema) refsOf(item, into);
-  } else if (schema && typeof schema === "object") {
-    for (const [key, value] of Object.entries(schema)) {
-      if (key === "$ref" && typeof value === "string") {
-        const match = /^#\/\$defs\/([^/]+)$/.exec(value);
-        if (match && !opaqueDefs[match[1]!]) into.add(match[1]!);
+function refsOf(value: unknown, into: Set<string>): Set<string> {
+  if (Array.isArray(value)) {
+    for (const item of value) refsOf(item, into);
+  } else if (value && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === "$ref" && typeof entry === "string") {
+        const name = defName(entry);
+        if (name !== undefined && !opaqueDefs[name]) into.add(name);
       } else {
-        refsOf(value, into);
+        refsOf(entry, into);
       }
     }
   }
@@ -378,8 +478,7 @@ function recursiveDefinitions(definitions: Map<string, JsonSchema>): Set<string>
   for (const name of definitions.keys()) {
     const seen = new Set<string>();
     const pending = [...(edges.get(name) ?? [])];
-    while (pending.length > 0) {
-      const next = pending.pop()!;
+    for (const next of pending) {
       if (next === name) {
         recursive.add(name);
         break;
@@ -401,26 +500,27 @@ function typeExpression(schema: JsonSchema, path: string): string {
     return opaqueDefs[name] ? "Schema.Json" : name;
   }
   if (schema.const !== undefined) return quote(schema.const);
-  if (Array.isArray(schema.enum)) return `(${schema.enum.map(quote).join(" | ")})`;
+  if (schema.enum !== undefined) return `(${schema.enum.map(quote).join(" | ")})`;
   if (requiredKeySets(schema) !== undefined) return typeExpression(withoutBranches(schema), path);
-  if (Array.isArray(schema.oneOf) || Array.isArray(schema.anyOf)) {
-    const key = Array.isArray(schema.oneOf) ? "oneOf" : "anyOf";
+  const union = branchesOf(schema);
+  if (union !== undefined) {
+    const { key, branches } = union;
     const maybeNullable = nullable(schema);
     if (maybeNullable.isNullable)
       return `(${typeExpression(maybeNullable.base, `${path}/${key}`)} | null)`;
-    const branches = schema[key] as JsonSchema[];
     return `(${branches.map((branch, index) => typeExpression(branch, `${path}/${key}/${index}`)).join(" | ")})`;
   }
-  if (Array.isArray(schema.type)) {
-    const types = schema.type.filter((type: string) => type !== "null");
-    if (types.length === 1 && schema.type.includes("null")) {
-      return `(${typeExpression({ ...schema, type: types[0] }, path)} | null)`;
+  if (typeof schema.type === "object") {
+    const types = schema.type.filter((type) => type !== "null");
+    if (schema.type.includes("null")) {
+      const [only] = types;
+      if (only === undefined) return "null";
+      if (types.length === 1) return `(${typeExpression({ ...schema, type: only }, path)} | null)`;
     }
-    if (types.length === 0 && schema.type.includes("null")) return "null";
-    return `(${types.map((type: string) => typeExpression({ ...schema, type }, path)).join(" | ")})`;
+    return `(${types.map((type) => typeExpression({ ...schema, type }, path)).join(" | ")})`;
   }
   if (schema.type === undefined) {
-    if (Array.isArray(schema.required)) return typeExpression({ ...schema, type: "object" }, path);
+    if (schema.required !== undefined) return typeExpression({ ...schema, type: "object" }, path);
     return "Schema.Json";
   }
   switch (schema.type) {
@@ -434,17 +534,17 @@ function typeExpression(schema: JsonSchema, path: string): string {
     case "integer":
       return "number";
     case "array": {
-      if (Array.isArray(schema.prefixItems)) {
+      if (schema.prefixItems !== undefined) {
         if (schema.items !== undefined && schema.items !== false) return pointer(`${path}/items`);
-        return `readonly [${schema.prefixItems.map((item: JsonSchema, index: number) => typeExpression(item, `${path}/prefixItems/${index}`)).join(", ")}]`;
+        return `readonly [${schema.prefixItems.map((item, index) => typeExpression(item, `${path}/prefixItems/${index}`)).join(", ")}]`;
       }
       if (schema.items === undefined) return pointer(`${path}/items`);
       return `ReadonlyArray<${typeExpression(schema.items, `${path}/items`)}>`;
     }
     case "object": {
-      const properties = schema.properties as Record<string, JsonSchema> | undefined;
+      const properties = schema.properties;
       if (properties === undefined && schema.additionalProperties === undefined) {
-        const required = (schema.required ?? []) as string[];
+        const required = schema.required ?? [];
         return required.length === 0
           ? "Schema.Json"
           : `{${required.map((name) => `readonly ${quote(name)}: Schema.Json`).join(", ")}}`;
@@ -456,7 +556,7 @@ function typeExpression(schema: JsonSchema, path: string): string {
       if (propertyEntries.length === 0 && additional && typeof additional === "object") {
         return `{readonly [x: string]: ${typeExpression(additional, `${path}/additionalProperties`)}}`;
       }
-      const required = new Set<string>((schema.required ?? []) as string[]);
+      const required = new Set(schema.required ?? []);
       return `{${propertyEntries
         .map(([name, property]) => {
           const value = nullable(property);
@@ -477,31 +577,24 @@ function definitionLines(
   path: string,
   recursive: boolean,
 ): string[] {
-  const out = jsdoc(schema.description);
-  const formatted = formatExpression(expression(schema, path));
+  const out = jsdoc(typeof schema === "object" ? schema.description : undefined);
+  const formatted = formatExpression(expression(schema, path)).join("\n");
   if (!recursive) {
-    out.push(`export const ${name} = ${formatted[0]!}`, ...formatted.slice(1));
-    out[out.length - 1] += ";";
+    out.push(`export const ${name} = ${formatted};`);
     out.push(`export type ${name} = typeof ${name}.Type;`, "");
     return out;
   }
-  const key = Array.isArray(schema.oneOf) ? "oneOf" : "anyOf";
+  const union = branchesOf(schema);
   const members =
-    Array.isArray(schema[key]) &&
-    !nullable(schema).isNullable &&
-    requiredKeySets(schema) === undefined
-      ? (schema[key] as JsonSchema[]).map((branch, index) =>
-          typeExpression(branch, `${path}/${key}/${index}`),
+    union !== undefined && !nullable(schema).isNullable && requiredKeySets(schema) === undefined
+      ? union.branches.map((branch, index) =>
+          typeExpression(branch, `${path}/${union.key}/${index}`),
         )
       : [typeExpression(schema, path)];
   out.push(`export type ${name} =`);
-  for (const member of members) {
-    const memberLines = formatExpression(member);
-    out.push(`  | ${memberLines[0]!}`, ...memberLines.slice(1).map((line) => `  ${line}`));
-  }
+  for (const member of members) out.push(`  | ${formatExpression(member).join("\n  ")}`);
   out[out.length - 1] += ";";
-  out.push(`export const ${name}: Schema.Codec<${name}> = ${formatted[0]!}`, ...formatted.slice(1));
-  out[out.length - 1] += ";";
+  out.push(`export const ${name}: Schema.Codec<${name}> = ${formatted};`);
   out.push("");
   return out;
 }
@@ -521,12 +614,10 @@ const contractRecursive = recursiveDefinitions(defs);
 for (const [name, definition] of defs) {
   lines.push(...definitionLines(name, definition, `#/$defs/${name}`, contractRecursive.has(name)));
 }
-lines.push(...definitionLines("Snapshot", schemas[1]!, "#", false));
+lines.push(...definitionLines("Snapshot", snapshotSchema, "#", false));
 await writeFile(generationTable[0].outputPath, `${lines.join("\n")}\n`, "utf8");
-const irSchema = readSchemaFile(await readFile(generationTable[1].inputPaths[0], "utf8"));
-const irDefs = new Map<string, JsonSchema>(
-  Object.entries(irSchema.$defs as Record<string, JsonSchema>),
-);
+const irSchema = await readSchemaFile(generationTable[1].inputPaths[0]);
+const irDefs = new Map(Object.entries(irSchema.$defs));
 const irLines: string[] = [
   "// THIS FILE IS GENERATED — DO NOT EDIT.",
   "// Generator: packages/runtime/scripts/contract-codegen.ts",
@@ -541,26 +632,21 @@ for (const [name, definition] of irDefs) {
   irLines.push(...definitionLines(name, definition, `#/$defs/${name}`, irRecursive.has(name)));
 }
 const command = irDefs.get("command");
-if (command === undefined || !Array.isArray(command.oneOf)) {
+if (typeof command !== "object" || command.oneOf === undefined) {
   throw new Error("IR schema does not define command union");
 }
 irLines.push(...jsdoc(command.description));
 const commandExpression = `Schema.Union([${command.oneOf
-  .map(
-    (branch: JsonSchema, index: number) =>
-      `Schema.suspend(() => ${refName(branch.$ref, `#/$defs/command/oneOf/${index}`)})`,
-  )
+  .map((branch, index) => {
+    const ref = typeof branch === "object" ? branch.$ref : undefined;
+    return `Schema.suspend(() => ${refName(ref, `#/$defs/command/oneOf/${index}`)})`;
+  })
   .join(", ")}])`;
-const commandFormatted = formatExpression(commandExpression);
-irLines.push(`export const Command = ${commandFormatted[0]!}`);
-irLines.push(...commandFormatted.slice(1));
-irLines[irLines.length - 1] += ";";
+irLines.push(`export const Command = ${formatExpression(commandExpression).join("\n")};`);
 irLines.push("export type Command = typeof Command.Type;", "");
 await writeFile(generationTable[1].outputPath, `${irLines.join("\n")}\n`, "utf8");
-const bindingsSchema = readSchemaFile(await readFile(generationTable[2].inputPaths[0], "utf8"));
-const bindingDefs = new Map<string, JsonSchema>(
-  Object.entries(bindingsSchema.$defs as Record<string, JsonSchema>),
-);
+const bindingsSchema = await readSchemaFile(generationTable[2].inputPaths[0]);
+const bindingDefs = new Map(Object.entries(bindingsSchema.$defs));
 const bindingLines: string[] = [
   "// THIS FILE IS GENERATED — DO NOT EDIT.",
   "// Generator: packages/runtime/scripts/contract-codegen.ts",

@@ -78,7 +78,7 @@
       "issue": "monotide-haus/lute#465"
     },
     "packages/runtime/scripts/wasm-build.ts": {
-      "count": 5,
+      "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     }
@@ -126,11 +126,6 @@
     },
     "packages/player-web/src/scene/camera.ts": {
       "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/runtime/scripts/contract-codegen.ts": {
-      "count": 27,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },

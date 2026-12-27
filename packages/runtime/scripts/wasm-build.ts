@@ -16,7 +16,9 @@ import { join, resolve } from "node:path";
 import { locate } from "./wasm-bindgen.js";
 
 const repo = resolve(import.meta.dir, "../../..");
-const target = process.env.CARGO_TARGET_DIR ?? join(repo, "target");
+// The environment is read here, once, and used from `env` below.
+const env = process.env;
+const target = env.CARGO_TARGET_DIR ?? join(repo, "target");
 const flags = new Set(Bun.argv.slice(2));
 const release = flags.has("--release");
 const testPanic = flags.has("--test-panic");
@@ -30,13 +32,13 @@ const fail = (message: string): never => {
 const run = (
   command: ReadonlyArray<string>,
   hint: string,
-  env: Record<string, string | undefined> = process.env,
+  childEnv: Record<string, string | undefined> = env,
 ) => {
   let exitCode: number | null;
   try {
     exitCode = Bun.spawnSync([...command], {
       cwd: repo,
-      env,
+      env: childEnv,
       stdout: "inherit",
       stderr: "inherit",
     }).exitCode;
@@ -52,7 +54,7 @@ const run = (
 };
 
 const resolution = locate({
-  env: process.env,
+  env,
   platform: process.platform,
   home: homedir(),
   which: (command) => Bun.which(command),
@@ -73,7 +75,7 @@ run(
   ],
   "install Rust with the wasm32-unknown-unknown target (rustup target add wasm32-unknown-unknown)",
   {
-    ...process.env,
+    ...env,
     RUSTFLAGS: "-C panic=abort",
     CARGO_TARGET_DIR: target,
     // Stripping drops the section that tells wasm-bindgen and wasm-opt which
@@ -95,7 +97,7 @@ run([bindgen, wasm, "--target", "web", "--out-dir", outDir], "set WASM_BINDGEN")
 if (release) {
   const binary = join(outDir, "lute_runtime_wasm_bg.wasm");
   run(
-    [process.env.WASM_OPT ?? "wasm-opt", "-O", binary, "-o", `${binary}.opt`],
+    [env.WASM_OPT ?? "wasm-opt", "-O", binary, "-o", `${binary}.opt`],
     "set WASM_OPT or put binaryen's wasm-opt on PATH",
   );
   renameSync(`${binary}.opt`, binary);
