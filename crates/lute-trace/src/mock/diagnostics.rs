@@ -85,7 +85,7 @@ pub const E_MOCK_SUBJECT: &str = "E-MOCK-SUBJECT";
 
 /// Build a `Layer::Logic` error diagnostic — mock validation is a
 /// schema/graph-level property of the resolved document, the same layer
-/// `rel_schema/`'s checks and the persist-sugar's `persist_diag` use.
+/// `lute-check/src/rel_schema/`'s checks and the persist-sugar's `persist_diag` use.
 pub(crate) fn diag(code: &str, message: String, span: Span) -> Diagnostic {
     Diagnostic {
         code: code.to_string(),

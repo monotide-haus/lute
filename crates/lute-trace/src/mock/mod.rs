@@ -12,7 +12,7 @@
 //! choice's *guard* is deliberately NOT evaluated here").
 //!
 //! D18: `E-TRACE-MOCK-FACT` reuses [`lute_check::check_atom`] — the ONE atom/
-//! pattern closure checker (`lute-check/src/rel_schema/`) — for the
+//! pattern closure checker (`lute-check/src/rel_schema/atom.rs`) — for the
 //! unknown-relation/arity/foreign-arg checks a `--fact` needs, re-coding
 //! every diagnostic it produces under this module's one code. `check_atom`
 //! ALONE (never `lute_check::check_assert`'s write-policy layer, which is
