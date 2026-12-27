@@ -1,7 +1,7 @@
 ---
 title: Lute
 description: >-
-  분기형 게임을 위한 정적 분석 가능 내러티브 언어 — 대사, 퀘스트, 시네마틱 연출,
+  분기형 게임을 위한 정적 분석 가능 내러티브 언어입니다. 대사, 퀘스트, 시네마틱 연출,
   관계형 세계 상태를 작성하고, 도달 가능성을 검사하고 결과를 시뮬레이션하며
   버전이 명시된 JSON IR과 CEL로 컴파일합니다.
 template: splash
@@ -74,7 +74,7 @@ import Install from "../../../components/landing/Install.astro";
 
 장면은 대본처럼 읽힙니다. 1번 섹션은 바로 이 `.lute` 문서입니다. 대사, 선택지를 담은
 `<branch>`, 그리고 당신의 선택을 되짚는 `<match>`. `<match>`는 첫 일치가 우선이며
-`<otherwise>`가 필수라서 모든 분기는 total합니다 — 어느 쪽이든 번호는 얻고, 다정하게
+`<otherwise>`가 필수라서 모든 분기는 total합니다. 어느 쪽이든 번호는 얻고, 다정하게
 물으면 그녀의 마음이 조금 누그러질 뿐입니다. `{mono}` 속마음 줄은 frontmatter `pov`로
 지정한 시점 인물(여기서는 `fixer`)만 말할 수 있습니다.
 
@@ -236,7 +236,7 @@ state:
 <dl class="gb-ledger">
   <div>
     <dt>튜링 완전이 아닌, total</dt>
-    <dd>모든 시나리오는 반드시 종료됩니다 — 무한 루프도, 무한 재귀도 없습니다. `::end`는 도달한 엔딩의 이름을 남기며, 같은 직선 본문에서 그 뒤에 오는 코드는 죽은 코드로 보고됩니다(`W-CODE-AFTER-END`).</dd>
+    <dd>모든 시나리오는 반드시 종료됩니다. 무한 루프도, 무한 재귀도 없습니다. `::end`는 도달한 엔딩의 이름을 남기며, 같은 직선 본문에서 그 뒤에 오는 코드는 죽은 코드로 보고됩니다(`W-CODE-AFTER-END`).</dd>
   </div>
   <div>
     <dt>CEL + Datalog 팩트</dt>
@@ -244,7 +244,7 @@ state:
   </div>
   <div>
     <dt>타입이 지정된 플러그인 기능</dt>
-    <dd>디렉티브와 프로바이더는 타입이 지정된 매니페스트로 선언되므로, 체커는 각 플러그인이 무엇을 방출하고 소비하는지 정확히 압니다 — 옵션 타입이 틀리거나 코어가 소유한 이름을 쓰는 매니페스트는 거부합니다.</dd>
+    <dd>디렉티브와 프로바이더는 타입이 지정된 매니페스트로 선언되므로, 체커는 각 플러그인이 무엇을 방출하고 소비하는지 정확히 압니다. 옵션 타입이 틀리거나 코어가 소유한 이름을 쓰는 매니페스트는 거부합니다.</dd>
   </div>
 </dl>
 
@@ -262,7 +262,7 @@ state:
 
 <Passage choose="soft">
 
-당신은 다정하게 묻는다. *“마리나 — 혹시 번호를 알려 줄 수 있을까요?”*
+당신은 다정하게 묻는다. *“마리나, 혹시 번호를 알려 줄 수 있을까요?”*
 `scene.affect.marina`가 0에서 1이 되고, 콜백은 첫 번째 분기를 탄다.
 *정중하게 물었다. 그 이유는 굳이 따져 보지 않기로 한다.*
 
@@ -272,7 +272,7 @@ state:
 
 Lute는 저작 시점의 절반입니다. 문법, 체커, 컴파일러. Lute가 아는 모든 것은 버전이
 명시된 JSON IR과 CEL이 되고, 엔진은 문서화된 [런타임 계약](/ko/tooling/runtime-contract/)을
-통해 그것을 불러옵니다 — 엔진은 Lute 파서나 컴파일러를 내장하지 않습니다.
+통해 그것을 불러옵니다. 엔진은 Lute 파서나 컴파일러를 내장하지 않습니다.
 
 ```text title="누가 무엇을 하는가"
 writer
@@ -348,7 +348,7 @@ IR을 직접 해석하세요. 플레이어(`@lute-lang/player`, `@lute-lang/play
 >
 
 누가 1번 섹션을 플레이하기 전에, 먼저 걸어 보세요. `lute trace`는 결정적이고 모의
-데이터로 구동되는 경로 하나 — 상태, 팩트, 선택, 이벤트 — 를 실행하고, 모든 결정과 그
+데이터로 구동되는 경로 하나(상태, 팩트, 선택, 이벤트)를 실행하고, 모든 결정과 그
 이유를 보고합니다. 모든 경로가 아니라 그 한 경로를 걷습니다.
 
 ```text title="lute trace scene.lute --choice number=soft"
@@ -369,7 +369,7 @@ trace complete: 2 decisions; choices 1/2 (number), arms 1/2 (scene.choices.numbe
 <dl class="gb-ledger gb-ledger--tools">
   <div>
     <dt>`lute check`</dt>
-    <dd>문서를 정적으로 검증합니다 — 타입, 가드, 관계 시그니처, match의 total 여부 — 그리고 거부할 때는 무엇을 고치면 되는지 알려 줍니다.</dd>
+    <dd>문서의 타입, 가드, 관계 시그니처, match의 total 여부를 정적으로 검증하고, 거부할 때는 무엇을 고치면 되는지 알려 줍니다.</dd>
   </div>
   <div>
     <dt>`lute trace`</dt>
@@ -377,11 +377,11 @@ trace complete: 2 decisions; choices 1/2 (number), arms 1/2 (scene.choices.numbe
   </div>
   <div>
     <dt>`lute check --project`</dt>
-    <dd>선언한 `after:` 경로 — `visited`, `completed`, `active` — 위에서 도달 가능성을 계산해 Reachable / Unreachable / Unknown을 돌려줍니다. 관계형 관문은 거짓 확신이 아니라 사람이 검토할 경계로 드러납니다.</dd>
+    <dd>선언한 `after:` 경로(`visited`, `completed`, `active`) 위에서 도달 가능성을 계산해 Reachable / Unreachable / Unknown을 돌려줍니다. 관계형 관문은 거짓 확신이 아니라 사람이 검토할 경계로 드러납니다.</dd>
   </div>
   <div>
     <dt>`lute context`</dt>
-    <dd>에이전트를 위해 설계된 프로젝트의 구조화된 뷰를 방출합니다 — 이 언어는 모델을 거스르지 않고, 모델과 함께 작성되도록 설계되었습니다.</dd>
+    <dd>에이전트를 위해 설계된 프로젝트의 구조화된 뷰를 방출합니다. 이 언어는 모델을 거스르지 않고, 모델과 함께 작성되도록 설계되었습니다.</dd>
   </div>
   <div>
     <dt>언어 서버</dt>

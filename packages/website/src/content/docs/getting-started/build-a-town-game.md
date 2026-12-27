@@ -1,6 +1,6 @@
 ---
 title: Build a town game
-description: Build a small, clock-driven town with Lute and player-web — endings, a second play-through, and a Korean translation.
+description: Build a small, clock-driven town with Lute and player-web, with endings, a second play-through, and a Korean translation.
 ---
 
 This tutorial builds **Quayside**, a tiny Stardew-style town. The complete project is
@@ -418,8 +418,8 @@ const label = clock == null
 ## 7. A second play-through
 
 An ending closes a run, not the game. A **new run** (`newRun`) resets every
-`run.*` path to its default — so `run.ending` is `none` again and `terminal`
-no longer holds — while the **user tier** carries over: `user.*` values,
+`run.*` path to its default (so `run.ending` is `none` again and `terminal`
+no longer holds) while the **user tier** carries over: `user.*` values,
 user-tier facts, `once: user` spends and `entry.<id>.everRead` (the per-run
 `entry.<id>.read` resets). Quayside
 keeps one user-tier counter, `user.endings` (declared in step 1), and both
@@ -498,8 +498,8 @@ inside the player:
    it as a community hall". `terminal` holds, and the player shows the
    `restore` ending screen ("The Hall Opens").
 2. **The lineage is written.** When the session presents that `ended` output,
-   the player takes the runtime snapshot — the **lineage**: the user tier plus
-   the ended run's values — and stores it in its profile at once, replacing
+   the player takes the runtime snapshot, the **lineage** (the user tier plus
+   the ended run's values), and stores it in its profile at once, replacing
    the previous one.
 3. **New game.** Back to title (no confirm on an ended run), then New game.
    The session is at `ended`, so New game sends `newRun` and then raises
@@ -633,7 +633,7 @@ makes the compile refuse while a translation is stale. Locale bundles do not
 change whole-project `lute check` or `lute test`: plays run on the source text.
 
 **Markers.** A translation shows its source's markers (0.53). Every `{{…}}`
-marker of the source — `{{user.endings}}` in the opening scene — must appear in
+marker of the source (`{{user.endings}}` in the opening scene) must appear in
 the translation as often as in the source, in any order; the spaces at a
 marker's edges do not count (`{{ user.endings }}` is the same marker), but a
 space inside it or a format hint does. Change `{{user.endings}}` to `{{user.ending}}` in the Korean row
@@ -648,8 +648,8 @@ translated rows and the marker parses. The compile has the source, and refuses:
 `E-L10N-MARKERS` is an error: the text is not merged and the compile writes no
 output. The runtime renders a translation's marker with the value its source
 gave the marker of the same interior, so any other marker would show verbatim.
-`loc import` itself refuses a marker that does not parse — a `{{` with no `}}`
-in a line, a marker that opens on a literal brace (`{{{user.endings}}`) — with
+`loc import` itself refuses a marker that does not parse: a `{{` with no `}}`
+in a line, or a marker that opens on a literal brace (`{{{user.endings}}`). It uses
 the same code, per the row's grammar: a line row refuses an unterminated `{{`,
 while an option label, a prompt or a directive `text` reads it as literal text,
 as its source does (a CSV without a `kind` column reads every row as a label).
@@ -658,7 +658,7 @@ The compile reports a line's unterminated `{{` as a markup error instead,
 
 **In the player.** Serve the `bundle/` compiled with `--locale-bundle` as the
 `bundleUrl` from step 5. The Settings screen's Locale row lists the source
-locale first — `en`, from `contentLang` — and then the compiled locales, here
+locale first (`en`, from `contentLang`) and then the compiled locales, here
 `ko`; a new profile starts at `en`. Pick `ko` mid-run: the next line, the
 choice labels, the `closingBell` prompt and the backlog read Korean, without a
 new game. Speaker names are not localized. The locale is a setting
