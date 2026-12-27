@@ -32,7 +32,7 @@ Content writes **deltas** with the leaf directives `::assert` and `::retract`; t
 
 A reserved relation may also say *when* the engine changes it: `changedOn: [battleEnd]` names the occasions whose raise may write it (dsl 0.25.0 §6). It is a checker input, not an IR field, and it matters to cast presence: see [Presence after engine events](/language/dialogue-and-cast/#presence-after-engine-events-changedon). `changedOn` on a relation that is not `reserved: true`, or naming an occasion no plugin declares, is `E-RELATION-DECL`.
 
-A relation cannot take the name of a CEL call, macro or keyword (`has`, `holds`, `count`, `has`, `now`, and the like), nor of an `after:` call (`completed`, `active`) or a rule word (`cel`, `not`). `has(lamp)` could never be written, so declaring such a relation is `E-RESERVED-NAME` at its declaration, with a name to use instead (`visited` → `wasAt`). Every reserved name is on the [Reserved names](/reference/reserved-names/) page.
+A relation cannot take the name of a CEL call, macro or keyword (`has`, `holds`, `count`, `now`, and the like), nor of an `after:` call (`completed`, `active`) or a rule word (`cel`, `not`). `has(lamp)` could never be written, so declaring such a relation is `E-RESERVED-NAME` at its declaration, with a name to use instead (`visited` → `wasAt`). Every reserved name is on the [Reserved names](/reference/reserved-names/) page.
 
 ### Sub-kinds: `subsetOf:`
 

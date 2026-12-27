@@ -392,7 +392,7 @@ eligible but never presented in any cell [bounded: …]: none
 
 선언된 상태 경로의 축은 `engine:` 스텝처럼 그 경로에 씁니다. 어떤 것은 쓰기 이상이 필요하므로 각자 별도의 축이 있습니다.
 
-- `quest.<id>.state=unset,active,complete,failed`는 세이브의 `quests:`처럼 퀘스트의 **상태**를 시드합니다. 일반 쓰기는 셀의 정착 수명 주기에 의해 덮어써지지만 이 축은 그렇지 않습니다. `unset`과 `active`는 경로가 퀘스트 상태를 이름 붙이므로 재생된 경로가 만든 목표 진행도 지웁니다. `quest.<id>.objectives.<oid>.done=false,true`는 세이브의 목표 진행도처럼 작성된 그대로 취급합니다. 그 밖의 `quest.*` 경로(가령 `activatedAt`)는 수명 주기 자체의 장부이므로 사용법 오류이고, 어떤 퀘스트도 선언하지 않은 id도 마찬가지입니다.
+- `quest.<id>.state=unset,active,complete,failed`는 세이브의 `quests:`처럼 퀘스트의 **상태**를 시드합니다. 일반 쓰기는 셀의 정착 수명 주기에 의해 덮어써지지만 이 축은 그렇지 않습니다. 축이 가리키는 것은 재생된 경로가 아니라 퀘스트의 상태이므로, `unset`과 `active`는 그 경로가 만든 목표 진행도 지웁니다. `quest.<id>.objectives.<oid>.done=false,true`는 세이브의 목표 진행도처럼 작성된 그대로 취급합니다. 그 밖의 `quest.*` 경로(가령 `activatedAt`)는 수명 주기 자체의 장부이므로 사용법 오류이고, 어떤 퀘스트도 선언하지 않은 id도 마찬가지입니다.
 - `holds(<fact>)=true,false`는 규칙이 파생하기 전에 기반 팩트를 단언(`true`)하거나 철회(`false`)하므로 파생 팩트도 그에 따릅니다. 팩트는 선언된 관계의 ground 팩트여야 하고 도메인의 멤버를 사용해야 합니다. 파생 관계는 규칙이 결정하므로 거부됩니다. 셸에서는 축을 인용합니다: `--axis 'holds(rumor(ada))=false,true'`.
 - `visited('<id>')=true,false`(dsl 0.24.0)는 씬 또는 번들 비트를 셀의 방문 집합에 넣거나 빼므로 `after: visited(…)` 뒤의 비트를 경로 없이 양쪽으로 읽을 수 있습니다.
 - `clock=<d1>..<d2>`(dsl 0.24.0 §1)는 선언된 시계를 걷습니다. 시계 순서대로 각 날짜의 모든 슬롯을 지납니다. `slots: [morning, afternoon, night]`에서 `clock=1..2`는 `1 Mon morning`부터 `2 Tue night`까지 6개 셀입니다(시계의 `week:`에 레이블이 있으면 요일 레이블도 표시). 각 셀은 시계의 `day`와 `slot` 경로를 쓰므로 해당 위치를 `clock.index`와 `clock.weekday`가 읽습니다. 시계 축은 자체 `day` 또는 `slot` 경로 축과 함께 쓸 수 없으며, 시계가 없는 프로젝트는 이를 거부합니다. `--axis clock`만 쓰면 day 1에서 시작하는 1주입니다(`week:`가 없으면 day 1 하나).

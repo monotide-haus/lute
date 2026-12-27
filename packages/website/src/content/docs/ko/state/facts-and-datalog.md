@@ -32,7 +32,7 @@ facts:
 
 예약된 관계는 엔진이 언제 이를 변경하는지도 지정할 수 있습니다. `changedOn: [battleEnd]`는 엔진이 이를 올릴 수 있는 시점을 나타냅니다(dsl 0.25.0 §6). 이는 검사기 입력이지 IR 필드가 아니며, 캐스트 존재 여부에 영향을 줍니다. [엔진 이벤트 후 존재 여부](/ko/language/dialogue-and-cast/#엔진-이벤트-이후의-presence-changedon)를 참고합니다. `reserved: true`가 아닌 관계에 `changedOn`을 지정하거나 어떤 플러그인도 선언하지 않은 시점을 이름으로 지정하면 `E-RELATION-DECL`이 됩니다.
 
-관계는 CEL 호출, 매크로 또는 키워드의 이름을 사용할 수 없습니다. `has`, `holds`, `count`, `has`, `now` 등이 이에 해당합니다. 또한 `after:` 호출(`completed`, `active`)이나 규칙 단어(`cel`, `not`)의 이름도 사용할 수 없습니다. `has(lamp)`는 작성할 수 없으므로, 이러한 관계를 선언하면 선언 위치에서 `E-RESERVED-NAME`이 발생하며 대신 사용할 이름을 제안합니다(`visited` → `wasAt`). 모든 예약 이름은 [예약 이름](/ko/reference/reserved-names/) 페이지에 있습니다.
+관계는 CEL 호출, 매크로 또는 키워드의 이름을 사용할 수 없습니다. `has`, `holds`, `count`, `now` 등이 이에 해당합니다. 또한 `after:` 호출(`completed`, `active`)이나 규칙 단어(`cel`, `not`)의 이름도 사용할 수 없습니다. `has(lamp)`는 작성할 수 없으므로, 이러한 관계를 선언하면 선언 위치에서 `E-RESERVED-NAME`이 발생하며 대신 사용할 이름을 제안합니다(`visited` → `wasAt`). 모든 예약 이름은 [예약 이름](/ko/reference/reserved-names/) 페이지에 있습니다.
 
 ### 하위 종류: `subsetOf:`
 

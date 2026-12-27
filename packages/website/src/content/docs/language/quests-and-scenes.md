@@ -1150,8 +1150,8 @@ The reference tools cannot evaluate `validAt`: they keep no narrative time histo
 depends on it. A gate like this one needs an engine that keeps narrative time.
 
 `activatedAt` is also exempt from `E-MAYBE-UNSET`, because a maybe-unset verdict on it would be
-undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and both
-guard forms (`has(p)` and `has(p)`) are themselves `E-TEMPORAL-ARG` on a narrative-time operand.
+undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and the
+guard `has(p)` is itself `E-TEMPORAL-ARG` on a narrative-time operand.
 (`quest.<id>.state` is exempt for a different reason: it is always assigned.) The engine guarantees
 the stamp exists for any activated instance, and a read is only meaningful inside one.
 

@@ -782,7 +782,7 @@ title: Across the river
 
 참조 도구는 `validAt`을 평가할 수 없습니다. narrative time 이력을 보관하지 않기 때문에 `lute play`, `test`, `run`, `trace`는 이를 알 수 없음으로 읽고, 게이트가 이 값에 달려 있으면 `play`와 `run`은 미완료로 멈춥니다. 이런 게이트에는 narrative time을 관리하는 엔진이 필요합니다.
 
-`activatedAt`는 `E-MAYBE-UNSET`에서도 제외됩니다. 이 값에 maybe-unset 판정을 내리면 해소할 수 없기 때문입니다. `narrativeTime`에는 값을 담는 리터럴이 없으므로 `default:`를 줄 수 없고, 두 가드 형태(`has(p)`와 `has(p)`) 자체가 narrative-time 피연산자에 대한 `E-TEMPORAL-ARG`입니다. (`quest.<id>.state`는 항상 할당되므로 다른 이유로 제외됩니다.) 엔진은 활성화된 모든 인스턴스에 스탬프가 존재하도록 보장하며, 이 읽기는 하나의 활성화된 인스턴스 안에서만 의미가 있습니다.
+`activatedAt`는 `E-MAYBE-UNSET`에서도 제외됩니다. 이 값에 maybe-unset 판정을 내리면 해소할 수 없기 때문입니다. `narrativeTime`에는 값을 담는 리터럴이 없으므로 `default:`를 줄 수 없고, 가드 `has(p)`도 narrative-time 피연산자에는 `E-TEMPORAL-ARG`입니다. (`quest.<id>.state`는 항상 할당되므로 다른 이유로 제외됩니다.) 엔진은 활성화된 모든 인스턴스에 스탬프가 존재하도록 보장하며, 이 읽기는 하나의 활성화된 인스턴스 안에서만 의미가 있습니다.
 
 ## 퀘스트 JSON 보고서
 
