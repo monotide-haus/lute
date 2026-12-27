@@ -155,7 +155,7 @@ export const layer = (
             (error) => new SaveCorrupt({ slot: String(slot), message: error.message }),
           );
           if (raw === undefined) continue;
-          // A save another release line or a broken write left behind is no
+          // failure-policy: a save another release line or a broken write left behind is no
           // entry of this list; it must not hide the others or stop the boot.
           const metadata = yield* decode(Metadata, raw).pipe(
             Effect.catch((error) =>

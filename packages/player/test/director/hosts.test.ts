@@ -359,6 +359,24 @@ describe("DirectorHandle.restore (§7.4)", () => {
     }),
   );
 
+  it.effect("a save the runtime refuses fails the restore and shows the Halted screen", () =>
+    Effect.gen(function* () {
+      const bundle = yield* compileBundle(join(sessionRoot, "stage-snapshot", "project"));
+      yield* withHarness(bundle, { bindings: noFlow }, (h) =>
+        Effect.gen(function* () {
+          yield* h.action({ type: "newGame" });
+          const save = yield* h.session.snapshot;
+          const stale = { ...save, snapshot: { ...save.snapshot, snapshotVersion: "0.0" } };
+          expect(failure(yield* Effect.exit(h.director.restore(stale)))).toBeInstanceOf(
+            Errors.SnapshotVersionMismatch,
+          );
+          yield* flush;
+          expect(h.screens.at(-1)).toEqual({ _tag: "Halted", message: "restore failed" });
+        }),
+      );
+    }),
+  );
+
   it.effect(
     "ensures an unmapped music assetId before restarting it (one resolver for files and music)",
     () =>

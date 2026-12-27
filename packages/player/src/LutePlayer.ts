@@ -118,6 +118,7 @@ const build = Effect.fn("Lute.Player.make")(function* (options: LutePlayerOption
           get: SubscriptionRef.get(profile.lineage),
           drop: profile
             .setLineage(undefined)
+            // failure-policy: a lineage that cannot be dropped is logged; it never stops the story.
             .pipe(Effect.catchCause((cause) => Effect.logWarning("lineage drop failed", cause))),
         };
   const playerSession = Context.get(

@@ -769,9 +769,8 @@ const makeEventCue = (event: Exclude<Event, { readonly type: "record" }>): Cue =
       noop,
       noop,
     );
-  if (event.type === "quest")
-    return cueBase("quest", timingOf({}, "quest"), false, [], "quest", noop, noop);
-  return cueBase("clock", timingOf({}, "clock"), false, [], "clock", noop, noop);
+  // `quest` and `clock`: a new event type is not a cue kind, so it stops the type check here.
+  return cueBase(event.type, timingOf({}, event.type), false, [], event.type, noop, noop);
 };
 
 const decodeJsonRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json));

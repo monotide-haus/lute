@@ -221,6 +221,7 @@ const awaitStoryTarget = (await_: Await): string => {
   if (await_.type === "awaitBridge") return "#playerStoryBridge";
   if (await_.type === "idle") return "#playerStoryIdle";
   if (await_.type === "ended") return "#playerStoryEnded";
+  await_.type satisfies "halted";
   return "#playerStoryHalted";
 };
 
@@ -630,31 +631,29 @@ export const playerMachine = initial.createMachine({
         "save.done": () => undefined,
         "batch.settled": settled,
         "load.done": ({ event }, enq) => {
-          const target = awaitStoryTarget(event.await);
-          if (event.await.type === "awaitChoice") {
-            emit(enq, { type: "choice.show", await: event.await });
-            if (event.await.menu.timeout !== undefined && event.await.menu.timeout !== null)
-              emit(enq, { type: "countdown.start", seconds: event.await.menu.timeout });
-          }
-          if (event.await.type === "awaitBridge")
-            emit(enq, { type: "bridge.call", await: event.await });
-          if (event.await.type === "idle") emit(enq, { type: "idle.flow", await: event.await });
-          if (event.await.type === "ended")
-            emit(enq, { type: "screen.show", screen: showEnded(event.await.reason) });
-          if (event.await.type === "halted")
-            emit(enq, { type: "screen.show", screen: showHalted(event.await.message) });
+          const await_ = event.await;
+          if (await_.type === "awaitChoice") {
+            emit(enq, { type: "choice.show", await: await_ });
+            if (await_.menu.timeout !== undefined && await_.menu.timeout !== null)
+              emit(enq, { type: "countdown.start", seconds: await_.menu.timeout });
+          } else if (await_.type === "awaitBridge")
+            emit(enq, { type: "bridge.call", await: await_ });
+          else if (await_.type === "idle") emit(enq, { type: "idle.flow", await: await_ });
+          else if (await_.type === "ended")
+            emit(enq, { type: "screen.show", screen: showEnded(await_.reason) });
+          else if (await_.type === "halted")
+            emit(enq, { type: "screen.show", screen: showHalted(await_.message) });
+          else await_ satisfies never;
           return {
-            target,
+            target: awaitStoryTarget(await_),
             context: {
-              await: event.await,
+              await: await_,
               line: undefined,
               countdownRemaining:
-                event.await.type === "awaitChoice"
-                  ? (event.await.menu.timeout ?? undefined)
-                  : undefined,
+                await_.type === "awaitChoice" ? (await_.menu.timeout ?? undefined) : undefined,
               autoPending: false,
               advanceBuffered: false,
-              haltedMessage: event.await.type === "halted" ? event.await.message : undefined,
+              haltedMessage: await_.type === "halted" ? await_.message : undefined,
             },
           };
         },
@@ -943,9 +942,9 @@ export const playerMachine = initial.createMachine({
               if (!event.yes || action === undefined) return overlayClose({ context, event }, enq);
               emit(enq, { type: "overlay.hide" });
               if (action.type === "overwrite") emit(enq, { type: "save", slot: action.slot });
-              if (action.type === "load") emit(enq, { type: "load", slot: action.slot });
-              if (action.type === "delete") emit(enq, { type: "delete", slot: action.slot });
-              if (action.type === "toTitle") {
+              else if (action.type === "load") emit(enq, { type: "load", slot: action.slot });
+              else if (action.type === "delete") emit(enq, { type: "delete", slot: action.slot });
+              else if (action.type === "toTitle") {
                 emit(enq, { type: "toTitle" });
                 emit(enq, {
                   type: "screen.show",
@@ -955,7 +954,7 @@ export const playerMachine = initial.createMachine({
                     background: undefined,
                   },
                 });
-              }
+              } else action satisfies never;
               // The story goes on where it was; a load or the title replaces the countdown.
               if (action.type === "overwrite" || action.type === "delete")
                 resumeCountdown(context, [], enq);

@@ -85,17 +85,17 @@
   },
   "max-file-lines": {
     "packages/player/src/cues/index.ts": {
-      "count": 1019,
+      "count": 1018,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
     "packages/player/src/director/index.ts": {
-      "count": 1057,
+      "count": 1053,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
     "packages/player/src/machine/playerMachine.ts": {
-      "count": 1100,
+      "count": 1099,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     }
@@ -164,26 +164,6 @@
       "issue": "monotide-haus/lute#465"
     },
     "packages/player-web/src/ui/ended.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/LutePlayer.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/director/index.ts": {
-      "count": 18,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/session/index.ts": {
-      "count": 3,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/stores/index.ts": {
       "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
@@ -261,18 +241,8 @@
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
-    "packages/player/src/cues": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
     "packages/player/src/director": {
-      "count": 2,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player/src/machine": {
-      "count": 3,
+      "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     }
