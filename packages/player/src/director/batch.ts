@@ -23,6 +23,7 @@ import type { PlayerSessionShape } from "../session/index.js";
 import type { ProfileStoreShape } from "../stores/index.js";
 import { autosavesAt } from "../stores/autosave.js";
 import type { Autosave } from "../stores/autosave.js";
+import type { Notices } from "./notices.js";
 
 const seconds = (value: number): number => Math.max(0, value);
 
@@ -40,6 +41,7 @@ export const makeBatches = Effect.fnUntraced(function* (deps: {
   readonly ensureAssets: (files: ReadonlyArray<string>) => Effect.Effect<void, never, Scope.Scope>;
   readonly autosave: Effect.Effect<void, never, Scope.Scope>;
   readonly writeLineage: Effect.Effect<void>;
+  readonly notices: Notices;
   readonly live: { readonly settings: Settings };
   readonly localeOf: (value: Settings) => string;
   readonly presenterPaced: boolean;
@@ -47,7 +49,7 @@ export const makeBatches = Effect.fnUntraced(function* (deps: {
   readonly tell: (event: MachineEvent) => Effect.Effect<void>;
   readonly actor: Actor<typeof playerMachine>;
 }) {
-  const { options, factory, ensureAssets, autosave, writeLineage } = deps;
+  const { options, factory, ensureAssets, autosave, writeLineage, notices } = deps;
   const { live, localeOf, presenterPaced, offerEvent, tell, actor } = deps;
   const scheduler = options.scheduler;
   let batchFiber: Fiber.Fiber<void, unknown> | undefined;
@@ -241,7 +243,11 @@ export const makeBatches = Effect.fnUntraced(function* (deps: {
         for (const cue of cues) {
           if (cue.line === undefined || read.has(cue.line.lineId) || marked.has(cue.line.lineId))
             continue;
-          yield* options.profile.markRead(cue.line.lineId);
+          // failure-policy: a read mark that cannot be written is told once; the story goes on.
+          yield* notices.progressWrite(
+            options.profile.markRead(cue.line.lineId),
+            "read history update failed",
+          );
           marked.add(cue.line.lineId);
         }
         if (marked.size > 0)

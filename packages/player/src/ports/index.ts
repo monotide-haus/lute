@@ -162,7 +162,35 @@ export interface Presenter {
    * revealing it (spec 0.41.0 §7.5).
    */
   readonly confirmsLines?: boolean;
+  /**
+   * Tell the reader that something failed and the story goes on. Optional: a
+   * presenter without it works the same, and the failure is only logged. The
+   * player never waits for it and only logs its failure, so showing a notice
+   * for a while here holds nothing up; it should take no input.
+   */
+  readonly notify?: (notice: PlayerNotice) => Effect.Effect<void>;
 }
+
+/**
+ * What failed without stopping the story ({@link Presenter.notify}). A save,
+ * delete or load the reader asked for is told each time it fails. The autosave
+ * (`SaveFailed` of `auto`) and `ProgressNotSaved` are told when they first
+ * fail, and again only after such a write succeeded in between. A save or
+ * delete that failed may have been written in part, so nothing says that the
+ * slot still holds what it held.
+ */
+export type PlayerNotice =
+  | { readonly _tag: "SaveFailed"; readonly slot: SlotId }
+  | { readonly _tag: "DeleteFailed"; readonly slot: SlotId }
+  /**
+   * A save could not be read; the story is where it was. `slot` is
+   * `undefined` when Continue could not read which save is the latest.
+   */
+  | { readonly _tag: "LoadFailed"; readonly slot: SlotId | undefined }
+  /** A settings change is in force and was not stored. */
+  | { readonly _tag: "SettingsNotSaved" }
+  /** The read history or the lineage was not stored. */
+  | { readonly _tag: "ProgressNotSaved" };
 
 export type AudioChannel = "music" | "sfx" | "voice";
 
@@ -312,6 +340,11 @@ export type ScreenModel =
       readonly slots: ReadonlyArray<SlotInfo>;
       /** Every slot saving would replace, those of unreadable saves included. */
       readonly occupied: ReadonlyArray<SlotId>;
+      /**
+       * The store could not be asked which slots hold a save: `slots` and
+       * `occupied` are empty, and say nothing about what the slots hold.
+       */
+      readonly indexUnreadable: boolean;
       /** The player's current locale: what the save times are written in. */
       readonly locale: string;
     }

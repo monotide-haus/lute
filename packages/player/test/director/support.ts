@@ -22,6 +22,7 @@ import type {
   AudioChannel,
   AudioPlay,
   LineView,
+  PlayerNotice,
   Presenter,
   ScreenModel,
   StageCue,
@@ -30,6 +31,33 @@ import type {
 } from "../../src/ports/index.js";
 import type { Bindings } from "../../src/bindings/schema.js";
 import type { CueFactoryShape, CueFactoryWrapper, Stage } from "../../src/model.js";
+
+/** Keys whose reads, or writes (`set` and `remove`), fail: a full or broken store. */
+export interface Faults {
+  read: (key: string) => boolean;
+  write: (key: string) => boolean;
+}
+export const faults = (): Faults => ({ read: () => false, write: () => false });
+
+/** A memory store that fails where `failing` says so, when it is asked. */
+const faultyStore = (failing: Faults) =>
+  Layer.effect(
+    KeyValueStore.KeyValueStore,
+    Effect.map(KeyValueStore.KeyValueStore, (store) => {
+      const refused = (method: string, key: string) =>
+        Effect.fail(
+          new KeyValueStore.KeyValueStoreError({ method, key, message: `${method} refused` }),
+        );
+      return {
+        ...store,
+        get: (key: string) => (failing.read(key) ? refused("get", key) : store.get(key)),
+        has: (key: string) => (failing.read(key) ? refused("has", key) : store.has(key)),
+        set: (key: string, value: string | Uint8Array) =>
+          failing.write(key) ? refused("set", key) : store.set(key, value),
+        remove: (key: string) => (failing.write(key) ? refused("remove", key) : store.remove(key)),
+      };
+    }),
+  ).pipe(Layer.provide(KeyValueStore.layerMemory));
 
 export const flush = Effect.forEach(Array.from({ length: 100 }), () => Effect.yieldNow, {
   discard: true,
@@ -56,6 +84,10 @@ export interface Options {
   readonly confirmsLines?: boolean;
   /** Entries the store holds before the player boots. */
   readonly stored?: Readonly<Record<string, string>>;
+  /** Where the store fails; a test changes its functions while it runs. */
+  readonly faults?: Faults;
+  /** What the presenter's `notify` does beyond recording; `false`: a presenter without one. */
+  readonly notify?: Effect.Effect<void> | false;
   /** Settings the profile holds before the player boots. */
   readonly settings?: SettingsChanges;
   /** A `showChoice` of the test's own; also one a host without types could write (it may fail). */
@@ -105,6 +137,7 @@ export const harness = (options: Options = {}) =>
     let hiddenChoices = 0;
     /** The values `setUiHidden` was given, in order. */
     const uiHidden: boolean[] = [];
+    const notices: PlayerNotice[] = [];
     const presenter: Presenter = {
       stage: (cue) =>
         Effect.sync(() => {
@@ -157,6 +190,15 @@ export const harness = (options: Options = {}) =>
       }),
       actions: Stream.empty,
       ...(options.confirmsLines === undefined ? {} : { confirmsLines: options.confirmsLines }),
+      ...(options.notify === false
+        ? {}
+        : {
+            notify: (notice: PlayerNotice) =>
+              Effect.suspend(() => {
+                notices.push(notice);
+                return options.notify || Effect.void;
+              }),
+          }),
     };
     if (options.menu !== undefined) Reflect.set(presenter, "showChoice", options.menu);
     const bindings = options.bindings ?? defaultBindings;
@@ -230,6 +272,7 @@ export const harness = (options: Options = {}) =>
       media,
       action,
       uiHidden,
+      notices,
       reveals: () => reveals,
       clears: () => clears,
       captures: () => captures,
@@ -268,5 +311,13 @@ export const withHarness = <A, E, R>(
         ),
       );
     }),
-  ).pipe(Effect.provide(Layer.mergeAll(player, LuteBun.bundle(bundle), KeyValueStore.layerMemory)));
+  ).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        player,
+        LuteBun.bundle(bundle),
+        options.faults === undefined ? KeyValueStore.layerMemory : faultyStore(options.faults),
+      ),
+    ),
+  );
 };

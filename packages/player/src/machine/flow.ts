@@ -88,6 +88,8 @@ export const flow = initial.createStateConfig({
       on: {
         "batch.started": { target: "playing" },
         "load.done": flowLoadDone,
+        // Continue that could not read its save stays at the title.
+        "load.failed": { target: "title" },
         failed: flowFailed,
       },
     },

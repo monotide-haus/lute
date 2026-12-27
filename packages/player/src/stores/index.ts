@@ -1,5 +1,17 @@
 /** Versioned save slots and profile persistence for the player. */
-import { Clock, Context, Effect, Fiber, Layer, Option, Ref, Schema, SubscriptionRef } from "effect";
+import {
+  Clock,
+  Context,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Queue,
+  Ref,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from "effect";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import { Contract, Ir } from "@lute-lang/runtime";
 import { SaveIncompatible } from "../errors.js";
@@ -351,7 +363,13 @@ export interface ProfileStoreShape {
   /** Remove lines from the read history (a host `restore` drops the marks of the abandoned presentation). */
   readonly unmarkRead: (lineIds: Iterable<string>) => Effect.Effect<void, ProfileCorrupt>;
   readonly settings: SubscriptionRef.SubscriptionRef<Settings>;
+  /**
+   * Change the settings. They are in force at once and written later, so a
+   * write that fails comes out of `settingsWriteFailures`, not of this call.
+   */
   readonly updateSettings: (settings: SettingsChanges) => Effect.Effect<void, ProfileCorrupt>;
+  /** Each settings write that failed, for one consumer (the player's director). */
+  readonly settingsWriteFailures: Stream.Stream<ProfileCorrupt>;
   /**
    * The lineage (spec 0.47.0 §2.3): the runtime snapshot taken when the
    * session last presented an `ended` output — the user tier and the ended
@@ -436,13 +454,19 @@ export const profileLayer = (
         const encoded = yield* encode(Profile, profile);
         yield* store.set(key, encoded);
       }).pipe(Effect.mapError((error) => new ProfileCorrupt({ message: error.message })));
-      const pending = yield* Ref.make<Fiber.Fiber<void, ProfileCorrupt> | undefined>(undefined);
+      const writeFailures = yield* Queue.unbounded<ProfileCorrupt>();
+      const pending = yield* Ref.make<Fiber.Fiber<void> | undefined>(undefined);
       const debounceMs = options.debounceMs ?? 250;
       const schedulePersist = Effect.fn("Lute.Profile.schedulePersist")(function* () {
         const current = yield* Ref.get(pending);
         if (current !== undefined) yield* Fiber.interrupt(current);
-        const fiber = yield* Effect.forkDetach(Effect.andThen(Effect.sleep(debounceMs), persist));
-        yield* Ref.set(pending, fiber);
+        const write = Effect.sleep(debounceMs).pipe(
+          Effect.andThen(persist),
+          Effect.catchTag("ProfileCorrupt", (error) =>
+            Effect.asVoid(Queue.offer(writeFailures, error)),
+          ),
+        );
+        yield* Ref.set(pending, yield* Effect.forkDetach(write));
       });
       return {
         readLines: readRef,
@@ -461,6 +485,7 @@ export const profileLayer = (
             yield* persist;
           }),
         settings: settingsRef,
+        settingsWriteFailures: Stream.fromQueue(writeFailures),
         updateSettings: (changes: SettingsChanges) =>
           Effect.gen(function* () {
             const next = mergeSettings(yield* SubscriptionRef.get(settingsRef), changes);

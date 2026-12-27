@@ -152,7 +152,7 @@ function saveLoad(
   slots: ReadonlyArray<SlotInfo>,
   occupied: ReadonlyArray<SlotId> = slots.map((entry) => entry.slot),
 ): Extract<ScreenModel, { _tag: "SaveLoad" }> {
-  return { _tag: "SaveLoad", mode, slots, occupied, locale: "en" };
+  return { _tag: "SaveLoad", mode, slots, occupied, indexUnreadable: false, locale: "en" };
 }
 function texts(node: Container): string[] {
   return node.children.flatMap((child) =>
@@ -192,10 +192,30 @@ it("SaveLoad writes a save's time in the player's locale and the reader's time z
 });
 it("SaveLoad shows a slot whose save cannot be read as taken, not empty", () => {
   const view = new SaveLoadScreen(saveLoad("save", [], [2]), theme, () => {});
-  expect(texts(view).filter((text) => text === "Slot in use")).toHaveLength(1);
+  expect(texts(view).filter((text) => text === "Can't read this save")).toHaveLength(1);
   expect(texts(view).filter((text) => text === "Empty slot")).toHaveLength(5);
   expect(texts(view)).not.toContain("Delete");
 });
+it("SaveLoad lists a slot whose save cannot be read among the loads, with no Load", () => {
+  const value = actions();
+  const view = new SaveLoadScreen(saveLoad("load", [save(2)], [1, 2]), theme, value.emit);
+  expect(texts(view).filter((text) => text === "Can't read this save")).toHaveLength(1);
+  press(view, "Load");
+  expect(value.values).toEqual([{ type: "loadSlot", slot: 2 }]);
+});
+it.each(["save", "load"] as const)(
+  "SaveLoad says in %s mode that the saves cannot be read, and offers no slot",
+  (mode) => {
+    const view = new SaveLoadScreen(
+      { ...saveLoad(mode, []), indexUnreadable: true },
+      theme,
+      () => {},
+    );
+    expect(texts(view)).toContain("Couldn't read your saves.");
+    expect(texts(view)).not.toContain("Empty slot");
+    expect(buttons(view).flatMap(texts)).toEqual(["Close"]);
+  },
+);
 it("SaveLoad keeps Save and Delete of a card apart", () => {
   const view = new SaveLoadScreen(saveLoad("save", [save(1)]), theme, () => {});
   const box = (caption: string) =>

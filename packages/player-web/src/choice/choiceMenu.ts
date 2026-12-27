@@ -66,6 +66,9 @@ interface RenderedOption {
 const hasLabel = (option: ChoiceOption): option is ChoiceOption & { readonly text: string } =>
   typeof option.text === "string";
 
+/** The choice menu's left edge, in design pixels. */
+export const CHOICE_MENU_LEFT = 300;
+
 /** A vertical, keyboard and pointer accessible choice menu. */
 export class ChoiceMenu {
   readonly target: Container;
@@ -104,7 +107,7 @@ export class ChoiceMenu {
     this.countdown = new Graphics();
     this.target.addChild(this.panel, this.prompt, this.optionsLayer, this.countdown);
     parent.addChild(this.target);
-    this.target.position.set(300, 0);
+    this.target.position.set(CHOICE_MENU_LEFT, 0);
     this.target.eventMode = "static";
     this.target.on("pointerdown", takePointer);
     this.target.on("pointerup", takePointer);

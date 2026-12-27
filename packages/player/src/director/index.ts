@@ -15,6 +15,7 @@ import {
 import { createActor } from "xstate";
 import { makeBatches } from "./batch.js";
 import { makeChoiceMenu } from "./choice.js";
+import { makeNotices } from "./notices.js";
 import { makeReport } from "./failure.js";
 import { makeHost } from "./host.js";
 import { makeRestores } from "./restore.js";
@@ -210,11 +211,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const choiceMenu = yield* makeChoiceMenu(options.presenter, offerEvent);
   const reportFailure = makeReport(tell);
   const { ensureAssets, presentStage } = makeStage(options);
+  const notices = makeNotices(options.presenter, yield* Effect.scope);
   const { saveSlot, autosave, writeLineage, deleteSlot } = makeSaves({
     options,
     live,
     localeOf,
     offerEvent,
+    notices,
   });
   const {
     playBatch,
@@ -236,6 +239,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     ensureAssets,
     autosave,
     writeLineage,
+    notices,
     live,
     localeOf,
     presenterPaced,
@@ -286,6 +290,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     tell,
     currentView,
     busy,
+    notices,
   });
   const overlayScreen = makeScreens({ options, live, localeOf, locales });
 
@@ -444,6 +449,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
   const processor = yield* Effect.forkScoped(process);
   yield* Effect.forkScoped(Stream.runForEach(options.presenter.actions, act));
+  // Settings are written after the call that changed them returned: their failures come here.
+  yield* Effect.forkScoped(
+    Stream.runForEach(options.profile.settingsWriteFailures, (error) =>
+      Effect.andThen(
+        Effect.logWarning("settings write failed", error),
+        notices.notify({ _tag: "SettingsNotSaved" }),
+      ),
+    ),
+  );
   actor.start();
   yield* options.presenter.applySettings(live.settings);
   yield* options.audio.setVolumes(live.settings.volumes);

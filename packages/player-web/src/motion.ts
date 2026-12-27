@@ -32,6 +32,8 @@ export const MOTION = Object.freeze({
   reducedEnter: 0.12,
   /** Reduced motion: every exit. */
   reducedExit: 0.08,
+  /** How long a notice stays: one short sentence or two, read at leisure. Not a motion. */
+  noticeHold: 5,
 });
 
 /** Whether the reader asked for less movement; read each time, so a change applies at once. */

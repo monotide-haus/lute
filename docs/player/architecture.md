@@ -182,7 +182,7 @@ type MachineEvent =
   | { type: "voice.ended" } | { type: "auto.elapsed" }
   | { type: "countdown.tick"; remaining: number } | { type: "countdown.expired" }
   | { type: "bridge.answered" } | { type: "bridge.unhandled"; tag: string }
-  | { type: "load.done"; await: Await } | { type: "save.done" } | { type: "failed"; message: string }
+  | { type: "load.done"; await: Await } | { type: "load.failed" } | { type: "save.done" } | { type: "failed"; message: string }
 
 type DirectorCommand =
   | { type: "session.newGame" } | { type: "session.continue" }
@@ -218,6 +218,9 @@ the choice: its menu stays on screen and answers once. Releasing a held skip
 is not such an input, and what the story reports leaves the UI hidden. A load,
 a rollback, a `restore` and an error show it too. While the save or load screen
 is the top overlay, it is shown again whenever a slot changes (`slot.occupied`).
+`load.failed` changes nothing but what the request itself had changed: a
+countdown the confirm paused runs on, and Continue's `loading` goes back to
+`title`.
 
 ### session (`session/`)
 
@@ -292,7 +295,8 @@ Effect Schemas and version checks (`SaveIncompatible`). Saved backlog entries
 keep `texts` / `localeSegments`. A profile of any `profileVersion` decodes:
 its read marks and settings are kept, and only a profile of the current
 version keeps its `lineage`. `setLineage` writes at once; settings changes are
-debounced.
+debounced, so a write of them that fails comes out of
+`settingsWriteFailures`, not of `updateSettings`.
 
 ### Cross-run model (0.47)
 
@@ -304,7 +308,8 @@ progress survives only through a save.
 
 - **Written**: every time a batch settles at `ended`, the director stores
   `PlayerSession.snapshot`'s runtime snapshot with `ProfileStore.setLineage`,
-  replacing the previous one (immediately; a failed write is logged).
+  replacing the previous one (immediately; a failed write is logged and told,
+  see **Failures** below).
 - **Used**: `LutePlayer.make` passes the profile's lineage to the player
   session only when it starts without `snapshot` / `session` (the default or
   a host `seed`). New game that cannot send `newRun` where the session waits —
@@ -363,6 +368,18 @@ creates fibers that outlive a call.
 - **Autosave** (§7.9): omitted, the `auto` slot is written at a presentation
   start and at every `awaitChoice`; `"presentation"` / `"choice"`, only
   there; `false`, never (no snapshot, no `presenter.capture`).
+- **Failures** (`director/notices.ts`, `director/failure.ts`): a save store or
+  profile store failure never halts. It is logged and, when the presenter has
+  `notify`, told as a `PlayerNotice`; the director forks `notify` and never
+  waits for it. A save, delete or load the reader asked for
+  (`SaveCorrupt`; also `SaveIncompatible` for a load) is told each time, and
+  the player stays where it is. A load reads the save before it stops
+  anything. The `auto` slot's writes and the profile's progress writes (read
+  marks, lineage) are told at the first failure, and again only after one
+  succeeded. Every other failure shows the Halted screen as before, among them
+  a defect of a store and a save that reads and does not restore. A
+  `SaveLoad` screen model whose store cannot list the slots has
+  `indexUnreadable: true` and no slots.
 
 ## Testing
 

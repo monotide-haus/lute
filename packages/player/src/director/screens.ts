@@ -49,11 +49,13 @@ export const makeScreens = (deps: {
       case "save":
       case "load":
         return Effect.all({ slots: options.saves.list, occupied: options.saves.occupied }).pipe(
-          // A corrupt index must not block the screen; the slots read as empty.
+          Effect.map((saves) => ({ ...saves, indexUnreadable: false })),
+          // An index that cannot be read does not block the screen, which says so.
           Effect.catchTag("SaveCorrupt", (error) =>
             Effect.as(Effect.logWarning("save index unreadable", error), {
               slots: [],
               occupied: [],
+              indexUnreadable: true,
             }),
           ),
           Effect.map((saves): ScreenModel => ({

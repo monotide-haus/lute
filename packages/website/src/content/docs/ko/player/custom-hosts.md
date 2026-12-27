@@ -260,7 +260,7 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 
 ## 포트 계약
 
-`Presenter`는 `stage(cue, mode)`, `showLine(line, mode)`, `revealLine`, `clearLine`, `restore(stage)`, `showChoice(menu, remaining)`, `hideChoice`, `showScreen(screen)`, `hideScreen`, `setUiHidden`, `applySettings`, `capture`와 `actions` stream을 구현합니다. stage 또는 line Effect는 시각 효과나 typewriter가 끝날 때 완료되어야 합니다. `mode: "skip"`은 끝 상태로 즉시 이동해야 합니다. load, rollback, presentation 시작에서 `restore`가 사용되므로 예전 레코드를 재생하지 말고 런타임 stage를 직접 복원합니다.
+`Presenter`는 `stage(cue, mode)`, `showLine(line, mode)`, `revealLine`, `clearLine`, `restore(stage)`, `showChoice(menu, remaining)`, `hideChoice`, `showScreen(screen)`, `hideScreen`, `setUiHidden`, `applySettings`, `capture`와 `actions` stream을 구현하고, 선택적으로 `notify(notice)`를 구현합니다([저장이 실패할 때](#저장이-실패할-때) 참고). stage 또는 line Effect는 시각 효과나 typewriter가 끝날 때 완료되어야 합니다. `mode: "skip"`은 끝 상태로 즉시 이동해야 합니다. load, rollback, presentation 시작에서 `restore`가 사용되므로 예전 레코드를 재생하지 말고 런타임 stage를 직접 복원합니다.
 
 `setUiHidden(true)`는 읽기 UI를 숨깁니다. 독자의 다음 입력, load, rollback, `restore`, 오류가 UI를 다시 보일 때 플레이어가 `setUiHidden(false)`를 호출합니다. 그 입력은 다른 일을 하지 않습니다. 단, 메뉴에서 고른 선택지는 답으로도 처리됩니다. 세이브나 로드 화면이 열려 있는 동안 슬롯이 바뀔 때마다 그 화면으로 `showScreen`을 다시 호출합니다. 독자가 보던 페이지를 유지해야 합니다.
 
@@ -359,6 +359,34 @@ factory와 `host.plugin`이 같은 tag를 처리하면 host handler가 우선하
 런타임 스냅숏에는 `world.stage`와 필요한 경우 `continuation.stage`가 포함되고, 플레이어는 deterministic input log와 backlog, 그리고 (0.51) 아직 보내지 않은 선언된 raise를 추가합니다. 프로필은 `profileVersion`(릴리스 라인, `"0.54"`), project fingerprint, `readLines`, settings을 사용합니다. 슬롯 키(`save:quick`, `save:auto`, `save:1`…)에는 namespace가 없습니다. 각 저장이 project fingerprint를 담고 있어 다른 프로젝트의 저장은 거절되며, 프로필은 `profile:<project>`에 저장됩니다. 게임이 다른 데이터도 저장한다면 플레이어에게 별도(또는 접두사를 붙인) store를 주세요. 다른 프로젝트나 형식 버전의 저장을 불러오면 `SaveIncompatible`, 손상된 데이터면 `SaveCorrupt`를 반환합니다. 슬롯 목록(`SaveStore.list`)에는 읽을 수 있는 저장만 나옵니다. `SaveStore.occupied`는 읽을 수 있든 없든 저장 메타데이터가 있는 모든 슬롯을 알려 주며, 그런 슬롯에 저장하면 덮어쓰기 전에 확인을 묻습니다. 타이틀의 이어하기는 읽을 수 있는 `quick`과 `auto` 가운데 나중에 저장한 것을 불러옵니다.
 
 0.47부터 프로필은 기록된 **lineage**도 담습니다(아래 회차 간 모델 참고). 다른 `profileVersion`의 프로필도 거절되지 않습니다. 읽기 기록과 settings은 유지되고 lineage는 없습니다.
+
+## 저장이 실패할 때
+
+저장에 실패해도 이야기는 멈추지 않습니다. 플레이어는 실패를 기록하고, presenter에 `notify`가 있으면 `Presenter.notify`로 독자에게 알린 뒤 그 자리에 머뭅니다. line, choice, countdown, 열려 있던 overlay가 그대로입니다(확인 대화상자는 성공했을 때처럼 닫힙니다).
+
+| `PlayerNotice` | 알리는 때 |
+|---|---|
+| `SaveFailed { slot }` | 독자가 요청한 저장이나 자동 저장(`slot: "auto"`)을 쓰지 못함 |
+| `DeleteFailed { slot }` | 삭제를 마치지 못함 |
+| `LoadFailed { slot }` | 불러올 저장을 읽지 못함(Continue가 어느 저장이 가장 최근인지 읽지 못하면 `slot`은 `undefined`) |
+| `SettingsNotSaved` | 바꾼 설정은 적용됐지만 저장되지 않음 |
+| `ProgressNotSaved` | 읽기 기록이나 lineage가 저장되지 않음 |
+
+`notify`는 선택 사항입니다. 플레이어는 `notify`를 기다리지 않고, 실패하면 기록만 합니다. 알림은 입력과 focus를 가져가지 않고 스스로 사라지게 그리세요. 자동 저장과 `ProgressNotSaved`는 처음 실패했을 때 알리고, 그 사이에 같은 쓰기가 한 번 성공한 뒤에야 다시 알립니다. 저장이나 삭제는 일부만 반영됐을 수 있으므로 예전 저장이 남아 있다고 말하지 마세요.
+
+불러오기는 무언가를 멈추기 전에 저장을 읽습니다. 그래서 읽지 못하는 저장을 불러오면 이야기는 계속 진행되고, 타이틀의 Continue나 불러오기는 타이틀에 머뭅니다. `Machine.playerMachine`을 직접 구동하는 호스트는 이때 `load.failed`를 보냅니다.
+
+### store가 지켜야 할 것
+
+- **`KeyValueStore`**(`Stores.layer`와 `Stores.profileLayer`가 쓰는 것): 저장 공간이 찼을 때의 `BrowserKeyValueStore`처럼, 연산은 `KeyValueStoreError`로 실패시키세요. die하지 마세요.
+- 직접 만든 **`SaveStore`**: `save`, `delete`, `list`, `occupied`는 `SaveCorrupt`로, `load`는 `SaveCorrupt`나 `SaveIncompatible`로 실패시키세요. defect는 여전히 플레이어를 중단시킵니다.
+- 직접 만든 **`ProfileStore`**: `markRead`, `unmarkRead`, `setLineage`는 `ProfileCorrupt`로 실패시키세요. `updateSettings`는 설정을 쓰기 전에 반환하므로, 실패한 쓰기는 하나씩 `settingsWriteFailures`(`Stream<ProfileCorrupt>`)로 내보내야 합니다. director가 이 stream을 읽습니다.
+
+플레이어를 시작할 때 store를 읽지 못하면 `LutePlayer.make`는 전처럼 실패합니다.
+
+### 저장·불러오기 화면
+
+`ScreenModel` `SaveLoad`에는 `slots`(읽을 수 있는 저장), `occupied`(저장이 든 모든 슬롯), `indexUnreadable`이 있습니다. `indexUnreadable`이 `true`면 나머지 둘은 비어 있고 슬롯에 관해 아무것도 말해 주지 않습니다. 빈 슬롯을 보여 주지 말고 저장을 읽을 수 없다고 말하세요. 불러오기 모드에서는 `occupied`의 슬롯을 나열하고, `slots`에 항목이 없는 슬롯은 읽을 수 없는 저장이므로 불러오기 버튼을 두지 마세요.
 
 ## 두 번째 회차: 회차 간 모델 (0.47)
 

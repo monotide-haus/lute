@@ -63,7 +63,7 @@ backlog를 열면 overlay와 auto/countdown 동작이 일시 중지됩니다. ba
 
 ## 저장과 quick save
 
-`F5`는 `quickSave`, `F9`는 `quickLoad`를 보냅니다. 저장 화면은 번호 슬롯 1~24를 한 페이지에 여섯 개씩 보여 주고 overwrite와 delete를 확인합니다. 읽을 수 없는 저장이 든 슬롯은 사용 중으로 표시됩니다. 불러오기 화면은 quick, auto 저장을 포함해 저장된 항목만 한 페이지에 여섯 개씩 보여 줍니다. `mountPlayer`는 `storageKey`를 사용해 브라우저 local storage에 저장합니다. 자세한 저장 형식은 [커스텀 호스트](/ko/player/custom-hosts/#저장과-프로필-데이터)를 참고하세요.
+`F5`는 `quickSave`, `F9`는 `quickLoad`를 보냅니다. 저장 화면은 번호 슬롯 1~24를 한 페이지에 여섯 개씩 보여 주고 overwrite와 delete를 확인합니다. 불러오기 화면은 quick, auto 저장을 포함해 저장된 항목만 한 페이지에 여섯 개씩 보여 줍니다. 읽을 수 없는 저장은 두 화면 모두 그렇다고 표시하고, 불러오기 화면은 그 저장에 불러오기 버튼을 두지 않습니다. 저장 목록 자체를 읽지 못하면 빈 슬롯 대신 읽지 못했다고 알립니다. 저장, 삭제, 불러오기가 실패하면 짧은 알림이 뜨고 이야기는 이어집니다([저장이 실패할 때](/ko/player/custom-hosts/#저장이-실패할-때) 참고). `mountPlayer`는 `storageKey`를 사용해 브라우저 local storage에 저장합니다. 자세한 저장 형식은 [커스텀 호스트](/ko/player/custom-hosts/#저장과-프로필-데이터)를 참고하세요.
 
 ## Custom UI용 action 이름
 

@@ -33,8 +33,10 @@ interface Spot {
 /**
  * Save/load slot grid with thumbnails and paging. Save mode shows the numbered
  * slots, empty ones included, and never offers the `quick` or `auto` save as a
- * target; load mode shows the saves that can be loaded. The page is the
- * screen's own state: the player is not told about it.
+ * target; load mode shows the slots that hold a save. A save that cannot be read
+ * is named as such and has no Load button; an index that cannot be read is said
+ * in place of the slots. The page is the screen's own state: the player is not
+ * told about it.
  */
 export class SaveLoadScreen extends ScreenView {
   readonly mode: SaveLoadModel["mode"];
@@ -69,23 +71,34 @@ export class SaveLoadScreen extends ScreenView {
 
   /** Draw `page`; after a press of a paging button, keyboard focus stays on the paging buttons. */
   private showPage(page: number, pressed?: "Previous" | "Next"): void {
-    const total = this.mode === "save" ? Stores.MAX_SLOTS : this.model.slots.length;
+    // Load mode lists the slots that hold a save; save mode the slot numbers, with what each holds.
+    // An index that cannot be read says nothing of either, so no card is drawn.
+    const { indexUnreadable, occupied, slots } = this.model;
+    const total = indexUnreadable ? 0 : this.mode === "save" ? Stores.MAX_SLOTS : occupied.length;
     const last = Math.max(0, Math.ceil(total / SLOTS_PER_PAGE) - 1);
     const shown = Math.min(page, last);
     this.shownPage = shown;
     this.clearContent();
     this.spots.clear();
+    if (indexUnreadable) {
+      const told = new Text({
+        text: "Couldn't read your saves.",
+        style: { fontFamily: this.theme.font, fontSize: 18, fill: this.theme.text },
+      });
+      told.position.set(36, 90);
+      this.addChild(told);
+    }
     const first = shown * SLOTS_PER_PAGE;
     for (let index = first; index < Math.min(total, first + SLOTS_PER_PAGE); index += 1) {
-      // Load mode lists the saves; save mode the slot numbers, with what each holds.
-      const save =
-        this.mode === "load"
-          ? this.model.slots[index]
-          : this.model.slots.find((entry) => entry.slot === index + 1);
-      const slot = this.mode === "load" ? save?.slot : index + 1;
+      const slot = this.mode === "load" ? occupied[index] : index + 1;
       const cell = index - first;
       if (slot !== undefined)
-        this.card(36 + (cell % 2) * 460, 90 + Math.floor(cell / 2) * 130, slot, save);
+        this.card(
+          36 + (cell % 2) * 460,
+          90 + Math.floor(cell / 2) * 130,
+          slot,
+          slots.find((entry) => entry.slot === slot),
+        );
     }
     const previous =
       shown > 0
@@ -113,7 +126,7 @@ export class SaveLoadScreen extends ScreenView {
       this.addChild(image);
     }
     // A taken slot with no save to show holds one that cannot be read.
-    const placeholder = this.model.occupied.includes(slot) ? "Slot in use" : "Empty slot";
+    const placeholder = this.model.occupied.includes(slot) ? "Can't read this save" : "Empty slot";
     const label = new Text({
       text: save?.label ?? placeholder,
       style: { fontFamily: theme.font, fontSize: 18, fill: theme.text },
@@ -127,7 +140,8 @@ export class SaveLoadScreen extends ScreenView {
     date.position.set(x + 135, y + 48);
     this.addChild(date);
     if (this.mode === "load") {
-      this.cardButton("Load", slot, { type: "loadSlot", slot }, x + 270, y + 72);
+      if (save !== undefined)
+        this.cardButton("Load", slot, { type: "loadSlot", slot }, x + 270, y + 72);
       return;
     }
     this.cardButton("Save", slot, { type: "saveSlot", slot }, x + 126, y + 72);

@@ -65,7 +65,7 @@ Opening backlog pauses overlays and auto/countdown activity. A backlog entry con
 
 ## Saves and quick saves
 
-`F5` sends `quickSave`; `F9` sends `quickLoad`. The save screen offers the numbered slots 1 to 24, six a page, with overwrite and delete confirmation; a slot holding a save that cannot be read shows as in use. The load screen lists the existing saves, the quick and auto saves included, six a page. See [Custom hosts](/player/custom-hosts/#saves-and-profile-data) for the save format, project fingerprint, snapshot stage, and incompatibility behavior. `mountPlayer` persists browser saves under `storageKey` in local storage.
+`F5` sends `quickSave`; `F9` sends `quickLoad`. The save screen offers the numbered slots 1 to 24, six a page, with overwrite and delete confirmation. The load screen lists the existing saves, the quick and auto saves included, six a page. Both screens name a save that cannot be read, and the load screen offers no Load for it; when the list of saves itself cannot be read, the screen says so instead of showing empty slots. A save, delete or load that fails shows a short notice and the story goes on (see [When a save fails](/player/custom-hosts/#when-a-save-fails)). See [Custom hosts](/player/custom-hosts/#saves-and-profile-data) for the save format, project fingerprint, snapshot stage, and incompatibility behavior. `mountPlayer` persists browser saves under `storageKey` in local storage.
 
 ## Action names for custom UIs
 

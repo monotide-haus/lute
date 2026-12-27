@@ -259,7 +259,6 @@ import { Session } from "@lute-lang/player"
 // 0.40: Session.layer({ bindings, castNames: Cues.castNamesFrom(artifacts) })
 Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 ```
-
 `LutePlayer.make` fills `cast` from the bundle for you. The full list of 0.41 migration steps is in the [CHANGELOG](https://github.com/journeyWorker/lute/blob/v0.41.1/CHANGELOG.md#0411).
 
 ## The handle
@@ -274,7 +273,7 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 
 ## Port contracts
 
-`Presenter` implements `stage(cue, mode)`, `showLine(line, mode)`, `revealLine`, `clearLine`, `restore(stage)`, `showChoice(menu, remaining)`, `hideChoice`, `showScreen(screen)`, `hideScreen`, `setUiHidden`, `applySettings`, `capture`, and an `actions` stream. A staging or line effect completes when the visual effect or typewriter completes. `mode: "skip"` must snap to the end state. `restore` is used on load, rollback, and presentation start; restore the runtime's stage directly rather than replaying old records.
+`Presenter` implements `stage(cue, mode)`, `showLine(line, mode)`, `revealLine`, `clearLine`, `restore(stage)`, `showChoice(menu, remaining)`, `hideChoice`, `showScreen(screen)`, `hideScreen`, `setUiHidden`, `applySettings`, `capture`, an `actions` stream and, optionally, `notify(notice)` (see [When a save fails](#when-a-save-fails)). A staging or line effect completes when the visual effect or typewriter completes. `mode: "skip"` must snap to the end state. `restore` is used on load, rollback, and presentation start; restore the runtime's stage directly rather than replaying old records.
 
 `setUiHidden(true)` hides the reading UI. The player calls `setUiHidden(false)` when the reader's next input, a load, a rollback, a `restore` or an error shows it again. That input does nothing else, except a choice picked from the menu, which is also answered. While the save or load screen is open, `showScreen` is called with it again each time a slot changes; keep the page the reader is on.
 
@@ -374,6 +373,34 @@ The core stores saves through Effect's `KeyValueStore`. Slots are `quick`, `auto
 The runtime snapshot includes `world.stage` and `continuation.stage` where applicable; the player adds its deterministic input log, backlog and (0.51) the declared raises it has not sent yet. Profiles use `profileVersion` (the release line, `"0.54"`), the project fingerprint, `readLines`, and settings. Slot keys (`save:quick`, `save:auto`, `save:1`…) are not namespaced; each save carries the project fingerprint and another project's save is refused, and the profile is stored under `profile:<project>`. Give the player its own (or a prefixed) store when the game stores other data. Loading a save of a different project or save format returns `SaveIncompatible`; malformed data returns `SaveCorrupt`. The slot list (`SaveStore.list`) holds only the saves it can read. `SaveStore.occupied` names every slot that holds save metadata, readable or not: saving to one asks before it replaces it. Continue on the title loads the later of the readable `quick` and `auto` saves.
 
 Since 0.47 a profile also holds the **lineage** when one was written (see the cross-run model below). A profile of another `profileVersion` is never refused: its read marks and settings are kept, and it has no lineage.
+
+## When a save fails
+
+A save that fails does not halt the story. The player logs it, tells the reader through `Presenter.notify` when the presenter has one, and stays where it is: the line, the choice, its countdown and the open overlay are as they were (a confirm dialog closes, as it does when the operation succeeds).
+
+| `PlayerNotice` | Told when |
+|---|---|
+| `SaveFailed { slot }` | a save the reader asked for, or the autosave (`slot: "auto"`), was not written |
+| `DeleteFailed { slot }` | a delete did not complete |
+| `LoadFailed { slot }` | a load could not read its save (`slot` is `undefined` when Continue could not read which save is the latest) |
+| `SettingsNotSaved` | a settings change is in force but was not stored |
+| `ProgressNotSaved` | the read history or the lineage was not stored |
+
+`notify` is optional. The player never waits for it, and only logs it if it fails. Draw a notice that takes no input or focus and leaves by itself. The autosave and `ProgressNotSaved` are told when they first fail, and again only after such a write succeeded in between. A save or delete may have been written in part, so do not tell the reader that the old save is still there.
+
+A load reads its save before it stops anything. A save that cannot be read therefore leaves the story running, and Continue or a load from the title stays at the title. A host that drives `Machine.playerMachine` itself sends `load.failed` for this.
+
+### What a store must do
+
+- **`KeyValueStore`** (the one `Stores.layer` and `Stores.profileLayer` use): fail an operation with `KeyValueStoreError`, as `BrowserKeyValueStore` does when storage is full. Do not die.
+- **`SaveStore`** of your own: fail `save`, `delete`, `list` and `occupied` with `SaveCorrupt`, and `load` with `SaveCorrupt` or `SaveIncompatible`. A defect still halts the player.
+- **`ProfileStore`** of your own: fail `markRead`, `unmarkRead` and `setLineage` with `ProfileCorrupt`. `updateSettings` returns before the settings are written, so give each failed write to `settingsWriteFailures`, a `Stream<ProfileCorrupt>` the director reads.
+
+A store that cannot be read when the player starts still fails `LutePlayer.make`.
+
+### The save and load screen
+
+`ScreenModel` `SaveLoad` has `slots` (the saves that can be read), `occupied` (every slot that holds a save) and `indexUnreadable`. When `indexUnreadable` is `true` the other two are empty and say nothing about the slots: say that the saves cannot be read instead of showing empty slots. In load mode, list the slots of `occupied`; one with no entry in `slots` cannot be read, so give it no Load button.
 
 ## Second play-throughs: the cross-run model (0.47)
 
