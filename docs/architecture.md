@@ -710,7 +710,7 @@ above, never a rule-body dependency):
   rules' closure over them) and the path-sensitive **must** set (`fact_must.rs`, a forward
   must-dataflow over each document, propagated across the `after:` graph with the scalar
   envelope's structural recursion; only monotone facts cross a document boundary, and guards
-  are assumptions inside their regions). `fact_check.rs` feeds the verdict (impossible,
+  are assumptions inside their regions). `fact_check/eval.rs` feeds the verdict (impossible,
   guaranteed, or possible) into `decide`, so a dead relational guard reuses its slot's code
   (`E-ARM-DEAD`, `E-OBJECTIVE-UNSATISFIABLE`, `E-QUEST-UNREACHABLE`, `W-OBJECTIVE-HIDDEN`, and
   the new `E-ENTRY-UNREACHABLE`) and a guaranteed one inside a guard is `W-FACT-GUARANTEED`.
@@ -718,7 +718,7 @@ above, never a rule-body dependency):
   to it.
 - **Beats (dsl 0.21.0).** A scene's `when:` beat condition is a CEL slot checked like a quest
   `start` (`check/guard.rs::check_beat_when`: profile, definite assignment, no `scene.*` reads) and
-  decided per file by `reachability.rs` and under the project fact envelope by `fact_check.rs`,
+  decided per file by `reachability.rs` and under the project fact envelope by `fact_check/mod.rs`,
   so a never-eligible beat is `E-BEAT-UNREACHABLE` (an entry beat keeps
   `E-ENTRY-UNREACHABLE`). `beats.rs` owns the shape rules (`E-BEAT-ATTR`), the occasion
   vocabulary folded from plugin `occasions:` exports (`E-OCCASION-UNKNOWN`, shape-only when no
@@ -762,7 +762,7 @@ above, never a rule-body dependency):
   relation's `excludes:` (the symmetric closure, `E-RELATION-DECL` for mismatched argument
   kinds or a malformed `changedOn:`, `E-RULE-EXCLUSIVE` for a rule that derives one side from
   the other); `decide/chain.rs::exclusive_pairs` lets the decider read a guard needing both sides as
-  false and a negation as following, and `fact_check.rs` reports the provable
+  false and a negation as following, and `fact_check/exclusive.rs` reports the provable
   `E-FACT-EXCLUSIVE` assert. The dynamic half is `lute_trace::eval`'s
   `exclusive_violations`, which the trace walk and `lute test` refuse at the write, and
   `lute play`'s own, which halts at the step. `beats.rs` groups beats by `share` key and checks one

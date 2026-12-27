@@ -388,7 +388,7 @@ pub(crate) fn check_objective_contradiction(
 /// query, a `@ref`, a second path, or anything else puts it out of domain.
 ///
 /// Parsed through the SAME expand-then-marked-reparse pipeline `decide_slot`
-/// and the project guard pass (`fact_check.rs`) use, so this analysis and
+/// and the project guard pass (`fact_check/eval.rs`) use, so this analysis and
 /// reachability can never see different trees for the same raw text.
 fn in_domain_gate<'a>(o: &'a Objective, ctx: &DecideCtx<'_>) -> Option<Gate<'a>> {
     let raw = o.done.raw.trim();
