@@ -78,7 +78,7 @@ const withPresenter = async (
     presenter: PixiPresenter,
     pixi: { readonly layers: Layers; readonly app: Application },
   ) => Promise<void>,
-  extra: Pick<PresenterOptions, "debug" | "beforeAction"> = {},
+  extra: Partial<Pick<PresenterOptions, "debug" | "beforeAction" | "logger" | "bindings">> = {},
 ): Promise<void> => {
   const element = document.createElement("div");
   element.style.width = "320px";
@@ -282,6 +282,56 @@ describe("PixiPresenter scene cues", () => {
       expect((tired as Text).style.fontWeight).toBe("bold");
       expect((tired as Text).alpha).toBe(0.5);
     }));
+
+  it("keeps a numeric font weight and leaves out one the canvas cannot read", async () => {
+    const logged: Array<string> = [];
+    await withPresenter(
+      async (presenter, pixi) => {
+        const run = (text: string, ...styles: Array<string>) => ({
+          _tag: "Text" as const,
+          text,
+          styles,
+        });
+        const line = {
+          lineId: "line",
+          voiceKey: "",
+          role: "",
+          speaker: "guide",
+          speakerName: "Guide",
+          segments: [
+            run("a", "variable"),
+            run("b", "emphasis", "heavyish"),
+            run("c", "emphasis", "zero"),
+          ],
+          read: false,
+        };
+        await Effect.runPromise(presenter.showLine(line, "skip"));
+        const runs = (pixi.layers.dialogue.children[0]?.children[2]?.children ?? []) as Text[];
+        expect(runs.map((text) => text.style.fontWeight)).toEqual(["450", "bold", "bold"]);
+        expect(runs.map((text) => text.style.fontStyle)).toEqual([
+          "italic",
+          "normal",
+          "oblique 10deg",
+        ]);
+      },
+      {
+        bindings: {
+          ...bindings,
+          textStyles: {
+            emphasis: { fontWeight: " Bold " },
+            variable: { fontWeight: "450", fontStyle: "Italic" },
+            heavyish: { fontWeight: "heavyish" },
+            zero: { fontWeight: "0", fontStyle: "oblique  10deg" },
+          },
+        },
+        logger: (message) => logged.push(message),
+      },
+    );
+    expect(logged).toEqual([
+      "Invalid font weight of text style heavyish: heavyish",
+      "Invalid font weight of text style zero: 0",
+    ]);
+  });
 
   it("plays nothing for a custom vfx and logs each name once at debug level", async () => {
     const debug: Array<string> = [];

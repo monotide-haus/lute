@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:pack-docs:render",
   "schemaVersion": 1,
   "kind": "versioning",
   "tables": [

@@ -29,8 +29,31 @@ import { Vfx } from "../scene/vfx.js";
 import { clearContainer, type TextureAssets } from "../scene/shared.js";
 import { appear, launch, vanish } from "../engine/presence.js";
 import { sceneMotion } from "../motion.js";
-import { Color, Graphics } from "pixi.js";
+import { Color, Graphics, type TextStyleFontStyle, type TextStyleFontWeight } from "pixi.js";
 import type { Theme } from "../engine/types.js";
+
+/** A font word as the canvas reads it: case and extra blanks do not count. */
+const fontWord = (value: string): string => value.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * A style the canvas takes: a keyword, or `oblique` with an angle. PixiJS
+ * declares only the keywords and passes the text on to the canvas.
+ */
+const isFontStyle = (value: string): value is TextStyleFontStyle => {
+  const angle = /^oblique ([+-]?\d*\.?\d+)deg$/.exec(value)?.[1];
+  return (
+    /^(normal|italic|oblique)$/.test(value) ||
+    (angle !== undefined && Math.abs(Number(angle)) <= 90)
+  );
+};
+
+/**
+ * A weight the canvas takes: a keyword, or a number from 1 to 1000. PixiJS
+ * declares only the hundreds and passes the text on to the canvas.
+ */
+const isFontWeight = (value: string): value is TextStyleFontWeight =>
+  /^(normal|bold|bolder|lighter)$/.test(value) ||
+  (/^\+?\d*\.?\d+(e[+-]?\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 1000);
 
 export interface PresenterOptions {
   readonly pixi: PixiAppShape;
@@ -180,13 +203,20 @@ export class PixiPresenter implements Presenter {
           this.logMissing(`Invalid colour of text style ${name}: ${style.color}`);
         }
       }
+      const styleWord = style.fontStyle == null ? undefined : fontWord(style.fontStyle);
+      const fontStyle = styleWord !== undefined && isFontStyle(styleWord) ? styleWord : undefined;
+      if (style.fontStyle != null && fontStyle === undefined) {
+        this.logMissing(`Invalid font style of text style ${name}: ${style.fontStyle}`);
+      }
+      const weightWord = style.fontWeight == null ? undefined : fontWord(style.fontWeight);
+      const fontWeight =
+        weightWord !== undefined && isFontWeight(weightWord) ? weightWord : undefined;
+      if (style.fontWeight != null && fontWeight === undefined) {
+        this.logMissing(`Invalid font weight of text style ${name}: ${style.fontWeight}`);
+      }
       textStyles[name] = {
-        ...(style.fontWeight == null
-          ? {}
-          : { fontWeight: style.fontWeight as TextStyleBinding["fontWeight"] }),
-        ...(style.fontStyle == null
-          ? {}
-          : { fontStyle: style.fontStyle as TextStyleBinding["fontStyle"] }),
+        ...(fontWeight === undefined ? {} : { fontWeight }),
+        ...(fontStyle === undefined ? {} : { fontStyle }),
         ...(color === undefined ? {} : { color }),
         ...(style.alpha == null ? {} : { alpha: style.alpha }),
         ...(style.scale == null ? {} : { scale: style.scale }),

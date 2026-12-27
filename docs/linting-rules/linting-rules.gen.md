@@ -1,4 +1,4 @@
-<!-- Generated from linting-rules.json by scripts/render-docs-tables.py. Do not edit by hand; regenerate with `python3 scripts/render-docs-tables.py`. -->
+<!-- Generated from linting-rules.json by `pack-docs render`. Do not edit by hand. -->
 
 # Lute linting reference data
 

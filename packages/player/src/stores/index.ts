@@ -2,6 +2,7 @@
 import { Clock, Context, Effect, Fiber, Layer, Option, Ref, Schema, SubscriptionRef } from "effect";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import { Contract, Ir } from "@lute-lang/runtime";
+import { SaveIncompatible } from "../errors.js";
 import type { Settings, SlotId, SlotInfo } from "../ports/index.js";
 import type { SaveRuntime } from "../model.js";
 
@@ -17,11 +18,7 @@ export class SaveCorrupt extends Schema.TaggedError<SaveCorrupt>()("SaveCorrupt"
   slot: Schema.String,
 }) {}
 
-/** A save was created by another project or format version. */
-export class SaveIncompatible extends Schema.TaggedError<SaveIncompatible>()("SaveIncompatible", {
-  message: Schema.String,
-  slot: Schema.String,
-}) {}
+export { SaveIncompatible };
 
 /** A malformed or unreadable persisted profile. */
 export class ProfileCorrupt extends Schema.TaggedError<ProfileCorrupt>()("ProfileCorrupt", {

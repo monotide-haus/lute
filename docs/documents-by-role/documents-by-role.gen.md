@@ -1,4 +1,4 @@
-<!-- Generated from documents-by-role.json by scripts/render-docs-tables.py. Do not edit by hand; regenerate with `python3 scripts/render-docs-tables.py`. -->
+<!-- Generated from documents-by-role.json by `pack-docs render`. Do not edit by hand. -->
 
 # Documents by role
 

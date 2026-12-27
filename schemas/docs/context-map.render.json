@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:pack-docs:render",
   "schemaVersion": 1,
   "kind": "context-map",
   "tables": [
@@ -214,7 +215,7 @@
       "id": "context-graph",
       "title": "Context graph (upstream to downstream)",
       "direction": "LR",
-      "nodes": "$.contexts[*]",
+      "nodes": "$['contexts','externalContexts'][*]",
       "label": "$.name",
       "edges": "$.relationships[*]",
       "from": "upstream",

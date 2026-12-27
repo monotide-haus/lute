@@ -62,7 +62,7 @@ jobs:
       # canonical domain leaks in. Dependency-free (stdlib python3).
       - name: Check docs consistency
         run: python3 scripts/check-docs-consistency.py
-      - name: Check generated docs tables
+      - name: Check docs data cross-checks and table links
         run: python3 scripts/render-docs-tables.py --check
 
   examples:

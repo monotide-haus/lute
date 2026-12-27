@@ -42,6 +42,7 @@ table.
 - `lute play`, `calendar`, `test` and the runtime are faster on projects with many facts: a condition no longer copies the world's facts, a fact query or a rule reads only the facts it can match, and a rule runs again only when a relation it reads has gained facts. Output is unchanged. (#450)
 - **Breaking (Rust API).** `World::facts`, `Carry::base_facts` and the `facts_*` fields of `Presented` are now a `datalog::Facts`, a set that copies of a world share until one writes to it; iterate it with `.iter()`, and build one from a `BTreeSet<Fact>` with `.into()`. `Carry::world` and `ExecProject::assert_fact` take it too. Snapshots and schemas are unchanged. (#450)
 - **Breaking (Rust API).** `lute_check::check_fact_guards` takes the project root's `gates::Interleaving` (what can run between a raise and a beat's `when`), and `gates::beat_never_eligible` whether something can. (#446)
+- **Breaking (`@lute-lang/player`).** `Session.SaveIncompatible` and `Stores.SaveIncompatible` are now one class. They were two with the same `_tag` and different fields, so `catchTag` could not tell which it caught. `slot` is there only when the save came from a slot, and its type is now optional. (#465)
 
 ### Fixed
 
@@ -56,6 +57,7 @@ table.
 - `@lute-lang/player`: replaying a line's voice that fails to play is now logged as a warning, and the game stays where it is. It used to show the Halted screen. (#477)
 - `@lute-lang/player`: going to the title no longer leaves the run's choice, countdown or line in the view, and an answer queued before a load or rollback (`choose`, `advance`, `pickIdle`) is dropped instead of answering what was loaded. `send` at the title answers `DirectorBusy` also after a run that was left while idle. (#476)
 - `@lute-lang/player-web`: a pick in the choice menu is one answer: it is no longer published to `actions` as well, and it waits, as other actions do, for the sound unlock of the press. A menu's countdown reader now stops with the menu. (#476)
+- `@lute-lang/player-web`: a `fontWeight` or `fontStyle` of a text style that is not one `docs/player/bindings.md` names is now logged and left out. One the canvas cannot read used to change the font of the whole text.
 
 ## [0.55.0] - 2026-12-26
 

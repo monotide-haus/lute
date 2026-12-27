@@ -1,7 +1,7 @@
 {
   "schema": "agent-packs-lock/1",
-  "writer": "forca 0.160.80",
-  "declaration": "sha256:fb91b369df77064d1133f1e6af3e0659da665220a971b5a6872667ce8ccac047",
+  "writer": "forca 0.160.82",
+  "declaration": "sha256:10ce1f695ee20eb2301e2ff61169f4ba05499689862bbb83f399114dc4e6f2a5",
   "harnesses": [],
   "packs": {
     "cli-design": {
@@ -16,25 +16,25 @@
       "skill": "cli-interface-design"
     },
     "docs": {
-      "version": "12.3.0",
-      "artifact": "@kantoregion/pack-docs@12.3.0",
-      "integrity": "sha512-CF/PBsMk3E91mDwRy7SEiak2c+2ypRrTFLpYzl7eQavSwssEW64q+cK51QZGQR3UrBLddG+jyzElCFGDOJE2hw==",
+      "version": "12.4.0",
+      "artifact": "@kantoregion/pack-docs@12.4.0",
+      "integrity": "sha512-akamjPhN4DragnPNYoRt8cJ0SAOhY3K0ar48/6PDp9PkKwCjsv5fIUvcDGV3kjZLYW1F8m/maaS2zHlwfwK4tA==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "7f196c7220f581c48035903af00888171f0951dc"
+        "commit": "83c550cef7da220c048ebc41333b9c5038c555e0"
       },
-      "content": "0cac823977372ffbcc036c0054ba97c3ba530986cdd25cc8306b4e5039ecb032",
+      "content": "40eca0135b97392dc0a50958018546bbf48bb03f0e4836db38d3fb21728e8731",
       "skill": "document-standard"
     },
     "effect-ts": {
-      "version": "27.1.0",
-      "artifact": "@kantoregion/pack-effect-ts@27.1.0",
-      "integrity": "sha512-yu3lxvbwi4UjAKmKe4nAUX33pj96mrggyHEoxdGyzJOyaBXCCYDJSN3TezhbzstmOE6hkEdMnmP18G+MTLP8vA==",
+      "version": "27.1.1",
+      "artifact": "@kantoregion/pack-effect-ts@27.1.1",
+      "integrity": "sha512-XKaMFP/Dmn43ind6Eh0w+vLHpTneO6mZNlzEhCr1XP2+ACgfBM1ZsQ7XsXCMbpfvg2YabnnVOKi7/NJdRUwI1Q==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "7f196c7220f581c48035903af00888171f0951dc"
+        "commit": "83c550cef7da220c048ebc41333b9c5038c555e0"
       },
-      "content": "85230d9eec39a577ba06d10bdf662924e9f2613fe7e6e317039072a7905ef87c",
+      "content": "a4335e8303202d201c101bad251931baf351681fd632a3c118123bd532495d4a",
       "skill": "effect-dev-guide"
     },
     "rust": {

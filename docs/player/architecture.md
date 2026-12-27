@@ -42,7 +42,7 @@ independently and composed by the director.
 
 ## Module contracts
 
-All types live in `src/model.ts` unless noted; modules import only `model.ts`,
+All types live in `src/model.ts` unless noted; modules import only `model.ts`, `errors.ts`,
 `ports/`, and the runtime package.
 
 ### records → cues (`cues/`)

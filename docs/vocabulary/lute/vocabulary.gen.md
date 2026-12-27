@@ -1,4 +1,4 @@
-<!-- Generated from vocabulary.json by scripts/render-docs-tables.py. Do not edit by hand; regenerate with `python3 scripts/render-docs-tables.py`. -->
+<!-- Generated from vocabulary.json by `pack-docs render`. Do not edit by hand. -->
 
 # Lute repository vocabulary
 
@@ -6,11 +6,11 @@
 
 | concept | English | Korean | definition | owner context |
 | --- | --- | --- | --- | --- |
-| <a id="concept-actor"></a>actor | ::actor |  | A lute.core staging directive for a character on stage. | language |
+| <a id="concept-actor"></a>actor | ::actor | — | A lute.core staging directive for a character on stage. | language |
 | <a id="concept-backlog"></a>backlog | backlog | 백로그 | The lines already shown, kept so the player can scroll back through them. | player |
 | <a id="concept-beat"></a>beat | beat | 비트 | A scene, lore entry or bundled `<beat>` block that answers an engine occasion; the engine picks the winner among eligible beats. | language |
-| <a id="concept-cg"></a>cg | ::cg |  | A lute.core staging directive that shows a CG; its layouts come from the project's `cgLayout` members. | language |
-| <a id="concept-chapters"></a>chapters | chapters |  | The manifest key `chapters:`: a list of `{ on, scenes }` chains, one per occasion. | language |
+| <a id="concept-cg"></a>cg | ::cg | — | A lute.core staging directive that shows a CG; its layouts come from the project's `cgLayout` members. | language |
+| <a id="concept-chapters"></a>chapters | chapters | — | The manifest key `chapters:`: a list of `{ on, scenes }` chains, one per occasion. | language |
 | <a id="concept-check-report"></a>check-report | check report | 검사 보고서 | The report `lute check --json` answers with, in document or project mode: the `data` of the answer. | tooling |
 | <a id="concept-choice"></a>choice | choice | 선택지 | An option of a player-driven `<branch>` menu or a `<hub>`; the shown text is its `text=` attribute. | language |
 | <a id="concept-content-vocabulary"></a>content-vocabulary | content vocabulary | 콘텐츠 어휘 | The closed slots the compiler declares (emotions, anchors, camera framings, transitions, ...) with no members; each project declares its own members. | language |
@@ -25,13 +25,13 @@
 | <a id="concept-host"></a>host | host | 호스트 | The game, player or verification server that owns rendering, pacing, bridge calls and grant settlement; the runtime never calls those services itself. | runtime |
 | <a id="concept-input-point"></a>input-point | input point | 입력 지점 | The point at which a step stops and waits for the host's next input; one step collects every event up to it. | runtime |
 | <a id="concept-ir-version"></a>ir-version | irVersion | IR 버전 | The version stamped on every compiled artifact. Before 1.0 an engine accepts exactly its own major.minor line (docs/versioning.md). | kernel |
-| <a id="concept-jump"></a>jump | ::jump |  | A lute.core directive that transfers to a `::label` of the same document, forward or backward up to a bound (`max`). | language |
-| <a id="concept-label"></a>label | ::label |  | A lute.core directive that names the target of a `::jump` (`::label{name=...}`). | language |
+| <a id="concept-jump"></a>jump | ::jump | — | A lute.core directive that transfers to a `::label` of the same document, forward or backward up to a bound (`max`). | language |
+| <a id="concept-label"></a>label | ::label | — | A lute.core directive that names the target of a `::jump` (`::label{name=...}`). | language |
 | <a id="concept-language-server"></a>language-server | language server | 언어 서버 | lute-lsp: the Lute language server, serving diagnostics and cursor queries over the checker and the project model. | tooling |
 | <a id="concept-lint"></a>lint | lint | 린트 | An advisory editorial finding (`L-*` codes) configured in lute.lint.yaml; it never changes a check verdict. | language |
 | <a id="concept-lore-entry"></a>lore-entry | lore entry | 로어 엔트리 | An `<entry>` declaration of the lore document kind: content the engine looks up instead of plays (item text, notes, inscriptions, codex pages, barks). | language |
 | <a id="concept-manifest"></a>manifest | manifest | 매니페스트 | The typed model of lute.project.yaml and its schema, provider and plugin files (lute-manifest): the vocabulary slots, capabilities and bindings that the checker, compiler and runtime read. | kernel |
-| <a id="concept-match"></a>match | match |  | A state-driven `<match subject=...>` block whose `<when>` arms are judged first-match-wins. | language |
+| <a id="concept-match"></a>match | match | — | A state-driven `<match subject=...>` block whose `<when>` arms are judged first-match-wins. | language |
 | <a id="concept-objective"></a>objective | objective | 목표 | An `<objective>` of a quest; `visibleWhen=` only hides it, `done=` gates it. | language |
 | <a id="concept-occasion"></a>occasion | occasion | 계기 | An engine moment at which a story beat may be chosen (a hub visit, entering a room); declared by the project, raised by the engine. | language |
 | <a id="concept-player-bindings"></a>player-bindings | player bindings | 플레이어 바인딩 | The player.bindings.yaml project file that binds staging vocabulary to the presentation effects the player runs. | player |
@@ -39,13 +39,13 @@
 | <a id="concept-plugin"></a>plugin | plugin | 플러그인 | A plugin.yaml pack that extends the vocabulary and capability surface of a project without touching the grammar or the compiler; every declaration is validated, never trusted. | kernel |
 | <a id="concept-quest"></a>quest | quest | 퀘스트 | The goal-machine document kind: objectives, derived completion, run, user or season tiers, and `rearm` conditions. | language |
 | <a id="concept-reference-player"></a>reference-player | reference player | 참조 플레이어 | `lute play`: walks a scripted playthrough and stands in for the engine; `lute test` runs the same scripts as assertions. | tooling |
-| <a id="concept-reward"></a>reward | reward |  | A `<reward>` of a quest: granted on complete, or when the quest fails with `outcome="failed"`. | language |
+| <a id="concept-reward"></a>reward | reward | — | A `<reward>` of a quest: granted on complete, or when the quest fails with `outcome="failed"`. | language |
 | <a id="concept-rollback"></a>rollback | rollback | 롤백 | Returning the session to an earlier state by restoring a cloned predecessor. | player |
 | <a id="concept-scene"></a>scene | scene | 씬 | The document kind that is played: staging lines, dialogue, choices and logic, sequenced with `after:`. | language |
 | <a id="concept-seed"></a>seed | seed | 시드 | What a host passes to `begin` to start a run: it is not an input. | runtime |
 | <a id="concept-snapshot"></a>snapshot | snapshot | 스냅샷 | The serialized runtime state that `restore` rebuilds a run from. | runtime |
 | <a id="concept-span"></a>span | span | 스팬 | A source range that every syntax node and every diagnostic carries (lute-core-span). | kernel |
-| <a id="concept-website"></a>website | documentation site |  | The public documentation site; its canonical domain is lute-lang.vercel.app. | tooling |
+| <a id="concept-website"></a>website | documentation site | — | The public documentation site; its canonical domain is lute-lang.vercel.app. | tooling |
 
 ## Closed lists
 
