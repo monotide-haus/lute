@@ -227,7 +227,7 @@ trace complete: 2 decisions; choices 1/2 (ask), arms 1/2 ((run.day == 1 ? 'mon' 
 
 **비트 자체의 `when`**. [비트 씬](/ko/language/beats/)을 trace하면 프런트매터의 `when:` 성립 여부와 관계없이 본문을 걷습니다. Trace는 미리보기이기 때문입니다. mock이 해당 `when`을 거짓 또는 미결정으로 만들면, trace는 다음 메모로 시작합니다: ``beat `when` (run.day == 3) is false under these mocks — the `visit` selector would never present this scene; the walk below shows it as if it had been presented``. `lute test`는 그런 걷기를 통과시키지 않습니다. dsl 0.26.0부터 mock이 `when`, `after:`, 또는 소진된 `once: user` 때문에 비트를 부적격으로 만들었는데도 그 비트를 제시하는 테스트는 `expect.eligible`을 단언하지 않는 한 실패합니다([`lute test`](/ko/tooling/cli/#test) 참고).
 
-씬의 [`::accept{quest="<id>"}`](/ko/language/directives/#accept--퀘스트-수락)는 자체 트랜스크립트 줄 `quest <id> accepted`(JSON step `{"kind": "accept", "quest": "<id>"}`)로 렌더링됩니다. Trace는 문서 하나를 걷기 때문에 accept를 기록만 하고 적용하지 않습니다. 퀘스트의 수명 주기가 실행되는 곳은 퀘스트 자체의 문서입니다(그곳에서 `--accepted-quest` / `accepts:`를 사용하거나, 프로젝트 전체에서는 `lute play`를 사용). 퀘스트 자체의 `<on>` 핸들러에 있는 `::accept`는 적용됩니다([핸들러의 accept](#보상과-목표-본문) 참고).
+씬의 [`::accept{quest="<id>"}`](/ko/language/directives/#accept-퀘스트-수락)는 자체 트랜스크립트 줄 `quest <id> accepted`(JSON step `{"kind": "accept", "quest": "<id>"}`)로 렌더링됩니다. Trace는 문서 하나를 걷기 때문에 accept를 기록만 하고 적용하지 않습니다. 퀘스트의 수명 주기가 실행되는 곳은 퀘스트 자체의 문서입니다(그곳에서 `--accepted-quest` / `accepts:`를 사용하거나, 프로젝트 전체에서는 `lute play`를 사용). 퀘스트 자체의 `<on>` 핸들러에 있는 `::accept`는 적용됩니다([핸들러의 accept](#보상과-목표-본문) 참고).
 
 ```console
 $ lute trace scenes/shed.lute --project . --choice offer=take
@@ -262,7 +262,7 @@ trace complete: 1 decision; choices 1/2 (enter)
 
 ### 루프 단계 (0.51)
 
-한정된 뒤로 가는 `::jump{to="…" max="N"}`([디렉티브](/ko/language/directives/#한정된-뒤로-점프--max) 참고)는 방문할 때마다 트랜스크립트에 나타납니다. 실행된 점프는 몇 번째인지와 한계(`<jump -> retry (again 1/2)>`)를 출력하며, `N`번을 다 쓰고 나면 점프는 **실행되지 않고** 걷기는 다음 노드로 이어집니다: `<jump -> retry not taken (2/2 used)>`. 드라이버의 `jump` 관찰도 같은 사실을 담습니다. 실행된 점프에는 번호와 `max`가, 이어지는 경우에는 `exhausted` 관찰이 붙습니다. 반복할 때마다 다시 도달한 branch는 새 메뉴이며, 그 `--choice` 목록은 제시마다 결정 하나씩 소비되므로 항목 세 개가 반복 세 번을 이끕니다. `<branch id="again">` 앞에 `::label{name="retry"}`가 있고 그 `push` 선택지에 `::jump{to="retry" max="2"}`가 있는 latch 장면에 `--choice again=push,push,push`로 답하면:
+한정된 뒤로 가는 `::jump{to="…" max="N"}`([디렉티브](/ko/language/directives/#한정된-뒤로-점프-max) 참고)는 방문할 때마다 트랜스크립트에 나타납니다. 실행된 점프는 몇 번째인지와 한계(`<jump -> retry (again 1/2)>`)를 출력하며, `N`번을 다 쓰고 나면 점프는 **실행되지 않고** 걷기는 다음 노드로 이어집니다: `<jump -> retry not taken (2/2 used)>`. 드라이버의 `jump` 관찰도 같은 사실을 담습니다. 실행된 점프에는 번호와 `max`가, 이어지는 경우에는 `exhausted` 관찰이 붙습니다. 반복할 때마다 다시 도달한 branch는 새 메뉴이며, 그 `--choice` 목록은 제시마다 결정 하나씩 소비되므로 항목 세 개가 반복 세 번을 이끕니다. `<branch id="again">` 앞에 `::label{name="retry"}`가 있고 그 `push` 선택지에 `::jump{to="retry" max="2"}`가 있는 latch 장면에 `--choice again=push,push,push`로 답하면:
 
 ```console
 $ lute trace scenes/latch.lute --project . --choice again=push,push,push

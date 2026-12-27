@@ -206,7 +206,7 @@ pose), and `lute compile` injects its staging records from the same state. A cha
 line needs no `::actor`: a speaker who has never been shown enters implicitly, and nothing warns.
 What warns is staging someone the state says has **left**: after a declared actor exit (an
 `actor` record with `exit: true`), a `bg` auto-hide (including one caused by a plugin directive
-lowered to `bg`), or a [`::clear`](#clear--emptying-the-stage), a line by that character (or
+lowered to `bg`), or a [`::clear`](#clear-emptying-the-stage), a line by that character (or
 another declared exit) before an `actor` record shows them again is `W-STAGE-ABSENT`.
 
 Since 0.22.0 the stage state follows paths:
@@ -434,7 +434,7 @@ also the honest version signal: an engine that does not implement the IR minor t
 
 `::label{name="…"}` names a position; `::jump{to="…"}` continues the walk there. A jump without
 `max` only goes **forward** in document order, so the walk stays a DAG; with `max` (since 0.51) it
-may go backward a bounded number of times (see [Bounded backward jumps](#bounded-backward-jumps--max)).
+may go backward a bounded number of times (see [Bounded backward jumps](#bounded-backward-jumps-max)).
 To offer choices again until the player leaves, use a [`<hub>`](/language/choices-and-hubs/).
 Labels share one namespace per document; a section's
 `{#id}` is identity metadata, not a label, and a `::jump` cannot target it. `::jump` takes

@@ -1104,7 +1104,7 @@ except the reason is available.
 A `line` record's `text`, a choice/hub option's `text` and a branch/hub
 `prompt` are always the **source language** (`contentLang`), as plain text. When
 the artifact was built with
-[`lute compile --locale-bundle`](/tooling/cli/#--locale-bundle--merge-a-translation-bundle),
+[`lute compile --locale-bundle`](/tooling/cli/#--locale-bundle-merge-a-translation-bundle),
 the record also carries a `texts` map, locale tag → translated plain text,
 keyed on the record's `lineId`. A `choice` or `hub` record with a `prompt` also
 carries `promptLineId` (`{prefix}.{branchOrHubId}.prompt`, present whenever

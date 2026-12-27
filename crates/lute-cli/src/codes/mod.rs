@@ -120,7 +120,7 @@ pub(crate) fn reference_page() -> String {
          behind it.\"\n\
          ---\n\n\
          <!-- Generated from crates/lute-cli/src/codes.rs. Edit the registry, then run\n     \
-         LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --bins codes -->\n\n\
+         LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --lib codes -->\n\n\
          Every diagnostic Lute prints carries a code. `E-` codes are errors: the document fails \
          the check and `lute check` exits 1. `W-` codes are warnings: the document passes, \
          unless `--deny <CODE>` or `--deny-warnings` promotes them. An `E-` code is never \
@@ -318,7 +318,7 @@ mod tests {
         let have = std::fs::read_to_string(&path).unwrap_or_default();
         assert!(
             have == want,
-            "{} is stale; run `LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --bins codes`",
+            "{} is stale; run `LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --lib codes`",
             path.display()
         );
     }
@@ -420,7 +420,7 @@ mod tests {
             assert!(
                 region == table,
                 "{} drifted from lute_manifest::reserved::GROUPS; run \
-                 `LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --bins codes`",
+                 `LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --lib codes`",
                 path.display()
             );
         }

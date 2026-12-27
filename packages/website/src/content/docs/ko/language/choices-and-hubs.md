@@ -307,7 +307,7 @@ title: The lighthouse
 ### `::jump`로 허브 떠나기
 
 옵션 본문(또는 `<return>`)에서 허브 뒤의 레이블로 가는 앞으로의
-[`::jump`](/ko/language/directives/#jump와-label--앞으로-이동과-한정된-뒤로-이동)는 **허브를 떠납니다**
+[`::jump`](/ko/language/directives/#jump와-label-앞으로-이동과-한정된-뒤로-이동)는 **허브를 떠납니다**
 (0.52, #216). 방문은 거기서 끝나고 `<return>`은 실행되지 않으며 메뉴도 다시 제시되지 않습니다. 중첩된
 허브 두 개 밖으로 나가는 점프는 둘 다 떠납니다.
 
@@ -423,7 +423,7 @@ head.lute:19:5: warning [W-STAGE-ABSENT] `mira` left the stage on an earlier dec
 ## 허브와 루프
 
 둘 다 플레이어에게 다시 묻지만 답하는 질문이 다릅니다. 0.51부터는 한정된
-[`::jump{to="…" max="…"}`](/ko/language/directives/#한정된-뒤로-점프--max)가 보행을 앞선 `::label`로
+[`::jump{to="…" max="…"}`](/ko/language/directives/#한정된-뒤로-점프-max)가 보행을 앞선 `::label`로
 되돌릴 수 있으므로 `<branch>`도 여러 번 물을 수 있습니다.
 
 - **`<hub>`를 쓰는 경우:** 플레이어가 언제 떠날지 정할 때입니다. 여러 화제가 있는 대화, `exit` 선택지를

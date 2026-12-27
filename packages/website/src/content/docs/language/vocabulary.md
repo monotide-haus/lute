@@ -225,7 +225,7 @@ State it plainly, because it will bite someone. **A component's own `uses:` and 
 
 So a component naming a slot only *it* declares passes standalone and fails through a `::use`:
 
-<!-- lute-diagnostics unverified="deliberately abridged — both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
+<!-- lute-diagnostics unverified="deliberately abridged: both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
 ```
 $ lute check c.component.lute      # its own uses: declares emotion, its own inline enums: declares vfxType
 ok: c.component.lute (0 warning(s))

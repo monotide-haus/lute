@@ -338,7 +338,7 @@ occasions:
 
 `lute play`는 스텝 헤더 아래, 후보 위에 전환을 출력합니다(`--json`: 스텝의 `judgedBefore`; `quests`는 핸들러 본문과 함께 그 이후의 퀘스트입니다). 기본값인 `judge: after`는 0.21.0의 순서를 유지합니다.
 
-**씬에서 퀘스트 수락하기.** `start`가 없는 퀘스트는 *수락으로 시작됩니다*. 엔진의 "퀘스트 수락" 액션(및 `lute trace --accepted-quest`)에 대응하는 씬 쪽 형태는 핵심 디렉티브 [`::accept{quest="<id>"}`](/ko/language/directives/#accept--퀘스트-수락)이며, 보통 플레이어가 동의하는 선택지 안에 둡니다:
+**씬에서 퀘스트 수락하기.** `start`가 없는 퀘스트는 *수락으로 시작됩니다*. 엔진의 "퀘스트 수락" 액션(및 `lute trace --accepted-quest`)에 대응하는 씬 쪽 형태는 핵심 디렉티브 [`::accept{quest="<id>"}`](/ko/language/directives/#accept-퀘스트-수락)이며, 보통 플레이어가 동의하는 선택지 안에 둡니다:
 
 ```lute
 <branch id="request">

@@ -71,7 +71,7 @@ A section's number is also the first segment of every record `position` in it (`
 first record of section 1). Positions and numbers follow source order, so they change when sections
 move; tools that need a section to keep its identity across edits read its `{#id}`, and report a
 section without one as having no stable identity. A section id is identity only: it is not a jump
-target. [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-backward-jumps) goes to a `::label`.
+target. [`::jump`](/language/directives/#jump-and-label-forward-and-bounded-backward-jumps) goes to a `::label`.
 
 ## Line attributes
 
@@ -319,7 +319,7 @@ Guard those lines with the whole condition, `@isolde{when="holds('inParty', ['is
 
 ### Leaving the stage: `::clear`
 
-Presence is about who is *with the player*. Who is *on stage* is the stage state (see [Stage state](/language/directives/#stage-state)). An `::actor` brings a character on, and a declared exit or a `::bg` takes them off. Since 0.24.0 the leaf `::clear` takes everyone off at once, leaving the background and music in place (see [Core directives](/language/directives/#clear--emptying-the-stage)). A line from a cleared character before an `::actor` shows them again is `W-STAGE-ABSENT`, and the warning names the `::clear`.
+Presence is about who is *with the player*. Who is *on stage* is the stage state (see [Stage state](/language/directives/#stage-state)). An `::actor` brings a character on, and a declared exit or a `::bg` takes them off. Since 0.24.0 the leaf `::clear` takes everyone off at once, leaving the background and music in place (see [Core directives](/language/directives/#clear-emptying-the-stage)). A line from a cleared character before an `::actor` shows them again is `W-STAGE-ABSENT`, and the warning names the `::clear`.
 
 ## Delivery flags
 

@@ -890,7 +890,7 @@ project root: .
 
 ## `project.index.json`의 비트 행
 
-개요 페이지는 엔진과 같은 비트 테이블을 읽습니다. 0.23.0부터 [`project.index.json`](/ko/tooling/cli/#--project--프로젝트-전체-컴파일-및-인덱스)의 비트 행에는 비트의 `when`이 포함됩니다. 모든 `@def`가 확장된 형태이므로 엔진이나 도구가 스키마 없이도 표시할 수 있습니다. 또한 `select: all` 메뉴가 보여 주는 레이블인 `title`도 포함됩니다. 비트에 둘 중 하나가 없으면 각각 생략되므로 둘 다 사용하지 않는 프로젝트는 바이트 단위로 동일하게 컴파일됩니다. [번들 비트](/ko/tooling/play/#번들-비트)의 행 종류는 `bundle`입니다. dsl 0.26.0부터 [종류 비트](/ko/tooling/play/#종류-대상)의 행은 `target: "kind:<kind>"`와 `targetKind: { kind, prefix, members }`(`{"kind": "trainer", "prefix": "npc", "members": ["gus", "r16Gus"]}`)를 가지므로 엔진이 모든 `<prefix>.<member>` 발생에 이를 제공할 수 있습니다.
+개요 페이지는 엔진과 같은 비트 테이블을 읽습니다. 0.23.0부터 [`project.index.json`](/ko/tooling/cli/#--project-프로젝트-전체-컴파일-및-인덱스)의 비트 행에는 비트의 `when`이 포함됩니다. 모든 `@def`가 확장된 형태이므로 엔진이나 도구가 스키마 없이도 표시할 수 있습니다. 또한 `select: all` 메뉴가 보여 주는 레이블인 `title`도 포함됩니다. 비트에 둘 중 하나가 없으면 각각 생략되므로 둘 다 사용하지 않는 프로젝트는 바이트 단위로 동일하게 컴파일됩니다. [번들 비트](/ko/tooling/play/#번들-비트)의 행 종류는 `bundle`입니다. dsl 0.26.0부터 [종류 비트](/ko/tooling/play/#종류-대상)의 행은 `target: "kind:<kind>"`와 `targetKind: { kind, prefix, members }`(`{"kind": "trainer", "prefix": "npc", "members": ["gus", "r16Gus"]}`)를 가지므로 엔진이 모든 `<prefix>.<member>` 발생에 이를 제공할 수 있습니다.
 
 ```json
 {"id": "noteFerry", "kind": "entry", "document": "lore/places.lute", "on": "board", "priority": 0, "when": "run.day <= 2", "title": "Ferry times"}

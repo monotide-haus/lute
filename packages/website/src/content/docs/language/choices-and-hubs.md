@@ -319,7 +319,7 @@ Yarn](/guides/coming-from-ink-yarn/) ports an Ink knot the player keeps returnin
 
 ### Leaving a hub with `::jump`
 
-A forward [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-backward-jumps) from an option body (or
+A forward [`::jump`](/language/directives/#jump-and-label-forward-and-bounded-backward-jumps) from an option body (or
 from `<return>`) to a label after the hub **leaves the hub** (0.52, #216): the visit ends there, no
 `<return>` runs, and the menu is not presented again. A jump out of two nested hubs leaves both.
 
@@ -436,7 +436,7 @@ preserved.
 ## A hub, or a loop
 
 Both ask the player again, but they answer different questions. Since 0.51 a bounded
-[`::jump{to="…" max="…"}`](/language/directives/#bounded-backward-jumps--max) can send the walk back
+[`::jump{to="…" max="…"}`](/language/directives/#bounded-backward-jumps-max) can send the walk back
 to an earlier `::label`, so a `<branch>` can be asked more than once.
 
 - **Use a `<hub>`** when the player decides when to leave: a conversation with several topics, a

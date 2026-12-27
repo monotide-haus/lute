@@ -3,7 +3,7 @@ title: 진단 코드 레퍼런스
 description: "Lute가 보고하는 모든 진단 코드: 무엇이 그 코드를 일으키는지, 그리고 그 뒤의 스펙 절."
 ---
 
-<!-- crates/lute-cli/src/codes.rs의 레지스트리와 같은 순서로 코드마다 한 절을 둡니다(`cargo test -p lute-cli --bins codes`가 검사합니다). -->
+<!-- crates/lute-cli/src/codes/registry의 레지스트리와 같은 순서로 코드마다 한 절을 둡니다(`cargo test -p lute-cli --lib codes`가 검사합니다). -->
 
 Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 오류입니다: 문서가 검사를 통과하지 못하고 `lute check`는 1로 끝납니다. `W-` 코드는 경고입니다: `--deny <CODE>`나 `--deny-warnings`가 오류로 올리지 않는 한 문서는 통과합니다. `E-` 코드가 경고로 출력되는 일은 없습니다: 프로젝트 전체 `check --wip`가 봐주는 죽은 가드는 `W-WIP`로 보고되고, 메시지가 플래그 없이는 같은 가드에 붙을 오류 코드를 밝힙니다. `lute --explain <CODE>`는 아래 항목을 터미널에 출력하고, 에디터는 각 코드를 이 페이지의 해당 절로 연결합니다.
 
@@ -101,7 +101,7 @@ Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 
 
 값이 속해야 하는 닫힌 열거형, 도메인, 엔티티 종류의 구성원이 아닙니다. 예를 들어 콘텐츠 라인의 `emotion=`이 화자에게 선언된 `emotions:` 밖의 값이거나, 엔티티 id가 해당 종류 밖의 값입니다.
 
-0.49부터 플러그인 frontmatter 키도 같은 검사를 받습니다. 키의 타입이 `entity`, `domain`, `enumFromOption`, `providerRef`, `assetKind`이고 값이 YAML 문자열이면 구성원인지 확인하며(예: ``mirra`` is not a member of entity kind `person` (attribute `lead` of `frontmatter`) — did you mean `mira`?), 위치는 해당 frontmatter 키입니다. 해당 타입의 `list`는 요소마다 검사하고, 문자열이 아닌 값은 계속 `E-FRONTMATTER-SCHEMA`입니다.
+0.49부터 플러그인 frontmatter 키도 같은 검사를 받습니다. 키의 타입이 `entity`, `domain`, `enumFromOption`, `providerRef`, `assetKind`이고 값이 YAML 문자열이면 구성원인지 확인하며(예: `` `mirra` is not a member of entity kind `person` (attribute `lead` of `frontmatter`) — did you mean `mira`? ``), 위치는 해당 frontmatter 키입니다. 해당 타입의 `list`는 요소마다 검사하고, 문자열이 아닌 값은 계속 `E-FRONTMATTER-SCHEMA`입니다.
 
 명세: [dsl 0.24.0 §4](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.24.0.md)
 

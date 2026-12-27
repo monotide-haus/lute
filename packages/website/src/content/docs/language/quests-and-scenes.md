@@ -527,7 +527,7 @@ step's `judgedBefore`; its `quests` are the ones after, with the handler bodies)
 
 **Accepting a quest from a scene.** A quest without `start` is *accept-driven*. The scene-side
 form of the engine's "accept quest" action (and of `lute trace --accepted-quest`) is the core directive
-[`::accept{quest="<id>"}`](/language/directives/#accept--taking-up-a-quest), typically inside the
+[`::accept{quest="<id>"}`](/language/directives/#accept-taking-up-a-quest), typically inside the
 choice where the player agrees:
 
 ```lute

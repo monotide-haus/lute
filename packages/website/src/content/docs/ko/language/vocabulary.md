@@ -164,7 +164,7 @@ lute doctor — demo
 
 따라서 컴포넌트가 자기만 선언한 슬롯의 이름을 쓰면 단독으로는 통과하지만 `::use`를 통해서는 실패합니다:
 
-<!-- lute-diagnostics unverified="deliberately abridged — both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
+<!-- lute-diagnostics unverified="deliberately abridged: both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
 ```
 $ lute check c.component.lute      # its own uses: declares emotion, its own inline enums: declares vfxType
 ok: c.component.lute (0 warning(s))
