@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "vocabulary",
+  "invariants": [
+    {
+      "id": "enum-source-exists",
+      "rule": "An enum names the file that defines it.",
+      "type": "paths-exist",
+      "values": "$.enums[*].source"
+    },
+    {
+      "id": "source-paths-exist",
+      "rule": "Every source path exists.",
+      "type": "paths-exist",
+      "values": "$.sources[*].path"
+    }
+  ]
+}

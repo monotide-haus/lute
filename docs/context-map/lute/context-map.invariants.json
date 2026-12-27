@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:pack-docs:invariants",
   "schemaVersion": 1,
   "kind": "context-map",
   "invariants": [
@@ -19,14 +20,14 @@
       "rule": "relationships[].upstream is the id of a context or an external context.",
       "type": "references",
       "values": "$.relationships[*].upstream",
-      "in": ["$.contexts[*].id", "$.externalContexts[*].id"]
+      "in": "$['contexts','externalContexts'][*].id"
     },
     {
       "id": "relationship-downstream-exists",
       "rule": "relationships[].downstream is the id of a context or an external context.",
       "type": "references",
       "values": "$.relationships[*].downstream",
-      "in": ["$.contexts[*].id", "$.externalContexts[*].id"]
+      "in": "$['contexts','externalContexts'][*].id"
     },
     {
       "id": "relationship-id-unique",
@@ -39,26 +40,6 @@
       "rule": "A crate or package path belongs to one context only (STD-CTX-2).",
       "type": "unique",
       "values": "$.contexts[*].codePaths[*]"
-    },
-    {
-      "id": "code-paths-exist",
-      "rule": "Every code path names files that exist in the repository.",
-      "type": "paths-exist",
-      "values": "$.contexts[*].codePaths[*]"
-    },
-    {
-      "id": "published-contracts-exist",
-      "rule": "Every published contract names files that exist in the repository.",
-      "type": "paths-exist",
-      "values": "$.contexts[*].publishedContracts[*]"
-    },
-    {
-      "id": "crate-paths-are-layer-paths",
-      "rule": "The crate code paths are exactly the crate paths of the rust pack's layers in .agent-packs.yaml (STD-CTX-4).",
-      "type": "same-paths-as-file",
-      "values": "$.contexts[*].codePaths[*]",
-      "prefix": "crates/",
-      "file": ".agent-packs.yaml"
     },
     {
       "id": "single-owner-per-korean-term",
@@ -77,12 +58,6 @@
       "rule": "An owned-term id is unique across the map.",
       "type": "unique",
       "values": "$.contexts[*].ownedTerms[*].id"
-    },
-    {
-      "id": "source-paths-exist",
-      "rule": "Every source path exists in the repository.",
-      "type": "paths-exist",
-      "values": "$.sources[*].path"
     }
   ]
 }

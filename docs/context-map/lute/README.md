@@ -2,7 +2,7 @@
 
 The bounded contexts of this repository, the contexts outside it that touch Lute, and the relationships between them.
 
-- Source data: [`context-map.json`](context-map.json) (shape: [`context-map.schema.json`](context-map.schema.json), cross-checks: [`context-map.invariants.json`](context-map.invariants.json))
+- Source data: [`context-map.json`](context-map.json) (shape: [`context-map.schema.json`](context-map.schema.json), cross-checks: [`context-map.invariants.json`](context-map.invariants.json) and [`context-map.repo-invariants.json`](../../../schemas/docs/context-map.repo-invariants.json))
 - Generated tables and graph: [`context-map.gen.md`](context-map.gen.md)
 
 Regenerate and verify with `python3 scripts/render-docs-tables.py` and `python3 scripts/render-docs-tables.py --check`; the `Docs` workflow runs the check.

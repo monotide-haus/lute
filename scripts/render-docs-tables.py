@@ -8,16 +8,16 @@ For every `<dir>/<name>.render.json` under `docs/` (or explicitly passed paths),
 this script reads:
   - `<dir>/<name>.json`             (source data)
   - `<dir>/<name>.schema.json`      (JSON Schema 2020-12 subset + document title)
-  - `<dir>/<name>.invariants.json`  (optional cross-reference and edge invariants)
   - `<dir>/<name>.render.json`      (table and Mermaid graph layout)
+  - `schemas/docs/<name>.repo-invariants.json` (optional)
 
 Modes:
   python3 scripts/render-docs-tables.py          # write/update all `.gen.md`
   python3 scripts/render-docs-tables.py --check  # verify schemas, invariants, links, and byte-exact `.gen.md`
 
-Invariant types (`<name>.invariants.json`): `references` (every `values` item is in
-the `in` path or list of paths), `unique` (no `values` item repeats), `paths-exist`
-(every `values` glob matches a path under the repository root), `derived-edges`, and
+The repo invariants are the ones the `docs` pack has no type for; the others are
+in `<name>.invariants.json`, which the pack checks. Types: `paths-exist` (every
+`values` glob matches a path under the repository root), `derived-edges`, and
 `same-paths-as-file` (the `values` items that start with `prefix` are exactly the
 quoted `prefix...` strings in `file`).
 
@@ -178,25 +178,7 @@ def check_invariants(
     for inv in inv_spec.get("invariants", []):
         inv_id = inv.get("id", "<unnamed>")
         inv_type = inv.get("type")
-        if inv_type == "references":
-            values = eval_path(data, inv["values"])
-            sources = inv["in"] if isinstance(inv["in"], list) else [inv["in"]]
-            allowed = {item for source in sources for item in eval_path(data, source)}
-            for val in values:
-                if val not in allowed:
-                    errors.append(
-                        f"{label}: invariant {inv_id!r} failed: {val!r} not in {', '.join(sources)}"
-                    )
-        elif inv_type == "unique":
-            seen: set[Any] = set()
-            for val in eval_path(data, inv["values"]):
-                if val in seen:
-                    errors.append(
-                        f"{label}: invariant {inv_id!r} failed: {val!r} appears more than once "
-                        f"in {inv['values']}"
-                    )
-                seen.add(val)
-        elif inv_type == "paths-exist":
+        if inv_type == "paths-exist":
             for pattern in eval_path(data, inv["values"]):
                 if not glob.glob(pattern, root_dir=ROOT, recursive=True):
                     errors.append(
@@ -435,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         base_dir = render_path.parent
         data_path = base_dir / f"{stem}.json"
         schema_path = base_dir / f"{stem}.schema.json"
-        inv_path = base_dir / f"{stem}.invariants.json"
+        inv_path = ROOT / "schemas/docs" / f"{stem}.repo-invariants.json"
         gen_path = base_dir / f"{stem}.gen.md"
 
         try:

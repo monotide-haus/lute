@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:pack-docs:invariants",
   "schemaVersion": 1,
   "kind": "vocabulary",
   "invariants": [
@@ -35,12 +36,6 @@
       "in": "$.concepts[*].id"
     },
     {
-      "id": "enum-source-exists",
-      "rule": "An enum names the file that defines it.",
-      "type": "paths-exist",
-      "values": "$.enums[*].source"
-    },
-    {
       "id": "banned-id-unique",
       "rule": "A banned-term id names one entry.",
       "type": "unique",
@@ -58,12 +53,6 @@
       "type": "references",
       "values": "$.bannedTerms[*].concept",
       "in": "$.concepts[*].id"
-    },
-    {
-      "id": "source-paths-exist",
-      "rule": "Every source path exists.",
-      "type": "paths-exist",
-      "values": "$.sources[*].path"
     }
   ]
 }
