@@ -3,6 +3,10 @@ import type { Container } from "pixi.js";
 import type { Behaviour, Running, WorldShape } from "./types.js";
 import { PixiApp } from "./app.js";
 
+const resume = (ended: ReadonlyArray<Running>): void => {
+  for (const entry of ended) Effect.runSync(Deferred.succeed(entry.done, undefined));
+};
+
 /**
  * End behaviours already taken out of the world: all are disposed before the
  * first waiter resumes. A waiter may cancel the rest and put their targets at
@@ -10,7 +14,7 @@ import { PixiApp } from "./app.js";
  */
 const end = (ended: ReadonlyArray<Running>): void => {
   for (const entry of ended) entry.behaviour.dispose();
-  for (const entry of ended) Effect.runSync(Deferred.succeed(entry.done, undefined));
+  resume(ended);
 };
 
 /** The scene behaviour scheduler. */
@@ -50,8 +54,13 @@ export class World extends Context.Service<World, WorldShape>()("Lute.Web.World"
           Effect.sync(() => {
             const taken = takeMatching(target);
             if (taken === undefined) return;
-            for (const entry of taken) if (!entry.target.destroyed) entry.behaviour.finish();
-            end(taken);
+            // Each is disposed before the next finishes: a dispose may hide the
+            // target that a later one on it leaves shown.
+            for (const entry of taken) {
+              if (!entry.target.destroyed) entry.behaviour.finish();
+              entry.behaviour.dispose();
+            }
+            resume(taken);
           }),
         cancel: (target) =>
           Effect.sync(() => {
