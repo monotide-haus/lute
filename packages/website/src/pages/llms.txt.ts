@@ -14,7 +14,7 @@ The current language version is **${versions.language}** and the current IR vers
 
 ## Check a file
 
-Run \`lute check <file> --json\`, or \`lute check --project <dir> --json\` for a whole project. \`lute context <file> --json\` prints what the project lets that file say. Read it before you write; for a new file, make it with \`lute new\` first.
+Run \`lute check <file> --json\`, or \`lute check --project <dir> --json\` for a whole project. \`lute context <file> --json\` prints what the project lets that file say. Read it before you write. For a new scene, quest, lore entry or schema, make the file with \`lute new\` first.
 
 With \`--json\`, a command prints one line, \`{ok, data | error, meta}\`, and leaves stderr empty. Branch on the exit status:
 
