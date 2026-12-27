@@ -61,26 +61,6 @@
       "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/playwright.config.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/scripts/demo.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/vitest.browser.config.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/runtime/scripts/wasm-build.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
     }
   },
   "max-file-lines": {
