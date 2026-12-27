@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/monotide-haus/lute/docs/context-map/lute/context-map.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/context-map.schema.json",
   "title": "Lute context map",
   "description": "Bounded contexts of the Lute repository, the contexts outside it that touch Lute, and the relationships between them. The shape follows the context-map document kind of the stack standard: contexts with a strategic classification, code paths that are the paths of the layers in .agent-packs.yaml, owned terms and published contracts; relationships with one of the eight DDD patterns. Contexts outside the repository are listed apart in externalContexts and carry no code paths.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/event-contract/event-contract.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/event-contract.schema.json",
   "title": "Runtime event contract tables",
   "description": "Runtime input types, output event types, staging record attributes, and await types.",
   "type": "object",

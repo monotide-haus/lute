@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/versioning/versioning.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/versioning.schema.json",
   "title": "Lute version axes",
   "description": "Independent version axes tracked by the Lute toolchain, language, IR, runtime events, capabilities, plugins, and player packages.",
   "type": "object",

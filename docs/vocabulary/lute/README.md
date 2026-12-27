@@ -2,7 +2,7 @@
 
 The glossary of this repository: the words it defines, the closed lists its code enforces, and the spellings it has retired.
 
-- Source data: [`vocabulary.json`](vocabulary.json) (shape: [`vocabulary.schema.json`](vocabulary.schema.json), cross-checks: [`vocabulary.invariants.json`](vocabulary.invariants.json) and [`vocabulary.repo-invariants.json`](../../../schemas/docs/vocabulary.repo-invariants.json))
+- Source data: [`vocabulary.json`](vocabulary.json) (shape: [`vocabulary.schema.json`](../../../schemas/docs/vocabulary.schema.json), cross-checks: [`vocabulary.invariants.json`](../../../schemas/docs/vocabulary.invariants.json) and [`vocabulary.repo-invariants.json`](../../../schemas/docs/vocabulary.repo-invariants.json))
 - Generated tables: [`vocabulary.gen.md`](vocabulary.gen.md); regenerate with `python3 scripts/render-docs-tables.py`. The `Docs` workflow checks it.
 
 ## What is in it
