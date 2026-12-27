@@ -706,8 +706,8 @@ above, never a rule-body dependency):
   *Existing directives* / *State* above.
 - **Fact envelopes (dsl 0.20.0, project-level).** `check --project` decides every `holds`/`count`
   query in a guard slot from two sets: the argument-level, flow-insensitive **may** set
-  (`fact_env.rs`, seeds, every live `::assert` in the root, reserved-relation universes, and the
-  rules' closure over them) and the path-sensitive **must** set (`fact_must.rs`, a forward
+  (`fact_env/`, seeds, every live `::assert` in the root, reserved-relation universes, and the
+  rules' closure over them) and the path-sensitive **must** set (`fact_must/`, a forward
   must-dataflow over each document, propagated across the `after:` graph with the scalar
   envelope's structural recursion; only monotone facts cross a document boundary, and guards
   are assumptions inside their regions). `fact_check/eval.rs` feeds the verdict (impossible,
@@ -758,7 +758,7 @@ above, never a rule-body dependency):
   its `::use` sits for both the checker and `normalize`, `rule_index.rs` grounds a rule
   guard's entity-indexed read into one IR rule per member, and `usage.rs` owns the
   project-wide `W-RELATION-UNREAD` / `W-DEF-UNUSED` advisories.
-- **Exclusion, shared spends and graph anchors (dsl 0.25.0).** `rel_schema.rs` owns a
+- **Exclusion, shared spends and graph anchors (dsl 0.25.0).** `rel_schema/` owns a
   relation's `excludes:` (the symmetric closure, `E-RELATION-DECL` for mismatched argument
   kinds or a malformed `changedOn:`, `E-RULE-EXCLUSIVE` for a rule that derives one side from
   the other); `decide/chain.rs::exclusive_pairs` lets the decider read a guard needing both sides as
@@ -769,11 +769,11 @@ above, never a rule-body dependency):
   `once` per key, and `lute play` spends the key together; `connectivity.rs` draws the bundle
   beat `after=`, `[subquest]` and `[start]` edges (`quest_anchors` / `start_anchors`), and
   `cast.rs` reads a reserved relation's `changedOn:` to narrow `assume: true`.
-- **Scale and many authors (dsl 0.26.0).** `fact_env.rs` prepares one root's derived must
+- **Scale and many authors (dsl 0.26.0).** `fact_env/` prepares one root's derived must
   closure once and extends it semi-naively with a route's asserts (a slot that reads no fact
   never computes it), and `lute test` (`testcmd.rs`) loads and checks a project once and runs
   its tests in parallel. `state_decls.rs` compares every frontmatter `state:` declaration of
-  one path (`E-STATE-DECL-CONFLICT`); `rel_schema.rs` / `schema_import.rs` merge each
+  one path (`E-STATE-DECL-CONFLICT`); `rel_schema/` / `schema_import/` merge each
   `add:` into the one declaration of its kind and fold a `subsetOf:` child's members into its
   parent, and `lute_manifest::project` expands `defaults.uses` globs and `questTier`.
   `match_check/` checks entity-typed directive attributes and a reward kind's `target:`

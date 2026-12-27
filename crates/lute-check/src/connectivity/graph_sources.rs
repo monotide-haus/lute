@@ -287,7 +287,7 @@ pub fn omitted_refs(
 
 /// Detect any directed cycle in `edges`, reporting each as [`E_CONN_CYCLE`]
 /// into `diags`. Standard DFS 3-coloring, cloned from
-/// `schema_import::detect_cycles` / `dfs_cycle` (`schema_import.rs:784-833`)
+/// `schema_import::detect_cycles` / `dfs_cycle` (`schema_import/graph.rs`)
 /// over [`NodeId`] rather than `PathBuf`. Nodes are visited in [`NodeId`]'s
 /// own sorted (`BTreeMap`) order for a deterministic, order-independent
 /// result; `edges`' `BTreeSet` targets are already sorted, so (unlike the
