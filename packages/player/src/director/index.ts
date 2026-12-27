@@ -16,7 +16,8 @@ import { createActor } from "xstate";
 import { countdown, makeChoiceMenu } from "./choice.js";
 import * as Runtime from "@lute-lang/runtime";
 import type { Errors } from "@lute-lang/runtime";
-import { derivePlayerView, isResumable, playerMachine } from "../machine/playerMachine.js";
+import { derivePlayerView, playerMachine } from "../machine/playerMachine.js";
+import { isResumable } from "../machine/slots.js";
 import type {
   ConfirmAction,
   Cue,
