@@ -62,7 +62,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/getting-started/build-a-town-game.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (HUD) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -79,12 +79,6 @@
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/getting-started/first-scene.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/getting-started/first-scene.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -120,12 +114,6 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/guides/multi-author.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
     "file": "src/content/docs/guides/porting-a-content-set.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
@@ -140,13 +128,13 @@
   {
     "rule": "global-no-exclamation",
     "file": "src/content/docs/index.mdx",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads a quoted line of story dialogue as the site's own sentence: the landing hero prints what a character says in the scene, passed to a component as a prop on a line of its own.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/index.mdx",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (IR) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -188,7 +176,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/getting-started/build-a-town-game.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (HUD) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -205,12 +193,6 @@
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/getting-started/first-scene.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/getting-started/first-scene.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -240,12 +222,6 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/ko/guides/multi-author.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
     "file": "src/content/docs/ko/guides/porting-a-content-set.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
@@ -260,17 +236,11 @@
   {
     "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/index.mdx",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads a quoted line of story dialogue as the site's own sentence: the landing hero prints what a character says in the scene, passed to a component as a prop on a line of its own.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/language/beats.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/beats.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -288,19 +258,7 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/ko/language/choices-and-hubs.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/language/clock.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/clock.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -314,17 +272,11 @@
   {
     "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/components-and-extends.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads quoted compiler output as the site's own sentence: a table lists the line text the scene on this page compiles to. Marking the cells as code would stop them wrapping and push the column off a phone screen.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/language/dialogue-and-cast.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/dialogue-and-cast.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -350,17 +302,11 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/language/imports.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (DAG) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/language/lore-entries.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/lore-entries.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -373,12 +319,6 @@
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/ko/language/quests-and-scenes.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/ko/language/quests-and-scenes.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -426,12 +366,6 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/ko/plugins/manifests.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
     "file": "src/content/docs/ko/reference/cheatsheet.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
@@ -440,7 +374,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/reference/cheatsheet.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (CEL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -464,7 +398,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/spec/index.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (DSL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -476,7 +410,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/state/cel.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (CEL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -510,15 +444,9 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/ko/tooling/cli.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/tooling/continuation-compiler.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (NDJSON and EOF) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -560,7 +488,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/ko/tooling/runtime-contract.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (HUD and IR) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -571,12 +499,6 @@
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/language/beats.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/language/beats.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -594,19 +516,7 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/language/choices-and-hubs.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/language/clock.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/language/clock.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -620,17 +530,11 @@
   {
     "rule": "global-no-exclamation",
     "file": "src/content/docs/language/components-and-extends.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads quoted compiler output as the site's own sentence: a table lists the line text the scene on this page compiles to. Marking the cells as code would stop them wrapping and push the column off a phone screen.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/language/dialogue-and-cast.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/language/dialogue-and-cast.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -656,17 +560,11 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/language/imports.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (DAG) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/language/lore-entries.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/language/lore-entries.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -679,12 +577,6 @@
   },
   {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/language/quests-and-scenes.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/language/quests-and-scenes.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -732,19 +624,7 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-uppercase-labels",
-    "file": "src/content/docs/plugins/concepts.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
-    "file": "src/content/docs/plugins/manifests.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-exclamation",
     "file": "src/content/docs/plugins/manifests.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
     "expires": "2027-06-01"
@@ -764,7 +644,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/reference/cheatsheet.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (CEL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -794,7 +674,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/spec/index.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (DSL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -806,7 +686,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/state/cel.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (CEL) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -846,12 +726,6 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-exclamation",
-    "file": "src/content/docs/tooling/cli.md",
-    "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "global-no-em-dash",
     "file": "src/content/docs/tooling/continuation-compiler.md",
     "reason": "Prose written before the copy rules; rewriting the docs text is separate from adopting the colour theme. Tracked in https://github.com/monotide-haus/lute/issues/310.",
@@ -860,7 +734,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/tooling/continuation-compiler.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (NDJSON and EOF) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -902,7 +776,7 @@
   {
     "rule": "global-no-uppercase-labels",
     "file": "src/content/docs/tooling/runtime-contract.md",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads an acronym in a heading (HUD and IR) as a label typed in capitals. Its list of acronyms does not hold it and a project cannot add one.",
     "expires": "2027-06-01"
   },
   {
@@ -912,75 +786,27 @@
     "expires": "2027-06-01"
   },
   {
-    "rule": "global-no-uppercase-labels",
-    "file": "src/styles/docs.css",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
     "rule": "layout-container-queries",
     "file": "src/styles/docs.css",
-    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "size-hairline",
-    "file": "src/styles/docs.css",
-    "reason": "A 2 px underline is the printed rule of the gamebook, not a hairline. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "space-grid-4",
-    "file": "src/styles/docs.css",
-    "reason": "Landing geometry is measured off the approved comp, off the 4 px grid. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads Starlight's own shell switch as a page breakpoint: these 50rem queries follow where Starlight moves the header, sidebar and mobile menu. The lint accepts a shell switch at 64rem only and a project cannot name another.",
     "expires": "2027-06-01"
   },
   {
     "rule": "type-roles-only",
     "file": "src/styles/docs.css",
-    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the rhei scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "global-no-uppercase-labels",
-    "file": "src/styles/landing.css",
-    "reason": "Uppercase mono labels are the gamebook voice recorded in DESIGN.md. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "layout-container-queries",
-    "file": "src/styles/landing.css",
-    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "radius-roles",
-    "file": "src/styles/landing.css",
-    "reason": "Round seal and dots on the landing are circles, not a radius role. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "size-hairline",
-    "file": "src/styles/landing.css",
-    "reason": "A 2 px underline is the printed rule of the gamebook, not a hairline. Tracked in https://github.com/monotide-haus/lute/issues/310.",
-    "expires": "2027-06-01"
-  },
-  {
-    "rule": "space-grid-4",
-    "file": "src/styles/landing.css",
-    "reason": "Landing geometry is measured off the approved comp, off the 4 px grid. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The gamebook type scale is declared in DESIGN.md. The lint holds every stylesheet to Tailwind's steps and three weights and has no way to read a product's own type scale.",
     "expires": "2027-06-01"
   },
   {
     "rule": "type-roles-only",
     "file": "src/styles/landing.css",
-    "reason": "The gamebook type scale (Anton, Caslon, Charis) is not the rhei scale. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The gamebook type scale is declared in DESIGN.md. The lint holds every stylesheet to Tailwind's steps and three weights and has no way to read a product's own type scale.",
     "expires": "2027-06-01"
   },
   {
     "rule": "layout-container-queries",
     "file": "src/styles/motion.css",
-    "reason": "Docs and motion layout switch on the Starlight viewport breakpoint, which a container query cannot read. Tracked in https://github.com/monotide-haus/lute/issues/310.",
+    "reason": "The lint misreads Starlight's own shell switch as a page breakpoint: these 50rem queries follow where Starlight moves the header, sidebar and mobile menu. The lint accepts a shell switch at 64rem only and a project cannot name another.",
     "expires": "2027-06-01"
   }
 ]

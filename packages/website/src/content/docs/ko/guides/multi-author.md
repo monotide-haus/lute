@@ -223,7 +223,7 @@ cast:
 
 두 영역 파일이 모두 선언한 캐스트 ID는 `E-PLUGIN-DUP-ID`이며 나중 선언 위치에서 보고됩니다. 첫 번째 선언이 사용됩니다:
 
-<!-- lute-diagnostics unverified="byte-exact whole-project check output; the plugin loader prefixes the file position to a composed message, so no single format! literal holds it" -->
+<!-- lute-diagnostics unverified="byte-exact whole-project check output; the plugin loader prefixes the file position to a composed message, so no single `format!` literal holds it" -->
 ```
 ./plugins/harbor.engine/cast/south.yaml:3:3: error [E-PLUGIN-DUP-ID] cast `keeper` is already declared at cast/north.yaml:2; this declaration is ignored — rename or remove one
 ```

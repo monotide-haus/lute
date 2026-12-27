@@ -55,7 +55,7 @@ export const strings: Record<Lang, Strings> = {
     sectionWord: "Section",
     sealTop: "Checked",
     sealBottom: "no dead ends",
-    sealSteps: [18.5, 8.7],
+    sealSteps: [13.5, 8.7],
     stateLabel: "Scene state",
     defaultWord: "(declared default)",
     copy: "Copy the command",

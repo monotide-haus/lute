@@ -137,7 +137,7 @@ uses: ../world.schema.yaml
 
 `once="run"` 또는 `once="user"`인 엔트리는 런마다 최대 한 번( `for=`를 사용하면 멤버마다) 읽히므로 쓰기가 항상 적용됩니다. 그 밖의 엔트리에서는 첫 번째 `::set`, `::retract`, 또는 쓰기를 수행하는 효과 전용 디렉티브에 `lute check`가 `W-ENTRY-WRITE-REREAD`를 경고하고, 해당 엔트리 형태에서 작동하는 방법을 명시합니다. `once`가 없고 `for="kind:npc"`인 `morning`의 `greet` 엔트리는 다음과 같습니다.
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="greet">` is read per member, and with no `once` every raise of `morning` can present a member again in a run, but its `::set` applies on each member's first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="morning" for="kind:npc" once="false">` — a beat's writes apply each time it is presented; for one application per member per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.greet.read"`
 ```

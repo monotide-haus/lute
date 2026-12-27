@@ -368,7 +368,7 @@ A jump may not go the other way. An option body, a `<return>` body, an `<on>` or
 a lore entry and a beat each run as their own range, so a jump into one of them from outside is
 `E-JUMP-INTO-BODY` (0.52):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; two format! literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; two `format!` literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
 ```
 into.lute:11:16: error [E-JUMP-INTO-BODY] `::jump{to="mid"}` enters the body of hub `desk`'s option `take`, which runs only when that option is chosen — jump to a label in the same body, or after the hub
 ```

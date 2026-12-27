@@ -166,7 +166,7 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 **Display Font:** Anton (Black Han Sans for Hangul)
 **Condensed voice:** Libre Caslon Condensed Variable, weights 400–700 (numerals, wordmark, navigation, h3, sheet boxes, turn-to titles)
 **Body Font:** Charis SIL (Noto Serif KR for Hangul)
-**Label/Mono Font:** JetBrains Mono Variable (code, sheet data, tracked uppercase labels)
+**Label/Mono Font:** JetBrains Mono Variable (code, sheet data, tracked labels)
 
 **Character:** A poster grotesque shouting chapter titles over a bookish serif, with a condensed old-style serif doing the counting.
 
@@ -176,12 +176,12 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 - **Numeral** (Caslon Condensed 700, 0.74 line-height): landing hero numeral (comp 458px), chapter numerals (comp 300px), docs title numeral (clamp 3.75–6rem).
 - **Title** (Caslon Condensed 560–700): nav, h3, ledger terms, turn-to titles (1.375rem / 600).
 - **Body** (Charis 400, 1.0625rem, 1.65; Hangul 1.8): docs measure 40rem (~70ch). Landing body scales with `--u` (clamp 1.0625–1.375rem, 1.55); passages run larger (1.32).
-- **Label** (JetBrains Mono 500, 0.6875rem, 0.12em, uppercase): aside titles, turn-to cues, code frame UI; landing sheet/spine labels track 0.18–0.55em.
+- **Label** (JetBrains Mono 500, 0.6875rem, 0.12em, sentence case): aside titles, turn-to cues, code frame UI; landing sheet/spine labels track 0.18–0.22em.
 
 ### Named Rules
 **The Lining Figures Rule.** Caslon numerals are `lining-nums` only. Tabular figures widen `. , :` to figure width, so `tabular-nums` is never applied to anything that carries punctuation (it is used only on bare numeral columns: spine nav, book index).
 
-**The Case Rule.** File names and commands keep their case: code frame titles, terminal headers and CLI output on the sheet are never uppercased.
+**The Case Rule.** Labels print as written, in sentence case; no style uppercases them. File names, commands and CLI output keep their case.
 
 **The Hangul Rule.** `word-break: keep-all` everywhere Korean appears; Hangul has no italic, so emphasis is upright (emphasis dots in docs) and the declared-default italic drops; wide label tracking collapses to ~0.04em.
 
@@ -208,7 +208,7 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - **Shape:** square ruled row, comp 94u tall (docs min 4.75rem).
 - **Cell:** numeral cell in the spot ink with paper numeral, Caslon Condensed.
 - **Hover:** row washes `green-tint` (landing) / cell and title shift (docs); arrow nudges 0.12em, 200ms `cubic-bezier(0.16, 1, 0.3, 1)`.
-- **Docs pagination:** mono uppercase cue ("turn to") over a Caslon title.
+- **Docs pagination:** mono cue ("Turn to") over a Caslon title.
 
 ### Install control
 - Ink bar (comp 76u): mono command button (`cursor: copy`, `user-select: all`) | 1.5u paper divider | Caslon "go" link. Copied state tints the command with the `success` role and announces via a visually hidden live region. Hover underlines 1px.
@@ -224,7 +224,7 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - Two-column ruled rows (13em term / text) with 1px rules top and bottom — used instead of cards. Tables likewise: ruled, never boxed.
 
 ### Asides (docs)
-- Ruled box; title is a filled mono uppercase cell overlapping the corner. Note = ink cell, tip = green, caution = red outline (red-ink text), danger = red fill. Icons hidden.
+- Ruled box; title is a filled mono cell overlapping the corner. Note = ink cell, tip = green, caution = red outline (red-ink text), danger = red fill. Icons hidden.
 
 ### Field sections
 - Landing chapters can take a full cover-ink field (blue or red): paper becomes the spot, the field ink the ground, rules turn paper.

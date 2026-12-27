@@ -60,7 +60,7 @@ options:                   # OPTIONAL — typed activation options
 
 이 목록 밖의 export 이름은 로드 오류입니다. 모든 export 파일도 엄격하게 읽힙니다(0.24.0부터): 선언이 모르는 키는 무시되지 않고 해당 줄에서 did-you-mean과 함께 `E-PLUGIN-KEY`가 됩니다(0.28.0부터는 `plugin.yaml` 자체도 같은 방식으로 읽습니다). 이는 디렉티브와 그 attrs, state, effects와 bridge, state shape와 template, provider, bridge capability, def, enum, event, frontmatter, asset kind, stamp attribute, reward kind, occasion, cast 항목, lint 모두에 적용됩니다. 예전에는 `{ selct: all }`이 아무 말 없이 `select: first`로 로드되었습니다:
 
-<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single format! literal pins it; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single `format!` literal pins it; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/occasions/o.yaml:3:12: error [E-PLUGIN-KEY] `occasions.inbox` has no key `selct` — did you mean `select`? (its keys: select, target, description, judge, raisedWhen, payload, outsideRun)
 ```
@@ -383,7 +383,7 @@ rewardKinds:
 
 **로드 오류.** 다음은 모두 항목 위치의 `E-PLUGIN-PARSE`이며 플러그인을 로드하지 못합니다:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate write! calls, so no single format! literal spans a line" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate `write!` calls, so no single `format!` literal spans a line" -->
 ```
 ./plugins/acme.stage/rewardkinds/r.yaml:5:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `amount`, which `<reward>` already has (`id`, `kind`, `target`, `amount`, `when`, `outcome`) — give it another name
 ./plugins/acme.stage/rewardkinds/r.yaml:6:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `rarity` as `string` with `default: 3`, which is not of type `string` — give a default of the declared type
@@ -610,7 +610,7 @@ lower: { kind: builtin, name: <hook> }     # a named core hook
 
 `builtin` 이름은 코어가 자체 디렉티브에 등록한 훅 중 하나여야 합니다. `actorStage`, `cameraTransform`, `clearStage`, `end`, `jump`, `label`, `sequence`가 해당합니다. 다른 이름이면 플러그인 로드 시 did-you-mean과 함께 `E-PLUGIN-PARSE`가 발생하며, 패스스루를 사용하려면 `lower:`를 생략하라는 안내가 나옵니다. 0.24.0 이전에는 등록되지 않은 이름이 조용한 패스스루로 낮춰졌고, 배포된 브리지 예제는 존재하지 않는 훅(`bridgeMinigame`, `bridgeServe`, …)을 지정했습니다. 브리지 디렉티브에는 `lower:`가 필요 없습니다. `bridge: { service, operation }`이 호출을 바인딩합니다([브리지](/ko/plugins/bridge/) 참조).
 
-<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several format! pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several `format!` pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/directives/d.yaml:6:5: error [E-PLUGIN-PARSE] directives[1]: `clearStag` is not a builtin lowering hook (did you mean `clearStage`?); the core registers actorStage, cameraTransform, clearStage, end, jump, label, sequence; omit `lower:` for the generic `kind: "plugin"` passthrough
 ```

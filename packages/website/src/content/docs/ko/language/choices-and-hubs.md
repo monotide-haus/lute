@@ -355,7 +355,7 @@ trace complete: 1 decision; choices 1/2 (desk)
 엔트리, 비트는 각자 자기 range로 실행되므로, 바깥에서 그 안으로 들어가는 점프는 `E-JUMP-INTO-BODY`입니다
 (0.52):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; two format! literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; two `format!` literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
 ```
 into.lute:11:16: error [E-JUMP-INTO-BODY] `::jump{to="mid"}` enters the body of hub `desk`'s option `take`, which runs only when that option is chosen — jump to a label in the same body, or after the hub
 ```

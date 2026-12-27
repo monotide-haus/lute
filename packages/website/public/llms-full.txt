@@ -973,7 +973,7 @@ PASS  episodes/tests/diner.test.yaml  (episodes/diner.lute)
 
 A failing test says why. Change the choice to `familiar`, which is guarded by `scene.knowsMira`:
 
-<!-- lute-diagnostics unverified="lute test respells the trace-driver literal `--choice {id}={choice}` as the test key `choose: {id}={choice}` and composes the reason, so no single format! literal matches; the block is byte-exact binary output" -->
+<!-- lute-diagnostics unverified="lute test respells the trace-driver literal `--choice {id}={choice}` as the test key `choose: {id}={choice}` and composes the reason, so no single `format!` literal matches; the block is byte-exact binary output" -->
 ```
 $ lute test --project episodes
 FAIL  episodes/tests/diner.test.yaml  (episodes/diner.lute)
@@ -5463,7 +5463,7 @@ not counted.
 A cast id that two area files both declare is `E-PLUGIN-DUP-ID`, reported at the later
 declaration; the first one is used:
 
-<!-- lute-diagnostics unverified="byte-exact whole-project check output; the plugin loader prefixes the file position to a composed message, so no single format! literal holds it" -->
+<!-- lute-diagnostics unverified="byte-exact whole-project check output; the plugin loader prefixes the file position to a composed message, so no single `format!` literal holds it" -->
 ```
 ./plugins/harbor.engine/cast/south.yaml:3:3: error [E-PLUGIN-DUP-ID] cast `keeper` is already declared at cast/north.yaml:2; this declaration is ignored — rename or remove one
 ```
@@ -7822,7 +7822,7 @@ A plugin's `cast/*.yaml` entry takes the same key. A merge gate that runs
 
 With a cast declared, the character a staging directive names must be in it, like a speaker (dsl 0.24.0 §4). `::actor{character}` and `::camera{focus}` outside the cast are `E-CAST-UNKNOWN`, with the same did-you-mean. Timeline clips and the bodies of `<match>` arms and choices are checked as well:
 
-<!-- lute-diagnostics unverified="composed in crates/lute-check/src/cast.rs from a runtime-built directive prefix plus a pushed did-you-mean, so no single format! literal pins it; copied verbatim from whole-project lute check output" -->
+<!-- lute-diagnostics unverified="composed in crates/lute-check/src/cast.rs from a runtime-built directive prefix plus a pushed did-you-mean, so no single `format!` literal pins it; copied verbatim from whole-project lute check output" -->
 ```
 ./scenes/ridge.lute:11:20: error [E-CAST-UNKNOWN] `::actor{character}` `corvn` is not in the declared cast — did you mean `corvin`?
 ./scenes/ridge.lute:12:17: error [E-CAST-UNKNOWN] `::camera{focus}` `isold` is not in the declared cast — did you mean `isolde`?
@@ -7940,7 +7940,7 @@ With `changedOn`, `assume: true` no longer reads `!holds('fell', ['…'])` as tr
 
 On the road, the first two lines warn again, each with a note saying why `assume: true` did not cover them. The `{vo}` line stays exempt:
 
-<!-- lute-diagnostics unverified="verbatim whole-project lute check output; the W-CAST-ABSENT message is composed from a base literal plus the dsl 0.25.0 §6 changedOn suffix appended in crates/lute-check/src/cast.rs, so no single format! literal matches" -->
+<!-- lute-diagnostics unverified="verbatim whole-project lute check output; the W-CAST-ABSENT message is composed from a base literal plus the dsl 0.25.0 §6 changedOn suffix appended in crates/lute-check/src/cast.rs, so no single `format!` literal matches" -->
 ```
 ./scenes/road.lute:11:2: warning [W-CAST-ABSENT] `isolde` may not be here: the cast declares `present: "holds('inParty', ['isolde']) && !holds('fell', ['isolde'])"` for `isolde`, and the guards around this line do not imply it. Guard the line — `@isolde{when="holds('inParty', ['isolde']) && !holds('fell', ['isolde'])"}` — or move it under a guard that implies it; `assume: true` does not cover `fell`: this line follows an occasion its `changedOn:` names
 ```
@@ -8270,7 +8270,7 @@ sign.lute:14:24: error [E-INTERP-BRACE] a literal `{{{` directly before `{{run.a
 A malformed modifier is `E-TEXT-MODIFIER`: an unterminated span, a name that is neither core nor a
 `textStyle` member, attributes on a style, or a positional value (`:pause{0.5}` — write `s=0.5`):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; crates/lute-check/src/content_line.rs splices a did-you-mean `{hint}` mid-message, empty here since no member is near `shout`, so no single format! literal matches" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; crates/lute-check/src/content_line.rs splices a did-you-mean `{hint}` mid-message, empty here since no member is near `shout`, so no single `format!` literal matches" -->
 ```
 diner.lute:11:33: error [E-TEXT-MODIFIER] inline modifier span is missing a closing `]`
 diner.lute:12:10: error [E-TEXT-MODIFIER] `:shout` is neither a core modifier (`pause`, `speed`) nor a member of `textStyle` (it has `emphasis`)
@@ -9823,7 +9823,7 @@ A jump may not go the other way. An option body, a `<return>` body, an `<on>` or
 a lore entry and a beat each run as their own range, so a jump into one of them from outside is
 `E-JUMP-INTO-BODY` (0.52):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; two format! literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; two `format!` literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
 ```
 into.lute:11:16: error [E-JUMP-INTO-BODY] `::jump{to="mid"}` enters the body of hub `desk`'s option `take`, which runs only when that option is chosen — jump to a label in the same body, or after the hub
 ```
@@ -11811,7 +11811,7 @@ state:
 </quest>
 ```
 
-<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single format! literal matches" -->
+<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single `format!` literal matches" -->
 ```
 scenes/ferry.lute:17:21: error [E-ACCEPT-TARGET] `::accept` targets quest `force`, which activates with its parent `crossing`; declare `activate="accept"` on it to accept it from a scene
 quests/crossing.lute:20:12: warning [W-QUEST-NEVER-ACCEPTED] quest `toll` waits for an acceptance (`activate="accept"`), but no `::accept` or reward `accepts` in the project names it, so it never activates; accept it from a scene with `::accept{quest="toll"}`, declare `accept="external"` if the engine accepts it outside the script (a quest board, a menu), or remove `activate="accept"` so it activates with its parent `crossing`
@@ -12179,7 +12179,7 @@ An entry with `once="run"` or `once="user"` is read at most once per run (per me
 the first `::set`, `::retract`, or effect-only directive that writes, and names what works for
 that entry's shape. For an entry `greet` on `morning` with `for="kind:npc"` and no `once`:
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="greet">` is read per member, and with no `once` every raise of `morning` can present a member again in a run, but its `::set` applies on each member's first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="morning" for="kind:npc" once="false">` — a beat's writes apply each time it is presented; for one application per member per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.greet.read"`
 ```
@@ -12502,7 +12502,7 @@ repeatable entry beat that writes is therefore a counter that stops at one, and 
 first such write, naming the remedies for the entry's shape; an `::assert` is exempt, since the
 fact holds for the rest of the run either way. Give `achillesBark1` a `::set{run.nagged += 1}`:
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="achillesBark1">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.achilles" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.achillesBark1.read"`
 ```
@@ -13500,7 +13500,7 @@ the schema line under it. Whole-project `lute check` instead reports it once, as
 schema line ending `(imported by N documents)`, and leaves the importers `ok`. A clock over a `run.day`
 without `owner: engine`:
 
-<!-- lute-diagnostics unverified="verbatim lute check output, but composed at runtime: crates/lute-check/src/clock.rs wraps each clock problem as `clock:` {what}, a prefix literal below the admission floor, so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output, but composed at runtime: crates/lute-check/src/clock.rs wraps each clock problem as `clock:` {what}, a prefix literal below the admission floor, so no single `format!` literal spans it" -->
 ```
 world.schema.yaml:4:1: error [E-CLOCK-DECL] `clock:` `day: run.day` must be declared `owner: engine` — only the engine moves the clock
 ```
@@ -16362,7 +16362,7 @@ Since dsl 0.26.0, for a project several authors write at once: `E-STATE-DECL-CON
 ./quests/fishing.lute:9:3: error [E-REWARD-TARGET] `<reward kind="ITEM">` needs a `target=`: the reward kind declares `target: { required: true }`
 ```
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single format! literal spans the text" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single `format!` literal spans the text" -->
 ```console
 ./lore/contest.lute:17:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="deskNote">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.judge" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.deskNote.read"`
 ```
@@ -16371,7 +16371,7 @@ The same release makes the fact analysis behind these passes cost what the proje
 
 `--wip` (dsl 0.23.0) is for a project whose content is still being written. `E-ENTRY-UNREACHABLE`, `E-BEAT-UNREACHABLE`, `E-OBJECTIVE-UNSATISFIABLE`, and `E-ARM-DEAD` are reported as the warning `W-WIP` — its message names the error code — when the guard is dead **only** because it reads a relation that nothing produces yet — no seed fact, no `::assert` anywhere, no rule, not `reserved`. Since dsl 0.26.0 §2.6 a relation whose only producer is a component `::assert` with an unbound `@param` — `hasBadge(@badge)` in a badge component no `::use` calls yet — counts as unproduced for specific arguments too, and a required `<objective quest=…>` whose child is dead only for that reason is a warning as well, so a lead can check a spine before the areas that fill it exist. A relation that has producers but can never match stays an error, and so does a downstream `E-CONN-UNREACHABLE` (a quest dead for want of unwritten content still feeds connectivity). An entry guarded on a `rumor` relation no document asserts yet:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single `format!` literal spans it" -->
 ```console
 $ lute check --project . --wip
 ./lore/tomas.lute:22:74: warning [W-WIP] entry `noteWanted` is never eligible: its `when` guard `holds('rumor', ['mara'])` is provably false — no seed, assert, rule, or engine relation produces `rumor(mara)` under your declared routes — `E-ENTRY-UNREACHABLE` without `--wip`: it is dead only for want of producers not written yet (relations with no seed, assert, rule, or reserved declaration, or written only by a component `::assert` with an unbound `@param`)
@@ -17335,7 +17335,7 @@ FAIL  ./plays/first-day.play.yaml  (play of .)
 
 A test whose `file:` names a document that does not exist fails on its own as `E-TEST-FILE`, and the rest of the suite still runs:
 
-<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same format! literal as the message, so the message alone matches no literal" -->
+<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same `format!` literal as the message, so the message alone matches no literal" -->
 ```console
 FAIL  ./tests/old-shed.test.yaml  (./scenes/old-shed.lute)
         error [E-TEST-FILE] `file: ../scenes/old-shed.lute` names no document (./scenes/old-shed.lute does not exist)
@@ -24352,7 +24352,7 @@ Lute has a **fixed grammar** and a **total, non-Turing** core. A plugin never ch
 
 Plugins add vocabulary; the core owns grammar and behavior. Control flow, lowering algorithms, exhaustiveness, and auto-injection all live in the compiler — never in a manifest.
 
-## What a plugin MAY add
+## What a plugin may add
 
 - **Directive vocabulary** — new `::name` staging or bridge directives, with typed `attrs`, `semantics` flags, and declared state effects (see [Manifests](/plugins/manifests/)).
 - **State shapes** — reusable typed records and structured path templates that open typed slots.
@@ -24361,7 +24361,7 @@ Plugins add vocabulary; the core owns grammar and behavior. Control flow, loweri
 - **Enums, defs, frontmatter keys, asset kinds, world events, host tokens, and stamp attributes** — closed value sets, shared typed-CEL `@refs`, plugin-owned `---` meta keys, structured asset-id templates, `<on event>` triggers, names the engine substitutes into `{{…}}` text, and [`stampAttrs`](/plugins/manifests/). A stamp is either **cross-cutting** (no `on:`: admissible on every directive that has a stamp carrier and on every content line) or **scoped** (`on:` names the surfaces it applies to: content lines, specific directives, `<branch>`, `<hub>`, `<choice>`; since 0.50).
 - **Diagnostics** — per-attribute messages, deprecations, aliases, and fix-its.
 
-## What a plugin MUST NOT add
+## What a plugin must not add
 
 Grammar productions, new bracket forms, new block kinds, new control flow, or any behavior. A capability is registrable as plugin data **only if** all hold: fixed syntax; validation local to its attrs plus catalog lookup; lowering is a finite attrs→records mapping; no new control flow; no cross-sibling or global reasoning beyond declared resource conflicts; no AST-shape change; no ordering-sensitive interpretation beyond the existing timeline/`wait` model. If any condition fails, the capability is **code** — a compiler-core change — and does not belong in a plugin.
 
@@ -24443,7 +24443,7 @@ Each export kind has a normative schema. All are typed by one small manifest typ
 
 An export name outside this list is a load error. Every export file is also read strictly (0.24.0): a key the declaration does not know is `E-PLUGIN-KEY` at its line, with a did-you-mean, instead of being ignored (0.28.0 also reads `plugin.yaml` itself this way). This covers directives and their attrs, state, effects and bridge, state shapes and templates, providers, bridge capabilities, defs, enums, events, frontmatter, asset kinds, stamp attributes, reward kinds, occasions, cast entries and lints. Before, `{ selct: all }` loaded as `select: first` without a word:
 
-<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single format! literal pins it; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single `format!` literal pins it; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/occasions/o.yaml:3:12: error [E-PLUGIN-KEY] `occasions.inbox` has no key `selct` — did you mean `select`? (its keys: select, target, description, judge, raisedWhen, payload, outsideRun)
 ```
@@ -24805,7 +24805,7 @@ rewardKinds:
 
 **Load faults.** Each of these is `E-PLUGIN-PARSE` at the entry, and the plugin fails to load:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate write! calls, so no single format! literal spans a line" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate `write!` calls, so no single `format!` literal spans a line" -->
 ```
 ./plugins/acme.stage/rewardkinds/r.yaml:5:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `amount`, which `<reward>` already has (`id`, `kind`, `target`, `amount`, `when`, `outcome`) — give it another name
 ./plugins/acme.stage/rewardkinds/r.yaml:6:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `rarity` as `string` with `default: 3`, which is not of type `string` — give a default of the declared type
@@ -25043,7 +25043,7 @@ lower: { kind: builtin, name: <hook> }     # a named core hook
 
 A `builtin` name must be one of the hooks the core registers for its own directives: `actorStage`, `cameraTransform`, `clearStage`, `end`, `jump`, `label`, `sequence`. Any other name is `E-PLUGIN-PARSE` when the plugin loads, with a did-you-mean for a near miss and the advice to omit `lower:` for the passthrough. Before 0.24.0 an unregistered name lowered as a silent passthrough, and the shipped bridge examples named hooks that never existed (`bridgeMinigame`, `bridgeServe`, …). A bridge directive needs no `lower:`; its `bridge: { service, operation }` binds the call (see [Bridge](/plugins/bridge/)).
 
-<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several format! pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several `format!` pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/directives/d.yaml:6:5: error [E-PLUGIN-PARSE] directives[1]: `clearStag` is not a builtin lowering hook (did you mean `clearStage`?); the core registers actorStage, cameraTransform, clearStage, end, jump, label, sequence; omit `lower:` for the generic `kind: "plugin"` passthrough
 ```

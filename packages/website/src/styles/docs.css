@@ -94,7 +94,7 @@
 
 .sidebar-content a.large,
 .sidebar-content summary {
-  padding: 0.3125rem 0.5rem;
+  padding: 0.375rem 0.5rem;
 }
 
 .sidebar-content a.large::before,
@@ -261,7 +261,6 @@ site-search button[data-close-modal] {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--sl-color-white);
 }
 
@@ -293,7 +292,6 @@ header.header :is(starlight-theme-select, starlight-lang-select) select {
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 header.header :is(starlight-theme-select, starlight-lang-select) select:hover {
@@ -476,7 +474,6 @@ header.header .social-icons::after {
   font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .sl-markdown-content h4:lang(ko) {
@@ -548,7 +545,6 @@ header.header .social-icons::after {
 
 .sl-markdown-content kbd {
   border: 1px solid var(--border);
-  border-bottom-width: 2px;
   border-radius: 0;
   padding: 0.05em 0.35em;
   background-color: var(--sl-color-black);
@@ -656,7 +652,6 @@ header.header .social-icons::after {
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .starlight-aside__title:lang(ko) {
@@ -716,7 +711,7 @@ header.header .social-icons::after {
 
 /* ---------- Code frames ---------- */
 
-/* File names and commands are case-sensitive: tracked, never uppercased. */
+/* Code frame titles and terminal headers: lightly tracked. */
 .expressive-code .frame .header .title,
 .expressive-code .frame.is-terminal .header {
   letter-spacing: 0.04em;
@@ -734,7 +729,6 @@ mobile-starlight-toc .toggle {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .right-sidebar-panel h2#starlight__on-this-page {
@@ -796,8 +790,8 @@ mobile-starlight-toc .dropdown > ul {
   position: absolute;
   inset-inline-start: -0.875rem;
   top: 0.55em;
-  width: 0.4375rem;
-  height: 0.4375rem;
+  width: 0.375rem;
+  height: 0.375rem;
   background-color: var(--ring);
   opacity: 0;
   transform: scale(0.4);
@@ -864,7 +858,6 @@ mobile-starlight-toc .dropdown a > span {
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--sl-color-gray-3);
 }
 
@@ -931,7 +924,6 @@ mobile-starlight-toc .dropdown a > span {
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--sl-color-gray-3);
 }
 

@@ -361,7 +361,7 @@ Since dsl 0.26.0, for a project several authors write at once: `E-STATE-DECL-CON
 ./quests/fishing.lute:9:3: error [E-REWARD-TARGET] `<reward kind="ITEM">` needs a `target=`: the reward kind declares `target: { required: true }`
 ```
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single format! literal spans the text" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single `format!` literal spans the text" -->
 ```console
 ./lore/contest.lute:17:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="deskNote">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.judge" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.deskNote.read"`
 ```
@@ -370,7 +370,7 @@ The same release makes the fact analysis behind these passes cost what the proje
 
 `--wip` (dsl 0.23.0) is for a project whose content is still being written. `E-ENTRY-UNREACHABLE`, `E-BEAT-UNREACHABLE`, `E-OBJECTIVE-UNSATISFIABLE`, and `E-ARM-DEAD` are reported as the warning `W-WIP` — its message names the error code — when the guard is dead **only** because it reads a relation that nothing produces yet — no seed fact, no `::assert` anywhere, no rule, not `reserved`. Since dsl 0.26.0 §2.6 a relation whose only producer is a component `::assert` with an unbound `@param` — `hasBadge(@badge)` in a badge component no `::use` calls yet — counts as unproduced for specific arguments too, and a required `<objective quest=…>` whose child is dead only for that reason is a warning as well, so a lead can check a spine before the areas that fill it exist. A relation that has producers but can never match stays an error, and so does a downstream `E-CONN-UNREACHABLE` (a quest dead for want of unwritten content still feeds connectivity). An entry guarded on a `rumor` relation no document asserts yet:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single `format!` literal spans it" -->
 ```console
 $ lute check --project . --wip
 ./lore/tomas.lute:22:74: warning [W-WIP] entry `noteWanted` is never eligible: its `when` guard `holds('rumor', ['mara'])` is provably false — no seed, assert, rule, or engine relation produces `rumor(mara)` under your declared routes — `E-ENTRY-UNREACHABLE` without `--wip`: it is dead only for want of producers not written yet (relations with no seed, assert, rule, or reserved declaration, or written only by a component `::assert` with an unbound `@param`)
@@ -1334,7 +1334,7 @@ FAIL  ./plays/first-day.play.yaml  (play of .)
 
 A test whose `file:` names a document that does not exist fails on its own as `E-TEST-FILE`, and the rest of the suite still runs:
 
-<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same format! literal as the message, so the message alone matches no literal" -->
+<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same `format!` literal as the message, so the message alone matches no literal" -->
 ```console
 FAIL  ./tests/old-shed.test.yaml  (./scenes/old-shed.lute)
         error [E-TEST-FILE] `file: ../scenes/old-shed.lute` names no document (./scenes/old-shed.lute does not exist)

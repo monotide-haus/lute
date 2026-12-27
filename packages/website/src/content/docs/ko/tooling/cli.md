@@ -362,7 +362,7 @@ cast 키, flow 계기와 target, 효과 이름과 매개변수를 확인합니�
 ./quests/fishing.lute:9:3: error [E-REWARD-TARGET] `<reward kind="ITEM">` needs a `target=`: the reward kind declares `target: { required: true }`
 ```
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single format! literal spans the text" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output, but composed at runtime: crates/lute-check/src/lore.rs Reread::message joins its remedies with `; `, so no single `format!` literal spans the text" -->
 ```console
 ./lore/contest.lute:17:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="deskNote">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.judge" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.deskNote.read"`
 ```
@@ -371,7 +371,7 @@ cast 키, flow 계기와 target, 효과 이름과 매개변수를 확인합니�
 
 `--wip` (dsl 0.23.0)는 아직 작성 중인 프로젝트를 위한 플래그이며 전체 프로젝트 모드에서만 유효합니다. `E-ENTRY-UNREACHABLE`, `E-BEAT-UNREACHABLE`, `E-OBJECTIVE-UNSATISFIABLE`, `E-ARM-DEAD`는 가드가 아직 아무것도 생성하지 않는 관계를 읽는 경우에만 죽어 있어서 — seed fact도, 어디에도 `::assert`도, rule도, `reserved`도 없을 때 — `W-WIP` 경고로 보고됩니다. 메시지에는 오류 코드가 표시됩니다. dsl 0.26.0 §2.6부터 유일한 producer가 바인딩되지 않은 `@param`을 가진 component `::assert`인 relation — 아직 어떤 `::use`도 호출하지 않은 badge component의 `hasBadge(@badge)` — 도 특정 인자에 대해서는 미생성으로 간주되며, 필수 `<objective quest=…>`의 자식이 오직 그 이유로 dead인 경우도 경고가 됩니다. 따라서 lead는 이를 채우는 영역이 아직 존재하지 않아도 골격을 검사할 수 있습니다. producer는 있지만 결코 일치할 수 없는 relation은 계속 오류이고, 하류의 `E-CONN-UNREACHABLE`도 마찬가지입니다(작성되지 않은 콘텐츠 때문에 dead인 quest도 연결성에 영향을 줌). 아직 어떤 문서도 assert하지 않은 `rumor` relation으로 가드된 entry의 예시는 다음과 같습니다:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project --wip output, but the message is composed at runtime: the E-ENTRY-UNREACHABLE literal plus the `--wip` suffix lute-check's wip_warning appends, so no single `format!` literal spans it" -->
 ```console
 $ lute check --project . --wip
 ./lore/tomas.lute:22:74: warning [W-WIP] entry `noteWanted` is never eligible: its `when` guard `holds('rumor', ['mara'])` is provably false — no seed, assert, rule, or engine relation produces `rumor(mara)` under your declared routes — `E-ENTRY-UNREACHABLE` without `--wip`: it is dead only for want of producers not written yet (relations with no seed, assert, rule, or reserved declaration, or written only by a component `::assert` with an unbound `@param`)
@@ -1280,7 +1280,7 @@ FAIL  ./plays/first-day.play.yaml  (play of .)
 
 `file:`이 존재하지 않는 문서를 가리키는 테스트는 `E-TEST-FILE`로 자체 실패하며, 나머지 테스트 모음은 계속 실행됩니다:
 
-<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same format! literal as the message, so the message alone matches no literal" -->
+<!-- lute-diagnostics unverified="verbatim lute test output; crates/lute-cli/src/testcmd.rs writes the `error [E-TEST-FILE] ` prefix inside the same `format!` literal as the message, so the message alone matches no literal" -->
 ```console
 FAIL  ./tests/old-shed.test.yaml  (./scenes/old-shed.lute)
         error [E-TEST-FILE] `file: ../scenes/old-shed.lute` names no document (./scenes/old-shed.lute does not exist)

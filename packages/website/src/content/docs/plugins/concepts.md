@@ -9,7 +9,7 @@ Lute has a **fixed grammar** and a **total, non-Turing** core. A plugin never ch
 
 Plugins add vocabulary; the core owns grammar and behavior. Control flow, lowering algorithms, exhaustiveness, and auto-injection all live in the compiler — never in a manifest.
 
-## What a plugin MAY add
+## What a plugin may add
 
 - **Directive vocabulary** — new `::name` staging or bridge directives, with typed `attrs`, `semantics` flags, and declared state effects (see [Manifests](/plugins/manifests/)).
 - **State shapes** — reusable typed records and structured path templates that open typed slots.
@@ -18,7 +18,7 @@ Plugins add vocabulary; the core owns grammar and behavior. Control flow, loweri
 - **Enums, defs, frontmatter keys, asset kinds, world events, host tokens, and stamp attributes** — closed value sets, shared typed-CEL `@refs`, plugin-owned `---` meta keys, structured asset-id templates, `<on event>` triggers, names the engine substitutes into `{{…}}` text, and [`stampAttrs`](/plugins/manifests/). A stamp is either **cross-cutting** (no `on:`: admissible on every directive that has a stamp carrier and on every content line) or **scoped** (`on:` names the surfaces it applies to: content lines, specific directives, `<branch>`, `<hub>`, `<choice>`; since 0.50).
 - **Diagnostics** — per-attribute messages, deprecations, aliases, and fix-its.
 
-## What a plugin MUST NOT add
+## What a plugin must not add
 
 Grammar productions, new bracket forms, new block kinds, new control flow, or any behavior. A capability is registrable as plugin data **only if** all hold: fixed syntax; validation local to its attrs plus catalog lookup; lowering is a finite attrs→records mapping; no new control flow; no cross-sibling or global reasoning beyond declared resource conflicts; no AST-shape change; no ordering-sensitive interpretation beyond the existing timeline/`wait` model. If any condition fails, the capability is **code** — a compiler-core change — and does not belong in a plugin.
 
