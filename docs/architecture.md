@@ -803,7 +803,7 @@ above, never a rule-body dependency):
   refused where they are declared by `reserved_names.rs` (`E-RESERVED-NAME`);
   `lute_manifest::yaml_text` locates every YAML surface's unknown keys with a did-you-mean
   (`E-MANIFEST-KEY`, `E-PLUGIN-KEY`, `E-STATE-DECL`). `chapters.rs` replaces `sequence.rs`,
-  `target_writes.rs` checks each `occasion.target` write once per member, `clock_positions.rs`
+  `target_writes.rs` checks each `occasion.target` write once per member, `clock_positions/`
   decides clock-reading guards at every position the clock can stand (`W-BEAT-UNRAISED`,
   `W-CHAPTER-STALL`), `check/literal_text.rs` owns the `W-TEXT-*` markup advisories, and the
   parser's `foreign.rs` names the Lute form of an Ink or Yarn line.
