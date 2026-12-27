@@ -54,6 +54,8 @@ table.
 - `@lute-lang/player`: a presenter whose choice menu fails, interrupts itself, or answers an option the menu does not have, now halts the player and logs why. It used to leave the reader at the choice with no menu, or to show the same menu again for ever. The player no longer waits for a menu it closes, and ignores what that menu says afterwards. (#469)
 - `@lute-lang/player`: whatever puts up the Halted screen now stops the choice, its countdown and the batch being presented, and closes the open overlay. A failed save during a timed choice used to leave the countdown running, and the story played on under the screen. A load is no longer halted, answered or timed out by what was still queued for the state it left, and a batch that ended meanwhile no longer asks its choice under the Halted screen. `MachineEvent` gains `halted`: an exhaustive switch over it needs a case, and a host that drives `Machine.playerMachine` itself sends it to move the story. (#469)
 - `@lute-lang/player`: replaying a line's voice that fails to play is now logged as a warning, and the game stays where it is. It used to show the Halted screen. (#477)
+- `@lute-lang/player`: going to the title no longer leaves the run's choice, countdown or line in the view, and an answer queued before a load or rollback (`choose`, `advance`, `pickIdle`) is dropped instead of answering what was loaded. (#476)
+- `@lute-lang/player-web`: a pick in the choice menu is one answer: it is no longer published to `actions` as well, and it waits, as other actions do, for the sound unlock of the press. A menu's countdown reader now stops with the menu. (#476)
 
 ## [0.55.0] - 2026-12-26
 

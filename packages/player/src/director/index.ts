@@ -128,7 +128,7 @@ type SendError = Errors.RuntimeRejection | Errors.InputLogError | DirectorBusy;
 type RestoreError = SaveIncompatible | SendError;
 
 type Work =
-  | { readonly _tag: "event"; readonly event: MachineEvent }
+  | { readonly _tag: "event"; readonly event: MachineEvent; readonly current: () => boolean }
   | { readonly _tag: "command"; readonly command: DirectorCommand }
   | {
       readonly _tag: "send";
@@ -140,7 +140,6 @@ type Work =
       readonly save: SaveRuntime;
       readonly reply: Deferred.Deferred<void, RestoreError>;
     }
-  | { readonly _tag: "guarded"; readonly event: MachineEvent; readonly current: () => boolean }
   /** A host hook's result, applied in the loop while its await is still current. */
   | {
       readonly _tag: "host";
@@ -192,7 +191,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   // The batch that runs; cleared by the batch itself before it settles.
   let batchRunning: number | undefined;
   let batchCount = 0;
-  let batchGeneration = 0; // moved when a batch is left: what it had queued is dropped
+  let generation = 0; // moved when a batch is left: what was queued for it is dropped
   // The running batch's cues for the current locale (spec 0.47.0 §2.2): a
   // locale switch re-resolves them, so its next line reads the new locale.
   let batchCues:
@@ -233,13 +232,20 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const updateView = Effect.gen(function* () {
     yield* SubscriptionRef.set(view, currentView());
   });
-  const offerEvent = (event: MachineEvent) => Queue.offer(work, { _tag: "event", event });
-  /** Queue `event` for a choice or a batch: dropped if `current` says it was left. */
-  const offerGuarded = (event: MachineEvent, current: () => boolean) =>
-    Queue.offer(work, { _tag: "guarded", event, current });
+  const offerEvent = (event: MachineEvent, current: () => boolean = () => true) =>
+    Queue.offer(work, { _tag: "event", event, current });
+  /** An `offer` for what is presented now: what it queues is dropped once that is left. */
+  const presented = () => {
+    const at = generation;
+    return (event: MachineEvent) => offerEvent(event, () => at === generation);
+  };
+  /** A reader's answer to what is on screen goes with it; any other action stands. */
+  const answers = new Set<PlayerAction["type"]>(["choose", "advance", "pickIdle"]);
+  const act = (action: PlayerAction) =>
+    Effect.suspend(() => (answers.has(action.type) ? presented()(action) : offerEvent(action)));
   /** What the loop itself has to say is told at once, so that nothing queued overtakes it. */
   const tell = (event: MachineEvent) => Effect.sync(() => actor.send(event));
-  const choiceMenu = yield* makeChoiceMenu(options.presenter, offerGuarded);
+  const choiceMenu = yield* makeChoiceMenu(options.presenter, offerEvent);
   const markVoiceEnded = (lineId: string): Effect.Effect<void> =>
     Effect.gen(function* () {
       const waiter = voiceWaiters.get(lineId);
@@ -262,7 +268,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
 
   const interruptBatch = Effect.fn("Lute.Player.Director.interruptBatch")(function* () {
-    batchGeneration++;
+    generation++;
     batchRunning = undefined;
     batchCues = undefined;
     if (batchFiber !== undefined) {
@@ -463,8 +469,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     actor.send({ type: "batch.started" });
     const batch = ++batchCount;
     batchRunning = batch;
-    const at = batchGeneration;
-    const offer = (event: MachineEvent) => offerGuarded(event, () => at === batchGeneration);
+    const offer = presented();
     const running = Effect.scoped(
       Effect.gen(function* () {
         yield* ensureAssets(files);
@@ -523,9 +528,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
 
   const loadSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
     Effect.gen(function* () {
-      yield* interruptBatch();
-      yield* interruptHost();
-      yield* choiceMenu.close;
+      yield* stopAwait;
       const saved = yield* options.saves.load(slot);
       const point = yield* options.session.restore(saved.runtime);
       // A loaded save starts another lineage: its input points are not the journal's.
@@ -916,6 +919,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       switch (item._tag) {
         case "event": {
           const event = item.event;
+          if (!item.current()) break; // queued for what has since been left
           if (event.type === "pickIdle") {
             // The idle menu answers once: a repeated pick (double click, held
             // key) must not send a second input while the first one runs.
@@ -949,10 +953,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           answer = Deferred.done(item.reply, exit).pipe(Effect.asVoid);
           break;
         }
-        case "guarded":
-          // What a choice or a batch queued before it was left has no say.
-          if (item.current()) actor.send(item.event);
-          break;
         default: // "host": another kind has no `apply`, so a new one stops the type check.
           if (item.generation === hostGeneration) {
             hostFiber = undefined;
@@ -970,9 +970,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   });
   const processor = yield* Effect.forkScoped(process);
-  yield* Effect.forkScoped(
-    Stream.runForEach(options.presenter.actions, (action: PlayerAction) => offerEvent(action)),
-  );
+  yield* Effect.forkScoped(Stream.runForEach(options.presenter.actions, act));
   actor.start();
   yield* options.presenter.applySettings(currentSettings);
   yield* options.audio.setVolumes(currentSettings.volumes);
@@ -1016,7 +1014,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     actor.stop();
   });
   return {
-    actions: (action: PlayerAction) => offerEvent(action),
+    actions: act,
     view,
     send: (input: Input) => ask<SendError>((reply) => ({ _tag: "send", input, reply })),
     restore: (save: SaveRuntime) =>

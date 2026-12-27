@@ -140,9 +140,9 @@ export class ChoiceMenu {
             self.remainingValue = Math.max(0, seconds);
             self.drawCountdown();
           }),
-        ).pipe(Effect.forkDetach);
+        ).pipe(Effect.forkScoped);
         return yield* Deferred.await(deferred);
-      }).pipe(Effect.ensuring(self.hide));
+      }).pipe(Effect.scoped, Effect.ensuring(self.hide));
     })();
 
   /** The menu arrives: it fades in and rises a little. */

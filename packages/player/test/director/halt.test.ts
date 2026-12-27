@@ -322,3 +322,45 @@ describe("what was queued behind the loop is not overtaken", () => {
     );
   });
 });
+
+describe("a reader's answer queued for what was left", () => {
+  /** At the choice, with the loop held in a save: `leave` is queued, then a pick of the old menu. */
+  const pickBehind = (leave: (h: Harness) => Effect.Effect<unknown, unknown>) => {
+    const loop = holding();
+    return atDoor({ capture: loop.capture, autosave: false }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        const save = yield* h.session.snapshot;
+        yield* loop.hold(h);
+        const left = yield* Effect.forkChild(leave(h));
+        yield* flush;
+        yield* h.director.actions({ type: "choose", option: "open" });
+        yield* loop.release;
+        yield* Fiber.join(left);
+        yield* flush;
+        expect((yield* h.session.current).logLength).toBe(save.log.length);
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+      }),
+    );
+  };
+
+  it.effect("does not answer the loaded choice", () =>
+    pickBehind((h) => Effect.flatMap(h.session.snapshot, (save) => h.director.restore(save))),
+  );
+
+  it.effect("does not answer the choice a rollback restores", () => {
+    const loop = holding();
+    return atDoor({ ...paced, capture: loop.capture }, (h) =>
+      Effect.gen(function* () {
+        yield* h.confirmLine;
+        yield* h.action({ type: "choose", option: "open" });
+        yield* loop.hold(h);
+        yield* h.director.actions({ type: "rollback" });
+        yield* h.director.actions({ type: "choose", option: "wait" });
+        yield* loop.release;
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+        expect((yield* h.session.current).await.type).toBe("awaitChoice");
+      }),
+    );
+  });
+});

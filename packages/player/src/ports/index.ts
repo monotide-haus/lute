@@ -133,10 +133,11 @@ export interface Presenter {
   readonly restore: (stage: Stage) => Effect.Effect<void>;
   /**
    * Show a choice menu; `remaining` streams seconds left for a timed choice.
-   * Resolves with the chosen option id. A menu that fails, interrupts itself, or
-   * resolves with an id it was not given, halts the player. Once the choice is
-   * answered another way, times out or is left, it is interrupted and
-   * `hideChoice` runs without waiting for it; nothing it says afterwards counts.
+   * Resolves with the chosen option id: a pick is one answer, not also a `choose`
+   * action. A menu that fails, interrupts itself, or resolves with an id it was
+   * not given, halts the player. Once the choice is answered another way, times
+   * out or is left, it is interrupted and `hideChoice` runs without waiting for
+   * it; nothing it says afterwards counts.
    */
   readonly showChoice: (
     choice: ChoiceView,

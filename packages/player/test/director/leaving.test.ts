@@ -5,7 +5,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "@effect/vitest";
 import { join } from "node:path";
-import { compileBundle, repositoryRoot } from "../../../runtime/test/support.js";
+import { compileBundle, repositoryRoot, sessionRoot } from "../../../runtime/test/support.js";
 import type { Bindings } from "../../src/bindings/schema.js";
 import { quayProject } from "../fixtures.js";
 import { withHarness } from "./support.js";
@@ -162,5 +162,43 @@ describe("leaving an open choice", () => {
         }),
       );
     }),
+  );
+});
+
+describe("the title shows nothing of the run left for it", () => {
+  const atDoor = <A, E, R>(use: (h: Harness) => Effect.Effect<A, E, R>, typing = false) =>
+    Effect.flatMap(compileBundle(join(sessionRoot, "timed-choice", "project")), (bundle) =>
+      withHarness(bundle, { bindings: quayBindings, typing }, (h) =>
+        h.action({ type: "newGame" }).pipe(Effect.andThen(use(h))),
+      ),
+    );
+  const leave = (h: Harness) =>
+    h.action({ type: "toTitle" }).pipe(Effect.andThen(h.action({ type: "confirm", yes: true })));
+
+  it.effect("no choice and no countdown of a timed choice, nor in the new game", () =>
+    atDoor((h) =>
+      Effect.gen(function* () {
+        yield* drain(h);
+        yield* h.tick(1000);
+        yield* leave(h);
+        expect(yield* h.view).toMatchObject({ flow: "title", story: "running" });
+        expect((yield* h.view).countdownRemaining).toBeUndefined();
+        yield* h.action({ type: "newGame" });
+        expect((yield* h.view).story).toBe("shown");
+        expect((yield* h.view).countdownRemaining).toBeUndefined();
+      }),
+    ),
+  );
+
+  it.effect("no line that was typing", () =>
+    atDoor(
+      (h) =>
+        Effect.gen(function* () {
+          expect((yield* h.view).story).toBe("typing");
+          yield* leave(h);
+          expect(yield* h.view).toMatchObject({ flow: "title", story: "running" });
+        }),
+      true,
+    ),
   );
 });
