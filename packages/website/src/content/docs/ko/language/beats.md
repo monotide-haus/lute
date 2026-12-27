@@ -1,6 +1,6 @@
 ---
 title: 비트
-description: "엔진 계기에 응답하는 장면, 로어 엔트리, 번들 <beat> 블록 — 장면 프런트매터 키 on, target, when, priority, once, also, spentBy, for, 엔트리 속성 on=, priority=, once=, spentBy=, for=, 로어 문서의 비트 번들, 계기 대상 도메인과 kind 대상, 멤버별 1회 비트(for=), 계기 페이로드, select: first / all / sequence, 적격 비트의 정렬 및 표시 방식, 체커가 비트에 대해 증명하는 내용(E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
+description: "엔진 계기에 응답하는 장면, 로어 엔트리, 번들 <beat> 블록: 장면 프런트매터 키 on, target, when, priority, once, also, spentBy, for, 엔트리 속성 on=, priority=, once=, spentBy=, for=, 로어 문서의 비트 번들, 계기 대상 도메인과 kind 대상, 멤버별 1회 비트(for=), 계기 페이로드, select: first / all / sequence, 적격 비트의 정렬 및 표시 방식, 체커가 비트에 대해 증명하는 내용(E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
 ---
 
 많은 게임은 시계에 따라 진행되지 않습니다. 허브 방문, 방에 들어가기, NPC와 대화하기, 새로운 날의 시작,
@@ -115,7 +115,7 @@ state:
 
 | `once` | 다음 상태에서는 적격 아님 | 다시 적격이 되는 때 |
 |---|---|---|
-| 없음 | 한 번도 소진되지 않음 | — |
+| 없음 | 한 번도 소진되지 않음 | 해당 없음 |
 | `run` | `entry.<id>.read`가 설정됨: 이번 런에 읽힘 | 다음 런. `read`가 재설정됨 |
 | `user` | `entry.<id>.everRead`가 설정됨: 어떤 런에서든 읽힘 | 없음 |
 | `day` | 이번 시계 날짜에 앞서 표시됨 | 다음 날 |
