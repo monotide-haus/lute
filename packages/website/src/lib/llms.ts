@@ -1,10 +1,10 @@
 import { getCollection } from "astro:content";
 import { sidebar } from "./sidebar.mjs";
 
-type Item = { slug?: string; items?: Item[] };
+type Item = { slug: string } | { items: Item[] };
 
 const slugs = (items: Item[]): string[] =>
-  items.flatMap((item) => (item.items ? slugs(item.items) : [item.slug!]));
+  items.flatMap((item) => ("items" in item ? slugs(item.items) : [item.slug]));
 
 /**
  * The English pages `/llms.txt` lists and `/llms-full.txt` carries: the sidebar's

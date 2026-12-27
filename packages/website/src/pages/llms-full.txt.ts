@@ -8,7 +8,8 @@ const FENCE_OR_COMMENT =
 
 export const GET: APIRoute = async ({ site }) => {
   const pages = (await llmsPages()).map(({ id, data, body }) => {
-    const text = body!.replace(FENCE_OR_COMMENT, (match, fence) => (fence ? match : "")).trim();
+    if (body === undefined) throw new Error(`${id}: the content loader kept no body`);
+    const text = body.replace(FENCE_OR_COMMENT, (match, fence) => (fence ? match : "")).trim();
     return `# ${data.title}\n\nSource: ${new URL(`/${id}/`, site)}\n\n> ${data.description}\n\n${text}\n`;
   });
   return new Response(pages.join("\n"));
