@@ -757,7 +757,7 @@ options:
     expect(ok).toBe(false);
   });
 
-  test("broken PluginManifest: unknown export kind (loader.rs LoadError::UnknownExport)", () => {
+  test("broken PluginManifest: unknown export kind (loader/ LoadError::UnknownExport)", () => {
     const { ajv, pluginSchema } = loadAjv();
     const doc = Bun.YAML.parse(
       "id: demo.plugin\nversion: 0.1.0\nkind: capability\nexports:\n  bogusExport: dir/\n",
