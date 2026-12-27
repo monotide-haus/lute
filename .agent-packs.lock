@@ -1,7 +1,7 @@
 {
   "schema": "agent-packs-lock/1",
-  "writer": "forca 0.160.79",
-  "declaration": "sha256:5d0de16fef83db9d2ed1a312edf1d784acce03992dd693a75d5364345b17a9d5",
+  "writer": "forca 0.160.80",
+  "declaration": "sha256:fb91b369df77064d1133f1e6af3e0659da665220a971b5a6872667ce8ccac047",
   "harnesses": [],
   "packs": {
     "cli-design": {
@@ -16,58 +16,58 @@
       "skill": "cli-interface-design"
     },
     "docs": {
-      "version": "2.0.0",
-      "artifact": "@kantoregion/pack-docs@2.0.0",
-      "integrity": "sha512-cDlfnkOOLtcUTVUEuCNPIO6+v5cFrfJVt+FS1XZ+u1r60ro+lYeERQ9p4ACLplM5v3d86SPeLaDtzCODvnU6Hw==",
+      "version": "12.3.0",
+      "artifact": "@kantoregion/pack-docs@12.3.0",
+      "integrity": "sha512-CF/PBsMk3E91mDwRy7SEiak2c+2ypRrTFLpYzl7eQavSwssEW64q+cK51QZGQR3UrBLddG+jyzElCFGDOJE2hw==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "c387e388b37bfa575acff08ab5d18641d91ce3ac"
+        "commit": "7f196c7220f581c48035903af00888171f0951dc"
       },
-      "content": "22af405eaf1c5e0abfe78c660f0cfbc41997df9b3199d7a59525a03445d6ebc2",
+      "content": "0cac823977372ffbcc036c0054ba97c3ba530986cdd25cc8306b4e5039ecb032",
       "skill": "document-standard"
     },
     "effect-ts": {
-      "version": "3.0.0",
-      "artifact": "@kantoregion/pack-effect-ts@3.0.0",
-      "integrity": "sha512-X5M+V5qc+DX1l9HSiOenP6MzexUyOUZoeZ3hoJJRfhC7WJOyWki8MwQJ/iFv2G1KQGwbgmdm8yl/2wMyaDW6aQ==",
+      "version": "27.1.0",
+      "artifact": "@kantoregion/pack-effect-ts@27.1.0",
+      "integrity": "sha512-yu3lxvbwi4UjAKmKe4nAUX33pj96mrggyHEoxdGyzJOyaBXCCYDJSN3TezhbzstmOE6hkEdMnmP18G+MTLP8vA==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "68464f302e7232f84f4ade9762da036c0b47c773"
+        "commit": "7f196c7220f581c48035903af00888171f0951dc"
       },
-      "content": "ccda26c9cfc9d948a4f9212437ede75f5f73443e732bdf71c6dcf46156c27cb0",
+      "content": "85230d9eec39a577ba06d10bdf662924e9f2613fe7e6e317039072a7905ef87c",
       "skill": "effect-dev-guide"
     },
     "rust": {
-      "version": "8.1.7",
-      "artifact": "@kantoregion/pack-rust@8.1.7",
-      "integrity": "sha512-EgxkQx32apaHaexwXIQozZmKgG4V+x7fOMzTQNfXhstHpiQ5RR/3yZWvP0FNPbMdXV8fWB4wM2QMiOaEP/+e7g==",
+      "version": "8.2.0",
+      "artifact": "@kantoregion/pack-rust@8.2.0",
+      "integrity": "sha512-vqCHcR52D3z5GDmm8SUZy9wZ0FzV+Zvzq1QT5eq0wYfFNrTEwM8WtpdH4KzOkXk/c0WzlmcJUdyPsh5r3uFpEQ==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "76000cf69b45ef3f3dc64db4ffc0cce31c9408d9"
+        "commit": "7f196c7220f581c48035903af00888171f0951dc"
       },
-      "content": "ca4f7b7772c024da3081f29a88f3c660e4ca33e628636c273d147a2bc6d37634",
+      "content": "2d96e53e1eebda5844b63f0b3ef325d7ca4c594d86f8eb42053f409da313fc83",
       "skill": "rust-dev-guide"
     },
     "stack-standard": {
-      "version": "8.5.1",
-      "artifact": "@kantoregion/pack-stack-standard@8.5.1",
-      "integrity": "sha512-+nme+EnxHat+t+5hEItcMhiCWdWHQFZA64ocnaKmKe7r8Vb4g7xL3x/k7AumTYJHb0Vg8C54enpAv6RI8CHH1Q==",
+      "version": "8.6.0",
+      "artifact": "@kantoregion/pack-stack-standard@8.6.0",
+      "integrity": "sha512-mH2UzDB54C8JyFfp+WgmrY4tFJj3jZmaYaAl7twT+QeHhx5NLETRl6ocHjt8voiBmbxrjSHjRE73eznHkO4fjg==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "5e217ec0bf653c0d857f6a7f5738cd97ad656db5"
+        "commit": "7f196c7220f581c48035903af00888171f0951dc"
       },
-      "content": "e0b3e2a467be0bd45ba8cb14d38f203d3fa040933522cf1ffaa2c9670ec59ff7",
+      "content": "ca6e14756f68a09de10c2e85a67185454258dba7824fd959c7d32eeb4af519e6",
       "skill": "stack-standard"
     },
     "writing": {
-      "version": "2.4.6",
-      "artifact": "@kantoregion/pack-writing@2.4.6",
-      "integrity": "sha512-wSGbcSfEUotpmsuh4YXlWrz9AZdyd/TWF2c1oRRuIWVEbfj5KcwEu7shlTr3QcjyaIOlRM/15gpD4EQ2zS8QUg==",
+      "version": "2.5.0",
+      "artifact": "@kantoregion/pack-writing@2.5.0",
+      "integrity": "sha512-oD5RqiiWTPXgQjzC77IAUjW8KMjUGGUhwjBm7z+4QEuRewyXK1PaszFheV2lSbaVNTp4QXR0pSBCTsSKNsyrYQ==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "76000cf69b45ef3f3dc64db4ffc0cce31c9408d9"
+        "commit": "7f196c7220f581c48035903af00888171f0951dc"
       },
-      "content": "af9166cb02576a0293f6c1485d82398e4357184acebe9c760d8211410bbe6d2a",
+      "content": "d24ede1c4a38faaa0f586d5c6e1c8d3ac98c5d5309d93e110c8f3e9fa9d0fee3",
       "skill": "writing-standard"
     }
   },

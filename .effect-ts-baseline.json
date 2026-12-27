@@ -1,0 +1,341 @@
+{
+  "effect-run-only-at-entry": {
+    "packages/player-web/src/assets/pixiAssets.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/audio/pixiAudio.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/choice/choiceMenu.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/engine/app.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/engine/presence.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/engine/world.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/mount.ts": {
+      "count": 11,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/presenter/pixiPresenter.ts": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/actor.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/text/dialogueWindow.ts": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/ui/ui.ts": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "env-only-at-entry": {
+    "packages/cli/src/index.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/playwright.config.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/scripts/demo.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/vitest.browser.config.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/runtime/scripts/wasm-build.ts": {
+      "count": 5,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "max-file-lines": {
+    "packages/player/src/cues/index.ts": {
+      "count": 1019,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/director/index.ts": {
+      "count": 1057,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/machine/playerMachine.ts": {
+      "count": 1100,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-ambient-time": {
+    "packages/player-web/src/input/map.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/ui/widgets/base.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-direct-tsc": {
+    ".github/workflows/test.yml": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/scripts/build.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/scripts/build.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/runtime/scripts/build.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-effect-promise": {
+    "packages/player-web/src/scene/videoLayer.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-json-parse": {
+    "packages/runtime/scripts/contract-codegen.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/components/landing/book-client.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-silent-swallow": {
+    "packages/cli/src/index.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/assets/pixiAssets.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/audio/pixiAudio.ts": {
+      "count": 5,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/input/map.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/mount.ts": {
+      "count": 5,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/presenter/pixiPresenter.ts": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/actor.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/camera.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/vfx.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/videoLayer.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/ui/ended.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/LutePlayer.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/director/index.ts": {
+      "count": 18,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/session/index.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/stores/index.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/runtime/scripts/contract-codegen.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/runtime/scripts/wasm-bindgen.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/components/landing/book-client.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/lib/presence.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-sync-fs-outside-try": {
+    "packages/cli/src/index.ts": {
+      "count": 4,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "no-unchecked-casts": {
+    "packages/cli/src/index.ts": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/assets/pixiAssetsBackend.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/presenter/pixiPresenter.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/scene/camera.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/runtime/scripts/contract-codegen.ts": {
+      "count": 30,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/components/landing/book-client.ts": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/lib/presence.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/website/src/lib/search-motion.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "tagged-error-tags": {
+    "packages/player/src/stores/index.ts": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  },
+  "unguarded-union-split": {
+    "packages/player-web/src/effects": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/engine": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player-web/src/input": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/cues": {
+      "count": 1,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/director": {
+      "count": 2,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    },
+    "packages/player/src/machine": {
+      "count": 3,
+      "expires": "2027-01-31",
+      "issue": "monotide-haus/lute#465"
+    }
+  }
+}
