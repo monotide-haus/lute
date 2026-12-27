@@ -140,6 +140,16 @@ type Work =
 const isCommand = (value: unknown): value is DirectorCommand =>
   typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
 
+/** The events the loop answers itself: the statechart has no transition for them. */
+const loopEvents = {
+  pickIdle: true,
+  send: true,
+  replayVoice: true,
+} satisfies Partial<Record<MachineEvent["type"], true>>;
+type LoopEvent = Extract<MachineEvent, { readonly type: keyof typeof loopEvents }>;
+const isLoopEvent = (event: MachineEvent): event is LoopEvent =>
+  Object.hasOwn(loopEvents, event.type);
+
 /** Runtime director value. Most hosts should use {@link LutePlayer.make}. */
 export class Director extends Context.Service<Director, DirectorHandle>()("Lute.Player.Director") {}
 
@@ -279,6 +289,20 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
   const overlayScreen = makeScreens({ options, live, localeOf, locales });
 
+  const answerEvent = (event: LoopEvent): Effect.Effect<void, never, Scope.Scope> => {
+    switch (event.type) {
+      case "pickIdle":
+        return pickIdle(event.index);
+      case "send":
+        return sendInput(event.input).pipe(
+          // failure-policy: a UI send has no caller to answer; it is logged.
+          Effect.catchCause((cause) => Effect.logWarning("send refused", cause)),
+        );
+      case "replayVoice":
+        return replayVoice(event.voiceKey);
+    }
+  };
+
   const handleCommand = (command: DirectorCommand): Effect.Effect<void, unknown, Scope.Scope> => {
     switch (command.type) {
       case "session.newGame":
@@ -384,16 +408,8 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         case "event": {
           const event = item.event;
           if (!item.current()) break; // queued for what has since been left
-          if (event.type === "pickIdle") {
-            yield* pickIdle(event.index);
-          } else if (event.type === "send") {
-            yield* sendInput(event.input).pipe(
-              // failure-policy: a UI send has no caller to answer; it is logged.
-              Effect.catchCause((cause) => Effect.logWarning("send refused", cause)),
-            );
-          } else if (event.type === "replayVoice") {
-            yield* replayVoice(event.voiceKey);
-          } else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
+          if (isLoopEvent(event)) yield* answerEvent(event);
+          else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
             // The presenter takes the reader's confirm itself.
           } else actor.send(event);
           break;
