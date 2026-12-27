@@ -63,7 +63,7 @@ fn new_lore_scaffolds_a_document_that_checks_clean() {
 /// dsl 0.19.0 §2.1: `lute new quest` scaffolds a document id too, and quest
 /// and lore scaffolds share a project cleanly. Document ids are one namespace
 /// (0.28: no `quest.`/`lore.` prefix), so the two get distinct names — the
-/// same-name refusal is pinned in `scaffold.rs`. The quest is `--start`ed:
+/// same-name refusal is pinned in `scaffold/document_ids.rs`. The quest is `--start`ed:
 /// the default accept-driven stub carries the never-accepted advisory until
 /// content `::accept`s it, and this test pins "no diagnostics at all".
 #[test]
