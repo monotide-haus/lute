@@ -1,5 +1,5 @@
 /** Whatever puts up the Halted screen stops the choice, its countdown and what would follow. */
-import { Deferred, Effect, Fiber } from "effect";
+import { Deferred, Effect, Fiber, Logger } from "effect";
 import { describe, expect, it } from "@effect/vitest";
 import { join } from "node:path";
 import { compileBundle, sessionRoot } from "../../../runtime/test/support.js";
@@ -35,14 +35,22 @@ const read = (h: Harness) =>
 
 const replay = (h: Harness) => h.action({ type: "replayVoice", lineId: "x", voiceKey: "x" });
 
+/** A save the reader asks for fails; it halts the run unless the run has ended. */
+const failingSave = (h: Harness, save: ReturnType<typeof breaking>) =>
+  save.broken.pipe(Effect.andThen(h.action({ type: "quickSave" })));
+
 const shown = (h: Harness) => h.screens.at(-1)?._tag;
 
 /** A `capture` that holds the director's loop in a save until released. */
-const holding = () => {
+const holding = ({ thenFailing = false } = {}) => {
   const gate = Deferred.makeUnsafe<void>();
   let held = false;
+  let saves = 0;
   return {
-    capture: Effect.suspend(() => (held ? Deferred.await(gate) : Effect.void)),
+    capture: Effect.suspend(() => {
+      if (!held) return Effect.void;
+      return ++saves > 1 && thenFailing ? Effect.die(new Error("no frame")) : Deferred.await(gate);
+    }),
     hold: (h: Harness) =>
       Effect.suspend(() => {
         held = true;
@@ -54,13 +62,25 @@ const holding = () => {
   };
 };
 
+/** A `capture` that fails once `broken` is run, and with it every save after. */
+const breaking = () => {
+  let broken = false;
+  return {
+    capture: Effect.suspend(() => (broken ? Effect.die(new Error("no frame")) : Effect.void)),
+    broken: Effect.sync(() => {
+      broken = true;
+    }),
+  };
+};
+
 describe("a failure that shows the Halted screen", () => {
-  it.effect("stops a timed choice and its countdown", () =>
-    atDoor({ voice: silent }, (h) =>
+  it.effect("stops a timed choice and its countdown", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
       Effect.gen(function* () {
         yield* read(h);
         yield* h.tick(1000);
-        yield* replay(h);
+        yield* failingSave(h, save);
         expect(shown(h)).toBe("Halted");
         yield* h.tick(6000);
         yield* h.action({ type: "choose", option: "open" });
@@ -69,57 +89,62 @@ describe("a failure that shows the Halted screen", () => {
         expect((yield* h.view).countdownRemaining).toBeUndefined();
         expect(h.hiddenChoices()).toBeGreaterThan(0);
       }),
-    ),
-  );
+    );
+  });
 
-  it.effect("stops the batch being presented", () =>
-    atDoor({ voice: silent, typing: true }, (h) =>
+  it.effect("stops the batch being presented", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture, typing: true }, (h) =>
       Effect.gen(function* () {
         expect((yield* h.view).story).toBe("typing");
-        yield* replay(h);
+        yield* failingSave(h, save);
         yield* h.confirmLine;
         expect(yield* h.view).toMatchObject({ flow: "error", story: "halted" });
         expect(h.lines).toHaveLength(1);
         expect(shown(h)).toBe("Halted");
       }),
-    ),
-  );
+    );
+  });
 
-  it.effect("takes down the overlay it replaced, so that closing cannot hide it", () =>
-    atDoor({ voice: silent }, (h) =>
+  it.effect("takes down the overlay it replaced, so that closing cannot hide it", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
       Effect.gen(function* () {
         yield* read(h);
-        yield* h.action({ type: "openBacklog" });
-        yield* replay(h);
+        yield* h.action({ type: "openSave" });
+        yield* save.broken;
+        yield* h.action({ type: "saveSlot", slot: 1 });
         const hidden = h.hiddenScreens();
         yield* h.action({ type: "close" });
         expect((yield* h.view).overlay).toBe("none");
         expect(h.hiddenScreens()).toBe(hidden);
         expect(shown(h)).toBe("Halted");
       }),
-    ),
-  );
+    );
+  });
 
-  it.effect("is left by a load, which runs the countdown anew", () =>
-    atDoor({ voice: silent }, (h) =>
+  it.effect("is left by a load, which runs the countdown anew", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
       Effect.gen(function* () {
         yield* read(h);
-        const save = yield* h.session.snapshot;
-        yield* replay(h);
-        yield* h.director.restore(save);
+        const saved = yield* h.session.snapshot;
+        yield* failingSave(h, save);
+        yield* h.director.restore(saved);
         yield* flush;
         expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
         yield* h.tick(5100);
         expect((yield* h.session.current).await.type).not.toBe("awaitChoice");
       }),
-    ),
-  );
+    );
+  });
 
-  it.effect("is left by the title and a new game", () =>
-    atDoor({ voice: silent }, (h) =>
+  it.effect("is left by the title and a new game", () => {
+    const save = breaking();
+    return atDoor({ capture: save.capture }, (h) =>
       Effect.gen(function* () {
         yield* read(h);
-        yield* replay(h);
+        yield* failingSave(h, save);
         yield* h.action({ type: "toTitle" });
         yield* h.action({ type: "confirm", yes: true });
         expect((yield* h.view).flow).toBe("title");
@@ -129,21 +154,59 @@ describe("a failure that shows the Halted screen", () => {
         yield* read(h);
         expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
       }),
-    ),
-  );
+    );
+  });
 
-  it.effect("is not shown at the end of a run, where the failure only logs", () =>
-    Effect.flatMap(compileBundle(quayProject), (bundle) =>
-      withHarness(bundle, { bindings, choices: ["dock"], voice: silent }, (h) =>
+  it.effect("is not shown at the end of a run, where the failure only logs", () => {
+    const save = breaking();
+    return Effect.flatMap(compileBundle(quayProject), (bundle) =>
+      withHarness(bundle, { bindings, choices: ["dock"], capture: save.capture }, (h) =>
         Effect.gen(function* () {
           yield* h.action({ type: "newGame" });
           yield* read(h);
           yield* read(h);
-          yield* replay(h);
+          yield* failingSave(h, save);
           expect(yield* h.view).toMatchObject({ flow: "ended", story: "ended" });
           expect(h.screens.at(-1)).toMatchObject({ _tag: "Ended" });
         }),
       ),
+    );
+  });
+});
+
+describe("a voice replay that fails", () => {
+  const logged = () => {
+    const lines: string[] = [];
+    const layer = Logger.layer([
+      Logger.make(({ logLevel, message }) => lines.push(`${logLevel} ${String(message)}`)),
+    ]);
+    return { lines, layer };
+  };
+
+  it.effect("is logged, and the timed choice under it goes on", () => {
+    const log = logged();
+    return atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* replay(h);
+        expect(log.lines).toContain("Warn voice replay failed");
+        expect(shown(h)).not.toBe("Halted");
+        expect(yield* h.view).toMatchObject({ flow: "playing", story: "choice" });
+        yield* h.tick(5100);
+        expect((yield* h.session.current).await.type).not.toBe("awaitChoice");
+      }),
+    ).pipe(Effect.provide(log.layer));
+  });
+
+  it.effect("leaves the backlog it was asked from open", () =>
+    atDoor({ voice: silent }, (h) =>
+      Effect.gen(function* () {
+        yield* read(h);
+        yield* h.action({ type: "openBacklog" });
+        yield* replay(h);
+        expect((yield* h.view).overlay).toBe("backlog");
+        expect(shown(h)).toBe("Backlog");
+      }),
     ),
   );
 });
@@ -154,7 +217,7 @@ describe("what was queued for the state a load left", () => {
     meanwhile: (h: Harness) => Effect.Effect<unknown>,
     queuedFirst: (h: Harness) => Effect.Effect<unknown> = () => Effect.void,
   ) => {
-    const loop = holding();
+    const loop = holding({ thenFailing: true });
     return atDoor({ ...options, capture: loop.capture }, (h) =>
       Effect.gen(function* () {
         yield* read(h);
@@ -176,20 +239,13 @@ describe("what was queued for the state a load left", () => {
   it.effect("does not time the loaded choice out", () => loadOver({}, (h) => h.tick(6000)));
 
   it.effect("does not halt the loaded run", () =>
-    loadOver({ voice: silent }, () => Effect.void, replay),
+    loadOver(
+      {},
+      () => Effect.void,
+      (h) => h.action({ type: "quickSave" }),
+    ),
   );
 });
-
-/** A `capture` that fails once `broken` is run, and with it every save after. */
-const breaking = () => {
-  let broken = false;
-  return {
-    capture: Effect.suspend(() => (broken ? Effect.die(new Error("no frame")) : Effect.void)),
-    broken: Effect.sync(() => {
-      broken = true;
-    }),
-  };
-};
 
 /** The reader confirms each line; a batch settles with nothing asked of the director's loop. */
 const paced: Options = { typing: true, linePacing: "presenter", autosave: false };

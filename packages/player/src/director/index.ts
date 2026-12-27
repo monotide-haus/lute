@@ -669,6 +669,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       Effect.logError(message, cause).pipe(Effect.andThen(tell({ type: "failed", message }))),
     );
 
+  const replayVoice = (voiceKey: string): Effect.Effect<void> => {
+    const file = voiceFile(options.bindings, voiceKey);
+    if (file === undefined) return Effect.void;
+    // failure-policy: the line was already read; logged, and the game stays where it is.
+    return options.audio
+      .play("voice", { file, loop: false, volume: 1, fade: 0, restart: true })
+      .pipe(Effect.catchCause((cause) => Effect.logWarning("voice replay failed", cause)));
+  };
+
   const handleCommand = (command: DirectorCommand): Effect.Effect<void, unknown, Scope.Scope> => {
     switch (command.type) {
       case "session.newGame":
@@ -891,12 +900,8 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           yield* options.presenter.applySettings(currentSettings);
           yield* options.audio.setVolumes(currentSettings.volumes);
         });
-      case "voice.replay": {
-        const file = voiceFile(options.bindings, command.voiceKey);
-        return file === undefined
-          ? Effect.void
-          : options.audio.play("voice", { file, loop: false, volume: 1, fade: 0, restart: true });
-      }
+      case "voice.replay":
+        return replayVoice(command.voiceKey);
       case "toTitle":
         return stopAwait;
     }
@@ -923,11 +928,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               Effect.catchCause((cause) => Effect.logWarning("send refused", cause)),
             );
           } else if (event.type === "replayVoice") {
-            yield* handleCommand({
-              type: "voice.replay",
-              lineId: event.lineId,
-              voiceKey: event.voiceKey,
-            }).pipe(reportFailure("voice replay failed"));
+            yield* replayVoice(event.voiceKey);
           } else if (event.type === "advance" && presenterPaced && !currentView().uiHidden) {
             // The presenter takes the reader's confirm itself.
           } else actor.send(event);
