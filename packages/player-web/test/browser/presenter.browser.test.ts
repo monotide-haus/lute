@@ -318,10 +318,10 @@ describe("PixiPresenter scene cues", () => {
         bindings: {
           ...bindings,
           textStyles: {
-            emphasis: { fontWeight: "bold" },
+            emphasis: { fontWeight: " Bold " },
             variable: { fontWeight: "450", fontStyle: "Italic" },
             heavyish: { fontWeight: "heavyish" },
-            zero: { fontWeight: "0", fontStyle: "oblique 10deg" },
+            zero: { fontWeight: "0", fontStyle: "oblique  10deg" },
           },
         },
         logger: (message) => logged.push(message),

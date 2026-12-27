@@ -32,6 +32,9 @@ import { sceneMotion } from "../motion.js";
 import { Color, Graphics, type TextStyleFontStyle, type TextStyleFontWeight } from "pixi.js";
 import type { Theme } from "../engine/types.js";
 
+/** A font word as the canvas reads it: case and extra blanks do not count. */
+const fontWord = (value: string): string => value.trim().replace(/\s+/g, " ").toLowerCase();
+
 /**
  * A style the canvas takes: a keyword, or `oblique` with an angle. PixiJS
  * declares only the keywords and passes the text on to the canvas.
@@ -200,13 +203,12 @@ export class PixiPresenter implements Presenter {
           this.logMissing(`Invalid colour of text style ${name}: ${style.color}`);
         }
       }
-      // CSS font keywords ignore case.
-      const styleWord = style.fontStyle?.toLowerCase();
+      const styleWord = style.fontStyle == null ? undefined : fontWord(style.fontStyle);
       const fontStyle = styleWord !== undefined && isFontStyle(styleWord) ? styleWord : undefined;
       if (style.fontStyle != null && fontStyle === undefined) {
         this.logMissing(`Invalid font style of text style ${name}: ${style.fontStyle}`);
       }
-      const weightWord = style.fontWeight?.toLowerCase();
+      const weightWord = style.fontWeight == null ? undefined : fontWord(style.fontWeight);
       const fontWeight =
         weightWord !== undefined && isFontWeight(weightWord) ? weightWord : undefined;
       if (style.fontWeight != null && fontWeight === undefined) {
