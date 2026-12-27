@@ -413,7 +413,7 @@ pub fn resolve_doc_kind_with_defaults(
 /// A4/A9) is derived from `season`/`episode`. This is the SAME component
 /// [`canonical_episode_key`] joins onto `character`, and the same string
 /// `lute-compile`'s `artifact_meta`/address-pass lineId prefix join computes
-/// (`lute-compile/src/lib.rs`) — kept as one shared implementation so both
+/// (`lute-compile/src/meta.rs`) — kept as one shared implementation so both
 /// crates agree byte-for-byte.
 pub fn canonical_episode_id(season: i64, episode: i64, episode_id: Option<&str>) -> String {
     match episode_id.filter(|s| !s.is_empty()) {
@@ -426,7 +426,7 @@ pub fn canonical_episode_id(season: i64, episode: i64, episode_id: Option<&str>)
 /// `{character}.{episodeId}`, where the `episodeId` component is
 /// [`canonical_episode_id`]. This is the SAME string `lute-compile`'s
 /// `artifact_meta`/address-pass lineId prefix join computes
-/// (`{character}.{episode_id}`, `lute-compile/src/lib.rs`) — kept as one
+/// (`{character}.{episode_id}`, `lute-compile/src/meta.rs`) — kept as one
 /// shared implementation so both crates (and this crate's
 /// [`crate::connectivity::scene_key_set`] project-wide grouping key) agree
 /// byte-for-byte.
