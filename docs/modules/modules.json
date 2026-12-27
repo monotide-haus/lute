@@ -451,7 +451,7 @@
       "reads": "CEL, parent/child and quest state",
       "writes": "declaration plus reserved lifecycle state",
       "evaluationPoint": "lifecycle fixpoint",
-      "staticGuarantees": "admissible quest body/attributes (phase2-inventory/quest.md:26-28)",
+      "staticGuarantees": "admissible quest body/attributes (docs/records/phase2-inventory/quest.md:26-28)",
       "engineObligation": "instantiate declarations and settle in deterministic project order to fixpoint",
       "semanticId": "`lute.quest.lifecycle/1`"
     },

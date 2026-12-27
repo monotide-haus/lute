@@ -104,6 +104,8 @@ on:
       - "rust-toolchain.toml"
       - "docs/rust-coding-rules/rust-coding-rules.json"
       - "schemas/**"
+      # The definitions of the docs tables: `docs.yml` and `packs.yml` check them.
+      - "!schemas/docs/**"
       - "conformance/session/**"
       - "conformance/atip/**"
       - "tree-sitter-lute/queries/**"
