@@ -1,6 +1,6 @@
 ---
 title: 비트
-description: "엔진 계기에 응답하는 장면, 로어 엔트리, 번들 <beat> 블록 — 장면 프런트매터 키 on, target, when, priority, once, also, spentBy, for, 엔트리 속성 on=, priority=, once=, spentBy=, for=, 로어 문서의 비트 번들, 계기 대상 도메인과 kind 대상, 멤버별 1회 비트(for=), 계기 페이로드, select: first / all / sequence, 적격 비트의 정렬 및 표시 방식, 체커가 비트에 대해 증명하는 내용(E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
+description: "엔진 계기에 응답하는 장면, 로어 엔트리, 번들 <beat> 블록: 장면 프런트매터 키 on, target, when, priority, once, also, spentBy, for, 엔트리 속성 on=, priority=, once=, spentBy=, for=, 로어 문서의 비트 번들, 계기 대상 도메인과 kind 대상, 멤버별 1회 비트(for=), 계기 페이로드, select: first / all / sequence, 적격 비트의 정렬 및 표시 방식, 체커가 비트에 대해 증명하는 내용(E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
 ---
 
 많은 게임은 시계에 따라 진행되지 않습니다. 허브 방문, 방에 들어가기, NPC와 대화하기, 새로운 날의 시작,
@@ -115,7 +115,7 @@ state:
 
 | `once` | 다음 상태에서는 적격 아님 | 다시 적격이 되는 때 |
 |---|---|---|
-| 없음 | 한 번도 소진되지 않음 | — |
+| 없음 | 한 번도 소진되지 않음 | 해당 없음 |
 | `run` | `entry.<id>.read`가 설정됨: 이번 런에 읽힘 | 다음 런. `read`가 재설정됨 |
 | `user` | `entry.<id>.everRead`가 설정됨: 어떤 런에서든 읽힘 | 없음 |
 | `day` | 이번 시계 날짜에 앞서 표시됨 | 다음 날 |
@@ -128,7 +128,7 @@ state:
 
 엔트리의 `::set`과 `::retract`는 **런에서 처음 읽을 때**만 적용됩니다(`for=`를 사용하면 각 멤버의 첫 읽기). 같은 런에서 나중에 표시하면 텍스트만 보이고 아무것도 변경하지 않습니다. 따라서 쓰기를 수행하는 반복 가능한 엔트리 비트는 1에서 멈추는 카운터이며, 런보다 짧은 `once` 또는 `spentBy`를 사용하는 엔트리도 마찬가지입니다. `lute check`는 첫 번째 쓰기에서 **`W-ENTRY-WRITE-REREAD`** 경고를 내고 엔트리 형태에 맞는 해결책을 표시합니다. `::assert`는 어느 쪽이든 나머지 런 동안 팩트가 유지되므로 예외입니다. `achillesBark1`에 `::set{run.nagged += 1}`을 추가해 보세요.
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="achillesBark1">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.achilles" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.achillesBark1.read"`
 ```

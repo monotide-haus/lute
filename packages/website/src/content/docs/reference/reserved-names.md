@@ -5,7 +5,7 @@ description: "The names Lute keeps for itself, where each is refused, and what t
 
 Some words already mean something in Lute: a state root such as `run`, the
 no-value word `unset`, a CEL literal or keyword, a play-script step. A name
-you declare cannot be one of them where it would be read as that word — an
+you declare cannot be one of them where it would be read as that word: an
 entity member called `clock` would be read as the `clock` state root in
 `holds('found', ['clock'])`, and a choice called `true` as the boolean in
 `<when is="true">`.

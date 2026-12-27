@@ -123,14 +123,14 @@ Settings → Locale offers the source locale (`en-US`) and `ko`; switching appli
 
 player-web draws the stage in fixed layers, bottom to top:
 
-1. `background` — the `::bg` backdrop.
-2. `camera` — the actors (`::actor`); framing and camera moves transform this layer.
-3. `cg` — event illustrations (`::cg`).
-4. `video` — `::video` playback.
-5. `dialogue` — the dialogue window.
-6. `choice` — choice and hub menus.
-7. `overlay` — screens and menus (title, save/load, backlog, settings, ended).
-8. `transition` — scene transitions.
+1. `background`: the `::bg` backdrop.
+2. `camera`: the actors (`::actor`); framing and camera moves transform this layer.
+3. `cg`: event illustrations (`::cg`).
+4. `video`: `::video` playback.
+5. `dialogue`: the dialogue window.
+6. `choice`: choice and hub menus.
+7. `overlay`: screens and menus (title, save/load, backlog, settings, ended).
+8. `transition`: scene transitions.
 
 A `::cg` therefore covers the actors on stage and stays under the dialogue window and the UI. `cgLayouts` place a CG (`fit`, `scale`, `x`, `y`) inside its layer; they do not change the order.
 

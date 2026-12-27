@@ -32,7 +32,7 @@ const requirements = Layer.mergeAll(
 )
 ```
 
-`LutePlayerOptions`에는 `bindings`, `presenter`, `audio`, `assets`가 필요하며 `host`, `cueFactory`, `linePacing`, `autosave`와 시작점 하나를 선택적으로 받습니다. 시작점은 `seed`(기본 `{ derive: true }`), `snapshot`(런타임 스냅숏), `session`(호스트가 만든 런타임 세션 — 플레이어가 구동만 하고 닫지 않음) 중 하나입니다. `cueFactory`는 기본 `CueFactoryShape`를 정확히 한 번 감싸며, 출력 이벤트마다 cue 하나라는 순서를 유지하려면 `fromOutput`을 그대로 위임해야 합니다. 바인딩은 디코딩된 값이나 YAML 문자열일 수 있습니다. `LutePlayer.make`를 scope 안에서 실행하기 전에 runtime, bundle, input-log, key-value-store 서비스를 제공합니다. `session`을 넘기면 같은 bundle과 key-value store만 필요합니다.
+`LutePlayerOptions`에는 `bindings`, `presenter`, `audio`, `assets`가 필요하며 `host`, `cueFactory`, `linePacing`, `autosave`와 시작점 하나를 선택적으로 받습니다. 시작점은 `seed`(기본 `{ derive: true }`), `snapshot`(런타임 스냅숏), `session`(호스트가 만든 런타임 세션이며, 플레이어는 구동만 하고 닫지 않음) 중 하나입니다. `cueFactory`는 기본 `CueFactoryShape`를 정확히 한 번 감싸며, 출력 이벤트마다 cue 하나라는 순서를 유지하려면 `fromOutput`을 그대로 위임해야 합니다. 바인딩은 디코딩된 값이나 YAML 문자열일 수 있습니다. `LutePlayer.make`를 scope 안에서 실행하기 전에 runtime, bundle, input-log, key-value-store 서비스를 제공합니다. `session`을 넘기면 같은 bundle과 key-value store만 필요합니다.
 
 ## 호스팅 레시피 (0.44)
 
@@ -162,7 +162,7 @@ await fresh.unmount()
 
 ## 대화 중 배경 bark (0.45)
 
-호스트는 이야기가 선택지나 브리지에서 기다리는 동안, 두 번째 프레젠테이션 없이 주변 대사를 보여 줄 수 있습니다(런타임은 열린 프레젠테이션을 하나만 유지하며, 동시 프레젠테이션은 계획하지 않습니다). 읽기 전용 질의 — `player.program`의 `candidates`, `evaluate`, `def`, `gate`, `view` — 는 모든 await에서 응답하고 상태를 바꾸지 않습니다. 그래서 대화가 멈춰 있는 동안 bark를 고르고, 그 대사를 번들에서 읽을 수 있습니다.
+호스트는 이야기가 선택지나 브리지에서 기다리는 동안, 두 번째 프레젠테이션 없이 주변 대사를 보여 줄 수 있습니다(런타임은 열린 프레젠테이션을 하나만 유지하며, 동시 프레젠테이션은 계획하지 않습니다). 읽기 전용 질의(`player.program`의 `candidates`, `evaluate`, `def`, `gate`, `view`)는 모든 await에서 응답하고 상태를 바꾸지 않습니다. 그래서 대화가 멈춰 있는 동안 bark를 고르고, 그 대사를 번들에서 읽을 수 있습니다.
 
 ```ts
 import { Effect, Schema, SubscriptionRef } from "effect"
@@ -227,7 +227,7 @@ const ambientBark = (player: LutePlayerHandle, bundle: Bundle.Bundle) => Effect.
 
 `candidates`는 비트를 선택 순서대로 돌려줍니다. 헬퍼는 eligible인 lore entry를 골라 문서의 아티팩트(`index.documents`)에서 그 head를 찾고, head의 `body` 위치부터 다음 `entry`나 `beat` head 전까지의 레코드를 읽습니다. 그 레코드가 모두 `placeholders` 없는 `line`이면 그 bark는 **static**입니다. 각 대사는 텍스트(번들에 그 로케일이 있으면 `texts[locale]`), `index.cast`의 화자 표시 이름(내레이션은 없음), `voiceKey`, `lineId`를 줍니다.
 
-이렇게 보여 준 bark는 아무것도 기록하지 않습니다. `entry.<id>.read`도, `once` 소비도, 쓰기도 없습니다. 기록해야 하는 bark — 첫 읽기, `once`, `::set` 같은 작성된 쓰기 — 나 본문이 동적인 bark(`{{…}}` placeholder, `match`)는 이야기가 `idle`로 돌아온 뒤 그 계기로 raise합니다.
+이렇게 보여 준 bark는 아무것도 기록하지 않습니다. `entry.<id>.read`도, `once` 소비도, 쓰기도 없습니다. 기록해야 하는 bark(첫 읽기, `once`, `::set` 같은 작성된 쓰기)나 본문이 동적인 bark(`{{…}}` placeholder, `match`)는 이야기가 `idle`로 돌아온 뒤 그 계기로 raise합니다.
 
 ```ts
 yield* player.send({ type: "raiseOccasion", occasion: "ambient", target: "npc.guide" })
@@ -256,7 +256,7 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 - `session`은 사용 중인 런타임 세션이고 `program`은 그 `session.program`입니다. bundle을 다시 로드하지 않고 `current`를 읽고 `events`를 구독하며 `view` / `evaluate` / `def` / `gate` / `candidates`를 실행합니다.
 - `send(input)`은 batch가 돌지 않고 이야기가 `idle` 또는 `ended`에서 기다릴 때 런타임에 입력을 넘깁니다(`ended`에서는 `newRun` 또는 outside-run 계기만 받습니다). 그 밖에서는 `DirectorBusy { flow, story }`로 실패하고 아무것도 바꾸지 않습니다. 런타임이 거부하면 그 오류로 실패하고 director는 같은 await에 머뭅니다. 입력이 수락되어 batch가 시작되면 완료되므로, send하는 핸들러가 자기 연출을 기다리는 일은 없습니다. `{ type: "send", input }` action도 같은 동작입니다.
 - **엔딩에 속한 쓰기 (0.44).** 이야기가 `ended`에 이르면 `hostWrite`는 거절됩니다(`RuntimeBusy`, 메시지가 이유를 알려 줍니다). 엔딩 메타데이터는 run을 끝내는 입력, 즉 `terminal`을 성립시키는 `raiseOccasion`, `advanceClock`, `bridgeResult`, `hostWrite`의 `writes`에 실어 보내세요(`send({ type: "raiseOccasion", occasion: "dawn", writes: { state: [{ path: "run.endedBy", value: "dawnSeven" }] } })`). `choose`, `timeout`, `worldEvent`는 쓰기를 싣지 않으므로, 이들이 run을 끝낸다면 그 상태를 스토리(갈래 안의 `::set`)나 그 전에 보낸 `hostWrite`에 기록하세요. `newRun`의 쓰기는 다음 run의 초기값이며, 그 run에서 끝난 run의 값은 `prev.run.*`로 읽힙니다.
-- `restore(save)`는 boot를 제외한 모든 flow 상태에서 호스트 체크포인트(핸들의 `snapshot` — 런타임 스냅숏, input log, backlog)로 이어 갑니다. 진행 중인 연출을 버리고, 체크포인트 뒤에 추가된 읽음 표시를 지우고, `auto` 슬롯을 다시 쓰며(autosave가 꺼져 있지 않으면), stage를 다시 만들고 그 음악을 재생이 시작되기를 기다리지 않고 시작하며, 복원된 await를 다시 제시합니다(choice는 메뉴, bridge는 핸들러, idle은 idle 흐름, 엔딩은 엔딩 화면).
+- `restore(save)`는 boot를 제외한 모든 flow 상태에서 호스트 체크포인트(핸들의 `snapshot`: 런타임 스냅숏, input log, backlog)로 이어 갑니다. 진행 중인 연출을 버리고, 체크포인트 뒤에 추가된 읽음 표시를 지우고, `auto` 슬롯을 다시 쓰며(autosave가 꺼져 있지 않으면), stage를 다시 만들고 그 음악을 재생이 시작되기를 기다리지 않고 시작하며, 복원된 await를 다시 제시합니다(choice는 메뉴, bridge는 핸들러, idle은 idle 흐름, 엔딩은 엔딩 화면).
 
 ## 포트 계약
 
@@ -392,13 +392,13 @@ factory와 `host.plugin`이 같은 tag를 처리하면 host handler가 우선하
 
 페이지를 새로 고쳐도 남는 것:
 
-- **사용자 tier** — `user.*` 값, user tier 사실, `once: user` 소모, entry 읽기 표시 — 와 **끝난 run의 값**(`newRun`이 `prev.run.*`로 바꿉니다). 둘 다 런타임 스냅숏에 있으며 lineage를 통해 새로 고침 뒤에도 남습니다.
-- **읽기 기록과 settings**(`readLines`, `settings`) — 프로필에 있습니다.
-- **진행 중인 run** — 저장(퀵, 자동, 슬롯)으로만 남습니다.
+- **사용자 tier**(`user.*` 값, user tier 사실, `once: user` 소모, entry 읽기 표시)와 **끝난 run의 값**(`newRun`이 `prev.run.*`로 바꿉니다). 둘 다 런타임 스냅숏에 있으며 lineage를 통해 새로 고침 뒤에도 남습니다.
+- **읽기 기록과 settings**(`readLines`, `settings`): 프로필에 있습니다.
+- **진행 중인 run**: 저장(퀵, 자동, 슬롯)으로만 남습니다.
 
 **lineage를 쓰는 때.** 세션이 `ended` 출력을 제시할 때마다 플레이어는 런타임 스냅숏(`Session.save`)을 떠서 프로필의 `lineage`로 저장하고 이전 것을 대체합니다. settings처럼 debounce하지 않고 바로 씁니다.
 
-**lineage를 쓰는 곳.** `snapshot` / `session` 없이 시작한 플레이어(기본, 또는 호스트 `seed`)에서, 세션이 기다리는 곳에서 `newRun`을 보낼 수 없는 새 게임 — 새로 고침 뒤 손대지 않은 세션, 또는 메뉴로 버린 run — 은 시작 지점 대신 lineage를 복원한 뒤 `newRun`을 보냅니다. 이때 input log는 `{ snapshot: <lineage> }`로 시작합니다. lineage가 있는 동안 새 게임은 호스트 `seed`를 쓰지 않습니다. 런타임이 lineage를 거절하면(예: 다른 빌드의 스냅숏) 새 게임은 lineage가 없을 때처럼 시작 지점에서 시작하고 lineage는 버려집니다. `snapshot`이나 `session`을 넘긴 호스트는 상태를 스스로 고른 것이므로, 엔딩은 lineage를 쓰지만 새 게임은 그것을 복원하지 않습니다. `user.*`를 새로 고침 너머로 직접 옮기던 호스트는 그 코드를 지워도 됩니다.
+**lineage를 쓰는 곳.** `snapshot` / `session` 없이 시작한 플레이어(기본, 또는 호스트 `seed`)에서, 세션이 기다리는 곳에서 `newRun`을 보낼 수 없는 새 게임(새로 고침 뒤 손대지 않은 세션, 또는 메뉴로 버린 run)은 시작 지점 대신 lineage를 복원한 뒤 `newRun`을 보냅니다. 이때 input log는 `{ snapshot: <lineage> }`로 시작합니다. lineage가 있는 동안 새 게임은 호스트 `seed`를 쓰지 않습니다. 런타임이 lineage를 거절하면(예: 다른 빌드의 스냅숏) 새 게임은 lineage가 없을 때처럼 시작 지점에서 시작하고 lineage는 버려집니다. `snapshot`이나 `session`을 넘긴 호스트는 상태를 스스로 고른 것이므로, 엔딩은 lineage를 쓰지만 새 게임은 그것을 복원하지 않습니다. `user.*`를 새로 고침 너머로 직접 옮기던 호스트는 그 코드를 지워도 됩니다.
 
 ## Locale (0.47)
 

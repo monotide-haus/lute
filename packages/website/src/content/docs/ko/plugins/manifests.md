@@ -3,7 +3,7 @@ title: 매니페스트와 해석
 description: plugin.yaml 매니페스트와 그 export 파일, 횡단 stampAttrs, 코어 스테이징 레코드로의 선언적 낮춤, 설치된 플러그인이 결정적으로 하나의 capability 스냅숏으로 해석되는 방식입니다.
 ---
 
-플러그인은 진입점이 하나의 `plugin.yaml`인 디렉터리입니다. `exports` 맵은 로더가 읽을 하위 디렉터리를 지정하며, 나열되지 않은 디렉터리는 무시됩니다. 모든 것은 하나의 플러그인 id 아래에 있는 선언적 YAML이며 — 소비자는 id만 참조합니다.
+플러그인은 진입점이 하나의 `plugin.yaml`인 디렉터리입니다. `exports` 맵은 로더가 읽을 하위 디렉터리를 지정하며, 나열되지 않은 디렉터리는 무시됩니다. 모든 것은 하나의 플러그인 id 아래에 있는 선언적 YAML이며, 소비자는 id만 참조합니다.
 
 ## `plugin.yaml`(매니페스트 진입점)
 
@@ -35,7 +35,7 @@ options:                   # OPTIONAL — typed activation options
   - { name: allowedKinds, type: { list: { enum: [rhythm, puzzle, timing] } }, default: [rhythm, puzzle, timing] }
 ```
 
-`depends[].range`는 두 형태로만 고정됩니다 — 캐럿(`^x.y.z`, 1.0 이전 의미론) 또는 세 요소로 된 정확한 버전입니다. 그 밖의 표기는 정의상 만족시킬 수 없습니다.
+`depends[].range`는 캐럿(`^x.y.z`, 1.0 이전 의미론) 또는 세 요소로 된 정확한 버전, 이 두 형태로만 고정됩니다. 그 밖의 표기는 정의상 만족시킬 수 없습니다.
 
 옵션의 값은 활성 프로필이 준 값이고, 없으면 선언된 `default:`입니다. `{ enumFromOption: <option> }` 타입의 속성은 이 실제 값으로 검사합니다(0.41.1). 위 매니페스트와 플러그인을 켜기만 하는 프로필(`plugins: { arcia.minigame: true }`)에서는 `{ enumFromOption: allowedKinds }` 타입 속성의 `kind="racing"`이 `rhythm, puzzle, timing`에 대해 `E-BAD-ENUM`이며, 생략된 속성의 선언된 `default:`가 목록 밖이어도 마찬가지입니다. 프로필이 `allowedKinds: [rhythm]`을 주면 그 목록으로 좁혀집니다. 프로필 값도 `default:`도 없는 옵션이면 속성을 검사하지 않습니다.
 
@@ -43,24 +43,24 @@ options:                   # OPTIONAL — typed activation options
 
 각 export 종류에는 규범 스키마가 있습니다. 모두 하나의 작은 매니페스트 타입 시스템(`bool` / `int` / `double` / `string`, `enum`, `list`, `record`, `map`, 그리고 `enumFromOption`, `providerRef`, `slotId`, `assetKind`, `domain`, shape 참조)으로 타입이 지정됩니다. dsl 0.26.0부터 디렉티브 속성은 `{ entity: <kind> }`로도 타입을 지정할 수 있고([엔진 id를 엔티티 종류로 타입 지정](#엔티티-종류로-형식이-지정된-엔진-id) 참고), 0.51부터는 `text`로도 타입을 지정할 수 있습니다([아래](#현지화-가능한-텍스트-속성-type-text) 참고). 상태 경로는 `$name` 보간이 아니라 **구조화된 세그먼트**를 사용합니다. *디렉티브 속성*이나 `stampAttrs` 항목의 최상위 타입은 `list`, `map`, `record`일 수 없습니다(0.49부터). 속성 값은 스칼라 하나로 쓰므로 어떤 `.lute` 값도 이를 만족시킬 수 없고, 플러그인 로드는 속성 이름을 밝히며(스탬프는 `` stamp attribute `tags` ``) `E-PLUGIN-INVALID-DIRECTIVE`로 실패합니다. 0.51부터 메시지는 다음 힌트로 끝납니다: `` … so no `.lute` value can satisfy a `list`, `map` or `record` (structured attribute values are not supported yet): where it fits, give each field its own attribute (a stamp can be scoped to its surfaces with `on:`), use a `text` attribute for player-visible text in several languages, or write a list of options as `<choice>` elements ``. 스탬프는 `text`가 될 수 없으므로 스탬프의 힌트에서는 `text` 절이 빠집니다. 구조화된 작성 자체(`::tagged{tags=…}` 같은 enum 목록 메타데이터, 언어별 음성 자산 맵)는 보류되었습니다. 0.51은 이를 위한 표기를 제공하지 않으므로 힌트가 가리키는 스칼라 분해를 사용하세요. 플러그인 `options:`, frontmatter 키, 상태 shape, 브리지 결과는 YAML로 쓸 수 있으므로 이 타입을 그대로 유지합니다.
 
-- `directives/*.yaml` — `::name` 디렉티브 선언([브리지](/ko/plugins/bridge/) 참고)입니다.
-- `state/*.yaml` — 재사용 가능한 타입 지정 레코드 shape(`stateShapes:`)와 구조화된 경로 템플릿(`stateTemplates:`)입니다. 한 파일에 둘 다 둘 수 있습니다(0.24.0부터, 이전에는 두 번째 항목이 버려졌습니다). 템플릿은 플러그인을 활성화한 프로필의 모든 문서에서 `state:` 행처럼 `scope` + `path` 아래에 `shape`의 필드를 선언합니다. 프로젝트가 직접 선언한 경로는 자기 행을 그대로 씁니다. 경로에 `fromAttr` 세그먼트가 있는 템플릿은 값을 가져올 호출이 없어 그 자체로는 아무것도 선언하지 않습니다. 활성 플러그인이 선언하지 않은 `shape`는 [`E-PLUGIN-UNKNOWN-SHAPE`](/ko/reference/diagnostics/#e-plugin-unknown-shape)입니다.
-- `providers/*.yaml` — 고정된 스냅숏에 대해 해석되는 id 레지스트리입니다. 선택 항목인 `idShape`는 그 프로바이더 카탈로그의 모든 id가 가져야 하는 형태이며, 형태는 `Ident`(ASCII 글자로 시작하고 글자, 숫자, `_`, `-`가 이어짐) 하나뿐입니다. 다른 값은 플러그인을 로드할 때 거부되고, 형태에 맞지 않는 카탈로그 id는 [`E-PROVIDER-ID-SHAPE`](/ko/reference/diagnostics/#e-provider-id-shape)입니다. 점이 들어간 에셋 id처럼 다른 형태의 id에는 `idShape`를 두지 마세요.
-- `bridge/*.yaml` — 타입이 지정된 런타임 브리지 capability입니다.
-- `defs/*.yaml` — 공유 타입 지정 CEL `@refs`입니다.
-- `assetKinds`(`assetkinds/*.yaml`) — asset id 종류입니다. `sep`으로 이은 `segments`, 또는 `provider` 카탈로그로 정의합니다. 툴체인은 작성된 id만 검증합니다. 세그먼트마다 `const`, enum, 숫자, provider 소속을 확인하고, `segments`가 없는 종류는 `provider`에 있는 id인지 확인합니다. `resolve: query`, `match`, `aliases`, `fallback`, `persistence`는 로드되지만 `lute check` / `lute compile`은 조회 매칭, 별칭 해석, fallback 훅, persistence를 수행하지도 검사하지도 않습니다. 다른 속성으로 id를 찾아 주지 않으며, 없는 훅이나 별칭 provider도 그대로 받아들입니다.
-- `stampAttrs`(`stampattrs/*.yaml`) — 콘텐츠 줄, 디렉티브, 그리고(0.50부터) `<branch>` / `<hub>` / `<choice>`에 붙는 추가 속성입니다. 횡단으로 두거나 `on:`으로 이름 붙은 표면에 한정할 수 있습니다(아래 참고).
-- `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md` — 이름 붙은 enum 도메인, 플러그인이 소유하는 메타 키, 호버 문서입니다.
-- `events/*.yaml` — 퀘스트의 `<on event>`가 이름 붙일 수 있고 `lute trace --event`가 발생시킬 수 있는 월드 이벤트입니다.
-- `occasions/*.yaml` — [비트](/ko/language/beats/)가 응답하는 엔진의 순간입니다(dsl 0.21.0). 각 순간은 프로젝트 엔티티 종류에서 가져온 대상을 위해 발생할 수 있고(dsl 0.22.0), 하나의 승자·제공 목록·시퀀스로 제시되며(dsl 0.23.0), [`raisedWhen`](#계기-게이트-raisedwhen) 조건으로 선택적으로 게이트할 수 있습니다(dsl 0.27.0).
-- `rewardKinds`(`rewardkinds/*.yaml`) — `<reward kind>` 값의 닫힌 집합입니다. 선택적인 [대상 계약](#보상-대상-계약), 추가 속성, 보상을 기록하는 상태 경로(dsl 0.23.0), 그리고(0.50부터) 지급이 적용하는 팩트와 퀘스트 accept([보상 효과](#보상-효과))를 가질 수 있습니다.
-- `cast/*.yaml` — 콘텐츠 줄에서 사용할 수 있는 화자와 표시 이름입니다(dsl 0.23.0).
-- `hostTokens`(`hosttokens/*.yaml`) — 엔진이 렌더 시점에 `{{name}}` 보간에 치환해 넣는 이름입니다(0.50부터, [아래](#호스트-보간-토큰hosttokens) 참고).
-- `lints/*.yaml` — 조언용 [lint 규칙](/ko/tooling/linting/)입니다. `<plugin-id>/<rule-id>`로 네임스페이스되며 capability 스냅숏에서는 제외됩니다.
+- `directives/*.yaml`: `::name` 디렉티브 선언([브리지](/ko/plugins/bridge/) 참고)입니다.
+- `state/*.yaml`: 재사용 가능한 타입 지정 레코드 shape(`stateShapes:`)와 구조화된 경로 템플릿(`stateTemplates:`)입니다. 한 파일에 둘 다 둘 수 있습니다(0.24.0부터, 이전에는 두 번째 항목이 버려졌습니다). 템플릿은 플러그인을 활성화한 프로필의 모든 문서에서 `state:` 행처럼 `scope` + `path` 아래에 `shape`의 필드를 선언합니다. 프로젝트가 직접 선언한 경로는 자기 행을 그대로 씁니다. 경로에 `fromAttr` 세그먼트가 있는 템플릿은 값을 가져올 호출이 없어 그 자체로는 아무것도 선언하지 않습니다. 활성 플러그인이 선언하지 않은 `shape`는 [`E-PLUGIN-UNKNOWN-SHAPE`](/ko/reference/diagnostics/#e-plugin-unknown-shape)입니다.
+- `providers/*.yaml`: 고정된 스냅숏에 대해 해석되는 id 레지스트리입니다. 선택 항목인 `idShape`는 그 프로바이더 카탈로그의 모든 id가 가져야 하는 형태이며, 형태는 `Ident`(ASCII 글자로 시작하고 글자, 숫자, `_`, `-`가 이어짐) 하나뿐입니다. 다른 값은 플러그인을 로드할 때 거부되고, 형태에 맞지 않는 카탈로그 id는 [`E-PROVIDER-ID-SHAPE`](/ko/reference/diagnostics/#e-provider-id-shape)입니다. 점이 들어간 에셋 id처럼 다른 형태의 id에는 `idShape`를 두지 마세요.
+- `bridge/*.yaml`: 타입이 지정된 런타임 브리지 capability입니다.
+- `defs/*.yaml`: 공유 타입 지정 CEL `@refs`입니다.
+- `assetKinds`(`assetkinds/*.yaml`): asset id 종류입니다. `sep`으로 이은 `segments`, 또는 `provider` 카탈로그로 정의합니다. 툴체인은 작성된 id만 검증합니다. 세그먼트마다 `const`, enum, 숫자, provider 소속을 확인하고, `segments`가 없는 종류는 `provider`에 있는 id인지 확인합니다. `resolve: query`, `match`, `aliases`, `fallback`, `persistence`는 로드되지만 `lute check` / `lute compile`은 조회 매칭, 별칭 해석, fallback 훅, persistence를 수행하지도 검사하지도 않습니다. 다른 속성으로 id를 찾아 주지 않으며, 없는 훅이나 별칭 provider도 그대로 받아들입니다.
+- `stampAttrs`(`stampattrs/*.yaml`): 콘텐츠 줄, 디렉티브, 그리고(0.50부터) `<branch>` / `<hub>` / `<choice>`에 붙는 추가 속성입니다. 횡단으로 두거나 `on:`으로 이름 붙은 표면에 한정할 수 있습니다(아래 참고).
+- `enums/*.yaml`, `frontmatter/*.yaml`, `docs/*.md`: 이름 붙은 enum 도메인, 플러그인이 소유하는 메타 키, 호버 문서입니다.
+- `events/*.yaml`: 퀘스트의 `<on event>`가 이름 붙일 수 있고 `lute trace --event`가 발생시킬 수 있는 월드 이벤트입니다.
+- `occasions/*.yaml`: [비트](/ko/language/beats/)가 응답하는 엔진의 순간입니다(dsl 0.21.0). 각 순간은 프로젝트 엔티티 종류에서 가져온 대상을 위해 발생할 수 있고(dsl 0.22.0), 하나의 승자·제공 목록·시퀀스로 제시되며(dsl 0.23.0), [`raisedWhen`](#계기-게이트-raisedwhen) 조건으로 선택적으로 게이트할 수 있습니다(dsl 0.27.0).
+- `rewardKinds`(`rewardkinds/*.yaml`): `<reward kind>` 값의 닫힌 집합입니다. 선택적인 [대상 계약](#보상-대상-계약), 추가 속성, 보상을 기록하는 상태 경로(dsl 0.23.0), 그리고(0.50부터) 지급이 적용하는 팩트와 퀘스트 accept([보상 효과](#보상-효과))를 가질 수 있습니다.
+- `cast/*.yaml`: 콘텐츠 줄에서 사용할 수 있는 화자와 표시 이름입니다(dsl 0.23.0).
+- `hostTokens`(`hosttokens/*.yaml`): 엔진이 렌더 시점에 `{{name}}` 보간에 치환해 넣는 이름입니다(0.50부터, [아래](#호스트-보간-토큰hosttokens) 참고).
+- `lints/*.yaml`: 조언용 [lint 규칙](/ko/tooling/linting/)입니다. `<plugin-id>/<rule-id>`로 네임스페이스되며 capability 스냅숏에서는 제외됩니다.
 
 이 목록 밖의 export 이름은 로드 오류입니다. 모든 export 파일도 엄격하게 읽힙니다(0.24.0부터): 선언이 모르는 키는 무시되지 않고 해당 줄에서 did-you-mean과 함께 `E-PLUGIN-KEY`가 됩니다(0.28.0부터는 `plugin.yaml` 자체도 같은 방식으로 읽습니다). 이는 디렉티브와 그 attrs, state, effects와 bridge, state shape와 template, provider, bridge capability, def, enum, event, frontmatter, asset kind, stamp attribute, reward kind, occasion, cast 항목, lint 모두에 적용됩니다. 예전에는 `{ selct: all }`이 아무 말 없이 `select: first`로 로드되었습니다:
 
-<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single format! literal pins it; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="the loader's E-PLUGIN-KEY line (crates/lute-manifest export_error); no single `format!` literal pins it; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/occasions/o.yaml:3:12: error [E-PLUGIN-KEY] `occasions.inbox` has no key `selct` — did you mean `select`? (its keys: select, target, description, judge, raisedWhen, payload, outsideRun)
 ```
@@ -383,7 +383,7 @@ rewardKinds:
 
 **로드 오류.** 다음은 모두 항목 위치의 `E-PLUGIN-PARSE`이며 플러그인을 로드하지 못합니다:
 
-<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate write! calls, so no single format! literal spans a line" -->
+<!-- lute-diagnostics unverified="verbatim lute check --project output; ManifestError::RewardAttr (crates/lute-manifest/src/validate.rs) writes the `reward kind … declares attribute …` head and each fault's tail with separate `write!` calls, so no single `format!` literal spans a line" -->
 ```
 ./plugins/acme.stage/rewardkinds/r.yaml:5:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `amount`, which `<reward>` already has (`id`, `kind`, `target`, `amount`, `when`, `outcome`) — give it another name
 ./plugins/acme.stage/rewardkinds/r.yaml:6:9: error [E-PLUGIN-PARSE] reward kind `BADGE` declares attribute `rarity` as `string` with `default: 3`, which is not of type `string` — give a default of the declared type
@@ -610,12 +610,12 @@ lower: { kind: builtin, name: <hook> }     # a named core hook
 
 `builtin` 이름은 코어가 자체 디렉티브에 등록한 훅 중 하나여야 합니다. `actorStage`, `cameraTransform`, `clearStage`, `end`, `jump`, `label`, `sequence`가 해당합니다. 다른 이름이면 플러그인 로드 시 did-you-mean과 함께 `E-PLUGIN-PARSE`가 발생하며, 패스스루를 사용하려면 `lower:`를 생략하라는 안내가 나옵니다. 0.24.0 이전에는 등록되지 않은 이름이 조용한 패스스루로 낮춰졌고, 배포된 브리지 예제는 존재하지 않는 훅(`bridgeMinigame`, `bridgeServe`, …)을 지정했습니다. 브리지 디렉티브에는 `lower:`가 필요 없습니다. `bridge: { service, operation }`이 호출을 바인딩합니다([브리지](/ko/plugins/bridge/) 참조).
 
-<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several format! pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
+<!-- lute-diagnostics unverified="built in crates/lute-manifest/src/schema.rs from several `format!` pieces and wrapped in the loader's E-PLUGIN-PARSE line; copied verbatim from lute check --project output" -->
 ```
 ./plugins/demo.pack/directives/d.yaml:6:5: error [E-PLUGIN-PARSE] directives[1]: `clearStag` is not a builtin lowering hook (did you mean `clearStage`?); the core registers actorStage, cameraTransform, clearStage, end, jump, label, sequence; omit `lower:` for the generic `kind: "plugin"` passthrough
 ```
 
-`record` 형식은 **control-flow가 아닌 9개의 스테이징 종류** — `bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence` — 중 하나를 대상으로 하며, 각 대상 필드를 `fromAttr` 참조 또는 리터럴에 바인딩합니다.
+`record` 형식은 **control-flow가 아닌 9개의 스테이징 종류**(`bg`, `music`, `sfx`, `vfx`, `actor`, `camera`, `cg`, `video`, `sequence`) 중 하나를 대상으로 하며, 각 대상 필드를 `fromAttr` 참조 또는 리터럴에 바인딩합니다.
 
 ```yaml
 directives:
@@ -646,8 +646,8 @@ directives:
 
 두 오류는 모두 **조립에서**, 무엇이든 낮춰지기 전에 잡힙니다. 검증에 실패한 선언은 컴파일러에 도달하지 않습니다.
 
-- **`E-LOWER-RECORD-UNKNOWN`** — `record:`가 9개 외의 항목을 지정합니다.
-- **`E-LOWER-RECORD-FIELD`** — 대상 필드가 해당 레코드 종류에 없거나, `fromAttr`가 디렉티브에 선언되지 않은 속성을 지정합니다.
+- **`E-LOWER-RECORD-UNKNOWN`**: `record:`가 9개 외의 항목을 지정합니다.
+- **`E-LOWER-RECORD-FIELD`**: 대상 필드가 해당 레코드 종류에 없거나, `fromAttr`가 디렉티브에 선언되지 않은 속성을 지정합니다.
 
 <!-- lute-diagnostics -->
 ```
@@ -702,10 +702,10 @@ profiles:
       arcia.minigame: { resultScope: scene, allowedKinds: [rhythm, timing] }
 ```
 
-`plugins`는 플러그인 id에서 타입이 지정된 옵션 객체로 매핑되는 **맵**입니다(또는 `true`로 지정하면 기본값으로 정규화됩니다). 유효한 키가 있으면 플러그인이 **활성화**됩니다 — `plugins.use` 목록은 없습니다. 선택 및 병합 규칙은 [프로필](/ko/plugins/profiles/)을 참조하세요.
+`plugins`는 플러그인 id에서 타입이 지정된 옵션 객체로 매핑되는 **맵**입니다(또는 `true`로 지정하면 기본값으로 정규화됩니다). 유효한 키가 있으면 플러그인이 **활성화**됩니다. `plugins.use` 목록은 없습니다. 선택 및 병합 규칙은 [프로필](/ko/plugins/profiles/)을 참조하세요.
 
 ## 해석 및 capability 스냅숏
 
 동일하게 설치된 플러그인, 선택한 프로필, 씬 프런트매터가 주어지면 해석 결과는 **바이트 단위로 동일한** capability 스냅숏을 생성합니다. 해석에는 다음 순서를 정확히 적용합니다: `lute.core` → `profiles.global` → 선택한 프로필의 `extends` 체인(부모 먼저) → 선택한 프로필 → 씬 로컬 `plugins:` → 의존성 폐쇄. 스칼라 옵션은 재정의하고, 맵은 깊게 병합하며, 목록은 교체합니다.
 
-스냅숏은 `plugins`, `enums`, `providers`, `stateShapes`, `stateTemplates`, `assetKinds`, `directives`, `bridgeCapabilities`, `frontmatter`, `events`, `stampAttrs`, `diagnostics` 등을 담은 하나의 불변 아티팩트입니다. 스냅숏의 `capabilitySnapshot`은 해석된 전체 표면에 대한 콘텐츠 해시입니다 — 플러그인 id+버전과 병합된 옵션 객체, 그리고 그 안의 모든 디렉티브, 열거형, 프로바이더, 상태 셰이프, 브리지 capability, def, 프런트매터 키, 스탬프 속성을 포괄합니다. 값이 채워진 필드가 조금이라도 달라지면 다른 해시가 생성되며, `lute.core`에 디렉티브를 추가하면 모든 프로젝트에서 해시가 바뀝니다. 생성되는 모든 아티팩트에는 해당 아티팩트가 대상으로 하는 `capabilitySnapshot`이 스탬프되고, 소비자는 일치하지 않는 스탬프를 거부합니다. 프로바이더는 **스냅숏 우선**입니다. 필요한 카탈로그 데이터가 없으면 컴파일러는 실패하지만 네트워크에서 절대로 대기하지 않으며, LSP는 잘못된 *unknown-id* 오류 대신 *catalog-stale* 진단과 함께 오래된 스냅숏을 유지합니다.
+스냅숏은 `plugins`, `enums`, `providers`, `stateShapes`, `stateTemplates`, `assetKinds`, `directives`, `bridgeCapabilities`, `frontmatter`, `events`, `stampAttrs`, `diagnostics` 등을 담은 하나의 불변 아티팩트입니다. 스냅숏의 `capabilitySnapshot`은 해석된 전체 표면에 대한 콘텐츠 해시입니다. 플러그인 id+버전과 병합된 옵션 객체, 그리고 그 안의 모든 디렉티브, 열거형, 프로바이더, 상태 셰이프, 브리지 capability, def, 프런트매터 키, 스탬프 속성을 포괄합니다. 값이 채워진 필드가 조금이라도 달라지면 다른 해시가 생성되며, `lute.core`에 디렉티브를 추가하면 모든 프로젝트에서 해시가 바뀝니다. 생성되는 모든 아티팩트에는 해당 아티팩트가 대상으로 하는 `capabilitySnapshot`이 스탬프되고, 소비자는 일치하지 않는 스탬프를 거부합니다. 프로바이더는 **스냅숏 우선**입니다. 필요한 카탈로그 데이터가 없으면 컴파일러는 실패하지만 네트워크에서 절대로 대기하지 않으며, LSP는 잘못된 *unknown-id* 오류 대신 *catalog-stale* 진단과 함께 오래된 스냅숏을 유지합니다.

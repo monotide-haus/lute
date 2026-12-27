@@ -1,6 +1,6 @@
 ---
 title: Beats
-description: "Scenes, lore entries, and bundled <beat> blocks that answer engine occasions — the scene frontmatter keys on, target, when, priority, once, also, spentBy, and for, the entry attributes on=, priority=, once=, spentBy=, and for=, beat bundles in a lore document, occasion target domains and kind targets, once-per-member beats (for=), occasion payloads, select: first / all / sequence, how eligible beats are ordered and presented, and what the checker proves about them (E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
+description: "Scenes, lore entries, and bundled <beat> blocks that answer engine occasions: the scene frontmatter keys on, target, when, priority, once, also, spentBy, and for, the entry attributes on=, priority=, once=, spentBy=, and for=, beat bundles in a lore document, occasion target domains and kind targets, once-per-member beats (for=), occasion payloads, select: first / all / sequence, how eligible beats are ordered and presented, and what the checker proves about them (E-BEAT-ATTR, E-OCCASION-UNKNOWN, E-BEAT-UNREACHABLE, W-BEAT-SHADOWED, W-BEAT-PRIORITY-TIE, W-BEAT-ONCE-RUN-USER, W-ENTRY-WRITE-REREAD)."
 ---
 
 A lot of games do not advance on a clock. The story moves when something happens: a hub visit,
@@ -116,7 +116,7 @@ spend an entry by its own read flags rather than by a presentation record:
 
 | `once` | Not eligible while | Eligible again |
 |---|---|---|
-| absent | never spent | — |
+| absent | never spent | not applicable |
 | `run` | `entry.<id>.read` is set: it was read this run | at the next run, which resets `read` |
 | `user` | `entry.<id>.everRead` is set: it was read in any run | never |
 | `day` | it was presented earlier this clock day | on the next day |
@@ -138,7 +138,7 @@ repeatable entry beat that writes is therefore a counter that stops at one, and 
 first such write, naming the remedies for the entry's shape; an `::assert` is exempt, since the
 fact holds for the rest of the run either way. Give `achillesBark1` a `::set{run.nagged += 1}`:
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="achillesBark1">` has no `once`, so every raise of `talk` can present it again in a run, but its `::set` applies on the first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="talk" target="npc.achilles" once="false">` — a beat's writes apply each time it is presented; for one application per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.achillesBark1.read"`
 ```
@@ -436,8 +436,8 @@ condition holds, and from then on it is spent:
 
 A scene writes it in frontmatter (`spentBy: "holds('solved', ['valves'])"`), an entry and a bundle beat
 as an attribute (`spentBy="…"`). The condition may read anything a `when` may. It is a latch:
-once it has held — in the settled world after any settle of the playthrough (every presentation,
-engine write, clock move and new run), or when the beat is judged — the beat is spent, and a
+once it has held, whether in the settled world after any settle of the playthrough (every presentation,
+engine write, clock move and new run) or when the beat is judged, the beat is spent, and a
 condition that turns false again does not bring it back. The latch looks only once a settle is
 done, so a `start="true"` quest is already `active` when it first reads it, never the `unset` it
 had a moment before. For a [kind beat](#kind-targets) or a

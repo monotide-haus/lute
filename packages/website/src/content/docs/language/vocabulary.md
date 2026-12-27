@@ -1,10 +1,10 @@
 ---
 title: Content vocabulary
-description: "The compiler declares the content-vocabulary slots and ships no members — how a project declares its own emotions, actions, anchors, costumes, camera framings and moves, transitions, CG layouts, sequences, music playback, moods, VFX types and text styles, the three declaration routes and their precedence, and the exits:/stops:/default: member semantics."
+description: "The compiler declares the content-vocabulary slots and ships no members: how a project declares its own emotions, actions, anchors, costumes, camera framings and moves, transitions, CG layouts, sequences, music playback, moods, VFX types and text styles, the three declaration routes and their precedence, and the exits:/stops:/default: member semantics."
 ---
 
 Lute is a general authoring toolchain; your game is a consumer of it. So a concrete list of
-emotions does not live in the compiler — **the compiler declares the vocabulary *slots*, and your
+emotions does not live in the compiler. **The compiler declares the vocabulary *slots*, and your
 project declares the *members*.** Since language `0.9.0` the built-in `lute.core` plugin ships an
 empty `enums:`; there is no baseline list to override, repudiate, or work around.
 
@@ -50,7 +50,7 @@ camera shakes declares `cameraMove: [shake]` and writes `::camera{move="shake"}`
 [Core directives](/language/directives/#staging-vocabulary-is-the-projects).
 
 **Not vocabulary.** `::cg{display}` and `::video{display}` stay `{ enum: [show, hide] }` declared
-inline on the directive — a two-member pairing the engine dispatches on, not a shared vocabulary. The
+inline on the directive: a two-member pairing the engine dispatches on, not a shared vocabulary. The
 delivery flags `{mono}` / `{os}` / `{vo}`, the reserved `narrator` speaker, the core text modifiers
 `:pause` / `:speed`, and the `::end` tag are grammar.
 
@@ -78,28 +78,28 @@ enums:
   textStyle: [emphasis, whisper]
 ```
 
-`volume` members are **absolute levels**, an ordered scale of degree like `silent, quiet, normal, loud, full` — never moves relative to the current level: writing `quiet` twice plays at the `quiet` level, not quieter (0.42). A player turns each member into a gain through the `volumes:` table of [`player.bindings.yaml`](/player/bindings/). Before 0.42 the documented scale was `silent, down, normal, up, full`; `lute fix` renames `down` → `quiet` and `up` → `loud` in a project whose `volume` domain is exactly that old scale, and leaves a project's own levels alone ([`lute fix`](/tooling/cli/#fix)).
+`volume` members are **absolute levels**, an ordered scale of degree like `silent, quiet, normal, loud, full`, never moves relative to the current level: writing `quiet` twice plays at the `quiet` level, not quieter (0.42). A player turns each member into a gain through the `volumes:` table of [`player.bindings.yaml`](/player/bindings/). Before 0.42 the documented scale was `silent, down, normal, up, full`; `lute fix` renames `down` → `quiet` and `up` → `loud` in a project whose `volume` domain is exactly that old scale, and leaves a project's own levels alone ([`lute fix`](/tooling/cli/#fix)).
 
 There are **three routes** to that block, and all three go through the same parser and the same
 validator.
 
-1. **Inline** — in the using document's own frontmatter. `enums:` is a universal frontmatter key, so
+1. **Inline**: in the using document's own frontmatter. `enums:` is a universal frontmatter key, so
    any document (scene, quest, schema) may declare the vocabulary it uses right where it uses it.
    This is the only route open to a single-file author and to the playground, which checks one
    in-memory document and can resolve no import.
-2. **Imported** — in a project schema reached through `uses:` or `extends:` (see
+2. **Imported**: in a project schema reached through `uses:` or `extends:` (see
    [State schemas](/state/schemas/) and [Imports](/language/imports/)). The route a multi-document
    project should prefer: declare once at the root and let every document reach the same members.
    [`docs/examples/base.schema.yaml`](https://github.com/journeyWorker/lute/blob/main/docs/examples/base.schema.yaml)
    is one.
-3. **Plugin** — in a capability plugin's `enums` export (see [Manifests](/plugins/manifests/)). The
+3. **Plugin**: in a capability plugin's `enums` export (see [Manifests](/plugins/manifests/)). The
    route an engine or genre pack uses to ship a vocabulary to every project that activates it.
    [`showcase.pack`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/plugins/showcase.pack/enums/vocabulary.yaml)
-   is one. Unlike the other two it surfaces on the capability snapshot — it lands under
+   is one. Unlike the other two it surfaces on the capability snapshot: it lands under
    `lute context --json`'s `enums` and so moves `capabilitySnapshot`, where the two project routes
    land under the separate `projectEnums` key and move neither.
 
-Declaration is **per project root** — a directory with a `lute.project.yaml`. A sibling root's
+Declaration is **per project root**, a directory with a `lute.project.yaml`. A sibling root's
 declaration never reaches into yours.
 
 :::note
@@ -115,7 +115,7 @@ relying on the plugin route reports `E-DOMAIN-UNKNOWN`.
 The two clashes behave differently, and the difference is worth reading twice.
 
 **A project route against a plugin is `E-DOMAIN-DUP`, and the plugin wins.** This holds for *both*
-project routes — an inline `enums:` block and an imported schema's are treated the same way. The
+project routes: an inline `enums:` block and an imported schema's are treated the same way. The
 project entry is dropped and reported, so subsequent values are judged against the plugin's members:
 
 <!-- lute-diagnostics -->
@@ -135,7 +135,7 @@ error [E-BAD-ENUM] `furious` is not a valid value for `emotion` of `::narrator`
 Pick one route per slot. Since the core ships no members, this only ever fires against a plugin you
 activated.
 
-**Inline against imported is not a clash — the inline declaration wins, and it must be a
+**Inline against imported is not a clash. The inline declaration wins, and it must be a
 superset.** A document may re-declare a slot its schema already declares in order to *add* members,
 and the inline list then governs. Dropping a member the base declared is
 `E-EXTENDS-RELATION-SIG`:
@@ -152,11 +152,11 @@ This is deliberately **not** `E-DOMAIN-DUP`. That code is reserved for clashes i
 
 Two slots have members the compiler *branches on*, and it will not guess which.
 
-- **A declaration of `action` MUST supply `exits:`** — the members that end a character's presence on
-  stage. A member listed there lowers to an `actor` record carrying `exit: true`; a member not listed
+- **A declaration of `action` MUST supply `exits:`** (the members that end a character's presence on
+  stage). A member listed there lowers to an `actor` record carrying `exit: true`; a member not listed
   does not.
-- **A declaration of `anchor` MUST supply `default:`** — the member used when a character is shown
-  without an explicit anchor. It is injected as an `actor` record with
+- **A declaration of `anchor` MUST supply `default:`** (the member used when a character is shown
+  without an explicit anchor). It is injected as an `actor` record with
   `provenance.by: "auto-anchor-on-show"`.
 
 Both used to be hardcoded: exits were detected by name (`fadeOut*` / `exit*` / `hide`) in two
@@ -182,7 +182,7 @@ Neither key is serialized into the artifact. The compiler has already resolved t
 
 `lute init` scaffolds a starter vocabulary covering `emotion`, `anchor`, `action`, `mood`,
 `volume`, `musicPlayback` and `vfxType` into a `vocabulary.schema.yaml` the generated scene
-imports — an opinionated template, not a rule, in a file you own and edit. Add the camera, CG,
+imports. It is an opinionated template, not a rule, in a file you own and edit. Add the camera, CG,
 costume, sequence and text-style slots when the project first stages one.
 
 `lute doctor --project <DIR>` reports which slots a root has declared, with the member semantics inline:
@@ -209,7 +209,7 @@ lute doctor — demo
 A root that declares nothing reports `vocabulary slots declared: none`.
 
 For a project that declares inline or through `uses:`/`extends:`, the compiled artifact's `enums`
-array becomes populated — the artifact is self-describing about the vocabulary it was compiled
+array becomes populated: the artifact is self-describing about the vocabulary it was compiled
 against. A plugin-supplied vocabulary does **not** appear there; it is capability surface, and shows
 up in `capabilitySnapshot` and `lute context --json`'s `enums` instead. Either way this is an
 artifact-*content* change only: the vocabulary work added, renamed, and moved no IR field.
@@ -225,7 +225,7 @@ State it plainly, because it will bite someone. **A component's own `uses:` and 
 
 So a component naming a slot only *it* declares passes standalone and fails through a `::use`:
 
-<!-- lute-diagnostics unverified="deliberately abridged — both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
+<!-- lute-diagnostics unverified="deliberately abridged: both quotes elide the component's path (`…/c.component.lute`) and the tail of the shared E-DOMAIN-UNKNOWN sentence (`— …`) because the block exists to show the `component ... (...):` prefix, not the message it prefixes; the unabridged sentence is pinned at vocabulary.md:14" -->
 ```
 $ lute check c.component.lute      # its own uses: declares emotion, its own inline enums: declares vfxType
 ok: c.component.lute (0 warning(s))
@@ -236,13 +236,13 @@ s.lute:1:1: error [E-DOMAIN-UNKNOWN] component `reaction` (…/c.component.lute)
 failed: s.lute (2 error(s), 0 warning(s))
 ```
 
-The diagnostic anchors at the `::use` site — the importing document's frontmatter — with a prefix
+The diagnostic anchors at the `::use` site (the importing document's frontmatter) with a prefix
 naming the component and its file.
 
 **Consumers own the vocabulary imports.** The practical rule: keep the declaration at the project
 root and let both the scene and the component reach the same one, which is what `docs/examples` does.
-A *component schema* surface — a component declaring its own imports and `::use` carrying them into
-the expansion — is a named future direction filed separately, not part of this release.
+A *component schema* surface (a component declaring its own imports and `::use` carrying them into
+the expansion) is a named future direction filed separately, not part of this release.
 
 This is a *scoping* limit, not a checking divergence. Every content-line rule now runs on both
 routes: `0.9.0` closed five stages of `check()` that used to be root-only, so a component body no

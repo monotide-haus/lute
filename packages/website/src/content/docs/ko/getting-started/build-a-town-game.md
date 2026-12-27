@@ -1,6 +1,6 @@
 ---
 title: 마을 게임 만들기
-description: Lute와 player-web으로 시계가 있는 작은 마을을 만듭니다 — 결말, 두 번째 회차, 한국어 번역까지.
+description: Lute와 player-web으로 시계가 있는 작은 마을을 만듭니다. 결말, 두 번째 회차, 한국어 번역까지 다룹니다.
 ---
 
 이 튜토리얼에서는 작은 Stardew 스타일 마을 **Quayside**를 만듭니다. 완성된
@@ -493,7 +493,7 @@ player-web에서는 5단계의 발생 외에 호스트 코드 없이 두 번째 
    a community hall"을 고릅니다. `terminal`이 성립하고 플레이어는 `restore` 결말
    화면("The Hall Opens")을 보여 줍니다.
 2. **lineage 기록.** 세션이 그 `ended` 출력을 제시하면 플레이어는 런타임
-   스냅숏 — user tier와 끝난 런의 값을 담은 **lineage** — 을 떠서 프로필에 바로
+   스냅숏, 즉 user tier와 끝난 런의 값을 담은 **lineage**를 떠서 프로필에 바로
    저장하고 이전 것을 대체합니다.
 3. **새 게임.** 타이틀로 돌아간 뒤(끝난 런에서는 확인 창이 없습니다) 새 게임을
    누릅니다. 세션이 `ended`에 있으므로 새 게임은 `newRun`을 보낸 뒤 `start`를
@@ -648,8 +648,8 @@ something to mend or trade.") 다시 컴파일합니다. 한국어 텍스트는 
 보고합니다.
 
 **플레이어에서.** `--locale-bundle`로 컴파일한 `bundle/`을 5단계의 `bundleUrl`로
-제공합니다. Settings 화면의 Locale 행은 원본 locale — `contentLang`에서 온
-`en` — 을 먼저, 그다음 컴파일된 locale(여기서는 `ko`)을 보여 줍니다. 새
+제공합니다. Settings 화면의 Locale 행은 원본 locale(`contentLang`에서 온
+`en`)을 먼저, 그다음 컴파일된 locale(여기서는 `ko`)을 보여 줍니다. 새
 프로필은 `en`으로 시작합니다. 런 도중 `ko`를 고르면 다음 줄, 선택지 라벨,
 `closingBell` 프롬프트, 백로그가 새 게임 없이 한국어로 바뀝니다. 화자 이름은
 현지화하지 않습니다. locale은 마운트 옵션이 아니라 설정(`settings.locale`)입니다.

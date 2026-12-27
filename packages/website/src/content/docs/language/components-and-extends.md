@@ -1,6 +1,6 @@
 ---
 title: Components & extends
-description: Two reuse mechanisms — reusable content components invoked with ::use, including string params that carry a sentence into each call site, speaker params a body speaks as with @@who, param defaults, a body that reads its own plugin directive results, guarded ::use, and effects components that write state — and extends schema composition with base-layer override precedence.
+description: Two reuse mechanisms. Reusable content components are invoked with ::use, including string params that carry a sentence into each call site, speaker params a body speaks as with @@who, param defaults, a body that reads its own plugin directive results, guarded ::use, and effects components that write state. The extends key composes schemas with base-layer override precedence.
 ---
 
 Lute has three reuse mechanisms, each for a different thing: `defs` reuse typed CEL *values*,
@@ -10,7 +10,7 @@ components and schema `extends:` composition.
 ## Reusable content components
 
 A **component** is a named, parameterized block of lines and staging that is expanded inline
-wherever it is invoked. It lives in its own **component file** — a `.lute` document whose
+wherever it is invoked. It lives in its own **component file**, a `.lute` document whose
 frontmatter declares `component: <name>` and, optionally, `params:` (typed exactly like a
 [def param](/language/params/), plus, since 0.24.0, the [`speaker`](#speaker-params) type). The body is a **presentational template**, unless the file
 declares [`effects: true`](#components-that-write-state-effects-true).
@@ -32,20 +32,20 @@ uses: ../base.schema.yaml
 *(From [`docs/examples/components/greet.component.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/components/greet.component.lute).)*
 
 A parameter is referenced as `@<param>` in ref and attribute positions, and inside content text via
-`{{@param}}` interpolation. `@who` binds to the invocation argument at expansion time — it is legal
+`{{@param}}` interpolation. `@who` binds to the invocation argument at expansion time. It is legal
 in the `character` position because that attribute is `string`-typed.
 
 An `{{…}}` interpolation in a component line renders an **`int`, `double`, bool, or enum** param (§7.6) and,
 since dsl 0.23.0, a **`string`** param whose argument is a literal. So `who: string` above could
 also appear as `{{@who}}` in a line. See [Sentences in string params](#sentences-in-string-params).
 
-The `uses:` line is the component's own [content vocabulary](/language/vocabulary/) import — since
+The `uses:` line is the component's own [content vocabulary](/language/vocabulary/) import. Since
 `0.9.0` `action="fadeInUp"` resolves against a declared `action` domain, and a component file has
 to reach one to check on its own. Through `::use` it is the **importing** document's vocabulary that
 applies (see [the known limitation](/language/vocabulary/#known-limitation-a-component-body-resolves-against-the-importing-document)), so both sides declare it.
 
 A scene imports components via a `components:` frontmatter key (canonicalized, cycle-checked, and
-diamond-deduped like `uses:` — see [Imports](/language/imports/)), then invokes one with the
+diamond-deduped like `uses:`, see [Imports](/language/imports/)), then invokes one with the
 reserved built-in directive **`::use`**:
 
 ```lute check="docs/examples/components/scene.lute"
@@ -78,7 +78,7 @@ They MUST NOT be component parameter names: `at` is the timeline clip offset and
 of the component do not repeat that parameter diagnostic. Beat-template header
 keys keep their existing reservation rule.
 
-An argument may also be a **def of the calling document** — `::use{component="greet" tier=@mood}`.
+An argument may also be a **def of the calling document**, as in `::use{component="greet" tier=@mood}`.
 The component still reads no state itself; the caller's def is where the state read lives, and it
 is checked where it lands:
 
@@ -145,7 +145,7 @@ name. Before 0.26.0 the placeholder record was dropped and the braces shipped as
 To pass a literal `{{` instead, escape it as in a line, written with the attribute string's own
 backslash escape: `to="you, \\{{userName}}"` is the value `you, \{{userName}}`, which the line reads
 as a literal `{{` (lute 0.47.1), so the text shows `To you, {{userName}}!` and has no placeholder.
-The escape is judged on the decoded value — an odd run of backslashes before `{{` makes it literal —
+The escape is judged on the decoded value (an odd run of backslashes before `{{` makes it literal),
 so `to="\\\\{{userName}}"` passes one backslash and keeps the placeholder.
 
 A single backslash (`p="\{{"`) is `E-STRING-ESCAPE` at the argument, since a `::use` argument does
@@ -166,8 +166,8 @@ the line-text message ([Literal `{{`](/language/dialogue-and-cast/#inline-text-m
 
 A component body is **presentational**: lines, staging directives, and `@param` refs only. It may
 **not** read scene/run state, may **not** write it unless the file declares
-[`effects: true`](#components-that-write-state-effects-true), and may **not** contain logic blocks (`E-COMPONENT-BODY`) —
-pass values in through params instead (a caller's def is a legal argument, above). A def is no
+[`effects: true`](#components-that-write-state-effects-true), and may **not** contain logic blocks (`E-COMPONENT-BODY`).
+Pass values in through params instead (a caller's def is a legal argument, above). A def is no
 exception: `@narrator{when="@late"}` in a body is `E-COMPONENT-STATE` at `@late`, once, in the
 component's own check, and the message names the param that carries it in,
 `late: { type: bool, default: "@late" }`. Declaring it changes nothing in the body, and each
@@ -245,8 +245,8 @@ entities:
 `uses:` the shared schema, and the declaration that counts is the host's.)
 
 The writes belong to the **host**. Each one is checked at every `::use` against the host document's
-schema — an undeclared path, a `::set` of the wrong type, an `owner: engine` path, a relation's
-vocabulary and domain, permissions — and the error is reported at the `::use`. A host whose schema
+schema (an undeclared path, a `::set` of the wrong type, an `owner: engine` path, a relation's
+vocabulary and domain, permissions), and the error is reported at the `::use`. A host whose schema
 declares no `run.approval` gets:
 
 <!-- lute-diagnostics -->
@@ -551,9 +551,9 @@ state:
 *(From [`docs/examples/child.schema.yaml`](https://github.com/journeyWorker/lute/blob/main/docs/examples/child.schema.yaml) and [`base.schema.yaml`](https://github.com/journeyWorker/lute/blob/main/docs/examples/base.schema.yaml).)*
 
 Precedence, low → high: a document's `extends` bases (recursively) < its `uses` peers < its own
-inline `state:`/`defs:`. When the extending layer redeclares a base name, it **overrides** it — no
+inline `state:`/`defs:`. When the extending layer redeclares a base name, it **overrides** it, with no
 duplicate error. A `defs` entry is replaced wholesale. A `state` entry is overridden too, but
 because persisted state must keep a stable type, an override that changes the declared **type** is
 `E-EXTENDS-STATE-TYPE`; a `default`-only refinement (same type) is allowed silently. `extends` edges
-share the same DAG discipline as `uses:` — cycles, missing files, and parse errors reuse the
+share the same DAG discipline as `uses:`. Cycles, missing files, and parse errors reuse the
 `E-USES-*` diagnostics.

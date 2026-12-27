@@ -1,6 +1,6 @@
 ---
 title: Linting
-description: "lute lint — advisory, per-project editorial lints (L-* codes) configured in lute.lint.yaml: the seven core rules, project-local custom rules, plugin lint exports, the metric tables rules read, the display-name advisory W-DISPLAY-NAME-DUP (dsl 0.26.0), and the exit-code contract."
+description: "lute lint, the advisory per-project editorial lints (L-* codes) configured in lute.lint.yaml: the seven core rules, project-local custom rules, plugin lint exports, the metric tables rules read, the display-name advisory W-DISPLAY-NAME-DUP (dsl 0.26.0), and the exit-code contract."
 ---
 ## Machine-readable output
 
@@ -56,8 +56,8 @@ custom:
 | `rules` | map | `{}` | Per-rule level and option overrides for core and active plugin rules. |
 | `custom` | list of rules | `[]` | Project-local declarative CEL rules. |
 
-A `rules` map entry may be either a level shorthand—for example,
-`my-plugin/variant-coverage: off`—or `{ level, options }`. Levels are `off`,
+A `rules` map entry may be either a level shorthand (for example,
+`my-plugin/variant-coverage: off`) or `{ level, options }`. Levels are `off`,
 `hint`, `info`, `warn`, and `error`, mapping to diagnostic severities Hint, Info,
 Warning, and Error. `off` disables the rule. An omitted level retains that rule's
 default. Options deep-merge over the rule's declared defaults; scalar values
@@ -88,7 +88,7 @@ The lint CEL fragment is ground-only: no `@ref` or `$` DSL tokens, state paths,
 or macros (`filter`, `map`, `exists`). It supports the shared ground-operation
 semantics, metric-path selection and map indexing, and `size()` for strings,
 lists, and maps. An unresolved field, type mismatch, or non-boolean `when` result
-is `E-LINT-EXPR`, reported once at the rule declaration, and skips that rule—it is
+is `E-LINT-EXPR`, reported once at the rule declaration, and skips that rule. It is
 never a silent pass.
 
 Since 0.50 the fragment also has the standard CEL string members
@@ -241,9 +241,9 @@ lints:
 
 A rule keeps **one open slot** per scope and makes one pass over the scope's nodes in document order:
 
-- **`scope: body`** (the default): each body's direct children, in order — siblings only. Every body (a section, a `<choice>`, a `<match>` arm) is its own scope.
-- **`scope: section`**: every node of one section or top-level declaration in document order, at every depth — the unit at which `node.preceding` resets. It is document order, not paths: an `open` in one `<choice>` pairs with a `close` in its sibling.
-- **`scope: document`** (since 0.53): one slot for the whole document — every row of every section and top-level declaration, at every depth, in document order. It is the `section` walk without the reset at each `##` heading or declaration, so a pair may open in one section and close in a later one, or in a later top-level declaration.
+- **`scope: body`** (the default): each body's direct children, in order (siblings only). Every body (a section, a `<choice>`, a `<match>` arm) is its own scope.
+- **`scope: section`**: every node of one section or top-level declaration in document order, at every depth, which is the unit at which `node.preceding` resets. It is document order, not paths: an `open` in one `<choice>` pairs with a `close` in its sibling.
+- **`scope: document`** (since 0.53): one slot for the whole document, covering every row of every section and top-level declaration, at every depth, in document order. It is the `section` walk without the reset at each `##` heading or declaration, so a pair may open in one section and close in a later one, or in a later top-level declaration.
 
 For each node:
 
@@ -372,7 +372,7 @@ failed: scenes/walk.lute (1 error(s), 0 warning(s))
 
 `pair` rules run in the same node walk as `node` rules, in `lute lint` and in the language server, with each rule evaluated at its node and nothing stored per node; the walk runs when a `node` or a `pair` rule is active. The first `E-LINT-EXPR` in a rule's predicates stops that rule for the document, as for a `node` rule. The state machine's own overhead is linear: at most three predicate calls per `pair` rule per node, and constant slot work. What a predicate does is not claimed linear: `size()` of a long string, for example, is counted by character, so a predicate that reads N characters at each of N nodes costs N². The work counters report which is which: `pair_evals` (predicate invocations) and `pair_slots` (slot opens, closes and frame pushes), and `eval_chars` for the characters a string operation scans. A `pair` rule changes no IR, event, snapshot or `capabilitySnapshot`, and carries no semantic id.
 
-**Lint cost (0.53).** `lute lint` builds the project's shared data once per run and reads only its operands, the manifest, the plugins, the providers and the imports they reach — never the other documents of the project. A rule that is off costs nothing per document; with none active the engine returns before any per-document work. `LUTE_STATS=input-cache` shows the build counts (see [Cost counters](/tooling/cli/#cost-counters-lute_stats)). An unrelated unreadable sibling no longer fails a lint run, and an unreadable operand is reported as its own I/O error (see [`lute lint`](/tooling/cli/#lint)).
+**Lint cost (0.53).** `lute lint` builds the project's shared data once per run and reads only its operands, the manifest, the plugins, the providers and the imports they reach, and never the other documents of the project. A rule that is off costs nothing per document; with none active the engine returns before any per-document work. `LUTE_STATS=input-cache` shows the build counts (see [Cost counters](/tooling/cli/#cost-counters-lute_stats)). An unrelated unreadable sibling no longer fails a lint run, and an unreadable operand is reported as its own I/O error (see [`lute lint`](/tooling/cli/#lint)).
 
 ## Metric tables
 
@@ -393,16 +393,16 @@ scalar counts.
 enclosing document's value so a section rule can scope itself without another
 binding: `scene` for a linear scene, `beat` for a scene with `on:` (a
 [beat](/tooling/play/) answering an occasion), `component` for a document
-declaring `component:`, and otherwise its authored `kind:` — `quest`, `lore`, or
-any other value. A rule meant for linear episodes guards on
+declaring `component:`, and otherwise its authored `kind:` (`quest`, `lore`, or
+any other value). A rule meant for linear episodes guards on
 `scene.kind == "scene"`; the three core rules below that encode linear-VN norms
 already do. A scene that the manifest's `chapters:` lists is a `beat` too, by the
-`on:` its chain gives it — including one that continues the scene before it in
+`on:` its chain gives it. That includes one that continues the scene before it in
 the same raise of a `select: sequence` occasion, on the stage that scene set.
 
 `scene.directives` and `section.firstStagingTag` count **staging** directives only:
 `::accept`, `::use`, `::end`, `::label`, and `::jump` present nothing, so they are
-skipped — a section that opens with `::accept{quest="…"}` followed by `::bg` has
+skipped. A section that opens with `::accept{quest="…"}` followed by `::bg` has
 `firstStagingTag == "bg"`.
 
 `scene.dialogueRatio` is `dialogueLines / bodyNodes`, or `0.0` when there are no
@@ -454,8 +454,8 @@ asset-exists:
 
 Any other key shape is `E-LINT-CONFIG`. Only literal strings are checked, and `sentinels` apply. A `<tag>` finding reads as before; the others name their source, `` (`@mira` attribute `assetId`) `` for a line attribute and `` (`::sfx` attribute `voiceAssetId`) `` for a directive attribute.
 
-Since 0.22.0 the three linear-VN rules — `dialogue-ratio`,
-`scene-length-spread`, and `section-starts-with-background` — judge only linear
+Since 0.22.0 the three linear-VN rules (`dialogue-ratio`,
+`scene-length-spread`, and `section-starts-with-background`) judge only linear
 scenes. A beat is presented into a moment the engine has already staged, and a
 component, quest, or lore entry is spliced into someone else's staging, so a
 project built on [beats and occasions](/tooling/play/) no longer drowns in
@@ -484,7 +484,7 @@ lore/trainers.lute:12:3: warning [W-DISPLAY-NAME-DUP] display name `Hiker Gus` i
 ok: . (0 error(s), 1 warning(s))
 ```
 
-A role name several speakers share on purpose — "Eclipse Grunt", "Gym Guide" —
+A role name several speakers share on purpose ("Eclipse Grunt", "Gym Guide")
 is not a collision. Mark each such cast entry `sharedName: true` and it is not
 counted:
 
@@ -530,14 +530,14 @@ The loader keeps `id` raw. When a plugin id is `my-plugin`, the active rule id i
 `my-plugin/variant-coverage`, which is the name users put under `rules:` and the
 basis for its diagnostic code. A malformed plugin entry is `E-LINT-RULE` at load
 time and is skipped. Plugin rules come from the project's **default profile**
-activation — one rule set per project root, applied to every document
+activation: one rule set per project root, applied to every document
 (per-document profile activation is a future refinement).
 
 **A plugin that does not load, or a profile that does not resolve.** The plugin rules concerned cannot run. `lute lint` runs the others, prints one line that points at `lute check`, naming the plugins left out when they can be told, and exits `1` (see [`lute lint`](/tooling/cli/#lint)).
 
 A plugin rule is data only when it asserts over these fixed, core-computed metric
 tables. If the rule needs another metric, traversal, ordering rule, or evaluation
-primitive, that is a core change—not a YAML extension. Structural predicates
+primitive, that is a core change, not a YAML extension. Structural predicates
 (what a node is, what surrounds it, which attributes the author wrote) are the
 [`node` target](#node-lints-since-050), and balance checks are the [`pair` target](#pair-lints-since-051) (0.51). Plugin lint declarations
 are advisory and are excluded from both the capability snapshot and

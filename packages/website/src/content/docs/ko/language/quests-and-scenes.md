@@ -1,29 +1,29 @@
 ---
 title: 퀘스트와 씬
-description: 시간축 문서 종류 — after:로 순서를 정하는 씬, 목표와 파생 완료, 런·사용자·시즌 tier, 퀘스트를 다시 실행하는 rearm 조건, 생명주기 이벤트 반응을 갖는 퀘스트 — 그리고 조회하는 콘텐츠를 위한 lore 종류입니다.
+description: 시간축 문서 종류(after:로 순서를 정하는 씬, 목표와 파생 완료, 런·사용자·시즌 tier, 퀘스트를 다시 실행하는 rearm 조건, 생명주기 이벤트 반응을 갖는 퀘스트)와 조회하는 콘텐츠를 위한 lore 종류입니다.
 ---
 
-모든 `.lute` 문서는 **`kind`**를 선언합니다: `scene`, `quest`, 또는 `lore`. kind는 필요한 프런트매터 키, 허용되는 문법, 식별 모델을 선택합니다. 씬은 한 줄씩 작성하는 플레이 가능한 에피소드이고, 퀘스트는 씬을 진행시키고 보상하는 완료까지 실행되는 목표 기계입니다. 둘 다 이야기의 시간축 위에 놓입니다. 세 번째 종류인 `lore`(dsl 0.19.0)는 플레이하는 대신 엔진이 조회하는 콘텐츠 — 아이템 설명, 발견한 쪽지, 짧은 대사 — 를 담으며, 자체 페이지인 [로어 엔트리](/ko/language/lore-entries/)가 있습니다.
+모든 `.lute` 문서는 **`kind`**를 선언합니다: `scene`, `quest`, 또는 `lore`. kind는 필요한 프런트매터 키, 허용되는 문법, 식별 모델을 선택합니다. 씬은 한 줄씩 작성하는 플레이 가능한 에피소드이고, 퀘스트는 씬을 진행시키고 보상하는 완료까지 실행되는 목표 기계입니다. 둘 다 이야기의 시간축 위에 놓입니다. 세 번째 종류인 `lore`(dsl 0.19.0)는 플레이하는 대신 엔진이 조회하는 콘텐츠(아이템 설명, 발견한 쪽지, 짧은 대사)를 담으며, 자체 페이지인 [로어 엔트리](/ko/language/lore-entries/)가 있습니다.
 
 ## 씬과 `after:`
 
-씬은 하나의 에피소드입니다 — 프로젝트 전체에서 씬을 이름 붙이는 프런트매터 `id:`와 그 섹션들로 이루어집니다. (이전 씬은 대신 `character`/`season`/`episode`로 이름을 정하고, 이름은 `{character}.{episodeId}`로 만들어집니다. 여전히 동작하지만 새 씬은 `id:`를 사용합니다.) 씬은 프런트매터 키 **`after:`**로 *순서를 정합니다*. 이 키는 검사기와 `lute scenario`가 이 씬에 도달한다고 가정하는 경로를 선언합니다. 이는 점프가 아니라 권고용 순서 메타데이터입니다. 씬이 실제로 차례로 플레이되게 하려면 [씬을 이야기로 잇기](/ko/getting-started/connect-scenes/)를 참고하세요. 이 키의 어휘는 `&&` / `||`로 결합하는 정확히 세 가지 술어입니다:
+씬은 하나의 에피소드입니다. 프로젝트 전체에서 씬을 이름 붙이는 프런트매터 `id:`와 그 섹션들로 이루어집니다. (이전 씬은 대신 `character`/`season`/`episode`로 이름을 정하고, 이름은 `{character}.{episodeId}`로 만들어집니다. 여전히 동작하지만 새 씬은 `id:`를 사용합니다.) 씬은 프런트매터 키 **`after:`**로 *순서를 정합니다*. 이 키는 검사기와 `lute scenario`가 이 씬에 도달한다고 가정하는 경로를 선언합니다. 이는 점프가 아니라 권고용 순서 메타데이터입니다. 씬이 실제로 차례로 플레이되게 하려면 [씬을 이야기로 잇기](/ko/getting-started/connect-scenes/)를 참고하세요. 이 키의 어휘는 `&&` / `||`로 결합하는 정확히 세 가지 술어입니다:
 
-- `visited("<id>")` — 플레이어가 해당 `id:`의 씬을 본 뒤에는 참입니다.
-- `completed("<questId>")` — 해당 퀘스트가 끝난 뒤에는 참입니다.
-- `active("<questId>")` — 해당 퀘스트가 시작되었고 아직 해결되지 않은 동안 참입니다.
+- `visited("<id>")`: 플레이어가 해당 `id:`의 씬을 본 뒤에는 참입니다.
+- `completed("<questId>")`: 해당 퀘스트가 끝난 뒤에는 참입니다.
+- `active("<questId>")`: 해당 퀘스트가 시작되었고 아직 해결되지 않은 동안 참입니다.
 
 ```yaml
 after: 'visited("mira.s01ep01") && active("theCoffeeDebt")'
 ```
 
-`active`는 0.8.0에 새로 추가되었으며, 비대칭을 해소합니다. 퀘스트 생명주기는 `unset` → `active` → `complete` | `failed`이지만, 사전 조건 어휘는 관찰 가능한 세 상태 중 두 가지만 이름 붙일 수 있었습니다 — "빚이 아직 남아 있는 동안 도달 가능"을 쓸 방법이 전혀 없었습니다. 도달 가능성 그래프에서 `active` 간선은 `completed` 간선과 **동일합니다**. 둘 다 "이 노드는 이 노드보다 먼저 도달 가능해야 한다"고 주장하므로 순환 및 도달 불가 분석은 바뀌지 않습니다. 그것이 전달하는 상태 엔벨로프는 **더 약합니다** — `completed(q)` 뒤에는 소비자가 `quest.q.state == complete`이라고 가정할 수 있지만, `active(q)` 뒤에는 퀘스트가 `active`에 도달했다는 것만 가정할 수 있습니다.
+`active`는 0.8.0에 새로 추가되었으며, 비대칭을 해소합니다. 퀘스트 생명주기는 `unset` → `active` → `complete` | `failed`이지만, 사전 조건 어휘는 관찰 가능한 세 상태 중 두 가지만 이름 붙일 수 있었습니다. "빚이 아직 남아 있는 동안 도달 가능"을 쓸 방법이 전혀 없었습니다. 도달 가능성 그래프에서 `active` 간선은 `completed` 간선과 **동일합니다**. 둘 다 "이 노드는 이 노드보다 먼저 도달 가능해야 한다"고 주장하므로 순환 및 도달 불가 분석은 바뀌지 않습니다. 그것이 전달하는 상태 엔벨로프는 **더 약합니다**. `completed(q)` 뒤에는 소비자가 `quest.q.state == complete`이라고 가정할 수 있지만, `active(q)` 뒤에는 퀘스트가 `active`에 도달했다는 것만 가정할 수 있습니다.
 
-`after:`에는 부정, 산술, 상태 읽기가 없습니다. 이러한 선언이 도달 가능성 그래프를 구성하는 방식은 [씬 그래프와 after:](/ko/connectivity/scene-graph/)를 참고하세요. 0.21.0부터 `visited(…)`는 일반 조건 함수이기도 합니다 — 아래 [퀘스트가 씬 및 계기를 만나는 방식](#퀘스트가-씬-및-계기를-만나는-방식)을 참고하세요.
+`after:`에는 부정, 산술, 상태 읽기가 없습니다. 이러한 선언이 도달 가능성 그래프를 구성하는 방식은 [씬 그래프와 after:](/ko/connectivity/scene-graph/)를 참고하세요. 0.21.0부터 `visited(…)`는 일반 조건 함수이기도 합니다. 아래 [퀘스트가 씬 및 계기를 만나는 방식](#퀘스트가-씬-및-계기를-만나는-방식)을 참고하세요.
 
 ## quest 종류
 
-퀘스트 문서는 `kind: quest`를 선언하고, 자신이 게이트하는 스키마를 위해 `uses:`를 담습니다. 본문은 하나 이상의 `<quest>` 선언입니다 — 퀘스트에서는 `<hub>`, `<timeline>`, `#`/`##` 헤딩을 금지합니다.
+퀘스트 문서는 `kind: quest`를 선언하고, 자신이 게이트하는 스키마를 위해 `uses:`를 담습니다. 본문은 하나 이상의 `<quest>` 선언입니다. 퀘스트에서는 `<hub>`, `<timeline>`, `#`/`##` 헤딩을 금지합니다.
 
 퀘스트는 `<on>` 핸들러 본문과 `<objective>` 본문만 실행하므로, 0.52부터(#208) `<quest>` 바로 안에는 이 둘과 `<reward>`만 올 수 있습니다. 퀘스트 최상위의 콘텐츠 줄, 디렉티브, `::set`, `::label`, `::jump`, `<branch>`, `<match>`, `::assert`, `::retract`는 `E-GRAMMAR-NOT-ADMITTED`입니다. 그 순간에 맞는 `<on event=…>`이나 `<objective>` 안으로 옮기세요:
 
@@ -54,7 +54,7 @@ q.lute:6:3: error [E-GRAMMAR-NOT-ADMITTED] a content line at the top level of `<
 
 *([`docs/examples/quest-grove.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-grove.lute)에서 가져왔습니다.)*
 
-퀘스트 문서는 파일을 번들로 이름 붙이는 문서 **`id:`**도 선언할 수 있습니다(dsl 0.19.0 §2.1) — `haven.mainChain`처럼 위에서 아래로 작성한 퀘스트 연쇄입니다. 씬의 `id:`와 같은 형태 규칙(`E-META-ID`)을 따르고, 아티팩트의 `meta.id`와 `project.index.json`에서 문서의 키가 되며, 씬 및 로어 문서 id와 프로젝트 전체 네임스페이스를 공유합니다(`E-CONN-EPISODE-ID-DUP`). 선택 사항입니다. 이것이 없으면 문서는 이전과 정확히 같이 첫 번째로 선언된 퀘스트 id를 키로 사용합니다.
+퀘스트 문서는 파일을 번들로 이름 붙이는 문서 **`id:`**도 선언할 수 있습니다(dsl 0.19.0 §2.1). 여기서 번들은 `haven.mainChain`처럼 위에서 아래로 작성한 퀘스트 연쇄입니다. 씬의 `id:`와 같은 형태 규칙(`E-META-ID`)을 따르고, 아티팩트의 `meta.id`와 `project.index.json`에서 문서의 키가 되며, 씬 및 로어 문서 id와 프로젝트 전체 네임스페이스를 공유합니다(`E-CONN-EPISODE-ID-DUP`). 선택 사항입니다. 이것이 없으면 문서는 이전과 정확히 같이 첫 번째로 선언된 퀘스트 id를 키로 사용합니다.
 
 ```yaml
 kind: quest
@@ -64,7 +64,7 @@ uses: ../world.schema.yaml
 
 ### `<quest>`
 
-`<quest id>`에는 프로젝트에서 유일하고 CEL에서 안전한 `id`가 필요합니다(`quest.<id>.*` 상태 tier의 키가 됩니다). 선택적 술어는 CEL 문자열입니다: **`start`**는 성립할 때 퀘스트를 `unset` → `active`로 전환하고, **`fail`**은 `active` → `failed`로 전환합니다. `fail`은 완료보다 우선합니다 — 같은 상태에서 둘 다 성립하면 퀘스트는 실패합니다(결정적인 우선 처리).
+`<quest id>`에는 프로젝트에서 유일하고 CEL에서 안전한 `id`가 필요합니다(`quest.<id>.*` 상태 tier의 키가 됩니다). 선택적 술어는 CEL 문자열입니다: **`start`**는 성립할 때 퀘스트를 `unset` → `active`로 전환하고, **`fail`**은 `active` → `failed`로 전환합니다. `fail`은 완료보다 우선합니다. 같은 상태에서 둘 다 성립하면 퀘스트는 실패합니다(결정적인 우선 처리).
 
 **`tier`**(dsl 0.22.0)는 퀘스트 결과가 얼마나 오래 지속되는지 말합니다. 기본값인 `tier="user"`는 상태를 런 사이에 유지하며, 0.22.0 이전에는 모든 퀘스트가 그랬습니다. `tier="run"`은 상태를 초기화합니다: 새 런이 시작되면 퀘스트 상태가 `unset`으로, 목표가 미완료로 돌아갑니다. 그러면 로그라이크의 런별 목표는 전체 세이브를 추적하는 사용자 tier 퀘스트와 나란히 매 런 새로 시작되고, 완료되거나 실패합니다:
 
@@ -100,7 +100,7 @@ defaults:
 
 `tier=`를 쓰지 않는 모든 `<quest>`는 `run`을 취하고, `tier="user"`를 쓰는 퀘스트는 이를 유지합니다. `questTier`에는 `run`, `user`, 또는 `season:<name>`을 쓸 수 있습니다. 지정하지 않으면 기본값은 계속 `user`입니다. [프로젝트 기본값](/ko/language/imports/#프로젝트-기본값)을 참고하세요.
 
-퀘스트는 프런트매터 키가 아니라 요소의 **속성** `follows=`로 시나리오 그래프에서 자신의 위치를 선언합니다 — 이 페이지의 첫 헤딩인 "씬과 `after:`"가 적용되지 않는 유일한 곳입니다:
+퀘스트는 프런트매터 키가 아니라 요소의 **속성** `follows=`로 시나리오 그래프에서 자신의 위치를 선언합니다. 이 페이지의 첫 헤딩인 "씬과 `after:`"가 적용되지 않는 유일한 곳입니다:
 
 ```lute
 <quest id="manifestGap" tier="run" title="The Manifest Gap" start="true" follows="visited('haven.s01ep06') && completed('whoWakes')">
@@ -110,7 +110,7 @@ defaults:
 
 `follows=`는 **그래프 메타데이터일 뿐**입니다: `lute scenario`가 그리는 간선을 기록하며 퀘스트를 게이트하지 않습니다. 위 퀘스트는 `start`가 성립하는 즉시 활성화되고 `haven.s01ep06`이 플레이되었는지는 신경 쓰지 않습니다. 퀘스트가 씬을 기다리게 하려면 조건을 `start`에 넣으세요: `start="visited('haven.s01ep06')"`. (`0.28.0` 이전에는 이 속성을 `after=`라고 썼지만, 이제는 `E-UNKNOWN-ATTR`이며 메시지가 `follows=`를 알려 줍니다.)
 
-`follows=`는 씬의 `after:` 키와 같은 제한된 사전 조건 프로필을 받습니다 — `visited("id")`, `completed("id")`, `active("id")`, `&&`, `||`뿐이며 다른 것은 없습니다(`E-CONN-PROFILE`). 퀘스트 *프런트매터*에 `after:` 또는 `follows:`를 쓰면 `E-META-UNKNOWN-KEY`이고, 진단은 속성 형태를 알려 줍니다:
+`follows=`는 씬의 `after:` 키와 같은 제한된 사전 조건 프로필을 받습니다. `visited("id")`, `completed("id")`, `active("id")`, `&&`, `||`뿐이며 다른 것은 없습니다(`E-CONN-PROFILE`). 퀘스트 *프런트매터*에 `after:` 또는 `follows:`를 쓰면 `E-META-UNKNOWN-KEY`이고, 진단은 속성 형태를 알려 줍니다:
 
 <!-- lute-diagnostics -->
 ```
@@ -130,7 +130,7 @@ error [E-META-UNKNOWN-KEY] unknown top-level meta key `after` (not a core key an
 
 #### 돌아오는 퀘스트: 시즌 tier와 `rearm`
 
-어떤 퀘스트는 런이 아니라 일정에 따라 돌아옵니다 — 매가을 열리는 수확 심부름 게시판, 매년 돌아오는 축제처럼 말입니다. 두 가지 속성이 이를 담당합니다(dsl 0.27.0 §5).
+어떤 퀘스트는 런이 아니라 일정에 따라 돌아옵니다. 매가을 열리는 수확 심부름 게시판, 매년 돌아오는 축제가 그런 예입니다. 두 가지 속성이 이를 담당합니다(dsl 0.27.0 §5).
 
 **`tier="season:<name>"`**은 퀘스트를 스키마가 선언한 [시즌](/ko/state/schemas/#시즌)에 속하게 합니다. 시즌이 다시 열리면 퀘스트는 `unset`으로, 목표는 미완료로 돌아갑니다. 새 런에서 run-tier 퀘스트가 초기화되는 것과 같습니다. 어떤 스키마도 선언하지 않은 시즌은 `E-SEASON-DECL`입니다.
 
@@ -151,9 +151,9 @@ rearm은 목표를 취소하지만 목표가 읽는 상태는 취소하지 않�
 
 ### `<objective>`
 
-`<objective id done>`에는 선언된 상태에 대한 `done` 완료 술어가 필요합니다. `visibleWhen`은 목표가 표시되고 추적되는지만 제어하며 `done`을 게이트하지 않습니다(`done`이 조건을 기다리게 하려면 그 조건을 `done`에 넣으세요). `optional`은 완료 대상에서 제외하고, `by`와 `until`은 [기한](#기한)을 설정합니다. 비어 있는 본문을 가진 목표는 자체 닫는(`<objective …/>`) 형식으로 써야 합니다. 본문 — 로그 줄이나 목표별 `::set` 보상 — 은 목표가 처음 `done`이 될 때 **한 번** 출력됩니다.
+`<objective id done>`에는 선언된 상태에 대한 `done` 완료 술어가 필요합니다. `visibleWhen`은 목표가 표시되고 추적되는지만 제어하며 `done`을 게이트하지 않습니다(`done`이 조건을 기다리게 하려면 그 조건을 `done`에 넣으세요). `optional`은 완료 대상에서 제외하고, `by`와 `until`은 [기한](#기한)을 설정합니다. 비어 있는 본문을 가진 목표는 자체 닫는(`<objective …/>`) 형식으로 써야 합니다. 본문(로그 줄이나 목표별 `::set` 보상)은 목표가 처음 `done`이 될 때 **한 번** 출력됩니다.
 
-**완료는 파생됩니다.** 작성자가 직접 쓰는 것이 아닙니다: 모든 `optional`이 아닌 목표가 `done`이 되면 퀘스트가 `complete`가 됩니다([`complete="any"`](#대안-completeany)에서는 그중 하나). 목표 완료는 단조적입니다 — 한 번 `done`으로 기록되면 계속 유지됩니다.
+**완료는 파생됩니다.** 작성자가 직접 쓰는 것이 아닙니다: 모든 `optional`이 아닌 목표가 `done`이 되면 퀘스트가 `complete`가 됩니다([`complete="any"`](#대안-completeany)에서는 그중 하나). 목표 완료는 단조적입니다. 한 번 `done`으로 기록되면 계속 유지됩니다.
 
 #### 목표 제목은 평문입니다
 
@@ -302,7 +302,7 @@ rewardKinds:
 
 인수는 문자열 리터럴 하나입니다. 프로젝트에 없는 씬을 이름 붙이면 `after:`와 정확히 같이 프로젝트 전체 `lute check`에서 `E-CONN-UNKNOWN-NODE`가 됩니다. 단일 파일 `check`는 씬이 플레이되었는지 알 수 없으므로 고립된 `visited()`를 참 또는 거짓으로 결정하지 않습니다. 다만 조건 자체의 모순은 발견합니다: `visited('a.b') && !visited('a.b')`는 무엇이 플레이되었든 거짓입니다(dsl 0.23.0, [`when` 판정 방식](/ko/language/beats/#when의-판정-방식) 참고). [번들 비트](/ko/language/beats/#비트-번들)도 정식 id `<document id>.<beat id>` 아래에서 방문됩니다.
 
-**계기에서 판정하는 목표.** `<objective on="<occasion>">`은 퀘스트가 active인 동안 계기가 발생할 때만 해당 목표의 `done`을 평가합니다 — 계속 평가하는 조건으로는 표현할 수 없는 런 종료 검사 시점입니다. `on`이 없으면 이전처럼 목표를 계속 평가합니다.
+**계기에서 판정하는 목표.** `<objective on="<occasion>">`은 퀘스트가 active인 동안 계기가 발생할 때만 해당 목표의 `done`을 평가합니다. 계속 평가하는 조건으로는 표현할 수 없는 런 종료 검사 시점입니다. `on`이 없으면 이전처럼 목표를 계속 평가합니다.
 
 ```lute
 <objective id="lowPressure" title="Keep the shed calm" on="runEnd" done="run.shedPressure < 2"/>
@@ -338,7 +338,7 @@ occasions:
 
 `lute play`는 스텝 헤더 아래, 후보 위에 전환을 출력합니다(`--json`: 스텝의 `judgedBefore`; `quests`는 핸들러 본문과 함께 그 이후의 퀘스트입니다). 기본값인 `judge: after`는 0.21.0의 순서를 유지합니다.
 
-**씬에서 퀘스트 수락하기.** `start`가 없는 퀘스트는 *수락으로 시작됩니다*. 엔진의 "퀘스트 수락" 액션(및 `lute trace --accepted-quest`)에 대응하는 씬 쪽 형태는 핵심 디렉티브 [`::accept{quest="<id>"}`](/ko/language/directives/#accept--퀘스트-수락)이며, 보통 플레이어가 동의하는 선택지 안에 둡니다:
+**씬에서 퀘스트 수락하기.** `start`가 없는 퀘스트는 *수락으로 시작됩니다*. 엔진의 "퀘스트 수락" 액션(및 `lute trace --accepted-quest`)에 대응하는 씬 쪽 형태는 핵심 디렉티브 [`::accept{quest="<id>"}`](/ko/language/directives/#accept-퀘스트-수락)이며, 보통 플레이어가 동의하는 선택지 안에 둡니다:
 
 ```lute
 <branch id="request">
@@ -385,7 +385,7 @@ title: The bounty board
 
 `nextRun`만 `at`에 쓸 수 있으며, 다른 값은 `E-ACCEPT-TARGET`입니다. 선택지가 실행된 곳에서 `lute play`는 `quest wolfBounty accepted (queued: applies after the next newRun)`을 출력하고, 다음 `newRun` 스텝 아래에 `quest wolfBounty accepted (queued at="nextRun")`을 출력합니다.
 
-**시나리오 테스트의 퀘스트 결과.** `lute test`는 trace가 실행한 생명주기를 `expect.quests: {<questId>: unset | active | complete | failed}`로 단언합니다 — 완료를 관찰하기 위해 부수 효과 `::set`을 쓸 필요가 없습니다. 테스트, trace mock 또는 플레이 스크립트는 최상위 `quests: {<questId>: complete}`(dsl 0.22.0)로 저장된 상태에서 시작할 수도 있습니다. 이것이 상태를 시드하는 방법입니다. 플레이 스크립트의 `engine:` 스텝은 `quest.*` 쓰기를 거부합니다. 상태 변경은 핸들러와 보상을 발생시키는 생명주기에 속하기 때문입니다. dsl 0.26.0 §7부터 테스트 또는 `lute trace --project`는 프로젝트 전체에 걸쳐 `accepts:`의 퀘스트 id를 해석합니다. 따라서 한 씬의 테스트가 다른 문서에 선언된 퀘스트를 수락할 수 있습니다(프로젝트가 선언한 퀘스트가 없는 id는 `E-TRACE-ACCEPT`). 퀘스트 문서의 테스트는 자신의 퀘스트를 시드할 수 있습니다(`quests: { salvage: active }`): 보행이 그곳에서 퀘스트를 시작합니다.
+**시나리오 테스트의 퀘스트 결과.** `lute test`는 trace가 실행한 생명주기를 `expect.quests: {<questId>: unset | active | complete | failed}`로 단언합니다. 완료를 관찰하기 위해 부수 효과 `::set`을 쓸 필요가 없습니다. 테스트, trace mock 또는 플레이 스크립트는 최상위 `quests: {<questId>: complete}`(dsl 0.22.0)로 저장된 상태에서 시작할 수도 있습니다. 이것이 상태를 시드하는 방법입니다. 플레이 스크립트의 `engine:` 스텝은 `quest.*` 쓰기를 거부합니다. 상태 변경은 핸들러와 보상을 발생시키는 생명주기에 속하기 때문입니다. dsl 0.26.0 §7부터 테스트 또는 `lute trace --project`는 프로젝트 전체에 걸쳐 `accepts:`의 퀘스트 id를 해석합니다. 따라서 한 씬의 테스트가 다른 문서에 선언된 퀘스트를 수락할 수 있습니다(프로젝트가 선언한 퀘스트가 없는 id는 `E-TRACE-ACCEPT`). 퀘스트 문서의 테스트는 자신의 퀘스트를 시드할 수 있습니다(`quests: { salvage: active }`): 보행이 그곳에서 퀘스트를 시작합니다.
 
 #### 스크립트 바깥에서 수락하기: `accept="external"`
 
@@ -430,7 +430,7 @@ state:
 
 수락 기반 퀘스트는 수락될 때 활성화되며, 수락할 수 있는 것은 세 가지입니다. 누가 결정하느냐가 다릅니다:
 
-- **스크립트 안의 수락** — 씬의 `::accept` 또는 보상 kind의 `effects.accepts` — 은 `follows=`가 무엇이든 **상관없이** 다음 생명주기 라운드에 퀘스트를 활성화합니다. `follows`는 그래프와 호스트를 위한 메타데이터이며 런타임은 읽지 않습니다.
+- **스크립트 안의 수락**(씬의 `::accept` 또는 보상 kind의 `effects.accepts`)은 `follows=`가 무엇이든 **상관없이** 다음 생명주기 라운드에 퀘스트를 활성화합니다. `follows`는 그래프와 호스트를 위한 메타데이터이며 런타임은 읽지 않습니다.
 - **호스트의 부여**: `accept="external"` 퀘스트(게시판, 메뉴, 서버)는 호스트가 스스로 결정합니다. 이런 퀘스트의 `follows=`는 **호스트가 부여하는 조건**입니다. Lute는 이를 호스트에 전달하고, 분석은 호스트 정책으로 읽습니다. Lute가 강제하지는 않습니다.
 - **그 밖에는 없습니다.** `accept="external"`이 아니고 `::accept`나 보상이 이름 붙이지 않는 퀘스트에는 `follows=`가 있든 없든 경로가 없습니다. `follows`는 순서 메타데이터일 뿐 경로가 아닙니다. `follows`가 있으면 `reach`는 `Unknown`이고(아래), 없으면 그 퀘스트는 간선 없는 퀘스트의 보수적인 판정대로 `Unanchored`로 남습니다.
 
@@ -562,7 +562,7 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 ```
 ### 서브퀘스트
 
-`<objective quest="childId"/>`는 완료가 목표인 자식 퀘스트를 이름 붙입니다. 한 목표에서 `quest=`와 `done=`은 함께 쓸 수 없습니다(`E-OBJECTIVE-QUEST-DONE` — 정확히 하나가 필요합니다). 다른 모든 목표 속성은 `quest=`와 함께 사용할 수 있습니다(`visibleWhen=`, `optional`, `title=`, 완료 본문). 본문도 이전과 정확히 같이 한 번만 재생됩니다 — 자식이 완료되어 목표가 처음 `done`이 될 때이며, 이는 자연스러운 "자식 해결" 일지 슬롯입니다. 자식은 같은 문서 또는 다른 문서에 있는 일반 `<quest>`입니다. 한 줄 태그 규칙, id 규칙, 퀘스트 본문 문법은 그대로이고, 작성한 `done=` 목표와 서브퀘스트 `quest=` 목표는 하나의 부모 안에서 자유롭게 섞을 수 있습니다.
+`<objective quest="childId"/>`는 완료가 목표인 자식 퀘스트를 이름 붙입니다. 한 목표에서 `quest=`와 `done=`은 함께 쓸 수 없습니다(`E-OBJECTIVE-QUEST-DONE`: 정확히 하나가 필요합니다). 다른 모든 목표 속성은 `quest=`와 함께 사용할 수 있습니다(`visibleWhen=`, `optional`, `title=`, 완료 본문). 본문도 이전과 정확히 같이 한 번만 재생됩니다. 자식이 완료되어 목표가 처음 `done`이 될 때이며, 이는 자연스러운 "자식 해결" 일지 슬롯입니다. 자식은 같은 문서 또는 다른 문서에 있는 일반 `<quest>`입니다. 한 줄 태그 규칙, id 규칙, 퀘스트 본문 문법은 그대로이고, 작성한 `done=` 목표와 서브퀘스트 `quest=` 목표는 하나의 부모 안에서 자유롭게 섞을 수 있습니다.
 
 ```lute
 <quest id="saveTheGrove" tier="run" title="Save the Grove" start="run.act == 1">
@@ -573,24 +573,24 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 </quest>
 ```
 
-새 태그나 새 명령 종류는 없으며 어디에도 `parent=` 속성이 없습니다 — 부모 → 자식 참조를 사용하고, 기존 두 표면과 엔진에서 파생된 두 규칙을 재사용합니다:
+새 태그나 새 명령 종류는 없으며 어디에도 `parent=` 속성이 없습니다. 부모 → 자식 참조를 사용하고, 기존 두 표면과 엔진에서 파생된 두 규칙을 재사용합니다:
 
 | 방향 | 규칙 |
 | --- | --- |
-| 목표 완료 | 컴파일러가 `done = "quest.<child>.state == 'complete'"`를 합성합니다. 파생되는 부모 완료 — "`optional`이 아닌 모든 목표가 `done`" — 는 바뀌지 않습니다. 서브퀘스트 목표의 `optional`은 자식 결과가 부모를 게이트하지 않는다는 뜻입니다. [`complete="any"`](#대안-completeany) 부모는 하나만 필요합니다. |
+| 목표 완료 | 컴파일러가 `done = "quest.<child>.state == 'complete'"`를 합성합니다. 파생되는 부모 완료("`optional`이 아닌 모든 목표가 `done`")는 바뀌지 않습니다. 서브퀘스트 목표의 `optional`은 자식 결과가 부모를 게이트하지 않는다는 뜻입니다. [`complete="any"`](#대안-completeany) 부모는 하나만 필요합니다. |
 | 상향 실패 | 컴파일러가 부모의 `fail`을 작성된 `fail`(있다면)과 문서 순서대로 각 **필수** 자식에 대해 하나씩 둔 `quest.<c>.state == 'failed'` 검사의 이접으로 합성합니다. `fail`이 완료보다 우선하는 것은 같으므로 필수 자식이 실패하면 나머지 목표가 달리 완료될 수 있더라도 부모가 `failed`로 해결됩니다(`failedBy: subquest`). `complete="any"`에서는 합성된 부분이 연접이 됩니다. |
-| 하향 전파 | 엔진 규칙: 부모가 종료 상태(`failed` 또는 `complete`)로 전환되면 아직 `active`인 모든 자식이 `failed`로 전환됩니다(`failedBy: cascade`). 부모 완료 시 필수 자식은 `active`일 수 없습니다 — 그 자식의 `complete`가 파생 완료의 일부이기 때문입니다. 따라서 `complete` 분기는 여전히 실행 중인 **optional** 자식만 실패시키며, `complete="any"`에서는 다른 모든 실행 중인 자식을 `superseded`로 실패시킵니다. 재귀적으로 적용됩니다. |
+| 하향 전파 | 엔진 규칙: 부모가 종료 상태(`failed` 또는 `complete`)로 전환되면 아직 `active`인 모든 자식이 `failed`로 전환됩니다(`failedBy: cascade`). 부모 완료 시 필수 자식은 `active`일 수 없습니다. 그 자식의 `complete`가 파생 완료의 일부이기 때문입니다. 따라서 `complete` 분기는 여전히 실행 중인 **optional** 자식만 실패시키며, `complete="any"`에서는 다른 모든 실행 중인 자식을 `superseded`로 실패시킵니다. 재귀적으로 적용됩니다. |
 | 활성화 | `start`가 없는 참조 자식은 부모가 활성화될 때 활성화됩니다(오늘날의 수락 기반 기본 동작을 대체함). 단, [`activate="accept"`](#대화에서-시작하기-activateaccept)를 선언한 자식은 제외합니다. `start`가 있는 자식은 부모가 `active`인 동안에만 술어를 평가합니다(유효한 게이트는 두 조건의 연접). 참조되지 않은 퀘스트는 오늘날의 의미를 그대로 유지합니다. |
 
-프로젝트의 부모→자식 트리는 **작성하는 것이 아니라 파생됩니다**: `ObjectiveEntry.quest`가 아티팩트마다 참조를 기록하고, 엔진은 `relations`/`rules`/`prereqEdges`를 합치는 것과 정확히 같이 모든 아티팩트의 필드를 합칩니다. 다단계 트리는 자연스럽게 생깁니다 — 자식이 스스로 `quest=` 목표를 가질 수도 있습니다 — 아래의 구조 검사만으로 제한됩니다. 자식 id는 평평하고 프로젝트에서 유일하게 유지되며 `parent.child` 네임스페이스는 없습니다.
+프로젝트의 부모→자식 트리는 **작성하는 것이 아니라 파생됩니다**: `ObjectiveEntry.quest`가 아티팩트마다 참조를 기록하고, 엔진은 `relations`/`rules`/`prereqEdges`를 합치는 것과 정확히 같이 모든 아티팩트의 필드를 합칩니다. 다단계 트리는 자연스럽게 생깁니다(자식이 스스로 `quest=` 목표를 가질 수도 있습니다). 이 트리는 아래의 구조 검사만으로 제한됩니다. 자식 id는 평평하고 프로젝트에서 유일하게 유지되며 `parent.child` 네임스페이스는 없습니다.
 
 형태를 지키는 진단은 다섯 가지입니다:
 
-- `E-OBJECTIVE-QUEST-DONE` — 한 목표에 `quest=`와 `done=`이 함께 있습니다.
-- `E-QUEST-REF-UNKNOWN` — `quest=`가 알려진 퀘스트 id가 아닌 것을 이름 붙입니다. `after` 대상과 같은 분할입니다: 같은 문서 참조는 `check`에서 해석되고, 문서를 가로지르는 해석은 프로젝트 전체 `lute check`가 합니다.
-- `E-QUEST-MULTI-PARENT` — 하나의 퀘스트가 두 부모에서 `quest=`로 참조됩니다(그래프가 아닌 트리).
-- `E-QUEST-TREE-CYCLE` — 부모→자식 간선이 순환을 이룹니다. 자기 참조는 길이 1인 순환이며 부모와 자식이 같은 문서를 공유하면 `check`가 일찍 발견합니다.
-- `E-QUEST-TIER-MIX` — 서브퀘스트의 `tier`가 부모와 다릅니다. 오류는 두 퀘스트와 두 tier를 모두 이름 붙입니다. 역시 분할은 같습니다. 부모와 자식이 같은 문서면 `check`가 보고하고, 문서를 가로지르면 프로젝트 전체 `lute check`가 보고합니다. 혼합된 트리는 영원히 잠길 수 있습니다. `tier="run"` 부모 아래의 user-tier 자식은 부모의 종료 때 상태를 유지하므로, 부모가 다음 런에 다시 시작되어도 자식이 다시 active가 되지 않습니다. user-tier 부모 아래의 run-tier 자식은 매 새 런마다 `unset`으로 초기화되지만 부모는 상태를 유지하므로, 부모가 끝난 뒤에는 자식이 다시 활성화되지 않습니다. 두 퀘스트에 같은 `tier`를 주세요.
+- `E-OBJECTIVE-QUEST-DONE`: 한 목표에 `quest=`와 `done=`이 함께 있습니다.
+- `E-QUEST-REF-UNKNOWN`: `quest=`가 알려진 퀘스트 id가 아닌 것을 이름 붙입니다. `after` 대상과 같은 분할입니다: 같은 문서 참조는 `check`에서 해석되고, 문서를 가로지르는 해석은 프로젝트 전체 `lute check`가 합니다.
+- `E-QUEST-MULTI-PARENT`: 하나의 퀘스트가 두 부모에서 `quest=`로 참조됩니다(그래프가 아닌 트리).
+- `E-QUEST-TREE-CYCLE`: 부모→자식 간선이 순환을 이룹니다. 자기 참조는 길이 1인 순환이며 부모와 자식이 같은 문서를 공유하면 `check`가 일찍 발견합니다.
+- `E-QUEST-TIER-MIX`: 서브퀘스트의 `tier`가 부모와 다릅니다. 오류는 두 퀘스트와 두 tier를 모두 이름 붙입니다. 역시 분할은 같습니다. 부모와 자식이 같은 문서면 `check`가 보고하고, 문서를 가로지르면 프로젝트 전체 `lute check`가 보고합니다. 혼합된 트리는 영원히 잠길 수 있습니다. `tier="run"` 부모 아래의 user-tier 자식은 부모의 종료 때 상태를 유지하므로, 부모가 다음 런에 다시 시작되어도 자식이 다시 active가 되지 않습니다. user-tier 부모 아래의 run-tier 자식은 매 새 런마다 `unset`으로 초기화되지만 부모는 상태를 유지하므로, 부모가 끝난 뒤에는 자식이 다시 활성화되지 않습니다. 두 퀘스트에 같은 `tier`를 주세요.
 
 도달 가능성은 참조를 따라 전파됩니다. 자식이 `E-QUEST-UNREACHABLE`인 필수 서브퀘스트 목표는 목표의 `quest=` 범위에 대해 `E-OBJECTIVE-UNSATISFIABLE`을 보고합니다. 전체 엔진 처리(두 방향의 cascade, 활성화, 트리 재구성)는 [quest-lifecycle.md](https://github.com/journeyWorker/lute/blob/main/docs/runtime/quest-lifecycle.md)에 있고, 작동 예시는 [`docs/examples/quest-subquest.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-subquest.lute)입니다.
 
@@ -663,7 +663,7 @@ state:
 </quest>
 ```
 
-<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single format! literal matches" -->
+<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single `format!` literal matches" -->
 ```
 scenes/ferry.lute:17:21: error [E-ACCEPT-TARGET] `::accept` targets quest `force`, which activates with its parent `crossing`; declare `activate="accept"` on it to accept it from a scene
 quests/crossing.lute:20:12: warning [W-QUEST-NEVER-ACCEPTED] quest `toll` waits for an acceptance (`activate="accept"`), but no `::accept` or reward `accepts` in the project names it, so it never activates; accept it from a scene with `::accept{quest="toll"}`, declare `accept="external"` if the engine accepts it outside the script (a quest board, a menu), or remove `activate="accept"` so it activates with its parent `crossing`
@@ -671,7 +671,7 @@ quests/crossing.lute:20:12: warning [W-QUEST-NEVER-ACCEPTED] quest `toll` waits 
 
 ### `<on>`을 이용한 생명주기 반응
 
-`<on event>`은 언어의 이벤트-조건-액션 규칙입니다. 이벤트가 발생하고 선택적 `when` 가드가 성립하면 분기의 노드가 출력됩니다. 세 가지 기본 **생명주기 이벤트**는 퀘스트 범위에 속합니다 — **`questActive`**, **`questComplete`**, **`questFailed`** — 각 이벤트는 자신을 감싼 퀘스트에서만 발생합니다. 월드 이벤트(예: `combatEnd`)는 플러그인이 기능으로 제공합니다.
+`<on event>`은 언어의 이벤트-조건-액션 규칙입니다. 이벤트가 발생하고 선택적 `when` 가드가 성립하면 분기의 노드가 출력됩니다. 세 가지 기본 **생명주기 이벤트**는 퀘스트 범위에 속합니다: **`questActive`**, **`questComplete`**, **`questFailed`**. 각 이벤트는 자신을 감싼 퀘스트에서만 발생합니다. 월드 이벤트(예: `combatEnd`)는 플러그인이 기능으로 제공합니다.
 
 대상 계기이기도 한 월드 이벤트는 하나의 대상에 대해서만 답할 수 있습니다(dsl 0.24.0 §2). `<on event="talk" target="npc.maud">`는 `talk`가 `npc.maud`를 위해 발생할 때 실행되고, 다른 대상이나 일반 `event:` 스텝 또는 생명주기 전환에서는 실행되지 않습니다:
 
@@ -727,7 +727,7 @@ quests/road.lute:25:14: warning [W-QUEST-HANDLER-DEAD] `<on event="combatEnd">` 
 </match>
 ```
 
-퀘스트는 관계형 팩트로도 게이트할 수 있습니다 — `start="holds('inParty', ['shadowheart'])"` — 팩트 표면은 [팩트와 Datalog](/ko/state/facts-and-datalog/)을 참고하고, 전체 사용 예시는 [`docs/examples/quest-rescue-halsin.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-rescue-halsin.lute)에 있습니다.
+퀘스트는 관계형 팩트로도 게이트할 수 있습니다(`start="holds('inParty', ['shadowheart'])"`). 팩트 표면은 [팩트와 Datalog](/ko/state/facts-and-datalog/)을 참고하고, 전체 사용 예시는 [`docs/examples/quest-rescue-halsin.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-rescue-halsin.lute)에 있습니다.
 
 ### 퀘스트가 실패한 이유
 
@@ -778,11 +778,11 @@ title: Across the river
 <objective id="visitedSinceAccept" title="Go back to the station" done="holds('arrivedSpace', ['station_front']) && !validAt('arrivedSpace', ['station_front'], quest.theCoffeeDebt.activatedAt)"/>
 ```
 
-태그와 그 모든 속성은 **하나의 물리적 줄**에 있어야 하므로, 가독성을 위해 긴 `<objective …/>`를 줄바꿈하지 마세요 — 파싱 오류가 됩니다. 형태에 유의하세요: `validAt`는 *시점* 질의이며, 해당 순간에 팩트가 유효했을 때만 참입니다. 따라서 "활성화 이후"는 "지금 참이고 활성화 시점에는 아직 참이 아니었음"이라는 연접입니다 — `validAt(R, …activatedAt)`만 쓰면 반대 질문을 하게 됩니다. `validAt` 바깥에서 narrative-time 값에는 순서 비교 `<`, `<=`, `==`, `>`, `>=`만 허용됩니다. `!=`는 `E-TEMPORAL-ARG`이며, 그 값에 대한 산술도 마찬가지입니다. 구간 의미론은 [팩트와 Datalog](/ko/state/facts-and-datalog/)을 참고하세요.
+태그와 그 모든 속성은 **하나의 물리적 줄**에 있어야 하므로, 가독성을 위해 긴 `<objective …/>`를 줄바꿈하지 마세요. 파싱 오류가 됩니다. 형태에 유의하세요: `validAt`는 *시점* 질의이며, 해당 순간에 팩트가 유효했을 때만 참입니다. 따라서 "활성화 이후"는 "지금 참이고 활성화 시점에는 아직 참이 아니었음"이라는 연접입니다. `validAt(R, …activatedAt)`만 쓰면 반대 질문을 하게 됩니다. `validAt` 바깥에서 narrative-time 값에는 순서 비교 `<`, `<=`, `==`, `>`, `>=`만 허용됩니다. `!=`는 `E-TEMPORAL-ARG`이며, 그 값에 대한 산술도 마찬가지입니다. 구간 의미론은 [팩트와 Datalog](/ko/state/facts-and-datalog/)을 참고하세요.
 
 참조 도구는 `validAt`을 평가할 수 없습니다. narrative time 이력을 보관하지 않기 때문에 `lute play`, `test`, `run`, `trace`는 이를 알 수 없음으로 읽고, 게이트가 이 값에 달려 있으면 `play`와 `run`은 미완료로 멈춥니다. 이런 게이트에는 narrative time을 관리하는 엔진이 필요합니다.
 
-`activatedAt`는 `E-MAYBE-UNSET`에서도 제외됩니다. 이 값에 maybe-unset 판정을 내리면 해소할 수 없기 때문입니다. `narrativeTime`에는 값을 담는 리터럴이 없으므로 `default:`를 줄 수 없고, 두 가드 형태 — `has(p)`와 `has(p)` — 자체가 narrative-time 피연산자에 대한 `E-TEMPORAL-ARG`입니다. (`quest.<id>.state`는 항상 할당되므로 다른 이유로 제외됩니다.) 엔진은 활성화된 모든 인스턴스에 스탬프가 존재하도록 보장하며, 이 읽기는 하나의 활성화된 인스턴스 안에서만 의미가 있습니다.
+`activatedAt`는 `E-MAYBE-UNSET`에서도 제외됩니다. 이 값에 maybe-unset 판정을 내리면 해소할 수 없기 때문입니다. `narrativeTime`에는 값을 담는 리터럴이 없으므로 `default:`를 줄 수 없고, 가드 `has(p)`도 narrative-time 피연산자에는 `E-TEMPORAL-ARG`입니다. (`quest.<id>.state`는 항상 할당되므로 다른 이유로 제외됩니다.) 엔진은 활성화된 모든 인스턴스에 스탬프가 존재하도록 보장하며, 이 읽기는 하나의 활성화된 인스턴스 안에서만 의미가 있습니다.
 
 ## 퀘스트 JSON 보고서
 

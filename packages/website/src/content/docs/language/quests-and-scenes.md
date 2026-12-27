@@ -1,27 +1,27 @@
 ---
 title: Quests & scenes
-description: The time-axis document kinds — scenes sequenced with after:, and quests with objectives, derived completion, run, user, or season tiers, rearm conditions that run a quest again, and lifecycle-event reactions — beside the lore kind for looked-up content.
+description: The time-axis document kinds (scenes sequenced with after:, and quests with objectives, derived completion, run, user, or season tiers, rearm conditions that run a quest again, and lifecycle-event reactions), beside the lore kind for looked-up content.
 ---
 
 Every `.lute` document declares a **`kind`**: `scene`, `quest`, or `lore`. The kind selects the
 required frontmatter keys, the admitted grammar, and the identity model. Scenes are the playable
 episodes you author line by line; quests are the run-to-completion goal machines that gate and
 reward them. Both sit on the story's time axis. The third kind, `lore` (dsl 0.19.0), holds content
-the engine looks up rather than plays — item descriptions, found notes, barks — and has its own
+the engine looks up rather than plays (item descriptions, found notes, barks), and has its own
 page: [Lore entries](/language/lore-entries/).
 
 ## Scenes and `after:`
 
-A scene is one episode — a frontmatter `id:` that names it project-wide, plus its sections. (Older
+A scene is one episode: a frontmatter `id:` that names it project-wide, plus its sections. (Older
 scenes name themselves with `character`/`season`/`episode` instead, and the name is built as
 `{character}.{episodeId}`; that still works, but new scenes use `id:`.) Scenes are *sequenced* with the frontmatter key **`after:`**, which declares the routes the
 checker and `lute scenario` assume reach this scene. It is advisory ordering metadata, not a jump:
 to have scenes actually play one after another, see [Connect scenes into a story](/getting-started/connect-scenes/).
 Its vocabulary is exactly three predicates combined with `&&` / `||`:
 
-- `visited("<id>")` — true once the player has seen the scene with that `id:`;
-- `completed("<questId>")` — true once that quest is finished;
-- `active("<questId>")` — true once that quest has been taken up and not yet resolved.
+- `visited("<id>")`: true once the player has seen the scene with that `id:`;
+- `completed("<questId>")`: true once that quest is finished;
+- `active("<questId>")`: true once that quest has been taken up and not yet resolved.
 
 ```yaml
 after: 'visited("mira.s01ep01") && active("theCoffeeDebt")'
@@ -29,21 +29,21 @@ after: 'visited("mira.s01ep01") && active("theCoffeeDebt")'
 
 `active` is new in 0.8.0, and it closes an asymmetry. The quest lifecycle is `unset` → `active` →
 `complete` | `failed`, yet the prerequisite vocabulary could name only two of those three observable
-states — "reachable while the debt is still outstanding" had no spelling at all. For the
+states, so "reachable while the debt is still outstanding" had no spelling at all. For the
 reachability graph an `active` edge is **identical** to a `completed` one: both assert "that node
 must be reachable before this one", so cycle and unreachability analysis is unchanged. The state
-envelope it carries is strictly **weaker** — after `completed(q)` a consumer may assume
+envelope it carries is strictly **weaker**: after `completed(q)` a consumer may assume
 `quest.q.state == complete`; after `active(q)`, only that the quest reached `active`.
 
 There is no negation, arithmetic, or state read in `after:`. See
 [Scene graph & after:](/connectivity/scene-graph/) for how these declarations form the reachability
-graph. Since 0.21.0, `visited(…)` is also an ordinary condition function — see
+graph. Since 0.21.0, `visited(…)` is also an ordinary condition function. See
 [Quests meet scenes and occasions](#quests-meet-scenes-and-occasions) below.
 
 ## The quest kind
 
 A quest document declares `kind: quest` and carries `uses:` for the schema it gates on. Its body is
-one or more `<quest>` declarations — quests forbid `<hub>`, `<timeline>`, and `#`/`##` headings.
+one or more `<quest>` declarations. Quests forbid `<hub>`, `<timeline>`, and `#`/`##` headings.
 
 A quest runs only its `<on>` handler bodies and its `<objective>` bodies, so since 0.52 (#208) those
 two, and its `<reward>`s, are the only things directly inside `<quest>`. A content line, a directive,
@@ -80,7 +80,7 @@ played by fallthrough as part of that body. Move it into that body.
 *(From [`docs/examples/quest-grove.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-grove.lute).)*
 
 A quest document MAY also declare a document **`id:`** (dsl 0.19.0 §2.1) naming the file as a
-bundle — a quest chain written top to bottom, such as `haven.mainChain`. It follows the same shape
+bundle: a quest chain written top to bottom, such as `haven.mainChain`. It follows the same shape
 rules as a scene's `id:` (`E-META-ID`), becomes the artifact's `meta.id` and the document's key in
 `project.index.json`, and shares one project-wide namespace with scene and lore document ids
 (`E-CONN-EPISODE-ID-DUP`). It is optional: without it the document is keyed by its first declared
@@ -96,7 +96,7 @@ uses: ../world.schema.yaml
 
 A `<quest id>` needs a project-unique CEL-safe `id` (it keys the `quest.<id>.*` state tier). Its
 optional predicates are CEL strings: **`start`** transitions the quest `unset` → `active` when it
-holds; **`fail`** transitions `active` → `failed`. `fail` takes precedence over completion — if
+holds; **`fail`** transitions `active` → `failed`. `fail` takes precedence over completion: if
 both hold in the same state, the quest fails (a deterministic tie-break).
 
 **`tier`** (dsl 0.22.0) says how long a quest's outcome lasts. The default, `tier="user"`, keeps its
@@ -147,7 +147,7 @@ Every `<quest>` that writes no `tier=` then takes `run`, and one that writes `ti
 [Project defaults](/language/imports/#project-defaults).
 
 A quest declares its place in the scenario graph as an **attribute** on the element, `follows=`,
-not as a frontmatter key — the one place this page's opening heading, "Scenes and `after:`", does
+not as a frontmatter key. This is the one place this page's opening heading, "Scenes and `after:`", does
 not apply:
 
 ```lute
@@ -163,7 +163,7 @@ the quest. The quest above activates as soon as its `start` holds, whether or no
 spelling is now `E-UNKNOWN-ATTR`, and the message names `follows=`.)
 
 `follows=` takes the same restricted prerequisite profile as a scene's `after:`
-key — `visited("id")`, `completed("id")`, `active("id")`, `&&`, `||`, and
+key: `visited("id")`, `completed("id")`, `active("id")`, `&&`, `||`, and
 nothing else (`E-CONN-PROFILE`). Writing `after:` or `follows:` in a quest's *frontmatter* is
 `E-META-UNKNOWN-KEY`, and the diagnostic names the attribute form:
 
@@ -247,20 +247,20 @@ Its `rearm=` is `E-SUBQUEST-REARM`; put the condition on the parent, whose rearm
 ### `<objective>`
 
 An `<objective id done>` requires a `done` completion predicate over declared state.
-`visibleWhen` controls only whether the objective is shown and tracked — it never gates `done` (to
+`visibleWhen` controls only whether the objective is shown and tracked. It never gates `done` (to
 make completion wait for a condition, put it in `done`). `optional` excludes it from
 completion; `by` and `until` set a [deadline](#deadlines). An empty-body objective should be written
-self-closing (`<objective …/>`); a body — a log line, a per-objective `::set` reward — emits
+self-closing (`<objective …/>`); a body (a log line, a per-objective `::set` reward) emits
 **once**, when the objective first becomes `done`.
 
 **Completion is derived**, never author-written: a quest becomes `complete` when every non-`optional`
 objective is `done` (or any one of them, under [`complete="any"`](#alternatives-completeany)).
-Objective completion is monotonic — once `done`, it stays recorded.
+Objective completion is monotonic: once `done`, it stays recorded.
 
 #### Objective titles are plain text
 
 A quest UI shows an objective's `title` as written; nothing renders it. So since 0.52 a `{{` in an
-`<objective title>` — a marker, escaped or not — is `E-OBJECTIVE-TITLE-INTERP`. Write the words as
+`<objective title>` (a marker, escaped or not) is `E-OBJECTIVE-TITLE-INTERP`. Write the words as
 plain text, and show a value that changes in a line:
 
 <!-- lute-diagnostics -->
@@ -443,8 +443,8 @@ are on the [manifests](/plugins/manifests/#reward-kind-attributes) page.
 Three small additions (dsl 0.21.0 §7a) let a scene drive a quest directly, instead of relaying a
 flag through state.
 
-**`visited()` in any condition.** `visited('<scene id>')` — until 0.21.0 legal only inside
-`after:` — is a Lute-CEL function in **every condition slot**: quest `start` / `fail`, objective
+**`visited()` in any condition.** `visited('<scene id>')`, until 0.21.0 legal only inside
+`after:`, is a Lute-CEL function in **every condition slot**: quest `start` / `fail`, objective
 `done`, beat and entry `when`, and content-line and choice `when=`. It is true once that scene has
 been presented in this save (the same visited set `after:` reads; a new run does not clear it), so
 a scene advances a quest simply by being played:
@@ -462,7 +462,7 @@ A [bundle beat](/language/beats/#beat-bundles) is visited too, under its canonic
 `<document id>.<beat id>`.
 
 **Objectives judged at an occasion.** `<objective on="<occasion>">` evaluates that objective's
-`done` **only when the occasion is raised** while the quest is active — the end-of-run check point
+`done` **only when the occasion is raised** while the quest is active, the end-of-run check point
 that a continuously evaluated condition cannot express. Without `on`, an objective is evaluated
 continuously, as before.
 
@@ -527,7 +527,7 @@ step's `judgedBefore`; its `quests` are the ones after, with the handler bodies)
 
 **Accepting a quest from a scene.** A quest without `start` is *accept-driven*. The scene-side
 form of the engine's "accept quest" action (and of `lute trace --accepted-quest`) is the core directive
-[`::accept{quest="<id>"}`](/language/directives/#accept--taking-up-a-quest), typically inside the
+[`::accept{quest="<id>"}`](/language/directives/#accept-taking-up-a-quest), typically inside the
 choice where the player agrees:
 
 ```lute
@@ -590,7 +590,7 @@ wolfBounty accepted (queued: applies after the next newRun)` where the choice ra
 wolfBounty accepted (queued at="nextRun")` under the next `newRun` step.
 
 **Quest outcomes in scenario tests.** `lute test` asserts the lifecycle the trace ran with
-`expect.quests: {<questId>: unset | active | complete | failed}` — no side-effect `::set` needed to
+`expect.quests: {<questId>: unset | active | complete | failed}`, with no side-effect `::set` needed to
 observe completion. A test, a trace mock, or a play script can also start from a saved status with
 a top-level `quests: {<questId>: complete}` (dsl 0.22.0). That is the way to seed one: a play
 script's `engine:` step refuses a `quest.*` write, because a status change belongs to the lifecycle,
@@ -659,7 +659,7 @@ child as well, and it waits for the engine while its parent is active:
 
 An accept-driven quest activates when it is accepted, and three things can accept it. They differ in who decides:
 
-- **An in-script accept** — a scene's `::accept`, or a reward kind's `effects.accepts` — activates the quest at the next lifecycle round **whatever its `follows=` says**. `follows` is metadata for the graph and the host; the runtime never reads it.
+- **An in-script accept** (a scene's `::accept`, or a reward kind's `effects.accepts`) activates the quest at the next lifecycle round **whatever its `follows=` says**. `follows` is metadata for the graph and the host; the runtime never reads it.
 - **The host's grant** of an `accept="external"` quest (a board, a menu, the server) is the host's own decision. `follows=` on such a quest is the **condition under which the host grants it**: Lute carries it to the host and analysis reads it as host policy. Lute does not enforce it.
 - **Nothing else.** A quest that is not `accept="external"` and has no `::accept` or reward naming it has no route, `follows=` or not: `follows` is ordering metadata and never a route. With a `follows`, `reach` says `Unknown` (below); without one the quest stays `Unanchored`, the conservative reading of a quest on no edge.
 
@@ -824,10 +824,10 @@ hearing.lute:9:100: warning [W-DEADLINE-BEFORE-DONE] objective `verdict`'s `by="
 
 An `<objective quest="childId"/>` names a child quest whose completion is the
 objective. `quest=` and `done=` are mutually exclusive on one objective
-(`E-OBJECTIVE-QUEST-DONE` — exactly one is required); every other objective
+(`E-OBJECTIVE-QUEST-DONE`: exactly one is required); every other objective
 attribute admits alongside `quest=` (`visibleWhen=`, `optional`, `title=`, a
-completion body), and the body still plays exactly once — when the objective
-first becomes `done`, i.e. when the child completes — which is the natural
+completion body), and the body still plays exactly once, when the objective
+first becomes `done`, i.e. when the child completes, which is the natural
 "child resolved" journal slot. The child is an ordinary `<quest>` in the same
 or another document; the one-line tag rule, id rules, and quest-body grammar
 are unchanged, and authored `done=` and subquest `quest=` objectives mix
@@ -842,37 +842,37 @@ freely in one parent.
 </quest>
 ```
 
-There is no new tag, no new command kind, and no `parent=` attribute anywhere
-— the reference points parent → child, and the mechanism reuses two existing
+There is no new tag, no new command kind, and no `parent=` attribute anywhere.
+The reference points parent → child, and the mechanism reuses two existing
 surfaces plus two engine-derived rules:
 
 | Direction | Rule |
 | --- | --- |
-| Objective completion | Compiler synthesizes `done = "quest.<child>.state == 'complete'"`. Derived parent completion — "all non-`optional` objectives `done`" — is unchanged; `optional` on a subquest objective means the child's outcome does not gate the parent. A [`complete="any"`](#alternatives-completeany) parent needs only one. |
+| Objective completion | Compiler synthesizes `done = "quest.<child>.state == 'complete'"`. Derived parent completion ("all non-`optional` objectives `done`") is unchanged; `optional` on a subquest objective means the child's outcome does not gate the parent. A [`complete="any"`](#alternatives-completeany) parent needs only one. |
 | Upward failure | Compiler synthesizes the parent's `fail` as the disjunction of the authored `fail` (if any) and one `quest.<c>.state == 'failed'` test per **required** child, in document order. `fail`'s precedence over completion is unchanged, so a required child failing resolves the parent to `failed` (`failedBy: subquest`) even if the remaining objectives could otherwise complete. Under `complete="any"` the synthesized part is a conjunction instead. |
-| Downward cascade | Engine rule: on a parent's terminal transition (`failed` or `complete`) every child still `active` transitions to `failed` (`failedBy: cascade`). A required child cannot be `active` at parent completion — its `complete` is part of the derived completion — so the `complete` arm only fails still-running **optional** children; under `complete="any"` it fails every other running child, as `superseded`. Recursive. |
+| Downward cascade | Engine rule: on a parent's terminal transition (`failed` or `complete`) every child still `active` transitions to `failed` (`failedBy: cascade`). A required child cannot be `active` at parent completion (its `complete` is part of the derived completion), so the `complete` arm only fails still-running **optional** children; under `complete="any"` it fails every other running child, as `superseded`. Recursive. |
 | Activation | Engine rule: a referenced child with no `start` activates when its parent activates (replacing the accept-driven default), unless it declares [`activate="accept"`](#taken-up-in-dialogue-activateaccept); one with `start` evaluates the predicate only while the parent is `active` (effective gate is the conjunction). Unreferenced quests keep today's semantics exactly. |
 
 The project's parent→child tree is **derived**, not written:
 `ObjectiveEntry.quest` records the reference per artifact, and engines union
 the field across artifacts exactly as they union `relations`/`rules`/
-`prereqEdges`. Multi-level trees fall out naturally — a child may itself
-carry `quest=` objectives — bounded only by the structural checks below.
+`prereqEdges`. Multi-level trees fall out naturally (a child may itself
+carry `quest=` objectives), bounded only by the structural checks below.
 Child ids stay flat and project-unique; there is no `parent.child`
 namespacing.
 
 Five diagnostics guard the shape:
 
-- `E-OBJECTIVE-QUEST-DONE` — `quest=` and `done=` on one objective.
-- `E-QUEST-REF-UNKNOWN` — `quest=` names no known quest id. Same split as
+- `E-OBJECTIVE-QUEST-DONE`: `quest=` and `done=` on one objective.
+- `E-QUEST-REF-UNKNOWN`: `quest=` names no known quest id. Same split as
   `after` targets: same-document references resolve at `check`,
   cross-document resolution is whole-project `lute check`'s.
-- `E-QUEST-MULTI-PARENT` — one quest referenced by `quest=` from two
+- `E-QUEST-MULTI-PARENT`: one quest referenced by `quest=` from two
   parents (tree, not DAG).
-- `E-QUEST-TREE-CYCLE` — the parent→child edges form a cycle;
+- `E-QUEST-TREE-CYCLE`: the parent→child edges form a cycle;
   self-reference is a length-1 cycle and, when parent and child share a
   document, `check` catches it early.
-- `E-QUEST-TIER-MIX` — a subquest's `tier` differs from its parent's. The
+- `E-QUEST-TIER-MIX`: a subquest's `tier` differs from its parent's. The
   error names both quests and both tiers. Same split again: `check` reports
   it when parent and child share a document, whole-project `lute check` across
   documents. A mixed tree would lock for good. Under a `tier="run"` parent,
@@ -981,7 +981,7 @@ state:
 </quest>
 ```
 
-<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single format! literal matches" -->
+<!-- lute-diagnostics unverified="verbatim whole-project lute check output shape (names from this example); the W-QUEST-NEVER-ACCEPTED message is assembled from several pieces in crates/lute-check/src/accept.rs, so no single `format!` literal matches" -->
 ```
 scenes/ferry.lute:17:21: error [E-ACCEPT-TARGET] `::accept` targets quest `force`, which activates with its parent `crossing`; declare `activate="accept"` on it to accept it from a scene
 quests/crossing.lute:20:12: warning [W-QUEST-NEVER-ACCEPTED] quest `toll` waits for an acceptance (`activate="accept"`), but no `::accept` or reward `accepts` in the project names it, so it never activates; accept it from a scene with `::accept{quest="toll"}`, declare `accept="external"` if the engine accepts it outside the script (a quest board, a menu), or remove `activate="accept"` so it activates with its parent `crossing`
@@ -991,7 +991,7 @@ quests/crossing.lute:20:12: warning [W-QUEST-NEVER-ACCEPTED] quest `toll` waits 
 
 `<on event>` is the language's event-condition-action rule: when its event fires and its optional
 `when` guard holds, the arm's nodes are emitted. Three built-in **lifecycle events** are quest-scoped
-— **`questActive`**, **`questComplete`**, **`questFailed`** — each firing only for its own enclosing
+(**`questActive`**, **`questComplete`**, **`questFailed`**), each firing only for its own enclosing
 quest. World events (e.g. `combatEnd`) are capability-provided by plugins.
 
 A world event that is also a targeted occasion can be answered for one target only (dsl 0.24.0
@@ -1069,7 +1069,7 @@ So a read needs no `has` guard (`has(quest.<id>.state)` is always true, `W-QUEST
 </match>
 ```
 
-Quests can gate on relational facts too — `start="holds('inParty', ['shadowheart'])"` — see
+Quests can gate on relational facts too (`start="holds('inParty', ['shadowheart'])"`). See
 [Facts & Datalog](/state/facts-and-datalog/) for the fact surface, worked in full by
 [`docs/examples/quest-rescue-halsin.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/quest-rescue-halsin.lute).
 
@@ -1130,7 +1130,7 @@ Since 0.49.0 whole-project `lute check` resolves every such read, not only the o
 Beside `quest.<id>.state`, every quest carries a second reserved path: **`quest.<id>.activatedAt`**,
 the `narrativeTime` instant the engine stamps at the `unset` → `active` transition. Like
 `quest.<id>.state` it is engine-populated, so it is neither author-declarable
-(`E-QUEST-RESERVED-DECL`) nor author-writable (`E-QUEST-RESERVED-WRITE`) — but content may *read*
+(`E-QUEST-RESERVED-DECL`) nor author-writable (`E-QUEST-RESERVED-WRITE`). Content may still *read*
 it, which is the whole point: it is the time anchor `validAt(rel, t)` never had.
 
 ```lute
@@ -1138,9 +1138,9 @@ it, which is the whole point: it is the time anchor `validAt(rel, t)` never had.
 ```
 
 A tag and all of its attributes must sit on **one physical line**, so do not wrap a long
-`<objective …/>` for readability — it is a parse error. Note the shape: `validAt` is a
+`<objective …/>` for readability. It is a parse error. Note the shape: `validAt` is a
 *point-in-time* query, true iff the fact was valid **at** that instant, so "since activation"
-is the conjunction "true now, and not yet true at activation" — a bare
+is the conjunction "true now, and not yet true at activation". A bare
 `validAt(R, …activatedAt)` asks the opposite question. Away from `validAt`, a narrative-time value
 admits only the ordering comparisons `<`, `<=`, `==`, `>`, `>=`; `!=` is `E-TEMPORAL-ARG`, as is any
 arithmetic on one. See [Facts & Datalog](/state/facts-and-datalog/) for the interval semantics.
@@ -1150,8 +1150,8 @@ The reference tools cannot evaluate `validAt`: they keep no narrative time histo
 depends on it. A gate like this one needs an engine that keeps narrative time.
 
 `activatedAt` is also exempt from `E-MAYBE-UNSET`, because a maybe-unset verdict on it would be
-undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and both
-guard forms — `has(p)` and `has(p)` — are themselves `E-TEMPORAL-ARG` on a narrative-time operand.
+undischargeable: no literal inhabits `narrativeTime`, so the slot can carry no `default:`, and the
+guard `has(p)` is itself `E-TEMPORAL-ARG` on a narrative-time operand.
 (`quest.<id>.state` is exempt for a different reason: it is always assigned.) The engine guarantees
 the stamp exists for any activated instance, and a read is only meaningful inside one.
 

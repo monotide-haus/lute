@@ -1,6 +1,6 @@
 ---
 title: 선택지와 허브
-description: 선택지 메커니즘 — 가드와 into= 실행 기록 축약 문법을 사용하는 시점 — 그리고 once/exit 플래그, 허브 프롬프트, 막다른 길 없음이 보장되는 <hub> 대화를 재방문합니다.
+description: 선택지 메커니즘(when 가드와 into= 실행 기록 축약 문법)과 once/exit 플래그, 허브 프롬프트, 막다른 길 없음 보장을 갖춘 <hub> 재방문 대화를 다룹니다.
 ---
 
 `<choice>`는 [`<branch>`](/ko/language/branch-match-when/) 또는 `<hub>` 안에 있는 하나의 선택지입니다. 모든
@@ -23,7 +23,7 @@ description: 선택지 메커니즘 — 가드와 into= 실행 기록 축약 문
 ## 선택지 기록하기
 
 선택지를 선택하면 해당 id가 예약된 경로 `scene.choices.<branchId>`에 기록됩니다(도메인: 분기의
-선택지 id ∪ `unset`). 이 경로는 에피소드가 끝날 때 지워지므로 **에피소드 내** 반응만 구동합니다 —
+선택지 id ∪ `unset`). 이 경로는 에피소드가 끝날 때 지워지므로 **에피소드 내** 반응만 구동합니다.
 이후 섹션의 `<match subject="scene.choices.…">`가 이를 사용합니다.
 
 선택지가 동일한 실행의 **이후 에피소드**에 영향을 주도록 하려면, `into=` 축약 문법으로 이름 있는
@@ -86,7 +86,7 @@ Lute에는 텍스트 입력 구성물이 없고, 필요하지도 않습니다. �
 </match>
 ```
 
-호출이 블로킹이므로 `scene.ask.password.answer`는 `::ask` 뒤에 대입된 상태가 되고([동기화 의미론](/ko/plugins/bridge/#동기화-의미론) 참고) `<match>`는 가드 없이 읽습니다. `wait="false"`는 호출하고 계속 진행하는 경우에만 쓰세요. 논블로킹 호출은 확정 할당 보장을 더하지 않으므로, 기본값이 없고 다른 것으로 보호되지 않는 결과를 읽으면 `E-MAYBE-UNSET`이 보고될 수 있습니다. 호스트 쪽 — 무엇을 받고 어떻게 답하는지 — 은 [런타임 계약](/ko/tooling/runtime-contract/)에 있습니다. 검사되는 예제는 [`docs/examples/free-text-input/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/free-text-input)이며, 맞는 답과 틀린 답에 대한 `lute test`가 있습니다.
+호출이 블로킹이므로 `scene.ask.password.answer`는 `::ask` 뒤에 대입된 상태가 되고([동기화 의미론](/ko/plugins/bridge/#동기화-의미론) 참고) `<match>`는 가드 없이 읽습니다. `wait="false"`는 호출하고 계속 진행하는 경우에만 쓰세요. 논블로킹 호출은 확정 할당 보장을 더하지 않으므로, 기본값이 없고 다른 것으로 보호되지 않는 결과를 읽으면 `E-MAYBE-UNSET`이 보고될 수 있습니다. 호스트 쪽(무엇을 받고 어떻게 답하는지)은 [런타임 계약](/ko/tooling/runtime-contract/)에 있습니다. 검사되는 예제는 [`docs/examples/free-text-input/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/free-text-input)이며, 맞는 답과 틀린 답에 대한 `lute test`가 있습니다.
 
 ## 컴파일된 기록
 
@@ -146,7 +146,7 @@ title: The number
   `lute compile --locale-bundle`는 번역을 **`promptTexts`**(로케일 → 텍스트, 비어 있으면 생략)에
   병합합니다. `prompt`는 원문 그대로입니다. 프롬프트와 선택지는 `{prefix}.{branch id}.…`
   네임스페이스를 공유하므로 `prompt=`가 있는 branch 안의 `<choice id="prompt">`는
-  `E-CHOICE-DUP`입니다 — 선택지 이름을 바꾸세요. `prompt=`가 없으면 이 id도 쓸 수 있습니다.
+  `E-CHOICE-DUP`입니다. 선택지 이름을 바꾸세요. `prompt=`가 없으면 이 id도 쓸 수 있습니다.
 - 0.52부터 프롬프트는 옵션의 `text`처럼 라벨 문법을 따릅니다. `{{…}}` 마커는 라벨과 똑같이 검사되고
   (선언되지 않은 경로는 `E-CEL-PROFILE`, 설정되지 않았을 수 있는 경로는 `E-MAYBE-UNSET`이며 옵션보다
   먼저 읽힙니다), 마커가 있는 프롬프트는 옵션의 `placeholders`와 같은 방식으로 만든
@@ -227,7 +227,7 @@ state:
   선택될 때 분기가 실행되기 전에 설정되므로, 해당 분기 안에서는 항상 `true`입니다(그 안에서
   `false`가 필요한 `<match>` 분기는 `E-ARM-DEAD`입니다). 첫 선택과 이후 선택을 구분하려면 분기가
   설정하는 `scene.*` int 경로에서 선택 횟수를 셉니다. 허브는 `scene.choices.<hubId>` (마지막으로
-  선택된 enum)도 접습니다 — 둘 다 `<match>`에서 읽을 수 있습니다.
+  선택된 enum)도 접습니다. 둘 다 `<match>`에서 읽을 수 있습니다.
 - **종료.** `exit` 선택지를 선택하면 해당 분기가 실행된 다음 허브를 떠납니다. 제시 시점에 자격이
   있는 선택지가 없으면 허브가 자동으로 종료됩니다.
 - **플래그에는 값을 지정하지 않습니다.** `once`와 `exit`는 단독으로 작성합니다
@@ -307,7 +307,7 @@ title: The lighthouse
 ### `::jump`로 허브 떠나기
 
 옵션 본문(또는 `<return>`)에서 허브 뒤의 레이블로 가는 앞으로의
-[`::jump`](/ko/language/directives/#jump와-label--앞으로-이동과-한정된-뒤로-이동)는 **허브를 떠납니다**
+[`::jump`](/ko/language/directives/#jump와-label-앞으로-이동과-한정된-뒤로-이동)는 **허브를 떠납니다**
 (0.52, #216). 방문은 거기서 끝나고 `<return>`은 실행되지 않으며 메뉴도 다시 제시되지 않습니다. 중첩된
 허브 두 개 밖으로 나가는 점프는 둘 다 떠납니다.
 
@@ -355,7 +355,7 @@ trace complete: 1 decision; choices 1/2 (desk)
 엔트리, 비트는 각자 자기 range로 실행되므로, 바깥에서 그 안으로 들어가는 점프는 `E-JUMP-INTO-BODY`입니다
 (0.52):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; two format! literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; two `format!` literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
 ```
 into.lute:11:16: error [E-JUMP-INTO-BODY] `::jump{to="mid"}` enters the body of hub `desk`'s option `take`, which runs only when that option is chosen — jump to a label in the same body, or after the hub
 ```
@@ -417,13 +417,13 @@ head.lute:19:5: warning [W-STAGE-ABSENT] `mira` left the stage on an earlier dec
 허브는 종료할 수 있음을 보장해야 합니다. **가드가 없는 `exit`** 선택지가 하나 이상 있거나, 모든
 선택지가 `once`여야 합니다(따라서 자격이 있는 집합이 확실히 비게 되어 자동 종료가 실행됩니다).
 둘 다 만족하지 않는 허브는 `E-HUB-NO-EXIT`입니다. 허브는 빌드 시 하나의 유한한 옵션 테이블과
-그 분기들로 축소되므로, 런타임에 다시 제시하더라도 계산이 무한히 늘어나지 않으며 — 전체성이
+그 분기들로 축소되므로, 런타임에 다시 제시하더라도 계산이 무한히 늘어나지 않습니다. 따라서 전체성이
 보존됩니다.
 
 ## 허브와 루프
 
 둘 다 플레이어에게 다시 묻지만 답하는 질문이 다릅니다. 0.51부터는 한정된
-[`::jump{to="…" max="…"}`](/ko/language/directives/#한정된-뒤로-점프--max)가 보행을 앞선 `::label`로
+[`::jump{to="…" max="…"}`](/ko/language/directives/#한정된-뒤로-점프-max)가 보행을 앞선 `::label`로
 되돌릴 수 있으므로 `<branch>`도 여러 번 물을 수 있습니다.
 
 - **`<hub>`를 쓰는 경우:** 플레이어가 언제 떠날지 정할 때입니다. 여러 화제가 있는 대화, `exit` 선택지를

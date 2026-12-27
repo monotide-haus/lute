@@ -2,7 +2,7 @@
 title: Capability permissions
 sidebar:
   label: Capability permissions
-description: Restrict authored directives, state and fact writes, bridges, rewards, and quests with project profiles or a trusted host permission profile—without mistaking compile-time admission for a runtime sandbox.
+description: Restrict authored directives, state and fact writes, bridges, rewards, and quests with project profiles or a trusted host permission profile, without mistaking compile-time admission for a runtime sandbox.
 ---
 
 Capability permissions let a trusted project or host place a ceiling over what
@@ -59,7 +59,7 @@ The fields are:
 restriction. `factWrites: []` explicitly permits no fact write. Likewise,
 `rewards: true` is unrestricted while `rewards: false` denies rewards. Explicit
 `null`, unknown fields, malformed patterns, and wrong value shapes are
-configuration errors—not permissive fallbacks.
+configuration errors, not permissive fallbacks.
 
 `scene.dialogue.*` admits `scene.dialogue.current` but not the root
 `scene.dialogue` or the lookalike `scene.dialogueOther.current`. There are no
@@ -178,7 +178,7 @@ also removes a bridge directive when either its directive name or its
 
 Context keeps external read-only state visible and does not pretend to enumerate
 attribute-dependent plugin write paths. Text output calls the policy a
-compile-time authoring restriction—not a runtime sandbox.
+compile-time authoring restriction, not a runtime sandbox.
 
 The LSP shares the resolver and checker, publishes the same diagnostics, and
 removes prohibited directives and bridges from completion. Editor filtering is

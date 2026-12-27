@@ -40,7 +40,7 @@ lute check scene.lute
 | Linux (x86-64) | `@lute-lang/lute-core-linux-x64` | 지원됨 |
 
 지원되지 않는 플랫폼에서는 런처가 지원 매트릭스를 알려주는 실행 가능한 오류와 함께 종료됩니다.
-Windows와 musl 기반 Linux는 아직 패키징되지 않았습니다 — 대신 소스에서 빌드하세요.
+Windows와 musl 기반 Linux는 아직 패키징되지 않았습니다. 대신 소스에서 빌드하세요.
 
 ## 소스에서 빌드하기
 
@@ -78,7 +78,7 @@ $ lute version --json
 {"ok":true,"data":{"ir":"0.55.0","language":"0.55.0","toolchain":"0.55.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
-(`lute --version`도 동작하며 `lute 0.55.0`만 출력합니다 — toolchain 축 하나뿐입니다.)
+(`lute --version`도 동작하며, toolchain 축 하나만 담은 `lute 0.55.0`을 출력합니다.)
 
 에디터에서 언어 서버를 쓴다면 같은 빌드인지 확인하세요: `lute-lsp --version`은
 `lute-lsp <version>`을 출력하고, `lute doctor`는 `PATH`에서 가장 먼저 찾은 `lute-lsp`를 이 CLI 옆의
@@ -86,8 +86,8 @@ $ lute version --json
 알려 줍니다. 그 `lute-lsp`가 npm 런처라면 `lute doctor`는 런처가 띄우는 바이너리를 비교하고, 어느
 바이너리인지 알 수 없으면 그 줄 끝에 `(compared by reported version only)`를 붙입니다.
 
-**편집기와 터미널이 파일에 대해 다르게 말하면** — `lute check`가 `ok`라고 하는 파일에 빨간 밑줄이
-있거나 그 반대라면 — 터미널을 믿고 프로젝트에서 `lute doctor --project .`를 실행하세요: 흔한 원인은
+**편집기와 터미널이 파일에 대해 다르게 말하면**(`lute check`가 `ok`라고 하는 파일에 빨간 밑줄이 있거나
+그 반대라면) 터미널을 믿고 프로젝트에서 `lute doctor --project .`를 실행하세요: 흔한 원인은
 `lute`보다 오래된 편집기 언어 서버이고, 업그레이드 뒤 편집기를 다시 시작하면 해결됩니다.
 
 ## 다음
@@ -96,6 +96,6 @@ $ lute version --json
 파일을 만들며 매 단계마다 `lute`를 실행해 보세요.
 
 프로젝트 전체에서 시작할 수도 있습니다: `lute init <DIR>`는 최소 프로젝트를 만들고,
-`lute init --template beats <DIR>`는 [비트와 계기](/ko/tooling/play/)로 움직이는 게임을 만듭니다 —
-계기 플러그인, 비트, 퀘스트, 로어 엔트리, 플레이 스크립트, 시나리오 테스트까지, 만든 그대로
-프로젝트 전체 `lute check`, `lute test`, `lute play`가 통과합니다.
+`lute init --template beats <DIR>`는 [비트와 계기](/ko/tooling/play/)로 움직이는 게임을 만듭니다.
+이 게임에는 계기 플러그인, 비트, 퀘스트, 로어 엔트리, 플레이 스크립트, 시나리오 테스트가 들어 있고, 만든
+그대로 프로젝트 전체 `lute check`, `lute test`, `lute play`가 통과합니다.

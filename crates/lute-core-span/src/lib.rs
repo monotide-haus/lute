@@ -403,7 +403,7 @@ impl Serialize for Diagnostic {
 }
 
 /// The website's diagnostics reference: one `### <CODE>` section per code,
-/// rendered from the registry in `crates/lute-cli/src/codes.rs`.
+/// rendered from the registry in `crates/lute-cli/src/codes/registry`.
 pub const DIAGNOSTICS_REFERENCE: &str = "https://lute-lang.vercel.app/reference/diagnostics/";
 
 /// The reference anchor of `code` (`…/reference/diagnostics/#e-set-shape`).

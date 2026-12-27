@@ -1,16 +1,16 @@
 ---
 title: Build an investigation
-description: A first-project tutorial that builds a small whodunit in a folder of your own, file by file — project manifest, schema, facts and Datalog, three scenes with an interrogation hub, a quest, after-sequencing, whole-project `lute check` and its relational guard analysis, scenario reach, two trace mocks, scenario tests, and compile.
+description: A first-project tutorial that builds a small whodunit in a folder of your own, file by file (project manifest, schema, facts and Datalog, three scenes with an interrogation hub, a quest, after-sequencing, whole-project `lute check` and its relational guard analysis, scenario reach, two trace mocks, scenario tests, and compile).
 ---
 
 [Write your first scene](/getting-started/first-scene/) built one file. This
 tutorial builds a **whole small project**: a three-scene whodunit gated by a
 quest, over a relational fact world. It is the shape of a real Lute game in
-miniature — and it shows what the checker proves about relational fact guards
+miniature, and it shows what the checker proves about relational fact guards
 across scenes, so you can see exactly what it will and will not claim.
 
-All you need is the `lute` command ([Installation](/getting-started/installation/)) —
-no copy of the Lute repository and no Rust. Make an empty folder for the
+All you need is the `lute` command ([Installation](/getting-started/installation/)).
+You need no copy of the Lute repository and no Rust. Make an empty folder for the
 project and its subfolders, and work from inside it:
 
 ```sh
@@ -25,14 +25,14 @@ The same files, for reference, live in the repository at
 [`docs/examples/investigation/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/investigation).
 
 This is not the project `lute init --template investigation` creates. That
-template scaffolds a different, larger whodunit — beats driven by occasions, a
-plugin, lore, plays and tests — worth exploring once you have finished here.
+template scaffolds a different, larger whodunit (beats driven by occasions, a
+plugin, lore, plays and tests), worth exploring once you have finished here.
 None of its files are the ones below.
 
 ## 1. The project manifest
 
 A project is any directory with a `lute.project.yaml` at its root. This one is
-**core-only** — no plugins — so every document resolves against the built-in
+**core-only** (no plugins), so every document resolves against the built-in
 `lute.core` capabilities. Create `lute.project.yaml`:
 
 ```yaml
@@ -50,7 +50,7 @@ whole-project `lute check` can resolve as one unit.
 ## 2. The shared schema
 
 Every scene and the quest import one schema with `uses: ../world.schema.yaml`.
-It declares the scalar state tiers **and** the relational vocabulary — a pure
+It declares the scalar state tiers **and** the relational vocabulary. It is a pure
 declaration map, no `---`/body. Create `world.schema.yaml`:
 
 ```yaml
@@ -102,11 +102,11 @@ The second half of the same file declares the **relational world**: two
 entities (the suspects and the clues), three relations, three seed facts, and a
 derivation rule. `foundClue` is written by the crime scene; `implicates` is the
 fixed case map, true from the start because of the seed `facts:`; and `points`
-is not stored at all — it is *derived*: a suspect is pointed at once a found
+is not stored at all. It is *derived*: a suspect is pointed at once a found
 clue implicates them. See [facts and Datalog](/state/facts-and-datalog/) for the
 full model.
 
-## 4. The entry scene — logging clues
+## 4. The entry scene: logging clues
 
 Create `scenes/crime-scene.lute`:
 
@@ -143,7 +143,7 @@ The frontmatter names the scene with `id:`. The other scenes refer to it by that
 name; `detective.s01ep01` is just a name, and any dotted name works. `pov:` names
 the player character: `{mono}`, the inner voice the detective's thoughts use, is
 reserved for that character and any speaker listed in `monoSpeakers:`. The scene
-has **no `after:`**, so it is the graph root — where the case starts. It writes
+has **no `after:`**, so it is the graph root, where the case starts. It writes
 relational-fact deltas with `::assert{ foundClue(...) }` and bumps a scalar
 counter the quest gates on.
 
@@ -151,7 +151,7 @@ The last line, *"Both threads pull toward one name"*, deliberately carries
 **no** guard. `when="holds('points', ['blake'])"` would be redundant: both clues are
 asserted on the only route through this scene and `implicates(ledger, blake)` is
 a seed, so the rule derives `points(blake)` before the line on every
-playthrough — and whole-project `lute check` proves exactly that kind of claim (step 8).
+playthrough, and whole-project `lute check` proves exactly that kind of claim (step 8).
 
 ## 5. The interrogation hub
 
@@ -209,7 +209,7 @@ pov: detective
 
 The interview is sequenced `after:` the crime scene (step 7) and uses a revisit
 `<hub>` whose first two choices press the clues the crime scene logged. `leave`
-is the unguarded `exit` that satisfies the no-dead-end guarantee — every hub
+is the unguarded `exit` that satisfies the no-dead-end guarantee: every hub
 must offer a way out. See [choices & hubs](/language/choices-and-hubs/). After
 the hub, a `<match>` reads the `run.suspectFocus` the choices wrote; it covers
 every member of the enum, so it needs no `<otherwise>`.
@@ -219,7 +219,7 @@ scene's last line needs no such guard, but this scene does: a new run clears
 `tier: run` facts while `visited()` stays true, so `after:` does not prove that
 the clues are still there when this hub runs.
 
-## 6. The quest — the goal machine
+## 6. The quest: the goal machine
 
 Create `quests/identify-killer.lute`:
 
@@ -250,7 +250,7 @@ when such a quest reads only run state.) Completion is derived: the
 quest completes once every non-`optional` objective is `done`.
 `gatherEvidence` and `nameSuspect` gate on scalar run state the scenes write, so
 both are statically satisfiable. The optional `followClues` gates on a
-relational fact query over the derived `points` — hold that thought for step 8.
+relational fact query over the derived `points`. Hold that thought for step 8.
 
 ## 7. The confrontation, and sequencing with `after:`
 
@@ -326,7 +326,7 @@ investigation/
 lute check --project .
 ```
 
-Exit `0`, and nothing to report — no errors, no warnings:
+Exit `0`, and nothing to report (no errors, no warnings):
 
 ```
 ok: ./quests/identify-killer.lute (0 warning(s))
@@ -339,8 +339,8 @@ ok: . (4 file(s), 0 project-wide warning(s))
 That silence is a proof, not an absence of one. Whole-project `lute check` decides every
 relational fact query (`holds(…)`, `count(…)`) in every guard: **impossible**
 (no seed, assert, rule, or engine relation can produce the fact), **guaranteed**
-(it holds on every declared route to the guard), or **possible** — the normal
-case for a guard, and silent. Put a redundant guard and a dead one in to see
+(it holds on every declared route to the guard), or **possible** (the normal
+case for a guard, and silent). Put a redundant guard and a dead one in to see
 it. In `scenes/crime-scene.lute`, give the last line the guard
 `when="holds('foundClue', ['ledger'])"`, and in `scenes/interview.lute`, move
 `pressLetter`'s guard to a clue nobody ever logs,
@@ -367,8 +367,8 @@ these two project-wide diagnostics:
 ./scenes/interview.lute:22:3: error [E-ARM-DEAD] choice can never fire: guard `holds('foundClue', ['knife'])` is provably false — no seed, assert, rule, or engine relation produces `holds('foundClue', ['knife'])` under your declared routes
 ```
 
-The first guard can never close — the scene asserts the fact on every route to
-that line — so the warning names the assert that settles it. The interview's
+The first guard can never close (the scene asserts the fact on every route to
+that line), so the warning names the assert that settles it. The interview's
 `pressLedger` guard is silent: after a new run the clue may be missing there, so
 the fact is only *possible*. The second guard can never open, so the choice is
 dead code and the project fails. Undo both edits before you go on.
@@ -379,16 +379,16 @@ complete; give it a fact nothing produces, such as `holds('foundClue', ['knife']
 and it becomes `E-OBJECTIVE-UNSATISFIABLE`. (A `done` is a predicate rather
 than a guard, so an always-true one is never flagged as redundant.)
 
-The analysis needs every document at once — an assert in a sibling scene is
-invisible to one file — so it runs in whole-project `lute check` only; a single-file
+The analysis needs every document at once (an assert in a sibling scene is
+invisible to one file), so it runs in whole-project `lute check` only; a single-file
 `lute check` leaves relational queries undecided. See
 [facts and Datalog](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards)
 for the full model.
 
 ## 9. Reachability & the scene graph
 
-`lute scenario` reports pure graph structure over the declared `after:` routes —
-no CEL, no Datalog. Ask about the last scene by its `id:`:
+`lute scenario` reports pure graph structure over the declared `after:` routes,
+with no CEL and no Datalog. Ask about the last scene by its `id:`:
 
 ```sh
 lute scenario --project . reach --node detective.s01ep03
@@ -403,14 +403,14 @@ reach scene(detective.s01ep03):
     - scene(detective.s01ep02): Reachable — a satisfiable route exists under your declared routes.
 ```
 
-Note the hedge — *"under your declared routes."* Reachability reasons about the
+Note the hedge: *"under your declared routes."* Reachability reasons about the
 `after:` graph you declared, not about whether any given playthrough walks it.
 See [reachability](/connectivity/reachability/).
 
 ## 10. Trace both endings
 
 `lute trace` walks **one** document along **one** deterministic, mock-driven
-path — a preview, not a proof of all paths. A mock is a small YAML file that
+path. It is a preview, not a proof of all paths. A mock is a small YAML file that
 names the document it previews (`file:`, relative to the mock), seeds state,
 and forces choices. Both mocks drive the confrontation scene: they seed the
 truth and force the `accuse` branch to a different choice.
@@ -488,7 +488,7 @@ trace complete: 5 decisions; choices 1/3 (accuse), guard `run.accused == run.tru
 
 The `##` lines are the scene's section headings. Each guarded verdict line shows up
 as a `guard` step: `taken` when its `when=` held and the line played, `skipped`
-when it did not. Both traces exit `0` — a complete walk — and reach
+when it did not. Both traces exit `0` (a complete walk) and reach
 visibly different endings. Trace also loads the schema's seed facts and applies
 its rule by default, so a fact-gated line would be decided with no extra flags;
 these endings turn only on run state. See the [tracing guide](/tooling/tracing/)
@@ -535,8 +535,8 @@ expect:
     run.accused: cass
 ```
 
-and `tests/interview-press-ledger.test.yaml`, which walks the hub — press the
-ledger, then leave — and checks where the `<match>` went:
+and `tests/interview-press-ledger.test.yaml`, which walks the hub (press the
+ledger, then leave) and checks where the `<match>` went:
 
 ```yaml
 # The interview: press the ledger, then leave.
@@ -582,8 +582,8 @@ lute compile scenes/crime-scene.lute --project . -o crime-scene.json
 ```
 
 Exit `0`; `crime-scene.json` is stamped `"lute": "0.55.0"` /
-`"irVersion": "0.55.0"`. Every document in the project compiles. That artifact —
-not the source — is what an engine plays through the
+`"irVersion": "0.55.0"`. Every document in the project compiles. That artifact,
+not the source, is what an engine plays through the
 [runtime contract](/tooling/runtime-contract/).
 
 ## Where to go next

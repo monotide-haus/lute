@@ -1,7 +1,7 @@
 ---
 title: Lute
 description: >-
-  A statically analyzable narrative language for branching games — write
+  A statically analyzable narrative language for branching games. Write
   dialogue, quests, cinematic beats, and relational world state, then check
   reachability, simulate outcomes, and compile to a versioned JSON IR plus CEL.
 template: splash
@@ -75,7 +75,7 @@ You ask flatly. *“Marina. Your number.”* She writes it down, and you think:
 Scenes read like scripts. Section 1 is this `.lute` document: dialogue, a
 `<branch>` of choices, and a `<match>` that calls back to what you chose.
 `<match>` is first-match-wins with a mandatory `<otherwise>`, so every branch
-is total — the branch always gets the number; asking gently just warms her.
+is total. The branch always gets the number; asking gently just warms her.
 
 ```lute check title="scene.lute"
 ---
@@ -236,7 +236,7 @@ state:
 <dl class="gb-ledger">
   <div>
     <dt>Total, not Turing-complete</dt>
-    <dd>Every scenario provably terminates — no infinite loops, no unbounded recursion — and `::end` names the ending it reached. Code after it in the same straight-line body is reported as dead (`W-CODE-AFTER-END`).</dd>
+    <dd>Every scenario provably terminates (no infinite loops, no unbounded recursion), and `::end` names the ending it reached. Code after it in the same straight-line body is reported as dead (`W-CODE-AFTER-END`).</dd>
   </div>
   <div>
     <dt>CEL + Datalog facts</dt>
@@ -244,7 +244,7 @@ state:
   </div>
   <div>
     <dt>Typed plugin capabilities</dt>
-    <dd>Directives and providers are declared with typed manifests, so the checker knows exactly what each plugin can emit and consume — and rejects a manifest that mistypes an option or claims a name the core owns.</dd>
+    <dd>Directives and providers are declared with typed manifests, so the checker knows exactly what each plugin can emit and consume, and rejects a manifest that mistypes an option or claims a name the core owns.</dd>
   </div>
 </dl>
 
@@ -262,7 +262,7 @@ state:
 
 <Passage choose="soft">
 
-You ask gently. *“Marina — would you mind terribly if I had your number?”*
+You ask gently. *“Marina, would you mind terribly if I had your number?”*
 `scene.affect.marina` goes from 0 to 1, so the callback takes its first arm:
 *I asked nicely, which I am electing not to examine.*
 
@@ -272,7 +272,7 @@ You ask gently. *“Marina — would you mind terribly if I had your number?”*
 
 Lute is the author-time half: a grammar, a checker, and a compiler. Everything
 it knows becomes a versioned JSON IR plus CEL that your engine loads through a
-documented [runtime contract](/tooling/runtime-contract/) — engines never embed
+documented [runtime contract](/tooling/runtime-contract/). Engines never embed
 the Lute parser or compiler.
 
 ```text title="who does what"
@@ -349,7 +349,7 @@ the world. Read the full split on the [runtime contract](/tooling/runtime-contra
 >
 
 Before anyone plays section 1, walk it. `lute trace` runs one deterministic,
-mock-driven path — state, facts, choices, events — and reports every decision
+mock-driven path (state, facts, choices, events) and reports every decision
 and why. It walks that path, not every path.
 
 ```text title="lute trace scene.lute --choice number=soft"
@@ -370,7 +370,7 @@ trace complete: 2 decisions; choices 1/2 (number), arms 1/2 (scene.choices.numbe
 <dl class="gb-ledger gb-ledger--tools">
   <div>
     <dt>`lute check`</dt>
-    <dd>Statically validates a document — types, guards, relation signatures, match totality — and says what to change when it refuses.</dd>
+    <dd>Statically validates a document (types, guards, relation signatures, match totality) and says what to change when it refuses.</dd>
   </div>
   <div>
     <dt>`lute trace`</dt>
@@ -378,11 +378,11 @@ trace complete: 2 decisions; choices 1/2 (number), arms 1/2 (scene.choices.numbe
   </div>
   <div>
     <dt>`lute check --project`</dt>
-    <dd>Reachability over your declared `after:` routes — `visited`, `completed`, `active` — returns Reachable / Unreachable / Unknown; relational gates surface as human-review boundaries, never false certainty.</dd>
+    <dd>Reachability over your declared `after:` routes (`visited`, `completed`, `active`) returns Reachable / Unreachable / Unknown; relational gates surface as human-review boundaries, never false certainty.</dd>
   </div>
   <div>
     <dt>`lute context`</dt>
-    <dd>Emits a structured view of a project built for agents — the language was designed to be written with a model, not despite one.</dd>
+    <dd>Emits a structured view of a project built for agents: the language was designed to be written with a model, not despite one.</dd>
   </div>
   <div>
     <dt>Language server</dt>
@@ -407,7 +407,7 @@ first scene, or open the chapter you came for.
 
 <Chapters pagesWord={["1 page", "pages"]} />
 
-Or write Lute right now — no install — in the [playground](/playground/): live
+Or write Lute right now, with no install, in the [playground](/playground/): live
 diagnostics, the compiled JSON IR, and a mock-driven trace, all in your browser.
 
 <Install

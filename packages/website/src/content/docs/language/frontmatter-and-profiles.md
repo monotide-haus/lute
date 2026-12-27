@@ -1,6 +1,6 @@
 ---
 title: Frontmatter & profiles
-description: The YAML frontmatter block that opens every .lute document — required and optional keys, plus the profile/plugins capability selectors.
+description: "The YAML frontmatter block that opens every .lute document: required and optional keys, plus the profile/plugins capability selectors."
 ---
 
 Every `.lute` document opens with a **YAML frontmatter block** delimited by two `---` lines. It
@@ -28,39 +28,39 @@ defs:
 
 ## Required keys
 
-A root document must declare its **`kind`** — `scene`, `quest`, or [`lore`](/language/lore-entries/) — and a scene
+A root document must declare its **`kind`** (`scene`, `quest`, or [`lore`](/language/lore-entries/)), and a scene
 must declare an identity: an **`id`**, or the triple **`character`**, **`season`**, and
 **`episode`**. Omitting these is a static error (`E-KIND-MISSING`, `E-META-MISSING`).
 
 ## Optional keys
 
-- **`id`** — the scene's canonical key (`town.welcome`, `mara.first`): what `visited('…')` and
+- **`id`**: the scene's canonical key (`town.welcome`, `mara.first`). It is what `visited('…')` and
   `after:` name, the artifact's `meta.id`, and the `{prefix}` of every derived `lineId`. Letters,
   digits, `_`, `.`, and `-` only (`E-META-ID`). When omitted, the key is derived as
   `{character}.{episodeId}`.
-- **`episodeId`** — a stable opaque episode id, the input to that derived key. When omitted it
+- **`episodeId`**: a stable opaque episode id, the input to that derived key. When omitted it
   defaults to `s{season:02}ep{episode:02}` (e.g. `season: 1, episode: 2` → `s01ep02`). Pinning it
   explicitly lets you renumber `season`/`episode` without breaking translation or voice keys.
-- **`title`** — an optional human title (localizable), carried as the artifact's `meta.title`. It
+- **`title`**: an optional human title (localizable), carried as the artifact's `meta.title`. It
   is the document's only title: a `# ` heading in the body is `E-INERT-TITLE`, and the message
   names `title:`.
-- **`pov`** — the id of the point-of-view (protagonist) speaker. It decides who may speak `mono`:
+- **`pov`**: the id of the point-of-view (protagonist) speaker. It decides who may speak `mono`:
   a `{mono}` line's speaker must be the effective POV or appear in `monoSpeakers`, else
   `E-MONO-POV` (`E-MONO-NO-POV` when no POV resolves at all). The effective POV is the document's
   `pov:`, or else the project's `defaults.pov` in `lute.project.yaml`. Otherwise the POV speaker's
   lines compile as ordinary lines, and the artifact does not carry `pov` (see
   [Dialogue & cast](/language/dialogue-and-cast/)).
-- **`monoSpeakers`** — a list of further speaker ids who may speak `mono` beside the POV, such as
+- **`monoSpeakers`**: a list of further speaker ids who may speak `mono` beside the POV, such as
   `monoSpeakers: [mira]` for a scene that also gives `mira` interior monologue. Like `pov`, it can
   be set once for the project under `defaults.monoSpeakers`; a document's own list replaces the
   project's. A line expanded from a [component](/language/components-and-extends/#speaker-params)
   is checked against the POV and `monoSpeakers` of the document whose `::use` expands it.
-- **`luteVersion`** — the language-version pin; distinct from `app.lang` game state.
-- **`contentLang`** — the source authoring language (a BCP 47 code such as `en-US` or `ko-KR`).
-- **`mode`** — the authoring mode; `inline` is the only defined form.
-- **`after`** — the scene's connectivity prerequisites (see
+- **`luteVersion`**: the language-version pin; distinct from `app.lang` game state.
+- **`contentLang`**: the source authoring language (a BCP 47 code such as `en-US` or `ko-KR`).
+- **`mode`**: the authoring mode; `inline` is the only defined form.
+- **`after`**: the scene's connectivity prerequisites (see
   [Quests & scenes](/language/quests-and-scenes/)).
-- **`uses` / `components` / `extends`** — import the shared state schema and reusable content
+- **`uses` / `components` / `extends`**: import the shared state schema and reusable content
   components (see [Imports](/language/imports/) and
   [Components & extends](/language/components-and-extends/)).
 - inline **`state`** and **`defs`** blocks (see [State model](/state/state-model/) and
@@ -70,7 +70,7 @@ A top-level key that is neither a core key nor owned by an active plugin is a st
 Plugins may contribute additional frontmatter keys through their manifest (a `frontmatter` export;
 the draft character/cast capability, for example, would own a `cast:` key).
 
-## `identity:` — the id shapes a project compiles to
+## `identity:`: the id shapes a project compiles to
 
 `episodeId` above is one input to a larger machine, and the machine is declared
 once per project rather than per document. In `lute.project.yaml`:
@@ -81,13 +81,13 @@ identity:
   voiceKey: "{prefix}.{speaker}-{code}"
 ```
 
-Both values above are the **defaults** — a project that declares no `identity:`
+Both values above are the **defaults**: a project that declares no `identity:`
 block compiles exactly as if it had declared this one, and a project that
 declares one of the two keys leaves the other at its default.
 
-`{prefix}` is derived, not authored: it is the document's key — its `id:`, or else
+`{prefix}` is derived, not authored: it is the document's key (its `id:`, or else
 `{character}.{episodeId}`, with `episodeId` defaulting to `s{season:02}ep{episode:02}` as
-described above. So `character: haven`, `season: 1`, `episode: 2` gives the prefix
+described above). So `character: haven`, `season: 1`, `episode: 2` gives the prefix
 `haven.s01ep02`, and a line `@purser{code="0020"}` compiles to
 `lineId: "haven.s01ep02.purser_0020"` and `voiceKey: "haven.s01ep02.purser-0020"`. Pinning
 `episodeId: pilot` on that same scene gives `haven.pilot.purser_0020`; declaring `id: haven.deck`
@@ -123,9 +123,9 @@ artifact are also called `lineId`/`titleLineId` and are *not* templated:
 
 - a branch option's `lineId` is always `{prefix}.{branch id}.{choice id}`;
 - a quest's `titleLineId` is always `{quest id}.title`, and an objective's is
-  `{quest id}.{objective id}` — a quest has no `{prefix}` at all.
+  `{quest id}.{objective id}`. A quest has no `{prefix}` at all.
 
-The token set is closed — `{prefix}`, `{speaker}`, `{code}` — and
+The token set is closed (`{prefix}`, `{speaker}`, `{code}`), and
 `E-IDENTITY-TEMPLATE` enumerates it on any mistake:
 
 <!-- lute-diagnostics -->
@@ -135,7 +135,7 @@ lute: E-IDENTITY-TEMPLATE: unknown token `{character}` in identity template `lin
 
 ## Profiles & plugins
 
-Lute's authoring vocabulary — which directives, attributes, enums, and events are legal — is
+Lute's authoring vocabulary (which directives, attributes, enums, and events are legal) is
 resolved from a **capability profile**.
 
 - **`profile`** is a root-level capability selector. It names one of the profiles declared in the

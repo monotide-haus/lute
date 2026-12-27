@@ -8,7 +8,7 @@ import remarkCjkFriendly from "remark-cjk-friendly";
 import { pageReveal } from "./src/lib/page-reveal.mjs";
 import { gamebookTheme } from "./src/styles/code/gamebook.mjs";
 
-// The SAME TextMate grammar the VS Code extension ships — read, not copied, so
+// The SAME TextMate grammar the VS Code extension ships, read rather than copied, so
 // the site can never highlight a dialect the editor does not. `editors/vscode`
 // owns it and `tmgrammar.test.js` guards it; this file only renames the scope's
 // display name (`Lute`) to the lowercase id authors type in a fence (```lute).
@@ -52,7 +52,7 @@ export default defineConfig({
     starlight({
       title: "Lute",
       description:
-        "A statically analyzable narrative language for branching games — compiles to a versioned JSON IR plus CEL.",
+        "A statically analyzable narrative language for branching games. It compiles to a versioned JSON IR plus CEL.",
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
@@ -266,7 +266,7 @@ export default defineConfig({
     // It is a build-time annotation for the repo, not content: strip it rather
     // than ship an internal review note (and, on an opted-out block, a
     // paragraph-long reason) inside every reader's HTML. `.mdx` needs no
-    // handling — MDX comments never reach the tree.
+    // handling: MDX comments never reach the tree.
     //
     // CommonMark's flanking rules refuse `**보간(interpolation)**입니다`
     // (emphasis closing before a Hangul particle) and print the asterisks;

@@ -39,7 +39,7 @@ shipped as a platform-specific optional dependency (`@lute-lang/lute-core-darwin
 | Linux (x86-64) | `@lute-lang/lute-core-linux-x64` | Supported |
 
 On an unsupported platform the launcher exits with an actionable error naming the supported
-matrix. Windows and musl-based Linux are not yet packaged — build from source instead.
+matrix. Windows and musl-based Linux are not yet packaged. Build from source instead.
 
 ## Building from source
 
@@ -78,7 +78,7 @@ $ lute version --json
 {"ok":true,"data":{"ir":"0.55.0","language":"0.55.0","toolchain":"0.55.0"},"meta":{"contract":"atip/2","contractVersion":"2.0","operation":"version","schemaVersion":"1.0","tool":"lute","toolVersion":"0.55.0"}}
 ```
 
-(`lute --version` also works and prints just `lute 0.55.0` — the toolchain axis alone.)
+(`lute --version` also works and prints just `lute 0.55.0`, the toolchain axis alone.)
 
 If your editor runs the language server, check that it is the same build: `lute-lsp --version`
 prints `lute-lsp <version>`, and `lute doctor` compares the `lute-lsp` first on your `PATH` with
@@ -87,8 +87,8 @@ all) with how to reinstall it. When that `lute-lsp` is the npm launcher, `lute d
 binary the launcher starts; if it cannot tell which one that is, the line ends
 `(compared by reported version only)`.
 
-**If your editor and the terminal disagree** about a file — red underlines on a file `lute check`
-calls `ok`, or the other way round — trust the terminal and run `lute doctor --project .` in the project: the
+**If your editor and the terminal disagree** about a file (red underlines on a file `lute check`
+calls `ok`, or the other way round), trust the terminal and run `lute doctor --project .` in the project: the
 usual cause is an editor language server older than your `lute`, and restarting the editor after an
 upgrade fixes it.
 
@@ -98,6 +98,6 @@ Head to [Write your first scene](/getting-started/first-scene/) to build a real 
 an empty file, running `lute` at every step.
 
 Or start from a whole project: `lute init <DIR>` scaffolds a minimal one, and
-`lute init --template beats <DIR>` scaffolds a game driven by [beats and occasions](/tooling/play/)
-— an occasions plugin, beats, a quest, lore entries, a play script, and scenario tests that
+`lute init --template beats <DIR>` scaffolds a game driven by [beats and occasions](/tooling/play/):
+an occasions plugin, beats, a quest, lore entries, a play script, and scenario tests that
 whole-project `lute check`, `lute test`, and `lute play` pass as scaffolded.

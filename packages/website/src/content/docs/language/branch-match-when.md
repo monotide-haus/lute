@@ -1,13 +1,13 @@
 ---
 title: Branch, match & when
-description: The logic layer — player-driven <branch> menus and state-driven <match>/<when>/<otherwise> arms, with literal patterns, CEL guards, first-match-wins, and exhaustiveness.
+description: The logic layer, with player-driven <branch> menus and state-driven <match>/<when>/<otherwise> arms, literal patterns, CEL guards, first-match-wins, and exhaustiveness.
 ---
 
 Lute's logic layer is a small set of nesting blocks that select which content plays. Two kinds
 branch the flow: **`<branch>`** takes *player* input, and **`<match>`** dispatches on *state* with
-no input. Both reduce to finite command records at compile time — the language stays total.
+no input. Both reduce to finite command records at compile time, so the language stays total.
 
-## `<branch>` — player choice
+## `<branch>`: player choice
 
 A `<branch id>` presents a menu; each `<choice>` is one option. The selected choice id is recorded
 into the reserved path `scene.choices.<branchId>`, which a later `<match>` can read.
@@ -27,14 +27,14 @@ into the reserved path `scene.choices.<branchId>`, which a later `<match>` can r
 *(From [`docs/examples/marina-s01ep02.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/marina-s01ep02.lute).)*
 
 A branch id must be unique within the episode, and a branch must contain at least one **unguarded**
-choice so the menu is never provably empty (`E-BRANCH-ALL-GUARDED`). Choice mechanics — `when`
-guards, the `into=` run-record sugar, and revisit `<hub>`s — are covered in
+choice so the menu is never provably empty (`E-BRANCH-ALL-GUARDED`). Choice mechanics (`when`
+guards, the `into=` run-record sugar, and revisit `<hub>`s) are covered in
 [Choices & hubs](/language/choices-and-hubs/).
 
-## `<match>` — state dispatch
+## `<match>`: state dispatch
 
 A `<match subject="S">` evaluates the subject expression `S` and runs the first matching `<when>` arm,
-falling through to `<otherwise>` if none match. No player input is involved — this is how a scene
+falling through to `<otherwise>` if none match. No player input is involved. This is how a scene
 reacts to a choice made earlier, a fact, or a plugin result.
 
 ```lute
@@ -107,21 +107,21 @@ The descending-threshold cascade reads top to bottom, first match wins:
 *(From [`docs/examples/affinity-reaction.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/affinity-reaction.lute).)*
 
 A malformed or empty range (`a..b`, `3..1`) is `E-WHEN-RANGE`; a range on a non-numeric subject is
-`E-WHEN-LITERAL-DOMAIN`. Exclusive bounds have no pattern form — write `test="$ > 2"`.
+`E-WHEN-LITERAL-DOMAIN`. Exclusive bounds have no pattern form, so write `test="$ > 2"`.
 
 ### Exhaustiveness
 
 A `<match>` must be exhaustive. Exhaustiveness is computed from the union of `is` literals (plus
-any `unset` arm): for a **finite domain** — an enum, a bool, or a branch's choice ids — full `is`
+any `unset` arm): for a **finite domain** (an enum, a bool, or a branch's choice ids), full `is`
 coverage is exhaustive with **no `<otherwise>`** needed. The four-member enum above needs no
 `<otherwise>`; a bool covered by `is="true"`/`is="false"` needs none either. When coverage falls
 short, `E-NONEXHAUSTIVE` names the members left out (`` `tue`, `wed` are not covered ``). An **`int` or
 `double`** subject is exhaustive when its ranges and points cover the whole real line: `is="..0"` +
-`is="0.."` is; `is="..0"` + `is="1.."` is not, because `0.5` falls between them — the error names
+`is="0.."` is; `is="..0"` + `is="1.."` is not, because `0.5` falls between them, and the error names
 the gap.
 
 Otherwise, `<otherwise>` is **mandatory**: whenever the subject is maybe-unset (a `run.*`/`app.*`
-path with no default — its `unset` case must be covered), the domain is a string or otherwise
+path with no default, whose `unset` case must be covered), the domain is a string or otherwise
 opaque, or an arm uses a `test` guard the checker cannot prove covers the domain. A `<match>`
 reading `app.rating` in a release build is a hard content gate that must cover `teen` or carry
 `<otherwise>`.
@@ -172,7 +172,7 @@ both were `E-NONEXHAUSTIVE`. An arm outside the domain, such as a typo `is="lat"
 `E-WHEN-LITERAL-DOMAIN`, with a did-you-mean. Since 0.26.0 so is a string a guard compares with an
 enum-typed subject, such as `test="$ == 'lat'"` on a match over a path.
 
-A def whose body queries facts — `count(…)`, `holds(…)`, directly or through another def — is no
+A def whose body queries facts (`count(…)`, `holds(…)`, directly or through another def) is no
 subject at all: `<match subject="@badgeCount">` over `badgeCount: "count('hasBadge', ['_'])"` is
 `E-MATCH-RELATION-SUBJECT`, although a count is an `int`. Test the query in the arms of a `<match>`
 with no `subject` instead (below).
@@ -206,13 +206,13 @@ literal belongs to, when exactly one does), or write the condition as `test="run
 
 ### Arms narrow their subject
 
-Reading a maybe-unset path — a `run.*`/`app.*` path with no default — is `E-MAYBE-UNSET` until
+Reading a maybe-unset path (a `run.*`/`app.*` path with no default) is `E-MAYBE-UNSET` until
 something proves it set. When the `<match>` subject is a plain state path, the arms supply that
 proof for reads of the subject inside them:
 
 - Inside `<when is="…">` whose alternatives name values and none of them is `unset`, the subject
   equals one of those values, so it is set.
-- Once an arm takes every unset value — `is="unset"` with no `test` — no later arm and no
+- Once an arm takes every unset value (`is="unset"` with no `test`), no later arm and no
   `<otherwise>` can see the subject unset, so they read it as set.
 
 ```lute
@@ -231,8 +231,8 @@ proof for reads of the subject inside them:
 
 Neither interpolation is `E-MAYBE-UNSET`: both arms come after the `unset` arm. The proof stays
 inside the match and runs downward only. An `<otherwise>` (or a `test`-only arm) can still see the
-subject unset when no arm above it takes every unset value — there is no `is="unset"` arm, or the
-one there carries a `test` — so a read of the subject there still reports. A read after
+subject unset when no arm above it takes every unset value (there is no `is="unset"` arm, or the
+one there carries a `test`), so a read of the subject there still reports. A read after
 `</match>` is as unproven as it was before the match.
 
 ## Guards narrow what they cover
@@ -340,7 +340,7 @@ A single content line may carry a `when="G"` guard directly: the line is emitted
 *(From [`docs/examples/gated-line.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/gated-line.lute).)*
 
 This is exact sugar for a one-arm match **wherever the guard is a legal `<match>` subject**, and lowers to that record identically, leaving the line's
-`code`/`lineId`/`voiceKey` unchanged. Written out it is the explicit twin below — every tag takes a
+`code`/`lineId`/`voiceKey` unchanged. Written out it is the explicit twin below, where every tag takes a
 line of its own, because there is no inline `<when>…</when>` form:
 
 ```lute
@@ -356,11 +356,11 @@ line of its own, because there is no inline `<when>…</when>` form:
 *(That file keeps both forms, one section each, so they stay visibly interchangeable.)*
 
 A **fact query** is the exception. `@elena{when="holds('awake', ['toma'])"}: …` checks clean on a
-content line; the same guard as a subject — `<match subject="holds('awake', ['toma'])">` — is
+content line; the same guard as a subject (`<match subject="holds('awake', ['toma'])">`) is
 `E-MATCH-RELATION-SUBJECT`: a fact query is only ever a guard, and the message shows the fix, a
 `<match>` with no `subject` whose arms test the query (see
 [Matching on facts](#matching-on-facts-match-with-no-subject)). The one-arm twin above works for the
-scalar and enum subjects a `<match subject>` can take — which is why the file above uses one.
+scalar and enum subjects a `<match subject>` can take, which is why the file above uses one.
 
 ### Guarded writes
 

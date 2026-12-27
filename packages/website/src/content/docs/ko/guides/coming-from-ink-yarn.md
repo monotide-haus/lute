@@ -21,17 +21,17 @@ Ink와 Yarn Spinner는 흐름(flow)입니다: 텍스트가 위에서 아래로 �
 | Ink | Yarn Spinner | Lute |
 |---|---|---|
 | `=== knot ===` | 노드(`title:` … `===`) | 장면: 자기 `.lute` 파일 하나, 프런트매터에 `kind: scene`과 `id:` |
-| `= stitch` | — | 장면 안의 `## 제목` 섹션(섹션은 점프 대상이 아닙니다) |
+| `= stitch` | 없음 | 장면 안의 `## 제목` 섹션(섹션은 점프 대상이 아닙니다) |
 | 이야기의 다음 부분으로 가는 `-> knot` | `<<jump Node>>` | 계기(`on:`)에 응답하는 다른 장면. 순서는 `after:`나 `chapters:` |
 | 플레이어가 돌아오는 메뉴로 가는 `-> knot` | 허브 노드로 돌아가는 `<<jump>>` | `<hub>`: 선택지 하나가 끝날 때마다 다시 묻고, `exit` 선택지에서 끝납니다 |
-| 아래쪽의 이름 붙은 gather로 가는 `-> label` | — | 아래쪽 `::label{name="label"}`로 가는 `::jump{to="label"}` |
+| 아래쪽의 이름 붙은 gather로 가는 `-> label` | 없음 | 아래쪽 `::label{name="label"}`로 가는 `::jump{to="label"}` |
 | 앞선 gather로 되돌아가는 반복되는 `-> label` | 재시도의 시작으로 되돌아가는 `<<jump>>` | 앞선 `::label`로 가는 `::jump{to="label" max="3"}`. 최대 `max`번 실행됩니다(0.51). [루프와 뒤로 가는 divert](#루프와-뒤로-가는-divert) 참고 |
 | 한 번만 고르는 `* [choice]` | `-> option <<once>>` | 허브의 `<choice … once>`. `<branch>`는 어차피 한 번만 묻습니다 |
 | 계속 남는 `+ [choice]` | `-> option` | `<hub>` 안의 평범한 `<choice>` |
 | `- gather` | 선택지 다음 줄들 | `</branch>` 다음 줄들. 어느 선택지를 골랐든 실행됩니다 |
 | `VAR oil = 1` | `<<declare $oil = 1>>` | 스키마나 프런트매터의 `state:` 아래 `run.oil: { type: int, default: 1 }` |
-| `CONST MAX = 5` | — | `defs:` 아래의 def. `@MAX`로 읽습니다 |
-| `LIST mood = calm, stormy` | — | enum 타입 경로: `run.mood: { type: { enum: [calm, stormy] }, default: calm }` |
+| `CONST MAX = 5` | 없음 | `defs:` 아래의 def. `@MAX`로 읽습니다 |
+| `LIST mood = calm, stormy` | 없음 | enum 타입 경로: `run.mood: { type: { enum: [calm, stormy] }, default: calm }` |
 | `~ oil = oil + 2` | `<<set $oil to $oil + 2>>` | `::set{run.oil += 2}` |
 | 텍스트 안의 `{oil}` | 텍스트 안의 `{$oil}` | `{{run.oil}}` |
 | `{oil > 0: text}` | `<<if $oil > 0>>` | 가드를 단 줄: `@narrator{when="run.oil > 0"}: text` |
@@ -41,12 +41,12 @@ Ink와 Yarn Spinner는 흐름(flow)입니다: 텍스트가 위에서 아래로 �
 | 방문 횟수 `{knot}`, `{knot > 2}` | `visited_count("Node")` | 직접 `::set{… += 1}` 하는 `int` 경로. `visited('<id>')`는 참/거짓뿐입니다 |
 | `-> DONE` | `<<stop>>` | `::end`, 또는 그냥 장면의 끝 |
 | `-> END` | 이야기의 끝 | `::set`이 참으로 만드는 스키마의 `terminal:` 조건([아래](#이야기-끝내기)) |
-| 터널 `-> knot ->` | — | 컴포넌트: `::use{component="…"}` |
+| 터널 `-> knot ->` | 없음 | 컴포넌트: `::use{component="…"}` |
 | `INCLUDE` | 여러 `.yarn` 파일 | 프로젝트: `lute.project.yaml` 아래의 모든 `.lute` 파일. 공유 상태는 `uses:`로 가져오는 스키마에 |
-| — | 노드 그룹(`when:` 헤더) | 한 계기에 응답하는 여러 장면, 각자 자기 `when:`. 자격 있는 장면 중 `priority:`가 가장 높은 것이 재생됩니다([Beats](/ko/language/beats/)) |
-| — | `when: once`, `when: always` | `once:` 키: `once: run`(기본값), `once: user`, `once: false` |
+| 없음 | 노드 그룹(`when:` 헤더) | 한 계기에 응답하는 여러 장면, 각자 자기 `when:`. 자격 있는 장면 중 `priority:`가 가장 높은 것이 재생됩니다([Beats](/ko/language/beats/)) |
+| 없음 | `when: once`, `when: always` | `once:` 키: `once: run`(기본값), `once: user`, `once: false` |
 | `# tag` | `#tag` | 자유 형식 줄 태그는 없습니다([아래](#주석과-태그)) |
-| — | 현지화 줄 id `#line:…` | 콘텐츠 줄의 `code=`: `@narrator{code="0010"}: …`. `lute tag`가 채워 넣고, 컴파일된 `lineId`는 이것으로 만들어집니다([Dialogue & cast](/ko/language/dialogue-and-cast/)) |
+| 없음 | 현지화 줄 id `#line:…` | 콘텐츠 줄의 `code=`: `@narrator{code="0010"}: …`. `lute tag`가 채워 넣고, 컴파일된 `lineId`는 이것으로 만들어집니다([Dialogue & cast](/ko/language/dialogue-and-cast/)) |
 
 ## knot 하나를 옮기기
 
@@ -240,7 +240,7 @@ Ink의 `{cond: -> a | -> b}`는 같은 계기에 응답하는 장면 두 개이�
 
 장면 안에서 `::jump{to="…"}`는 같은 문서의 `::label{name="…"}`로 뜁니다. `max`가 없으면 앞으로만 갑니다.
 플레이어가 돌아오는 메뉴는 `<hub>`이고, 다시 재생되는 장면은 자기 계기에 다시 응답합니다.
-`## 제목` 섹션은 점프 대상이 아닙니다 — `{#id}` 접미사를 단 섹션도 마찬가지입니다. 그 id는 안정적인 식별
+`## 제목` 섹션은 점프 대상이 아닙니다. `{#id}` 접미사를 단 섹션도 마찬가지입니다. 그 id는 안정적인 식별
 정보일 뿐이므로, 뛰어가고 싶은 제목 아래에 `::label`을 두세요. 선택지 id(Ink의 이름 붙은 선택지
 `* (inside)`)도 대상이 아닙니다. 선택지 id는 고른 것의 이름이지 텍스트 안의 자리가 아닙니다.
 

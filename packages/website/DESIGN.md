@@ -123,7 +123,7 @@ components:
 
 **Creative North Star: "The Open Gamebook"**
 
-The site is a printed choose-your-path book. Interior pages are bright newsprint white printed in one black ink; three cover inks (bottle green, cadmium red, ultramarine) own whole regions — the spine, numeral cells, full-bleed chapter fields — rather than sprinkling accents. Every way forward is a numbered "turn to" line, every list of facts is a ruled adventure-sheet row, and every heading carries its section number.
+The site is a printed choose-your-path book. Interior pages are bright newsprint white printed in one black ink; three cover inks (bottle green, cadmium red, ultramarine) own whole regions (the spine, numeral cells, full-bleed chapter fields) rather than sprinkling accents. Every way forward is a numbered "turn to" line, every list of facts is a ruled adventure-sheet row, and every heading carries its section number.
 
 The landing is one open spread measured off a 1536 × 1024 comp: a green spine on the left, the page in the middle, an adventure sheet on the right with ruled boxes and a code-drawn checker's seal. The docs are the book's interior: the same spine becomes Starlight's numbered sidebar, titles and h2s are numbered, asides are sheet notes, pagination is turn-to rows. Light is the printed book; dark docs are night reading on a near-black ground. The landing always prints light.
 
@@ -152,9 +152,9 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 - **Ultramarine**: the full blue field section on the landing; data in code. `blue-tint` is its wash.
 
 ### Neutral
-- **Paper** — page ground and ink-on-cover text. **Paper 2** — code frames and docs inline code ground in light.
-- **Ink** — all text, rules, the install bar. **Ink 2 / Ink 3** — secondary text; Ink 3 prints the struck-through previous value and the declared default on sheet boxes.
-- **Night Ground / Night Print** — dark docs ground and text; **Night Green** and **Night Red** are the cover inks lifted to read on it.
+- **Paper**: page ground and ink-on-cover text. **Paper 2**: code frames and docs inline code ground in light.
+- **Ink**: all text, rules, the install bar. **Ink 2 / Ink 3**: secondary text; Ink 3 prints the struck-through previous value and the declared default on sheet boxes.
+- **Night Ground / Night Print**: dark docs ground and text; **Night Green** and **Night Red** are the cover inks lifted to read on it.
 
 ### Named Rules
 **The Cover Ink Rule.** Green, red and blue fill a region (spine, numeral cell, field section) or nothing. On a field, the field's ink becomes the text's ground and paper becomes the spot.
@@ -166,7 +166,7 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 **Display Font:** Anton (Black Han Sans for Hangul)
 **Condensed voice:** Libre Caslon Condensed Variable, weights 400–700 (numerals, wordmark, navigation, h3, sheet boxes, turn-to titles)
 **Body Font:** Charis SIL (Noto Serif KR for Hangul)
-**Label/Mono Font:** JetBrains Mono Variable (code, sheet data, tracked uppercase labels)
+**Label/Mono Font:** JetBrains Mono Variable (code, sheet data, tracked labels)
 
 **Character:** A poster grotesque shouting chapter titles over a bookish serif, with a condensed old-style serif doing the counting.
 
@@ -176,12 +176,12 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 - **Numeral** (Caslon Condensed 700, 0.74 line-height): landing hero numeral (comp 458px), chapter numerals (comp 300px), docs title numeral (clamp 3.75–6rem).
 - **Title** (Caslon Condensed 560–700): nav, h3, ledger terms, turn-to titles (1.375rem / 600).
 - **Body** (Charis 400, 1.0625rem, 1.65; Hangul 1.8): docs measure 40rem (~70ch). Landing body scales with `--u` (clamp 1.0625–1.375rem, 1.55); passages run larger (1.32).
-- **Label** (JetBrains Mono 500, 0.6875rem, 0.12em, uppercase): aside titles, turn-to cues, code frame UI; landing sheet/spine labels track 0.18–0.55em.
+- **Label** (JetBrains Mono 500, 0.6875rem, 0.12em, sentence case): aside titles, turn-to cues, code frame UI; landing sheet/spine labels track 0.18–0.22em.
 
 ### Named Rules
 **The Lining Figures Rule.** Caslon numerals are `lining-nums` only. Tabular figures widen `. , :` to figure width, so `tabular-nums` is never applied to anything that carries punctuation (it is used only on bare numeral columns: spine nav, book index).
 
-**The Case Rule.** File names and commands keep their case: code frame titles, terminal headers and CLI output on the sheet are never uppercased.
+**The Case Rule.** Labels print as written, in sentence case; no style uppercases them. File names, commands and CLI output keep their case.
 
 **The Hangul Rule.** `word-break: keep-all` everywhere Korean appears; Hangul has no italic, so emphasis is upright (emphasis dots in docs) and the declared-default italic drops; wide label tracking collapses to ~0.04em.
 
@@ -200,7 +200,7 @@ Flat. No shadows anywhere: Starlight's search dialog, mobile TOC dropdown and ex
 
 ## Shapes
 
-Square corners throughout (0px, enforced on search, selects, code, kbd, asides, TOC toggle, code frames). Rules are 1px (landing: `max(1px, 1.5u)`); short 2u spine/sheet rules mark divisions. The single circle is the checker's seal — a code-drawn double ring with text on arcs, rotated −6°. Arrows are drawn SVG (`TurnArrow`), not glyph icons.
+Square corners throughout (0px, enforced on search, selects, code, kbd, asides, TOC toggle, code frames). Rules are 1px (landing: `max(1px, 1.5u)`); short 2u spine/sheet rules mark divisions. The single circle is the checker's seal, a code-drawn double ring with text on arcs, rotated −6°. Arrows are drawn SVG (`TurnArrow`), not glyph icons.
 
 ## Components
 
@@ -208,7 +208,7 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - **Shape:** square ruled row, comp 94u tall (docs min 4.75rem).
 - **Cell:** numeral cell in the spot ink with paper numeral, Caslon Condensed.
 - **Hover:** row washes `green-tint` (landing) / cell and title shift (docs); arrow nudges 0.12em, 200ms `cubic-bezier(0.16, 1, 0.3, 1)`.
-- **Docs pagination:** mono uppercase cue ("turn to") over a Caslon title.
+- **Docs pagination:** mono cue ("Turn to") over a Caslon title.
 
 ### Install control
 - Ink bar (comp 76u): mono command button (`cursor: copy`, `user-select: all`) | 1.5u paper divider | Caslon "go" link. Copied state tints the command with the `success` role and announces via a visually hidden live region. Hover underlines 1px.
@@ -221,10 +221,10 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - Ruled square boxes, Caslon term over a hairline, value below in lining figures. A declared default shows in Ink 3 italic; a change strikes the previous value and writes the new one in green 700 with the write-in tick.
 
 ### Ledger rows
-- Two-column ruled rows (13em term / text) with 1px rules top and bottom — used instead of cards. Tables likewise: ruled, never boxed.
+- Two-column ruled rows (13em term / text) with 1px rules top and bottom, used instead of cards. Tables likewise: ruled, never boxed.
 
 ### Asides (docs)
-- Ruled box; title is a filled mono uppercase cell overlapping the corner. Note = ink cell, tip = green, caution = red outline (red-ink text), danger = red fill. Icons hidden.
+- Ruled box; title is a filled mono cell overlapping the corner. Note = ink cell, tip = green, caution = red outline (red-ink text), danger = red fill. Icons hidden.
 
 ### Field sections
 - Landing chapters can take a full cover-ink field (blue or red): paper becomes the spot, the field ink the ground, rules turn paper.

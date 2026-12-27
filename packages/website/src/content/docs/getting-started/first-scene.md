@@ -3,22 +3,22 @@ title: Write your first scene
 description: Build one small, real Lute scene from an empty file step by step, running the lute tool at every step to see exactly what it reports, then pin it with a test.
 ---
 
-This is the "start here" for a scenario writer who has never touched Lute — no compiler background
-required. It builds **one small real scene** from an empty file, step by step, running the actual
+This is the "start here" for a scenario writer who has never touched Lute. No compiler background
+is required. It builds **one small real scene** from an empty file, step by step, running the actual
 `lute` tool at every step so you can see exactly what it says. It targets language version
 **0.55.0**.
 
 You need a plain-text editor, a terminal, and the `lute` command
 ([install it first](/getting-started/installation/)). Everything you write here is **core Lute
-only** — no plugins, no project configuration. Just the language itself.
+only**: no plugins, no project configuration. Just the language itself.
 
-**If your editor and the terminal disagree** — red underlines in the editor on a file `lute check`
-calls `ok`, or the other way round — trust the terminal and run `lute doctor --project .`. It names the usual
+**If your editor and the terminal disagree** (red underlines in the editor on a file `lute check`
+calls `ok`, or the other way round), trust the terminal and run `lute doctor --project .`. It names the usual
 cause: an editor language server older than your `lute` (restart the editor after upgrading).
 
-## Part 1 — The minimal skeleton
+## Part 1: The minimal skeleton
 
-Create an empty file, `my-scene.lute`, and run the checker on it — the checker tells you whether a
+Create an empty file, `my-scene.lute`, and run the checker on it. The checker tells you whether a
 `.lute` file is valid:
 
 <!-- lute-diagnostics -->
@@ -30,7 +30,7 @@ failed: my-scene.lute (2 error(s), 0 warning(s))
 ```
 
 That's the whole idea of `lute check`: it reads your file and tells you, line by line, exactly
-what is wrong and why — never a silent failure. Every `.lute` file starts with a YAML
+what is wrong and why, never failing silently. Every `.lute` file starts with a YAML
 **frontmatter block** (between two `---` lines) that answers "what is this document, and what is
 it called?". Add one:
 
@@ -43,16 +43,16 @@ pov: fixer
 ---
 ```
 
-- `kind: scene` — this file is a scene: dialogue the player sees. The other two kinds are `quest`
+- `kind: scene`: this file is a scene, dialogue the player sees. The other two kinds are `quest`
   (goals the story tracks) and `lore` (text the game looks up, such as item descriptions).
-- `id` — the scene's name, unique in your project. Other scenes and your tests refer to this scene
+- `id`: the scene's name, unique in your project. Other scenes and your tests refer to this scene
   by it. It is names joined by `.` (a name is letters, digits, `_` or `-`, not starting with
   `-`: `door-notes` and `doorNotes` both work); `mira.s01ep01` reads as "Mira, season 1,
   episode 1", but any name works (`prologue`, `diner.opening`).
-- `title` — the document's human-readable title, for tools and search. The frontmatter is the
+- `title`: the document's human-readable title, for tools and search. The frontmatter is the
   only place a title goes: a `# A Quiet Table` line in the body is `E-INERT-TITLE`, which tells
   you to write `title: A Quiet Table` here instead.
-- `pov` — the id of the player character (the protagonist the player controls).
+- `pov`: the id of the player character (the protagonist the player controls).
 
 The `E-META-MISSING` error above is the `id:` line: its `opening` is only an example name, and
 `mira.s01ep01` is this scene's.
@@ -111,7 +111,7 @@ failed: my-scene.lute (1 error(s), 0 warning(s))
 ```
 
 The rule to remember: **all content lives under a heading.** A Lute document is a sequence of
-**sections** — beats of the scene — and every line of dialogue, narration, or staging sits inside
+**sections** (beats of the scene), and every line of dialogue, narration, or staging sits inside
 one. Add a heading before the line:
 
 ```lute
@@ -120,7 +120,7 @@ one. Add a heading before the line:
 @narrator: The diner is empty at this hour, and Mira likes it that way.
 ```
 
-(The heading is free text after `## ` — `## The Counter`, `## Scene 1. The diner`, `## Prologue` are all
+(The heading is free text after `## `: `## The Counter`, `## Scene 1. The diner`, `## Prologue` are all
 valid. A number in the heading is not grammar: sections are numbered by their document order.)
 
 The `{#counter}` at the end is optional: it gives the section a **stable id**, which is not part
@@ -136,7 +136,7 @@ ok: my-scene.lute (0 warning(s))
 
 That's the whole skeleton: frontmatter, a heading, one line under it.
 
-## Part 2 — Speaking, narrating, feeling
+## Part 2: Speaking, narrating, feeling
 
 A content line always has the same shape: `@who{attributes}: what they say`. Narration uses the
 reserved speaker `@narrator`. Add a line where Mira speaks:
@@ -146,7 +146,7 @@ reserved speaker `@narrator`. Add a line where Mira speaks:
 ```
 
 - `@mira` is the speaker. `emotion="content"` and `variant="0"` pick which portrait/pose to show.
-- `{{userName}}` is an **interpolation** — text wrapped in double braces gets filled in at runtime.
+- `{{userName}}` is an **interpolation**: text wrapped in double braces gets filled in at runtime.
   `{{userName}}` is the one that's always available: the player's own name.
 
 Save and check. This one does **not** pass yet:
@@ -158,12 +158,12 @@ my-scene.lute:12:16: error [E-DOMAIN-UNKNOWN] `emotion` is not a declared domain
 failed: my-scene.lute (1 error(s), 0 warning(s))
 ```
 
-Nothing is misspelled — this is the rule that **Lute ships the slot, you ship the members.**
-`emotion` is one of the vocabulary slots the language knows about — `emotion`, `action`,
+Nothing is misspelled. This is the rule that **Lute ships the slot, you ship the members.**
+`emotion` is one of the vocabulary slots the language knows about (`emotion`, `action`,
 `anchor`, `costume`, `mood`, `volume`, `musicPlayback`, `vfxType`, and the camera, CG, sequence
-and text-style slots — but the compiler holds no opinion about which emotions your characters
+and text-style slots), but the compiler holds no opinion about which emotions your characters
 have. That is your story's call, so no value is legal until you say it is. Declare the members
-where you declare everything else about the document — the frontmatter:
+where you declare everything else about the document, in the frontmatter:
 
 ```yaml
 enums:
@@ -173,8 +173,8 @@ enums:
 Declare only the slots your scene actually uses; this one uses `emotion` and nothing else. (Two
 slots carry required semantics once you declare them: `action` needs an `exits:` list naming the
 members that take a character off stage, and `anchor` needs a `default:`. `lute init` scaffolds
-seven of them — `emotion`, `anchor`, `action`, `mood`, `volume`, `musicPlayback`, `vfxType` — with
-a starter member list, in a shared `vocabulary.schema.yaml` that scenes pull in with `uses:` — the
+seven of them (`emotion`, `anchor`, `action`, `mood`, `volume`, `musicPlayback`, `vfxType`) with
+a starter member list, in a shared `vocabulary.schema.yaml` that scenes pull in with `uses:`, the
 right shape once several files share one vocabulary. For a single tutorial file, frontmatter is
 simpler.)
 
@@ -185,17 +185,17 @@ $ lute check my-scene.lute
 ok: my-scene.lute (0 warning(s))
 ```
 
-Now add an inner-voice line for Mira — her private thought, not spoken aloud:
+Now add an inner-voice line for Mira, her private thought, not spoken aloud:
 
 ```lute
 @mira{mono}: I should not be this pleased about a coffee order.
 ```
 
 `{mono}` is a **delivery flag**: a bare word in the braces (no `=value`) that changes how the line
-is delivered. `{mono}` means interior monologue — it renders as thought, not speech. Two other
+is delivered. `{mono}` means interior monologue: it renders as thought, not speech. Two other
 delivery flags exist: `{os}` marks a line as **off-screen** (the speaker is heard but not
 staged), and `{vo}` marks it as **voiceover** (narration-style delivery layered over the scene).
-All three are mutually exclusive — at most one per line — and none is allowed on `@narrator`.
+All three are mutually exclusive (at most one per line), and none is allowed on `@narrator`.
 
 Check it:
 
@@ -207,7 +207,7 @@ failed: my-scene.lute (1 error(s), 0 warning(s))
 ```
 
 Whose thoughts the player may hear is a story decision, so Lute makes you state it. By default
-only the point-of-view character — the `pov:` you declared, here the player's `fixer` — has an
+only the point-of-view character (the `pov:` you declared, here the player's `fixer`) has an
 inner voice. To let the player hear Mira think, list her in the frontmatter:
 
 ```yaml
@@ -238,14 +238,14 @@ enums:
 @mira{mono}: I should not be this pleased about a coffee order.
 ```
 
-## Part 3 — Giving the player a choice
+## Part 3: Giving the player a choice
 
 A `<branch>` presents the player with a menu; each `<choice>` inside it is one option, with its own
 `id`, a `text` (the button text), and the lines that play if the player picks it.
 
-Sometimes a choice should only appear under certain conditions — say, only if the player has met
-Mira before. That's a **guard**: `when="<condition>"`. Guards read declared **state** — a small
-named value the engine tracks — so first declare one in the frontmatter, inside a `state:` block:
+Sometimes a choice should only appear under certain conditions, say, only if the player has met
+Mira before. That's a **guard**: `when="<condition>"`. Guards read declared **state** (a small
+named value the engine tracks), so first declare one in the frontmatter, inside a `state:` block:
 
 ```yaml
 state:
@@ -265,17 +265,17 @@ Now the branch:
 </branch>
 ```
 
-The first choice, `black`, has no `when` — it's always offered. The second, `familiar`, only shows
-up once `scene.knowsMira` is true. A branch always needs at least one unguarded choice — otherwise
+The first choice, `black`, has no `when`, so it's always offered. The second, `familiar`, only shows
+up once `scene.knowsMira` is true. A branch always needs at least one unguarded choice. Otherwise
 the player could be shown an empty menu, which the checker catches for you.
 
-## Part 4 — The loop: check → read → fix → compile → trace
+## Part 4: The loop: check → read → fix → compile → trace
 
-This is the day-to-day rhythm of writing Lute. `lute check` is your spellchecker — you'll run it
+This is the day-to-day rhythm of writing Lute. `lute check` is your spellchecker: you'll run it
 constantly, and often it catches something small enough that `lute fix` can repair it for you
 automatically.
 
-Say you type an old-style sigil out of habit — a colon instead of `@` — on the mono line:
+Say you type an old-style sigil out of habit (a colon instead of `@`) on the mono line:
 
 ```
 :mira{mono}: I should not be this pleased about a coffee order.
@@ -297,7 +297,7 @@ which lists every code:
 $ lute --explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
-A content line uses the old `:` speaker sigil, which `@` replaced — write `@speaker{…}: text` instead.
+A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
 
 Spec: dsl §7.1
 More: https://lute-lang.vercel.app/reference/diagnostics/#e-legacy-content-sigil
@@ -313,7 +313,7 @@ lute: applied 1 fix(es): line-sigil 1
 `lute fix` rewrites the file in place (only what needs to change) and re-check comes back clean.
 
 Once a file checks clean, `lute compile` turns it into the flat JSON command list the game engine
-plays — one entry per line, choice, and jump, in order:
+plays: one entry per line, choice, and jump, in order:
 
 ```
 $ lute compile my-scene.lute
@@ -374,20 +374,20 @@ declaration rides along into the artifact's own **`enums`** block, so the engine
 against exactly the vocabulary the checker used. Your `id:` is the prefix of every `lineId` and
 `voiceKey`, so each line of this scene has a name no other scene's line can take. Three other
 fields are worth knowing on sight.
-**`family`** sorts every record into one of a few groups — `content` for lines, `control` for
-choices and jumps, `staging`, `state`, and so on — so an engine can route a record before it reads
+**`family`** sorts every record into one of a few groups (`content` for lines, `control` for
+choices and jumps, `staging`, `state`, and so on), so an engine can route a record before it reads
 the `kind`. **`position`** is the record's place, `{section}-{index}`, and every `position` in one
-artifact is padded to the same width — so sorting the `position` strings gives you execution
+artifact is padded to the same width, so sorting the `position` strings gives you execution
 order, no parsing required. It is recomputed whenever you reorder the source, so it is a place, not
 a name. **`sections`** carries your `## ` headings through to the artifact, each with its `{#id}`,
 so a tool downstream can still say *which beat* a record belongs to.
 
-You never hand-edit this file — it's the compiled artifact the engine consumes. That it compiled
+You never hand-edit this file: it's the compiled artifact the engine consumes. That it compiled
 without error is proof the scene is **statically valid**: every construct well-formed, every state
-path declared, every `<match>` exhaustive. It is not proof the scene plays the way you meant —
+path declared, every `<match>` exhaustive. It is not proof the scene plays the way you meant;
 that is what `lute trace` and, in Part 6, `lute test` are for.
 
-`lute trace` previews a playthrough without opening the game — you tell it which choice to
+`lute trace` previews a playthrough without opening the game. You tell it which choice to
 take at each branch with `--choice <branchId>=<choiceId>`, and it walks the scene and prints what
 would show on screen:
 
@@ -403,26 +403,26 @@ trace: my-scene.lute  (seeds: 0 paths, 0 facts; 1 selection)
 trace complete: 1 decision; choices 1/2 (orderChoice)
 ```
 
-That transcript previews exactly the choices you supplied — a quick way to read a branch the way a
+That transcript previews exactly the choices you supplied, a quick way to read a branch the way a
 player would. A line keeps its attributes in braces, so `@mira{mono}` shows at a glance which line
 is a thought.
 
-## Part 5 — Sequencing scenes with `after:`
+## Part 5: Sequencing scenes with `after:`
 
-A real episode is a *sequence* — one scene is meant to come after the player has seen another. You
+A real episode is a *sequence*: one scene is meant to come after the player has seen another. You
 declare that intended ordering with one frontmatter key: **`after:`**.
 
 `after:` declares the routes Lute's checker and `lute scenario` analyses assume reach this scene. It
 doesn't move the player anywhere and it isn't a jump: it says "this scene comes after that one",
 and the tool uses it to verify your episodes fit together into one coherent, analysable graph.
-What actually *starts* each scene is the game engine — or, before there is one, `lute play`, which
-[Connect scenes into a story](/getting-started/connect-scenes/) sets up on the next page.
+What actually *starts* each scene is the game engine (or, before there is one, `lute play`, which
+[Connect scenes into a story](/getting-started/connect-scenes/) sets up on the next page).
 
 `after:` is deliberately tiny. You get exactly three building blocks:
 
-- `visited("<id>")` — true once the player has seen the scene with that `id:`.
-- `completed("<questId>")` — true once that quest is finished.
-- `active("<questId>")` — true while that quest is running: started, not yet finished.
+- `visited("<id>")`: true once the player has seen the scene with that `id:`.
+- `completed("<questId>")`: true once that quest is finished.
+- `active("<questId>")`: true while that quest is running (started, not yet finished).
 
 `completed` and `active` are not opposites. `completed` is a permanent fact about the past;
 `active` is a window that opens and closes. Reach for `active` when a scene only makes sense
@@ -439,7 +439,7 @@ after: 'visited("mira.s01ep01") || visited("mira.s01ep03")'
 
 (The outer single quotes are YAML's; the inner double quotes are the scene id's. See
 [Quotes and YAML for writers](#quotes-and-yaml-for-writers).) That is the whole vocabulary. There is
-no `!`, no arithmetic, and no reading state — those are intentionally left out. Anything conditional
+no `!`, no arithmetic, and no reading state: those are intentionally left out. Anything conditional
 on runtime state stays in your `when=` guards.
 
 `visited("mira.s01ep01")` names the diner by the `id:` you gave it in Part 1. That is the whole
@@ -452,7 +452,7 @@ scenes; a scene that has `id:` **and** any of those three keys draws one `W-META
 per key, and anything descriptive belongs under `extra:`.)
 
 To carry a fact across episodes, use the persistent **`user.`** tier. Teach the diner to remember
-the meeting — declare `user.metMira` and set it at the end of the scene:
+the meeting by declaring `user.metMira` and setting it at the end of the scene:
 
 ```yaml
 state:
@@ -473,8 +473,8 @@ episodes/
   booth.lute        ← the new follow-up, below
 ```
 
-Every line is already keyed by its scene — the default `voiceKey` is
-`{prefix}.{speaker}-{code}` — so the diner's and the booth's first Mira lines are
+Every line is already keyed by its scene (the default `voiceKey` is
+`{prefix}.{speaker}-{code}`), so the diner's and the booth's first Mira lines are
 `mira.s01ep01.mira-0010` and `mira.s01ep02.mira-0010`, two recordings, with nothing to configure:
 
 ```yaml
@@ -485,7 +485,7 @@ profiles:
     plugins: {}
 ```
 
-(Before 0.22.0 the default was the unprefixed `{speaker}-{code}`, so both lines were `mira-0010` —
+(Before 0.22.0 the default was the unprefixed `{speaker}-{code}`, so both lines were `mira-0010`,
 one recording for two lines, which whole-project `lute check` refuses as `E-DUP-VOICEKEY`. A project that
 already recorded audio against those old keys keeps them by pinning
 `identity: { voiceKey: "{speaker}-{code}" }` in `lute.project.yaml`.)
@@ -515,7 +515,7 @@ the point where you stop copying it: move the block into a `vocabulary.schema.ya
 replace it in each scene with `uses: [./vocabulary.schema.yaml]`. That is exactly the layout
 `lute init` scaffolds.
 
-Single-file `lute check` can't judge cross-file relationships — a `.lute` file on its own has no
+Single-file `lute check` can't judge cross-file relationships: a `.lute` file on its own has no
 idea what other episodes exist. The **project** checker can:
 
 ```
@@ -539,7 +539,7 @@ project root: episodes
 ```
 
 `reach --node <id>` answers "can the player ever get here, and by what route?"; `envelope --node <id>` answers
-the question you most want before writing a `when=` guard — *what state is safe to read here?*:
+the question you most want before writing a `when=` guard, *what state is safe to read here?*:
 
 ```
 $ lute scenario --project episodes envelope --node mira.s01ep02
@@ -555,13 +555,13 @@ envelope for scene(mira.s01ep02) (pre-entry — state available when control REA
 ```
 
 `user.metMira` is **Guaranteed** because of the route: every declared route into the booth passes
-through the diner, which always `::set`s it. That's a genuine cross-scene guarantee — the booth's
+through the diner, which always `::set`s it. That's a genuine cross-scene guarantee: the booth's
 `when="user.metMira"` read is provably safe.
 
 The tier matters. A new run clears `run.*` state while `visited("mira.s01ep01")` stays true, so the
 same route guarantees nothing about a `run.` path: its read would stay `E-MAYBE-UNSET`.
 
-## Part 6 — Pin your story with tests
+## Part 6: Pin your story with tests
 
 A trace shows you one path once. A **test** writes down what must be true and checks it every time
 you run `lute test`, so a later edit that breaks the scene fails loudly instead of slipping by.
@@ -594,7 +594,7 @@ PASS  episodes/tests/diner.test.yaml  (episodes/diner.lute)
 
 A failing test says why. Change the choice to `familiar`, which is guarded by `scene.knowsMira`:
 
-<!-- lute-diagnostics unverified="lute test respells the trace-driver literal `--choice {id}={choice}` as the test key `choose: {id}={choice}` and composes the reason, so no single format! literal matches; the block is byte-exact binary output" -->
+<!-- lute-diagnostics unverified="lute test respells the trace-driver literal `--choice {id}={choice}` as the test key `choose: {id}={choice}` and composes the reason, so no single `format!` literal matches; the block is byte-exact binary output" -->
 ```
 $ lute test --project episodes
 FAIL  episodes/tests/diner.test.yaml  (episodes/diner.lute)
@@ -607,21 +607,21 @@ FAIL  episodes/tests/diner.test.yaml  (episodes/diner.lute)
 The choice's guard is false because nothing set `scene.knowsMira`. A test can start from any state
 you name: add `state: { scene.knowsMira: true }` above `choose:` and the `familiar` path is testable
 too. `lute test --project episodes --coverage` then lists which choices no test has taken
-yet, and which scenes no test names — a to-do list for your next tests.
+yet, and which scenes no test names, a to-do list for your next tests.
 
 Every key a test file takes is in the [CLI reference](/tooling/cli/#test).
 
-## Part 7 — Where to go next
+## Part 7: Where to go next
 
 **Play the whole story.** Tests check one scene at a time; to play every scene in order, from the
 first to an ending, go to [Connect scenes into a story](/getting-started/connect-scenes/). It adds
 one line to each scene and a play script, and `lute play` walks the story the way a player would.
 
 **Not sure what's legal to write?** `lute context <file>` prints exactly the vocabulary your
-project accepts — the staging directives, their attributes, the vocabulary members in scope (your
+project accepts: the staging directives, their attributes, the vocabulary members in scope (your
 `emotion` list, say), the declared state, the delivery-flag vocabulary, the inline text
 modifiers, the language's own built-in directives, and the scene ids you can name in
-`visited(…)` — resolved for the specific file you give it:
+`visited(…)`, all resolved for the specific file you give it:
 
 ```
 $ lute context episodes/diner.lute
@@ -752,7 +752,7 @@ scenes (2; read as visited("<id>")):
 ```
 
 `enums (0)` is not a bug: that line counts members supplied by the active *plugins*, and this file
-activates none. Your own declarations show up under **`projectEnums`** — the vocabulary that
+activates none. Your own declarations show up under **`projectEnums`**, the vocabulary that
 actually resolves `emotion="content"`.
 
 `stateSchema` is the same story for state: your own declarations (`scene.knowsMira` from Part 3,
@@ -760,15 +760,15 @@ actually resolves `emotion="content"`.
 behalf so a later construct can read which option the player took.
 
 `directives` are the staging directives: `::actor` puts a character on stage, `::bg` sets the
-background, and `::camera`, `::cg`, `::music` and the rest stage the scene, each attribute typed —
-a `domain:` attribute takes members of a vocabulary slot you declare, as `emotion` did.
+background, and `::camera`, `::cg`, `::music` and the rest stage the scene, each attribute typed.
+A `domain:` attribute takes members of a vocabulary slot you declare, as `emotion` did.
 `textModifiers` lists the inline markup a line's text may carry, such as `:pause{s=0.5}`.
 
-`builtinDirectives` lists the directives the language itself provides — `::set` you have already
+`builtinDirectives` lists the directives the language itself provides: `::set` you have already
 used. `::jump{to="…"}` skips forward to the `::label{name="…"}` you name; a section's `{#id}` is
 not a jump target. `beatKeys` and `questKeys` list every key a beat's header (a scene's
 frontmatter, an `<entry>` or `<beat>`) and a `<quest>` element may carry, with one line on what
-each does — the place to look when you meet `on:` or `once:` in someone else's scene. `scenes`
+each does. It is the place to look when you meet `on:` or `once:` in someone else's scene. `scenes`
 lists the ids `visited("…")` can name. `episodes/` holds a `lute.project.yaml`, so `context`
 resolves the file against that project, as `lute check` does, and says so in the `lute: note:`
 line; the list therefore covers every scene in the project, alongside its quests and lore entries.
@@ -777,14 +777,14 @@ Run it any time you need to double-check a directive name, an attribute, or a le
 instead of guessing. From here, follow the **Language** section for each construct in depth, keep
 the [cheatsheet](/reference/cheatsheet/) open while you write, or read the
 [full-spec showcase](/examples/showcase/) for a feature-by-feature tour of a real project. For whole
-games — a cozy mystery, an Ink port, roguelikes, visual novels — each a checked project with its
+games (a cozy mystery, an Ink port, roguelikes, visual novels), each a checked project with its
 tests and plays, see the [example games](/examples/games/).
 
 **Editor and terminal disagree?** Run `lute doctor --project .` in the project. It checks your toolchain and
 project setup and names an editor language server that is older than your `lute`.
 
-**Building a game the engine drives by moments** — the player walks into the hub, talks to
-someone, ends the day — rather than a fixed episode order? Scaffold a working example to start
+**Building a game the engine drives by moments** (the player walks into the hub, talks to
+someone, ends the day) rather than a fixed episode order? Scaffold a working example to start
 from:
 
 ```
@@ -792,5 +792,5 @@ $ lute init --template beats my-game
 ```
 
 It sets up an occasions plugin, beats that answer those moments, a quest, lore entries, a play
-script, and scenario tests — whole-project `lute check`, `lute test`, and `lute play` all pass as
+script, and scenario tests. Whole-project `lute check`, `lute test`, and `lute play` all pass as
 scaffolded. [Beats](/language/beats/) and [Playing a story](/tooling/play/) explain the model.

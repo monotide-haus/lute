@@ -31,7 +31,7 @@ const requirements = Layer.mergeAll(
   myKeyValueStore
 )
 ```
-`LutePlayerOptions` requires `bindings`, `presenter`, `audio`, and `assets`; it accepts optional `host`, `cueFactory`, `linePacing`, and `autosave`, plus one start: `seed` (default `{ derive: true }`), `snapshot` (a runtime snapshot), or `session` (a runtime session the host built — the player drives it and never closes it). `cueFactory` wraps the default `CueFactoryShape` exactly once; return its `fromOutput` unchanged when you need the one-cue-per-output-event ordering. Bindings can be decoded data or YAML text. Provide runtime, bundle, input-log, and key-value-store services before running `LutePlayer.make` in a scope; with `session`, only the bundle (the same one) and the key-value store are required.
+`LutePlayerOptions` requires `bindings`, `presenter`, `audio`, and `assets`; it accepts optional `host`, `cueFactory`, `linePacing`, and `autosave`, plus one start: `seed` (default `{ derive: true }`), `snapshot` (a runtime snapshot), or `session` (a runtime session the host built, which the player drives and never closes). `cueFactory` wraps the default `CueFactoryShape` exactly once; return its `fromOutput` unchanged when you need the one-cue-per-output-event ordering. Bindings can be decoded data or YAML text. Provide runtime, bundle, input-log, and key-value-store services before running `LutePlayer.make` in a scope; with `session`, only the bundle (the same one) and the key-value store are required.
 
 ## Hosting recipes (0.44)
 
@@ -47,7 +47,7 @@ import * as RuntimeBrowser from "@lute-lang/runtime/browser"
 
 ### Composing `Director.make` yourself
 
-`LutePlayer.make` builds the director for you. A host that composes it by hand passes the compiled `bundle` (required since 0.42: the director builds the default cue factory from it), the player session, stores and scheduler, and — optionally — `host` and a `cueFactory` wrapper:
+`LutePlayer.make` builds the director for you. A host that composes it by hand passes the compiled `bundle` (required since 0.42: the director builds the default cue factory from it), the player session, stores and scheduler, and, optionally, `host` and a `cueFactory` wrapper:
 
 ```ts
 const director = Effect.gen(function* () {
@@ -163,8 +163,8 @@ and `artifacts` without loading a second copy.
 
 A host can show an ambient line while the story waits at a choice or a bridge,
 without a second presentation (the runtime keeps one open presentation, and
-concurrent presentations are not planned). The read-only queries —
-`candidates`, `evaluate`, `def`, `gate`, `view` on `player.program` — answer at
+concurrent presentations are not planned). The read-only queries
+(`candidates`, `evaluate`, `def`, `gate`, `view` on `player.program`) answer at
 every await and never change the state, so the host can pick a bark while the
 conversation is suspended, then read its lines from the bundle:
 
@@ -238,8 +238,8 @@ that locale), the speaker's display name from `index.cast` (none for
 narration), `voiceKey` and `lineId`.
 
 Showing a bark this way records nothing: no `entry.<id>.read`, no `once`
-spending, no writes. A bark that must record — a first read, `once`, an
-authored write such as `::set` — or whose body is dynamic (`{{…}}`
+spending, no writes. A bark that must record (a first read, `once`, an
+authored write such as `::set`), or whose body is dynamic (`{{…}}`
 placeholders, `match`) is raised as its occasion once the story is back at
 `idle`:
 
@@ -251,7 +251,7 @@ See [0.45.0 §3](https://github.com/journeyWorker/lute/blob/main/docs/proposals/
 
 ## Upgrading from 0.40
 
-The player-session option that names speakers is `cast` (since 0.41.0). A host that composes the session itself with `Session.layer` (the `PlayerSession` layer) passes `SessionOptions.cast` — a plain record, cast id → display name, which is the bundle index's `cast` — where 0.40 took `castNames`, a `ReadonlyMap`. The old `castNamesFrom(artifacts)` helper is gone; read the names from `bundle.index.cast`:
+The player-session option that names speakers is `cast` (since 0.41.0). A host that composes the session itself with `Session.layer` (the `PlayerSession` layer) passes `SessionOptions.cast` (a plain record, cast id → display name, which is the bundle index's `cast`) where 0.40 took `castNames`, a `ReadonlyMap`. The old `castNamesFrom(artifacts)` helper is gone; read the names from `bundle.index.cast`:
 
 ```ts
 import { Session } from "@lute-lang/player"
@@ -268,7 +268,7 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 - `snapshot` is an `Effect<SaveRuntime, Errors.RuntimeRejection>` checkpoint. It takes the player session's lock, so it is linearized with `send` and `restore`; called while a batch is presenting, it does not wait for the presentation and returns the last committed runtime snapshot, accepted-input log, and backlog (each backlog entry includes its `voiceKey`). It does not capture presenter overlays, timers, profile state, or renderer fibers; pass the result directly to `restore(save)`.
 - `session` is the runtime session in use and `program` its `session.program`. Read `current`, subscribe to `events`, and run `view` / `evaluate` / `def` / `gate` / `candidates` without loading the bundle a second time.
 - `send(input)` hands the runtime an input while no batch runs and the story waits at `idle` or `ended` (at `ended`, only `newRun` or an outside-run raise is accepted). Elsewhere it fails with `DirectorBusy { flow, story }` and changes nothing; a runtime rejection fails it with the runtime's error and the director stays at the same await.
-- **Writes that belong to the ending (0.44).** Once the story is at `ended`, a `hostWrite` is refused (`RuntimeBusy`, its message says so). Send ending metadata as `writes` on the input that ends the run — the `raiseOccasion`, `advanceClock`, `bridgeResult` or `hostWrite` that makes `terminal` hold (`send({ type: "raiseOccasion", occasion: "dawn", writes: { state: [{ path: "run.endedBy", value: "dawnSeven" }] } })`). `choose`, `timeout` and `worldEvent` carry no writes: when one of them ends the run, record the state in the story (a `::set` in the branch) or in a `hostWrite` sent before it. `newRun`'s writes seed the next run, where the ended run's values read as `prev.run.*`.
+- **Writes that belong to the ending (0.44).** Once the story is at `ended`, a `hostWrite` is refused (`RuntimeBusy`, its message says so). Send ending metadata as `writes` on the input that ends the run: the `raiseOccasion`, `advanceClock`, `bridgeResult` or `hostWrite` that makes `terminal` hold (`send({ type: "raiseOccasion", occasion: "dawn", writes: { state: [{ path: "run.endedBy", value: "dawnSeven" }] } })`). `choose`, `timeout` and `worldEvent` carry no writes: when one of them ends the run, record the state in the story (a `::set` in the branch) or in a `hostWrite` sent before it. `newRun`'s writes seed the next run, where the ended run's values read as `prev.run.*`.
 `send` completes when the input was accepted and its batch started.
 
 ## Port contracts
@@ -277,7 +277,7 @@ Session.layer({ bindings, cast: bundle.index.cast ?? {} })
 
 `setUiHidden(true)` hides the reading UI. The player calls `setUiHidden(false)` when the reader's next input, a load, a rollback, a `restore` or an error shows it again. That input does nothing else, except a choice picked from the menu, which is also answered. While the save or load screen is open, `showScreen` is called with it again each time a slot changes; keep the page the reader is on.
 
-A `StageCue.Vfx` carries an `EffectSpec`: a catalogue effect (`flash`, `shake`, …) or `effect: "custom"` with a `name` — a `{ effect: custom }` vfx binding (its `name` or the binding key) or a vfx type with no binding. Branch on `cue.effect.effect === "custom"` and read `cue.effect.name`. `LineView.speakerName` is the cast name from the bundle index (empty for narration); `emotion` and `variant` carry the line's own values.
+A `StageCue.Vfx` carries an `EffectSpec`: a catalogue effect (`flash`, `shake`, …) or `effect: "custom"` with a `name`, for a `{ effect: custom }` vfx binding (its `name` or the binding key) or a vfx type with no binding. Branch on `cue.effect.effect === "custom"` and read `cue.effect.name`. `LineView.speakerName` is the cast name from the bundle index (empty for narration); `emotion` and `variant` carry the line's own values.
 
 `AudioPort` implements `play(channel, sound)`, `stop(channel, fade)`, and `setVolumes`. Channels are `music`, `sfx`, and `voice`. `AudioPlay.file` is already resolved from bindings; `loop`, `volume` (0–1), `fade` and `restart` are explicit; a music `volume` is the gain `bindings.volumes` maps the record's member to (no member: 1; a member without a gain: 0). Music records follow `playback`: `start` plays from the start (`restart: true`); `stop` / `fadeOut` stop (fade `duration`, `fadeOut` defaulting to 1 s, also when the vocabulary lists it in `stops:`); any other value changes to the file, and playing the file that already plays without `restart` only changes its volume. `AssetLoader.ensure(files)` keeps files loaded for the open scope and reports progress through its stream; missing files fail with `AssetMissing`.
 
@@ -324,7 +324,7 @@ second plugin-wiring call. If a pre-composed `Cues.make({ plugin })` and
 `host.plugin` both handle a tag, the host handler wins; unique tags from both
 maps remain available and the duplicate runs only once. A pre-composed factory
 not built by `Cues.make` cannot take `host.plugin`: `Director.make` dies
-rather than drop the handlers — pass a wrapper instead.
+rather than drop the handlers. Pass a wrapper instead.
 
 ## Declared raises
 
@@ -406,19 +406,19 @@ A store that cannot be read when the player starts still fails `LutePlayer.make`
 
 What survives a page reload:
 
-- **The user tier** — `user.*` values, user-tier facts, `once: user` spends and the read marks of entries — and **the ended run's values**, which `newRun` turns into `prev.run.*`. Both live in the runtime snapshot; they survive a reload through the lineage.
-- **Read history and settings** (`readLines`, `settings`) — in the profile.
-- **A run in progress** — only through a save (quick, auto or a slot).
+- **The user tier** (`user.*` values, user-tier facts, `once: user` spends and the read marks of entries) and **the ended run's values**, which `newRun` turns into `prev.run.*`. Both live in the runtime snapshot; they survive a reload through the lineage.
+- **Read history and settings** (`readLines`, `settings`): in the profile.
+- **A run in progress**: only through a save (quick, auto or a slot).
 
 **When the lineage is written.** Each time the session presents an `ended` output, the player takes the runtime snapshot (`Session.save`) and stores it in the profile as `lineage`, replacing the previous one. It is written at once, not debounced like settings.
 
-**When it is used.** In a player started without `snapshot` / `session` (the default, or a host `seed`), New game that cannot send `newRun` where the session waits — an untouched session after a reload, or a run abandoned through the menu — restores the lineage instead of the start point, then sends `newRun`; the input log then starts with `{ snapshot: <lineage> }`. A host `seed` is not used on New game while a lineage exists. If the runtime refuses the lineage (for example a snapshot of another build), New game starts from the start point as without one and the lineage is dropped. A host that passes `snapshot` or `session` chose its state: endings still write the lineage, but New game never restores it. A host that carried `user.*` across reloads itself can drop that code.
+**When it is used.** In a player started without `snapshot` / `session` (the default, or a host `seed`), New game that cannot send `newRun` where the session waits (an untouched session after a reload, or a run abandoned through the menu) restores the lineage instead of the start point, then sends `newRun`; the input log then starts with `{ snapshot: <lineage> }`. A host `seed` is not used on New game while a lineage exists. If the runtime refuses the lineage (for example a snapshot of another build), New game starts from the start point as without one and the lineage is dropped. A host that passes `snapshot` or `session` chose its state: endings still write the lineage, but New game never restores it. A host that carried `user.*` across reloads itself can drop that code.
 
 ## Locale (0.47)
 
 The locale is a setting (`settings.locale`), not a mount option. A loaded bundle's **source locale** is the project index's `contentLang` (the manifest's `defaults.contentLang`), else the `contentLang` of the first artifact (in `index.documents` order) whose meta declares one, else `"en"`; its **compiled locales** are the keys of the artifacts' `texts` and `promptTexts` maps (`lute compile --locale-bundle`), so a locale that translates only a prompt is listed too. The `Settings` screen model's `locales` is the source locale followed by the compiled locales (sorted, without duplicates). A new profile starts at the source locale; a saved locale the bundle does not carry (a 0.46 profile's `"en"` in an `en-US` project) reads source text, and `Settings` shows the source locale selected.
 
-For the current locale, the dialogue line (`texts[locale]`, `localeSegments[locale]`), choice and hub option labels (the menu option's `texts[locale]`), branch and hub prompts (the menu's `promptTexts[locale]`) and the backlog read the translation and fall back to the source text; speaker names are not localized. `setSettings({ locale })` applies to the next text shown and to the backlog the next time it opens — no new game needed. The cue factory takes the locale per call, `fromOutput(output, readLines, locale)` and `choiceView(await, locale)`: a `cueFactory` wrapper or a custom factory receives it and passes it on.
+For the current locale, the dialogue line (`texts[locale]`, `localeSegments[locale]`), choice and hub option labels (the menu option's `texts[locale]`), branch and hub prompts (the menu's `promptTexts[locale]`) and the backlog read the translation and fall back to the source text; speaker names are not localized. `setSettings({ locale })` applies to the next text shown and to the backlog the next time it opens, with no new game needed. The cue factory takes the locale per call, `fromOutput(output, readLines, locale)` and `choiceView(await, locale)`: a `cueFactory` wrapper or a custom factory receives it and passes it on.
 
 A dialogue line and a backlog entry take their translation from the runtime's `line` record, not from the compiled artifact: the record carries `texts` and `localeSegments` with every `{{…}}` marker already replaced by its value. A translation's marker gets the value the source line rendered for the marker with the same referent (the text inside `{{ }}`, trimmed), so a translator may reorder markers; a marker the source line does not have stays as written, and a translation may write `\{{` for a literal `{{` (lute 0.47.1). The record holds the decoded text; an engine that substitutes placeholders itself must apply the IR's escaped-interpolation reading (see [Localized text](/tooling/runtime-contract/#localized-text)).
 

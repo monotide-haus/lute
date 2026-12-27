@@ -1,10 +1,10 @@
 ---
 title: Lore entries
-description: "The lore document kind — <entry> declarations the engine looks up instead of plays: item descriptions, found notes, inscriptions, codex pages, and barks, with state-dependent text and knowledge revealed through facts — and the <beat> blocks that bundle short scene beats beside them."
+description: "The lore document kind (<entry> declarations the engine looks up instead of plays: item descriptions, found notes, inscriptions, codex pages, and barks, with state-dependent text and knowledge revealed through facts) and the <beat> blocks that bundle short scene beats beside them."
 ---
 
 Scenes and quests put story on a **time axis**: what happens, in what order. A lot of a game's
-story lives somewhere else — in **objects and places**. The torn page in the lab, the inscription
+story lives somewhere else: in **objects and places**. The torn page in the lab, the inscription
 on a door, the key whose description changes after the fire, the line an NPC mutters as you walk
 past. The player finds these in any order, reads them again, and pieces the story together.
 
@@ -49,7 +49,7 @@ state:
 ```
 
 The top level is `<entry>` declarations and, since dsl 0.23.0, `<beat>` blocks (see
-[Entries and beats in one file](#entries-and-beats-in-one-file)), and nothing else — no `## `
+[Entries and beats in one file](#entries-and-beats-in-one-file)), and nothing else: no `## `
 sections, no `<quest>`. The document's title is its frontmatter `title:`.
 
 ## `<entry>` attributes
@@ -57,17 +57,17 @@ sections, no `<quest>`. The document's title is its frontmatter `title:`.
 | Attr | Meaning |
 |---|---|
 | `id` | required; unique across the project |
-| `target` | the engine-owned thing it belongs to — `item.rusty_key`, `place.lab-b2`, `npc.vesna`: names (letters, digits, `_` or `-`, not starting with `-`) joined by `.`; on an occasion whose target domain lists a kind's members, one of those members; on an entry beat also `kind:<kind>`, every member of a kind (dsl 0.26.0 §5) |
-| `category` | what kind of text it is — `note`, `item`, `place`, `codex`, `bark`, `key-item`, … (engine vocabulary, spelled as the engine spells it) |
+| `target` | the engine-owned thing it belongs to (`item.rusty_key`, `place.lab-b2`, `npc.vesna`): names (letters, digits, `_` or `-`, not starting with `-`) joined by `.`; on an occasion whose target domain lists a kind's members, one of those members; on an entry beat also `kind:<kind>`, every member of a kind (dsl 0.26.0 §5) |
+| `category` | what kind of text it is: `note`, `item`, `place`, `codex`, `bark`, `key-item`, … (engine vocabulary, spelled as the engine spells it) |
 | `title` | display title, localized like a quest title |
-| `series` / `order` | multi-part text: `order` is the position within `series` (a document-level `series:` can supply both — see below) |
+| `series` / `order` | multi-part text: `order` is the position within `series` (a document-level `series:` can supply both, as described below) |
 | `when` | eligibility: the entry may be presented only while this holds |
 | `on` / `priority` / `once` | make the entry a [beat](/language/beats/) that answers an engine occasion; `once="run"` or `once="user"` stops it answering again after a read, and on a project with a [clock](/language/clock/), `once="day"`, `once="week"` (with the clock's `week:`), or `once="slot"` stops it until the clock's day, week, or slot changes; `once="season:<name>"` stops it until a declared [season](/state/schemas/#seasons) opens again |
 | `spentBy` | on an entry beat: the entry keeps answering until this condition holds, then stays spent for its `once` period (`run` unless written), even if it turns false again. See [Until it is solved](/language/beats/#until-it-is-solved-spentby) |
 | `for` | on an entry beat of an untargeted `select: sequence` occasion, `for="kind:<kind>"` (dsl 0.27.0 §3): the entry answers once per member whose `when` holds, reading it as `occasion.target`. See [Once per member](/language/beats/#once-per-member-for) |
 
 `target` and `category` are checked for shape only, so you can write lore before the engine's item
-catalog exists. Several entries may share a `target` — an NPC's barks, for example. The one
+catalog exists. Several entries may share a `target`, such as an NPC's barks. The one
 exception is an entry beat whose occasion declares a
 [target domain](/language/beats/#target-domains): its `target` must then be `<prefix>.<member>` of
 that domain. On an occasion declared without any target, an entry beat's `target` is metadata
@@ -83,7 +83,7 @@ bundle beat does (see [Kind targets](/language/beats/#kind-targets)).
 Authors write a series the way they read it: pages one through seven, top to bottom, in one file.
 A lore document can say so directly (dsl 0.19.0 §2.1):
 
-- **`id:`** names the file as a bundle — `haven.purserLedger`, `haven.captainsLog`. It has the
+- **`id:`** names the file as a bundle (`haven.purserLedger`, `haven.captainsLog`). It has the
   same shape rules as a scene's `id:` (`E-META-ID`), becomes the artifact's `meta.id` and the
   document's key in `project.index.json`, and shares one project-wide namespace with scene and
   quest document ids (`E-CONN-EPISODE-ID-DUP`). Quest documents may declare one too; without it a
@@ -121,7 +121,7 @@ the engine reads every entry the same way whichever form you wrote.
 
 The per-entry `series=` / `order=` attributes (the first example on this page) remain the form for
 a series that spans several files. Inside a document that declares `series:`, an entry carrying its
-own `series=` or `order=` is `E-ENTRY-ATTR` — the two forms never mix in one file. Two entries that
+own `series=` or `order=` is `E-ENTRY-ATTR`: the two forms never mix in one file. Two entries that
 resolve to the same `(series, order)` are `E-ENTRY-SERIES-ORDER`: per document in `lute check`,
 across the project in whole-project `lute check`.
 
@@ -154,7 +154,7 @@ Lines are ordinary content lines. The speaker can be `@narrator` or an in-world 
 ## Revealing knowledge
 
 Reading an entry reveals knowledge with the ordinary `::assert`, against relations your schema
-already declares — the checker applies the usual arity, domain, and tier rules. Scenes and quests
+already declares. The checker applies the usual arity, domain, and tier rules. Scenes and quests
 react with `holds(…)`:
 
 ```lute
@@ -165,8 +165,8 @@ react with `holds(…)`:
 
 The **first** time an entry is presented in a run, its `::set` / `::assert` / `::retract` apply,
 and so do the effects of an effect-only directive it calls.
-Afterwards the engine sets **`entry.<id>.read`** to `true`, and later readings show the text only —
-a `<match>` may pick a different arm by then, but nothing else changes. On a re-read, `lute trace`
+Afterwards the engine sets **`entry.<id>.read`** to `true`, and later readings show the text only.
+A `<match>` may pick a different arm by then, but nothing else changes. On a re-read, `lute trace`
 and `lute play` list the effects they did not apply as `skipped`.
 
 So an entry that is read again in the same run changes state only the first time. The rule
@@ -186,7 +186,7 @@ An entry with `once="run"` or `once="user"` is read at most once per run (per me
 the first `::set`, `::retract`, or effect-only directive that writes, and names what works for
 that entry's shape. For an entry `greet` on `morning` with `for="kind:npc"` and no `once`:
 
-<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single format! literal spans it" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; the message joins its remedies at runtime (crates/lute-check/src/lore.rs Reread::message), so no single `format!` literal spans it" -->
 ```
 ./lore/barks.lute:9:3: warning [W-ENTRY-WRITE-REREAD] `<entry id="greet">` is read per member, and with no `once` every raise of `morning` can present a member again in a run, but its `::set` applies on each member's first read in a run only — later reads skip it; to apply it on every presentation, put the body in a `<beat on="morning" for="kind:npc" once="false">` — a beat's writes apply each time it is presented; for one application per member per run, write `once="run"` on the entry; to keep the write to the first read on purpose, guard it with `when="!entry.greet.read"`
 ```
@@ -308,7 +308,7 @@ The two kinds of block share a file but keep their own rules:
 | Read by conditions | `entry.<id>.read`, `entry.<id>.everRead` | `visited('<document id>.<beat id>')` |
 
 Entries and beats may come in any order. In the compiled lore artifact each one heads its own
-position unit, in source order — the first segment of `position`, `001`, `002`, … — holding an
+position unit, in source order (the first segment of `position`: `001`, `002`, …), holding an
 `entry` or `beat` record, then its body, which runs to the next `entry` or `beat` record. Beat
 bodies get lineIds under the canonical id
 (`shipRecords.tomaAtTheLog.toma_0010`). The [Beats](/language/beats/#beat-bundles) page covers
@@ -359,7 +359,7 @@ the `<beat>` attributes, the canonical id, and how a bundle beat is checked and 
   (`derived` in `--json`). See [the CLI reference](/tooling/cli/).
 - `lute new lore <name>` scaffolds a lore document.
 
-The engine contract — eligibility, presentation, first-read effects, the two read flags — is in
+The engine contract (eligibility, presentation, first-read effects, the two read flags) is in
 [`docs/runtime/lore-entries.md`](https://github.com/journeyWorker/lute/blob/main/docs/runtime/lore-entries.md);
 the normative specs are
 [`0.19.0.md`](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.19.0.md),

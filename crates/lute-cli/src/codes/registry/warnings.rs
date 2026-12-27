@@ -25,12 +25,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-BEAT-SPENT-AT-START",
-        summary: "A beat's `spentBy` already holds at the start of play (every state path at its default, only the seed facts, each quest `unset` until its `start` holds — a `start=\"true\"` quest is already `active`) — often `spentBy` read as \"repeat while\", or an inverted `!holds(…)` copied from an old `when` — so the beat is spent before it can play: a `spentBy` beat stays spent once its condition has held. The message names the rewrite: `when: \"!(…)\"` (with `once: false` to repeat) for a beat that plays while the condition does not hold.",
+        summary: "A beat's `spentBy` already holds at the start of play (every state path at its default, only the seed facts, each quest `unset` until its `start` holds, while a `start=\"true\"` quest is already `active`), so the beat is spent before it can play: a `spentBy` beat stays spent once its condition has held. Often `spentBy` was read as \"repeat while\", or an inverted `!holds(…)` was copied from an old `when`. The message names the rewrite: `when: \"!(…)\"` (with `once: false` to repeat) for a beat that plays while the condition does not hold.",
         spec: &["dsl 0.27.0 §5", "dsl 0.28.0 §6"],
     },
     Code {
         code: "W-BEAT-UNRAISED",
-        summary: "A beat answers an occasion the clock's `raise:` map raises, and its `when` can hold only where the clock does not raise it — a `dayEnd` beat for a slot other than the day's last, a `dayStart` beat for a later slot of the day the run starts — or only at the last `dayEnd`, which the advance that ends the clock raises after `clock.ended` turns true, when a `terminal:` that holds with `clock.ended` has already ended the game. So it never plays. Answer an occasion raised where it holds, or change its `when`; for the last `dayEnd`, raise it before the clock ends or write `terminal:` so it holds only once the beat has played. A beat whose `when` holds where the run starts — the slot occasion or `dayStart` there, which the clock does not raise because no `advance:` stops there — is warned too, but it plays if the engine raises the occasion when a run starts: then declare `raiseAtStart: true` on the clock, which silences it; otherwise answer an occasion raised where it holds. A beat some declared raise reaches (a directive's or reward kind's `effects.raises` of its occasion, for its target or for any when it declares no `target:`) may be raised at any position, so it is not reported.",
+        summary: "A beat answers an occasion the clock's `raise:` map raises, and its `when` can hold only where the clock does not raise it (a `dayEnd` beat for a slot other than the day's last, a `dayStart` beat for a later slot of the day the run starts), or only at the last `dayEnd`, which the advance that ends the clock raises after `clock.ended` turns true, when a `terminal:` that holds with `clock.ended` has already ended the game. So it never plays. Answer an occasion raised where it holds, or change its `when`; for the last `dayEnd`, raise it before the clock ends or write `terminal:` so it holds only once the beat has played. A beat whose `when` holds where the run starts (the slot occasion or `dayStart` there, which the clock does not raise because no `advance:` stops there) is warned too, but it plays if the engine raises the occasion when a run starts: then declare `raiseAtStart: true` on the clock, which silences it; otherwise answer an occasion raised where it holds. A beat some declared raise reaches (a directive's or reward kind's `effects.raises` of its occasion, for its target or for any when it declares no `target:`) may be raised at any position, so it is not reported.",
         spec: &["dsl 0.28.0", "dsl 0.51.0 §4.4"],
     },
     Code {
@@ -45,7 +45,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-BINDINGS-VERSION-STALE",
-        summary: "The player bindings' `bindingsVersion` is not the toolchain line (the toolchain version's `MAJOR.MINOR`): older — update it to the line (`lute fix` does it); newer — upgrade the toolchain, do not downgrade the stamp; not `MAJOR.MINOR` — restamp it.",
+        summary: "The player bindings' `bindingsVersion` is not the toolchain line (the toolchain version's `MAJOR.MINOR`). If it is older, update it to the line (`lute fix` does it). If it is newer, upgrade the toolchain, do not downgrade the stamp. If it is not `MAJOR.MINOR`, restamp it.",
         spec: &["dsl 0.47.0 §4.2"],
     },
     Code {
@@ -75,7 +75,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-CHAPTER-STALL",
-        summary: "A scene listed in a chain of the project's `chapters:` has its own `when:` that can stay false for good — it reads state the story may never set, or a window of the clock that closes: a `when` no raise of the chain's occasion meets (a `dayStart` chain whose scene needs the day the run starts, unless the clock declares `raiseAtStart: true` because the engine raises it there), or one that no later raise meets once the scene before it has played late (a slot of the last day of a clock that ends) — and the next listed scene's `after:` (the one the chain writes, or one it wrote itself) waits on it, so the chapters can stop there. A clock condition that a later raise still meets only delays the chain, and a condition over other `owner: engine` state is the engine's to make true; neither is reported. Only a chain stalls: a hand-written `after:` on a scene outside `chapters:` is itself the statement \"wait for that scene\" and never warns. If the scene may be skipped, let the next one follow the scene before it (`after: visited(\"<previous>\")`; the skipped one still plays first while eligible, as it ranks higher); if it must play, make sure the story makes its condition true, or let its `when` hold at a later raise. A scene some declared raise reaches (`effects.raises`) may be raised at any position: a `when` that only the clock's schedule never meets is not reported, but one that has already expired by every position after the scene before it still is.",
+        summary: "A scene listed in a chain of the project's `chapters:` has its own `when:` that can stay false for good, and the next listed scene's `after:` (the one the chain writes, or one it wrote itself) waits on it, so the chapters can stop there. That condition reads state the story may never set, or a window of the clock that closes: a `when` no raise of the chain's occasion meets (a `dayStart` chain whose scene needs the day the run starts, unless the clock declares `raiseAtStart: true` because the engine raises it there), or one that no later raise meets once the scene before it has played late (a slot of the last day of a clock that ends). A clock condition that a later raise still meets only delays the chain, and a condition over other `owner: engine` state is the engine's to make true; neither is reported. Only a chain stalls: a hand-written `after:` on a scene outside `chapters:` is itself the statement \"wait for that scene\" and never warns. If the scene may be skipped, let the next one follow the scene before it (`after: visited(\"<previous>\")`; the skipped one still plays first while eligible, as it ranks higher); if it must play, make sure the story makes its condition true, or let its `when` hold at a later raise. A scene some declared raise reaches (`effects.raises`) may be raised at any position: a `when` that only the clock's schedule never meets is not reported, but one that has already expired by every position after the scene before it still is.",
         spec: &["dsl 0.28.0 §4", "dsl 0.29.0 §3", "dsl 0.51.0 §4.4"],
     },
     Code {
@@ -95,7 +95,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-COMPONENT-UNVERIFIED",
-        summary: "A standalone component check has no caller in scope — either no project was resolved, or the resolved project has no document that `::use`s the component — so the verdict covers only the component's own frontmatter and body.",
+        summary: "A standalone component check has no caller in scope (either no project was resolved, or the resolved project has no document that `::use`s the component), so the verdict covers only the component's own frontmatter and body.",
         spec: &["dsl 0.10.0 §9"],
     },
     Code {
@@ -105,12 +105,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-DEADLINE-BEFORE-WINDOW",
-        summary: "An objective's `done` can only hold at clock positions where its `by=` deadline already holds — typically a `visited` beat whose `when` opens after the deadline — so the deadline fails the objective before it can be done.",
+        summary: "An objective's `done` can only hold at clock positions where its `by=` deadline already holds, so the deadline fails the objective before it can be done. Typically this is a `visited` beat whose `when` opens after the deadline.",
         spec: &["dsl 0.28.0"],
     },
     Code {
         code: "W-DEADLINE-NEVER",
-        summary: "An objective's `by=` deadline can never hold — typically a moment past the end of a clock that ends — so it never fails the objective.",
+        summary: "An objective's `by=` deadline can never hold, so it never fails the objective. Typically it is a moment past the end of a clock that ends.",
         spec: &["dsl 0.24.0 §2.1"],
     },
     Code {
@@ -125,7 +125,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-DERIVE-NO-RULES",
-        summary: "A relation declared `derive: true` has no rules that produce it, so it is legal but permanently empty — almost always a typo'd rule head.",
+        summary: "A relation declared `derive: true` has no rules that produce it, so it is legal but permanently empty. This is almost always a typo'd rule head.",
         spec: &["dsl 0.3.0 §7.1"],
     },
     Code {
@@ -135,7 +135,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-DOMAIN-UNREAD",
-        summary: "A declared domain is not read by any active construct — no directive attribute, content-line slot, plugin frontmatter key, state path, `relations:` argument, `per:`/`subsetOf:` family, or rule/condition query names it — so it enforces nothing.",
+        summary: "A declared domain is not read by any active construct. No directive attribute, content-line slot, plugin frontmatter key, state path, `relations:` argument, `per:`/`subsetOf:` family, or rule/condition query names it, so it enforces nothing.",
         spec: &["dsl 0.10.0 §11.1", "dsl 0.53.0 §6.2"],
     },
     Code {
@@ -150,7 +150,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-EXIT-INERT",
-        summary: "A content line's `action` names a declared exit member of the `action` domain, but on a content line it has no staging effect — the character stays on stage.",
+        summary: "A content line's `action` names a declared exit member of the `action` domain, but on a content line it has no staging effect: the character stays on stage.",
         spec: &["dsl 0.10.0 §11.2"],
     },
     Code {
@@ -170,7 +170,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-L10N-STALE",
-        summary: "A merged translation was made from a different source text than the record's current one — the line, option label or prompt changed after the `lute loc export` the translator worked from (its stored `sourceHash` differs). The translation is still merged; re-export and update it.",
+        summary: "A merged translation was made from a different source text than the record's current one: the line, option label or prompt changed after the `lute loc export` the translator worked from (its stored `sourceHash` differs). The translation is still merged; re-export and update it.",
         spec: &["dsl 0.47.0 §3.2"],
     },
     Code {
@@ -200,7 +200,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-OCCASION-NEVER-RAISED",
-        summary: "A scene, entry or bundle beat answers an occasion declared `raisedBy: declared` — the host raises it only through a directive's or reward kind's `effects.raises` — but no declared raise in the project reaches it (none raises the occasion for its `target:`, for `occasion.target`, or, when it declares no `target:`, for any target), so it never plays. Add a `raises` entry to the directive or reward kind that leads there, or drop `raisedBy: declared` if the host raises the occasion on its own. An occasion the project clock's `raise:` map raises is raised outside any declared raise and is not reported; a `lute play`/`lute test` step that raises the occasion is no raise (a test proves a test, not the game). Whole-project `check` only.",
+        summary: "A scene, entry or bundle beat answers an occasion declared `raisedBy: declared` (the host raises it only through a directive's or reward kind's `effects.raises`), but no declared raise in the project reaches it (none raises the occasion for its `target:`, for `occasion.target`, or, when it declares no `target:`, for any target), so it never plays. Add a `raises` entry to the directive or reward kind that leads there, or drop `raisedBy: declared` if the host raises the occasion on its own. An occasion the project clock's `raise:` map raises is raised outside any declared raise and is not reported; a `lute play`/`lute test` step that raises the occasion is no raise (a test proves a test, not the game). Whole-project `check` only.",
         spec: &["dsl 0.51.0 §4.5"],
     },
     Code {
@@ -225,7 +225,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-QUEST-HANDLER-DEAD",
-        summary: r#"A quest's `<on event="questFailed">` handler never runs because the quest can never fail — no `fail` condition, no required objective with a `by=` deadline, no failing required subquest, and no parent quest that could cascade-fail it."#,
+        summary: r#"A quest's `<on event="questFailed">` handler never runs because the quest can never fail: no `fail` condition, no required objective with a `by=` deadline, no failing required subquest, and no parent quest that could cascade-fail it."#,
         spec: &["dsl 0.22.0 §7"],
     },
     Code {
@@ -245,12 +245,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-QUEST-STATE-HAS",
-        summary: "A `has(quest.<id>.state)` guard is always true, since a quest's state is always assigned — `unset` until activation, then a real state — so the check tests nothing.",
+        summary: "A `has(quest.<id>.state)` guard is always true, since a quest's state is always assigned (`unset` until activation, then a real state), so the check tests nothing.",
         spec: &[],
     },
     Code {
         code: "W-QUEST-TIER-IMPLICIT",
-        summary: "A quest with no `tier=` (so it defaults to user-tier, persisting across runs) reads only run-tier state in its conditions — `run.*`, `clock.*` over a `run.*` day, run-tier facts, or subquests that are run-tier or flagged too, but not `visited()`, which a new run keeps — suggesting it (and its quest tree) was meant to reset each run.",
+        summary: "A quest with no `tier=` (so it defaults to user-tier, persisting across runs) reads only run-tier state in its conditions (`run.*`, `clock.*` over a `run.*` day, run-tier facts, or subquests that are run-tier or flagged too, but not `visited()`, which a new run keeps). This suggests it (and its quest tree) was meant to reset each run.",
         spec: &[],
     },
     Code {
@@ -260,7 +260,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-RELATION-UNREAD",
-        summary: "A declared, non-reserved relation is written (asserted, seeded, or derived) but never read by any condition, rule body, or def — the facts it records change nothing.",
+        summary: "A declared, non-reserved relation is written (asserted, seeded, or derived) but never read by any condition, rule body, or def. The facts it records change nothing.",
         spec: &["dsl 0.24.0"],
     },
     Code {
@@ -280,7 +280,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "W-SPENT-BY-REVERSIBLE",
-        summary: "A beat's `spentBy` can turn false again after it has held — it reads a fact some `::retract` / `::assert` or a directive's declared effect can undo, a season's state, facts or quest (reset each time the season opens), or a quest `rearm` returns to `unset` — but with no `once` written the beat stays spent for the rest of the run, unlike a condition judged afresh at each raise. The message names the rewrite: `once: false` with `when: \"!(…)\"` to judge it afresh, `once: season:<name>` for a season, or `once: run` to keep it spent on purpose (a written `once` silences the warning).",
+        summary: "A beat's `spentBy` can turn false again after it has held: it reads a fact some `::retract` / `::assert` or a directive's declared effect can undo, a season's state, facts or quest (reset each time the season opens), or a quest `rearm` returns to `unset`. But with no `once` written the beat stays spent for the rest of the run, unlike a condition judged afresh at each raise. The message names the rewrite: `once: false` with `when: \"!(…)\"` to judge it afresh, `once: season:<name>` for a season, or `once: run` to keep it spent on purpose (a written `once` silences the warning).",
         spec: &["dsl 0.28.0 §6"],
     },
     Code {

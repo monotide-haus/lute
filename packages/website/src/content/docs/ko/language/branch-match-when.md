@@ -1,13 +1,13 @@
 ---
 title: 분기, match 및 when
-description: 로직 계층 — 플레이어가 선택하는 <branch> 메뉴와 상태가 선택하는 <match>/<when>/<otherwise> 분기, 리터럴 패턴, CEL 가드, 처음 일치하는 항목이 우선되는 방식, 완전성입니다.
+description: 로직 계층을 설명합니다. 플레이어가 선택하는 <branch> 메뉴와 상태가 선택하는 <match>/<when>/<otherwise> 분기, 리터럴 패턴, CEL 가드, 처음 일치하는 항목이 우선되는 방식, 완전성을 다룹니다.
 ---
 
 Lute의 로직 계층은 어떤 콘텐츠를 재생할지 선택하는 중첩 블록의 작은 집합입니다. 흐름을 분기하는 방식은
 두 가지입니다. **`<branch>`** 는 *플레이어* 입력을 받고, **`<match>`** 는 입력 없이 *상태*를 기준으로
 디스패치합니다. 둘 다 컴파일 시 유한 명령 레코드로 축약되므로 언어는 전체성을 유지합니다.
 
-## `<branch>` — 플레이어 선택
+## `<branch>`: 플레이어 선택
 
 `<branch id>`는 메뉴를 표시하고, 각 `<choice>`는 하나의 선택지입니다. 선택한 선택지 id는
 예약된 경로 `scene.choices.<branchId>`에 기록되며, 이후의 `<match>`가 이를 읽을 수 있습니다.
@@ -27,11 +27,11 @@ Lute의 로직 계층은 어떤 콘텐츠를 재생할지 선택하는 중첩 �
 *([`docs/examples/marina-s01ep02.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/marina-s01ep02.lute)에서 가져왔습니다.)*
 
 브랜치 id는 에피소드 안에서 고유해야 하며, 메뉴가 검증상 비어 있지 않도록 브랜치에는 최소 하나의
-**가드가 없는** 선택지가 있어야 합니다(`E-BRANCH-ALL-GUARDED`). 선택지 메커니즘 — `when`
-가드, `into=` 실행 레코드 설탕, 재방문 `<hub>` — 은
+**가드가 없는** 선택지가 있어야 합니다(`E-BRANCH-ALL-GUARDED`). `when` 가드, `into=` 실행 레코드 설탕,
+재방문 `<hub>` 같은 선택지 메커니즘은
 [선택지와 허브](/ko/language/choices-and-hubs/)에서 다룹니다.
 
-## `<match>` — 상태 디스패치
+## `<match>`: 상태 디스패치
 
 `<match subject="S">`는 주체 표현식 `S`를 평가하고, 처음 일치하는 `<when>` 분기를 실행하며,
 아무것도 일치하지 않으면 `<otherwise>`로 넘어갑니다. 플레이어 입력은 관여하지 않습니다. 이는
@@ -112,7 +112,7 @@ Lute의 로직 계층은 어떤 콘텐츠를 재생할지 선택하는 중첩 �
 ### 완전성
 
 `<match>`는 완전해야 합니다. 완전성은 `is` 리터럴의 합집합(`unset` 분기도 포함)으로 계산합니다.
-**유한 도메인** — enum, bool 또는 브랜치의 choice id — 에서는 전체 `is` 커버리지가 `<otherwise>` 없이도
+**유한 도메인**(enum, bool 또는 브랜치의 choice id)에서는 전체 `is` 커버리지가 `<otherwise>` 없이도
 완전합니다. 위의 네 멤버 enum은 `<otherwise>`가 필요 없으며, `is="true"`/`is="false"`로 bool을
 커버해도 마찬가지입니다. 커버리지가 부족하면 `E-NONEXHAUSTIVE`가 빠진 멤버를 명시합니다(
 `` `tue`, `wed` are not covered ``). **`int` 또는 `double`** 주체는 범위와 점이 전체 실수선을
@@ -171,7 +171,7 @@ defs:
 `E-WHEN-LITERAL-DOMAIN`입니다. 0.26.0부터는 경로를 대상으로 하는 match에서 enum 타입 주체와
 비교하는 문자열 가드(예: `test="$ == 'lat'"`)도 `E-WHEN-LITERAL-DOMAIN`입니다.
 
-팩트를 조회하는 def — `count(…)`, `holds(…)`를 직접 또는 다른 def를 통해 조회하는 경우 — 는 전혀
+팩트를 조회하는 def(`count(…)`, `holds(…)`를 직접 또는 다른 def를 통해 조회하는 경우)는 전혀
 주체가 아닙니다. `badgeCount: "count('hasBadge', ['_'])"`에 대한 `<match subject="@badgeCount">`는
 `E-MATCH-RELATION-SUBJECT`이지만 count는 `int`입니다. 대신 아래처럼 `subject`가 없는 `<match>`의
 분기에서 쿼리를 테스트합니다.
@@ -205,13 +205,13 @@ defs:
 
 ### 분기가 주체를 좁힙니다
 
-아마 unset인 경로 — 기본값이 없는 `run.*`/`app.*` 경로 — 를 읽으면 무언가가 설정되었음을 증명할
+아마 unset인 경로(기본값이 없는 `run.*`/`app.*` 경로)를 읽으면 무언가가 설정되었음을 증명할
 때까지 `E-MAYBE-UNSET`입니다. `<match>` 주체가 일반 상태 경로이면 분기가 그 안에서 주체를 읽을 때
 그 증명을 제공합니다.
 
 - 대안이 값을 명시하고 그중 `unset`인 것이 없는 `<when is="…">` 내부에서는 주체가 그 값 중 하나와
   같으므로 설정된 상태입니다.
-- 한 분기가 모든 unset 값을 처리하면 — `test`가 없는 `is="unset"` — 이후의 어떤 분기와
+- 한 분기가 모든 unset 값을 처리하면(`test`가 없는 `is="unset"`) 이후의 어떤 분기와
   `<otherwise>`도 주체를 unset으로 볼 수 없으므로 주체를 설정된 것으로 읽습니다.
 
 ```lute
@@ -351,7 +351,7 @@ state:
 *(그 파일은 두 형식을 각각 한 섹션에 유지하므로 서로 바꿔 쓸 수 있다는 점이 눈에 보입니다.)*
 
 **팩트 쿼리**는 예외입니다. `@elena{when="holds('awake', ['toma'])"}: …`는 콘텐츠 라인에서 정상적으로
-검사되지만, 주체로 동일한 가드를 사용하면 — `<match subject="holds('awake', ['toma'])">` —
+검사되지만, 동일한 가드를 주체로 쓴 `<match subject="holds('awake', ['toma'])">`는
 `E-MATCH-RELATION-SUBJECT`입니다. 팩트 쿼리는 가드로만 사용할 수 있으며, 메시지는 쿼리를 분기에서
 테스트하는 `subject`가 없는 `<match>`로 수정하라고 안내합니다([팩트에 대한 매칭](#팩트에-대한-매칭-subject가-없는-match) 참조). 위의 한 분기 쌍은 `<match subject>`가 받을 수 있는 스칼라 및 enum 주체에 사용할 수 있으며, 따라서 위 파일도 이를 사용합니다.
 

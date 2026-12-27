@@ -32,6 +32,9 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo,
     "Apple SD Gothic Neo", monospace;
 
+  /* rhei-ui's radius role for a circle; the checker's seal and its dots. */
+  --radius-full: 9999px;
+
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
   --sl-text-body: 1.0625rem;

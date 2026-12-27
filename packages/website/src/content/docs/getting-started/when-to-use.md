@@ -1,18 +1,18 @@
 ---
 title: Is Lute right for you?
-description: Honest selection guidance — the projects and teams Lute fits well today, and the ones it does not fit yet, so you can decide before you invest.
+description: Honest selection guidance on the projects and teams Lute fits well today, and the ones it does not fit yet, so you can decide before you invest.
 ---
 
 Lute is a focused tool, not a general-purpose engine. It is the **author-time
 half** of a narrative game: a grammar, a checker, and a compiler that emit a
 versioned JSON IR plus CEL for your engine to play. That focus makes it excellent
 for some projects and a poor fit for others. This page is the honest version of
-that trade-off — read it before you invest, not after.
+that trade-off. Read it before you invest, not after.
 
 ## Lute fits well when…
 
 - **Your game is branchy and state-heavy.** If choices fork, converge, and gate
-  on world state — and you worry about softlocks and unreachable content — Lute's
+  on world state, and you worry about softlocks and unreachable content, Lute's
   whole reason for existing is to prove [reachability](/connectivity/reachability/)
   and [state-availability envelopes](/connectivity/envelopes/) before you ship.
 
@@ -39,12 +39,12 @@ that trade-off — read it before you invest, not after.
 ## Lute does not fit yet when…
 
 - **Your team authors only in a node editor.** Lute is a text language. If your
-  writers will not work in files and a terminal — and want a purely visual
-  drag-and-connect surface — Lute is not that today.
+  writers will not work in files and a terminal, and want a purely visual
+  drag-and-connect surface, Lute is not that today.
 
 - **You want an install-and-play Unity or Godot product.** There is no drop-in
   runtime plugin. Playing Lute means implementing the runtime contract for your
-  engine. That is a bounded, documented job, but it is a job — budget for it.
+  engine. That is a bounded, documented job, but it is a job, so budget for it.
 
 - **You need general-purpose scripting.** Lute is deliberately **total, not
   Turing-complete**: every scenario provably terminates, which is what lets the
@@ -66,12 +66,12 @@ that trade-off — read it before you invest, not after.
 
 Frame it as selection, not compromise: Lute trades general-purpose flexibility
 for **provable guarantees about branching narrative**. If those guarantees are
-what keep you up at night — and you can pay the text-authoring and
-runtime-adapter costs — Lute is built for you. If your project is linear, visual-
+what keep you up at night, and you can pay the text-authoring and
+runtime-adapter costs, Lute is built for you. If your project is linear, visual-
 first, or needs open-ended computation, reach for a tool aimed at that instead.
 
 Still unsure? Walk the [first scene](/getting-started/first-scene/) and the
-[investigation tutorial](/getting-started/build-an-investigation/) — a couple of
+[investigation tutorial](/getting-started/build-an-investigation/). A couple of
 hours there tells you more than any checklist. Then pick a
 [learning path](/getting-started/learning-paths/) for your role. If you write in
 Ink or Yarn Spinner today, [Coming from Ink or Yarn](/guides/coming-from-ink-yarn/)

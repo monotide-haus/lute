@@ -8,13 +8,13 @@ description: "계기로 선택되는 스토리를 읽기 전용으로 보는 세
 
 스토리를 위에서 아래로 읽는 대신 [계기](/ko/tooling/play/)로 선택하면 "둘째 날 저녁 여관에서 무엇이 재생되는가?"에 답하는 단일 파일은 없습니다. 답은 모든 비트의 `on`, `target`, `priority`, `once`, `after:`, `when`, 프로젝트의 규칙, 세이브가 이미 보유한 값 전체에 흩어져 있습니다. dsl 0.23.0부터 세 명령이 이를 한 화면에 모읍니다:
 
-- [`lute beats`](#lute-beats) — **사다리**: 각 계기와 대상의 모든 비트를 선택 순서대로, 프로젝트 전체 `check`가 내린 판정과 함께 보여 줍니다. 정적이며 프로젝트가 깨끗하게 검사될 필요는 없습니다.
-- [`lute calendar`](#lute-calendar) — **격자**: 세이브에서 또는 플레이한 경로의 중간부터, 지정한 상태 값·퀘스트 상태·팩트의 모든 조합에 대해 `lute play`가 제시할 비트를 보여 줍니다. 플레이 자신의 자격 판정을 실행하므로 checker가 보수적인 곳에서도 정확합니다.
-- [`lute scenario knowledge`](#lute-scenario-knowledge) — **knowledge map**: 팩트를 읽는 모든 조건에 대해 어떤 규칙이 그 조건을 결론 내리고, 필요한 팩트를 누가 만드는지, 아직 아무것도 만들지 않는 것까지 추적합니다.
+- [`lute beats`](#lute-beats): **사다리**입니다. 각 계기와 대상의 모든 비트를 선택 순서대로, 프로젝트 전체 `check`가 내린 판정과 함께 보여 줍니다. 정적이며 프로젝트가 깨끗하게 검사될 필요는 없습니다.
+- [`lute calendar`](#lute-calendar): **격자**입니다. 세이브에서 또는 플레이한 경로의 중간부터, 지정한 상태 값·퀘스트 상태·팩트의 모든 조합에 대해 `lute play`가 제시할 비트를 보여 줍니다. 플레이 자신의 자격 판정을 실행하므로 checker가 보수적인 곳에서도 정확합니다.
+- [`lute scenario knowledge`](#lute-scenario-knowledge): **knowledge map**입니다. 팩트를 읽는 모든 조건에 대해 어떤 규칙이 그 조건을 결론 내리고, 필요한 팩트를 누가 만드는지, 아직 아무것도 만들지 않는 것까지 추적합니다.
 
 세 명령 모두 읽기 전용입니다. 규범 텍스트는 [0.23.0 제안서](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md)의 §1입니다.
 
-dsl 0.26.0부터 이 보기들은 여러 작성자가 동시에 작성하는 프로젝트를 따릅니다. `lute beats`는 다른 비트가 항상 덮는 fallback을 표시하고 [종류 비트](/ko/tooling/play/#종류-대상)를 그 비트가 응답하는 모든 멤버에 나열합니다. [`lute scenario --facts`](#팩트-간선lute-scenario---facts)는 어떤 씬의 팩트가 어떤 gate를 여는지 — `after:` 그래프가 볼 수 없는 진행 — 를 그리며, [`lute refs`](/ko/tooling/cli/#refs)는 누가 무엇을 제공하는지, 즉 디렉티브 attribute 또는 보상 target의 모든 값과 이를 사용하는 문서를 나열합니다.
+dsl 0.26.0부터 이 보기들은 여러 작성자가 동시에 작성하는 프로젝트를 따릅니다. `lute beats`는 다른 비트가 항상 덮는 fallback을 표시하고 [종류 비트](/ko/tooling/play/#종류-대상)를 그 비트가 응답하는 모든 멤버에 나열합니다. [`lute scenario --facts`](#팩트-간선lute-scenario---facts)는 어떤 씬의 팩트가 어떤 gate를 여는지(`after:` 그래프가 볼 수 없는 진행)를 그리며, [`lute refs`](/ko/tooling/cli/#refs)는 누가 무엇을 제공하는지, 즉 디렉티브 attribute 또는 보상 target의 모든 값과 이를 사용하는 문서를 나열합니다.
 
 ## 예제 프로젝트
 
@@ -63,8 +63,8 @@ rules:
 | `inn.again` | `scenes/inn/again.lute` | `placeVisit` → `place.inn` | priority 30, `after: 'visited("inn.ada")'`, `when: 'holds('trusted', ['ada'])'` | `run` |
 | `inn.regular` | `scenes/inn/regular.lute` | `placeVisit` → `place.inn` | priority 10, `when: 'user.visits >= 3'` | `run` |
 | `dock.storm` | `scenes/dock/storm.lute` | `placeVisit` → `place.dock` | priority 50, `when: "run.slot == 'evening' && run.day == 2"` | `run` |
-| `innQuiet`, `dockBo`, `dockGulls`, `dockEmpty`(엔트리) | `lore/places.lute` | `placeVisit` | 아래 참고 | — |
-| `noteFerry`, `noteFair`, `noteDocked`(엔트리) | `lore/places.lute` | `board` | 아래 참고 | — |
+| `innQuiet`, `dockBo`, `dockGulls`, `dockEmpty`(엔트리) | `lore/places.lute` | `placeVisit` | 아래 참고 | 없음 |
+| `noteFerry`, `noteFair`, `noteDocked`(엔트리) | `lore/places.lute` | `board` | 아래 참고 | 없음 |
 
 `lore/places.lute`의 엔트리:
 
@@ -113,7 +113,7 @@ rules:
 $ lute beats --project <DIR> [--occasion <OCCASION>]… [--target <TARGET>]… [--expand] [--json]
 ```
 
-프로젝트의 모든 비트를 계기별 **사다리** 하나로, 대상 지정 계기라면 대상별 하나로 나누어 선택 순서 — priority 내림차순, 그 다음 `project.index.json`의 `beats` 순서인 프로젝트 순서 — 대로 출력합니다. 각 행에는 비트의 위치를 결정하는 것과 프로젝트 전체 `check`가 비트에 대해 내린 판정이 함께 표시됩니다:
+프로젝트의 모든 비트를 계기별 **사다리** 하나로, 대상 지정 계기라면 대상별 하나로 나누어 선택 순서대로 출력합니다. 선택 순서는 priority 내림차순이고, 그 다음은 프로젝트 순서(`project.index.json`의 `beats` 순서)입니다. 각 행에는 비트의 위치를 결정하는 것과 프로젝트 전체 `check`가 비트에 대해 내린 판정이 함께 표시됩니다:
 
 ```console
 $ lute beats --project .
@@ -146,15 +146,15 @@ project root: .
     4  0         innQuiet                  entry  none  -              -                   !holds('present', ['ada', 'inn'])
 ```
 
-- **beat** — id이며 `title`이 있으면 뒤에 따옴표로 `title`을 붙입니다(scene의 `title:`, entry 또는 bundle beat의 `title=`).
-- **kind** — `scene`, `entry`, 또는 `bundle`([bundle beat](/ko/tooling/play/#번들-비트)는 canonical `<document id>.<beat id>` 아래에 표시)입니다.
-- **once** — `run`, `user`, `day`, `slot`(선언된 [시계](/ko/language/clock/)가 있을 때 scene, entry 또는 bundle beat의 `once="day"` / `once="slot"`), 또는 `none`(scene의 `once: false`, `once`가 없는 entry)입니다. [`also` beat](/ko/tooling/play/#계기-조합하기)면 뒤에 `, also`, [공유 소진](/ko/language/beats/#한-이벤트-여러-장소-share)이 있는 beat면 `, share <key>`가 붙습니다(dsl 0.25.0): `day, share solWarm`.
-- **after** / **when** — 작성자가 쓴 조건이며 `@def` 참조도 포함합니다(dsl 0.24.0; `--expand`는 각 `when`을 확장해 출력). 없으면 `-`입니다.
-- **verdict** — 프로젝트 전체 `check`가 이 beat에 대해 보고하는 진단을 이름으로 표시합니다: `unreachable`(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed by <id> [heuristic]`(`W-BEAT-SHADOWED`), `tied`(`W-BEAT-PRIORITY-TIE`), `once-run-user`(`W-BEAT-ONCE-RUN-USER`). 이는 두 번째 분석이 아니라 같은 실행에서 얻은 checker 자신의 진단입니다. 각 의미는 [비트](/ko/language/beats/)를 참고하세요. 위에서는 `dockGulls`가 `dockBo`와 동률이고(같은 priority이며 조건이 서로 배타적이라고 증명되지 않음), 항상 자격 있는 `dockGulls`가 앞서므로 `dockEmpty`는 이길 수 없으며, `inn.regular`는 런당 한 번 소진되지만 `when`은 user 상태만 읽습니다.
+- **beat**: id이며 `title`이 있으면 뒤에 따옴표로 `title`을 붙입니다(scene의 `title:`, entry 또는 bundle beat의 `title=`).
+- **kind**: `scene`, `entry`, 또는 `bundle`([bundle beat](/ko/tooling/play/#번들-비트)는 canonical `<document id>.<beat id>` 아래에 표시)입니다.
+- **once**: `run`, `user`, `day`, `slot`(선언된 [시계](/ko/language/clock/)가 있을 때 scene, entry 또는 bundle beat의 `once="day"` / `once="slot"`), 또는 `none`(scene의 `once: false`, `once`가 없는 entry)입니다. [`also` beat](/ko/tooling/play/#계기-조합하기)면 뒤에 `, also`, [공유 소진](/ko/language/beats/#한-이벤트-여러-장소-share)이 있는 beat면 `, share <key>`가 붙습니다(dsl 0.25.0): `day, share solWarm`.
+- **after** / **when**: 작성자가 쓴 조건이며 `@def` 참조도 포함합니다(dsl 0.24.0; `--expand`는 각 `when`을 확장해 출력). 없으면 `-`입니다.
+- **verdict**: 프로젝트 전체 `check`가 이 beat에 대해 보고하는 진단을 이름으로 표시합니다: `unreachable`(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`), `shadowed by <id> [heuristic]`(`W-BEAT-SHADOWED`), `tied`(`W-BEAT-PRIORITY-TIE`), `once-run-user`(`W-BEAT-ONCE-RUN-USER`). 이는 두 번째 분석이 아니라 같은 실행에서 얻은 checker 자신의 진단입니다. 각 의미는 [비트](/ko/language/beats/)를 참고하세요. 위에서는 `dockGulls`가 `dockBo`와 동률이고(같은 priority이며 조건이 서로 배타적이라고 증명되지 않음), 항상 자격 있는 `dockGulls`가 앞서므로 `dockEmpty`는 이길 수 없으며, `inn.regular`는 런당 한 번 소진되지만 `when`은 user 상태만 읽습니다.
 
 대상 지정 계기는 비트가 이름 붙인 각 대상마다 하나의 사다리를 얻습니다. `target`이 없는 beat는 모든 발생에 응답하므로 모든 대상 사다리에 나타납니다. 어떤 beat도 대상 이름을 붙이지 않으면 계기는 `(any target)` 제목의 단일 사다리를 가지며 JSON에서는 `"anyTarget": true`입니다. Shadowing과 tie는 `select: first` 개념이므로 `select: all` 또는 `sequence` 사다리에는 나타나지 않습니다.
 
-**Covered fallback**(dsl 0.26.0 §8). 더 앞에 있고 아직 소진되지 않았으며 `when`이 함의하는 beat가 항상 이기는 fallback은 절대로 재생되지 않지만 shadowed는 아닙니다. 그 위의 beat가 항상 자격 있는 것은 아니기 때문입니다. 이는 의도적으로 존재합니다(lead의 gate 줄로서, 한 영역이 gate에 응답할 때까지 유지). 따라서 verdict 열은 경고 대신 이를 덮는 대상을 표시합니다: `covered by <id> [heuristic]`(`--json`에서는 `coveredBy`). 영역의 `solGate`(priority 0)와 lead의 `gateFallback`(priority -10)은 `!holds('metWren', ['wren'])`이라는 같은 `when`을 공유하고, `once`가 없는 entry는 절대로 소진되지 않습니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0 §5)는 어떤 beat가 이름 붙인 모든 멤버의 사다리 — 그곳에서는 Gus 자신의 beat가 이를 앞섬 — 와, 어떤 beat도 자체적으로 이름 붙이지 않은 멤버의 `kind:<kind>` 사다리에 표시됩니다:
+**Covered fallback**(dsl 0.26.0 §8). 더 앞에 있고 아직 소진되지 않았으며 `when`이 함의하는 beat가 항상 이기는 fallback은 절대로 재생되지 않지만 shadowed는 아닙니다. 그 위의 beat가 항상 자격 있는 것은 아니기 때문입니다. 이는 의도적으로 존재합니다(lead의 gate 줄로서, 한 영역이 gate에 응답할 때까지 유지). 따라서 verdict 열은 경고 대신 이를 덮는 대상을 표시합니다: `covered by <id> [heuristic]`(`--json`에서는 `coveredBy`). 영역의 `solGate`(priority 0)와 lead의 `gateFallback`(priority -10)은 `!holds('metWren', ['wren'])`이라는 같은 `when`을 공유하고, `once`가 없는 entry는 절대로 소진되지 않습니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0 §5)는 어떤 beat가 이름 붙인 모든 멤버의 사다리(그곳에서는 Gus 자신의 beat가 이를 앞섭니다)와, 어떤 beat도 자체적으로 이름 붙이지 않은 멤버의 `kind:<kind>` 사다리에 표시됩니다:
 
 ```console
 $ lute beats --project . --occasion talk
@@ -254,16 +254,16 @@ $ lute calendar --project <DIR> [--axis <path>=<lo>..<hi> | <path>=<a>,<b>,… |
                 [--format text|csv] [--json]
 ```
 
-상태 값 격자의 **모든 셀**과 모든 계기 열에 대해, [`lute play`](/ko/tooling/play/)가 그곳에서 자격 있다고 판정할 비트를 평가합니다 — 프로젝트의 규칙을 적용한 자체 후보, `once`, `after:`, `when` — 그리고 승자를 보고합니다. 모든 셀은 같은 월드에서 시작합니다. 선언된 기본값 또는 스텝을 재생한 플레이 스크립트의 세이브에서 시작한 뒤 축 값을 쓰고 퀘스트를 정착시킵니다. 격자 안에서 제시되는 것은 없습니다. 각 셀은 “지금 엔진이 이 계기를 발생시키면 무엇을 플레이할까?”라는 하나의 질문이며, 어떤 셀도 다른 셀이 한 일을 보지 않습니다.
+상태 값 격자의 **모든 셀**과 모든 계기 열에 대해, [`lute play`](/ko/tooling/play/)가 그곳에서 자격 있다고 판정할 비트를 평가하고(프로젝트의 규칙을 적용한 자체 후보, `once`, `after:`, `when`) 승자를 보고합니다. 모든 셀은 같은 월드에서 시작합니다. 선언된 기본값 또는 스텝을 재생한 플레이 스크립트의 세이브에서 시작한 뒤 축 값을 쓰고 퀘스트를 정착시킵니다. 격자 안에서 제시되는 것은 없습니다. 각 셀은 “지금 엔진이 이 계기를 발생시키면 무엇을 플레이할까?”라는 하나의 질문이며, 어떤 셀도 다른 셀이 한 일을 보지 않습니다.
 
 - `--axis`(선택, 반복 가능)는 선언된 상태 경로와 그 값을 이름 붙입니다: 포함하는 정수 범위 `run.day=1..7`, 또는 목록 `run.slot=morning,evening`입니다. 각 값은 경로의 선언된 타입에 맞는지 검사됩니다. 격자는 축들의 곱이며, **첫 번째 축이 가장 느리게 변합니다**. `--axis`가 없으면 단일 셀입니다. 상태 쓰기로는 닿을 수 없는 더 많은 축 종류(퀘스트 상태, 팩트, 방문 집합, 선언된 시계)는 [퀘스트, 팩트, visited 및 시계 축](#퀘스트와-팩트-축)을 참고하세요.
-- `--occasion <OCCASION>`(반복 가능) — 평가할 계기입니다. 기본값은 비트가 응답하는 모든 계기입니다. `--occasion-axes <OCCASION>=<axis>,…`는 해당 계기를 선택하면서 일부 축만 변화시킵니다 — [계기별 축과 각자의 위치](#계기별-축과-각자의-위치)를 참고하세요.
-- `--relation <relation>`(반복 가능, dsl 0.24.0) — 정착이 끝난 뒤 모든 셀에서 해당 관계의 팩트를 출력합니다.
-- `--target <TARGET>`(반복 가능) — 대상에게 발생하는 계기의 대상입니다. 기본값은 비트가 이름 붙인 모든 대상이며, 선언된 [대상 도메인](/ko/tooling/play/#계기)의 나머지는 포함하지 않습니다. 비트가 응답하지 않아 모든 셀이 구멍으로 읽히기 때문입니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0)는 종류의 모든 멤버를 이름 붙이므로 각 멤버에 열이 생기며, 해당 멤버에게 발생할 때 그 priority의 자체 비트 뒤에서 제공됩니다. 어떤 비트도 대상을 이름 붙이지 않으면 계기에는 `(any)`라는 단일 열이 생깁니다(아래 목록에서 `<occasion>@(any)`). 이 열에는 대상 없는 비트만 응답합니다. 각 (계기, 대상) 쌍은 하나의 열입니다.
-- `--script <file>` — 모든 셀이 시작할 플레이 스크립트입니다. **세이브**(`state:`, `facts:`, `visited:`, `presented:`, `quests:`, `entriesRead:` — [세이브에서 시작하기](/ko/tooling/play/#세이브에서-시작하기))에서 시작한 뒤 `steps:`를 `lute play`와 정확히 같은 방식으로 재생합니다. 세이브에는 스텝이 없어도 됩니다. 이 옵션이 없으면 모든 셀이 선언된 기본값과 seed 팩트에서 시작합니다.
-- `--until <step>` — `--script`와 함께 사용하며, 이 스텝 전까지만 재생합니다. 1부터 세는 번호 또는 `label:`로 지정하며 해당 스텝 자체는 플레이하지 않습니다. [경로를 따라](#경로를-따라)를 참고하세요.
-- `--where <cel>` — 이 조건이 성립하는 셀만 남깁니다. [어떤 런도 도달하지 않는 셀 버리기](#어떤-런도-도달하지-않는-셀-버리기)를 참고하세요.
-- `--json` / `--format csv` — 격자 대신 기계 판독 가능한 출력을 냅니다.
+- `--occasion <OCCASION>`(반복 가능): 평가할 계기입니다. 기본값은 비트가 응답하는 모든 계기입니다. `--occasion-axes <OCCASION>=<axis>,…`는 해당 계기를 선택하면서 일부 축만 변화시킵니다. [계기별 축과 각자의 위치](#계기별-축과-각자의-위치)를 참고하세요.
+- `--relation <relation>`(반복 가능, dsl 0.24.0): 정착이 끝난 뒤 모든 셀에서 해당 관계의 팩트를 출력합니다.
+- `--target <TARGET>`(반복 가능): 대상에게 발생하는 계기의 대상입니다. 기본값은 비트가 이름 붙인 모든 대상이며, 선언된 [대상 도메인](/ko/tooling/play/#계기)의 나머지는 포함하지 않습니다. 비트가 응답하지 않아 모든 셀이 구멍으로 읽히기 때문입니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0)는 종류의 모든 멤버를 이름 붙이므로 각 멤버에 열이 생기며, 해당 멤버에게 발생할 때 그 priority의 자체 비트 뒤에서 제공됩니다. 어떤 비트도 대상을 이름 붙이지 않으면 계기에는 `(any)`라는 단일 열이 생깁니다(아래 목록에서 `<occasion>@(any)`). 이 열에는 대상 없는 비트만 응답합니다. 각 (계기, 대상) 쌍은 하나의 열입니다.
+- `--script <file>`: 모든 셀이 시작할 플레이 스크립트입니다. **세이브**(`state:`, `facts:`, `visited:`, `presented:`, `quests:`, `entriesRead:`; [세이브에서 시작하기](/ko/tooling/play/#세이브에서-시작하기))에서 시작한 뒤 `steps:`를 `lute play`와 정확히 같은 방식으로 재생합니다. 세이브에는 스텝이 없어도 됩니다. 이 옵션이 없으면 모든 셀이 선언된 기본값과 seed 팩트에서 시작합니다.
+- `--until <step>`: `--script`와 함께 사용하며, 이 스텝 전까지만 재생합니다. 1부터 세는 번호 또는 `label:`로 지정하며 해당 스텝 자체는 플레이하지 않습니다. [경로를 따라](#경로를-따라)를 참고하세요.
+- `--where <cel>`: 이 조건이 성립하는 셀만 남깁니다. [어떤 런도 도달하지 않는 셀 버리기](#어떤-런도-도달하지-않는-셀-버리기)를 참고하세요.
+- `--json` / `--format csv`: 격자 대신 기계 판독 가능한 출력을 냅니다.
 
 마을의 첫 3일을 보겠습니다.
 
@@ -351,7 +351,7 @@ eligible but never presented in any cell [bounded: …]: 3
 
 ### 경로를 따라
 
-세이브는 손으로 적은 이력입니다. 경로는 플레이한 이력입니다. 스크립트에 `steps:`가 있으면 모든 셀은 그 스텝이 남긴 월드에서 시작하며, `lute play`와 정확히 같은 방식으로 재생됩니다 — 제시, `once` 소진, 팩트 단언, 퀘스트 진행이 포함됩니다. `--until <step>`은 이 재생을 해당 스텝 앞에서 멈춥니다. 번호 또는 `label:`로 이름 붙이며, 격자는 그 스텝이 찾게 될 것을 보여 줍니다. 아래 경로는 저녁에 여관에 들렀다가 돌아옵니다.
+세이브는 손으로 적은 이력입니다. 경로는 플레이한 이력입니다. 스크립트에 `steps:`가 있으면 모든 셀은 그 스텝이 남긴 월드에서 시작하며, `lute play`와 정확히 같은 방식으로 재생됩니다. 제시, `once` 소진, 팩트 단언, 퀘스트 진행이 포함됩니다. `--until <step>`은 이 재생을 해당 스텝 앞에서 멈춥니다. 번호 또는 `label:`로 이름 붙이며, 격자는 그 스텝이 찾게 될 것을 보여 줍니다. 아래 경로는 저녁에 여관에 들렀다가 돌아옵니다.
 
 ```yaml
 # plays/evening.play.yaml
@@ -392,11 +392,11 @@ eligible but never presented in any cell [bounded: …]: none
 
 선언된 상태 경로의 축은 `engine:` 스텝처럼 그 경로에 씁니다. 어떤 것은 쓰기 이상이 필요하므로 각자 별도의 축이 있습니다.
 
-- `quest.<id>.state=unset,active,complete,failed`는 세이브의 `quests:`처럼 퀘스트의 **상태**를 시드합니다. 일반 쓰기는 셀의 정착 수명 주기에 의해 덮어써지지만 이 축은 그렇지 않습니다. `unset`과 `active`는 경로가 퀘스트 상태를 이름 붙이므로 재생된 경로가 만든 목표 진행도 지웁니다. `quest.<id>.objectives.<oid>.done=false,true`는 세이브의 목표 진행도처럼 작성된 그대로 취급합니다. 그 밖의 `quest.*` 경로(가령 `activatedAt`)는 수명 주기 자체의 장부이므로 사용법 오류이고, 어떤 퀘스트도 선언하지 않은 id도 마찬가지입니다.
+- `quest.<id>.state=unset,active,complete,failed`는 세이브의 `quests:`처럼 퀘스트의 **상태**를 시드합니다. 일반 쓰기는 셀의 정착 수명 주기에 의해 덮어써지지만 이 축은 그렇지 않습니다. 축은 퀘스트의 상태만 지정하고 목표 진행은 지정하지 않으므로, `unset`과 `active`는 재생된 경로가 만든 목표 진행도 지웁니다. `quest.<id>.objectives.<oid>.done=false,true`는 세이브의 목표 진행도처럼 작성된 그대로 취급합니다. 그 밖의 `quest.*` 경로(가령 `activatedAt`)는 수명 주기 자체의 장부이므로 사용법 오류이고, 어떤 퀘스트도 선언하지 않은 id도 마찬가지입니다.
 - `holds(<fact>)=true,false`는 규칙이 파생하기 전에 기반 팩트를 단언(`true`)하거나 철회(`false`)하므로 파생 팩트도 그에 따릅니다. 팩트는 선언된 관계의 ground 팩트여야 하고 도메인의 멤버를 사용해야 합니다. 파생 관계는 규칙이 결정하므로 거부됩니다. 셸에서는 축을 인용합니다: `--axis 'holds(rumor(ada))=false,true'`.
 - `visited('<id>')=true,false`(dsl 0.24.0)는 씬 또는 번들 비트를 셀의 방문 집합에 넣거나 빼므로 `after: visited(…)` 뒤의 비트를 경로 없이 양쪽으로 읽을 수 있습니다.
-- `clock=<d1>..<d2>`(dsl 0.24.0 §1)는 선언된 시계를 걷습니다. 시계 순서대로 각 날짜의 모든 슬롯을 지납니다 — `slots: [morning, afternoon, night]`에서 `clock=1..2`는 `1 Mon morning`부터 `2 Tue night`까지 6개 셀입니다(시계의 `week:`에 레이블이 있으면 요일 레이블도 표시). 각 셀은 시계의 `day`와 `slot` 경로를 쓰므로 해당 위치를 `clock.index`와 `clock.weekday`가 읽습니다. 시계 축은 자체 `day` 또는 `slot` 경로 축과 함께 쓸 수 없으며, 시계가 없는 프로젝트는 이를 거부합니다. `--axis clock`만 쓰면 day 1에서 시작하는 1주입니다(`week:`가 없으면 day 1 하나).
-- `<family>.*=<values>`와 `<family>[<axis>]=<values>`(0.27.0부터)는 전체 [`per:` family](/ko/state/state-model/#엔터티마다-하나의-경로-per)를 변화시킵니다 — [하나의 `per:` family를 축으로](#하나의-per-family를-축으로)를 참고하세요.
+- `clock=<d1>..<d2>`(dsl 0.24.0 §1)는 선언된 시계를 걷습니다. 시계 순서대로 각 날짜의 모든 슬롯을 지납니다. `slots: [morning, afternoon, night]`에서 `clock=1..2`는 `1 Mon morning`부터 `2 Tue night`까지 6개 셀입니다(시계의 `week:`에 레이블이 있으면 요일 레이블도 표시). 각 셀은 시계의 `day`와 `slot` 경로를 쓰므로 해당 위치를 `clock.index`와 `clock.weekday`가 읽습니다. 시계 축은 자체 `day` 또는 `slot` 경로 축과 함께 쓸 수 없으며, 시계가 없는 프로젝트는 이를 거부합니다. `--axis clock`만 쓰면 day 1에서 시작하는 1주입니다(`week:`가 없으면 day 1 하나).
+- `<family>.*=<values>`와 `<family>[<axis>]=<values>`(0.27.0부터)는 전체 [`per:` family](/ko/state/state-model/#엔터티마다-하나의-경로-per)를 변화시킵니다. [하나의 `per:` family를 축으로](#하나의-per-family를-축으로)를 참고하세요.
 
 그 밖의 것은 사용법 오류이며 축 종류와 오타 난 상태 경로에 대한 did-you-mean을 나열합니다.
 
@@ -455,7 +455,7 @@ eligible but never presented in any cell [bounded: …]: none
 
 ### 하나의 `per:` family를 축으로
 
-[`per:` family](/ko/state/state-model/#엔터티마다-하나의-경로-per) — `run.aff: { type: int, default: 0, per: suitor }` — 는 멤버마다 하나의 경로(`run.aff.ren`, `run.aff.kai`, …)이고, 멤버마다 축을 하나씩 두면 격자가 그 수만큼 곱해집니다. 0.27.0부터는 하나의 축으로 family 전체를 덮을 수 있습니다.
+[`per:` family](/ko/state/state-model/#엔터티마다-하나의-경로-per), 예를 들어 `run.aff: { type: int, default: 0, per: suitor }`는 멤버마다 하나의 경로(`run.aff.ren`, `run.aff.kai`, …)이고, 멤버마다 축을 하나씩 두면 격자가 그 수만큼 곱해집니다. 0.27.0부터는 하나의 축으로 family 전체를 덮을 수 있습니다.
 
 - `--axis 'run.aff.*=6,7'`은 셀의 값을 **모든** 멤버에게 줍니다.
 - `--axis 'run.aff[run.route]=6,7'`은 셀에서 `--axis run.route`의 값이 이름 붙인 멤버에게만 줍니다. 다른 멤버는 seed 또는 기본값을 유지합니다. 인덱싱 축은 같은 calendar에서 family 종류의 멤버를 하나 이상 이름 붙이는 `--axis`여야 합니다. family 밖의 경로(`hotaru`)를 이름 붙이는 값에서는 연결된 축이 아무것도 설정하지 않으므로 그 셀은 모든 값의 대표가 되고, 해당 `run.aff[run.route]` 열은 `(none)`을 읽으며 메모가 표시됩니다.
@@ -483,7 +483,7 @@ lute calendar: `--axis run.aff`: `run.aff` is a `per: suitor` family — name a 
 
 ### 계기별 축과 각자의 위치
 
-어떤 계기는 하루에 한 번 발생하지만 day × slot 격자는 모든 행에서 모든 계기를 평가합니다. `--occasion-axes <OCCASION>=<axis>,…`(dsl 0.24.0)는 `O`에서 이름 붙인 축만 변화시킵니다. 다른 모든 축이 첫 값에 있고 나머지는 비워진 곳에서 평가됩니다 — `--occasion-axes dayStart=run.day`는 하루에 한 번 벨을 읽습니다. `--occasion-axes dayStart=run.day,run.slot=evening`은 `run.slot`을 첫 값 대신 `evening`으로 고정합니다. 반복 가능한 `--relation <relation>`은 정착된 각 셀의 관계 팩트를 표로 추가합니다 — 첫 번째 인자마다 행을 만들고 셀마다 열을 만들어 사람을 이동시키는 규칙을 보이게 합니다.
+어떤 계기는 하루에 한 번 발생하지만 day × slot 격자는 모든 행에서 모든 계기를 평가합니다. `--occasion-axes <OCCASION>=<axis>,…`(dsl 0.24.0)는 `O`에서 이름 붙인 축만 변화시킵니다. 다른 모든 축이 첫 값에 있고 나머지는 비워진 곳에서 평가되므로, `--occasion-axes dayStart=run.day`는 하루에 한 번 벨을 읽습니다. `--occasion-axes dayStart=run.day,run.slot=evening`은 `run.slot`을 첫 값 대신 `evening`으로 고정합니다. 반복 가능한 `--relation <relation>`은 정착된 각 셀의 관계 팩트를 표로 추가합니다. 첫 번째 인자마다 행을 만들고 셀마다 열을 만들어 사람을 이동시키는 규칙을 보이게 합니다.
 
 ```console
 $ lute calendar --project . --axis run.day=1..3 --axis run.slot=morning,evening \
@@ -670,10 +670,10 @@ $ lute scenario --project <DIR> [--json] knowledge [--node <NODE>]
 
 모든 가드 슬롯에서 팩트를 질의하는 조건(`holds(…)`, `count(…)`, `countDistinct(…)`, `validAt(…)`)을 나열합니다(dsl 0.24.0). 대상에는 beat, entry 및 objective 가드, 줄의 `when=`, `<choice when>`, `<when>` arm 테스트, `::jump`/`::set` `when`, `<on when>`, reward `when`, quest `start`/`fail`, objective `until`이 모두 포함됩니다. 조건은 문서별로 묶고 소스 줄을 함께 표시하며, 각 질의 원자는 무엇이 생성할 수 있는지까지 추적합니다. 파생 원자는 규칙을 따라가되, 규칙 head의 변수를 해당 원자의 상수에 바인딩하므로 필요한 전제를 ground atom으로 표시합니다. 기반 원자는 producer에서 끝납니다.
 
-- **asserted by** — `::assert`로 이를 생성할 수 있는 씬(씬 key로 표시), 퀘스트, 엔트리와 번들 비트(정규 id `<document id>.<beat id>`로 표시) 및 그 문서입니다.
-- **seed facts** — 이에 맞는 스키마의 `facts:`입니다.
-- **reserved** — `reserved: true` 관계로 엔진이 단언합니다.
-- **NO PRODUCER** — 아무것도 이를 단언하지 않고 seed fact도 아니며 reserved도 아니고 규칙도 없습니다. 조건은 아직 누구도 작성하지 않은 콘텐츠를 기다립니다.
+- **asserted by**: `::assert`로 이를 생성할 수 있는 씬(씬 key로 표시), 퀘스트, 엔트리와 번들 비트(정규 id `<document id>.<beat id>`로 표시) 및 그 문서입니다.
+- **seed facts**: 이에 맞는 스키마의 `facts:`입니다.
+- **reserved**: `reserved: true` 관계로 엔진이 단언합니다.
+- **NO PRODUCER**: 아무것도 이를 단언하지 않고 seed fact도 아니며 reserved도 아니고 규칙도 없습니다. 조건은 아직 누구도 작성하지 않은 콘텐츠를 기다립니다.
 
 ```console
 $ lute scenario --project . knowledge
@@ -718,9 +718,9 @@ project root: .
       trusted(ada) — derived by 1 rule — traced above under objective `ferry.word` in quests/ferry.lute
 ```
 
-질의한 원자를 결론낼 수 있는 규칙만 따라갑니다. `dockBo`는 `present(bo, dock)`을 묻기 때문에 Ada를 여관에 두는 규칙은 그 아래에 나오지 않습니다. 파생 원자의 규칙은 보고서마다 한 번 출력하며, 이후 언급에서는 어디에서 추적했는지 말합니다. 부정은 “패배하기 전까지 holds”로 읽고, 이를 패배시킬 수 있는 팩트마다 한 줄씩 표시합니다 — `defeated when <fact> is asserted by …`, `… is derived ⇐ <premises>`, `defeated when the engine asserts <fact> (reserved)`, 또는 `defeated from the start: <fact> is a seed fact`입니다. `not rumor(ada)`에는 producer가 없으므로 “항상 성립 … — 패배시킬 수 없음”이라고 합니다. Ada를 불신하게 만들 소문은 선언되었지만 아무도 쓰지 않는 관계이기 때문입니다. (0.23에서는 이를 `NO PRODUCER`로 출력했는데 경고처럼 읽혔습니다. producer 없는 양의 읽기는 여전히 `NO PRODUCER`라고 합니다.) [`check --project . --wip`](/ko/tooling/cli/#프로젝트-전체-모드)에서는 그런 관계 때문에만 dead인 가드가 오류가 아니라 경고입니다.
+질의한 원자를 결론낼 수 있는 규칙만 따라갑니다. `dockBo`는 `present(bo, dock)`을 묻기 때문에 Ada를 여관에 두는 규칙은 그 아래에 나오지 않습니다. 파생 원자의 규칙은 보고서마다 한 번 출력하며, 이후 언급에서는 어디에서 추적했는지 말합니다. 부정은 “패배하기 전까지 holds”로 읽고, 이를 패배시킬 수 있는 팩트마다 한 줄씩 표시합니다: `defeated when <fact> is asserted by …`, `… is derived ⇐ <premises>`, `defeated when the engine asserts <fact> (reserved)`, 또는 `defeated from the start: <fact> is a seed fact`입니다. `not rumor(ada)`에는 producer가 없으므로 “항상 성립 …, 패배시킬 수 없음”이라고 합니다. Ada를 불신하게 만들 소문은 선언되었지만 아무도 쓰지 않는 관계이기 때문입니다. (0.23에서는 이를 `NO PRODUCER`로 출력했는데 경고처럼 읽혔습니다. producer 없는 양의 읽기는 여전히 `NO PRODUCER`라고 합니다.) [`check --project . --wip`](/ko/tooling/cli/#프로젝트-전체-모드)에서는 그런 관계 때문에만 dead인 가드가 오류가 아니라 경고입니다.
 
-규칙의 모든 전제는 그 아래에서 추적됩니다. `cel(…)` 전제는 규칙이 미리 판정할 수 없는 상태 조건이므로 읽는 경로를 표시합니다 — `cel("run.slot == 'evening'") — state condition on run.slot, decided at run time` — 그리고 entity-kind 원자는 producer 없는 관계가 아니라 멤버십 검사입니다. trust 규칙을 `trusted(P) :- person(P), met(P), not rumor(P)`로 쓰면 다음과 같습니다.
+규칙의 모든 전제는 그 아래에서 추적됩니다. `cel(…)` 전제는 규칙이 미리 판정할 수 없는 상태 조건이므로 읽는 경로를 표시합니다(`cel("run.slot == 'evening'") — state condition on run.slot, decided at run time`). 그리고 entity-kind 원자는 producer 없는 관계가 아니라 멤버십 검사입니다. trust 규칙을 `trusted(P) :- person(P), met(P), not rumor(P)`로 쓰면 다음과 같습니다.
 
 ```console
 $ lute scenario --project . knowledge --node ferry.word
@@ -737,7 +737,7 @@ project root: .
           not rumor(ada) — always holds (nothing produces rumor(ada): no assert, seed fact, engine write or rule) — cannot be defeated
 ```
 
-dsl 0.26.0 §6부터 규칙 본문은 개수를 셀 수 있습니다 — `canPass(pier) :- count(hasItem(_)) >= 2` — 이 개수도 다른 전제와 같이 추적하며, 세는 팩트와 그 producer를 아래에 표시합니다.
+dsl 0.26.0 §6부터 규칙 본문은 개수를 셀 수 있습니다(`canPass(pier) :- count(hasItem(_)) >= 2`). 이 개수도 다른 전제와 같이 추적하며, 세는 팩트와 그 producer를 아래에 표시합니다.
 
 ```console
 $ lute scenario --project . knowledge --node pier.boat
@@ -776,7 +776,7 @@ project root: .
 
 전제 하나당 패배 팩트는 최대 세 개까지 출력하고, 그 뒤에는 `… and N more defeating facts`가 붙습니다. 열린 인자 도메인의 어떤 tuple이든 성립할 수 있는 부정 관계는 패배 줄 뒤에 `` — any `rumor` tuple may hold ``라고 합니다.
 
-`--node <NODE>`는 씬(그 안의 모든 가드 — `inn.again`), 번들 비트, 엔트리 id(`dockBo`), `<quest>.<objective>` 형태의 퀘스트 목표(`ferry.word`), 퀘스트의 모든 목표를 위한 `quest:<id>`, 또는 한 choice의 가드를 위한 `<scene>#<branch>.<choice>`를 선택합니다. 줄과 choice가 팩트로 가드된 `inn.ask` 씬이 있다면 다음과 같습니다.
+`--node <NODE>`는 씬(그 안의 모든 가드, 예: `inn.again`), 번들 비트, 엔트리 id(`dockBo`), `<quest>.<objective>` 형태의 퀘스트 목표(`ferry.word`), 퀘스트의 모든 목표를 위한 `quest:<id>`, 또는 한 choice의 가드를 위한 `<scene>#<branch>.<choice>`를 선택합니다. 줄과 choice가 팩트로 가드된 `inn.ask` 씬이 있다면 다음과 같습니다.
 
 ```console
 $ lute scenario --project . knowledge --node inn.ask
@@ -886,11 +886,11 @@ project root: .
     scene(wren.talk) -> scene(pier.lake) [hasItem(goodRod)]
 ```
 
-전체 게임에서 이 간선은 한 지역의 게이트가 다른 지역의 씬에 매달린 모습을 보여 줍니다 — Monster League에서는 `scene(mid.gameCorner) -> scene(east.ashTowerLens) [hasItem(spectralLens)]`입니다. `--json`은 루트에 `factEdges`를 추가하며 각 항목은 `{ from, to, fact, via?, layered }`입니다(`via`는 게이트가 파생 팩트를 읽을 때, `layered`는 간선이 레이어링에 참여했는지를 나타냄). `--format dot`은 각각을 점선과 보라색으로, 팩트를 레이블로 붙여 그립니다. `--facts`는 이 그래프 보기에서만 쓰는 옵션입니다. `reach`, `envelope`, 프로젝트 전체 `check`의 연결성 패스는 여전히 선언된 `after:` 구조를 읽습니다.
+전체 게임에서 이 간선은 한 지역의 게이트가 다른 지역의 씬에 매달린 모습을 보여 줍니다. Monster League에서는 `scene(mid.gameCorner) -> scene(east.ashTowerLens) [hasItem(spectralLens)]`입니다. `--json`은 루트에 `factEdges`를 추가하며 각 항목은 `{ from, to, fact, via?, layered }`입니다(`via`는 게이트가 파생 팩트를 읽을 때, `layered`는 간선이 레이어링에 참여했는지를 나타냄). `--format dot`은 각각을 점선과 보라색으로, 팩트를 레이블로 붙여 그립니다. `--facts`는 이 그래프 보기에서만 쓰는 옵션입니다. `reach`, `envelope`, 프로젝트 전체 `check`의 연결성 패스는 여전히 선언된 `after:` 구조를 읽습니다.
 
 ## `project.index.json`의 비트 행
 
-개요 페이지는 엔진과 같은 비트 테이블을 읽습니다. 0.23.0부터 [`project.index.json`](/ko/tooling/cli/#--project--프로젝트-전체-컴파일-및-인덱스)의 비트 행에는 비트의 `when`이 포함됩니다. 모든 `@def`가 확장된 형태이므로 엔진이나 도구가 스키마 없이도 표시할 수 있습니다. 또한 `select: all` 메뉴가 보여 주는 레이블인 `title`도 포함됩니다. 비트에 둘 중 하나가 없으면 각각 생략되므로 둘 다 사용하지 않는 프로젝트는 바이트 단위로 동일하게 컴파일됩니다. [번들 비트](/ko/tooling/play/#번들-비트)의 행 종류는 `bundle`입니다. dsl 0.26.0부터 [종류 비트](/ko/tooling/play/#종류-대상)의 행은 `target: "kind:<kind>"`와 `targetKind: { kind, prefix, members }`를 가지므로 엔진이 모든 `<prefix>.<member>` 발생에 이를 제공할 수 있습니다 — `{"kind": "trainer", "prefix": "npc", "members": ["gus", "r16Gus"]}`.
+개요 페이지는 엔진과 같은 비트 테이블을 읽습니다. 0.23.0부터 [`project.index.json`](/ko/tooling/cli/#--project-프로젝트-전체-컴파일-및-인덱스)의 비트 행에는 비트의 `when`이 포함됩니다. 모든 `@def`가 확장된 형태이므로 엔진이나 도구가 스키마 없이도 표시할 수 있습니다. 또한 `select: all` 메뉴가 보여 주는 레이블인 `title`도 포함됩니다. 비트에 둘 중 하나가 없으면 각각 생략되므로 둘 다 사용하지 않는 프로젝트는 바이트 단위로 동일하게 컴파일됩니다. [번들 비트](/ko/tooling/play/#번들-비트)의 행 종류는 `bundle`입니다. dsl 0.26.0부터 [종류 비트](/ko/tooling/play/#종류-대상)의 행은 `target: "kind:<kind>"`와 `targetKind: { kind, prefix, members }`(`{"kind": "trainer", "prefix": "npc", "members": ["gus", "r16Gus"]}`)를 가지므로 엔진이 모든 `<prefix>.<member>` 발생에 이를 제공할 수 있습니다.
 
 ```json
 {"id": "noteFerry", "kind": "entry", "document": "lore/places.lute", "on": "board", "priority": 0, "when": "run.day <= 2", "title": "Ferry times"}

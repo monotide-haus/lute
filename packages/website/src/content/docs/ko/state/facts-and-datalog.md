@@ -1,9 +1,9 @@
 ---
 title: 사실과 Datalog
-description: Lute의 스칼라 계층 옆에 있는 관계형 사실 계층 — 선언된 엔터티, 하위 종류와 관계, 서로 배제하는 관계(excludes:), 델타로 주장하고 철회하는 그라운드 사실, 그리고 설계 단계에서 종료가 보장되는 전체 Datalog 도출 계층을 설명합니다.
+description: Lute의 스칼라 계층 옆에 있는 관계형 사실 계층을 설명합니다. 선언된 엔터티, 하위 종류와 관계, 서로 배제하는 관계(excludes:), 델타로 주장하고 철회하는 그라운드 사실, 그리고 설계 단계에서 종료가 보장되는 전체 Datalog 도출 계층을 다룹니다.
 ---
 
-스칼라 계층은 크기를 저장하지만 *엔터티 간 관계* — "Shadowheart가 파티에 있습니다", "플레이어가 Halsin에게 숲에 대해 말했습니다" — 를 표현할 수 없습니다. Lute는 스칼라 계층 옆에 **관계형 사실 커널**을 추가합니다. 이는 선언된 유한 어휘를 기반으로 하는 폐쇄형 n항 사실 데이터베이스입니다. 문서가 관계를 선언하기만 하면 이 기능을 사용하며, 관계가 하나도 없는 문서는 이전과 정확히 동일하게 동작합니다.
+스칼라 계층은 크기를 저장하지만 *엔터티 간 관계*는 표현할 수 없습니다. "Shadowheart가 파티에 있습니다", "플레이어가 Halsin에게 숲에 대해 말했습니다" 같은 것이 그런 관계입니다. Lute는 스칼라 계층 옆에 **관계형 사실 커널**을 추가합니다. 이는 선언된 유한 어휘를 기반으로 하는 폐쇄형 n항 사실 데이터베이스입니다. 문서가 관계를 선언하기만 하면 이 기능을 사용하며, 관계가 하나도 없는 문서는 이전과 정확히 동일하게 동작합니다.
 
 ## 엔터티, 관계, 그라운드 사실
 
@@ -32,7 +32,7 @@ facts:
 
 예약된 관계는 엔진이 언제 이를 변경하는지도 지정할 수 있습니다. `changedOn: [battleEnd]`는 엔진이 이를 올릴 수 있는 시점을 나타냅니다(dsl 0.25.0 §6). 이는 검사기 입력이지 IR 필드가 아니며, 캐스트 존재 여부에 영향을 줍니다. [엔진 이벤트 후 존재 여부](/ko/language/dialogue-and-cast/#엔진-이벤트-이후의-presence-changedon)를 참고합니다. `reserved: true`가 아닌 관계에 `changedOn`을 지정하거나 어떤 플러그인도 선언하지 않은 시점을 이름으로 지정하면 `E-RELATION-DECL`이 됩니다.
 
-관계는 CEL 호출, 매크로 또는 키워드의 이름을 사용할 수 없습니다. `has`, `holds`, `count`, `has`, `now` 등이 이에 해당합니다. 또한 `after:` 호출(`completed`, `active`)이나 규칙 단어(`cel`, `not`)의 이름도 사용할 수 없습니다. `has(lamp)`는 작성할 수 없으므로, 이러한 관계를 선언하면 선언 위치에서 `E-RESERVED-NAME`이 발생하며 대신 사용할 이름을 제안합니다(`visited` → `wasAt`). 모든 예약 이름은 [예약 이름](/ko/reference/reserved-names/) 페이지에 있습니다.
+관계는 CEL 호출, 매크로 또는 키워드의 이름을 사용할 수 없습니다. `has`, `holds`, `count`, `now` 등이 이에 해당합니다. 또한 `after:` 호출(`completed`, `active`)이나 규칙 단어(`cel`, `not`)의 이름도 사용할 수 없습니다. `has(lamp)`는 작성할 수 없으므로, 이러한 관계를 선언하면 선언 위치에서 `E-RESERVED-NAME`이 발생하며 대신 사용할 이름을 제안합니다(`visited` → `wasAt`). 모든 예약 이름은 [예약 이름](/ko/reference/reserved-names/) 페이지에 있습니다.
 
 ### 하위 종류: `subsetOf:`
 
@@ -62,7 +62,7 @@ rules:
 
 하위 종류의 멤버는 부모의 멤버이기도 합니다(dsl 0.26.0 §2.3). 부모나 형제 하위 종류와 공유하는 멤버도 충돌이 아니며, 부모가 해당 멤버를 다시 나열할 필요도 없습니다(그곳에 다시 적어도 허용되며 중복이 아닙니다). 하위 종류는 종류가 사용되는 모든 곳에서 사용할 수 있습니다. 관계 인자, `per:` 인덱스([상태 모델](/ko/state/state-model/)), 시점의 대상 도메인, [종류 대상](/ko/language/beats/#kind-대상)이 이에 해당합니다. 하위 종류의 값은 부모의 값이기도 하므로 `trusts(isolde, player)`는 유효하며, 위 규칙은 `companion` 인자와 `person` 인자를 결합합니다. 반대 방향은 성립하지 않습니다. `::assert{ inParty(hollis) }`는 `hollis`가 사람이지만 동료는 아니므로 `E-FACT-DOMAIN`입니다.
 
-**멤버 순서.** 종류의 멤버를 순서대로 나열하는 모든 곳 — [`for="kind:…"`](/ko/language/beats/#멤버별-1회-for) 비트의 프레젠테이션, 아티팩트의 `forKind.members`, 대상 도메인, `lute test`와 `lute trace`가 목을 제안하는 멤버 목록 — 에서는 종류 자체의 `members:`가 먼저 오고(그다음 `add:`로 얻은 멤버가 옵니다), 하위 종류의 멤버가 하위 종류 선언 순서대로 이어집니다. 각 멤버는 처음 나타난 위치에서 한 번만 포함됩니다. `hero: { members: [] }` 다음에 `ssr: { subsetOf: hero, members: [aria, cyra] }`, `sr: { subsetOf: hero, members: [bram] }`이 있으면 `hero`는 `aria, cyra, bram` 순서입니다. 서로 다른 스키마 파일에 있는 하위 종류는 파일별로, 가장 얕은 import를 먼저 하고 그다음 경로순으로 처리합니다.
+**멤버 순서.** 종류의 멤버를 순서대로 나열하는 모든 곳([`for="kind:…"`](/ko/language/beats/#멤버별-1회-for) 비트의 프레젠테이션, 아티팩트의 `forKind.members`, 대상 도메인, `lute test`와 `lute trace`가 목을 제안하는 멤버 목록)에서는 종류 자체의 `members:`가 먼저 오고(그다음 `add:`로 얻은 멤버가 옵니다), 하위 종류의 멤버가 하위 종류 선언 순서대로 이어집니다. 각 멤버는 처음 나타난 위치에서 한 번만 포함됩니다. `hero: { members: [] }` 다음에 `ssr: { subsetOf: hero, members: [aria, cyra] }`, `sr: { subsetOf: hero, members: [bram] }`이 있으면 `hero`는 `aria, cyra, bram` 순서입니다. 서로 다른 스키마 파일에 있는 하위 종류는 파일별로, 가장 얕은 import를 먼저 하고 그다음 경로순으로 처리합니다.
 
 하위 종류는 자체 `members:`를 나열합니다. 문서가 선언하지 않은 부모, `open:`으로 선언된 부모, `open:`으로 선언된 하위 종류, 그리고 자기 자신으로 되돌아가는 `subsetOf:` 순환은 `E-ENTITY-KIND-SHAPE`이며 스키마 줄에서 한 번 보고됩니다. 0.26.0 이전에는 부모 목록에 없는 하위 종류 멤버도 오류였습니다. [`add:`](/ko/state/schemas/#여러-파일에-걸쳐-조합되는-엔터티-종류-add)를 사용하면 여러 스키마 파일에서 종류의 멤버를 조합할 수도 있습니다.
 
@@ -402,14 +402,14 @@ explain canMend(lamp): does not hold
 
 지식을 전제로 하는 가드가 올바른 도구입니다. `@eris{when="holds('knows', ['player', 'lumen'])"}`은 플레이어가 알고 난 뒤에만 줄을 표시합니다. 0.20.0부터 프로젝트 전체 `lute check`(`lute check --project <DIR>`)는 모든 가드 슬롯의 모든 관계형 질의(`holds(…)`, `count(…)`)를 다음 세 판정 중 하나로 결정합니다. 줄의 `when=`, `<choice when>`, `<when test>`, `::jump` 가드, 로어 항목의 `when`, 퀘스트의 `start`/`fail`, objective의 `done`/`visibleWhen`이 대상입니다.
 
-- **impossible** — 프로젝트 어디에도 일치하는 팩트를 생성할 수 있는 시드, assert, 규칙 또는 엔진 관계가 없습니다.
-- **guaranteed** — 가드에 도달하는 선언된 모든 경로에서 일치하는 팩트가 성립합니다.
-- **possible** — 그 밖의 모든 경우입니다. 일부 경로에서는 성립하고 일부에서는 성립하지 않거나, 분석으로 분리할 수 없습니다. 가드에서 일반적인 경우이며 아무 출력도 하지 않습니다.
+- **impossible**: 프로젝트 어디에도 일치하는 팩트를 생성할 수 있는 시드, assert, 규칙 또는 엔진 관계가 없습니다.
+- **guaranteed**: 가드에 도달하는 선언된 모든 경로에서 일치하는 팩트가 성립합니다.
+- **possible**: 그 밖의 모든 경우입니다. 일부 경로에서는 성립하고 일부에서는 성립하지 않거나, 분석으로 분리할 수 없습니다. 가드에서 일반적인 경우이며 아무 출력도 하지 않습니다.
 
 판정은 두 집합에서 나옵니다.
 
-- **May** — 프로젝트 전체에 걸치며 흐름에 무관합니다. 모든 실행의 어느 시점에서든 살아 있을 수 있는 모든 그라운드 팩트입니다. `facts:` 시드, 프로젝트 루트 어디에서든 assert된 모든 `::assert`의 팩트(씬, 퀘스트 `<on>`/`<objective>` 본문, 로어 항목에 있으며 문서가 도달 불가능하다고 증명되지 않은 것), `reserved:` 관계의 모든 팩트(엔진이 어느 것이든 채울 수 있음. 다만 `tier: scene`이나 `tier: quest` 관계는 bridge 결과가 있는 호출의 응답으로만 채워지며, `scene`은 어디서든, `quest`는 퀘스트 본문의 호출이어야 합니다. 그런 호출이 없으면 시드와 선언된 효과만 셉니다, dsl 0.55.0), 그리고 그 집합 위에서 `rules:`가 파생하는 모든 것이 포함됩니다. May는 어떤 경로가 팩트를 생성할 수 *있다는 것*만 알 뿐, 언제 생성하는지는 알지 못합니다. 부정된 본문 원자를 성립 가능한 것으로 읽지만, 한 가지 예외가 있습니다(dsl 0.23.0). 프로젝트 어디에서도 retract하지 않고 `key:`를 통해 대체하지도 않는 시드 팩트에 대한 부정은 거짓입니다. `inParty(shadowheart)`를 시드한 경우 `suspect(P) :- character(P), not inParty(P)`는 `suspect(shadowheart)`를 결코 결론내릴 수 없으므로 `holds('suspect', ['shadowheart'])` 가드는 dead이며, `suspect(astarion)`은 여전히 따라옵니다. `::retract{inParty(shadowheart)}`가 하나라도 존재하면 부정은 다시 성립 가능합니다.
-- **Must** — 경로에 민감합니다. 한 프로그램 지점으로 가는 모든 경로에서 팩트가 살아 있습니다. 문서 안에서는 정방향으로 순회합니다. `::assert`는 팩트를 추가하고(`key:`가 대체하는 팩트는 제거), `::retract`는 일치하는 모든 것을 제거하며, `<branch>`/`<match>`의 arm은 다시 합쳐지는 지점에서 **교집합**을 취합니다(가드 없는 선택지가 없는 branch나 망라적이지 않은 match도 어떤 arm도 실행되지 않을 수 있으므로 블록 전 집합과 교집합을 취함). `<hub>` 본문은 0회 이상 실행될 수 있습니다. 씬 사이에서는 [스칼라 엔벨로프](/ko/connectivity/envelopes/)와 정확히 같이 `after:` 그래프를 따릅니다. 씬은 시드와 `after:` 수식이 보장하는 팩트에서 시작합니다. `visited(A)`는 `A`가 끝날 때 성립하고 어떤 초기화도 지우지 않는 팩트를 기여하고, `&&`는 합집합을 취하며, `||`는 교집합을 취하고, `completed(q)`/`active(q)`는 아무것도 기여하지 않습니다. 퀘스트 본문과 로어 항목 본문은 엔진이 정한 시점에 실행되므로 시드와 자체 가드에서 시작합니다.
+- **May**: 프로젝트 전체에 걸치며 흐름에 무관합니다. 모든 실행의 어느 시점에서든 살아 있을 수 있는 모든 그라운드 팩트입니다. `facts:` 시드, 프로젝트 루트 어디에서든 assert된 모든 `::assert`의 팩트(씬, 퀘스트 `<on>`/`<objective>` 본문, 로어 항목에 있으며 문서가 도달 불가능하다고 증명되지 않은 것), `reserved:` 관계의 모든 팩트(엔진이 어느 것이든 채울 수 있음. 다만 `tier: scene`이나 `tier: quest` 관계는 bridge 결과가 있는 호출의 응답으로만 채워지며, `scene`은 어디서든, `quest`는 퀘스트 본문의 호출이어야 합니다. 그런 호출이 없으면 시드와 선언된 효과만 셉니다, dsl 0.55.0), 그리고 그 집합 위에서 `rules:`가 파생하는 모든 것이 포함됩니다. May는 어떤 경로가 팩트를 생성할 수 *있다는 것*만 알 뿐, 언제 생성하는지는 알지 못합니다. 부정된 본문 원자를 성립 가능한 것으로 읽지만, 한 가지 예외가 있습니다(dsl 0.23.0). 프로젝트 어디에서도 retract하지 않고 `key:`를 통해 대체하지도 않는 시드 팩트에 대한 부정은 거짓입니다. `inParty(shadowheart)`를 시드한 경우 `suspect(P) :- character(P), not inParty(P)`는 `suspect(shadowheart)`를 결코 결론내릴 수 없으므로 `holds('suspect', ['shadowheart'])` 가드는 dead이며, `suspect(astarion)`은 여전히 따라옵니다. `::retract{inParty(shadowheart)}`가 하나라도 존재하면 부정은 다시 성립 가능합니다.
+- **Must**: 경로에 민감합니다. 한 프로그램 지점으로 가는 모든 경로에서 팩트가 살아 있습니다. 문서 안에서는 정방향으로 순회합니다. `::assert`는 팩트를 추가하고(`key:`가 대체하는 팩트는 제거), `::retract`는 일치하는 모든 것을 제거하며, `<branch>`/`<match>`의 arm은 다시 합쳐지는 지점에서 **교집합**을 취합니다(가드 없는 선택지가 없는 branch나 망라적이지 않은 match도 어떤 arm도 실행되지 않을 수 있으므로 블록 전 집합과 교집합을 취함). `<hub>` 본문은 0회 이상 실행될 수 있습니다. 씬 사이에서는 [스칼라 엔벨로프](/ko/connectivity/envelopes/)와 정확히 같이 `after:` 그래프를 따릅니다. 씬은 시드와 `after:` 수식이 보장하는 팩트에서 시작합니다. `visited(A)`는 `A`가 끝날 때 성립하고 어떤 초기화도 지우지 않는 팩트를 기여하고, `&&`는 합집합을 취하며, `||`는 교집합을 취하고, `completed(q)`/`active(q)`는 아무것도 기여하지 않습니다. 퀘스트 본문과 로어 항목 본문은 엔진이 정한 시점에 실행되므로 시드와 자체 가드에서 시작합니다.
 
 Must를 sound하게 유지하는 다섯 규칙이 있습니다.
 
@@ -456,9 +456,9 @@ Must를 sound하게 유지하는 다섯 규칙이 있습니다.
 | --- | --- | --- |
 | `<when test>`, `<choice when>`, 콘텐츠 줄 `when=`, `::jump` 가드 | `E-ARM-DEAD` | `W-FACT-GUARANTEED` (`::jump` 제외) |
 | 로어 엔트리 `when` | `E-ENTRY-UNREACHABLE` | `W-FACT-GUARANTEED` |
-| objective `done` | `E-OBJECTIVE-UNSATISFIABLE` | — (가드가 아닌 술어) |
-| required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | — |
-| 퀘스트 `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail`은 항상 성립할 때도 해당) | — |
+| objective `done` | `E-OBJECTIVE-UNSATISFIABLE` | 없음(가드가 아닌 술어) |
+| required objective `visibleWhen` | `W-OBJECTIVE-HIDDEN` | 없음 |
+| 퀘스트 `start` / `fail` | `E-QUEST-UNREACHABLE` (`fail`은 항상 성립할 때도 해당) | 없음 |
 
 kind 비트나 `for=` 비트에서 `occasion.target`을 읽는 조건은 조건 전체를 멤버마다 한 번씩 판정합니다. 어떤 멤버에게도 성립하지 않을 때에만 성립할 수 없다고 봅니다. 그 멤버에 대한 질의는 “어떤 멤버”에 대한 질의이기도 해서 `holds(R, [occasion.target])`과 `!holds(R, ['_'])`는 함께 성립할 수 없습니다. 거꾸로는 적용하지 않습니다.
 

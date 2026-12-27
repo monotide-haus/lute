@@ -3,7 +3,7 @@ title: Typed bridge directives
 description: How a plugin declares a typed runtime bridge, the directive that invokes it, the declared result state it writes, sync semantics, and the match over its result slot.
 ---
 
-A **bridge** is a typed runtime call the engine owns — a minigame, a service, an external beat. The DSL emits only data; the engine executes the bridge; and story control-flow observes **only the declared state** a directive writes, never raw bridge output. This is what keeps the language total: a bridge call is data, not an arbitrary tool call.
+A **bridge** is a typed runtime call the engine owns: a minigame, a service, an external beat. The DSL emits only data; the engine executes the bridge; and story control-flow observes **only the declared state** a directive writes, never raw bridge output. This is what keeps the language total: a bridge call is data, not an arbitrary tool call.
 A passthrough plugin directive that has no declarative `lower: { record, fields }` or named core
 builtin lowering emits a generic `kind: "plugin"` record (`family: "plugin"`). It may carry an
 optional `plugin` owner id resolved from capability assembly (never authored in the scene),
@@ -47,7 +47,7 @@ bridgeCapabilities:
 
 ## The directive that invokes it
 
-A directive binds to the capability via `bridge: { service, operation }`, opens a typed result slot with a `slotId` attr, and declares the state it `writes` — each write bound with `fromBridgeResult` (or a `{ op: increment }`):
+A directive binds to the capability via `bridge: { service, operation }`, opens a typed result slot with a `slotId` attr, and declares the state it `writes`. Each write is bound with `fromBridgeResult` (or a `{ op: increment }`):
 
 ```yaml
 directives:
@@ -70,11 +70,11 @@ directives:
     bridge: { service: minigame, operation: play }
 ```
 
-Every written path MUST be declared by the slot's shape. A host may keep its own option such as `sync` — a plugin never redeclares the reserved dsl timing key `wait`, which is what makes a call blocking or not (see [Sync semantics](#sync-semantics)). `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance` and `source` are the eight names the core stamp owns; a plugin declaring an attribute under any of them is rejected at assembly with [`E-PLUGIN-RESERVED-STAMP-ATTR`](/plugins/manifests/).
+Every written path MUST be declared by the slot's shape. A host may keep its own option such as `sync`: a plugin never redeclares the reserved dsl timing key `wait`, which is what makes a call blocking or not (see [Sync semantics](#sync-semantics)). `at`, `duration`, `delay`, `wait`, `timeline`, `timing`, `provenance` and `source` are the eight names the core stamp owns; a plugin declaring an attribute under any of them is rejected at assembly with [`E-PLUGIN-RESERVED-STAMP-ATTR`](/plugins/manifests/).
 
 The binding is checked where the directive is declared. `bridge:` must name an operation some active plugin's capability declares, every `fromBridgeResult` field must be one of that capability's `result:` fields, and the field's type must fit the slot the directive declares or a state template opens: the same type, an `int` into a `double`, an `enum`, domain or id value into a `string`, or an `enum` or closed domain into a set that holds all its members. Anything else is [`E-PLUGIN-BRIDGE-BINDING`](/reference/diagnostics/#e-plugin-bridge-binding), and the project does not check or compile.
 
-A call blocks — waits for the host's answer — because an `effects.writes` entry reads a bridge result. A directive that declares `layer: bridge` and `bridgeCall` but has no `fromBridgeResult` write would compile to a record nothing waits for, so since 0.41.1 it is [`E-BRIDGE-NO-RESULT-WRITE`](/reference/diagnostics/#e-bridge-no-result-write) at its declaration, and the project does not compile until you add the write or remove `layer: bridge`.
+A call blocks (waits for the host's answer) because an `effects.writes` entry reads a bridge result. A directive that declares `layer: bridge` and `bridgeCall` but has no `fromBridgeResult` write would compile to a record nothing waits for, so since 0.41.1 it is [`E-BRIDGE-NO-RESULT-WRITE`](/reference/diagnostics/#e-bridge-no-result-write) at its declaration, and the project does not compile until you add the write or remove `layer: bridge`.
 
 ## Worked example: `::minigame` and the match over its result slot
 

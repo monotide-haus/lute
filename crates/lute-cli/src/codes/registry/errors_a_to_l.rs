@@ -5,7 +5,7 @@ use crate::codes::Code;
 pub(crate) const CODES: &[Code] = &[
     Code {
         code: "E-ACCEPT-TARGET",
-        summary: r#"An `::accept` directive names no quest, gives `quest` a value that is not a quoted quest id, gives `at` a value other than `"nextRun"`, or targets a quest declared `accept="external"` that already activates with its parent (making the acceptance a no-op). Whole-project `check` also judges each quest an `::accept` or a reward kind's `effects.accepts` names: it must be declared in the project (did-you-mean) and accept-driven — not a quest with `start`, nor a subquest child that activates with its parent; a reward's is reported at its `target=` (or `kind=`) and names the reward."#,
+        summary: r#"An `::accept` directive names no quest, gives `quest` a value that is not a quoted quest id, gives `at` a value other than `"nextRun"`, or targets a quest declared `accept="external"` that already activates with its parent (making the acceptance a no-op). Whole-project `check` also judges each quest an `::accept` or a reward kind's `effects.accepts` names: it must be declared in the project (did-you-mean) and accept-driven (not a quest with `start`, nor a subquest child that activates with its parent); a reward's is reported at its `target=` (or `kind=`) and names the reward."#,
         spec: &[
             "dsl 0.21.0 §7a.3",
             "dsl 0.24.0 §2",
@@ -70,7 +70,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-ATTR-TYPE",
-        summary: "An attribute's value does not match its declared type — for example a non-numeric `duration`/`zoom`/`shake`, a non-boolean flag, a bare identifier where a quoted string is required, or a value naming no member of its provider, domain, or entity kind. A `text` attribute (or the `code` beside one) is a quoted string: an `@ref` value is refused, since a `@def` has no translation of its own.",
+        summary: "An attribute's value does not match its declared type: for example, a non-numeric `duration`/`zoom`/`shake`, a non-boolean flag, a bare identifier where a quoted string is required, or a value naming no member of its provider, domain, or entity kind. A `text` attribute (or the `code` beside one) is a quoted string: an `@ref` value is refused, since a `@def` has no translation of its own.",
         spec: &["dsl 0.51.0 §5.2"],
     },
     Code {
@@ -80,17 +80,17 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-BAD-ENUM",
-        summary: "A value is not a member of the closed enum, domain, or entity kind it must belong to — for example a content line's `emotion=` outside the speaker's declared `emotions:`, or an entity id outside its kind.",
+        summary: "A value is not a member of the closed enum, domain, or entity kind it must belong to: for example, a content line's `emotion=` outside the speaker's declared `emotions:`, or an entity id outside its kind.",
         spec: &["dsl 0.24.0 §4"],
     },
     Code {
         code: "E-BEAT-ATTR",
-        summary: "A beat's `on`, `target`, `priority`, or `once` attribute is malformed — an `on` that is not a name, a `target` on an occasion not declared `target: true`, a non-integer `priority`, a `once` outside `run`/`user`/`false`, a beat key with no `on`, a `when` reading the scene's own not-yet-existing `scene.*` state, or a `spentBy` beside `once: false` or a `share` key.",
+        summary: "A beat's `on`, `target`, `priority`, or `once` attribute is malformed: an `on` that is not a name, a `target` on an occasion not declared `target: true`, a non-integer `priority`, a `once` outside `run`/`user`/`false`, a beat key with no `on`, a `when` reading the scene's own not-yet-existing `scene.*` state, or a `spentBy` beside `once: false` or a `share` key.",
         spec: &["dsl 0.21.0 §3", "dsl 0.21.0 §5", "dsl 0.28.0 §6"],
     },
     Code {
         code: "E-BEAT-ID-DUP",
-        summary: "Two declarations of one lore document share an id: a bundle `<beat>` id repeated, or an `<entry>` whose id is a `<beat>`'s — the beat's canonical id `<document id>.<id>` is also the entry's alias, so `visited()` or a play's `expect.winner` would name both.",
+        summary: "Two declarations of one lore document share an id: a bundle `<beat>` id repeated, or an `<entry>` whose id is a `<beat>`'s. The beat's canonical id `<document id>.<id>` is also the entry's alias, so `visited()` or a play's `expect.winner` would name both.",
         spec: &["dsl 0.28.0 §7"],
     },
     Code {
@@ -180,7 +180,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CEL-PROFILE",
-        summary: "A CEL expression uses a construct outside the restricted Lute-CEL profile — a disallowed function call, a comprehension macro, a map/struct literal, a bare identifier that is not a state path or def, a reserved internal token, or `visited(…)` used outside a condition slot. A `{{…}}` interpolation that is not a state path, a def `@ref`, or a declared host token (the message lists them; an undeclared bare name is told to declare it in a plugin's `hostTokens:` export).",
+        summary: "A CEL expression uses a construct outside the restricted Lute-CEL profile: a disallowed function call, a comprehension macro, a map/struct literal, a bare identifier that is not a state path or def, a reserved internal token, or `visited(…)` used outside a condition slot. A `{{…}}` interpolation that is not a state path, a def `@ref`, or a declared host token (the message lists them; an undeclared bare name is told to declare it in a plugin's `hostTokens:` export).",
         spec: &["dsl §8.4", "dsl 0.21.0 §7a.1", "dsl 0.50.0 §4.2"],
     },
     Code {
@@ -195,7 +195,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CHAPTERS",
-        summary: "The project's `chapters:` is malformed — not a list of `{ on, scenes }` chains, a key that is neither (a chain names its occasion with `on:`, not `occasion:`), an entry that is no scene id, a scene listed twice, two chains on one occasion — or the manifest still uses the retired `sequence:` key; or a chain names an occasion no plugin declares (or, shape-only, a near-miss of one other beats answer), lists an id no scene declares (a bundle beat, lore entry or document is named as such), lists a scene whose own `on:` answers another occasion, or, on an occasion raised for a target, lists a scene with no `target:` (it would play for every target). A malformed chain is not applied; the other chains are. Reported at the manifest line — a missing `target:` at the scene's `id:` — and the documents are still checked.",
+        summary: "The project's `chapters:` is malformed: not a list of `{ on, scenes }` chains, a key that is neither (a chain names its occasion with `on:`, not `occasion:`), an entry that is no scene id, a scene listed twice, or two chains on one occasion. The code is also raised when the manifest still uses the retired `sequence:` key, or when a chain names an occasion no plugin declares (or, shape-only, a near-miss of one other beats answer), lists an id no scene declares (a bundle beat, lore entry or document is named as such), lists a scene whose own `on:` answers another occasion, or, on an occasion raised for a target, lists a scene with no `target:` (it would play for every target). A malformed chain is not applied; the other chains are. Reported at the manifest line (a missing `target:` at the scene's `id:`), and the documents are still checked.",
         spec: &["dsl 0.28.0 §4"],
     },
     Code {
@@ -205,7 +205,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CHOICE-DUP",
-        summary: "A `<branch>` or `<hub>` declares two `<choice>` elements with the same `id`, but choice ids must be unique within their branch or hub; or a branch or hub with `prompt=` has a `<choice id=\"prompt\">`, whose lineId would be the prompt's (`{prefix}.{branchOrHubId}.prompt`) — rename the choice.",
+        summary: "A `<branch>` or `<hub>` declares two `<choice>` elements with the same `id`, but choice ids must be unique within their branch or hub; or a branch or hub with `prompt=` has a `<choice id=\"prompt\">`, whose lineId would be the prompt's (`{prefix}.{branchOrHubId}.prompt`). Rename the choice.",
         spec: &["dsl §11.1", "dsl 0.47.0 §3.1"],
     },
     Code {
@@ -230,7 +230,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CLOCK-END",
-        summary: "A `lute play`/`lute test` `advance:` step runs while a finite clock has ended, or starts past its last position — the clock already raised its last `dayEnd` and stopped, so play a `newRun` or end the script.",
+        summary: "A `lute play`/`lute test` `advance:` step runs while a finite clock has ended, or starts past its last position. The clock already raised its last `dayEnd` and stopped, so play a `newRun` or end the script.",
         spec: &["dsl 0.27.0 §4"],
     },
     Code {
@@ -240,12 +240,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-COMPILE-COMPONENT",
-        summary: "A `::use` invocation reaches compilation still unresolved — used inside a `<timeline>` clip (not allowed), naming no resolvable component, or with args that do not match the component's params — a case the check gate should already have caught.",
+        summary: "A `::use` invocation reaches compilation still unresolved: used inside a `<timeline>` clip (not allowed), naming no resolvable component, or with args that do not match the component's params. The check gate should already have caught such a case.",
         spec: &[],
     },
     Code {
         code: "E-COMPILE-EXPAND",
-        summary: "A CEL slot or beat `when` fails to expand at compile time — an expansion cycle, an unknown def, or an arity mismatch.",
+        summary: "A CEL slot or beat `when` fails to expand at compile time: an expansion cycle, an unknown def, or an arity mismatch.",
         spec: &[],
     },
     Code {
@@ -255,12 +255,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-COMPONENT-ARG",
-        summary: "A `::use` invocation's arguments do not match the named component's declared params — an unknown argument, a missing required param, a value of the wrong type, an incompatible default, or (for a `speaker` param) an argument that is not a literal cast id.",
+        summary: "A `::use` invocation's arguments do not match the named component's declared params: an unknown argument, a missing required param, a value of the wrong type, an incompatible default, or (for a `speaker` param) an argument that is not a literal cast id.",
         spec: &["dsl §13", "dsl 0.24.0 §3", "dsl 0.26.0 §3.3"],
     },
     Code {
         code: "E-COMPONENT-BODY",
-        summary: "A component body contains a construct that is not presentational — a `::set`, `<branch>`, `<hub>`, `<timeline>`, `<objective>`, `<on>`, `::assert`, or `::retract` that writes or affects state, or a `::use` of an effectful inner component without declaring `effects: true` itself.",
+        summary: "A component body contains a construct that is not presentational: a `::set`, `<branch>`, `<hub>`, `<timeline>`, `<objective>`, `<on>`, `::assert`, or `::retract` that writes or affects state, or a `::use` of an effectful inner component without declaring `effects: true` itself.",
         spec: &["dsl 0.4.0 §6.2", "dsl 0.24.0 §4"],
     },
     Code {
@@ -285,12 +285,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-COMPONENT-PARSE",
-        summary: "A component file cannot be read, resolved, or parsed cleanly — an unresolvable `components:` import path, a missing `component:` name, or a malformed `params:` entry.",
+        summary: "A component file cannot be read, resolved, or parsed cleanly: an unresolvable `components:` import path, a missing `component:` name, or a malformed `params:` entry.",
         spec: &[],
     },
     Code {
         code: "E-COMPONENT-STATE",
-        summary: "A component body reads or writes ambient state directly — a CEL reference to a state path, a fact query, or a directive that declares state/bridge-result writes — instead of binding it through a param.",
+        summary: "A component body reads or writes ambient state directly (a CEL reference to a state path, a fact query, or a directive that declares state/bridge-result writes) instead of binding it through a param.",
         spec: &["dsl 0.4.0 §6.1", "dsl 0.4.0 §6.2", "dsl 0.24.0 §4"],
     },
     Code {
@@ -320,7 +320,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CONN-PROFILE",
-        summary: "An `after` prerequisite formula uses a construct outside the restricted prerequisite profile — anything other than `visited(…)`/`completed(…)`/`active(…)` atoms combined with `&&`/`||` and parentheses.",
+        summary: "An `after` prerequisite formula uses a construct outside the restricted prerequisite profile: anything other than `visited(…)`/`completed(…)`/`active(…)` atoms combined with `&&`/`||` and parentheses.",
         spec: &["dsl §4.1"],
     },
     Code {
@@ -330,7 +330,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-CONN-UNREACHABLE",
-        summary: "A scene, quest, or beat is provably unreachable — no evaluation order can ever satisfy its `after` prerequisite.",
+        summary: "A scene, quest, or beat is provably unreachable: no evaluation order can ever satisfy its `after` prerequisite.",
         spec: &["dsl §4.1", "dsl §4.2"],
     },
     Code {
@@ -390,7 +390,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-DEF-DECL",
-        summary: "A `defs:` entry is malformed — not a CEL string or a `{ type?, params?, cel }` mapping, an unknown key, a missing `cel:`, or a `type:` that is neither inferable from the body nor consistent with it.",
+        summary: "A `defs:` entry is malformed: not a CEL string or a `{ type?, params?, cel }` mapping, an unknown key, a missing `cel:`, or a `type:` that is neither inferable from the body nor consistent with it.",
         spec: &["dsl 0.21.0 §7b"],
     },
     Code {
@@ -470,7 +470,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-DOMAIN-NAME-CLASH",
-        summary: "One name is declared both as an `enums:` domain and as an entity kind — in one document or across the schemas a document merges. Enums and entity kinds share one domain namespace, so the kind's members would silently replace the enum's wherever the name types a value.",
+        summary: "One name is declared both as an `enums:` domain and as an entity kind, in one document or across the schemas a document merges. Enums and entity kinds share one domain namespace, so the kind's members would silently replace the enum's wherever the name types a value.",
         spec: &[],
     },
     Code {
@@ -485,7 +485,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-DUP-LINE-CODE",
-        summary: "Two content lines from the same speaker share the same `:line` `code=`, though a (speaker, code) pair must be unique — it is the voice-key/i18n identity join key. Likewise two calls of one directive with `text` attributes in one identity scope sharing `code=`: a (directive, code) pair is the localization identity of its `text` attributes.",
+        summary: "Two content lines from the same speaker share the same `:line` `code=`, though a (speaker, code) pair must be unique. It is the voice-key/i18n identity join key. Likewise two calls of one directive with `text` attributes in one identity scope sharing `code=`: a (directive, code) pair is the localization identity of its `text` attributes.",
         spec: &["dsl §12", "dsl 0.51.0 §5.3"],
     },
     Code {
@@ -495,7 +495,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-DUP-VOICEKEY",
-        summary: "Two lines whose plain text (inline modifier markup removed) differs compile to the same `voiceKey`, so one recording would voice both — usually because the `voiceKey` template lacks `{prefix}` and collides across documents.",
+        summary: "Two lines whose plain text (inline modifier markup removed) differs compile to the same `voiceKey`, so one recording would voice both. This usually happens because the `voiceKey` template lacks `{prefix}` and collides across documents.",
         spec: &["dsl 0.37.0 §3.6"],
     },
     Code {
@@ -525,7 +525,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-ENTITY-KIND-SHAPE",
-        summary: "An entity kind declaration is malformed — it declares neither or both of `members:`/`open:`, has an unknown key, lists a member more than once, or a `labels:`/`add:` entry names a member the kind doesn't have or targets an `open:`/unknown kind; a YAML list must be rewritten as `{ members: [...] }`.",
+        summary: "An entity kind declaration is malformed: it declares neither or both of `members:`/`open:`, has an unknown key, lists a member more than once, or a `labels:`/`add:` entry names a member the kind doesn't have or targets an `open:`/unknown kind; a YAML list must be rewritten as `{ members: [...] }`.",
         spec: &[
             "dsl 0.3.0 §3.1",
             "dsl 0.26.0 §2.3",
@@ -535,7 +535,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-ENTRY-ATTR",
-        summary: "A `<entry>` attribute has a malformed shape — a non-quoted-string value, a missing or invalid `id`, or a `series=`/`order=` authored under a document-level `series:`.",
+        summary: "A `<entry>` attribute has a malformed shape: a non-quoted-string value, a missing or invalid `id`, or a `series=`/`order=` authored under a document-level `series:`.",
         spec: &["dsl 0.19.0 §3", "dsl 0.19.0 §2.1"],
     },
     Code {
@@ -640,7 +640,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-GRAMMAR-NOT-ADMITTED",
-        summary: "A document uses a construct its document kind's grammar forbids in that context — such as a `<quest>` in a scene, anything but `<on>`/`<objective>` at a quest's top level (a quest runs only its handlers and objective bodies), `<hub>`/`<timeline>` anywhere in a quest, or staging/choices in a lore `<entry>`.",
+        summary: "A document uses a construct its document kind's grammar forbids in that context, such as a `<quest>` in a scene, anything but `<on>`/`<objective>` at a quest's top level (a quest runs only its handlers and objective bodies), `<hub>`/`<timeline>` anywhere in a quest, or staging/choices in a lore `<entry>`.",
         spec: &[
             "dsl 0.2.0 §3.3",
             "dsl 0.2.0 §6.7",
@@ -665,12 +665,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-INTERP-BRACE",
-        summary: "A `{{…}}` marker in line text directly follows an odd run of literal `{`, which compiled text cannot tell apart from the marker — or a marker in line text or a label opens on a literal brace run (`{{{run.a}}`: its expression begins with `{`) — or a `::use` argument ending in a plain `{{` is spliced right before one and swallows it. Put a character between the braces and the marker, or show each brace from a string state path; in an argument write a literal `{{` as `\\\\{{`.",
+        summary: "A `{{…}}` marker in line text directly follows an odd run of literal `{`, which compiled text cannot tell apart from the marker. The code is also raised when a marker in line text or a label opens on a literal brace run (`{{{run.a}}`: its expression begins with `{`), or when a `::use` argument ending in a plain `{{` is spliced right before one and swallows it. Put a character between the braces and the marker, or show each brace from a string state path; in an argument write a literal `{{` as `\\\\{{`.",
         spec: &["dsl 0.52.0 §3.1", "dsl 0.53.0 §8"],
     },
     Code {
         code: "E-INTERP-DEF",
-        summary: "A `{{@def}}` interpolation cannot inline into one standalone expression — its body has an expansion cycle, reads `$`, or fails to parse.",
+        summary: "A `{{@def}}` interpolation cannot inline into one standalone expression: its body has an expansion cycle, reads `$`, or fails to parse.",
         spec: &[],
     },
     Code {
@@ -705,7 +705,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-JUMP-INTO-BODY",
-        summary: "A `::jump` targets a label in a body that runs as its own range — a `<hub>` option or `<return>` body, an `<on>` or `<objective>` body, an entry or a beat — from outside that body. A jump stays in its own body or leaves `<hub>` option and `<return>` bodies for a label in a body around them (after the hub); `<choice>` bodies of a `<branch>` and `<match>` arms are part of the body around them, and a scene's sections are one body.",
+        summary: "A `::jump` targets a label in a body that runs as its own range (a `<hub>` option or `<return>` body, an `<on>` or `<objective>` body, an entry or a beat) from outside that body. A jump stays in its own body or leaves `<hub>` option and `<return>` bodies for a label in a body around them (after the hub); `<choice>` bodies of a `<branch>` and `<match>` arms are part of the body around them, and a scene's sections are one body.",
         spec: &["dsl 0.52.0 §5.1"],
     },
     Code {
@@ -745,7 +745,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-L10N-MARKERS",
-        summary: "A translated text — a line, an option label, a prompt or a directive `text` attribute — does not show its source's `{{…}}` markers: a marker does not parse (a marker opened on a literal brace, `{{{run.a}}`; at `lute loc import` also a line's `{{` with no `}}`, which `compile` reports as `E-L10N-MODIFIERS`), or the markers are not the source's, each as often (any order; the spaces at a marker's edges do not count, a space inside it or a format hint does). The runtime would show such a marker verbatim, so the translation is not merged; `lute loc import` refuses a marker that does not parse.",
+        summary: "A translated text (a line, an option label, a prompt or a directive `text` attribute) does not show its source's `{{…}}` markers: a marker does not parse (a marker opened on a literal brace, `{{{run.a}}`; at `lute loc import` also a line's `{{` with no `}}`, which `compile` reports as `E-L10N-MODIFIERS`), or the markers are not the source's, each as often (any order; the spaces at a marker's edges do not count, a space inside it or a format hint does). The runtime would show such a marker verbatim, so the translation is not merged; `lute loc import` refuses a marker that does not parse.",
         spec: &["dsl 0.53.0 §8.1"],
     },
     Code {
@@ -755,12 +755,12 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-LABEL-DUP",
-        summary: "A label name — a `::label{name}` — is declared more than once anywhere in the document; every label shares one document-wide namespace.",
+        summary: "A label name (a `::label{name}`) is declared more than once anywhere in the document; every label shares one document-wide namespace.",
         spec: &["dsl 0.12.0"],
     },
     Code {
         code: "E-LEGACY-CONTENT-SIGIL",
-        summary: "A content line uses the old `:` speaker sigil, which `@` replaced — write `@speaker{…}: text` instead.",
+        summary: "A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.",
         spec: &["dsl §7.1"],
     },
     Code {
@@ -770,17 +770,17 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-LINE-ID-DUP",
-        summary: "Two localization units of the project — lines, choice and hub options, prompts, directive texts — compile to one final `lineId` (reported at the later unit, the first one related), as a `lineId` template without `{prefix}` can produce across documents. A `lineId` keys one translation, so `lute loc import` and `--locale-bundle` could not tell them apart. Whole-project `check` and `compile --project`.",
+        summary: "Two localization units of the project (lines, choice and hub options, prompts, directive texts) compile to one final `lineId` (reported at the later unit, the first one related), as a `lineId` template without `{prefix}` can produce across documents. A `lineId` keys one translation, so `lute loc import` and `--locale-bundle` could not tell them apart. Whole-project `check` and `compile --project`.",
         spec: &["dsl 0.51.0 §5.3"],
     },
     Code {
         code: "E-LINT-CONFIG",
-        summary: "`lute.lint.yaml` is malformed — a wrong-typed or unknown top-level key, a bad rule override, or a custom rule id that collides with a core rule id. Since 0.49.0 it also covers an `asset-exists` `options.providers` key that is none of the selector shapes (`<tag>`, `<tag>.<attr>`, `@<attr>`). A `rules:` id that is a checker code is named as one: a warning's level is set in `lute.project.yaml` `diagnostics:`, and an error cannot be re-levelled. Since 0.51.0 it also covers a custom rule whose keys do not fit its target: `when` on `target: pair`, a `pair` rule without `open` or `close`, or `open`, `close`, `inside` or `scope` on any other target.",
+        summary: "`lute.lint.yaml` is malformed: a wrong-typed or unknown top-level key, a bad rule override, or a custom rule id that collides with a core rule id. Since 0.49.0 it also covers an `asset-exists` `options.providers` key that is none of the selector shapes (`<tag>`, `<tag>.<attr>`, `@<attr>`). A `rules:` id that is a checker code is named as one: a warning's level is set in `lute.project.yaml` `diagnostics:`, and an error cannot be re-levelled. Since 0.51.0 it also covers a custom rule whose keys do not fit its target: `when` on `target: pair`, a `pair` rule without `open` or `close`, or `open`, `close`, `inside` or `scope` on any other target.",
         spec: &["dsl 0.49.0 §7.3", "dsl 0.50.0 §6.4", "dsl 0.51.0 §6.1"],
     },
     Code {
         code: "E-LINT-EXPR",
-        summary: "A lint rule's predicate — `when`, or a `pair` rule's `open`, `close` or `inside` (named in the message) — fails to parse or resolve, or is mistyped, so that rule is skipped for the document.",
+        summary: "A lint rule's predicate (`when`, or a `pair` rule's `open`, `close` or `inside`, named in the message) fails to parse or resolve, or is mistyped, so that rule is skipped for the document.",
         spec: &["dsl 0.51.0 §6.1"],
     },
     Code {
@@ -790,7 +790,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-LOCALE-BUNDLE",
-        summary: "`lute compile --locale-bundle` failed to merge a locale import file — bad syntax, a row with an empty `locale`, or a duplicate `lineId` for the same locale.",
+        summary: "`lute compile --locale-bundle` failed to merge a locale import file: bad syntax, a row with an empty `locale`, or a duplicate `lineId` for the same locale.",
         spec: &[],
     },
     Code {

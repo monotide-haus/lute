@@ -1,6 +1,6 @@
 ---
 title: 장면을 이야기로 잇기
-description: 게임 엔진 없이 장면들을 하나의 이야기로 이어 플레이하고 테스트합니다 — 모든 장면이 응답하는 지어낸 계기 하나, 순서는 after, 진행 순서는 priority, 갈라지는 엔딩은 when, 그리고 lute play용 플레이 스크립트.
+description: "게임 엔진 없이 장면들을 하나의 이야기로 이어 플레이하고 테스트합니다. 모든 장면이 응답하는 지어낸 계기 하나, 순서를 정하는 after, 진행 순서를 정하는 priority, 갈라지는 엔딩을 만드는 when, 그리고 lute play용 플레이 스크립트를 다룹니다."
 ---
 
 [첫 장면 작성하기](/ko/getting-started/first-scene/)는 두 장면과 그 사이의 `after:` 한 줄로

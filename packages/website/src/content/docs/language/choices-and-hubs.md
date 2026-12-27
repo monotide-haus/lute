@@ -1,6 +1,6 @@
 ---
 title: Choices & hubs
-description: Choice mechanics — when guards and the into= run-record sugar — plus revisit <hub> conversations with once/exit flags, hub prompts, and the no-dead-end guarantee.
+description: Choice mechanics (when guards and the into= run-record sugar), plus revisit <hub> conversations with once/exit flags, hub prompts, and the no-dead-end guarantee.
 ---
 
 A `<choice>` is one option inside a [`<branch>`](/language/branch-match-when/) or a `<hub>`. Every
@@ -24,7 +24,7 @@ never provably empty.
 
 Selecting a choice records its id into the reserved path `scene.choices.<branchId>` (domain: the
 branch's choice ids ∪ `unset`). That path clears at episode end, so it drives **intra-episode**
-reactions only — a later section's `<match subject="scene.choices.…">`.
+reactions only: a later section's `<match subject="scene.choices.…">`.
 
 To make a choice affect a **later episode** of the same run, record a **named** `run.*` fact with
 the `into=` sugar:
@@ -57,7 +57,7 @@ for an arm that already `::set`s the same path, are unchanged.
 named by **`into`** and must be declared in your schema. **`value`** defaults to `true` for a
 bool path; an `enum` or numeric (`int` or `double`) path requires an explicit `value`. (0.6.0 removed the old
 `persist="run"` attribute; a stray `persist=` is now `E-PERSIST-REMOVED`. `lute fix` deletes
-`persist="run"` from a choice that also has `into=`; remove any other `persist=` by hand.) `into=` writes `run.*` only, by design (a `user.*` target is `E-INTO-TARGET`). To record a `user.*` value from a choice, write `::set{user.x = …}` in the arm instead. A later episode reacts by reading the named fact — never the raw choice key, which
+`persist="run"` from a choice that also has `into=`; remove any other `persist=` by hand.) `into=` writes `run.*` only, by design (a `user.*` target is `E-INTO-TARGET`). To record a `user.*` value from a choice, write `::set{user.x = …}` in the arm instead. A later episode reacts by reading the named fact, never the raw choice key, which
 has already cleared:
 
 ```lute
@@ -98,7 +98,7 @@ The call blocks, so `scene.ask.password.answer` is assigned after `::ask` (see
 without a guard. Write `wait="false"` only for a fire-and-continue call: a non-blocking call adds no
 definite-assignment guarantee, so a read of an undefaulted result that nothing else
 protects can report `E-MAYBE-UNSET`.
-The host half — what it receives and how it answers — is in the
+The host half (what it receives and how it answers) is in the
 [runtime contract](/tooling/runtime-contract/). The checked example is
 [`docs/examples/free-text-input/`](https://github.com/journeyWorker/lute/tree/main/docs/examples/free-text-input), with a
 `lute test` for the right and the wrong answer.
@@ -161,7 +161,7 @@ title: The number
   `lute compile --locale-bundle` merges its translations into **`promptTexts`** (locale → text, omitted
   when empty); `prompt` stays the source string. Because the prompt and the options share the
   `{prefix}.{branch id}.…` namespace, a `<choice id="prompt">` in a branch that has `prompt=` is
-  `E-CHOICE-DUP` — rename the choice. Without `prompt=` the id is legal.
+  `E-CHOICE-DUP`. Rename the choice. Without `prompt=` the id is legal.
 - Since 0.52 a prompt takes the label grammar, as an option's `text` does: its `{{…}}` markers are
   checked as a label's (an undeclared path is `E-CEL-PROFILE`, a maybe-unset one `E-MAYBE-UNSET`,
   read before the options), and a prompt with a marker compiles **`promptPlaceholders`** beside
@@ -214,7 +214,7 @@ menu text never stops the walk: the menu is still presented.
 
 A `<hub id>` is a revisit conversation: on entry, and after each non-`exit` arm completes, it
 **re-presents** every currently eligible choice, letting the player weave through them in any
-order. Hub choices carry two extra boolean flags — **`once`** and **`exit`**:
+order. Hub choices carry two extra boolean flags, **`once`** and **`exit`**:
 
 ```lute
 <hub id="chatWithMarina">
@@ -233,8 +233,8 @@ order. Hub choices carry two extra boolean flags — **`once`** and **`exit`**:
 
 *(From [`docs/examples/showcase/hub-demo.lute`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/hub-demo.lute).)*
 
-- **Eligibility.** A choice is eligible when its `when` guard (if any) holds and — if flagged
-  `once` — it has not yet been taken in this scene.
+- **Eligibility.** A choice is eligible when its `when` guard (if any) holds and, if flagged
+  `once`, it has not yet been taken in this scene.
 - **`once`** removes a choice from the eligible set after its first take. A choice without `once`
   stays selectable and may be re-taken.
 - **Recording.** *Every* selection sets `scene.visited.<hub>.<choice> = true` (default `false`),
@@ -242,7 +242,7 @@ order. Hub choices carry two extra boolean flags — **`once`** and **`exit`**:
   choice is picked, before its arm runs, so inside that arm it is always `true` (a `<match>` arm
   needing it `false` there is `E-ARM-DEAD`). To tell the first pick from later ones, count picks
   in a `scene.*` int path the arm sets. The hub also folds `scene.choices.<hubId>` (the
-  last-selected enum) — both are readable in a `<match>`.
+  last-selected enum). Both are readable in a `<match>`.
 - **Exit.** Taking an `exit` choice runs its arm and leaves the hub. If no choice is eligible at a
   presentation point, the hub auto-exits.
 - **Flags take no value.** `once` and `exit` are written bare (`exit="true"` / `exit="false"`
@@ -319,7 +319,7 @@ Yarn](/guides/coming-from-ink-yarn/) ports an Ink knot the player keeps returnin
 
 ### Leaving a hub with `::jump`
 
-A forward [`::jump`](/language/directives/#jump-and-label--forward-and-bounded-backward-jumps) from an option body (or
+A forward [`::jump`](/language/directives/#jump-and-label-forward-and-bounded-backward-jumps) from an option body (or
 from `<return>`) to a label after the hub **leaves the hub** (0.52, #216): the visit ends there, no
 `<return>` runs, and the menu is not presented again. A jump out of two nested hubs leaves both.
 
@@ -368,7 +368,7 @@ A jump may not go the other way. An option body, a `<return>` body, an `<on>` or
 a lore entry and a beat each run as their own range, so a jump into one of them from outside is
 `E-JUMP-INTO-BODY` (0.52):
 
-<!-- lute-diagnostics unverified="verbatim lute check output; two format! literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
+<!-- lute-diagnostics unverified="verbatim lute check output; two `format!` literals in crates/lute-check/src/next_labels.rs match this text, so the scraper cannot pin it to one" -->
 ```
 into.lute:11:16: error [E-JUMP-INTO-BODY] `::jump{to="mid"}` enters the body of hub `desk`'s option `take`, which runs only when that option is chosen — jump to a label in the same body, or after the hub
 ```
@@ -430,13 +430,13 @@ gets its `auto-pose-reset`, and the next `::actor` of them injects what a fresh 
 A hub must guarantee it can end: it needs at least one **unguarded `exit`** choice, **or** all of
 its choices must be `once` (so the eligible set provably empties and auto-exit fires). A hub that
 satisfies neither is `E-HUB-NO-EXIT`. Because a hub reduces at build time to one finite option
-table plus its arms, its runtime re-presentation adds no unbounded computation — totality is
+table plus its arms, its runtime re-presentation adds no unbounded computation: totality is
 preserved.
 
 ## A hub, or a loop
 
 Both ask the player again, but they answer different questions. Since 0.51 a bounded
-[`::jump{to="…" max="…"}`](/language/directives/#bounded-backward-jumps--max) can send the walk back
+[`::jump{to="…" max="…"}`](/language/directives/#bounded-backward-jumps-max) can send the walk back
 to an earlier `::label`, so a `<branch>` can be asked more than once.
 
 - **Use a `<hub>`** when the player decides when to leave: a conversation with several topics, a
