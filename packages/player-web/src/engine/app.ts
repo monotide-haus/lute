@@ -111,11 +111,11 @@ export class PixiApp extends Context.Service<PixiApp, PixiAppShape>()("Lute.Web.
             return service;
           }),
           () =>
-            Effect.sync(() => {
+            Effect.gen(function* () {
               mounted.delete(element);
               app.ticker.remove(frame);
               app.renderer.off("resize", resize);
-              void Effect.runPromise(PubSub.shutdown(framesPubSub));
+              yield* PubSub.shutdown(framesPubSub);
               // Not `true`: that also empties PixiJS's page-wide pools, whose batches
               // another player (or the host's own PixiJS application) is drawing with.
               app.destroy(

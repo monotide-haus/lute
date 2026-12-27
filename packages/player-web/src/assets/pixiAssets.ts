@@ -76,13 +76,20 @@ export class PixiAssets implements AssetLoader {
   private readonly unloadFibers = new Map<string, Fiber.Fiber<void, never>>();
   private closed = false;
 
-  constructor(options: PixiAssetsOptions) {
+  /** Loaded in an Effect: the progress stream replays, so its ref is made there. */
+  static readonly make = (options: PixiAssetsOptions): Effect.Effect<PixiAssets> =>
+    Effect.map(SubscriptionRef.make(0), (progressRef) => new PixiAssets(options, progressRef));
+
+  private constructor(
+    options: PixiAssetsOptions,
+    progressRef: SubscriptionRef.SubscriptionRef<number>,
+  ) {
     const base = options.assetsBase ?? "assets/";
     this.base = base;
     this.backend = options.backend;
     this.maxConcurrency = Math.max(1, Math.floor(options.concurrency ?? 4));
     this.graceSeconds = Math.max(0, options.graceSeconds ?? 0.25);
-    this.progressRef = Effect.runSync(SubscriptionRef.make(0));
+    this.progressRef = progressRef;
     this.progress = Stream.concat(Stream.succeed(0), SubscriptionRef.changes(this.progressRef));
   }
 

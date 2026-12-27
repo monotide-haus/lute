@@ -1,4 +1,4 @@
-import { Clock, Deferred, Duration, Effect, Fiber, Option, Scope, SubscriptionRef } from "effect";
+import { Clock, Deferred, Duration, Effect, Fiber, Option, Ref, Scope } from "effect";
 import type { AudioChannel, AudioPlay, AudioPort, Volumes } from "@lute-lang/player";
 
 /** A typed failure raised by the sound backend while decoding or starting media. */
@@ -72,7 +72,7 @@ export interface PixiAudioOptions {
  * channel interrupts the old Clock-driven fade without interrupting the caller.
  */
 export class PixiAudio implements AudioPort {
-  readonly unlocked: SubscriptionRef.SubscriptionRef<boolean>;
+  readonly unlocked = Ref.makeUnsafe(false);
   readonly unlock: Effect.Effect<void>;
   private readonly backend: AudioBackend;
   private readonly logger: (message: string, error?: unknown) => void;
@@ -96,10 +96,9 @@ export class PixiAudio implements AudioPort {
     this.backend = options.backend;
     this.logger = options.logger ?? ((message, error) => console.warn(message, error));
     this.currentVolumes = options.initialVolumes ?? { master: 1, music: 1, sfx: 1, voice: 1 };
-    this.unlocked = Effect.runSync(SubscriptionRef.make(false));
     const self = this;
     this.unlock = Effect.gen(function* () {
-      if (!SubscriptionRef.getUnsafe(self.unlocked)) {
+      if (!Ref.getUnsafe(self.unlocked)) {
         // failure-policy: logged to the logger; the gate opens anyway, so nothing waits for good.
         yield* self.backend.unlock.pipe(
           Effect.catch((error) => {
@@ -107,7 +106,7 @@ export class PixiAudio implements AudioPort {
             return Effect.void;
           }),
         );
-        yield* SubscriptionRef.set(self.unlocked, true);
+        yield* Ref.set(self.unlocked, true);
         yield* Deferred.succeed(self.gate, undefined);
       }
     });
@@ -127,7 +126,7 @@ export class PixiAudio implements AudioPort {
       const self = this;
       // A play is superseded by its channel's `stop`, and a music play also by any later music play (spec 0.47.2 §3).
       const request = self.beginRequest(channel);
-      if (!SubscriptionRef.getUnsafe(self.unlocked)) {
+      if (!Ref.getUnsafe(self.unlocked)) {
         // Audio is locked (spec 0.48.1 §3): the sound starts once it unlocks, on a
         // fiber of the audio's scope, and this `play` returns at once so that nothing waits
         // for a sound that cannot start (a host-driven batch never hangs on the first gesture).

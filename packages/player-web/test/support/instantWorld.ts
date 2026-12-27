@@ -8,16 +8,18 @@ import type { Behaviour, WorldShape } from "../../src/engine/types.js";
  */
 export const instantWorld = (): WorldShape => {
   const running = new Set<Behaviour>();
+  const launch: WorldShape["launch"] = (_target, behaviour) => {
+    running.add(behaviour);
+    behaviour.finish();
+    behaviour.dispose();
+    running.delete(behaviour);
+  };
   return {
-    run: (_target, behaviour) =>
-      Effect.sync(() => {
-        running.add(behaviour);
-        behaviour.finish();
-        behaviour.dispose();
-        running.delete(behaviour);
-      }),
+    run: (target, behaviour) => Effect.sync(() => launch(target, behaviour)),
+    launch,
     finishAll: () => Effect.void,
     cancel: () => Effect.void,
+    cancelNow: () => {},
     size: Effect.sync(() => running.size),
   };
 };

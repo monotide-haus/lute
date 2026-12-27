@@ -1,10 +1,10 @@
 import {
   Context,
   Effect,
-  Exit,
   Fiber,
+  FiberSet,
   Layer,
-  ManagedRuntime,
+  Ref,
   Scope,
   Stream,
   SubscriptionRef,
@@ -34,10 +34,7 @@ import {
   type LutePlayerStart,
   type PlayerAction,
   type PlayerHost,
-  type PlayerView,
   type ScreenModel,
-  type Input as PlayerInput,
-  type SaveRuntime,
 } from "@lute-lang/player";
 
 /** A bindings source accepted by the web facade. */
@@ -138,8 +135,8 @@ const runMount = (
     const pixi = Context.get(services, PixiApp);
     const world = Context.get(services, World);
     const assetsOptions: PixiAssetsOptions = { assetsBase, backend: createPixiAssetsBackend() };
-    const assets = new PixiAssets(assetsOptions);
-    const ui = new Ui(pixi.layers.overlay, theme, world, (file) => assets.texture(file));
+    const assets = yield* PixiAssets.make(assetsOptions);
+    const ui = yield* Ui.make(pixi.layers.overlay, theme, world, (file) => assets.texture(file));
     const title = bindings.ui?.title ?? undefined;
     // The heading is the bound `ui.title.text`; no heading without it (spec 0.47.0 §2.6).
     ui.setDesign(bindings.canvas, title?.text ?? undefined);
@@ -248,7 +245,7 @@ const runMount = (
     // Forked: a gamepad press is no user gesture, so the browser may hold the unlock
     // until a later key or pointer press, and pad input must not wait for that.
     const unlockOnce = Effect.suspend(() =>
-      SubscriptionRef.getUnsafe(audio.unlocked)
+      Ref.getUnsafe(audio.unlocked)
         ? Effect.void
         : Effect.asVoid(Effect.forkIn(audio.unlock, scope, { startImmediately: true })),
     );
@@ -258,24 +255,24 @@ const runMount = (
         yield* unlockOnce;
         yield* player.actions(action);
       });
+    // Forks from the listeners below into this scope: the unlock starts within the event.
+    const runInScope = yield* FiberSet.makeRuntime();
     // A key or pointer press is the reader's gesture, whatever takes it: it unlocks
     // audio, and what it asks for waits for that, so that the sounds it starts are heard.
     const gesture = (event: Event): void => {
-      if (SubscriptionRef.getUnsafe(audio.unlocked)) return;
+      if (Ref.getUnsafe(audio.unlocked)) return;
       // A held key repeats: that is no new press.
       if (event instanceof KeyboardEvent && event.repeat) return;
-      const attempt = Effect.runSync(
-        Effect.forkIn(audio.unlock, scope, { startImmediately: true }),
-      );
+      const attempt = runInScope(audio.unlock);
       if (gaveUp) return;
       const wait = Effect.timeoutOption(Fiber.await(attempt), "500 millis").pipe(
         Effect.andThen(
           Effect.sync(() => {
-            gaveUp ||= !SubscriptionRef.getUnsafe(audio.unlocked);
+            gaveUp ||= !Ref.getUnsafe(audio.unlocked);
           }),
         ),
       );
-      press = Effect.runSync(Effect.forkIn(wait, scope, { startImmediately: true }));
+      press = runInScope(wait);
     };
     // A taken press is prevented, and the browser then moves no focus: keys need it here.
     const focus = (): void => element.focus({ preventScroll: true });
@@ -335,61 +332,3 @@ export const mount = (
       resolveBase(options.bindings, bindings, options.assetsUrl),
     ),
   );
-
-/** Promise facade for non-Effect hosts; this is the only Promise API. */
-export const mountPlayer = async (
-  element: HTMLElement,
-  options: MountOptions,
-): Promise<{
-  readonly unmount: () => Promise<void>;
-  readonly view: () => Promise<PlayerView>;
-  readonly act: (action: PlayerAction) => Promise<void>;
-  readonly send: (input: PlayerInput) => Promise<void>;
-  readonly snapshot: () => Promise<SaveRuntime>;
-  readonly restore: (save: SaveRuntime) => Promise<void>;
-  /** The handle's runtime session: read `session.current` for the state the `program` queries take. */
-  readonly session: WebPlayerHandle["session"];
-  readonly program: WebPlayerHandle["program"];
-  readonly bundle: Runtime.Bundle.Bundle;
-}> => {
-  const runtime = ManagedRuntime.make(Layer.empty);
-  const scope = Scope.makeUnsafe("parallel");
-  try {
-    const handle = await runtime.runPromise(
-      Effect.provideService(mount(element, options), Scope.Scope, scope).pipe(
-        Effect.onError((cause) =>
-          // failure-policy: the caller gets the mount's error; a failing close is only logged.
-          Scope.close(scope, Exit.failCause(cause)).pipe(
-            Effect.catchCause((failed) =>
-              Effect.logWarning("closing the failed mount failed", failed),
-            ),
-          ),
-        ),
-      ),
-    );
-    let closed = false;
-    return {
-      unmount: async () => {
-        if (closed) return;
-        closed = true;
-        await runtime.runPromise(handle.shutdown);
-        await runtime.runPromise(Scope.close(scope, Exit.void));
-        await runtime.dispose();
-      },
-      view: () => runtime.runPromise(SubscriptionRef.get(handle.view)),
-      act: (action) => runtime.runPromise(handle.actions(action)),
-      send: (input) => runtime.runPromise(handle.send(input)),
-      snapshot: () => runtime.runPromise(handle.snapshot),
-      restore: (save) => runtime.runPromise(handle.restore(save)),
-      session: handle.session,
-      program: handle.program,
-      bundle: handle.bundle,
-    };
-  } catch (error) {
-    await runtime.dispose();
-    throw error;
-  }
-};
-
-/** Namespace-style web facade. */
-export const LuteWeb = { mount, mountPlayer };

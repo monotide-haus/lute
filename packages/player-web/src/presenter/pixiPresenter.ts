@@ -399,44 +399,46 @@ export class PixiPresenter implements Presenter {
       Effect.flatMap(() => this.cg.show(stage.cg, undefined, true)),
       Effect.flatMap(() => this.video.show(stage.video, false, true)),
     );
-    return Effect.suspend(() => {
-      // A rebuilt stage starts clean; the colour effects would show over the curtain.
-      Effect.runSync(this.vfx.clear);
-      const curtain = this.curtainOver();
-      const motion = sceneMotion();
-      const covered: Effect.Effect<void> = empty
-        ? Effect.sync(() => {
-            curtain.alpha = 1;
-          })
-        : Effect.suspend(() => {
-            Effect.runSync(this.world.cancel(curtain));
-            curtain.alpha = 0;
-            curtain.visible = true;
-            return this.world.run(
-              curtain,
-              appear(curtain, { duration: motion.exit, restY: 0, resume: true }),
-            );
-          });
-      return covered.pipe(
-        Effect.andThen(rebuild),
-        Effect.andThen(
-          Effect.sync(() => {
-            launch(
-              this.world,
-              curtain,
-              vanish(curtain, {
-                duration: motion.enter,
-                restY: 0,
-                onGone: () => {
-                  curtain.visible = false;
-                  curtain.alpha = 1;
-                },
-              }),
-            );
-          }),
-        ),
-      );
-    });
+    // A rebuilt stage starts clean; the colour effects would show over the curtain.
+    return Effect.andThen(
+      this.vfx.clear,
+      Effect.suspend(() => {
+        const curtain = this.curtainOver();
+        const motion = sceneMotion();
+        const covered: Effect.Effect<void> = empty
+          ? Effect.sync(() => {
+              curtain.alpha = 1;
+            })
+          : Effect.suspend(() => {
+              this.world.cancelNow(curtain);
+              curtain.alpha = 0;
+              curtain.visible = true;
+              return this.world.run(
+                curtain,
+                appear(curtain, { duration: motion.exit, restY: 0, resume: true }),
+              );
+            });
+        return covered.pipe(
+          Effect.andThen(rebuild),
+          Effect.andThen(
+            Effect.sync(() => {
+              launch(
+                this.world,
+                curtain,
+                vanish(curtain, {
+                  duration: motion.enter,
+                  restY: 0,
+                  onGone: () => {
+                    curtain.visible = false;
+                    curtain.alpha = 1;
+                  },
+                }),
+              );
+            }),
+          ),
+        );
+      }),
+    );
   };
 
   /** The curtain, placed above the scene layers and below the dialogue window. */

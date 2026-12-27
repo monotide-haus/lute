@@ -91,7 +91,7 @@ const withPresenter = async (
       Effect.gen(function* () {
         const pixi = yield* PixiApp;
         const world = yield* World;
-        const ui = new Ui(pixi.layers.overlay, theme, world);
+        const ui = yield* Ui.make(pixi.layers.overlay, theme, world);
         ui.setDesign(pixi.design);
         const scope = yield* Effect.scope;
         const presenter = new PixiPresenter({
