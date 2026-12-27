@@ -4,14 +4,13 @@ packs:
   stack-standard:
     version: 8.5.3
   cli-design:
-    version: 3.1.9
-    config:
-      tool: ["target/debug/lute"]
-      vocabulary: { file: crates/lute-cli/cli-vocabulary.jsonl }
+    version: 1.3.4
   docs:
     version: 12.2.5
   effect-ts:
     version: 27.0.0
+    config:
+      tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
   rust:
     version: 8.1.10
     # Why the workspace leaves out a lint of the guide's starting block.
