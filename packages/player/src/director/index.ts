@@ -230,6 +230,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   });
   const offerEvent = (event: MachineEvent, current: () => boolean = () => true) =>
     Queue.offer(work, { _tag: "event", event, current });
+  /** Queue a host hook's result for the loop, which applies it through `settle`. */
+  const queueResult = (generation: number, apply: Effect.Effect<void, unknown, Scope.Scope>) =>
+    Queue.offer(work, { _tag: "host", generation, apply });
   /** An `offer` for what is presented now: what it queues is dropped once that is left. */
   const presented = () => {
     const at = generation;
@@ -273,6 +276,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     }
   });
 
+  /** Whether a batch is presenting. */
+  const presenting = (): boolean => batchRunning !== undefined;
+
   /** Abandon the host hook of the current await (a `send`, or any input that leaves it). */
   const interruptHost = Effect.fn("Lute.Player.Director.interruptHost")(function* () {
     hostGeneration++;
@@ -281,6 +287,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       hostFiber = undefined;
     }
   });
+
+  const clearIdle = (): void => {
+    idleOptions = [];
+  };
 
   /** Run a host hook on its own fiber; `apply` its result in the loop while the await is current. */
   const forkHost = <A>(
@@ -291,9 +301,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* interruptHost();
       const generation = hostGeneration;
       hostFiber = yield* Effect.forkScoped(
-        Effect.flatMap(hook, (value) =>
-          Queue.offer(work, { _tag: "host", generation, apply: apply(value) }),
-        ).pipe(Effect.asVoid),
+        Effect.flatMap(hook, (value) => queueResult(generation, apply(value))).pipe(Effect.asVoid),
       );
     });
 
@@ -306,6 +314,12 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     currentLine = undefined;
     if (released !== undefined) yield* Deferred.succeed(released, undefined);
   });
+
+  /** Forget the line being presented, without releasing it. */
+  const forgetLine = (): void => {
+    lineReleased = undefined;
+    currentLine = undefined;
+  };
 
   const hasVoice = (line: LineView): boolean =>
     line.voiceKey.length > 0 && typeof options.bindings.voice?.pattern === "string";
@@ -386,6 +400,16 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const setMode = (mode: "normal" | "auto" | "skip"): Effect.Effect<void> =>
     SubscriptionRef.set(modeRef, mode === "skip" ? "skip" : "normal");
 
+  /** Read the running batch's cues in the locale now in force (spec 0.47.0 §2.2). */
+  const relocalize = Effect.gen(function* () {
+    const running = batchCues;
+    const locale = localeOf(live.settings);
+    if (running !== undefined && running.locale !== locale) {
+      running.cues = yield* factory.fromOutput(running.output, running.read, locale);
+      running.locale = locale;
+    }
+  });
+
   const saveSlot = (slot: SlotId): Effect.Effect<void, unknown, Scope.Scope> =>
     Effect.gen(function* () {
       const runtime = yield* options.session.snapshot;
@@ -414,6 +438,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     Effect.flatMap(({ snapshot }) => options.profile.setLineage(snapshot)),
     Effect.catchCause((cause) => Effect.logWarning("lineage write failed", cause)),
   );
+
+  const deleteSlot = (slot: SlotId) =>
+    options.saves
+      .delete(slot)
+      .pipe(Effect.andThen(offerEvent({ type: "slot.occupied", slot, occupied: false })));
 
   const playBatch = Effect.fn("Lute.Player.Director.playBatch")(function* (output: Output) {
     const read = yield* SubscriptionRef.get(options.profile.readLines);
@@ -492,12 +521,53 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     batchFiber = yield* Effect.forkScoped(running);
   });
 
+  const releaseLine = Effect.gen(function* () {
+    // A line released while it types (skip) is first shown in full.
+    yield* options.presenter.revealLine;
+    yield* options.presenter.clearLine;
+    yield* tell({ type: "line.released" });
+    yield* finishLine();
+  });
+
+  const startAuto = (command: Extract<DirectorCommand, { readonly type: "auto.start" }>) => {
+    // Presenter-paced lines run no auto timer: the presenter reads `PlayerView.mode`.
+    if (presenterPaced) return Effect.void;
+    return Effect.gen(function* () {
+      if (autoFiber !== undefined) yield* Fiber.interrupt(autoFiber);
+      const lineId = currentLine?.lineId;
+      autoFiber = yield* Effect.forkScoped(
+        Effect.gen(function* () {
+          if (command.waitVoice && lineId !== undefined) yield* awaitVoice(lineId);
+          yield* Effect.sleep(seconds(live.settings.autoDelay) * 1000);
+          yield* offerEvent({ type: "auto.elapsed" });
+          yield* Effect.yieldNow;
+        }),
+      );
+    });
+  };
+
+  const cancelAuto = () =>
+    autoFiber === undefined
+      ? Effect.void
+      : Fiber.interrupt(autoFiber).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              autoFiber = undefined;
+            }),
+          ),
+        );
+
+  /** The auto timer's part of stopping every timer. */
+  const stopAuto = Effect.gen(function* () {
+    if (autoFiber !== undefined) yield* Fiber.interrupt(autoFiber);
+    autoFiber = undefined;
+  });
+
   const stopTimers = Effect.fn("Lute.Player.Director.stopTimers")(function* () {
     if (countdownFiber !== undefined) yield* Fiber.interrupt(countdownFiber);
-    if (autoFiber !== undefined) yield* Fiber.interrupt(autoFiber);
     countdownFiber = undefined;
-    autoFiber = undefined;
     countdownPaused = false;
+    yield* stopAuto;
   });
 
   /**
@@ -542,7 +612,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const sendInput = (input: Input): Effect.Effect<void, SendError, Scope.Scope> =>
     Effect.gen(function* () {
       const { story } = currentView();
-      if (batchRunning !== undefined || (story !== "idle" && story !== "ended"))
+      if (presenting() || (story !== "idle" && story !== "ended"))
         return yield* Effect.fail(busy());
       const output = yield* options.session.send(input);
       yield* interruptHost();
@@ -558,14 +628,13 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
     yield* stopTimers();
     yield* interruptHost();
     yield* choiceMenu.close;
-    idleOptions = [];
+    clearIdle();
   });
 
   /** Stop everything the current await runs, and take down what it shows. */
   const abandonPresentation = Effect.gen(function* () {
     yield* stopAwait;
-    lineReleased = undefined;
-    currentLine = undefined;
+    forgetLine();
     yield* options.presenter.hideScreen;
     yield* options.presenter.clearLine;
   });
@@ -601,6 +670,36 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       yield* presentStage(point.stage);
       if (options.autosave !== false) yield* autosave;
       yield* tell({ type: "load.done", await: point.await });
+    });
+
+  const rollback = Effect.gen(function* () {
+    // Without an earlier point the player stays where it is, so what
+    // the current await runs is abandoned only once one is restored, or
+    // when the session fails for another reason.
+    const point = yield* options.session.rollback(1).pipe(
+      Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
+      Effect.onError(() => stopAwait),
+    );
+    if (point === undefined) return;
+    yield* stopAwait;
+    // Input points past the rolled-back one are an abandoned branch.
+    for (const inputPoint of readJournal.keys())
+      if (inputPoint > point.logLength) readJournal.delete(inputPoint);
+    yield* presentStage(point.stage);
+    yield* tell({ type: "load.done", await: point.await });
+  });
+
+  /** Load the latest of the quick and the auto save. */
+  const continueLatest = () =>
+    Effect.flatMap(options.saves.list, (slots) => {
+      // `savedAt` is an ISO time, so the later save compares greater.
+      const latest = slots
+        .filter(({ slot }) => isResumable(slot))
+        .reduce<(typeof slots)[number] | undefined>(
+          (best, save) => (best === undefined || save.savedAt > best.savedAt ? save : best),
+          undefined,
+        );
+      return loadSlot(latest?.slot ?? "quick");
     });
 
   const confirmMessage = (action: ConfirmAction | undefined): string => {
@@ -668,6 +767,80 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       Effect.logError(message, cause).pipe(Effect.andThen(tell({ type: "failed", message }))),
     );
 
+  /** Run the host's handler of a bridge the story waits at. */
+  const callBridge = (command: Extract<DirectorCommand, { readonly type: "bridge.call" }>) => {
+    const handler = options.host?.bridge?.[command.await.tag];
+    if (handler === undefined) return tell({ type: "bridge.unhandled", tag: command.await.tag });
+    const request = command.await.request;
+    // The handler runs on a fiber of its own: actions keep working while
+    // the host plays, and its `send` is refused as busy, not deadlocked.
+    return forkHost(handler(command.await), (answer) =>
+      Effect.gen(function* () {
+        const fields = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Json))(
+          answer.fields,
+        );
+        const output = yield* options.session.send({
+          type: "bridgeResult",
+          request,
+          fields,
+          ...(answer.writes === undefined ? {} : { writes: answer.writes }),
+        });
+        yield* playBatch(output);
+        yield* tell({ type: "bridge.answered" });
+      }).pipe(reportFailure("bridge answer failed")),
+    );
+  };
+
+  const runIdle = (command: Extract<DirectorCommand, { readonly type: "idle.flow" }>) => {
+    const sendIdle = (input: Input) => sendInput(input).pipe(reportFailure("idle input failed"));
+    return Effect.gen(function* () {
+      // 0.51.0 §4.6: the story settled at `idle` (after a batch, a load or
+      // a rollback). The pending declared raises go first, one batch each,
+      // until the queue is empty; only then the host `idle` and the
+      // bindings' idle flow.
+      const raised = yield* options.session.deliverRaise;
+      if (raised !== undefined) return yield* playBatch(raised);
+      // The idle flow runs on a fiber of its own (spec 0.41.0 §7.2): a host
+      // `idle` that waits for the game never blocks actions or `send`.
+      yield* forkHost(
+        Effect.gen(function* () {
+          const hostInput =
+            options.host?.idle === undefined ? undefined : yield* options.host.idle(command.await);
+          return hostInput !== undefined
+            ? { _tag: "Input" as const, input: hostInput }
+            : yield* options.session.idle;
+        }),
+        (result) => {
+          if (result?._tag === "Input") return sendIdle(result.input);
+          if (result?._tag !== "Menu") return Effect.void;
+          idleOptions = result.options;
+          return options.presenter.showScreen({
+            _tag: "Idle",
+            options: result.options.map(({ label }) => ({ label })),
+          });
+        },
+      );
+    });
+  };
+
+  /** Send what the reader picked in the idle menu. */
+  const pickIdle = (index: number) => {
+    // The idle menu answers once: a repeated pick (double click, held
+    // key) must not send a second input while the first one runs.
+    const selected = idleOptions[index];
+    return selected === undefined
+      ? Effect.void
+      : sendInput(selected.input).pipe(reportFailure("idle input failed"));
+  };
+
+  /** Apply a hook's result, unless its await has been left. */
+  const settle = (generation: number, apply: Effect.Effect<void, never, Scope.Scope>) =>
+    Effect.suspend(() => {
+      if (generation !== hostGeneration) return Effect.void;
+      hostFiber = undefined;
+      return apply;
+    });
+
   const replayVoice = (voiceKey: string): Effect.Effect<void> => {
     const file = voiceFile(options.bindings, voiceKey);
     if (file === undefined) return Effect.void;
@@ -687,16 +860,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           yield* playBatch(output);
         });
       case "session.continue":
-        return Effect.flatMap(options.saves.list, (slots) => {
-          // `savedAt` is an ISO time, so the later save compares greater.
-          const latest = slots
-            .filter(({ slot }) => isResumable(slot))
-            .reduce<(typeof slots)[number] | undefined>(
-              (best, save) => (best === undefined || save.savedAt > best.savedAt ? save : best),
-              undefined,
-            );
-          return loadSlot(latest?.slot ?? "quick");
-        });
+        return continueLatest();
       case "session.send":
         return Effect.gen(function* () {
           yield* interruptBatch();
@@ -714,38 +878,11 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "line.reveal":
         return options.presenter.revealLine;
       case "line.release":
-        return Effect.gen(function* () {
-          // A line released while it types (skip) is first shown in full.
-          yield* options.presenter.revealLine;
-          yield* options.presenter.clearLine;
-          yield* tell({ type: "line.released" });
-          yield* finishLine();
-        });
+        return releaseLine;
       case "auto.start":
-        // Presenter-paced lines run no auto timer: the presenter reads `PlayerView.mode`.
-        if (presenterPaced) return Effect.void;
-        return Effect.gen(function* () {
-          if (autoFiber !== undefined) yield* Fiber.interrupt(autoFiber);
-          const lineId = currentLine?.lineId;
-          autoFiber = yield* Effect.forkScoped(
-            Effect.gen(function* () {
-              if (command.waitVoice && lineId !== undefined) yield* awaitVoice(lineId);
-              yield* Effect.sleep(seconds(live.settings.autoDelay) * 1000);
-              yield* offerEvent({ type: "auto.elapsed" });
-              yield* Effect.yieldNow;
-            }),
-          );
-        });
+        return startAuto(command);
       case "auto.cancel":
-        return autoFiber === undefined
-          ? Effect.void
-          : Fiber.interrupt(autoFiber).pipe(
-              Effect.andThen(
-                Effect.sync(() => {
-                  autoFiber = undefined;
-                }),
-              ),
-            );
+        return cancelAuto();
       case "countdown.start":
         return Effect.gen(function* () {
           if (countdownFiber !== undefined) yield* Fiber.interrupt(countdownFiber);
@@ -781,63 +918,10 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "choice.hide":
         // A menu still open (a timeout or an action answered) is interrupted: it has no say left.
         return choiceMenu.close;
-      case "bridge.call": {
-        const handler = options.host?.bridge?.[command.await.tag];
-        if (handler === undefined)
-          return tell({ type: "bridge.unhandled", tag: command.await.tag });
-        const request = command.await.request;
-        // The handler runs on a fiber of its own: actions keep working while
-        // the host plays, and its `send` is refused as busy, not deadlocked.
-        return forkHost(handler(command.await), (answer) =>
-          Effect.gen(function* () {
-            const fields = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Json))(
-              answer.fields,
-            );
-            const output = yield* options.session.send({
-              type: "bridgeResult",
-              request,
-              fields,
-              ...(answer.writes === undefined ? {} : { writes: answer.writes }),
-            });
-            yield* playBatch(output);
-            yield* tell({ type: "bridge.answered" });
-          }).pipe(reportFailure("bridge answer failed")),
-        );
-      }
-      case "idle.flow": {
-        const sendIdle = (input: Input) =>
-          sendInput(input).pipe(reportFailure("idle input failed"));
-        return Effect.gen(function* () {
-          // 0.51.0 §4.6: the story settled at `idle` (after a batch, a load or
-          // a rollback). The pending declared raises go first, one batch each,
-          // until the queue is empty; only then the host `idle` and the
-          // bindings' idle flow.
-          const raised = yield* options.session.deliverRaise;
-          if (raised !== undefined) return yield* playBatch(raised);
-          // The idle flow runs on a fiber of its own (spec 0.41.0 §7.2): a host
-          // `idle` that waits for the game never blocks actions or `send`.
-          yield* forkHost(
-            Effect.gen(function* () {
-              const hostInput =
-                options.host?.idle === undefined
-                  ? undefined
-                  : yield* options.host.idle(command.await);
-              return hostInput !== undefined
-                ? { _tag: "Input" as const, input: hostInput }
-                : yield* options.session.idle;
-            }),
-            (result) => {
-              if (result?._tag === "Input") return sendIdle(result.input);
-              if (result?._tag !== "Menu") return Effect.void;
-              idleOptions = result.options;
-              return options.presenter.showScreen({
-                _tag: "Idle",
-                options: result.options.map(({ label }) => ({ label })),
-              });
-            },
-          );
-        });
-      }
+      case "bridge.call":
+        return callBridge(command);
+      case "idle.flow":
+        return runIdle(command);
       case "mode.changed":
         return setMode(command.mode);
       case "save":
@@ -845,30 +929,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "load":
         return loadSlot(command.slot);
       case "delete":
-        return options.saves
-          .delete(command.slot)
-          .pipe(
-            Effect.andThen(
-              offerEvent({ type: "slot.occupied", slot: command.slot, occupied: false }),
-            ),
-          );
+        return deleteSlot(command.slot);
       case "rollback":
-        return Effect.gen(function* () {
-          // Without an earlier point the player stays where it is, so what
-          // the current await runs is abandoned only once one is restored, or
-          // when the session fails for another reason.
-          const point = yield* options.session.rollback(1).pipe(
-            Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
-            Effect.onError(() => stopAwait),
-          );
-          if (point === undefined) return;
-          yield* stopAwait;
-          // Input points past the rolled-back one are an abandoned branch.
-          for (const inputPoint of readJournal.keys())
-            if (inputPoint > point.logLength) readJournal.delete(inputPoint);
-          yield* presentStage(point.stage);
-          yield* tell({ type: "load.done", await: point.await });
-        });
+        return rollback;
       case "screen.show": {
         const show = options.presenter.showScreen(command.screen);
         if (command.screen._tag !== "Halted") return show;
@@ -890,12 +953,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         return Effect.gen(function* () {
           yield* options.profile.updateSettings(command.settings);
           live.settings = yield* SubscriptionRef.get(options.profile.settings);
-          const running = batchCues;
-          const locale = localeOf(live.settings);
-          if (running !== undefined && running.locale !== locale) {
-            running.cues = yield* factory.fromOutput(running.output, running.read, locale);
-            running.locale = locale;
-          }
+          yield* relocalize;
           yield* options.presenter.applySettings(live.settings);
           yield* options.audio.setVolumes(live.settings.volumes);
         });
@@ -917,11 +975,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           const event = item.event;
           if (!item.current()) break; // queued for what has since been left
           if (event.type === "pickIdle") {
-            // The idle menu answers once: a repeated pick (double click, held
-            // key) must not send a second input while the first one runs.
-            const selected = idleOptions[event.index];
-            if (selected !== undefined)
-              yield* sendInput(selected.input).pipe(reportFailure("idle input failed"));
+            yield* pickIdle(event.index);
           } else if (event.type === "send") {
             yield* sendInput(event.input).pipe(
               // failure-policy: a UI send has no caller to answer; it is logged.
@@ -950,10 +1004,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           break;
         }
         default: // "host": another kind has no `apply`, so a new one stops the type check.
-          if (item.generation === hostGeneration) {
-            hostFiber = undefined;
-            yield* item.apply.pipe(reportFailure("host hook failed"));
-          }
+          yield* settle(item.generation, item.apply.pipe(reportFailure("host hook failed")));
           break;
       }
       while (commandBuffer.length > 0) {
