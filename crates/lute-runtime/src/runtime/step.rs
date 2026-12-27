@@ -491,7 +491,7 @@ fn execute_input<F: WalkDriver>(
 
 /// dsl 0.41.0 §5.5 rule 2: a `bridgeResult`'s `fields` against the await's
 /// `results` types — `int` an integer within `±2^53` (the bound of every
-/// host-passed `int`, as [`def_args`]), `double` a number, `bool` a
+/// host-passed `int`, as `def_args`), `double` a number, `bool` a
 /// boolean, `string` a string, `enum` a member string, `domain` / `entity`
 /// a string.
 fn validate_bridge(

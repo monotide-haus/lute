@@ -70,7 +70,7 @@
       "$ref": "https://github.com/monotide-haus/lute/schemas/lute.schema.json#/$defs/castBody"
     },
     "pluginManifest": {
-      "description": "schema.rs::PluginManifest — plugin.yaml root. Closed: loader/ refuses any other key (E-PLUGIN-KEY).",
+      "description": "schema.rs::PluginManifest — plugin.yaml root. Closed: the plugin loader refuses any other key (E-PLUGIN-KEY).",
       "type": "object",
       "additionalProperties": false,
       "required": [

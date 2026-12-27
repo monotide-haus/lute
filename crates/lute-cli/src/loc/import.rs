@@ -24,10 +24,10 @@ pub const E_LOCALE_BUNDLE: &str = "E-LOCALE-BUNDLE";
 /// ## Accepted input — exactly what `export` emits
 /// Both of `loc export`'s own output formats, chosen by file extension
 /// (`.csv` → CSV, anything else → JSON):
-/// - **JSON** — the array [`render_json`] writes. Every row kind (`line`,
+/// - **JSON** — the array `render_json` writes. Every row kind (`line`,
 ///   `choice`, `prompt`, `directive`) carries its translation in `text`; the
 ///   join key is `lineId`.
-/// - **CSV** — the [`CSV_COLUMNS`] table [`render_csv`] writes, read BY HEADER
+/// - **CSV** — the [`CSV_COLUMNS`](super::export::CSV_COLUMNS) table `render_csv` writes, read BY HEADER
 ///   NAME (so column order is free). Only `lineId` and `text` are required —
 ///   in CSV every unit kind already carries its translatable string in `text`.
 ///

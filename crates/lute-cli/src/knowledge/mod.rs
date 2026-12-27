@@ -61,7 +61,7 @@ pub(crate) struct RootKnowledge {
     /// view does not run reachability).
     may: MaySet,
     /// The root vocabulary `may` was built over: what a rule's positive
-    /// premises range over ([`MaySet::atom_rows`], entity kinds included).
+    /// premises range over ([`MaySet::atom_rows`](lute_check::fact_env::MaySet::atom_rows), entity kinds included).
     root_vocab: lute_check::RootVocab,
 }
 

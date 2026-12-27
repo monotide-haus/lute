@@ -20,16 +20,16 @@
 //!    state;
 //! 3. the injection ruleset as **named, ordered, pure** functions, each
 //!    unit-testable:
-//!    - [`auto_anchor_on_show`] — a show/stage with no explicit anchor → inject
+//!    - `auto_anchor_on_show` — a show/stage with no explicit anchor → inject
 //!      an anchor (`by = "auto-anchor-on-show"`);
 //!    - [`auto_pose_reset`] — a dirty (pose-changed) character speaking a plain,
 //!      non-stateful line → inject a `posReset` (`by = "auto-pose-reset"`);
-//!    - [`entry_emotion_lookahead`] — on entrance, look ahead for the character's
+//!    - `entry_emotion_lookahead` — on entrance, look ahead for the character's
 //!      first emotion and pre-load that sprite (`by = "entry-emotion-lookahead"`);
 //!    - [`stage_bookkeeping`] — thread `on_stage`/`dirty`/`bg`/`music`, and
 //!      auto-hide sprites left on stage across a scene change (`::bg`), the one
 //!      implicit command this rule emits (`by = "stage-bookkeeping"`);
-//!    - [`stage_clear`] — `::clear` (dsl 0.24.0 §4) takes every character on
+//!    - `stage_clear` — `::clear` (dsl 0.24.0 §4) takes every character on
 //!      stage off it, one hide per character (`by = "stage-clear"`);
 //! 4. [`Provenance`] `{ injected, by, explanation }` on every injected command.
 //!

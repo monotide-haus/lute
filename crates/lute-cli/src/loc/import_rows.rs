@@ -134,7 +134,7 @@ pub(crate) fn parse_csv_rows(text: &str) -> Result<Vec<ImportRow>, String> {
 }
 
 /// Split RFC-4180 text into records of fields — the exact dialect
-/// [`render_csv`]/[`csv_field`] write: `,` separators, `CRLF` (or bare `LF`)
+/// `render_csv`/[`csv_field`](super::export::csv_field) write: `,` separators, `CRLF` (or bare `LF`)
 /// record breaks, `"`-quoted fields with `""` escaping a literal quote, and
 /// quoted fields free to contain separators and newlines.
 ///

@@ -58,7 +58,7 @@ pub struct StageState {
     /// member of this set, which is what keeps a character's FIRST line — an
     /// implicit entrance, and the overwhelmingly common shape — silent.
     ///
-    /// Cleared per character on a re-show ([`stage_bookkeeping_show`]). At a
+    /// Cleared per character on a re-show (`stage_bookkeeping_show`). At a
     /// convergence it is the UNION over the incoming arms ([`StageState::join`]).
     pub exited: BTreeMap<String, Departure>,
     /// Characters on stage on SOME path to here but not provably on every

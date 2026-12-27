@@ -193,8 +193,8 @@ conclude it with its failing premises.
 
 > **Boundary — relational gates are decided conservatively at compile time.**
 > Since dsl 0.20.0, `check --project` decides every `holds(…)`/`count(…)` in a
-> guard from two sets (`crates/lute-check/src/fact_env.rs`,
-> `fact_must.rs`): the project-wide **may** set — every ground fact any seed,
+> guard from two sets (`crates/lute-check/src/fact_env/`,
+> `fact_must/`): the project-wide **may** set — every ground fact any seed,
 > assert, rule, or reserved relation can produce — and the path-sensitive
 > **must** set — the monotone facts that hold on every declared route to the
 > guard. A fact is carried across a document boundary only if every reset that

@@ -23,7 +23,7 @@ pub(crate) fn term_value(t: &RuleTerm, s: &Subst) -> Option<String> {
 }
 
 /// Every binding of `rule`'s positive premises to the rows the checker's
-/// rule evaluation joins them over ([`MaySet::atom_rows`]: `may`'s facts,
+/// rule evaluation joins them over ([`MaySet::atom_rows`](lute_check::fact_env::MaySet::atom_rows): `may`'s facts,
 /// an entity kind's members), extending `seed`, kept when each `=`/`!=`
 /// decided on bound values holds. `None`: not enumerable — a positive
 /// premise over an unbounded relation or open kind, or more than

@@ -99,8 +99,8 @@ pub(crate) fn scalar_text(v: Option<&Json>) -> Option<String> {
 
 /// `hostWrite`'s (and `advanceClock` / `newRun` / `bridgeResult`'s) `writes`
 /// against the project. An `int` path takes, as `value` or `add`, an integer
-/// within `±2^53` — the bound every host-passed `int` has ([`def_args`],
-/// [`validate_bridge`]) — so no write is accepted that the walk then cannot
+/// within `±2^53` — the bound every host-passed `int` has (`def_args`,
+/// `validate_bridge`) — so no write is accepted that the walk then cannot
 /// apply.
 pub(crate) fn resolve_writes(
     p: &ExecProject,

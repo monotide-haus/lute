@@ -30,7 +30,7 @@ struct RootModel {
 impl FixInputs {
     /// Whether each of `files` gets the 0.42 volume migration, decided
     /// before any file is rewritten: its project's folded `volume` domain is
-    /// exactly [`OLD_VOLUME`] in every document that sees one, or — a `.lute`
+    /// exactly `OLD_VOLUME` in every document that sees one, or — a `.lute`
     /// file outside any project — its own frontmatter declares exactly
     /// that. Builds every root's model, so the snapshots read later are the
     /// sources as they were before the run wrote anything.

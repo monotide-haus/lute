@@ -1,7 +1,7 @@
 //! D8: AST normalization BEFORE lowering — (a) `::use` → the component body
 //! inlined as real `Node`s with each `@param` bound (recursive; acyclic per
 //! the checker's E-COMPONENT-CYCLE); (b) `<choice into="run.<path>" …>` → a
-//! synthesized trailing `::set` node (dsl 0.6.0 §2.1: the record sugar IS
+//! synthesized leading `::set` node (dsl 0.6.0 §2.1: the record sugar IS
 //! exactly a `::set{run.<path> = <value>}` appended to the arm).
 //!
 //! Component-sourced regions are wrapped in `__component-begin`/`-end`

@@ -15,7 +15,7 @@ pub(crate) struct DomainRewrite {
 /// Rename renamed domains (`lute_check::renames::RENAMED_DOMAINS`) in project,
 /// schema and plugin YAML (0.41.0 §3.1): a mapping key directly under a
 /// top-level `enums:` / `entities:` block, and the scalar of every `domain:`
-/// type reference. Spans are spliced in place like [`rewrite_yaml_cel`], so
+/// type reference. Spans are spliced in place like [`rewrite_yaml_cel`](super::yaml_cel::rewrite_yaml_cel), so
 /// comments, key order, quoting and layout survive; a second run changes
 /// nothing. An old key whose mapping already declares the new name is kept
 /// and reported instead (renaming it would duplicate the key).

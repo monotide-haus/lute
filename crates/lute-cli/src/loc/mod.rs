@@ -48,12 +48,12 @@
 //! REGENERATED position, spec §4.2/§12). It is reproduced here at the SYNTAX
 //! layer from exactly the same three inputs the addressing pass uses:
 //! - the identity PREFIX — a scene's `{character}.{episodeId}`
-//!   ([`canonical_episode_key`], the shared implementation compile's own prefix
+//!   ([`canonical_episode_key`](lute_check::meta::canonical_episode_key), the shared implementation compile's own prefix
 //!   join calls), the enclosing `<quest id>` for a quest document, or the
 //!   enclosing `<entry id>` for a lore document (dsl 0.19.0 §4) — for a lore
 //!   `<beat>` bundle, its canonical `<document id>.<beat id>` (dsl 0.23.0 §4);
 //! - the line's authored `code` and speaker, rendered through the project's
-//!   [`IdentityTemplates`] (dsl 0.8.0 §9) — never a hardcoded shape, so a
+//!   [`IdentityTemplates`](lute_manifest::project::IdentityTemplates) (dsl 0.8.0 §9) — never a hardcoded shape, so a
 //!   project that retemplated `lineId` exports the ids it actually compiles;
 //! - a choice/hub option's structural `{prefix}.{branchOrHubId}.{optionId}`,
 //!   which the spec fixes and does NOT template.
@@ -97,7 +97,7 @@
 //!
 //! ## `import` — the reverse direction
 //! [`run_import`] canonicalizes one translated export PER LOCALE into a locale
-//! bundle ([`LocaleBundle`]); see its doc comment for the accepted input shapes
+//! bundle ([`LocaleBundle`](lute_compile::locale::LocaleBundle)); see its doc comment for the accepted input shapes
 //! and the `E-LOCALE-BUNDLE` rules.
 //!
 //! ## Word/line report (`report`)
