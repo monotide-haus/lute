@@ -1,9 +1,9 @@
 ---
 title: 콘텐츠 어휘
-description: "컴파일러가 콘텐츠 어휘 슬롯을 선언하고 멤버는 제공하지 않는 방식 — 프로젝트가 감정, 행동, 앵커, 의상, 카메라 프레이밍과 이동, 전환, CG 레이아웃, 시퀀스, 음악 재생, 분위기, VFX 유형과 텍스트 스타일을 선언하는 방법, 세 선언 경로와 우선순위, exits:/stops:/default: 멤버 의미론입니다."
+description: "컴파일러는 콘텐츠 어휘 슬롯을 선언하고 멤버는 제공하지 않습니다. 프로젝트가 감정, 행동, 앵커, 의상, 카메라 프레이밍과 이동, 전환, CG 레이아웃, 시퀀스, 음악 재생, 분위기, VFX 유형과 텍스트 스타일을 선언하는 방법, 세 선언 경로와 우선순위, exits:/stops:/default: 멤버 의미론을 다룹니다."
 ---
 
-Lute는 범용 작성 도구체인이고, 여러분의 게임은 그것을 소비하는 쪽입니다. 따라서 구체적인 감정 목록은 컴파일러에 들어 있지 않습니다 — **컴파일러는 어휘 *슬롯*을 선언하고, 프로젝트가 *멤버*를 선언합니다.** 언어 `0.9.0`부터 내장 `lute.core` 플러그인은 비어 있는 `enums:`만 제공하며, 재정의하거나 반박하거나 우회할 기준 목록은 없습니다.
+Lute는 범용 작성 도구체인이고, 여러분의 게임은 그것을 소비하는 쪽입니다. 따라서 구체적인 감정 목록은 컴파일러에 들어 있지 않습니다. **컴파일러는 어휘 *슬롯*을 선언하고, 프로젝트가 *멤버*를 선언합니다.** 언어 `0.9.0`부터 내장 `lute.core` 플러그인은 비어 있는 `enums:`만 제공하며, 재정의하거나 반박하거나 우회할 기준 목록은 없습니다.
 
 그 결과 거래의 다른 절반도 따라옵니다: **아무것도 선언하지 않은 슬롯을 사용하면 오류입니다.**
 
@@ -39,7 +39,7 @@ plugin's `enums` export before using `emotion`
 
 슬롯 이름과 속성 이름이 다른 경우(`::camera{move}`는 `cameraMove`를 채우고, `::music{playback}`은 `musicPlayback`을 채웁니다) 진단은 슬롯 이름을 사용합니다. 카메라, CG, 의상, 시퀀스 슬롯은 코어가 하드코딩하지 않은 스테이징을 프로젝트가 표현하는 방법입니다. 카메라가 흔들리는 프로젝트는 `cameraMove: [shake]`를 선언하고 `::camera{move="shake"}`를 씁니다. [코어 디렉티브](/ko/language/directives/#연출-어휘는-프로젝트가-소유합니다)를 참고하세요.
 
-**어휘가 아닌 것.** `::cg{display}`와 `::video{display}`는 디렉티브에 인라인으로 선언된 `{ enum: [show, hide] }`를 그대로 사용합니다 — 이는 엔진이 디스패치하는 두 멤버의 짝이지 공유 어휘가 아닙니다. 전달 플래그 `{mono}` / `{os}` / `{vo}`, 예약된 `narrator` 화자, 코어 텍스트 수식자 `:pause` / `:speed`, `::end` 태그는 문법입니다.
+**어휘가 아닌 것.** `::cg{display}`와 `::video{display}`는 디렉티브에 인라인으로 선언된 `{ enum: [show, hide] }`를 그대로 사용합니다. 엔진이 디스패치하는 두 멤버의 짝이며 공유 어휘는 아닙니다. 전달 플래그 `{mono}` / `{os}` / `{vo}`, 예약된 `narrator` 화자, 코어 텍스트 수식자 `:pause` / `:speed`, `::end` 태그는 문법입니다.
 
 ## 어휘 선언
 
@@ -68,9 +68,9 @@ enums:
 
 이 블록으로 가는 경로는 **세 가지**이며, 셋 모두 같은 파서와 같은 검증기를 통과합니다.
 
-1. **인라인** — 사용하는 문서 자체의 프런트매터에 둡니다. `enums:`는 보편적인 프런트매터 키이므로 어떤 문서(씬, 퀘스트, 스키마)든 사용하는 곳에서 바로 어휘를 선언할 수 있습니다. 이것은 단일 파일 작성자와 플레이그라운드에 열려 있는 유일한 경로입니다. 플레이그라운드는 하나의 메모리 문서만 검사하므로 import를 해석할 수 없습니다.
-2. **가져오기** — `uses:` 또는 `extends:`를 통해 도달한 프로젝트 스키마에 둡니다([상태 스키마](/ko/state/schemas/) 및 [가져오기](/ko/language/imports/) 참고). 여러 문서로 된 프로젝트가 선호해야 하는 경로입니다: 루트에서 한 번 선언하고 모든 문서가 같은 멤버에 도달하게 합니다. [`docs/examples/base.schema.yaml`](https://github.com/journeyWorker/lute/blob/main/docs/examples/base.schema.yaml)이 그 예입니다.
-3. **플러그인** — capability 플러그인의 `enums` export에 둡니다([매니페스트](/ko/plugins/manifests/) 참고). 엔진이나 장르 팩이 활성화하는 모든 프로젝트에 어휘를 제공할 때 쓰는 경로입니다. [`showcase.pack`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/plugins/showcase.pack/enums/vocabulary.yaml)이 그 예입니다. 앞의 두 경로와 달리 이 경로는 capability 스냅숏에 나타납니다 — `lute context --json`의 `enums` 아래에 들어가 `capabilitySnapshot`을 바꿉니다. 두 프로젝트 경로는 별도의 `projectEnums` 키 아래에 들어가며 이를 바꾸지 않습니다.
+1. **인라인**: 사용하는 문서 자체의 프런트매터에 둡니다. `enums:`는 보편적인 프런트매터 키이므로 어떤 문서(씬, 퀘스트, 스키마)든 사용하는 곳에서 바로 어휘를 선언할 수 있습니다. 이것은 단일 파일 작성자와 플레이그라운드에 열려 있는 유일한 경로입니다. 플레이그라운드는 하나의 메모리 문서만 검사하므로 import를 해석할 수 없습니다.
+2. **가져오기**: `uses:` 또는 `extends:`를 통해 도달한 프로젝트 스키마에 둡니다([상태 스키마](/ko/state/schemas/) 및 [가져오기](/ko/language/imports/) 참고). 여러 문서로 된 프로젝트가 선호해야 하는 경로입니다: 루트에서 한 번 선언하고 모든 문서가 같은 멤버에 도달하게 합니다. [`docs/examples/base.schema.yaml`](https://github.com/journeyWorker/lute/blob/main/docs/examples/base.schema.yaml)이 그 예입니다.
+3. **플러그인**: capability 플러그인의 `enums` export에 둡니다([매니페스트](/ko/plugins/manifests/) 참고). 엔진이나 장르 팩이 활성화하는 모든 프로젝트에 어휘를 제공할 때 쓰는 경로입니다. [`showcase.pack`](https://github.com/journeyWorker/lute/blob/main/docs/examples/showcase/plugins/showcase.pack/enums/vocabulary.yaml)이 그 예입니다. 앞의 두 경로와 달리 이 경로는 capability 스냅숏에 나타납니다. `lute context --json`의 `enums` 아래에 들어가 `capabilitySnapshot`을 바꿉니다. 두 프로젝트 경로는 별도의 `projectEnums` 키 아래에 들어가며 이를 바꾸지 않습니다.
 
 선언은 프로젝트 루트(`lute.project.yaml`이 있는 디렉터리)별입니다. 형제 루트의 선언은 여러분의 루트 안으로 들어오지 않습니다.
 
@@ -82,7 +82,7 @@ enums:
 
 두 충돌은 서로 다르게 동작하며, 이 차이는 두 번 읽어 볼 가치가 있습니다.
 
-**프로젝트 경로와 플러그인의 충돌은 `E-DOMAIN-DUP`이며, 플러그인이 승리합니다.** 두 프로젝트 경로 모두에 적용됩니다 — 인라인 `enums:` 블록과 가져온 스키마의 선언은 똑같이 취급됩니다. 프로젝트 항목은 삭제되고 보고되며, 이후 값은 플러그인의 멤버에 대해 판정됩니다:
+**프로젝트 경로와 플러그인의 충돌은 `E-DOMAIN-DUP`이며, 플러그인이 승리합니다.** 두 프로젝트 경로 모두에 적용됩니다. 인라인 `enums:` 블록과 가져온 스키마의 선언은 똑같이 취급됩니다. 프로젝트 항목은 삭제되고 보고되며, 이후 값은 플러그인의 멤버에 대해 판정됩니다:
 
 <!-- lute-diagnostics -->
 ```
@@ -100,7 +100,7 @@ error [E-BAD-ENUM] `furious` is not a valid value for `emotion` of `::narrator`
 
 슬롯마다 경로 하나를 고르세요. 코어는 멤버를 제공하지 않으므로, 이 오류는 활성화한 플러그인과 충돌할 때만 발생합니다.
 
-**가져온 항목에 대한 인라인 선언은 충돌이 아닙니다 — 인라인 선언이 이기며, 상위 집합이어야 합니다.** 스키마가 이미 선언한 슬롯을 문서가 다시 선언해 멤버를 *추가*할 수 있고, 그러면 인라인 목록이 적용됩니다. 기반 선언의 멤버를 빼면 `E-EXTENDS-RELATION-SIG`입니다:
+**가져온 항목에 대한 인라인 선언은 충돌이 아닙니다. 인라인 선언이 이기며, 상위 집합이어야 합니다.** 스키마가 이미 선언한 슬롯을 문서가 다시 선언해 멤버를 *추가*할 수 있고, 그러면 인라인 목록이 적용됩니다. 기반 선언의 멤버를 빼면 `E-EXTENDS-RELATION-SIG`입니다:
 
 <!-- lute-diagnostics -->
 ```
@@ -131,7 +131,7 @@ re-declaration must re-declare a superset of the imported base's members
 두 키 모두 아티팩트에 직렬화되지 않습니다. 컴파일러가 이미 멤버 의미론을 `actor.exit`와 방출되는 앵커로 해석했으므로, 엔진에는 런타임 멤버 의미론이 필요 없습니다.
 ## 도구
 
-`lute init`은 `emotion`, `anchor`, `action`, `mood`, `volume`, `musicPlayback`, `vfxType`을 포함한 시작용 어휘를 생성된 씬이 가져오는 `vocabulary.schema.yaml`에 뼈대로 만듭니다 — 규칙이 아니라 여러분이 소유하고 편집하는, 의견이 담긴 템플릿입니다. 프로젝트가 카메라, CG, 의상, 시퀀스, 텍스트 스타일 중 하나를 처음 스테이징할 때 해당 슬롯을 추가하세요.
+`lute init`은 `emotion`, `anchor`, `action`, `mood`, `volume`, `musicPlayback`, `vfxType`을 포함한 시작용 어휘를 생성된 씬이 가져오는 `vocabulary.schema.yaml`에 뼈대로 만듭니다. 규칙이 아니라 여러분이 소유하고 편집하는, 의견이 담긴 템플릿입니다. 프로젝트가 카메라, CG, 의상, 시퀀스, 텍스트 스타일 중 하나를 처음 스테이징할 때 해당 슬롯을 추가하세요.
 
 `lute doctor --project <DIR>`는 루트가 선언한 슬롯을 멤버 의미론과 함께 인라인으로 보고합니다:
 
@@ -156,7 +156,7 @@ lute doctor — demo
 
 아무것도 선언하지 않는 루트는 `vocabulary slots declared: none`을 보고합니다.
 
-`uses:`/`extends:`를 통해 인라인으로 선언하거나 도달하는 프로젝트에서는 컴파일된 아티팩트의 `enums` 배열이 채워집니다 — 아티팩트가 자신이 컴파일된 어휘를 자체적으로 설명하게 됩니다. 플러그인이 제공하는 어휘는 그 배열에 나타나지 않습니다. 그것은 capability 표면이며, 대신 `capabilitySnapshot`과 `lute context --json`의 `enums`에 나타납니다. 어느 쪽이든 아티팩트-*콘텐츠* 변경일 뿐입니다: 어휘 작업은 IR 필드를 추가하거나 이름을 바꾸거나 옮기지 않습니다. (`irVersion`은 `"0.10.0"`으로 읽히며, 그 번호가 담는 형태 변화는 어휘와 무관한 단일 provenance 필드 이름 변경입니다.)
+`uses:`/`extends:`를 통해 인라인으로 선언하거나 도달하는 프로젝트에서는 컴파일된 아티팩트의 `enums` 배열이 채워집니다. 아티팩트가 자신이 컴파일된 어휘를 자체적으로 설명하게 됩니다. 플러그인이 제공하는 어휘는 그 배열에 나타나지 않습니다. 그것은 capability 표면이며, 대신 `capabilitySnapshot`과 `lute context --json`의 `enums`에 나타납니다. 어느 쪽이든 아티팩트-*콘텐츠* 변경일 뿐입니다: 어휘 작업은 IR 필드를 추가하거나 이름을 바꾸거나 옮기지 않습니다. (`irVersion`은 `"0.10.0"`으로 읽히며, 그 번호가 담는 형태 변화는 어휘와 무관한 단일 provenance 필드 이름 변경입니다.)
 
 ## 알려진 제한: 컴포넌트 본문은 가져오는 문서에 대해 해석됩니다
 
@@ -177,7 +177,7 @@ failed: s.lute (2 error(s), 0 warning(s))
 
 진단은 `::use` 위치, 즉 가져오는 문서의 프런트매터에 걸리며, 컴포넌트와 그 파일 이름을 지정하는 접두사가 붙습니다.
 
-**어휘 import는 소비자가 소유합니다.** 실질적인 규칙은 이렇습니다: 선언을 프로젝트 루트에 두고 씬과 컴포넌트가 모두 같은 선언에 도달하게 하세요. `docs/examples`가 이 방식을 씁니다. *컴포넌트 스키마* 표면 — 컴포넌트가 자체 import를 선언하고 `::use`가 그것을 확장으로 가져오는 방식 — 은 별도로 제출된 이름 붙은 향후 방향이며, 이번 릴리스에는 포함되지 않습니다.
+**어휘 import는 소비자가 소유합니다.** 실질적인 규칙은 이렇습니다: 선언을 프로젝트 루트에 두고 씬과 컴포넌트가 모두 같은 선언에 도달하게 하세요. `docs/examples`가 이 방식을 씁니다. *컴포넌트 스키마* 표면(컴포넌트가 자체 import를 선언하고 `::use`가 그것을 확장으로 가져오는 방식)은 별도로 제출된 이름 붙은 향후 방향이며, 이번 릴리스에는 포함되지 않습니다.
 
 이는 검사 차이가 아니라 *범위 지정*의 한계입니다. 모든 콘텐츠 줄 규칙은 이제 두 경로 모두에서 실행됩니다. `0.9.0`은 예전에는 루트에서만 실행되던 `check()`의 다섯 단계를 닫았으므로, 이제 컴포넌트 본문이 `::use`를 통해 조용히 검사를 통과하지 않고 씬 수준에서 같은 줄을 보고합니다. [컴포넌트와 extends](/ko/language/components-and-extends/)를 참고하세요.
 

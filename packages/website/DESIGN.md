@@ -123,7 +123,7 @@ components:
 
 **Creative North Star: "The Open Gamebook"**
 
-The site is a printed choose-your-path book. Interior pages are bright newsprint white printed in one black ink; three cover inks (bottle green, cadmium red, ultramarine) own whole regions — the spine, numeral cells, full-bleed chapter fields — rather than sprinkling accents. Every way forward is a numbered "turn to" line, every list of facts is a ruled adventure-sheet row, and every heading carries its section number.
+The site is a printed choose-your-path book. Interior pages are bright newsprint white printed in one black ink; three cover inks (bottle green, cadmium red, ultramarine) own whole regions (the spine, numeral cells, full-bleed chapter fields) rather than sprinkling accents. Every way forward is a numbered "turn to" line, every list of facts is a ruled adventure-sheet row, and every heading carries its section number.
 
 The landing is one open spread measured off a 1536 × 1024 comp: a green spine on the left, the page in the middle, an adventure sheet on the right with ruled boxes and a code-drawn checker's seal. The docs are the book's interior: the same spine becomes Starlight's numbered sidebar, titles and h2s are numbered, asides are sheet notes, pagination is turn-to rows. Light is the printed book; dark docs are night reading on a near-black ground. The landing always prints light.
 
@@ -152,9 +152,9 @@ Newsprint white and one black ink, with three opaque cover inks that each own a 
 - **Ultramarine**: the full blue field section on the landing; data in code. `blue-tint` is its wash.
 
 ### Neutral
-- **Paper** — page ground and ink-on-cover text. **Paper 2** — code frames and docs inline code ground in light.
-- **Ink** — all text, rules, the install bar. **Ink 2 / Ink 3** — secondary text; Ink 3 prints the struck-through previous value and the declared default on sheet boxes.
-- **Night Ground / Night Print** — dark docs ground and text; **Night Green** and **Night Red** are the cover inks lifted to read on it.
+- **Paper**: page ground and ink-on-cover text. **Paper 2**: code frames and docs inline code ground in light.
+- **Ink**: all text, rules, the install bar. **Ink 2 / Ink 3**: secondary text; Ink 3 prints the struck-through previous value and the declared default on sheet boxes.
+- **Night Ground / Night Print**: dark docs ground and text; **Night Green** and **Night Red** are the cover inks lifted to read on it.
 
 ### Named Rules
 **The Cover Ink Rule.** Green, red and blue fill a region (spine, numeral cell, field section) or nothing. On a field, the field's ink becomes the text's ground and paper becomes the spot.
@@ -200,7 +200,7 @@ Flat. No shadows anywhere: Starlight's search dialog, mobile TOC dropdown and ex
 
 ## Shapes
 
-Square corners throughout (0px, enforced on search, selects, code, kbd, asides, TOC toggle, code frames). Rules are 1px (landing: `max(1px, 1.5u)`); short 2u spine/sheet rules mark divisions. The single circle is the checker's seal — a code-drawn double ring with text on arcs, rotated −6°. Arrows are drawn SVG (`TurnArrow`), not glyph icons.
+Square corners throughout (0px, enforced on search, selects, code, kbd, asides, TOC toggle, code frames). Rules are 1px (landing: `max(1px, 1.5u)`); short 2u spine/sheet rules mark divisions. The single circle is the checker's seal, a code-drawn double ring with text on arcs, rotated −6°. Arrows are drawn SVG (`TurnArrow`), not glyph icons.
 
 ## Components
 
@@ -221,7 +221,7 @@ Square corners throughout (0px, enforced on search, selects, code, kbd, asides, 
 - Ruled square boxes, Caslon term over a hairline, value below in lining figures. A declared default shows in Ink 3 italic; a change strikes the previous value and writes the new one in green 700 with the write-in tick.
 
 ### Ledger rows
-- Two-column ruled rows (13em term / text) with 1px rules top and bottom — used instead of cards. Tables likewise: ruled, never boxed.
+- Two-column ruled rows (13em term / text) with 1px rules top and bottom, used instead of cards. Tables likewise: ruled, never boxed.
 
 ### Asides (docs)
 - Ruled box; title is a filled mono cell overlapping the corner. Note = ink cell, tip = green, caution = red outline (red-ink text), danger = red fill. Icons hidden.
