@@ -172,7 +172,8 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   }
   const scheduler = options.scheduler;
   const presenterPaced = options.linePacing === "presenter";
-  const settings = yield* SubscriptionRef.get(options.profile.settings);
+  // The settings in force; `settings.apply` replaces them.
+  const live = { settings: yield* SubscriptionRef.get(options.profile.settings) };
   const view = yield* SubscriptionRef.make<PlayerView>({
     flow: "boot",
     story: "running",
@@ -210,7 +211,6 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const voiceWaiters = new Map<string, Deferred.Deferred<void>>();
   const voiceEnded = new Set<string>();
   let idleOptions: ReadonlyArray<{ readonly label: string; readonly input: Input }> = [];
-  let currentSettings = settings;
   // Spec 0.47.0 §2.2: the bundle's locales; a saved locale it does not carry reads source text.
   const { source: sourceLocale, locales } = bundleLocales(options.bundle);
   const localeOf = (value: Settings): string =>
@@ -392,7 +392,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       const backlog = yield* SubscriptionRef.get(options.session.backlog);
       const last = backlog.at(-1);
       const label =
-        last === undefined ? "Save" : localizedEntry(last, localeOf(currentSettings)).text;
+        last === undefined ? "Save" : localizedEntry(last, localeOf(live.settings)).text;
       const thumbnail = yield* options.presenter.capture;
       yield* options.saves.save(slot, {
         project: options.session.fingerprint,
@@ -417,7 +417,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
 
   const playBatch = Effect.fn("Lute.Player.Director.playBatch")(function* (output: Output) {
     const read = yield* SubscriptionRef.get(options.profile.readLines);
-    const locale = localeOf(currentSettings);
+    const locale = localeOf(live.settings);
     const resolved = yield* factory.fromOutput(output, read, locale);
     const localized = { output, read, locale, cues: resolved };
     batchCues = localized;
@@ -453,7 +453,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       presenter: options.presenter,
       audio: options.audio,
       bindings: options.bindings,
-      settings: currentSettings,
+      settings: live.settings,
       voiceEnded: markVoiceEnded,
     };
     if (
@@ -628,7 +628,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
         return Effect.succeed({ _tag: "Menu" });
       case "backlog":
         return Effect.map(SubscriptionRef.get(options.session.backlog), (entries): ScreenModel => {
-          const locale = localeOf(currentSettings);
+          const locale = localeOf(live.settings);
           return {
             _tag: "Backlog",
             entries: entries.map((entry) => localizedEntry(entry, locale)),
@@ -647,14 +647,14 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           Effect.map((saves): ScreenModel => ({
             _tag: "SaveLoad",
             mode: overlay,
-            locale: localeOf(currentSettings),
+            locale: localeOf(live.settings),
             ...saves,
           })),
         );
       case "settings":
         return Effect.succeed({
           _tag: "Settings",
-          settings: { ...currentSettings, locale: localeOf(currentSettings) },
+          settings: { ...live.settings, locale: localeOf(live.settings) },
           locales,
         });
       case "confirm":
@@ -730,7 +730,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
           autoFiber = yield* Effect.forkScoped(
             Effect.gen(function* () {
               if (command.waitVoice && lineId !== undefined) yield* awaitVoice(lineId);
-              yield* Effect.sleep(seconds(currentSettings.autoDelay) * 1000);
+              yield* Effect.sleep(seconds(live.settings.autoDelay) * 1000);
               yield* offerEvent({ type: "auto.elapsed" });
               yield* Effect.yieldNow;
             }),
@@ -774,7 +774,7 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
               ),
             );
       case "choice.show": {
-        const locale = localeOf(currentSettings);
+        const locale = localeOf(live.settings);
         const view = () => factory.choiceView(command.await, locale);
         return choiceMenu.show(view, SubscriptionRef.get(countdownRef));
       }
@@ -889,15 +889,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       case "settings.apply":
         return Effect.gen(function* () {
           yield* options.profile.updateSettings(command.settings);
-          currentSettings = yield* SubscriptionRef.get(options.profile.settings);
+          live.settings = yield* SubscriptionRef.get(options.profile.settings);
           const running = batchCues;
-          const locale = localeOf(currentSettings);
+          const locale = localeOf(live.settings);
           if (running !== undefined && running.locale !== locale) {
             running.cues = yield* factory.fromOutput(running.output, running.read, locale);
             running.locale = locale;
           }
-          yield* options.presenter.applySettings(currentSettings);
-          yield* options.audio.setVolumes(currentSettings.volumes);
+          yield* options.presenter.applySettings(live.settings);
+          yield* options.audio.setVolumes(live.settings.volumes);
         });
       case "voice.replay":
         return replayVoice(command.voiceKey);
@@ -968,15 +968,15 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
   const processor = yield* Effect.forkScoped(process);
   yield* Effect.forkScoped(Stream.runForEach(options.presenter.actions, act));
   actor.start();
-  yield* options.presenter.applySettings(currentSettings);
-  yield* options.audio.setVolumes(currentSettings.volumes);
+  yield* options.presenter.applySettings(live.settings);
+  yield* options.audio.setVolumes(live.settings.volumes);
   const occupiedSlots = yield* options.saves.occupied;
   const resumableSlots = (yield* options.saves.list).map(({ slot }) => slot).filter(isResumable);
   actor.send({
     type: "boot.ready",
     occupiedSlots,
     resumableSlots,
-    skipMode: currentSettings.skipMode,
+    skipMode: live.settings.skipMode,
     confirmsLines: options.presenter.confirmsLines === true,
   });
   yield* updateView;
