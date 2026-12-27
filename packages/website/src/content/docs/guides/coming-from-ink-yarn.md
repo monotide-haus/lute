@@ -21,17 +21,17 @@ a scene, which is what lets it prove that none of them dead-ends.
 | Ink | Yarn Spinner | Lute |
 |---|---|---|
 | `=== knot ===` | a node (`title:` … `===`) | a scene: its own `.lute` file, `kind: scene` and `id:` in the frontmatter |
-| `= stitch` | — | a `## heading` section inside the scene (a section is not a jump target) |
+| `= stitch` | none | a `## heading` section inside the scene (a section is not a jump target) |
 | `-> knot`, to the next part of the story | `<<jump Node>>` | another scene that answers an occasion (`on:`), ordered by `after:` or `chapters:` |
 | `-> knot`, back to a menu the player returns to | `<<jump>>` back to a hub node | a `<hub>`: after each choice it asks again, until an `exit` choice |
-| `-> label`, to a labelled gather further down | — | `::jump{to="label"}` to a `::label{name="label"}` further down |
+| `-> label`, to a labelled gather further down | none | `::jump{to="label"}` to a `::label{name="label"}` further down |
 | `-> label`, back to an earlier gather, repeated | `<<jump>>` back to the start of a retry | `::jump{to="label" max="3"}` to an earlier `::label`, at most `max` times (0.51); see [Loops and back-diverts](#loops-and-back-diverts) |
 | `* [choice]`, once only | `-> option <<once>>` | a hub `<choice … once>`; a `<branch>` asks only once anyway |
 | `+ [choice]`, sticky | `-> option` | a plain `<choice>` in a `<hub>` |
 | `- gather` | the lines after the options | the lines after `</branch>`, which run whichever choice was taken |
 | `VAR oil = 1` | `<<declare $oil = 1>>` | `run.oil: { type: int, default: 1 }` under `state:`, in a schema or the frontmatter |
-| `CONST MAX = 5` | — | a def under `defs:`, read as `@MAX` |
-| `LIST mood = calm, stormy` | — | a path typed by an enum: `run.mood: { type: { enum: [calm, stormy] }, default: calm }` |
+| `CONST MAX = 5` | none | a def under `defs:`, read as `@MAX` |
+| `LIST mood = calm, stormy` | none | a path typed by an enum: `run.mood: { type: { enum: [calm, stormy] }, default: calm }` |
 | `~ oil = oil + 2` | `<<set $oil to $oil + 2>>` | `::set{run.oil += 2}` |
 | `{oil}` in text | `{$oil}` in text | `{{run.oil}}` |
 | `{oil > 0: text}` | `<<if $oil > 0>>` | a guarded line: `@narrator{when="run.oil > 0"}: text` |
@@ -41,12 +41,12 @@ a scene, which is what lets it prove that none of them dead-ends.
 | visit count `{knot}`, `{knot > 2}` | `visited_count("Node")` | an `int` path you `::set{… += 1}`; `visited('<id>')` is only true or false |
 | `-> DONE` | `<<stop>>` | `::end`, or simply the end of the scene |
 | `-> END` | the end of the story | a schema `terminal:` condition that a `::set` makes true ([below](#ending-the-story)) |
-| a tunnel, `-> knot ->` | — | a component: `::use{component="…"}` |
+| a tunnel, `-> knot ->` | none | a component: `::use{component="…"}` |
 | `INCLUDE` | several `.yarn` files | a project: every `.lute` file under `lute.project.yaml`, shared state in schemas imported with `uses:` |
-| — | node group (`when:` headers) | several scenes answering one occasion, each with its own `when:`; the eligible one with the highest `priority:` plays ([Beats](/language/beats/)) |
-| — | `when: once`, `when: always` | the `once:` key: `once: run` (the default), `once: user`, `once: false` |
+| none | node group (`when:` headers) | several scenes answering one occasion, each with its own `when:`; the eligible one with the highest `priority:` plays ([Beats](/language/beats/)) |
+| none | `when: once`, `when: always` | the `once:` key: `once: run` (the default), `once: user`, `once: false` |
 | `# tag` | `#tag` | no free-form line tags ([below](#comments-and-tags)) |
-| — | `#line:…`, a localisation line id | a content line's `code=`: `@narrator{code="0010"}: …`, which `lute tag` fills in; the compiled `lineId` is built from it ([Dialogue & cast](/language/dialogue-and-cast/)) |
+| none | `#line:…`, a localisation line id | a content line's `code=`: `@narrator{code="0010"}: …`, which `lute tag` fills in; the compiled `lineId` is built from it ([Dialogue & cast](/language/dialogue-and-cast/)) |
 
 ## A knot, ported
 
@@ -241,8 +241,8 @@ same priority. [Connect scenes into a story](/getting-started/connect-scenes/) b
 
 Inside a scene, `::jump{to="…"}` jumps to a `::label{name="…"}` in the same document. Without
 `max` it only goes forward; a menu the player comes back to is a `<hub>`, and a scene that plays
-again answers its occasion again. A `## heading` section is not a jump target — not even
-one with a `{#id}` suffix, which is stable identity metadata only — so put a `::label` under the
+again answers its occasion again. A `## heading` section is not a jump target, not even
+one with a `{#id}` suffix (that id is stable identity metadata only), so put a `::label` under the
 heading you want to reach. Neither is a choice id (Ink's labelled choice `* (inside)`): a choice
 id names the pick, not a place in the text.
 
@@ -272,8 +272,8 @@ or in a body around it, through `<choice>` and `<match>` arm bodies only, so a l
 `<hub>` option, an `<on>` or `<objective>` (`E-JUMP-LOOP-SCOPE`); the top-level `##` sections of a
 document are one body, so a loop may span them (0.53). A loop is entered only at its label
 (`E-JUMP-INTO-LOOP`); and loops nest, never overlap (`E-JUMP-LOOP-CROSS`). A jump
-back to a different scene is still an occasion, not a jump. When the player decides when to stop —
-"ask again until I leave" — use a `<hub>`; see [a hub, or a loop](/language/choices-and-hubs/#a-hub-or-a-loop).
+back to a different scene is still an occasion, not a jump. When the player decides when to stop
+("ask again until I leave"), use a `<hub>`; see [a hub, or a loop](/language/choices-and-hubs/#a-hub-or-a-loop).
 
 `visited('<scene id>')` asks whether a scene has ever been presented. It is true or false, not
 a count, and it covers the whole save: it stays true after a new run starts.
