@@ -73,7 +73,11 @@ export class VideoLayer {
       return Effect.void;
     }
     const play = resource.play();
-    if (!blocking) return Effect.promise(() => play.then(() => undefined).catch(() => undefined));
+    if (!blocking)
+      // A refused or interrupted play leaves the picture still and the story goes on.
+      return Effect.tryPromise(() => play).pipe(
+        Effect.ignore({ log: "Debug", message: "video did not play" }),
+      );
     return Effect.callback<void>((resume) => {
       const finish = (): void => resume(Effect.succeed(undefined));
       resource.addEventListener("ended", finish, { once: true });

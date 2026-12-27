@@ -1,7 +1,12 @@
 import { access, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import * as Schema from "effect/Schema";
 
 type JsonSchema = any;
+/** A schema file is a JSON object; what is in it is read by shape below. */
+const readSchemaFile = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)),
+);
 const root = resolve(import.meta.dir, "../../..");
 
 const cargoManifest = Bun.TOML.parse(await readFile(resolve(root, "Cargo.toml"), "utf8")) as {
@@ -42,7 +47,7 @@ for (const path of generationTable.flatMap((entry) => entry.inputPaths)) {
 }
 const schemaPaths = generationTable[0].inputPaths;
 const schemas = await Promise.all(
-  schemaPaths.map(async (path) => JSON.parse(await readFile(path, "utf8")) as JsonSchema),
+  schemaPaths.map(async (path) => readSchemaFile(await readFile(path, "utf8"))),
 );
 const defs = new Map<string, JsonSchema>();
 const canonical = (value: unknown): unknown => {
@@ -516,7 +521,7 @@ for (const [name, definition] of defs) {
 }
 lines.push(...definitionLines("Snapshot", schemas[1]!, "#", false));
 await writeFile(generationTable[0].outputPath, `${lines.join("\n")}\n`, "utf8");
-const irSchema = JSON.parse(await readFile(generationTable[1].inputPaths[0], "utf8")) as JsonSchema;
+const irSchema = readSchemaFile(await readFile(generationTable[1].inputPaths[0], "utf8"));
 const irDefs = new Map<string, JsonSchema>(
   Object.entries(irSchema.$defs as Record<string, JsonSchema>),
 );
@@ -550,9 +555,7 @@ irLines.push(...commandFormatted.slice(1));
 irLines[irLines.length - 1] += ";";
 irLines.push("export type Command = typeof Command.Type;", "");
 await writeFile(generationTable[1].outputPath, `${irLines.join("\n")}\n`, "utf8");
-const bindingsSchema = JSON.parse(
-  await readFile(generationTable[2].inputPaths[0], "utf8"),
-) as JsonSchema;
+const bindingsSchema = readSchemaFile(await readFile(generationTable[2].inputPaths[0], "utf8"));
 const bindingDefs = new Map<string, JsonSchema>(
   Object.entries(bindingsSchema.$defs as Record<string, JsonSchema>),
 );

@@ -43,12 +43,8 @@ export function mountBook(book: HTMLElement): void {
       if (String(i + 1) === n) a.setAttribute("aria-current", "location");
       else a.removeAttribute("aria-current");
     });
-    const sealLines: string[] = section.dataset.proofSeal
-      ? JSON.parse(section.dataset.proofSeal)
-      : firstSeal;
-    const noteLines: string[] = section.dataset.proofNote
-      ? JSON.parse(section.dataset.proofNote)
-      : firstNote;
+    const sealLines = section.dataset.proofSeal?.split("\n") ?? firstSeal;
+    const noteLines = section.dataset.proofNote?.split("\n") ?? firstNote;
     if (seal) {
       seal.querySelectorAll<HTMLElement>("[data-seal-line]").forEach((line, i) => {
         swapText(line, sealLines[i] ?? "");

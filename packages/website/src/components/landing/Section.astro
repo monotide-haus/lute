@@ -21,8 +21,8 @@ const { n, id, title, tone, proof } = Astro.props;
   id={id}
   class:list={["gb-sec", "gb-chapter", `gb-tone-${tone}`]}
   data-section={n}
-  data-proof-seal={JSON.stringify(proof.seal)}
-  data-proof-note={JSON.stringify(proof.note)}
+  data-proof-seal={proof.seal.join("\n")}
+  data-proof-note={proof.note.join("\n")}
   tabindex="-1"
   aria-labelledby={`${id}-title`}
 >

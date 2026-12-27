@@ -100,24 +100,7 @@
       "issue": "monotide-haus/lute#465"
     }
   },
-  "no-ambient-time": {
-    "packages/player-web/src/input/map.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/player-web/src/ui/widgets/base.ts": {
-      "count": 2,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
   "no-direct-tsc": {
-    ".github/workflows/test.yml": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
     "packages/player-web/scripts/build.ts": {
       "count": 1,
       "expires": "2027-01-31",
@@ -130,25 +113,6 @@
     },
     "packages/runtime/scripts/build.ts": {
       "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
-  "no-effect-promise": {
-    "packages/player-web/src/scene/videoLayer.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    }
-  },
-  "no-json-parse": {
-    "packages/runtime/scripts/contract-codegen.ts": {
-      "count": 3,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/website/src/components/landing/book-client.ts": {
-      "count": 2,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     }
@@ -200,7 +164,7 @@
       "issue": "monotide-haus/lute#465"
     },
     "packages/player-web/src/scene/videoLayer.ts": {
-      "count": 2,
+      "count": 1,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
@@ -279,7 +243,7 @@
       "issue": "monotide-haus/lute#465"
     },
     "packages/runtime/scripts/contract-codegen.ts": {
-      "count": 30,
+      "count": 27,
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
