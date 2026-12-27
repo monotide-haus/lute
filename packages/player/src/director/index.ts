@@ -444,7 +444,9 @@ export const make = Effect.fn("Lute.Player.Director.make")(function* (options: D
       .delete(slot)
       .pipe(Effect.andThen(offerEvent({ type: "slot.occupied", slot, occupied: false })));
 
-  const playBatch = Effect.fn("Lute.Player.Director.playBatch")(function* (output: Output) {
+  const playBatch: (output: Output) => Effect.Effect<void, never, Scope.Scope> = Effect.fn(
+    "Lute.Player.Director.playBatch",
+  )(function* (output: Output) {
     const read = yield* SubscriptionRef.get(options.profile.readLines);
     const locale = localeOf(live.settings);
     const resolved = yield* factory.fromOutput(output, read, locale);
