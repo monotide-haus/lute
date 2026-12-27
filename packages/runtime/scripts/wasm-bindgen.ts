@@ -55,7 +55,9 @@ export const reportedVersion = (command: string): string | undefined => {
   try {
     const result = Bun.spawnSync([command, "--version"], { stdout: "pipe", stderr: "pipe" });
     return result.exitCode === 0 ? result.stdout.toString().trim() : undefined;
-  } catch {
+  } catch (error) {
+    // Not runnable reads as absent: the caller prints the install hint.
+    console.debug(`${command} --version did not run`, error);
     return undefined;
   }
 };

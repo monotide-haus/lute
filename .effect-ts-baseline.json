@@ -188,16 +188,6 @@
       "expires": "2027-01-31",
       "issue": "monotide-haus/lute#465"
     },
-    "packages/runtime/scripts/contract-codegen.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
-    "packages/runtime/scripts/wasm-bindgen.ts": {
-      "count": 1,
-      "expires": "2027-01-31",
-      "issue": "monotide-haus/lute#465"
-    },
     "packages/website/src/components/landing/book-client.ts": {
       "count": 1,
       "expires": "2027-01-31",

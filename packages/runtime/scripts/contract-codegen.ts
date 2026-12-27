@@ -41,9 +41,11 @@ const generationTable = [
   },
 ] as const;
 for (const path of generationTable.flatMap((entry) => entry.inputPaths)) {
-  await access(path).catch(() => {
-    throw new Error(`missing contract schema input: ${path}`);
-  });
+  try {
+    await access(path);
+  } catch (cause) {
+    throw new Error(`missing contract schema input: ${path}`, { cause });
+  }
 }
 const schemaPaths = generationTable[0].inputPaths;
 const schemas = await Promise.all(
