@@ -41,8 +41,8 @@ scripts/check-release-workflow-safety.py):
    lute-lang.vercel.app).
 
 3. Documentation status inventory:
-   - every Markdown document under `docs/proposals`, `docs/design`, and
-     `docs/superpowers` carries exactly one machine-readable `status:` marker;
+   - every Markdown document under `docs/proposals`, `docs/design`, `docs/records`,
+     and `docs/superpowers` carries exactly one machine-readable `status:` marker;
    - marker values are limited to Draft, Accepted, Implemented, Superseded,
      and Rejected; and
    - the marker is reported with its file and line when malformed or absent.
@@ -297,6 +297,7 @@ def extract_const(path: pathlib.Path, name: str) -> str:
 STATUS_ROOTS = (
     ROOT / "docs/proposals",
     ROOT / "docs/design",
+    ROOT / "docs/records",
     ROOT / "docs/superpowers",
 )
 ALLOWED_DOC_STATUSES = {"Draft", "Accepted", "Implemented", "Superseded", "Rejected"}
@@ -607,7 +608,7 @@ def main() -> int:
         f"llms-full.txt and {len(pages)} docs page(s) all read "
         f"{lang_version}; {ir_schema_links} IR-schema link(s) checked; "
         f"canonical domain is coherent; {status_count} status-marked docs "
-        f"under proposals/design/superpowers."
+        f"under proposals/design/records/superpowers."
     )
     print("check-docs-consistency: example roots for CI check --project:")
     for r in roots:

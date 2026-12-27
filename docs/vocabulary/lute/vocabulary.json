@@ -1,5 +1,5 @@
 {
-  "$schema": "./vocabulary.schema.json",
+  "$schema": "../../../schemas/docs/vocabulary.schema.json",
   "schemaVersion": 1,
   "scheme": {
     "id": "lute",

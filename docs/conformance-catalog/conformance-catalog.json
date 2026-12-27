@@ -1,5 +1,5 @@
 {
-  "$schema": "./conformance-catalog.schema.json",
+  "$schema": "../../schemas/docs/conformance-catalog.schema.json",
   "schemaVersion": 1,
   "fixtureFiles": [
     {

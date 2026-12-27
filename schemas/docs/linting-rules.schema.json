@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/linting-rules/linting-rules.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/linting-rules.schema.json",
   "title": "Lute linting reference data",
   "description": "Configuration keys, custom rule fields, metric tables, node and pair rules, core lint rules, codes, and exit codes.",
   "type": "object",

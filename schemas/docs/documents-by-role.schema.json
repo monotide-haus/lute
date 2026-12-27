@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/journeyWorker/lute/docs/documents-by-role/documents-by-role.schema.json",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/documents-by-role.schema.json",
   "title": "Documents by role",
   "description": "Role-based entry map for Lute normative specifications and overview companions.",
   "type": "object",

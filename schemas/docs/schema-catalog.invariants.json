@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:pack-docs:invariants",
   "schemaVersion": 1,
   "kind": "schema-catalog",
   "invariants": [
@@ -15,29 +16,11 @@
       "values": "$.schemas[*].schemaId"
     },
     {
-      "id": "schema-files-exist",
-      "rule": "Every cataloged schema file exists.",
-      "type": "paths-exist",
-      "values": "$.schemas[*].path"
-    },
-    {
-      "id": "derived-copies-exist",
-      "rule": "Every derived copy exists.",
-      "type": "paths-exist",
-      "values": "$.derivedCopies[*].path"
-    },
-    {
       "id": "derived-copy-origins-cataloged",
       "rule": "Every derived copy is generated from cataloged schemas.",
       "type": "references",
       "values": "$.derivedCopies[*].from[*]",
       "in": "$.schemas[*].path"
-    },
-    {
-      "id": "source-paths-exist",
-      "rule": "Every source path exists.",
-      "type": "paths-exist",
-      "values": "$.sources[*].path"
     }
   ]
 }

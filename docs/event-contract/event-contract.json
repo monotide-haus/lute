@@ -1,5 +1,5 @@
 {
-  "$schema": "./event-contract.schema.json",
+  "$schema": "../../schemas/docs/event-contract.schema.json",
   "schemaVersion": 1,
   "inputs": [
     {

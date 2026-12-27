@@ -1,5 +1,5 @@
 {
-  "$schema": "./example-games.schema.json",
+  "$schema": "../../schemas/docs/example-games.schema.json",
   "schemaVersion": 1,
   "games": [
     {
