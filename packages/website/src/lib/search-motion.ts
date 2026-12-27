@@ -26,7 +26,8 @@ document.addEventListener(
     if (host.querySelector(".lute-search-ghost") !== null) return;
     const hostBox = host.getBoundingClientRect();
     const box = drawer.getBoundingClientRect();
-    const ghost = drawer.cloneNode(true) as HTMLElement;
+    const ghost = drawer.cloneNode(true);
+    if (!(ghost instanceof HTMLElement)) return;
     ghost.classList.add("lute-search-ghost");
     ghost.setAttribute("aria-hidden", "true");
     ghost.removeAttribute("id");

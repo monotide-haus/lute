@@ -122,18 +122,20 @@ export class Camera {
    * default motion (a short fade under reduced motion) and does not hold
    * the story.
    */
-  readonly stage = (cue: CameraCue, instant: boolean): Effect.Effect<void> =>
-    cue.move !== undefined
+  readonly stage = (cue: CameraCue, instant: boolean): Effect.Effect<void> => {
+    const { move } = cue;
+    return move !== undefined
       ? Effect.andThen(
           this.supersede,
           Effect.sync(() => {
             this.rest();
             this.apply(cue.framing, cue.focus);
           }),
-        ).pipe(Effect.andThen(Effect.suspend(() => this.move(cue.move!, cue.duration, instant))))
+        ).pipe(Effect.andThen(Effect.suspend(() => this.move(move, cue.duration, instant))))
       : cue.transition === undefined && cue.duration === undefined && !instant
         ? this.reframe(cue)
         : this.transition(cue, cue.transition, instant);
+  };
 
   /** The default change of framing: nothing authored how, so the camera glides (fades, if reduced). */
   private readonly reframe = (cue: CameraCue): Effect.Effect<void> =>

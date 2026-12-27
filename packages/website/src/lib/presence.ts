@@ -58,7 +58,8 @@ export const crossfade = (el: HTMLElement, update: () => void): void => {
   const parent = el.offsetParent;
   if (!(parent instanceof HTMLElement) || el.hidden) return update();
   const before = el.innerHTML;
-  const ghost = el.cloneNode(true) as HTMLElement;
+  const ghost = el.cloneNode(true);
+  if (!(ghost instanceof HTMLElement)) return update();
   update();
   if (el.innerHTML === before) return;
   const { enter, exit, easeIn, easeOut } = motion();
