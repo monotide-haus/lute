@@ -452,7 +452,6 @@ export class PixiPresenter implements Presenter {
     remaining: Stream.Stream<number>,
   ): Effect.Effect<string> =>
     this.choice.show(choice, remaining).pipe(
-      Effect.catch(() => Effect.succeed("")),
       Effect.tap((option) =>
         Effect.sync(() => {
           Effect.runSync(PubSub.publish(this.choiceActions, { type: "choose", option }));
