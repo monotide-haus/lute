@@ -124,9 +124,9 @@ Each expansion's lines carry their own text under their own [component-scoped](#
 
 | `lineId` | Text |
 |---|---|
-| `harbor.wake.cheers#1.mira_0010` | To the harbor! |
+| `harbor.wake.cheers#1.mira_0010` | <samp>To the harbor!</samp> |
 | `harbor.wake.cheers#1.oskar_0010` | To the harbor. |
-| `harbor.wake.cheers#2.mira_0010` | To absent friends! |
+| `harbor.wake.cheers#2.mira_0010` | <samp>To absent friends!</samp> |
 | `harbor.wake.cheers#2.oskar_0010` | To absent friends. |
 
 A translator or a voice actor therefore gets `To absent friends!` as a line of its own, not a
@@ -425,8 +425,7 @@ already beaten in one line:
 ::use{component="trainerBattle" who="lassMina" intro="You look strong, {{userName}}." win="Oh no!" lose="Hehe." prize="200" when="!holds('defeated', ['lassMina'])"}
 ```
 
-`lute play` prints a skipped use with its arguments, `skip ::use{component="trainerBattle"
-who="lassMina" …} — when: false`, and trace and test skip it the same way.
+`lute play` prints a skipped use with its arguments, `skip ::use{component="trainerBattle" who="lassMina" …} — when: false`, and trace and test skip it the same way.
 
 ### Engine ids through a param
 

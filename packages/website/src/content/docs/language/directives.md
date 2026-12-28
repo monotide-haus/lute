@@ -491,9 +491,7 @@ out inline and are not ranges. Since 0.52:
   `lute.core.hubLeave/1`.
 - Any other jump enters a range from outside it (a sibling option's body, an option body from
   before the hub, another `<objective>` or `<on>` body) and is `E-JUMP-INTO-BODY`. The message names
-  the body and what to do instead: `` `::jump{to="mid"}` enters the body of `<objective id="p">`,
-  which runs only when that objective completes — jump to a label in the same body (to end a body
-  early, jump to a label at its end) ``. On 0.51 a jump between two objective bodies checked clean
+  the body and what to do instead: `` `::jump{to="mid"}` enters the body of `<objective id="p">`, which runs only when that objective completes — jump to a label in the same body (to end a body early, jump to a label at its end) ``. On 0.51 a jump between two objective bodies checked clean
   and only ended its own body, whatever the label looked like it promised.
 
 ### Bounded backward jumps: `max`

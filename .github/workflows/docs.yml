@@ -246,9 +246,8 @@ jobs:
             if (bad.length) throw new Error("not carried whole, once:\n" + bad.join("\n"));
           '
 
-      # Colour findings must stay at zero; the dated waivers in
-      # packages/website/design-waivers.json cover the non-colour findings and
-      # fail the run once they expire.
+      # No finding is waived; packages/website/rhei.lint.json names the site's
+      # own acronyms, shell width and type scale.
       - name: Design-system lint
         working-directory: packages/website
         run: bun run lint:design

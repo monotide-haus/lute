@@ -599,8 +599,7 @@ occasions:
 
 나열한 모든 멤버는 해당 kind에 속해야 합니다. kind가 선언하지 않은 멤버가 하나라도 있으면 철자가 올바른
 대상까지 계기의 모든 대상이 `E-BEAT-ATTR`이 되며, 메시지는 잘못된 멤버를 알려 줍니다.
-``occasion `bossFled` lists `wardne` in its target `members:`, but `wardne` is not a member of
-entity kind `foe` — did you mean `warden`?``. `open:` kind의 멤버는 체커가 알 수 없으므로 목록을 작성된
+``occasion `bossFled` lists `wardne` in its target `members:`, but `wardne` is not a member of entity kind `foe` — did you mean `warden`?``. `open:` kind의 멤버는 체커가 알 수 없으므로 목록을 작성된
 그대로 사용합니다. 빈 목록이나 중복으로 나열한 멤버는 플러그인 로드에 실패합니다([매니페스트](/ko/plugins/manifests/) 참조).
 이 부분집합은 도메인의 모든 소비자를 똑같이 제한합니다. 비트, 엔트리, 목표 대상, `lute play` 단계의
 `target:`, `lute new scene --target`, `lute calendar --target`이 모두 해당합니다.

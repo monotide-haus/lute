@@ -817,8 +817,8 @@ html:has(.gb-book) main {
   margin-top: 0.6em;
 }
 
-.gb-passage code {
-  font-size: 0.72em !important;
+.gb-chapter__body .gb-passage p code {
+  font-size: 0.72em;
 }
 
 /* Ledger: ruled adventure-sheet rows instead of cards. */

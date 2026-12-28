@@ -641,8 +641,7 @@ although `cinderhound` is a `foe`, and the did-you-mean runs over the listed mem
 
 Every listed member must belong to the kind. One the kind does not declare makes every target of
 the occasion `E-BEAT-ATTR`, well-spelled ones included, and the message names the stray member:
-``occasion `bossFled` lists `wardne` in its target `members:`, but `wardne` is not a member of
-entity kind `foe` — did you mean `warden`?``. An `open:` kind's members are not known to the
+``occasion `bossFled` lists `wardne` in its target `members:`, but `wardne` is not a member of entity kind `foe` — did you mean `warden`?``. An `open:` kind's members are not known to the
 checker, so there the list is taken as written. An empty list, or a member listed twice, fails the
 plugin load (see [Manifests](/plugins/manifests/)). The subset narrows every consumer of the
 domain alike: beat, entry, and objective targets, a `lute play` step's `target:`,

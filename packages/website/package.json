@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "lint:design": "rhei lint . --waivers design-waivers.json"
+    "lint:design": "rhei lint ."
   },
   "dependencies": {
     "@astrojs/markdown-remark": "catalog:",

@@ -829,8 +829,8 @@ stays `E-MAYBE-UNSET`, because the write may not have happened. Inside a `<track
 `<timeline>`. `when=` is the only attribute a `::set` body takes. Anything else in it is read as
 expression text, and its `E-CEL-PARSE` names `when=` as the one attribute there is.
 
-The write compiles to the same one-arm `match` a gated line does, so the IR is unchanged. `lute
-play` prints a skipped write as `skip set run.aff.wren += 1 — when: false`.
+The write compiles to the same one-arm `match` a gated line does, so the IR is unchanged.
+`lute play` prints a skipped write as `skip set run.aff.wren += 1 — when: false`.
 
 ## Tooling
 
@@ -842,8 +842,7 @@ play` prints a skipped write as `skip set run.aff.wren += 1 — when: false`.
 - `lute run`, `lute play`, and `lute trace` derive `clock.index`, `clock.weekday`, and
   `clock.weekdayLabel` from the live day and slot. A trace mock that seeds `run.day: 6` renders
   `{{clock.weekdayLabel}}` as `Sat`. Seed the two clock paths: a mock or `--state` that seeds a
-  `clock.*` path is `E-TRACE-MOCK-UNDECLARED` (`` `--state clock.index=…` seeds a path the clock
-  derives from its day and slot, which no mock may set — seed `run.day` / `run.slot` instead ``).
+  `clock.*` path is `E-TRACE-MOCK-UNDECLARED` (`` `--state clock.index=…` seeds a path the clock derives from its day and slot, which no mock may set — seed `run.day` / `run.slot` instead ``).
 
 The engine contract (the reserved paths, `once: day` / `once: week` / `once: slot` spending,
 forward-only advances) is in
