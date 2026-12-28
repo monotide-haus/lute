@@ -52,6 +52,14 @@ const description =
       the LSP, <a href="/getting-started/installation/">install the toolchain</a>.
     </p>
 
+    <div id="load-error" class="pg-load-error" role="alert" hidden>
+      <p>
+        <strong>Couldn’t start the playground.</strong>
+        Try again, or <a href="/getting-started/installation/">install the toolchain</a> to run <code>lute</code> locally.
+      </p>
+      <button id="retry-btn" type="button" class="pg-btn">Retry</button>
+    </div>
+
     <main class="pg-grid">
       <!-- (a) Editor -->
       <section class="pg-pane pg-editor-pane">
@@ -122,8 +130,6 @@ const description =
       </section>
     </main>
 
-    <div id="load-error" class="pg-load-error" hidden></div>
-
     <script>
       import { motionReady } from "../lib/motion";
       import { crossfade, setVisible } from "../lib/presence";
@@ -181,8 +187,12 @@ const description =
       const traceStatus = $<HTMLSpanElement>("trace-status");
       const traceOut = $<HTMLDivElement>("trace-out");
       const loadError = $<HTMLDivElement>("load-error");
+      const retryBtn = $<HTMLButtonElement>("retry-btn");
 
       let wasm: WasmModule | null = null;
+      let booting = false;
+      let bootAttempt = 0;
+      let edited = false;
 
       // ---- Editor: line-number gutter + scroll sync ----
       function syncGutter() {
@@ -453,12 +463,15 @@ const description =
             const arriving = panels.find((p) => p.dataset.panel === name);
             await Promise.all(panels.filter((p) => p !== arriving).map((p) => setVisible(p, false)));
             if (arriving !== undefined && tab.getAttribute("aria-selected") === "true") await setVisible(arriving, true);
-          })();
+          })().catch((e) => {
+            for (const p of panels) p.hidden = p.dataset.panel !== name;
+            console.error(e);
+          });
         });
       }
 
       // ---- Example loader ----
-      function loadExample(key: string) {
+      async function loadExample(key: string): Promise<void> {
         const ex = EXAMPLES[key] || EXAMPLES.dialogue;
         editor.value = ex.source;
         mockEl.value = ex.mock;
@@ -466,54 +479,104 @@ const description =
         // Reset derived views.
         irFull = "";
         crossfade(irOut, () => { irOut.innerHTML = '<span class="pg-muted">Press Compile to build the JSON IR artifact.</span>'; });
-        void setVisible(irExpand, !(true));
+        await setVisible(irExpand, false);
         crossfade(compileStatus, () => { compileStatus.textContent = ""; });
         crossfade(traceOut, () => { traceOut.innerHTML = '<span class="pg-muted">Run a trace to preview one mock-driven playthrough.</span>'; });
         crossfade(traceStatus, () => { traceStatus.textContent = ""; });
         runCheck();
       }
-      exampleSel.addEventListener("change", () => loadExample(exampleSel.value));
-      editor.addEventListener("input", scheduleCheck);
+      exampleSel.addEventListener("change", () => {
+        edited = false;
+        void loadExample(exampleSel.value).catch((e) => {
+          if (!wasm) showLoadError(e);
+          else console.error(e);
+        });
+      });
+      editor.addEventListener("input", () => {
+        edited = true;
+        scheduleCheck();
+      });
 
       // ---- Boot: load the committed wasm pkg, then wire everything ----
+      function setTextSafe(el: HTMLElement, text: string) {
+        try {
+          crossfade(el, () => { el.textContent = text; });
+        } catch {
+          el.textContent = text;
+        }
+      }
+
       function showLoadError(e: unknown) {
-        void setVisible(loadError, true);
-        loadError.innerHTML =
-          `<strong>Couldn’t load the Lute WebAssembly module.</strong> ` +
-          `This can happen on an older browser (WebAssembly + ES modules are required) ` +
-          `or if the playground build hasn’t been deployed yet. ` +
-          `You can still <a href="/getting-started/installation/">install the toolchain</a> and run <code>lute</code> locally.`;
-        crossfade(versionBadge, () => { versionBadge.textContent = "unavailable"; });
+        wasm = null;
+        setTextSafe(versionBadge, "unavailable");
         versionBadge.className = "pg-badge pg-badge-err";
-        crossfade(checkStatus, () => { checkStatus.textContent = "wasm unavailable"; });
-        console.error("wasm load failed", e);
+        setTextSafe(checkStatus, "unavailable");
+        checkStatus.className = "pg-status pg-err";
+        retryBtn.disabled = false;
+        retryBtn.textContent = "Retry";
+        if (loadError.hidden) {
+          void setVisible(loadError, true).catch(() => {
+            loadError.hidden = false;
+          });
+        }
+        console.error("playground startup failed", e);
+      }
+
+      async function hideLoadError(): Promise<void> {
+        if (loadError.hidden) return;
+        try {
+          await setVisible(loadError, false);
+        } catch {
+          loadError.hidden = true;
+        }
       }
 
       async function boot() {
-        await motionReady();
-        // Seed the editor immediately so the page is usable while wasm loads.
-        loadExample("dialogue");
-        crossfade(checkStatus, () => { checkStatus.textContent = "loading wasm…"; });
+        if (booting) return;
+        booting = true;
+        const attempt = bootAttempt;
+        if (!loadError.hidden) {
+          retryBtn.disabled = true;
+          retryBtn.textContent = "Retrying…";
+        }
         try {
-          const mod = (await import(/* @vite-ignore */ WASM_URL)) as WasmModule;
+          await motionReady();
+          setTextSafe(versionBadge, "wasm…");
+          versionBadge.className = "pg-badge";
+          // Seed the editor immediately so the page is usable while wasm loads.
+          if (!edited) await loadExample(exampleSel.value);
+          crossfade(checkStatus, () => { checkStatus.textContent = "loading wasm…"; });
+          checkStatus.className = "pg-status";
+          const wasmUrl = attempt === 0 ? WASM_URL : `${WASM_URL}?retry=${attempt}`;
+          const mod = (await import(/* @vite-ignore */ wasmUrl)) as WasmModule;
           await mod.default(); // init()
-          wasm = mod;
+          let badgeText = "ready";
           try {
-            const v = JSON.parse(wasm.version());
+            const v = JSON.parse(mod.version());
             // All three axes: as of language 0.9.0 they no longer share one
             // number (the grammar moved, the IR contract did not), so a badge
             // that omitted the language axis could not show what changed.
-            crossfade(versionBadge, () => { versionBadge.textContent = `toolchain ${v.toolchain} · language ${v.language} · IR ${v.ir}`; });
-            versionBadge.className = "pg-badge pg-badge-ok";
+            badgeText = `toolchain ${v.toolchain} · language ${v.language} · IR ${v.ir}`;
           } catch {
-            crossfade(versionBadge, () => { versionBadge.textContent = "ready"; });
+            // Keep "ready" if version() does not return structured JSON.
           }
+          crossfade(versionBadge, () => { versionBadge.textContent = badgeText; });
+          versionBadge.className = "pg-badge pg-badge-ok";
+          wasm = mod;
+          await hideLoadError();
           runCheck();
         } catch (e) {
           showLoadError(e);
+        } finally {
+          booting = false;
         }
       }
-      boot();
+
+      retryBtn.addEventListener("click", () => {
+        bootAttempt += 1;
+        void boot();
+      });
+      void boot();
     </script>
 
   </body>
