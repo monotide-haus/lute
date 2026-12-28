@@ -587,11 +587,9 @@ rules:
   counts tuples. Like `count`, it is not allowed in a rule guard.
 - A rule guard may call `@def`s; an undefined def, a wrong argument count, or `$` is
   `E-RULE-GUARD-DEF`. A kind atom in a rule body (`companion(P)`) tests membership.
-- `::set{… when="…"}` writes only when the condition holds (`lute play` prints `skip set … — when:
-  false`). Since 0.26.0 `::use`, `::accept`, `::assert`, `::retract` and plugin passthrough and
+- `::set{… when="…"}` writes only when the condition holds (`lute play` prints `skip set … — when: false`). Since 0.26.0 `::use`, `::accept`, `::assert`, `::retract` and plugin passthrough and
   bridge directives take the same `when=` (`::assert{inParty(corvin) when="run.day > 3"}`; a guarded
-  `::use` runs its whole expansion or none of it; play prints `skip ::give{item="potion"} — when:
-  false`). The checker never counts a guarded one as a definite write, fact or accept. Directives
+  `::use` runs its whole expansion or none of it; play prints `skip ::give{item="potion"} — when: false`). The checker never counts a guarded one as a definite write, fact or accept. Directives
   that lower to a built-in record (every core staging directive such as `::bg`, `::sfx`, `::actor`,
   `::clear`, and `::end`, `::label`, a plugin `lower:` record) refuse it (`E-UNKNOWN-ATTR`: put them in
   a `<match>`), as does a `<track>` clip (`E-TIMELINE-CONTENT`). A relation named like a CEL
@@ -1673,8 +1671,7 @@ FAIL  tests/north/gull.test.yaml  (tests/north/../../lore/north/gull.lute)
 ```
 
 Since 0.27.0 the other misses name their premise too. An asserted `eligible: { ember: true }` that
-misses reads ``eligible ember: expected true, got false — its `after="visited('ren.confession')"` is
-false — mock `visited: [ren.confession]` ``. A `--choice` (or a test's `choose:`) that lands on an
+misses reads ``eligible ember: expected true, got false — its `after="visited('ren.confession')"` is false — mock `visited: [ren.confession]` ``. A `--choice` (or a test's `choose:`) that lands on an
 option whose guard is false names the guard, each read it is false over, and the mock that changes
 it: ``its guard `holds('found', ['receipt'])` decided false: `found(receipt)` does not hold (mock `--fact
 "found(receipt)"`)``. That mock is spelled `facts: ["found(receipt)"]` in a test, and as the YAML key in a play.

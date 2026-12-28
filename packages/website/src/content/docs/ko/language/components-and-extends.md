@@ -116,9 +116,9 @@ params:
 
 | `lineId` | 텍스트 |
 |---|---|
-| `harbor.wake.cheers#1.mira_0010` | To the harbor! |
+| `harbor.wake.cheers#1.mira_0010` | <samp>To the harbor!</samp> |
 | `harbor.wake.cheers#1.oskar_0010` | To the harbor. |
-| `harbor.wake.cheers#2.mira_0010` | To absent friends! |
+| `harbor.wake.cheers#2.mira_0010` | <samp>To absent friends!</samp> |
 | `harbor.wake.cheers#2.oskar_0010` | To absent friends. |
 
 따라서 번역자나 성우는 빈칸이 있는 템플릿이 아니라 `To absent friends!`를 독립적인 한 줄로 받습니다.
@@ -401,8 +401,7 @@ capability의 `result:` 형태로 타입 지정하고, 문자열로 저장하는
 ::use{component="trainerBattle" who="lassMina" intro="You look strong, {{userName}}." win="Oh no!" lose="Hehe." prize="200" when="!holds('defeated', ['lassMina'])"}
 ```
 
-`lute play`는 인수와 함께 건너뛴 use를 출력합니다. `skip ::use{component="trainerBattle"
-who="lassMina" …} — when: false`와 같은 형태이며, trace와 test도 같은 방식으로 건너뜁니다.
+`lute play`는 인수와 함께 건너뛴 use를 출력합니다. `skip ::use{component="trainerBattle" who="lassMina" …} — when: false`와 같은 형태이며, trace와 test도 같은 방식으로 건너뜁니다.
 
 ### 매개변수를 통한 엔진 id
 

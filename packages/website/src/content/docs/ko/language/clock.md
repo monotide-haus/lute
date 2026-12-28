@@ -643,14 +643,13 @@ state:
 
 가드된 쓰기는 확정 대입으로 계산되지 않습니다. `default`가 없는 경로를 나중에 읽으면 쓰기가 일어나지 않았을 수도 있으므로 여전히 `E-MAYBE-UNSET`입니다. `<track>` 안에서 가드된 `::set`은 `E-TIMELINE-CONTENT`입니다. 조건부 쓰기는 로직이므로 `<timeline>` 밖에 있어야 합니다. `when=`은 `::set` 본문이 받는 유일한 속성입니다. 그 밖의 내용은 표현식 텍스트로 읽히며, 그에 따른 `E-CEL-PARSE`는 그 자리에서 허용되는 속성이 `when=`뿐이라고 명시합니다.
 
-이 쓰기는 가드된 줄이 컴파일되는 것과 같은 하나의 arm을 가진 `match`로 컴파일되므로 IR은 바뀌지 않습니다. `lute
-play`는 건너뛴 쓰기를 `skip set run.aff.wren += 1 — when: false`로 출력합니다.
+이 쓰기는 가드된 줄이 컴파일되는 것과 같은 하나의 arm을 가진 `match`로 컴파일되므로 IR은 바뀌지 않습니다.
+`lute play`는 건너뛴 쓰기를 `skip set run.aff.wren += 1 — when: false`로 출력합니다.
 ## 도구
 
 - `lute play`는 `advance:` 스텝으로 시계를 이동하고, `include:`로 공유 스텝을 삽입하며, 모든 시계 이동을 `day 1 (Mon) night → day 2 (Tue) morning`처럼 표시합니다. [스토리 플레이](/ko/tooling/play/)를 참고하세요.
 - `lute calendar --axis clock[=d1..d2]`는 시계를 슬롯마다 순회합니다. [개요](/ko/tooling/overviews/)를 참고하세요.
-- `lute run`, `lute play`, `lute trace`는 현재 day와 slot에서 `clock.index`, `clock.weekday`, `clock.weekdayLabel`을 파생합니다. `run.day: 6`을 시드하는 trace mock은 `{{clock.weekdayLabel}}`을 `Sat`으로 렌더링합니다. 두 시계 경로인 `run.day`와 `run.slot`을 시드하세요. `clock.*` 경로를 시드하는 mock 또는 `--state`는 `E-TRACE-MOCK-UNDECLARED`입니다(`` `--state clock.index=…` seeds a path the clock
-  derives from its day and slot, which no mock may set — seed `run.day` / `run.slot` instead ``).
+- `lute run`, `lute play`, `lute trace`는 현재 day와 slot에서 `clock.index`, `clock.weekday`, `clock.weekdayLabel`을 파생합니다. `run.day: 6`을 시드하는 trace mock은 `{{clock.weekdayLabel}}`을 `Sat`으로 렌더링합니다. 두 시계 경로인 `run.day`와 `run.slot`을 시드하세요. `clock.*` 경로를 시드하는 mock 또는 `--state`는 `E-TRACE-MOCK-UNDECLARED`입니다(`` `--state clock.index=…` seeds a path the clock derives from its day and slot, which no mock may set — seed `run.day` / `run.slot` instead ``).
 
 엔진 계약(예약된 경로, `once: day` / `once: week` / `once: slot` 소진, 앞으로만 이동)은
 [`docs/runtime/state-lifecycle.md`](https://github.com/journeyWorker/lute/blob/main/docs/runtime/state-lifecycle.md)에 있고, 정수 `%`는

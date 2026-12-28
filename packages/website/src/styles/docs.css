@@ -630,6 +630,11 @@ header.header .social-icons::after {
   white-space: nowrap;
 }
 
+/* A quoted line in a cell reads as the text it is, and wraps. */
+.sl-markdown-content td samp {
+  font: inherit;
+}
+
 /* ---------- Asides: adventure-sheet notes ---------- */
 
 .starlight-aside {
