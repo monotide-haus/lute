@@ -1,19 +1,15 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "plugins": [
       {
         "name": "@effect/language-service",
-        "diagnosticSeverity": { "outdatedApi": "error" },
-        "allowedUnstableApis": ["effect/http/HttpClient", "effect/persistence/KeyValueStore"]
+        "allowedUnstableApis": [
+          "effect/http/HttpClient",
+          "effect/persistence/KeyValueStore"
+        ]
       }
     ],
-    "strict": true,
-    "exactOptionalPropertyTypes": true,
-    "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "noEmit": true,
     "target": "ES2022",
     "lib": [
       "ES2022",
@@ -22,7 +18,6 @@
     "types": [
       "bun"
     ],
-    "skipLibCheck": true,
     "paths": {
       "@lute-lang/runtime": [
         "../runtime/src/index.ts"

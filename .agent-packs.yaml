@@ -32,6 +32,132 @@ packs:
           - packages/runtime/scripts/build.ts
           - packages/runtime/scripts/contract-codegen.ts
           - packages/runtime/scripts/wasm-build.ts
+        portImplementations:
+          - packages/runtime/src/{BundleSource,InputLog,LuteRuntime,LuteWasm,Session,browser,bun}.ts
+          - packages/player/src/scheduler/**
+          - packages/player/src/session/**
+          - packages/player/src/stores/**
+          - packages/player-web/src/assets/**
+          - packages/player-web/src/audio/**
+          - packages/player-web/src/presenter/**
+      # Which module may import which: docs/player/architecture.md and
+      # docs/player/web-architecture.md. The first layer a file matches is its own.
+      layers:
+        - name: runtime-hosts
+          paths: ["packages/runtime/src/{browser,bun}.ts"]
+          packages: ["@lute-lang/runtime/browser", "@lute-lang/runtime/bun"]
+          mayImport: [runtime]
+        - name: runtime
+          paths: ["packages/runtime/src/**"]
+          packages: ["@lute-lang/runtime"]
+          externals: { allow: [effect, "effect/**"] }
+        - name: player-entry
+          paths: ["packages/player/src/{index,LutePlayer}.ts"]
+          packages: ["@lute-lang/player"]
+          mayImport:
+            [player-contracts, player-bindings, player-machine, player-cues, player-scheduler, player-session, player-stores, player-director, runtime]
+        - name: player-bindings
+          paths: ["packages/player/src/bindings/load.ts"]
+          mayImport: [player-contracts]
+          externals: { allow: [effect, "effect/**", yaml] }
+        - name: player-contracts
+          paths:
+            - packages/player/src/{model,errors}.ts
+            - packages/player/src/ports/**
+            - packages/player/src/bindings/schema.ts
+          mayImport: [runtime]
+          externals: { allow: [effect, "effect/**"] }
+        # Pure: no Effect, no timer, no I/O.
+        - name: player-machine
+          paths: ["packages/player/src/machine/**"]
+          mayImport: [player-contracts]
+          externals: { allow: [xstate] }
+        - name: player-cues
+          paths: ["packages/player/src/cues/**"]
+          mayImport: [player-contracts, runtime]
+          externals: { allow: [effect, "effect/**"] }
+        - name: player-scheduler
+          paths: ["packages/player/src/scheduler/**"]
+          mayImport: [player-contracts]
+          externals: { allow: [effect, "effect/**"] }
+        - name: player-session
+          paths: ["packages/player/src/session/**"]
+          mayImport: [player-contracts, player-cues, runtime]
+          externals: { allow: [effect, "effect/**"] }
+        - name: player-stores
+          paths: ["packages/player/src/stores/**"]
+          mayImport: [player-contracts, runtime]
+          externals: { allow: [effect, "effect/**"] }
+        - name: player-director
+          paths: ["packages/player/src/director/**"]
+          mayImport: [player-contracts, player-machine, player-cues, player-session, player-stores, runtime]
+          externals: { allow: [effect, "effect/**", xstate] }
+        - name: web-mount
+          paths: ["packages/player-web/src/{index,mount,mountPlayer}.ts"]
+          packages: ["@lute-lang/player-web"]
+          mayImport:
+            [web-engine, web-theme, web-input, web-choice, web-text, web-ui, web-presenter, web-assets, web-audio, player-entry, runtime, runtime-hosts]
+        # Knows Pixi and time, and nothing of the player.
+        - name: web-engine
+          paths: ["packages/player-web/src/engine/**", "packages/player-web/src/motion.ts"]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-effects
+          paths: ["packages/player-web/src/effects/**"]
+          mayImport: [web-engine]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-theme
+          paths: ["packages/player-web/src/theme.ts"]
+          mayImport: [web-engine, player-entry]
+          externals: { allow: [] }
+        - name: web-input
+          paths: ["packages/player-web/src/input/**"]
+          mayImport: [player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-text
+          paths: ["packages/player-web/src/text/**"]
+          mayImport: [web-engine, player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-choice
+          paths: ["packages/player-web/src/choice/**"]
+          mayImport: [web-engine, web-input, player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-ui
+          paths: ["packages/player-web/src/ui/**"]
+          mayImport: [web-engine, web-input, web-text, web-choice, player-entry, runtime]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-scene
+          paths: ["packages/player-web/src/scene/**"]
+          mayImport: [web-engine, web-effects, player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-presenter
+          paths: ["packages/player-web/src/presenter/**"]
+          mayImport: [web-engine, web-scene, web-text, web-choice, web-ui, player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js] }
+        - name: web-assets
+          paths: ["packages/player-web/src/assets/**"]
+          mayImport: [player-entry]
+          externals: { allow: [effect, "effect/**", pixi.js, "@pixi/sound"] }
+        - name: web-audio
+          paths: ["packages/player-web/src/audio/**"]
+          mayImport: [player-entry]
+          externals: { allow: [effect, "effect/**", "@pixi/sound"] }
+        - name: cli
+          paths: ["packages/cli/src/**"]
+          externals: { allow: ["node:*"] }
+        - name: website
+          paths: ["packages/website/src/**"]
+          mayImport: [version-constants]
+        # The site prints the versions the crates declare: Rust read as text, so the layer holds no TypeScript.
+        - name: version-constants
+          paths: ["crates/lute-{check,compile}/src/lib.rs[?]raw"]
+          empty: true
+        # Builds, demos and test runners: they start things and nothing imports them.
+        - name: tools
+          paths: ["packages/*/scripts/**", "packages/*/*.config.ts"]
+          mayImport: [web-mount, player-entry, runtime, runtime-hosts, test-lists]
+        # The lists of browser tests the runners start.
+        - name: test-lists
+          paths: ["packages/player-web/test/e2e/parts.ts", "packages/player-web/test/browser/suites.ts"]
   rust:
     version: 8.2.0
     # Why the workspace leaves out a lint of the guide's starting block.
