@@ -1,0 +1,25 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "CanonReview",
+    "role": "reviewer",
+    "session_id": "01a2a297-379d-7602-a8e8-eec8f13861c5"
+  },
+  "at": "2026-12-23T12:17:41.485312798Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "cli-atip-l0",
+  "code_tree": "4403b1321cf3d1deab64fa53729171fa97361729",
+  "digest": "sha256:f6b3870136caa1c2442571297995bb32ee78e1ba6574e9816fc46bbd7782e711",
+  "disposition": "open",
+  "kind": "finding",
+  "review_id": "01MAHD01M2YGBXG369SN9MJK6T",
+  "reviewed_sha": "9c71de88bfb025076d3240792bf336833e718728",
+  "reviewer": "CanonReview",
+  "round": 1,
+  "schema": 3,
+  "seq": 2,
+  "severity": "note",
+  "stage": "code",
+  "summary": "A stray operand beside --project gets a rewrite that lute itself refuses: `play --project <DIR> --script <FILE> extra --json` answers hint.text `lute play --project <DIR> --project <DIR> --script <FILE> --json`, which gives --project twice. The rewrite of removed spellings predates this change; 0.54 now hands it to agents as error.hint.",
+  "worktree_dirty": false
+}

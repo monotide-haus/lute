@@ -1,0 +1,29 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-fact-tiers",
+    "role": "planner"
+  },
+  "at": "2026-12-25T14:53:40.160982269Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:b1e40afd514459133384b57ae3a013a354565309c89cb77f9e3c366709ae9741",
+  "disposition": "fixed",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §5 (lines 112-117) and §7",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "resolution_code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "resolution_sha": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "resolution_worktree_dirty": false,
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 8,
+  "severity": "note",
+  "stage": "plan",
+  "summary": "P3. Side effects not stated: a play expect: facts: on an unseeded scene fact can never pass after its step; a host that mirrors facts from assert/retract records drifts, since clearing emits no record and ownership cannot be derived from them; lute scenario --facts still draws cross-document producer edges for scene relations; a calendar scene-fact axis describes a moment no presentation starts in. Smallest change: one sentence in §5/§7 for the first two (read facts with view); leave the last two as recorded limits.",
+  "worktree_dirty": false
+}

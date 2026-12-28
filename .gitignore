@@ -43,3 +43,5 @@ __pycache__/
 .canon/skills/
 # canon's crash-safe migration journal and pre-migration backups -- local, never committed.
 .canon/migrate/
+# the database of the works: who holds one and the drafts -- local, never committed.
+.canon/works.db*

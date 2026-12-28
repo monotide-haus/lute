@@ -1,0 +1,20 @@
+{
+  "actor": {
+    "agent_id": "atip-brief",
+    "role": "planner"
+  },
+  "at": "2026-12-08T21:13:32.235190984Z",
+  "authority": "unrecorded",
+  "change_ids": [
+    "cli-atip-l0"
+  ],
+  "digest": "sha256:99e7256c0f9abf170b5a614d533e58eb883762b3c226a5f462fc41a36b93de20",
+  "domain": "interface-cli",
+  "kind": "subject",
+  "owner_role": "implementer",
+  "schema": 2,
+  "status": "proposed",
+  "subject_id": "cli-atip-l0",
+  "summary": "lute --json answers one compact {ok, data|error, meta} envelope of the public atip/2 contract (0.54.0, breaking)",
+  "title": "CLI JSON output follows atip/2 L0"
+}

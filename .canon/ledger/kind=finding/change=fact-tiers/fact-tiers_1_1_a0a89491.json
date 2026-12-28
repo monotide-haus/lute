@@ -1,0 +1,29 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-fact-tiers",
+    "role": "planner"
+  },
+  "at": "2026-12-25T14:51:08.257695898Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:7f0df200ea636e10dd6c0141132ee6f06c072d0ff6d25d7eb831d11773b3fd49",
+  "disposition": "fixed",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §5 (lines 100-110); brief F4 (lines 53-57) and line 82",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "resolution_code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "resolution_sha": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "resolution_worktree_dirty": false,
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 1,
+  "severity": "blocker",
+  "stage": "plan",
+  "summary": "P1. Refusing quest-tier starting facts leaves a host no way to carry them across a bundle change. 'A host that resumes a game restores the snapshot' is false there: restore rejects any other bundle fingerprint or contract minor (0.38.0 §7.2; Runtime::restore), so after a content patch, and on the 0.54 to 0.55 upgrade, the only path is begin(seed) with facts plus save.quests, and §5 refuses the facts. Facts of a user-tier quest without rearm, which §3.2.4 keeps across every run, are silently lost or the seed is rejected. Smallest change: let the save part of a runtime seed and of a play script carry questFacts in the shape world uses (every owner a declared quest), let a host read it, keep refusing quest facts with no owner, and correct §5's last sentence, the brief's assumption and the Out of scope line; add an acceptance line: save, change the bundle, seed, the fact holds and is cleared by its owner's rearm; an unknown owner is refused.",
+  "worktree_dirty": false
+}

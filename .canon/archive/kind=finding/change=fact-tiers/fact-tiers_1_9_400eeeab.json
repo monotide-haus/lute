@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:45:45.751388227Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:0e6077fa431abf4b960bae1b882afc7e655495b023f2766e5ea5e9bee2f2b211",
+  "disposition": "open",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §2.3-§2.4 (lines 44-49) and §4; brief Materials (lines 95-102)",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 9,
+  "severity": "note",
+  "stage": "plan",
+  "summary": "P3. §2.3 restores a seed only after a presentation retracted it; a quest body that retracts a scene seed is not covered. Refusing a quest-tier seed departs from 0.3.0 §4 (seeds materialize at load and at the tier's reset) without a row in Materials. Smallest change: 'seeds are restored whenever scene facts are dropped', and add the 0.3.0 §4 seed row with the reason.",
+  "worktree_dirty": false
+}

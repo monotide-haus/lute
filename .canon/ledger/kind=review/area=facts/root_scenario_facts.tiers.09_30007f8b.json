@@ -1,0 +1,34 @@
+{
+  "activity": "scenario-review",
+  "actor": {
+    "agent_id": "lute-fact-review",
+    "role": "reviewer",
+    "session_id": "01a2adf8-5968-719f-8d3a-192c1ef4b9be"
+  },
+  "at": "2026-12-25T19:35:02.174540110Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "code_tree": "67c7a3cdefe44b72046aa30430af3a1b2a5cc8ee",
+  "digest": "sha256:f27b9086e12a426ab72534ce2807f225417a894906b2d733b80dc06c535c47fc",
+  "kind": "review",
+  "pin": "1417638162fa4dd3e7e5e1c7731132c4cf38b0b0",
+  "pins": {
+    "checks": [
+      {
+        "checks": [],
+        "role": "implementer",
+        "verification": "faithful"
+      }
+    ],
+    "scenario_digest": "555274ece0f90a94fd3b9d4ab1f50ed077f984eac815ac64216ccd27ec0bfc7e",
+    "scenario_digest_scope": "scenario"
+  },
+  "project_id": "root",
+  "provenance_ref": {
+    "original_spec_ref": "docs/proposals/scenario-dsl/0.55.0.md"
+  },
+  "review_id": "01MAQB65S3AH7J4974CAWW6AHJ",
+  "reviewer": "lute-fact-review",
+  "scenario_id": "facts.tiers.09",
+  "schema": 3,
+  "worktree_dirty": false
+}

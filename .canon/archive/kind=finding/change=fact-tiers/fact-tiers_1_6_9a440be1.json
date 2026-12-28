@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "lute-brief-review",
+    "role": "reviewer",
+    "session_id": "01a2ada4-b6ac-7080-809b-e9e635547183"
+  },
+  "at": "2026-12-25T14:45:38.336265425Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:bba9fc6b3007aca9bb48dac5b6a0bd68ab34f278d25c76ebce19d74811cca51c",
+  "disposition": "open",
+  "file_ref": ".canon/changes/fact-tiers/brief.md Acceptance (lines 66-75)",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 6,
+  "severity": "should_fix",
+  "stage": "plan",
+  "summary": "P2. Several decided or added rules have no acceptance that could fail: a failed quest keeps its facts; ownership through a reward effect and a directive effect; a user-tier quest without rearm across newRun; key: replacement and ::retract by another quest removing all owners; scene clearing for a bundle beat and an entry and across a choice for quest settle; host refusal of a retract, a newRun seed, a runtime seed and a bridge answer; W-BEAT-PRIORITY-TIE. The line labelled F5 failure path is a second success case: nothing checks that W-CAST-ABSENT still fires when a seed or a rule can produce the fact. Smallest change: add one line per item, each with its refused or still-held counterpart.",
+  "worktree_dirty": false
+}

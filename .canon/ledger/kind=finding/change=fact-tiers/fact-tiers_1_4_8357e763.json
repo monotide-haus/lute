@@ -1,0 +1,29 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-fact-tiers",
+    "role": "planner"
+  },
+  "at": "2026-12-25T14:52:06.735856386Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:db41acad82ccfbe8ae7923cc4a813df46c057ff7011a84f0a712f64f147ac436",
+  "disposition": "fixed",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §3.2.1 (lines 62-65)",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "resolution_code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "resolution_sha": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "resolution_worktree_dirty": false,
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 4,
+  "severity": "should_fix",
+  "stage": "plan",
+  "summary": "P2. A quest body can run after its quest already returned to unset: under judge: before, lifecycle handler bodies run after the occasion's beats, during which a rearm or a season opening can reset the quest (0.50.0 §5.4, #203/#205; run_deferred_handlers does not look at the status). Its assert then becomes owned by an unset quest, survives into the next instance and, with no further reset, stays for good. Smallest change: one sentence in §3.2 saying what a late assert does (for example: a body of an instance that has been reset writes no lasting quest-tier fact, or the owner's next activation clears it), plus one acceptance case.",
+  "worktree_dirty": false
+}

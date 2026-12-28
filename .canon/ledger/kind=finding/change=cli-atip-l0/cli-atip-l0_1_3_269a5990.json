@@ -1,0 +1,28 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "CanonReview",
+    "role": "reviewer",
+    "session_id": "01a2a297-379d-7602-a8e8-eec8f13861c5"
+  },
+  "at": "2026-12-23T12:44:44.052340402Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "cli-atip-l0",
+  "code_tree": "4403b1321cf3d1deab64fa53729171fa97361729",
+  "digest": "sha256:41ac85fef4985c2c140b31d798356656dc7470f1ad1ac7f47c539b8681b48cf0",
+  "disposition": "open",
+  "kind": "finding",
+  "review_id": "01MAHEQXZ7Z895R0SDVYVZ6S53",
+  "reviewed_sha": "9c71de88bfb025076d3240792bf336833e718728",
+  "reviewer": "CanonReview",
+  "round": 1,
+  "scenario_ids": [
+    "cli.failure.04"
+  ],
+  "schema": 3,
+  "seq": 3,
+  "severity": "note",
+  "stage": "code",
+  "summary": "Some calls answer ok for a path that is not there: `catalog refresh --project <absent> --json` exits 0 and creates the directory; `check` and `compile` with `--providers <absent>` ignore it and exit 0. This change did not introduce the handling of either path, and cli.failure.04 does not cover them.",
+  "worktree_dirty": false
+}

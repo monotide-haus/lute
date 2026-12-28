@@ -1,0 +1,29 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-fact-tiers",
+    "role": "planner"
+  },
+  "at": "2026-12-25T14:52:27.504822239Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "digest": "sha256:479a6a6b6565c3ef4957faeb72597b1d3865bbd678fdcacd2a695ecbcc2d937d",
+  "disposition": "fixed",
+  "file_ref": "docs/proposals/scenario-dsl/0.55.0.md §3.3 (lines 74-79) and §1 Snapshot row",
+  "introduced_by": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "kind": "finding",
+  "resolution_code_tree": "866da40c81b15ef8c8bd657f9b568c509c4ca1cb",
+  "resolution_sha": "3cfdbf58cb91000788aee95ea9bba44aecbc76b1",
+  "resolution_worktree_dirty": false,
+  "review_id": "01MAPTJTNMMET4KG5592W84B8B",
+  "reviewed_sha": "3a7f19751a3bcf66e910dd53b4f99f950d7841c5",
+  "reviewer": "lute-brief-review",
+  "round": 1,
+  "schema": 3,
+  "seq": 5,
+  "severity": "should_fix",
+  "stage": "plan",
+  "summary": "P2. questFacts is named but has no shape (how a fact is keyed, how owners are listed, ordering), though world is a published snapshot contract with a generated schema and §3.3 requires identical behavior after restore. Smallest change: give the JSON shape and one example, and say that earlier snapshots are refused by the version line as at every minor, so there is no reading rule for a missing member.",
+  "worktree_dirty": false
+}

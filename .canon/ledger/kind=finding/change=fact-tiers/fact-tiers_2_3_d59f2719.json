@@ -1,0 +1,27 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-fact-review",
+    "role": "reviewer",
+    "session_id": "01a2adf8-5968-719f-8d3a-192c1ef4b9be"
+  },
+  "at": "2026-12-25T19:35:16.879271090Z",
+  "authority": "policy:sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "change_id": "fact-tiers",
+  "code_tree": "67c7a3cdefe44b72046aa30430af3a1b2a5cc8ee",
+  "digest": "sha256:8aca5483c39a94850961e194ba06558a88d6801329d440da3a88bbfeabf4e9e5",
+  "disposition": "fixed",
+  "kind": "finding",
+  "resolution_code_tree": "67c7a3cdefe44b72046aa30430af3a1b2a5cc8ee",
+  "resolution_sha": "1417638162fa4dd3e7e5e1c7731132c4cf38b0b0",
+  "resolution_worktree_dirty": false,
+  "reviewed_sha": "1417638162fa4dd3e7e5e1c7731132c4cf38b0b0",
+  "reviewer": "lute-fact-review",
+  "round": 2,
+  "schema": 3,
+  "seq": 3,
+  "severity": "note",
+  "stage": "code",
+  "summary": "Code review of 141763816, facts.tiers.01-20 signed. The reviewer ran no build or test: the runs are CI's (https://github.com/monotide-haus/lute/actions/runs/51835830621, job 160255048433; its log read by the reviewer shows 19 fact_tiers tests and session_conformance::session_event_streams_and_runtime_replay_match passed, 1515 run, 0 failed). A static review at 30bbb4781 found one P1 (a bridge quest write halted the session) and smaller items, fixed by 141763816; an independent reader found no P0 or P1 in the fixes. Blast radius the scenarios do not exercise: a third-party engine keeping its own fact base must implement the clearing itself.",
+  "worktree_dirty": false
+}
