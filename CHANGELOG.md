@@ -52,6 +52,7 @@ table.
 
 ### Fixed
 
+- In the playground, any startup failure now clears the `wasm…` loading state on the version badge, shows an error banner with a Retry button, and avoids unhandled promise rejections. (#499)
 - In the playground, `boot()` now waits for the stylesheets to load before reading motion tokens, so WebKit no longer stalls on `wasm…` on a cold cache. (#495)
 - In the playground, diagnostics, trace rows and the version badge have their styles again, and on a phone the editor no longer covers the tabs.
 - `lute beats`, `scenario`, `lore`, `impact`, `constraints` and `context --node` answer negatively, with the diagnostics whole-project `check` prints, when a profile or plugin of the project does not load or has another error that stops `check`. They used to report what was left and exit `0`. (#445)

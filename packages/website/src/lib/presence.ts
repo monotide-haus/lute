@@ -14,6 +14,10 @@ const running = new WeakMap<HTMLElement, Animation>();
  * `hidden` once it has left. Resolves when the element has settled.
  */
 export const setVisible = async (el: HTMLElement, visible: boolean): Promise<void> => {
+  if (!visible && el.hidden) {
+    running.get(el)?.cancel();
+    return;
+  }
   const { enter, exit, shift, easeIn, easeOut } = motion();
   running.get(el)?.cancel();
   if (visible) {
@@ -30,7 +34,6 @@ export const setVisible = async (el: HTMLElement, visible: boolean): Promise<voi
     await animation.finished.catch((error) => console.debug("fade-in cancelled", error));
     return;
   }
-  if (el.hidden) return;
   const animation = el.animate(
     [
       { opacity: 1, transform: "none" },
