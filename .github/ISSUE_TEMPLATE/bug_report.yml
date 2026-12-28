@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a bug in the Lute compiler, checker, CLI, LSP, runtime, player, or documentation
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - "Language & specification (docs/)"
+        - "Compiler, checker & lint (crates/lute-*)"
+        - "CLI (@lute-lang/lute, crates/lute-cli)"
+        - "LSP & editor tooling (crates/lute-lsp, editors/, tree-sitter-lute)"
+        - "Runtime (@lute-lang/runtime, crates/lute-runtime*)"
+        - "Player (@lute-lang/player, @lute-lang/player-web)"
+        - "Documentation & website (packages/website)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "e.g. @lute-lang/lute 0.55.0, @lute-lang/player 0.55.0, or commit SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: What happened, including exact diagnostic code, CLI output, or runtime error.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen, citing the relevant specification or diagnostic rule when applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Minimal .lute snippet, command, or play script to reproduce the issue.
+    validations:
+      required: false
