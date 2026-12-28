@@ -161,13 +161,13 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
-      - uses: monotide-haus/ci/actions/pack-check@ed30903089bdf8e7374ff3e68988be7def367868 # v1.10.0
+      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
         with:
           pack: stack-standard
       # The layer check reads the workspace with `cargo metadata`.
       - name: Install Rust
         run: rustup toolchain install --profile minimal
-      - uses: monotide-haus/ci/actions/pack-check@ed30903089bdf8e7374ff3e68988be7def367868 # v1.10.0
+      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
         with:
           pack: rust
 

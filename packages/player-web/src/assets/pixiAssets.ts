@@ -94,21 +94,22 @@ export class PixiAssets implements AssetLoader {
   }
 
   /** Ensure all files are loaded and retain them until the caller's scope closes. */
-  readonly ensure = (
-    files: ReadonlyArray<string>,
-  ): Effect.Effect<void, AssetMissing, Scope.Scope> => {
-    const requested = uniqueFiles(files);
-    return Effect.gen({ self: this }, function* () {
-      const self = this;
+  readonly ensure = Effect.fn("Lute.Web.PixiAssets.ensure")(
+    { self: this },
+    function* (
+      this: PixiAssets,
+      files: ReadonlyArray<string>,
+    ): Effect.fn.Return<void, AssetMissing, Scope.Scope> {
+      const requested = uniqueFiles(files);
       // Register before acquisition so a failed ensure releases files acquired before
       // the failing request as well as a successful ensure does on scope close.
-      yield* Effect.addFinalizer(() => self.release(requested));
-      yield* SubscriptionRef.set(self.progressRef, requested.length === 0 ? 1 : 0);
+      yield* Effect.addFinalizer(() => this.release(requested));
+      yield* SubscriptionRef.set(this.progressRef, requested.length === 0 ? 1 : 0);
       let completed = 0;
       yield* Effect.forEach(
         requested,
         (file) =>
-          self.acquire(file).pipe(
+          this.acquire(file).pipe(
             Effect.tap(() =>
               Effect.sync(() => {
                 completed += 1;
@@ -116,16 +117,16 @@ export class PixiAssets implements AssetLoader {
             ),
             Effect.tap(() =>
               SubscriptionRef.set(
-                self.progressRef,
+                this.progressRef,
                 requested.length === 0 ? 1 : completed / requested.length,
               ),
             ),
           ),
-        { concurrency: self.maxConcurrency, discard: true },
+        { concurrency: this.maxConcurrency, discard: true },
       );
-      yield* SubscriptionRef.set(self.progressRef, 1);
-    });
-  };
+      yield* SubscriptionRef.set(this.progressRef, 1);
+    },
+  );
 
   /** Return a loaded image/video texture, or undefined before ensure. */
   readonly texture = (file: string): Texture | undefined => {

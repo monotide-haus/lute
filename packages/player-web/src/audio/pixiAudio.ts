@@ -121,23 +121,28 @@ export class PixiAudio implements AudioPort {
    * the unlock, its file or the backend): that play completes at once without
    * starting, and a backend play resolving after that is stopped, not recorded.
    */
-  readonly play = (channel: AudioChannel, soundToPlay: AudioPlay): Effect.Effect<void> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
+  readonly play = Effect.fn("Lute.Web.PixiAudio.play")(
+    { self: this },
+    function* (
+      this: PixiAudio,
+      channel: AudioChannel,
+      soundToPlay: AudioPlay,
+    ): Effect.fn.Return<void> {
       // A play is superseded by its channel's `stop`, and a music play also by any later music play (spec 0.47.2 §3).
-      const request = self.beginRequest(channel);
-      if (!Ref.getUnsafe(self.unlocked)) {
+      const request = this.beginRequest(channel);
+      if (!Ref.getUnsafe(this.unlocked)) {
         // Audio is locked (spec 0.48.1 §3): the sound starts once it unlocks, on a
         // fiber of the audio's scope, and this `play` returns at once so that nothing waits
         // for a sound that cannot start (a host-driven batch never hangs on the first gesture).
-        const locked = self.start(channel, soundToPlay, request, true);
-        yield* self.scope === undefined
+        const locked = this.start(channel, soundToPlay, request, true);
+        yield* this.scope === undefined
           ? Effect.forkDetach(locked, { startImmediately: true })
-          : Effect.forkIn(locked, self.scope, { startImmediately: true });
+          : Effect.forkIn(locked, this.scope, { startImmediately: true });
         return;
       }
-      yield* self.start(channel, soundToPlay, request, false);
-    });
+      yield* this.start(channel, soundToPlay, request, false);
+    },
+  );
 
   /** Play the sound, first waiting for the unlock gate when `locked`; `request` is the play's token (see {@link beginRequest}). */
   private readonly start = (
@@ -242,30 +247,31 @@ export class PixiAudio implements AudioPort {
    * Fade and stop every playback currently in a channel. A later `stop` or music
    * `play` takes over a fade still running, and this one then completes at once.
    */
-  readonly stop = (channel: AudioChannel, fade: number): Effect.Effect<void> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      self.supersede(channel);
-      const records = self.active[channel].slice();
+  readonly stop = Effect.fn("Lute.Web.PixiAudio.stop")(
+    { self: this },
+    function* (this: PixiAudio, channel: AudioChannel, fade: number): Effect.fn.Return<void> {
+      this.supersede(channel);
+      const records = this.active[channel].slice();
       if (records.length === 0) return;
       for (const record of records) {
         record.stopping = true;
-        yield* self.interruptFade(record);
+        yield* this.interruptFade(record);
       }
       const duration = positive(fade);
       if (duration === 0) {
         for (const record of records) {
           record.playback.stop();
-          self.removeRecord(record);
+          this.removeRecord(record);
         }
         return;
       }
       yield* Effect.forEach(
         records,
-        (record) => Effect.flatMap(self.startFade(record, 0, duration, true), Fiber.await),
+        (record) => Effect.flatMap(this.startFade(record, 0, duration, true), Fiber.await),
         { concurrency: "unbounded", discard: true },
       );
-    });
+    },
+  );
 
   /** Stop every sound of this audio at once and start no more; other sounds of the page play on. */
   readonly close: Effect.Effect<void> = Effect.suspend(() => {
@@ -274,18 +280,22 @@ export class PixiAudio implements AudioPort {
   });
 
   /** Set master/channel gains and apply them immediately to every active instance. */
-  readonly setVolumes = (volumes: Volumes): Effect.Effect<void> =>
-    Effect.sync(() => {
-      this.currentVolumes = {
-        master: clamp(volumes.master),
-        music: clamp(volumes.music),
-        sfx: clamp(volumes.sfx),
-        voice: clamp(volumes.voice),
-      };
-      for (const channel of channels) {
-        for (const record of this.active[channel]) this.applyVolume(record);
-      }
-    });
+  readonly setVolumes = Effect.fn("Lute.Web.PixiAudio.setVolumes")(
+    { self: this },
+    function* (this: PixiAudio, volumes: Volumes): Effect.fn.Return<void> {
+      yield* Effect.sync(() => {
+        this.currentVolumes = {
+          master: clamp(volumes.master),
+          music: clamp(volumes.music),
+          sfx: clamp(volumes.sfx),
+          voice: clamp(volumes.voice),
+        };
+        for (const channel of channels) {
+          for (const record of this.active[channel]) this.applyVolume(record);
+        }
+      });
+    },
+  );
 
   /**
    * Register a `play` of `channel`: its token is completed by that channel's `stop`
