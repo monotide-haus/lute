@@ -1,0 +1,32 @@
+name: Feature or spec proposal
+description: Propose a change to the Lute language specification, toolchain, runtime, or player
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "Language & specification"
+        - "Checker, lint & diagnostics"
+        - "CLI & JSON contract"
+        - "LSP & editor tooling"
+        - "Runtime & IR"
+        - "Player libraries"
+        - "Documentation & examples"
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Problem / motivation
+      description: What authoring, engine integration, or tooling problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the syntax, diagnostic, IR, or API change and how it fits Lute's static-analysis guarantees.
+    validations:
+      required: true
