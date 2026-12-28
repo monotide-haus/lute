@@ -1,5 +1,5 @@
 # canon.yaml -- scaffolded by `canon init` (s19 canon-init-scaffold).
-# Where records live is fixed: task, handoff and run in this work tree's
+# Where records live is fixed: task and run in this work tree's
 # `.canon/progress.db` (never committed), every other kind in `.canon/ledger/`.
 # `attachments` is how the evidence bytes under `.canon/artifacts` go
 # into git: `git` (plain files) or `lfs` (git's LFS filter).
