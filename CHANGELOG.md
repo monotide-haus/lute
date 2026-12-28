@@ -52,6 +52,7 @@ table.
 
 ### Fixed
 
+- In the playground, diagnostics, trace rows and the version badge have their styles again, and on a phone the editor no longer covers the tabs.
 - `lute beats`, `scenario`, `lore`, `impact`, `constraints` and `context --node` answer negatively, with the diagnostics whole-project `check` prints, when a profile or plugin of the project does not load or has another error that stops `check`. They used to report what was left and exit `0`. (#445)
 - `lute lint` no longer answers `ok` when a plugin of the default profile does not load, or the profile does not resolve (a `depends` version mismatch or cycle, or `extends` in a circle): the plugin lint rules did not run, so it says so in one line that points at `lute check`, naming the plugins when they can be told, and exits `1` (with `--json`, `LINT_FAILED` with the line as `error.message`). (#448, #456)
 - `lute check` reports `E-BEAT-UNREACHABLE` (`E-ENTRY-UNREACHABLE` for an entry) for a beat its occasion's `raisedWhen` makes impossible when one of the two reads `occasion.target` and the other any member (`holds('ready', ['_'])`). (#446)
