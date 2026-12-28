@@ -32,6 +32,7 @@ packs:
           - packages/runtime/scripts/build.ts
           - packages/runtime/scripts/contract-codegen.ts
           - packages/runtime/scripts/wasm-build.ts
+        # Not packages/player/src/cues: its `choiceView` is synchronous by contract.
         portImplementations:
           - packages/runtime/src/{BundleSource,InputLog,LuteRuntime,LuteWasm,Session,browser,bun}.ts
           - packages/player/src/scheduler/**
@@ -40,8 +41,10 @@ packs:
           - packages/player-web/src/assets/**
           - packages/player-web/src/audio/**
           - packages/player-web/src/presenter/**
-      # Which module may import which: docs/player/architecture.md and
-      # docs/player/web-architecture.md. The first layer a file matches is its own.
+      # Which module may import which. The player follows "Module contracts" in
+      # docs/player/architecture.md; the web player, whose document states no import
+      # rules, is held to what its modules import today. The first layer a file
+      # matches is its own.
       layers:
         - name: runtime-hosts
           paths: ["packages/runtime/src/{browser,bun}.ts"]

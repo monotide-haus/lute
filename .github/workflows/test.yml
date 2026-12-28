@@ -97,6 +97,7 @@ on:
       - "docs/player/bindings.md"
       - "package.json"
       - "bun.lock"
+      - "tsconfig.base.json"
       - ".agent-packs.yaml"
       - ".agent-packs.lock"
       - "deny.toml"
