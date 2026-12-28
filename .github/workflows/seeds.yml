@@ -1,0 +1,32 @@
+# `pack-effect-ts seed` plants a violation of each check in this repository and fails when a check stays silent: a
+# check that reads nothing passes every pull request. Nightly at 03:54 KST, by hand, and on a pull request that changes
+# .agent-packs.yaml. A silent check on main opens one issue, labelled for its owner, which closes when every check fires
+# again. `public: true`: it runs the public build of the pack committed in
+# monotide-haus/ci at the pinned commit, so it needs no token.
+
+name: Seeds
+
+on:
+  schedule:
+    - cron: "54 18 * * *" # 03:54 KST
+  workflow_dispatch:
+  pull_request:
+    paths: [.agent-packs.yaml]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: seeds-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  seeds:
+    uses: monotide-haus/ci/.github/workflows/seeds.yml@8d6b6e573220fe803b5ae96d6857da2c013b4551 # v1.13.0
+    with:
+      runs-on: '["ubuntu-latest"]'
+      cache: github
+      public: true
+      timeout-minutes: 15
+      labels: owner:lute-owner
