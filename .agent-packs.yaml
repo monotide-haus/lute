@@ -149,7 +149,7 @@ packs:
           mayImport: [version-constants]
         # The site prints the versions the crates declare: Rust read as text, so the layer holds no TypeScript.
         - name: version-constants
-          paths: ["crates/lute-{check,compile}/src/lib.rs[?]raw"]
+          paths: ["**/lute-{check,compile}/src/lib.rs[?]raw"]
           empty: true
         # Builds, demos and test runners: they start things and nothing imports them.
         - name: tools
