@@ -41,6 +41,19 @@ packs:
           - packages/player-web/src/assets/**
           - packages/player-web/src/audio/**
           - packages/player-web/src/presenter/**
+      # Where `pack-effect-ts seed` plants a violation of each check (.github/workflows/seeds.yml).
+      seed:
+        dirs:
+          # a layer with a closed list of externals that holds effect
+          backend: packages/runtime/src
+          ports: packages/player/src/stores
+          entry: packages/player/scripts
+          browser: packages/player-web/src/ui
+          tools: scripts
+          workflows: .github/workflows
+          root: "."
+          # a package the seed creates for the run and removes after it
+          workspace: packages/__seeded_pkg
       # Which module may import which. The player follows "Module contracts" in
       # docs/player/architecture.md; the web player, whose document states no import
       # rules, is held to what its modules import today. The first layer a file
