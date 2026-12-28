@@ -5,9 +5,13 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import remarkCjkFriendly from "remark-cjk-friendly";
-import { pageReveal } from "./src/lib/page-reveal.mjs";
+import { buildPageReveal } from "./src/lib/page-reveal.mjs";
 import { sidebar } from "./src/lib/sidebar.mjs";
 import { gamebookTheme } from "./src/styles/code/gamebook.mjs";
+
+const pageReveal = buildPageReveal(
+  readFileSync(fileURLToPath(new URL("./src/styles/motion.css", import.meta.url)), "utf8"),
+);
 
 // The SAME TextMate grammar the VS Code extension ships, read rather than copied, so
 // the site can never highlight a dialect the editor does not. `editors/vscode`

@@ -16,7 +16,45 @@
 //
 // Inline in <head> (not a module): `pagereveal` fires at the first rendering
 // opportunity, before deferred scripts run.
-function pageMotion() {
+//
+// Fallback values come from `styles/motion.css` at build time so durations and
+// curves are defined in one place even before the stylesheet arrives.
+
+/** @param {string} motionCss */
+const parseDefaults = (motionCss) => {
+  const withoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rootMatch = withoutComments.match(/(?:^|\n):root\s*\{([^}]*)\}/);
+  if (!rootMatch) throw new Error("styles/motion.css has no top-level :root block");
+  const rootBlock = rootMatch[1];
+
+  /** @param {string} name */
+  const cssToken = (name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = rootBlock.match(new RegExp(`(?:^|[\\s;{])${escaped}\\s*:\\s*([^;]+);`));
+    if (!match) throw new Error(`styles/motion.css is missing ${name}`);
+    return match[1].trim();
+  };
+
+  /** @param {string} name */
+  const cssMs = (name) => {
+    const raw = cssToken(name);
+    const match = raw.match(/^(?:\d+\.?\d*|\.\d+)(ms|s)$/);
+    if (match) {
+      const number = Number.parseFloat(raw);
+      return match[1] === "s" ? number * 1000 : number;
+    }
+    throw new Error(`styles/motion.css token ${name} is not a time: "${raw}"`);
+  };
+
+  return {
+    enter: cssMs("--motion-enter"),
+    exit: cssMs("--motion-exit"),
+    easeOut: cssToken("--ease-out"),
+    easeIn: cssToken("--ease-in"),
+  };
+};
+
+function pageMotion(defaults) {
   var root = document.documentElement;
   var token = function (name, fallback) {
     var value = getComputedStyle(root).getPropertyValue(name).trim();
@@ -25,14 +63,15 @@ function pageMotion() {
   // Built CSS may write 240ms as .24s.
   var ms = function (name, fallback) {
     var value = token(name, "");
+    var match = /^(?:\d+\.?\d*|\.\d+)(ms|s)$/.exec(value);
+    if (!match) return fallback;
     var number = parseFloat(value);
-    if (!number) return fallback;
-    return /[^m]s$/.test(value) ? number * 1000 : number;
+    return match[1] === "s" ? number * 1000 : number;
   };
   var fadeIn = function () {
     return root.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: ms("--motion-enter", 240),
-      easing: token("--ease-out", "ease-out"),
+      duration: ms("--motion-enter", defaults.enter),
+      easing: token("--ease-out", defaults.easeOut),
     });
   };
 
@@ -64,12 +103,12 @@ function pageMotion() {
     document.addEventListener("DOMContentLoaded", function () {
       if (arriving.playState === "running") {
         arriving.effect.updateTiming({
-          duration: ms("--motion-enter", 240),
-          easing: token("--ease-out", "ease-out"),
+          duration: ms("--motion-enter", defaults.enter),
+          easing: token("--ease-out", defaults.easeOut),
         });
       }
     });
-  } catch (error) {
+  } catch {
     visible();
   }
 
@@ -124,10 +163,10 @@ function pageMotion() {
 
   function leave(go) {
     leaving = true;
-    var duration = ms("--motion-exit", 140);
+    var duration = ms("--motion-exit", defaults.exit);
     var exit = root.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: duration,
-      easing: token("--ease-in", "ease-in"),
+      easing: token("--ease-in", defaults.easeIn),
       fill: "forwards",
     });
     // Never wait longer than the exit itself.
@@ -147,4 +186,12 @@ function pageMotion() {
   }
 }
 
-export const pageReveal = `(${pageMotion.toString()})()`;
+/**
+ * Build the inline `<head>` script with fallback durations and curves read from
+ * `styles/motion.css`.
+ *
+ * @param {string} motionCss
+ * @returns {string}
+ */
+export const buildPageReveal = (motionCss) =>
+  `(${pageMotion.toString()})(${JSON.stringify(parseDefaults(motionCss))})`;
