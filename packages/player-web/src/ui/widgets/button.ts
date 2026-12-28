@@ -45,7 +45,7 @@ export class Button extends Widget {
     if (this.isEnabled) this.onPress();
   }
 
-  protected setHover(hovered: boolean): void {
+  protected override setHover(hovered: boolean): void {
     this.hovered = hovered;
     this.draw(hovered);
   }

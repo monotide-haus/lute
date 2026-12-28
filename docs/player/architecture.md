@@ -43,7 +43,9 @@ independently and composed by the director.
 ## Module contracts
 
 All types live in `src/model.ts` unless noted; modules import only `model.ts`, `errors.ts`,
-`ports/`, and the runtime package.
+`ports/`, and the runtime package. Two import more: the session reads the text and plugin
+helpers of `cues/`, and the director puts the machine, cues, session and stores together.
+CI holds these boundaries (`layers` in `.agent-packs.yaml`).
 
 ### records → cues (`cues/`)
 
