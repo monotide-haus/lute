@@ -6,6 +6,8 @@ import type { ChoiceView, Presenter } from "../ports/index.js";
 const failure = "choice menu failed";
 /** How long the next menu waits for the one before it to end before that is logged. */
 const slow = "3 seconds";
+/** How often a timed choice counts down, and its menu is told what is left. */
+const tick = "100 millis";
 
 /**
  * The menu of the open choice. One shows at a time, and closing a choice voids
@@ -108,7 +110,7 @@ const askMenu = (
   current: () => boolean,
   inTurn: <A>(id: string, shown: Effect.Effect<A>) => Effect.Effect<A>,
 ): Effect.Effect<void> => {
-  const remaining = Stream.fromEffectRepeat(Effect.andThen(Effect.sleep(100), seconds));
+  const remaining = Stream.fromEffectRepeat(Effect.andThen(Effect.sleep(tick), seconds));
   return Effect.suspend(() => {
     const menu = view();
     const shown = presenter.showChoice(menu, remaining).pipe(
@@ -149,7 +151,7 @@ const countdown = (
     let remaining = from;
     yield* SubscriptionRef.set(seconds, remaining);
     while (remaining > 0) {
-      yield* Effect.sleep(100);
+      yield* Effect.sleep(tick);
       if (paused()) continue;
       remaining = Math.max(0, Math.round(((remaining * 1000 - 100) / 1000) * 1000) / 1000);
       yield* SubscriptionRef.set(seconds, remaining);

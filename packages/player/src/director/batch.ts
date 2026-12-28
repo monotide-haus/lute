@@ -3,7 +3,7 @@
  * waits for, and the read marks. A batch that is left takes what it queued with it.
  */
 
-import { Deferred, Effect, Fiber, Scope, Stream, SubscriptionRef } from "effect";
+import { Deferred, Duration, Effect, Fiber, Scope, Stream, SubscriptionRef } from "effect";
 import type { Actor } from "xstate";
 import type { Bindings } from "../bindings/schema.js";
 import { voiceFile } from "../cues/files.js";
@@ -282,7 +282,7 @@ export const makeBatches = Effect.fnUntraced(function* (deps: {
       autoFiber = yield* Effect.forkScoped(
         Effect.gen(function* () {
           if (command.waitVoice && lineId !== undefined) yield* awaitVoice(lineId);
-          yield* Effect.sleep(seconds(live.settings.autoDelay) * 1000);
+          yield* Effect.sleep(Duration.seconds(seconds(live.settings.autoDelay)));
           yield* offerEvent({ type: "auto.elapsed" });
           yield* Effect.yieldNow;
         }),
