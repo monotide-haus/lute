@@ -20,7 +20,7 @@ export const makeStage = (options: {
       let shown = false;
       const timer = yield* Effect.forkScoped(
         Effect.andThen(
-          Effect.sleep(300),
+          Effect.sleep("300 millis"),
           Effect.sync(() => {
             shown = true;
           }),

@@ -2,6 +2,7 @@
 import {
   Clock,
   Context,
+  Duration,
   Effect,
   Fiber,
   Layer,
@@ -460,7 +461,7 @@ export const profileLayer = (
       const schedulePersist = Effect.fn("Lute.Profile.schedulePersist")(function* () {
         const current = yield* Ref.get(pending);
         if (current !== undefined) yield* Fiber.interrupt(current);
-        const write = Effect.sleep(debounceMs).pipe(
+        const write = Effect.sleep(Duration.millis(debounceMs)).pipe(
           Effect.andThen(persist),
           Effect.catchTag("ProfileCorrupt", (error) =>
             Effect.asVoid(Queue.offer(writeFailures, error)),
