@@ -48,6 +48,8 @@ function, wasm) or interpret the IR themselves against a conformance corpus. The
 
 - Site: Astro Starlight in `packages/website`, deployed via Vercel; English at `/` and
   Korean at `/ko/`.
+- The live site describes the released version. `main` may describe changes that are not out yet,
+  so a push to it deploys nothing (`vercel.json`); each release is deployed by hand from its tag.
 - Sections: getting started, language, state, connectivity, plugins, tooling, player,
   reference (cheatsheet, diagnostics, reserved names), guides, examples, spec/history.
 - Interactive playground at `/playground/` (browser check/compile/trace of a scene).
