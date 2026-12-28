@@ -11,7 +11,10 @@
 import "../styles/theme.css";
 import "../styles/motion.css";
 import "../styles/playground.css";
-import { pageReveal } from "../lib/page-reveal.mjs";
+import motionCss from "../styles/motion.css?raw";
+import { buildPageReveal } from "../lib/page-reveal.mjs";
+
+const pageReveal = buildPageReveal(motionCss);
 
 const description =
   "Write Lute in your browser — live diagnostics, compiled JSON IR, and a mock-driven trace, all client-side against the Lute core compiled to WebAssembly.";
@@ -122,6 +125,7 @@ const description =
     <div id="load-error" class="pg-load-error" hidden></div>
 
     <script>
+      import { motionReady } from "../lib/motion";
       import { crossfade, setVisible } from "../lib/presence";
       import dialogue from "../playground/dialogue.lute?raw";
       import dialogueMock from "../playground/dialogue.mock.yaml?raw";
@@ -486,6 +490,7 @@ const description =
       }
 
       async function boot() {
+        await motionReady();
         // Seed the editor immediately so the page is usable while wasm loads.
         loadExample("dialogue");
         crossfade(checkStatus, () => { checkStatus.textContent = "loading wasm…"; });

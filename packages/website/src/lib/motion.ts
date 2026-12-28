@@ -14,6 +14,45 @@ const ms = (name: string): number => {
   throw new Error(`motion token ${name} is not a time: "${raw}"`);
 };
 
+/**
+ * Wait until `styles/motion.css` has been applied to `:root`.
+ *
+ * Module scripts in WebKit can run before `<link rel="stylesheet">` finishes
+ * loading on a cold cache, leaving `motion()` with empty custom properties.
+ */
+export const motionReady = (): Promise<void> => {
+  if (document.readyState === "complete") return Promise.resolve();
+  const pending = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter(
+    (link) => link.sheet === null,
+  );
+  if (pending.length === 0 && root().getPropertyValue("--motion-enter").trim() !== "") {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("load", finish);
+      for (const link of pending) {
+        link.removeEventListener("load", onLink);
+        link.removeEventListener("error", onLink);
+      }
+      resolve();
+    };
+    let remaining = pending.length;
+    const onLink = () => {
+      remaining -= 1;
+      if (remaining === 0 && root().getPropertyValue("--motion-enter").trim() !== "") finish();
+    };
+    window.addEventListener("load", finish, { once: true });
+    for (const link of pending) {
+      link.addEventListener("load", onLink, { once: true });
+      link.addEventListener("error", onLink, { once: true });
+    }
+  });
+};
+
 const px = (name: string): number => {
   const probe = document.createElement("div");
   probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;

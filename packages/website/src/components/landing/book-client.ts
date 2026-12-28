@@ -9,7 +9,7 @@
  * turn and the ticks become short fades.
  */
 
-import { motion } from "../../lib/motion";
+import { motion, motionReady } from "../../lib/motion";
 
 /** Final scene state per choice, from the `lute trace` transcripts. */
 const OUTCOMES = {
@@ -113,7 +113,7 @@ export function mountBook(book: HTMLElement): void {
     },
     { passive: true },
   );
-  follow();
+  void motionReady().then(follow);
 
   // --- the signature: turn to a section, tick the sheet --------------------
   const tick = (choice: Choice) => {
