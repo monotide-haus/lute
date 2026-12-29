@@ -5,19 +5,29 @@
 # should review and approve it, and every later change to it, with
 # `canon policy approve --approver <who>`: the agent doing the work should not
 # write the rules it is graded by.
-spec_coverage:
-  # Every scenario in the spec corpus needs evidence (`canon evidence
-  # add`). Add `scope: [building, verifying]` to check only scenarios
-  # whose subject is in one of those statuses.
-  require_evidence: true
-  # Every feature surface (`<area>.<surface>`) needs at least one
-  # `@case:failure` scenario, so no feature is specified by its golden
-  # path alone.
-  require_cases: [failure]
-  # Every scenario of a subject in `verifying` or `shipped` needs a
-  # review (`canon review scenario`) by an actor other than its evidence
-  # author, and an open blocker finding on an adopted change blocks.
-  require_review: {}
+#
+# A rule under `lint` has a level: off, hint, info, warn or error. Only error
+# blocks. A rule that is turned on judges the records written after its
+# approval. `canon policy get` lists every rule with its level and options.
+lint:
+  rules:
+    # Every scenario of a subject in `verifying` or `shipped` needs a
+    # review (`canon reviews scenario`) by an actor other than its evidence
+    # author. An open blocker finding on an adopted change blocks, and so does
+    # one closed as fixed until new evidence and a review saw the fix.
+    review-missing: error
+    open-blocker: error
+    blocker-unverified: error
+    # Every scenario needs evidence (`canon evidence add`), and none that
+    # contradicts another. `scope: [building, verifying]` instead of `all` asks
+    # it only of scenarios whose subject is in one of those statuses.
+    evidence-missing: { level: error, options: { scope: all } }
+    evidence-stale: warn
+    evidence-divergent: { level: error, options: { scope: all } }
+    # Every feature surface (`<area>.<surface>`) needs at least one
+    # `@case:failure` scenario, so no feature is specified by its golden
+    # path alone.
+    case-missing: { level: error, options: { scope: all, cases: [failure] } }
 
 # journey delegates the approval of briefs to the orchestrator (guillotine #1220,
 # 2026-12-22). Every brief except one that deletes or disposes of something

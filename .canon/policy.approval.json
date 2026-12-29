@@ -1,11 +1,89 @@
 {
-  "policy_digest": "sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
-  "approved_by": "journey",
-  "approved_at": "2026-12-22T12:30:36Z",
-  "note": "단두대 1220에서 a안 「여덟 모두 켠다」를 고르심 (덧말 없음) https://lots.k8s.intranet.moelive.tech/guillotine/1220/",
+  "format": 2,
+  "policy_digest": "sha256:76b98fd31c15f111670fcd3e54cbbf58813be423dedb09499eff05f162df6cfc",
+  "approved_by": "trial",
+  "approved_at": "2026-12-29T03:29:22Z",
+  "meaning": "approval",
+  "note": "trial",
   "relay": {
     "role": "orchestrator",
-    "actor": "secretariat",
+    "actor": "trial",
     "tool": "chat"
-  }
+  },
+  "on_behalf_of": "trial",
+  "quoted_from": {
+    "source": "GT-1",
+    "via": "chat",
+    "exact": "trial"
+  },
+  "operation_id": "01MAZXGVYWNXN5N01T02VR38MQ",
+  "history": [
+    {
+      "at": "1970-01-01T00:00:00Z",
+      "rules": {
+        "blocker-unverified": {
+          "level": "error",
+          "options": {
+            "distinct_actor": true,
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        },
+        "case-missing": {
+          "level": "error",
+          "options": {
+            "cases": [
+              "failure"
+            ],
+            "scope": "all"
+          }
+        },
+        "evidence-divergent": {
+          "level": "error",
+          "options": {
+            "scope": "all"
+          }
+        },
+        "evidence-missing": {
+          "level": "error",
+          "options": {
+            "scope": "all"
+          }
+        },
+        "open-blocker": {
+          "level": "error",
+          "options": {
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        },
+        "review-missing": {
+          "level": "error",
+          "options": {
+            "distinct_actor": true,
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-29T03:29:22Z",
+      "rules": {
+        "evidence-stale": {
+          "level": "warn",
+          "options": {
+            "max_commits_behind": 50,
+            "surface_scoped": true
+          }
+        }
+      }
+    }
+  ]
 }
