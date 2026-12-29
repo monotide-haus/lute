@@ -1,10 +1,10 @@
 {
   "format": 2,
-  "policy_digest": "sha256:51aa14397ba8965eb3f2491cff5f13a6f9b67e89e10cafda3910413d1de21e69",
+  "policy_digest": "sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
   "approved_by": "journey",
-  "approved_at": "2026-12-29T05:26:03Z",
+  "approved_at": "2026-12-29T11:56:03.585928374Z",
   "meaning": "approval",
-  "note": "아. 저거 캐논.. 낡은 증거쪽.. 커밋 기준으로하니까...그.. 너무 빨리 낡아서. 증거 다시 밀어넣는다고 문제가 막 생기더라. 이거 일단 다들 상한 쫙 올리고.",
+  "note": "옮기고 일곱 곳에서 낮춘다",
   "relay": {
     "role": "orchestrator",
     "actor": "canon-owner",
@@ -14,7 +14,83 @@
   "quoted_from": {
     "source": "chat:2026-12-29",
     "via": "chat",
-    "exact": "아. 저거 캐논.. 낡은 증거쪽.. 커밋 기준으로하니까...그.. 너무 빨리 낡아서. 증거 다시 밀어넣는다고 문제가 막 생기더라. 이거 일단 다들 상한 쫙 올리고."
+    "exact": "옮기고 일곱 곳에서 낮춘다"
   },
-  "operation_id": "01MB046GTHMEMZ6C4J4WAH0Q7F"
+  "operation_id": "01MB0TGMM12RNE9Z49SEJZTR3S",
+  "history": [
+    {
+      "at": "1970-01-01T00:00:00Z",
+      "rules": {
+        "blocker-unverified": {
+          "level": "error",
+          "options": {
+            "distinct_actor": true,
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        },
+        "case-missing": {
+          "level": "error",
+          "options": {
+            "cases": [
+              "failure"
+            ],
+            "scope": "all"
+          }
+        },
+        "evidence-divergent": {
+          "level": "error",
+          "options": {
+            "scope": "all"
+          }
+        },
+        "evidence-missing": {
+          "level": "error",
+          "options": {
+            "scope": "all"
+          }
+        },
+        "evidence-stale": {
+          "level": "error",
+          "options": {
+            "max_commits_behind": 10000,
+            "surface_scoped": true
+          }
+        },
+        "open-blocker": {
+          "level": "error",
+          "options": {
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        },
+        "review-missing": {
+          "level": "error",
+          "options": {
+            "distinct_actor": true,
+            "scope": [
+              "verifying",
+              "shipped"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-29T11:56:03.585928374Z",
+      "rules": {
+        "evidence-stale": {
+          "level": "warn",
+          "options": {
+            "max_commits_behind": 10000,
+            "surface_scoped": true
+          }
+        }
+      }
+    }
+  ]
 }
