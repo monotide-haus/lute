@@ -1,11 +1,20 @@
 {
-  "policy_digest": "sha256:36891fb151888324ae886726e2ee34dcfbbde61c230a629ed6b31b36bcfac42c",
+  "format": 2,
+  "policy_digest": "sha256:51aa14397ba8965eb3f2491cff5f13a6f9b67e89e10cafda3910413d1de21e69",
   "approved_by": "journey",
-  "approved_at": "2026-12-22T12:30:36Z",
-  "note": "단두대 1220에서 a안 「여덟 모두 켠다」를 고르심 (덧말 없음) https://lots.k8s.intranet.moelive.tech/guillotine/1220/",
+  "approved_at": "2026-12-29T05:26:03Z",
+  "meaning": "approval",
+  "note": "아. 저거 캐논.. 낡은 증거쪽.. 커밋 기준으로하니까...그.. 너무 빨리 낡아서. 증거 다시 밀어넣는다고 문제가 막 생기더라. 이거 일단 다들 상한 쫙 올리고.",
   "relay": {
     "role": "orchestrator",
-    "actor": "secretariat",
+    "actor": "canon-owner",
     "tool": "chat"
-  }
+  },
+  "on_behalf_of": "journey",
+  "quoted_from": {
+    "source": "chat:2026-12-29",
+    "via": "chat",
+    "exact": "아. 저거 캐논.. 낡은 증거쪽.. 커밋 기준으로하니까...그.. 너무 빨리 낡아서. 증거 다시 밀어넣는다고 문제가 막 생기더라. 이거 일단 다들 상한 쫙 올리고."
+  },
+  "operation_id": "01MB046GTHMEMZ6C4J4WAH0Q7F"
 }
