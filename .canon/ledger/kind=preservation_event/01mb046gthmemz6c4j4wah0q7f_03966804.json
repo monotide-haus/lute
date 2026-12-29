@@ -1,0 +1,27 @@
+{
+  "actor": {
+    "agent_id": "canon-owner",
+    "role": "orchestrator"
+  },
+  "at": "2026-12-29T05:26:03Z",
+  "authority": "decision:chat:2026-12-29",
+  "detail": "approved policy `.canon/policy.yaml` (sha256:51aa14397ba8965eb3f2491cff5f13a6f9b67e89e10cafda3910413d1de21e69) by `journey`",
+  "digest": "sha256:c7ea4a1f4cd7b7941b43a603694966fe22c30bc1fc633d870aa15688209f0777",
+  "event_type": "policy assignment",
+  "kind": "preservation_event",
+  "objects": [
+    {
+      "digest": "sha256:51aa14397ba8965eb3f2491cff5f13a6f9b67e89e10cafda3910413d1de21e69",
+      "ref": ".canon/policy.yaml"
+    }
+  ],
+  "on_behalf_of": "journey",
+  "operation_id": "01MB046GTHMEMZ6C4J4WAH0Q7F",
+  "outcome": "success",
+  "quoted_from": {
+    "exact": "아. 저거 캐논.. 낡은 증거쪽.. 커밋 기준으로하니까...그.. 너무 빨리 낡아서. 증거 다시 밀어넣는다고 문제가 막 생기더라. 이거 일단 다들 상한 쫙 올리고.",
+    "source": "chat:2026-12-29",
+    "via": "chat"
+  },
+  "schema": 1
+}

@@ -30,3 +30,8 @@ delegation:
     to: orchestrator
     acts: [brief-approve]
     requires: clean-plan-review
+
+# The number of commits after which evidence that names no paths is stale. It says nothing of whether the code it saw
+# changed, so it is set high until a better measure is there.
+staleness:
+  max_commits_behind: 10000
