@@ -161,13 +161,13 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - uses: monotide-haus/ci/actions/pack-check@a81538d8fa0b906fadcc2b149ecbb769fb277c2f # v1.14.0
         with:
           pack: stack-standard
       # The layer check reads the workspace with `cargo metadata`.
       - name: Install Rust
         run: rustup toolchain install --profile minimal
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - uses: monotide-haus/ci/actions/pack-check@a81538d8fa0b906fadcc2b149ecbb769fb277c2f # v1.14.0
         with:
           pack: rust
 
@@ -207,7 +207,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-deny
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-deny
       - name: cargo fmt
@@ -245,7 +245,7 @@ jobs:
           key: ${{ startsWith(matrix.part, 'cli-snapshots-') && 'cli-snapshots' || matrix.part }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-nextest
       # Lists every test of the crates, each marked as run by this part or not.
@@ -447,7 +447,7 @@ jobs:
       # The version `packages/runtime/scripts/wasm-bindgen.ts` asks for.
       - name: Install wasm-bindgen CLI
         if: steps.built.outputs.cache-hit != 'true'
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: wasm-bindgen@0.2.131
       - name: Setup Bun

@@ -32,6 +32,6 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - uses: monotide-haus/ci/actions/pack-check@a81538d8fa0b906fadcc2b149ecbb769fb277c2f # v1.14.0
         with:
           pack: writing
