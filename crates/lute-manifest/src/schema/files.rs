@@ -87,34 +87,45 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
 
     fn try_from(v: yaml_serde::Value) -> Result<Self, SchemaError> {
         use yaml_serde::Value;
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Long {
-            members: Vec<String>,
-            #[serde(default)]
-            default: Option<String>,
-            #[serde(default)]
-            exits: Vec<String>,
-            #[serde(default)]
-            stops: Vec<String>,
-            #[serde(default)]
-            labels: std::collections::BTreeMap<String, String>,
-        }
         const SHAPES: &str = "an enum is a list of members `[calm, tense]` or \
              `{ members: [calm, tense], default: calm, exits: [tense], stops: [stop], labels: { calm: Calm } }`";
-        match &v {
-            #[expect(
-                clippy::map_err_ignore,
-                reason = "the shape guide replaces serde's message on purpose; it is the pinned diagnostic text"
-            )]
-            Value::Sequence(_) => yaml_serde::from_value::<Vec<String>>(v)
-                .map(EnumDecl::Members)
-                .map_err(|_| {
-                    SchemaError::Enum(format!(
+        let untag = |mut value: Value| {
+            while let Value::Tagged(tagged) = value {
+                value = tagged.value;
+            }
+            value
+        };
+        let misshapen = || {
+            SchemaError::Enum(format!(
+                "is misshapen: `members:` and `exits:`/`stops:` list member names and `labels:` \
+                 maps each member to its text; {SHAPES}"
+            ))
+        };
+        let string_list = |value: Value| -> Result<Vec<String>, SchemaError> {
+            match untag(value) {
+                Value::Null => Ok(Vec::new()),
+                Value::Sequence(items) => items
+                    .into_iter()
+                    .map(|item| match untag(item) {
+                        Value::String(s) => Ok(s),
+                        _ => Err(misshapen()),
+                    })
+                    .collect(),
+                _ => Err(misshapen()),
+            }
+        };
+        match v {
+            Value::Sequence(items) => items
+                .into_iter()
+                .map(|item| match untag(item) {
+                    Value::String(s) => Ok(s),
+                    _ => Err(SchemaError::Enum(format!(
                         "lists something that is not a member name; {SHAPES}"
-                    ))
-                }),
-            Value::Mapping(m) => {
+                    ))),
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map(EnumDecl::Members),
+            Value::Mapping(mut m) => {
                 let keys = crate::entities::ENUM_LONG_FORM_KEYS;
                 if let Some(key) = m
                     .keys()
@@ -127,25 +138,42 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
                         crate::suggest::did_you_mean(key, keys)
                     )));
                 }
-                if !m.contains_key("members") {
+                let Some(raw_members) = m.remove("members") else {
                     return Err(SchemaError::Enum(format!("needs `members:`; {SHAPES}")));
-                }
-                #[expect(
-                    clippy::map_err_ignore,
-                    reason = "the shape guide replaces serde's message on purpose; it is the pinned diagnostic text"
-                )]
-                let long = yaml_serde::from_value::<Long>(v).map_err(|_| {
-                    SchemaError::Enum(format!(
-                        "is misshapen: `members:` and `exits:`/`stops:` list member names and `labels:` \
-                         maps each member to its text; {SHAPES}"
-                    ))
-                })?;
+                };
+                let members = string_list(raw_members)?;
+                let default = match m.remove("default") {
+                    None | Some(Value::Null) => None,
+                    Some(value) => match untag(value) {
+                        Value::String(s) => Some(s),
+                        _ => return Err(misshapen()),
+                    },
+                };
+                let exits = match m.remove("exits") {
+                    None => Vec::new(),
+                    Some(value) => string_list(value)?,
+                };
+                let stops = match m.remove("stops") {
+                    None => Vec::new(),
+                    Some(value) => string_list(value)?,
+                };
+                let labels = match m.remove("labels").map(untag) {
+                    None | Some(Value::Null) => std::collections::BTreeMap::new(),
+                    Some(Value::Mapping(entries)) => entries
+                        .into_iter()
+                        .map(|(k, v)| match (untag(k), untag(v)) {
+                            (Value::String(k), Value::String(v)) => Ok((k, v)),
+                            _ => Err(misshapen()),
+                        })
+                        .collect::<Result<_, _>>()?,
+                    Some(_) => return Err(misshapen()),
+                };
                 Ok(EnumDecl::Long {
-                    members: long.members,
-                    default: long.default,
-                    exits: long.exits,
-                    stops: long.stops,
-                    labels: long.labels,
+                    members,
+                    default,
+                    exits,
+                    stops,
+                    labels,
                 })
             }
             _ => Err(SchemaError::Enum(format!("is not an enum; {SHAPES}"))),
