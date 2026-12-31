@@ -17,12 +17,8 @@ use lute_ir::{AdvanceSpec, BeatOnce, CelPair, ForKind, TargetKind};
 /// 0.15.0 §2 wire contract).
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "serialized IR metadata remains inline to preserve its wire shape"
-)]
 pub enum ArtifactMeta {
-    Scene(SceneMeta),
+    Scene(Box<SceneMeta>),
     Quest(QuestMeta),
     /// dsl 0.19.0 §7: lore documents carry [`LoreMeta`].
     Lore(LoreMeta),

@@ -12,11 +12,6 @@
 //! recursion structure is duplicated here rather than imported to keep the
 //! lint layer usable from LSP (where `lute-cli` isn't linked).
 
-#![expect(
-    non_snake_case,
-    reason = "field names on the public row types follow the DSL/spec (`dialogueLines`, `firstStagingTag`, `sceneWords.spreadRatio`, …), so a rule `when` clause reads the identifier authors see in the design document"
-)]
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use lute_check::content_line::CONTENT_LINE_DOMAIN_SLOTS;
@@ -43,11 +38,11 @@ pub struct LineRow {
 pub struct SectionRow {
     pub index: u32,
     pub title: String,
-    pub dialogueLines: u32,
+    pub dialogue_lines: u32,
     pub words: u32,
     /// Tag of the first STAGING directive in the shot ([`is_staging_tag`]),
     /// `""` when the shot stages nothing.
-    pub firstStagingTag: String,
+    pub first_staging_tag: String,
     /// The enclosing document's [`doc_kind`], so a shot rule can scope itself
     /// to linear scenes without a second binding.
     pub kind: String,
@@ -61,16 +56,16 @@ pub struct SceneRow {
     /// answering an occasion), `component`, `quest`, `lore`, or any other
     /// authored `kind:`.
     pub kind: String,
-    pub dialogueLines: u32,
+    pub dialogue_lines: u32,
     pub words: u32,
-    pub bodyNodes: u32,
+    pub body_nodes: u32,
     pub directives: u32,
     pub sets: u32,
     pub choices: u32,
     pub sections: u32,
-    pub maxLineWords: u32,
-    pub avgLineWords: f64,
-    pub dialogueRatio: f64,
+    pub max_line_words: u32,
+    pub avg_line_words: f64,
+    pub dialogue_ratio: f64,
     pub span: lute_core_span::Span,
 }
 
@@ -127,9 +122,9 @@ pub fn is_staging_tag(tag: &str) -> bool {
 #[derive(Clone, Debug)]
 pub struct AxisStats {
     pub run: u32,
-    pub runValue: String,
+    pub run_value: String,
     pub streaks: u32,
-    pub streakAvg: f64,
+    pub streak_avg: f64,
     pub distinct: u32,
     pub top: TopStats,
 }
@@ -149,7 +144,7 @@ pub struct SpeakerRow {
     pub lines: u32,
     pub words: u32,
     pub axis: BTreeMap<String, AxisStats>,
-    pub attrShare: BTreeMap<String, f64>,
+    pub attr_share: BTreeMap<String, f64>,
     /// The FIRST dialogue line of this speaker in document order — used by
     /// the engine to anchor diagnostics per spec §8.
     pub first_line_span: lute_core_span::Span,
@@ -179,8 +174,8 @@ pub struct SceneWords {
 #[derive(Clone, Debug)]
 pub struct ProjectRow {
     pub scenes: u32,
-    pub sceneWords: SceneWords,
-    pub spreadRatio: f64,
+    pub scene_words: SceneWords,
+    pub spread_ratio: f64,
 }
 
 /// Every table computed for one document. `groups` is keyed by `groupBy`
@@ -267,12 +262,8 @@ pub fn compute_doc_tables(
 /// Aggregate per-document rows into the single [`ProjectRow`] (spec §4).
 /// `scene_words` is the per-document `SceneRow.words` list in the same order
 /// documents were passed to the engine — determinism carries through.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-)]
 pub fn compute_project_row(scene_words: &[u32]) -> ProjectRow {
-    let scenes = scene_words.len() as u32;
+    let scenes = lute_core_span::num::usize_to_u32_saturating(scene_words.len());
     let (mut min, mut max, mut sum) = (f64::INFINITY, 0f64, 0f64);
     for &w in scene_words {
         let w = f64::from(w);
@@ -312,13 +303,13 @@ pub fn compute_project_row(scene_words: &[u32]) -> ProjectRow {
     };
     ProjectRow {
         scenes,
-        sceneWords: SceneWords {
+        scene_words: SceneWords {
             min,
             max,
             mean,
             stddev,
         },
-        spreadRatio: spread_ratio,
+        spread_ratio,
     }
 }
 
@@ -378,9 +369,9 @@ struct Walker {
 struct SectionAccum {
     index: u32,
     title: String,
-    dialogueLines: u32,
+    dialogue_lines: u32,
     words: u32,
-    firstStagingTag: String,
+    first_staging_tag: String,
     span: lute_core_span::Span,
 }
 
@@ -390,9 +381,9 @@ impl Walker {
         self.current_section = Some(SectionAccum {
             index: self.section_count,
             title: section.heading.clone(),
-            dialogueLines: 0,
+            dialogue_lines: 0,
             words: 0,
-            firstStagingTag: String::new(),
+            first_staging_tag: String::new(),
             span: section.span,
         });
         self.visit_nodes(&section.body);
@@ -400,9 +391,9 @@ impl Walker {
             self.sections.push(SectionRow {
                 index: acc.index,
                 title: acc.title,
-                dialogueLines: acc.dialogueLines,
+                dialogue_lines: acc.dialogue_lines,
                 words: acc.words,
-                firstStagingTag: acc.firstStagingTag,
+                first_staging_tag: acc.first_staging_tag,
                 kind: self.kind.clone(),
                 span: acc.span,
             });
@@ -418,9 +409,9 @@ impl Walker {
                     if is_staging_tag(&d.tag) {
                         self.directives += 1;
                         if let Some(shot) = self.current_section.as_mut()
-                            && shot.firstStagingTag.is_empty()
+                            && shot.first_staging_tag.is_empty()
                         {
-                            shot.firstStagingTag = d.tag.clone();
+                            shot.first_staging_tag = d.tag.clone();
                         }
                     }
                     self.lift_attrs(AttrOwner::Directive(d.tag.clone()), &d.attrs);
@@ -460,13 +451,9 @@ impl Walker {
         self.visit_nodes(&c.body);
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-    )]
     fn visit_line(&mut self, l: &lute_syntax::ast::Line) {
         let words = count_words(&l.text);
-        let chars = l.text.chars().count() as u32;
+        let chars = lute_core_span::num::usize_to_u32_saturating(l.text.chars().count());
         if words > self.max_line_words {
             self.max_line_words = words;
         }
@@ -485,7 +472,7 @@ impl Walker {
         if is_dialogue {
             self.dialogue_lines += 1;
             if let Some(shot) = self.current_section.as_mut() {
-                shot.dialogueLines += 1;
+                shot.dialogue_lines += 1;
                 shot.words += words;
             }
         }
@@ -533,26 +520,22 @@ impl Walker {
         };
         SceneRow {
             kind: self.kind.clone(),
-            dialogueLines: dialogue,
+            dialogue_lines: dialogue,
             words: self.total_words,
-            bodyNodes: body_nodes,
+            body_nodes,
             directives: self.directives,
             sets: self.sets,
             choices: self.choices,
             sections: self.section_count,
-            maxLineWords: self.max_line_words,
-            avgLineWords: avg,
-            dialogueRatio: ratio,
+            max_line_words: self.max_line_words,
+            avg_line_words: avg,
+            dialogue_ratio: ratio,
             span,
         }
     }
 }
 
 /// One [`SpeakerRow`] per speaker over `lines`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-)]
 fn speakers_of(lines: &[LineRow]) -> BTreeMap<String, SpeakerRow> {
     // Group DIALOGUE lines only (spec §4 "dialogue lines only"). A
     // narration bucket would be a false speaker with no name to key on.
@@ -584,10 +567,10 @@ fn speakers_of(lines: &[LineRow]) -> BTreeMap<String, SpeakerRow> {
             name.clone(),
             SpeakerRow {
                 speaker: name,
-                lines: lines.len() as u32,
+                lines: lute_core_span::num::usize_to_u32_saturating(lines.len()),
                 words,
                 axis,
-                attrShare: attr_share,
+                attr_share,
                 first_line_span: first_span,
             },
         );
@@ -596,10 +579,6 @@ fn speakers_of(lines: &[LineRow]) -> BTreeMap<String, SpeakerRow> {
 }
 
 impl Walker {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-    )]
     fn build_groups(&self, group_bys: &BTreeSet<String>) -> BTreeMap<String, Vec<GroupRow>> {
         let mut out = BTreeMap::new();
         if group_bys.is_empty() {
@@ -626,7 +605,7 @@ impl Walker {
                     attr: attr.clone(),
                     key,
                     count,
-                    speakers: sp.len() as u32,
+                    speakers: lute_core_span::num::usize_to_u32_saturating(sp.len()),
                     first_line_span: span,
                 })
                 .collect();
@@ -641,12 +620,8 @@ impl Walker {
 /// `}}` are left in place — `check-doc-snippets`/`lute loc report` strips
 /// them for a *word* count; the lint layer's rule reads a raw token count
 /// (spec §4).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-)]
 fn count_words(text: &str) -> u32 {
-    text.split_whitespace().count() as u32
+    lute_core_span::num::usize_to_u32_saturating(text.split_whitespace().count())
 }
 
 fn attr_display(v: &AttrValue) -> String {
@@ -724,17 +699,13 @@ fn build_axes(lines: &[&LineRow]) -> BTreeMap<String, AxisStats> {
 /// - `streakAvg` = `lines / streaks`;
 /// - `distinct` = distinct bucket count;
 /// - `top` = mode + `count` + `share`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a count over the source text: metric rows are `u32`, and a count past u32::MAX wraps, as before"
-)]
 fn axis_from_buckets(buckets: &[String]) -> AxisStats {
     if buckets.is_empty() {
         return AxisStats {
             run: 0,
-            runValue: String::new(),
+            run_value: String::new(),
             streaks: 0,
-            streakAvg: 0.0,
+            streak_avg: 0.0,
             distinct: 0,
             top: TopStats {
                 value: String::new(),
@@ -771,10 +742,10 @@ fn axis_from_buckets(buckets: &[String]) -> AxisStats {
     let share = f64::from(top_count) / buckets.len() as f64;
     AxisStats {
         run: best_run,
-        runValue: best_run_value.clone(),
+        run_value: best_run_value.clone(),
         streaks,
-        streakAvg: buckets.len() as f64 / f64::from(streaks),
-        distinct: counts.len() as u32,
+        streak_avg: buckets.len() as f64 / f64::from(streaks),
+        distinct: lute_core_span::num::usize_to_u32_saturating(counts.len()),
         top: TopStats {
             value: top_val,
             count: top_count,
@@ -796,9 +767,9 @@ mod tests {
         let b = buckets(&["a"; 20]);
         let a = axis_from_buckets(&b);
         assert_eq!(a.run, 20);
-        assert_eq!(a.runValue, "a");
+        assert_eq!(a.run_value, "a");
         assert_eq!(a.streaks, 1);
-        assert!((a.streakAvg - 20.0).abs() < 1e-9);
+        assert!((a.streak_avg - 20.0).abs() < 1e-9);
         assert_eq!(a.distinct, 1);
         assert_eq!(a.top.value, "a");
         assert!((a.top.share - 1.0).abs() < 1e-9);
@@ -811,7 +782,7 @@ mod tests {
         let a = axis_from_buckets(&b);
         assert_eq!(a.run, 3);
         assert_eq!(a.streaks, 4);
-        assert!((a.streakAvg - 3.0).abs() < 1e-9);
+        assert!((a.streak_avg - 3.0).abs() < 1e-9);
     }
 
     #[test]
@@ -820,6 +791,6 @@ mod tests {
         let a = axis_from_buckets(&b);
         assert_eq!(a.run, 1);
         assert_eq!(a.streaks, 6);
-        assert!((a.streakAvg - 1.0).abs() < 1e-9);
+        assert!((a.streak_avg - 1.0).abs() < 1e-9);
     }
 }

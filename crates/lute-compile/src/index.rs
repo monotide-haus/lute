@@ -808,7 +808,7 @@ mod tests {
             capability_snapshot: capability.to_string(),
             identity_renames: Vec::new(),
             required_semantics: Vec::new(),
-            meta: ArtifactMeta::Scene(SceneMeta {
+            meta: ArtifactMeta::Scene(Box::new(SceneMeta {
                 id: format!("{character}.s01ep02"),
                 character: Some(character.to_string()),
                 season: Some(1),
@@ -818,7 +818,7 @@ mod tests {
                 extra: BTreeMap::new(),
                 plugin: BTreeMap::new(),
                 beat: None,
-            }),
+            })),
             state: crate::StateTable::default(),
             entities: Vec::new(),
             enums: Vec::new(),

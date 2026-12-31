@@ -966,10 +966,6 @@ pub fn effect_path(w: &WriteDecl, dir: &Directive) -> String {
 /// Resolve one manifest `WriteDecl` into an artifact-local [`Effect`] (IR A12)
 /// at [`effect_path`]. Numeric effect values use the declared destination field
 /// type, rather than the YAML number's incidental integral/fractional spelling.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a whole number from a plugin manifest: past the i64 range `as` saturates, as before"
-)]
 pub fn resolve_effect(
     w: &WriteDecl,
     dir: &Directive,
@@ -985,13 +981,13 @@ pub fn resolve_effect(
     };
     let target_ty = effect_target_type(w, dir, decl, snapshot);
     let numeric = |n: f64| match target_ty {
-        Some(Type::Int) if n.is_finite() && n.fract() == 0.0 => {
-            Some(crate::literal_json(&Literal::Int(n as i64)))
-        }
+        Some(Type::Int) if n.is_finite() && n.fract() == 0.0 => Some(crate::literal_json(
+            &Literal::Int(lute_core_span::num::f64_to_i64_saturating(n)),
+        )),
         Some(Type::Double) if n.is_finite() => Some(crate::literal_json(&Literal::Double(n))),
-        _ if n.is_finite() && n.fract() == 0.0 => {
-            Some(crate::literal_json(&Literal::Int(n as i64)))
-        }
+        _ if n.is_finite() && n.fract() == 0.0 => Some(crate::literal_json(&Literal::Int(
+            lute_core_span::num::f64_to_i64_saturating(n),
+        ))),
         _ if n.is_finite() => Some(crate::literal_json(&Literal::Double(n))),
         _ => None,
     };
@@ -1009,7 +1005,9 @@ pub fn resolve_effect(
         WriteValue::FromAttr { from_attr } => EffectSource::Literal(attr_value(from_attr)?),
         WriteValue::Literal(lit) => EffectSource::Literal(match (target_ty, lit) {
             (Some(Type::Int), Literal::Double(n)) if n.is_finite() && n.fract() == 0.0 => {
-                crate::literal_json(&Literal::Int(*n as i64))
+                crate::literal_json(&Literal::Int(lute_core_span::num::f64_to_i64_saturating(
+                    *n,
+                )))
             }
             (Some(Type::Double), Literal::Int(n)) => {
                 crate::literal_json(&Literal::Double(*n as f64))

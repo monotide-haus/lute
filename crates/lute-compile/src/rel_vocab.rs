@@ -10,6 +10,14 @@ use lute_manifest::relations::KindShape;
 
 use crate::CelPairExt;
 
+pub(crate) type RelEntries = (
+    Vec<EntityKindEntry>,
+    Vec<EnumEntry>,
+    Vec<RelationEntry>,
+    Vec<SeedFactEntry>,
+    Vec<RuleEntry>,
+);
+
 /// Lower the checker's merged relational vocabulary (0.3.0 T7's
 /// `RelVocab`, threaded via `Env.rel_vocab`) to the artifact's DATA entry
 /// types (D1 — declarations only, no evaluation). `vocab`'s maps are
@@ -18,19 +26,7 @@ use crate::CelPairExt;
 /// malformed-parse-sentinel facts/rules never reach this function — compile
 /// only runs past the D6 check gate (`compile`, above) on a clean check, and
 /// every such shape is an Error diagnostic that gate would have caught.
-#[expect(
-    clippy::type_complexity,
-    reason = "each Vec is a distinct artifact axis the caller destructures by position; the declaration is the readable form and a `type` alias buys nothing"
-)]
-pub(crate) fn rel_entries(
-    vocab: &lute_check::RelVocab,
-) -> (
-    Vec<EntityKindEntry>,
-    Vec<EnumEntry>,
-    Vec<RelationEntry>,
-    Vec<SeedFactEntry>,
-    Vec<RuleEntry>,
-) {
+pub(crate) fn rel_entries(vocab: &lute_check::RelVocab) -> RelEntries {
     let entities = vocab
         .kinds
         .iter()
@@ -68,12 +64,6 @@ pub(crate) fn rel_entries(
             labels: vocab.enum_labels.get(name).cloned().unwrap_or_default(),
         })
         .collect();
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "an authored `key:` index (`lute check` refuses one outside the args with \
-                  E-RELATION-DOMAIN); a negative one wraps, as before"
-    )]
     let relations = vocab
         .relations
         .iter()
@@ -83,7 +73,11 @@ pub(crate) fn rel_entries(
             tier: vocab.tier_of(decl).map(str::to_string),
             derive: decl.derive,
             reserved: decl.reserved,
-            key: decl.key.iter().map(|&k| k as usize).collect(),
+            key: decl
+                .key
+                .iter()
+                .map(|&k| usize::try_from(k).unwrap_or(0))
+                .collect(),
             excludes: vocab
                 .relations
                 .keys()
