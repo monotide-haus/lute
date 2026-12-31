@@ -4,13 +4,13 @@ description: "Lute를 AI 작성 파이프라인에 연결하는 방법입니다.
 ---
 ## 기계 판독 CLI 계약
 
-`--` 앞에 `--json`을 주면 모든 명령이 stdout에 JSON 한 줄 `{ok, data | error, meta}`를 출력하고 stderr는 비웁니다. `lute`는 `ATIP 2.0 CLI L0`을 따르므로, 공개 계약 [ATIP](https://github.com/journeyWorker/atip)를 이미 다루는 하네스는 lute 전용 파서가 필요 없습니다. 종료 코드로 분기하세요.
+`--` 앞에 `--json`을 주면 모든 명령이 stdout에 JSON 한 줄 `{ok, data | error, meta}`를 출력하고 stderr는 비웁니다. `lute`는 `ATIP 2.0 CLI L1`을 따르므로, 공개 계약 [ATIP](https://github.com/journeyWorker/atip)를 이미 다루는 하네스는 lute 전용 파서가 필요 없습니다. 모든 명령은 `--input <JSON|FILE|->`(인라인 JSON 객체, UTF-8 파일, 또는 표준 입력 `-`)도 받아 겹치지 않는 CLI 플래그와 병합하며, 필드가 겹치면 `INPUT_CONFLICT`로 거부합니다. 종료 코드로 분기하세요.
 
 - **0**: `data`의 보고서를 읽습니다.
 - **1**: 명령이 실행되었고 결과가 부정적입니다. `error.code`가 무엇인지 알려 주며(`CHECK_FAILED`, `TRACE_INCOMPLETE`), 보고서가 있으면 `data`에 있습니다.
 - **2**: 호출이 거부되었고 아무것도 바뀌지 않았습니다. `error.code`, `error.reason`, `error.field`가 고칠 것을, `error.expected`, `error.suggestions`, `error.hint`가 고치는 방법을 알려 줍니다.
 
-텍스트 모드가 stderr에 출력하는 안내는 `meta.warnings`에 있습니다. `lute schema --json`은 명령을 나열하고, `lute schema <command> --json`은 한 명령의 인자와 출력을 설명합니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 모든 멤버를 정의하고 모든 코드를 나열합니다. 이 가이드의 `files[]` 같은 필드 경로는 `data` 안의 경로입니다.
+텍스트 모드가 stderr에 출력하는 안내는 `meta.warnings`에 있습니다. `lute schema --json`은 ATIP 2.0 CLI L1 카탈로그(명령, 컬렉션, 입출력 JSON Schema, 부작용·멱등성 메타데이터, 오류·경고 레지스트리)를 반환하고, `lute schema <command> --json`은 한 명령의 세부 정보를 설명합니다. [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)가 모든 멤버를 정의하고 모든 코드를 나열합니다. 이 가이드의 `files[]` 같은 필드 경로는 `data` 안의 경로입니다.
 
 Lute는 모델이나 다른 작성 도구로 구동할 수 있지만, 도구가 권위자가 되지는 않습니다. 하네스는 문장이 아니라 종료 코드와 JSON을 읽으며, 호스트가 프로젝트와 [capability-permission 상한](/ko/tooling/capability-permissions/)을 독립적으로 선택합니다. 작동하는 루프는 **신뢰된 context 입력 → 생성 → 같은 상한으로 검사 → 승격 → 태그**입니다. Lute 자체는 AI나 원격 서비스를 호출하지 않습니다.
 
@@ -224,7 +224,7 @@ $ lute check --project /tmp/drowned-crown
 $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
-줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `--max-items <N>`, `--script <FILE>`(script file 또는 그 아래 모든 스크립트를 고르는 디렉터리), `--all-scripts`(프로젝트의 모든 play/test 스크립트)는 `--node` 보고서에 속합니다. `context --at <file>:<line>:<column>`은 이 옵션들을 사용하지 않으며, 결과는 커서 위치의 전체 completion 목록입니다. Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
+줄에 ID가 없으면 편집 전에 `lute tag`를 실행해야 합니다. 생성된 ID는 위치 기반이며 발명하거나 다시 번호를 매기면 안 됩니다. Context의 `data.projectRevision`과 파일 revision을 patch base에 복사하세요. `data.diff.changes`를 검토한 뒤 `--dry-run` 없이 같은 patch를 적용하고, 프로젝트 자체의 test, play 또는 trace 스크립트로 replay하세요. `--max-items <N>`, `--scripts <FILE>`(script file 또는 그 아래 모든 스크립트를 고르는 디렉터리), `--all-scripts`(프로젝트의 모든 play/test 스크립트)는 `--node` 보고서에 속합니다. `context --at <file>:<line>:<column>`은 이 옵션들을 사용하지 않으며, 결과는 커서 위치의 전체 completion 목록입니다. Lute는 결정적인 CLI 경계이지 chat 애플리케이션이나 MCP server가 아닙니다.
 
 ## patch 요청 (0.47)
 

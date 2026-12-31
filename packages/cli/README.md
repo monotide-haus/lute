@@ -19,7 +19,7 @@ Then run it through your package manager (`npx lute …`, `bunx lute …`) or, i
 ```sh
 lute --help                     # every command, one line each
 lute <command> --help           # one command's arguments and exit codes
-lute --explain E-BAD-ENUM       # what raises a diagnostic code, and its reference page
+lute explain E-BAD-ENUM         # what raises a diagnostic code, and its reference page
 
 lute init my-game               # scaffold a project
 lute check --project my-game      # check every document of the project

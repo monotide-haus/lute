@@ -603,7 +603,7 @@ history, not user state.
   `quest.<id>.state=…` seeds the quest's status (an `unset`/`active` seed
   drops the route's objective progress), `holds(<fact>)=true,false` asserts or
   retracts a base fact, and an axis the calendar cannot apply (another
-  `quest.*` path, a derived fact) is a usage error. `--where <cel>` keeps only
+  `quest.*` path, a derived fact) is a usage error. `--filter <cel>` keeps only
   the cells where the condition holds after the axes are applied and quests
   settle — independent axes otherwise combine into saves no run reaches. A
   targeted occasion gets one column per target its beats name (or per
@@ -627,7 +627,7 @@ history, not user state.
   eligible in some cell but presented in none, with what was presented over
   them (`?` where an unknown `when` decided the cell) — `neverPresented`
   with `beatenBy` in `--json`, a second table after a blank line in `--format csv`.
-- `lute scenario --project <dir>` draws every bundle beat as a node
+- `lute scenario graph --project <dir>` draws every bundle beat as a node
   `beat(<doc>.<beat>)` — an entry node, or (dsl 0.25.0 §3) the dependent of
   the edges its `after=` draws; `scenario reach|envelope` accept its
   canonical id, bare or `beat:`-prefixed. A scene or bundle beat without

@@ -511,7 +511,7 @@ Whole-project `lute check` settles the first and third and leaves the second alo
 
 The same two sets decide counts: after the archive, `count('knows', ['player', '_'])` lies between 1 and 2, so a guard `count('knows', ['player', '_']) >= 3` is dead and `count('knows', ['player', '_']) >= 1` is redundant.
 
-The analysis needs the whole project (an assert in a sibling document is invisible to a single file, and claiming "never asserted" from one file would be false), so it runs in whole-project `lute check` only. `lute check <file>` leaves each relational query undecided, but still sees a contradiction between two queries in one condition: `holds(P) && !holds(P)` is false whatever holds (dsl 0.23.0, see [How a `when` is decided](/language/beats/#how-a-when-is-decided)). To see why a guard was judged guaranteed, `lute scenario --project <DIR> envelope --node <scene>` lists the **guaranteed facts** at the scene's entry beside the scalar tables (see [envelopes](/connectivity/envelopes/#guaranteed-facts)). To see which documents produce the facts a guard queries, `lute scenario --project <DIR> knowledge` traces each queried atom through the rules to its producers, or to **no producer** (see [Overviews](/tooling/overviews/#lute-scenario-knowledge)).
+The analysis needs the whole project (an assert in a sibling document is invisible to a single file, and claiming "never asserted" from one file would be false), so it runs in whole-project `lute check` only. `lute check <file>` leaves each relational query undecided, but still sees a contradiction between two queries in one condition: `holds(P) && !holds(P)` is false whatever holds (dsl 0.23.0, see [How a `when` is decided](/language/beats/#how-a-when-is-decided)). To see why a guard was judged guaranteed, `lute scenario envelope --project <DIR> --node <scene>` lists the **guaranteed facts** at the scene's entry beside the scalar tables (see [envelopes](/connectivity/envelopes/#guaranteed-facts)). To see which documents produce the facts a guard queries, `lute scenario knowledge --project <DIR>` traces each queried atom through the rules to its producers, or to **no producer** (see [Overviews](/tooling/overviews/#lute-scenario-knowledge)).
 
 ### Relations nothing reads
 
@@ -550,7 +550,7 @@ A plugin [reward kind](/language/quests-and-scenes/#reward-effects) can declare 
 A reward with no `target=` that reads `@target` applies nothing, so it contributes no fact. `lute scenario knowledge` and `lute lore` name the reward as the producer. In the [plugin-surfaces example](https://github.com/journeyWorker/lute/tree/main/docs/examples/plugin-surfaces):
 
 ```console
-$ lute scenario --project . knowledge
+$ lute scenario knowledge --project .
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 

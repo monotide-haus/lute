@@ -224,7 +224,7 @@ keep a library stable under semver (MS M-ERRORS-CANONICAL-STRUCTS, Google
 - **Author mistakes are `Diagnostic`s.** Problems in `.lute` source, project
   declarations, plugin manifests and bridge YAML are reported as
   `lute_core_span::Diagnostic` values with stable codes (D9, `lute
-  --explain`). A Rust error type never carries an author mistake to the user.
+  explain`). A Rust error type never carries an author mistake to the user.
 - **Rust error types are for failures that are not author mistakes:** I/O,
   malformed artifacts or host messages, and internal failures between crates.
   - One type per failure domain, named `<Domain>Error`, for example

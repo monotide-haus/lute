@@ -38,7 +38,7 @@ lute test --project docs/examples/games/lantern-academy                 # 19 tes
 lute play --project docs/examples/games/lantern-academy --script docs/examples/games/lantern-academy/plays/ren-lantern.play.yaml
 lute play --project docs/examples/games/lantern-academy --script docs/examples/games/lantern-academy/plays/five-terms.play.yaml
 lute calendar --project docs/examples/games/lantern-academy --axis clock=1..10 --occasion slotStart
-lute scenario --project docs/examples/games/lantern-academy reach --endings=termEnd   # 10 endings, all reachable
+lute scenario reach --project docs/examples/games/lantern-academy --endings --occasion termEnd   # 10 endings, all reachable
 ```
 
 ## Origin

@@ -126,7 +126,7 @@ error [E-META-UNKNOWN-KEY] unknown top-level meta key `after` (not a core key an
 - **서브퀘스트.** 모든 중첩 퀘스트는 부모에 매달립니다: `quest(relight) -> quest(oil) [subquest]`. 자식이 있는 부모는 더 이상 고정되지 않은 것으로 나열되지 않으며 자식도 마찬가지입니다.
 - **`start` 결합항.** `follows=`가 없는 퀘스트는 `visited('…')`, `entry.X.everRead`, 또는 `quest.Y.state == '…'`(어떤 상태든 `unset` 이외의 상태)를 읽는 `start`의 최상위 `&&` 결합항으로 고정됩니다. `start="entry.keeperLog.everRead && visited('arrival')"`은 `entry(keeperLog) -> quest(relight) [start]`와 `scene(arrival) -> quest(relight) [start]`를 그립니다. 엔트리는 `entry(<id>)` 노드로 그래프에 참여합니다. 이런 읽기의 `||`는 여러 소스를 가진 하나의 앵커입니다. 그러므로 `start` 기반 퀘스트에는 `start`를 `follows=`에 복사할 필요가 없습니다.
 
-`lute scenario --project <DIR> reach --node quest:<id>`는 퀘스트의 앵커를 나열합니다(`--json`에서는 `anchors`). 앵커는 퀘스트가 도달 불가능하다는 것을 증명하지 않으며, 순환을 닫을 앵커는 그리지 않습니다. 명시적인 `follows=`가 있으면 `start` 앵커 대신 그것이 선언한 간선만 유지됩니다. 서브퀘스트 간선은 남고, `accept` 앵커도 남습니다. `follows=`는 수락을 게이트하지 않기 때문입니다([수락 기반 퀘스트로 들어오는 경로](#수락-기반-퀘스트로-들어오는-경로) 참고).
+`lute scenario reach --project <DIR> --node quest:<id>`는 퀘스트의 앵커를 나열합니다(`--json`에서는 `anchors`). 앵커는 퀘스트가 도달 불가능하다는 것을 증명하지 않으며, 순환을 닫을 앵커는 그리지 않습니다. 명시적인 `follows=`가 있으면 `start` 앵커 대신 그것이 선언한 간선만 유지됩니다. 서브퀘스트 간선은 남고, `accept` 앵커도 남습니다. `follows=`는 수락을 게이트하지 않기 때문입니다([수락 기반 퀘스트로 들어오는 경로](#수락-기반-퀘스트로-들어오는-경로) 참고).
 
 #### 돌아오는 퀘스트: 시즌 tier와 `rearm`
 
@@ -219,7 +219,7 @@ title: Visits
 Reward effects (0.50):
   - firstVisit's BADGE asserts met(mira) at the grant; secondVisit starts on
     that fact, so it is reachable only because the reward produces it. Its
-    `follows` places it in the scenario graph, where `lute scenario --facts`
+    `follows` places it in the scenario graph, where `lute scenario graph --facts`
     draws the fact edge firstVisit -> secondVisit [met(mira)].
   - firstVisit's OFFER_QUEST accepts giftErrand, an accept-driven quest no
     `::accept` names.
@@ -456,7 +456,7 @@ state:
 `lute scenario reach`는 퀘스트의 accept 앵커 소스 가운데 호스트 경로를 맨 앞에 나열합니다. 외부 퀘스트는 `follows`를 선언했거나 스크립트 안의 무언가가 수락할 때 그 앵커를 가집니다. 둘 다 없으면 앵커가 없어 `Unanchored`로 남습니다(`[accept]` 줄 없음). `follows`가 없으면 호스트 경로는 `[accept] the host (accept="external")`로 읽히고 증거는 `proven`입니다. `follows`가 있으면 호스트 경로가 호스트 정책에 기대므로, 호스트 경로에만 의존하는 판정의 증거가 **`heuristic`**입니다(실행될 수 있는 스크립트 안 수락이 있으면 `proven`). `follows` 줄에는 메타데이터라는 표시가 붙습니다:
 
 ```console
-$ lute scenario --project . reach --node quest:gated
+$ lute scenario reach --project . --node quest:gated
 project root: .
 reach quest(gated):
   verdict: Reachable — reachable if the host grants it once `follows` holds (host policy; Lute does not enforce it). [heuristic]
@@ -470,7 +470,7 @@ reach quest(gated):
 수락 기반이고 `accept="external"`이 아니며 `follows`를 선언했지만 어떤 `::accept`나 보상도 이름 붙이지 않는 퀘스트에는 경로가 전혀 없습니다. `reach`는 `Unknown`이고 `W-QUEST-NEVER-ACCEPTED`가 발생합니다. `follows` 간선은 그대로 그려집니다.
 
 ```console
-$ lute scenario --project . reach --node quest:board
+$ lute scenario reach --project . --node quest:board
 project root: .
 reach quest(board):
   verdict: Unknown — this analysis cannot prove reachability either way under your declared routes. [unknown]
@@ -786,8 +786,8 @@ title: Across the river
 
 ## 퀘스트 JSON 보고서
 
-`lute scenario --json`과 `lute scenario reach --json`은 한 줄 `{ok, data | error, meta}`로 답합니다.
-보고서는 `data`이고 `meta.operation`은 `scenario` 또는 `scenario.reach`입니다. `lute run --json`과
+`lute scenario graph --json`과 `lute scenario reach --json`은 한 줄 `{ok, data | error, meta}`로 답합니다.
+보고서는 `data`이고 `meta.operation`은 `scenario.graph` 또는 `scenario.reach`입니다. `lute run --json`과
 `lute compile --json`도 같은 envelope를 쓰며, `lute compile -o`가 쓰는 파일은 아티팩트 자체입니다.
 [CLI 레퍼런스](/ko/tooling/cli/#기계-판독-출력)를 참고하세요. 자동화에서는 앵커, 간선, 퀘스트 상태를 읽기 전에 `ok`를 확인하세요.
 재현 가능한 예제에는 `LUTE_TELEMETRY=0`을 사용하세요.

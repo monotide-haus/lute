@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: Every lute subcommand (init, new, check, compile (incl. --stream), expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, fmt, lore, doctor, catalog refresh, version) with its 0.48 synopsis, the shared --project discovery rule, the --json contract (ATIP 2.0 CLI L0), the removed 0.47 spellings, and the exit statuses.
+description: Every lute subcommand (init, new, check, compile (incl. --stream), expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, fmt, lore, doctor, catalog refresh, explain, schema, version) with its synopsis, the shared --project discovery rule, the --json contract (ATIP 2.0 CLI L1), the removed spellings, and the exit statuses.
 ---
 
 `lute` is the headless checker and compiler for `.lute` documents. The core `check()` is the contract; the CLI adds argument parsing, file I/O, and output formatting, and owns no validation logic. Since 0.48 the command line follows one grammar: one command per action, one option name per concept, the project always named `--project <DIR>`, and `--json` on every command that reports a result. Text is the default output everywhere; JSON is produced only with an explicit `--json`, in one envelope for every command ([Machine-readable output](#machine-readable-output)). [Project and discovery](#project-and-discovery) below says how a command finds its project and lists the option groups commands share; [Removed in 0.48](#removed-in-048) maps every 0.47 spelling to its replacement. On the permission-aware authoring commands below, `--permission-profile <NAME>` requires project resolution and applies that trusted profile's [permissions](/tooling/capability-permissions/) as an additional ceiling without activating its plugins or changing the source profile.
@@ -21,7 +21,7 @@ Options for one concept are declared once and mean the same on every command tha
 | Group | Options | Commands |
 |---|---|---|
 | Project | `--project <DIR>` | every command that works on a project |
-| Providers | `--providers <DIR>` | `check`, `compile`, `context`, `trace`, `lint`, `impact`, `constraints`, `patch`, `play`, `test`, `scenario` (global), `calendar`, and `catalog refresh` (the directory it refreshes) |
+| Providers | `--providers <DIR>` | `check`, `compile`, `context`, `trace`, `lint`, `impact`, `constraints`, `patch`, `play`, `test`, `scenario graph` / `reach` / `envelope` / `knowledge`, `calendar`, and `catalog refresh` (the directory it refreshes) |
 | Permission profile | `--permission-profile <NAME>` | `check`, `compile`, `context`, `trace`, `expr`, `patch`, `play`, `test`, `calendar` |
 | Diagnostic gate | `--deny <CODE>` (repeatable), `--deny-warnings` | `check`, `compile` (not with `--stream`), `lint`, `trace`, `expr`, `play`, `test`, `calendar` |
 | JSON | `--json` | every command that reports a result |
@@ -78,9 +78,19 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## Machine-readable output
 
-`lute` conforms to **`ATIP 2.0 CLI L0`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, so a caller that already speaks it needs no lute-specific parser. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, give `-o` a real file: `-o /dev/stdout` mixes that output with the envelope.
+`lute` conforms to **`ATIP 2.0 CLI L1`**: with `--json`, every command answers in the envelope of the public [ATIP](https://github.com/journeyWorker/atip) contract, `atip/2`, [`lute schema`](#schema) publishes the self-describing L1 operation catalog and derived JSON Schemas, and every operation accepts `--input <JSON|FILE|->` for structured arguments. `compile --stream` and `play --events` are line protocols of their own and are outside that claim. With `--json`, give `-o` a real file: `-o /dev/stdout` mixes that output with the envelope.
 
 Text is the default everywhere. A call is in **JSON mode** when `--json` stands anywhere before the first `--`, even when the rest of the command line is invalid. Neither a terminal nor a configuration file nor an environment variable changes the mode.
+
+### Structured input (`--input`)
+
+Every operation accepts `--input <JSON|FILE|->` to pass its arguments as a JSON object:
+
+- inline JSON starting with `{` (for example `--input '{"project":".","wip":true}'`);
+- a UTF-8 file path containing a JSON object;
+- `-` to read a JSON object from stdin (refused with `STDIN_TTY` when stdin is an interactive terminal).
+
+Keys match the canonical camelCase field names in `lute schema <OPERATION> --json`. Disjoint CLI flags merge with `--input` (for example `lute check --input '{"project":"."}' --json`); naming the same argument both in `--input` and as a CLI flag is refused with `INPUT_CONFLICT` (exit **2**). Framing and shape errors are refused as `INPUT_INVALID` with reasons `STDIN_TTY`, `UNREADABLE`, `EMPTY`, `NOT_JSON`, `CONTROL_IN_DOCUMENT`, `BATCH_UNSUPPORTED`, or `NOT_OBJECT`.
 
 ### The answer
 
@@ -167,9 +177,10 @@ esac
 
 | Code | Raised when |
 |---|---|
-| `INPUT_INVALID` | the command line is invalid; `reason` says how |
+| `INPUT_INVALID` | the command line or `--input` payload is invalid; `reason` says how |
+| `INPUT_CONFLICT` | the same argument was given both in `--input` and as a CLI flag |
 | `OPERATION_NOT_FOUND` | there is no such command; `expected` lists the commands |
-| `OPERATION_REQUIRED` | the command line names no command, or stops at a group such as `loc` |
+| `OPERATION_REQUIRED` | the command line names no command, or stops at a group such as `loc` or `scenario` |
 | `PATH_NOT_FOUND` | a path does not exist |
 | `PATH_DENIED` | the system refuses access to a path |
 | `PATH_INVALID` | a path exists and is not what the command reads: a directory, or text that is not UTF-8 |
@@ -188,6 +199,7 @@ The `reason` of an `INPUT_INVALID`:
 | `MISSING_ARGUMENT` | a required argument is absent |
 | `INVALID_VALUE` | the argument does not take this value |
 | `CONSTRAINT` | arguments that are each valid but not together |
+| `STDIN_TTY`, `UNREADABLE`, `EMPTY`, `NOT_JSON`, `CONTROL_IN_DOCUMENT`, `BATCH_UNSUPPORTED`, `NOT_OBJECT` | `--input` framing or top-level JSON shape failure |
 
 **Failures of a command that ran** (exit **1**):
 
@@ -198,7 +210,7 @@ The `reason` of an `INPUT_INVALID`:
 | `OUTPUT_FAILED` | the command did its work and could not write the result |
 | `INTERNAL` | a defect in lute |
 
-These are codes of the call. Diagnostics inside `data` keep their `E-`, `W-` and `L-` codes, which the [diagnostics reference](/reference/diagnostics/) lists and `lute --explain <CODE>` explains.
+These are codes of the call. Diagnostics inside `data` keep their `E-`, `W-` and `L-` codes, which the [diagnostics reference](/reference/diagnostics/) lists and `lute explain <CODE>` explains.
 
 ### Outputs
 
@@ -223,7 +235,7 @@ Every command that takes `--json`, the flags that select each output, and its ve
 | `run` | `--json` | none | `1.0` | none |
 | `play` | `--json` | none | `1.0` | `0.43.0` |
 | `test` | `--json` | none | `1.0` | `0.43.0` |
-| `scenario` | `--json` | none | `1.0` | `0.43.0` |
+| `scenario graph` | `--json` | none | `1.0` | `0.43.0` |
 | `scenario reach` | `--json` | none | `1.0` | `0.43.0` |
 | `scenario envelope` | `--json` | none | `1.0` | `0.43.0` |
 | `scenario knowledge` | `--json` | none | `1.0` | `0.43.0` |
@@ -242,8 +254,9 @@ Every command that takes `--json`, the flags that select each output, and its ve
 | `catalog refresh` | `--json` | none | `1.0` | `0.48.0` |
 | `init` | `--json` | none | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | none | `1.0` | `0.48.0` |
+| `explain` | `--json` | none | `1.0` | `0.55.0` |
 | `version` | `--json` | none | `1.0` | none |
-| `schema` | `--json` | none | `2.0` | `0.54.0` |
+| `schema` | `--json` | none | `2.0` | `0.55.0` |
 
 `check` has one report for both modes: `files[]` holds one entry per document checked, and `project_diagnostics` is present exactly when the whole project ran (see [`check`](#check)). A `trace` or `compile` that fails on diagnostics lists them under `diagnostics`.
 
@@ -252,22 +265,22 @@ Every command that takes `--json`, the flags that select each output, and its ve
 ## schema
 
 ```console
-$ lute schema [<COMMAND>]… [--json]
+$ lute schema [<OPERATION>] [--collection <NAME>] [--schemas]
+              [--errors] [--error <CODE>] [--warnings] [--warning <CODE>]
+              [--search <QUERY>] [--json]
 ```
 
-Describes the command line itself; it reads no files. Without `--json` it prints text: one line per command, or one command's arguments, options, subcommands and outputs. With `--json` the same tree is `data`:
+Describes the command line itself under the **`ATIP 2.0 CLI L1`** schema catalog; it reads no files. Without `--json` it prints human-readable text. With `--json` it answers in the standard `atip/2` envelope (`schemaVersion: "2.0"`):
 
-- **No path**: `commands`, one entry per top-level command: `id`, `summary`, `hasSubcommands`.
-- **A path** (`lute schema scenario reach --json`): that command:
-  - `id` and `summary`;
-  - `arguments` and `options`, each with `name`, `required`, `repeatable`, `takesValue`, and `short`, `valueName`, `valueOptional`, `possibleValues`, `default`, `help` where they apply;
-  - `subcommands`;
-  - `outputs`, each machine-readable output with its `name` (the `meta.output` of the answer), the `flag` selecting it, its `kind` (`report`, `artifact` or `stream`) and its `schemaVersion`. `flag` is `null` for the default output, and `schemaVersion` is `null` for an output that is not an envelope;
-  - `inputs` (0.47), one entry per structured input the command reads. It is empty for every command but `patch`, whose `FILE` request is described as `{ argument, kind: "request", format: "json", fields, ops, preserve, nodeKinds }` (see [the patch request](/tooling/ai-harness/#the-patch-request-047)).
+- **Catalog overview (`lute schema --json`)**: lists every collection and operation with its `id`, `summary`, `effect` (`read` or `write`), and `idempotent` flag.
+- **Collection filter (`--collection <NAME>`)**: narrows the catalog to one collection (for example `scenario`, `loc`, `new`, `catalog`).
+- **Operation detail (`lute schema <OPERATION> --json`, e.g. `lute schema scenario.reach --json` or `lute schema scenario reach --json`)**: returns the operation's `arguments`, `options`, `outputs`, `inputs` (including `patch`'s structured request schema, see [the patch request](/tooling/ai-harness/#the-patch-request-047)), effect/idempotency metadata, and with `--schemas` its derived JSON Schemas for input and output.
+- **Error and warning registries**: `--errors` / `--error <CODE>` inspect the CLI error code registry; `--warnings` / `--warning <CODE>` inspect the warning registry.
+- **Search (`--search <QUERY>`)**: finds operations, options, errors, or warnings matching `<QUERY>`.
 
 `lute schema compile --json`, for example, lists the outputs `executionIr` (`--json`), `files` (`--json --output`), `diagnostics` (`--json`), `rawExecutionIr` (no flag) and `stream` (`--stream`).
 
-The data comes from the parser's own definition, so it cannot drift from `--help` or the patch request parser. A CI test walks this schema and fails when two commands spell one concept differently. Exit **0**, or **2** for an unknown path (`OPERATION_NOT_FOUND`, with the known commands in `expected`).
+The catalog is generated from the parser's own definition, so it cannot drift from `--help` or the patch request parser. A CI test walks this schema and fails when two commands spell one concept differently. Exit **0**, or **2** for an unknown operation or code (`OPERATION_NOT_FOUND` / `INPUT_INVALID`).
 
 ## Telemetry
 
@@ -507,7 +520,7 @@ In `--json` the writers are an additional `data.writers` array of the same item 
 ## constraints
 
 ```console
-$ lute constraints [--project <DIR>] [--providers <DIR>] [--script <FILE>]… [--all-scripts] [--json]
+$ lute constraints [--project <DIR>] [--providers <DIR>] [--scripts <FILE>]… [--all-scripts] [--json]
 ```
 
 Declare project invariants under `constraints:` in `lute.project.yaml`.
@@ -540,7 +553,7 @@ Each result is `holds`, `violated`, or `unknown`, with `evidence`; bounded
 results include `scope: "declared clock windows; no path search"`. The report
 always lists every constraint, including holds and unknowns. `--all-scripts` executes
 every `*.play.yaml` and `*.test.yaml` of the project and records witnessed quest-completion
-transitions for `completable`; `--script <FILE>` (repeatable) executes only the named scripts (a directory selects every script under it), and the two are exclusive. Whole-project `check` reports only violations
+transitions for `completable`; `--scripts <FILE>` (repeatable) executes only the named scripts (a directory selects every script under it), and the two are exclusive. Whole-project `check` reports only violations
 (`E-CONSTRAINT-VIOLATED`) and malformed declarations (`E-CONSTRAINT-DECL`);
 there is no `W-CONSTRAINT-UNKNOWN`.
 
@@ -569,7 +582,7 @@ Since 0.49.0 every row of the report has a `subject` and a `reason`. The `data` 
 }
 ```
 
-- `reason` is set on every verdict: for `holds`, the evidence (e.g. `connectivity proves reachable`); for `unknown`, why nothing was decided (e.g. `no play or test script was run (--all-scripts / --script)`, ``2 script(s) ran; none completed quest `first` ``, or the reachability reason). The text output prints it as a `  reason: …` line under `unknown`.
+- `reason` is set on every verdict: for `holds`, the evidence (e.g. `connectivity proves reachable`); for `unknown`, why nothing was decided (e.g. `no play or test script was run (--all-scripts / --scripts)`, ``2 script(s) ran; none completed quest `first` ``, or the reachability reason). The text output prints it as a `  reason: …` line under `unknown`.
 - `counterexamples` and `related` (`E-CONSTRAINT-VIOLATED`) are non-empty only on `violated`.
 - `reachable` and `scenario reach` use one reachability claim; an unanchored quest is `reachable holds [proven]` (see [Reachability](/connectivity/reachability/)).
 - `E-CONSTRAINT-DECL` entries are in `diagnostics`, not in `constraints`.
@@ -792,11 +805,13 @@ Since dsl 0.26.0: a taken `::jump` is followed to its `::label` (`<jump -> hall>
 ## scenario
 
 ```console
-$ lute scenario [--project <DIR>] [--providers <DIR>] [--format text|dot] [--json] [--facts]
-              [reach [--node <NODE> | --endings[=<OCCASION>]] | envelope --node <NODE> | knowledge [--node <NODE>]]
+$ lute scenario graph [--project <DIR>] [--providers <DIR>] [--facts] [--format text|dot] [--json]
+$ lute scenario reach [--project <DIR>] [--providers <DIR>] [--node <NODE> | --endings [--occasion <OCCASION>]] [--json]
+$ lute scenario envelope [--project <DIR>] [--providers <DIR>] --node <NODE> [--json]
+$ lute scenario knowledge [--project <DIR>] [--providers <DIR>] [--node <NODE>] [--json]
 ```
 
-Read-only reporting over the connectivity layer. With no subcommand, prints the assembled node/edge graph. `reach --node <NODE>` reports a node's [reachability verdict](/connectivity/reachability/); `envelope --node <NODE>` (or `envelope --node quest:<id>`) prints the [Guaranteed/Possible tables](/connectivity/envelopes/) plus the [guaranteed facts](/connectivity/envelopes/#guaranteed-facts) at the node's entry (dsl 0.20.0; `envelope.guaranteedFacts` in `--json`, each `{fact, establishedBy}`). `<NODE>` is a scene's canonical key, a quest id, or a [bundle beat](/tooling/play/#bundle-beats)'s canonical `<document id>.<beat id>`. A bare id is looked up among all three; when it names more than one kind, the command refuses and asks for an explicit `scene:`, `quest:` or `beat:` prefix, which always selects that kind. Exit **0** on success, **2** on I/O or an unresolvable or ambiguous node id.
+Read-only reporting over the connectivity layer. `scenario` is a command group: bare `lute scenario` refuses with `OPERATION_REQUIRED` (exit **2**), and options (`--project`, `--providers`, `--format`, `--json`) follow the subcommand verb. `scenario graph` prints the assembled node/edge graph. `reach --node <NODE>` reports a node's [reachability verdict](/connectivity/reachability/); `envelope --node <NODE>` (or `envelope --node quest:<id>`) prints the [Guaranteed/Possible tables](/connectivity/envelopes/) plus the [guaranteed facts](/connectivity/envelopes/#guaranteed-facts) at the node's entry (dsl 0.20.0; `envelope.guaranteedFacts` in `--json`, each `{fact, establishedBy}`). `<NODE>` is a scene's canonical key, a quest id, or a [bundle beat](/tooling/play/#bundle-beats)'s canonical `<document id>.<beat id>`. A bare id is looked up among all three; when it names more than one kind, the command refuses and asks for an explicit `scene:`, `quest:` or `beat:` prefix, which always selects that kind. Exit **0** on success, **2** on I/O or an unresolvable or ambiguous node id.
 
 The envelope's `written by:` list names the writers that are provably before the node; a writer
 reached only through an alternative edge is listed after it, as `also written, but not provably
@@ -804,21 +819,21 @@ before this node:`. Since 0.52 (#209) that covers `[accept]` edges as well as `[
 several scenes that each `::accept` a quest, any one may be the one that accepted it, so none is
 provably before it (see [envelopes](/connectivity/envelopes/#writers-on-alternative-edges)).
 
-`--format` (`text` or `dot`) and `--json` select the output shape of the bare graph view; `--json` together with `--format` is refused (`INPUT_INVALID`, reason `CONSTRAINT`). The JSON shapes below are `data`:
+`--format` (`text` or `dot`) and `--json` select the output shape of `scenario graph`; `--json` together with `--format` is refused (`INPUT_INVALID`, reason `CONSTRAINT`). The JSON shapes below are `data`:
 
 - `text` (default): the topological layers, then one line per edge with the [atom kind(s)](/connectivity/scene-graph/#edge-kinds) that justify it in brackets (or the anchor kind: `[accept]`, `[subquest]`, `[start]`), then, when any exist, the unanchored nodes under ``unanchored (no `after` / `follows` — available from the start of play; no prerequisites in this graph):``, one per line: each quest on no edge as `quest(<id>)`, and (dsl 0.25.0 §3) each scene or bundle beat without `after` whose `when` has a `visited()` conjunct, with the `after` to write (``beat(keeper.warning) — its `when` reads visited('keeper.greeting'), which gates it but draws no edge; write `after="visited('keeper.greeting')"` to anchor it``).
 - `--json`: `{"roots":[{"root":…,"layers":[[…]],"nodes":[…],"edges":[…]}]}`. Each node is `{id, kind, prereq, reach}` (`kind` is `scene`, `quest`, `beat`, or `entry`, which is the source of a quest's `[start]` anchor, dsl 0.25.0 §4; `prereq` is the raw declared formula, `null` for an entry node); each edge is `{from, to, kinds}`, where `kinds` is an array because one formula may reference the same node under more than one atom. A root with unanchored nodes also carries `"unanchored": ["quest(<id>)", …]` and, for the scene and beat hints, `"unanchoredHints": { "<node>": "<hint>" }` (each omitted when empty).
 - `dot`: one Graphviz `digraph` per root; scenes are boxes, quests ellipses, bundle beats `shape=note`, entries `shape=tab`, and an `active`-only edge is drawn `[style=dashed]`. An unanchored quest is a dashed blue ellipse labelled `quest(<id>) (unanchored)`.
 
-**Fact edges** (dsl 0.26.0 §8). Progress gated by facts (a badge, a key item) draws no `after:` edge, so every gym sits in layer 0. `--facts` adds an edge `producer -> reader [fact]` wherever a scene, beat or quest's gate (`when:` / `start=`) reads `holds(F)` and the producer asserts `F`, or, through the rules, a fact a rule deriving `F` needs, written `[hasItem(goodRod), via canPass(pier)]`; the layers are then drawn over those edges too, wherever one closes no cycle. Text lists them under `fact edges (producer -> reader) [asserted fact]:` and heads the layers `topological layers (after: and fact edges):`; `--json` adds `factEdges`, each `{from, to, fact, via?, layered}`; `--format dot` draws them dotted, labelled with the fact. See [Story overviews](/tooling/overviews/#fact-edges-lute-scenario---facts).
+**Fact edges** (dsl 0.26.0 §8). Progress gated by facts (a badge, a key item) draws no `after:` edge, so every gym sits in layer 0. `scenario graph --facts` adds an edge `producer -> reader [fact]` wherever a scene, beat or quest's gate (`when:` / `start=`) reads `holds(F)` and the producer asserts `F`, or, through the rules, a fact a rule deriving `F` needs, written `[hasItem(goodRod), via canPass(pier)]`; the layers are then drawn over those edges too, wherever one closes no cycle. Text lists them under `fact edges (producer -> reader) [asserted fact]:` and heads the layers `topological layers (after: and fact edges):`; `--json` adds `factEdges`, each `{from, to, fact, via?, layered}`; `--format dot` draws them dotted, labelled with the fact. See [Story overviews](/tooling/overviews/#fact-edges-lute-scenario-graph---facts).
 
-**Endings** (0.27.0). The command exits 1 when a static verdict refutes an ending (0 otherwise, `unknown` included), so CI can gate on it, and a never-holds row cites the error inside the `when` it follows from (`caused by E-WHEN-LITERAL-DOMAIN at 7:99: …`, at the quoted literal; JSON `causes`, each `{code, line, column, message}`, the column counted in characters). `--format` and `--json` may come before or after `reach`. `reach --endings=<occasion>` lists every beat answering that occasion; bare `reach --endings` lists every beat (scene beat, bundle beat, entry) whose content can run `::end` (its own body or a component it `::use`s). One row per ending: its id and file, the `after:` verdict `reach --node <NODE>` gives, the `when` verdict whole-project `check` reaches (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`: never holds; `W-BEAT-SHADOWED`: never wins), and for a `when` nothing refutes, the state paths and fact atoms it reads with who produces them: the documents that write the path (their own `::set` or `<choice into>`, a `::use`d component's, a plugin directive's declared effects, a reward's `credits:`), the engine for an `owner: engine` path, or `nothing writes it` for a content path no write reaches; a fact's producers read as in `knowledge`. A summary line counts `N ending(s): A reachable, B unreachable, C unknown`. "Reachable" means nothing static refutes it; whether a written path can reach the value the `when` needs is not analysed, so a play presenting the ending is the proof, and `lute test --coverage` lists the beats no play presents. It takes no node (`reach --node <NODE> --endings` is a usage error, exit 2, as is an occasion no beat answers) and exits 0; `--json` gives `{roots: [{root, occasion, endings: [{id, kind, file, verdict, after, when, needs}], summary}]}`.
+**Endings** (0.27.0). The command exits 1 when a static verdict refutes an ending (0 otherwise, `unknown` included), so CI can gate on it, and a never-holds row cites the error inside the `when` it follows from (`caused by E-WHEN-LITERAL-DOMAIN at 7:99: …`, at the quoted literal; JSON `causes`, each `{code, line, column, message}`, the column counted in characters). `reach --endings --occasion <OCCASION>` lists every beat answering that occasion (`--occasion` requires `--endings`); bare `reach --endings` lists every beat (scene beat, bundle beat, entry) whose content can run `::end` (its own body or a component it `::use`s). One row per ending: its id and file, the `after:` verdict `reach --node <NODE>` gives, the `when` verdict whole-project `check` reaches (`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`: never holds; `W-BEAT-SHADOWED`: never wins), and for a `when` nothing refutes, the state paths and fact atoms it reads with who produces them: the documents that write the path (their own `::set` or `<choice into>`, a `::use`d component's, a plugin directive's declared effects, a reward's `credits:`), the engine for an `owner: engine` path, or `nothing writes it` for a content path no write reaches; a fact's producers read as in `knowledge`. A summary line counts `N ending(s): A reachable, B unreachable, C unknown`. "Reachable" means nothing static refutes it; whether a written path can reach the value the `when` needs is not analysed, so a play presenting the ending is the proof, and `lute test --coverage` lists the beats no play presents. It takes no node (`reach --node <NODE> --endings` is a usage error, exit 2, as is an occasion no beat answers) and exits 0; `--json` gives `{roots: [{root, occasion, endings: [{id, kind, file, verdict, after, when, needs}], summary}]}`.
 
 **Bundle beats are nodes** (dsl 0.23.0 §4). Every `<beat>` of a lore document is drawn as `beat(<document id>.<beat id>)`: an entry node in layer 0 with no edges when it declares no `after=`, selected by its occasion, target and `when` instead, and (dsl 0.25.0 §3) the dependent of the edges its `after=` draws when it does. `reach --node <beat id>` answers `Reachable`, then an `after:` line (`(none declared) — an entry node: …`, or the beat's `after=` formula), the file that declares it (`declared in:`), and its `on:`, `target:` and `when:` as written; `envelope --node <beat id>` prints the entry-floor tables, with the seed facts as its guaranteed facts. Since dsl 0.24.0 §2 an `after:` may name a bundle beat (`visited('<doc>.<beat>')`), and connectivity routes through it like a scene. See [The scene graph](/connectivity/scene-graph/#bundle-beats).
 
 An unanchored quest (dsl 0.21.0 §7a.5) sits in no layer and on no edge, but it is not missing from the report: `reach --node quest:<id>` gives it the verdict ``Unanchored — a quest with no declared `follows` edge: available from the start of play; …`` (JSON `"reach": "unanchored"`), and its `after:` line reads `(none declared) — unanchored: this quest is in no prerequisite graph layer and on no edge; it is available from the start of play.` A quest can also be anchored without `follows=`: by the `::accept`s that take it up, by its parent (a subquest), or by its `start` conjuncts (dsl 0.25.0 §4). Instead of that line, such a quest lists its anchors, one per line, as `[start] entry(keeperLog)` (`anchors` in JSON, each `{ kind, from }`).
 
-Since 0.23.0 the graph view also ends with a `note:` listing the `completed()`/`active()`/`visited()` references it did not draw. A quest's edges come from its `follows`, its subquest tree, its `start` conjuncts and its `::accept`s, so a `completed()` naming a quest on no edge, and a quest's `visited()` read outside its anchoring `start` conjuncts, are listed (`omitted` in `--json`); see [What the scenario graph leaves out](/tooling/overviews/#what-the-scenario-graph-leaves-out). `knowledge [--node <NODE>]` traces every fact-guarded condition through the rules to the producers of its facts: asserting documents, seed facts, `reserved`, or `NO PRODUCER`. Since dsl 0.24.0 it covers every guard slot (beat, entry and objective guards, line `when=`, `<choice when>`, `<when>` arm tests, `::jump`/`::set` `when`, `<on when>`, reward `when`, quest `start`/`fail` and objective `until`), grouped by document with each guard's source line; a negation reads "holds unless defeated" with one `defeated when …` line per defeater (a derived defeater with every derivation route, `⇐ … / ⇐ …`, dsl 0.25.0 §9), or it reads `always holds (…) — cannot be defeated`, and a derived atom's rules print once (later mentions say `traced above under …`). `knowledge` takes `--json` (before the subcommand; JSON elements carry `for` and `line`); `--node` takes a scene (every guard in it), a bundle beat, an entry id, `<quest>.<objective>`, `quest:<id>`, or `<scene>#<branch>.<choice>` for one choice, and an unmatched one is exit **2** with a did-you-mean. A rule's premises are traced too: an entity-kind atom reads as membership (`person(ada) — entity kind `person`; ada is a member`, not an undeclared relation), and a `cel(…)` premise names the state it reads (`cel("run.slot == 'evening'") — state condition on run.slot, decided at run time`); in `--json` a rule's premises are `{ relation, negated? }`, `{ entityKind }`, or `{ cel }`. `envelope`'s Facts rows use the same producer wording (`seed facts …`, `reserved — the engine asserts it`, `derived by 1 rule`). Both are described, with real output, in [Story overviews](/tooling/overviews/#lute-scenario-knowledge).
+Since 0.23.0 the graph view also ends with a `note:` listing the `completed()`/`active()`/`visited()` references it did not draw. A quest's edges come from its `follows`, its subquest tree, its `start` conjuncts and its `::accept`s, so a `completed()` naming a quest on no edge, and a quest's `visited()` read outside its anchoring `start` conjuncts, are listed (`omitted` in `--json`); see [What the scenario graph leaves out](/tooling/overviews/#what-the-scenario-graph-leaves-out). `knowledge [--node <NODE>]` traces every fact-guarded condition through the rules to the producers of its facts: asserting documents, seed facts, `reserved`, or `NO PRODUCER`. Since dsl 0.24.0 it covers every guard slot (beat, entry and objective guards, line `when=`, `<choice when>`, `<when>` arm tests, `::jump`/`::set` `when`, `<on when>`, reward `when`, quest `start`/`fail` and objective `until`), grouped by document with each guard's source line; a negation reads "holds unless defeated" with one `defeated when …` line per defeater (a derived defeater with every derivation route, `⇐ … / ⇐ …`, dsl 0.25.0 §9), or it reads `always holds (…) — cannot be defeated`, and a derived atom's rules print once (later mentions say `traced above under …`). `knowledge` takes `--json` (JSON elements carry `for` and `line`); `--node` takes a scene (every guard in it), a bundle beat, an entry id, `<quest>.<objective>`, `quest:<id>`, or `<scene>#<branch>.<choice>` for one choice, and an unmatched one is exit **2** with a did-you-mean. A rule's premises are traced too: an entity-kind atom reads as membership (`person(ada) — entity kind `person`; ada is a member`, not an undeclared relation), and a `cel(…)` premise names the state it reads (`cel("run.slot == 'evening'") — state condition on run.slot, decided at run time`); in `--json` a rule's premises are `{ relation, negated? }`, `{ entityKind }`, or `{ cel }`. `envelope`'s Facts rows use the same producer wording (`seed facts …`, `reserved — the engine asserts it`, `derived by 1 rule`). Both are described, with real output, in [Story overviews](/tooling/overviews/#lute-scenario-knowledge).
 
 Since dsl 0.26.0 §6 a rule body may count (`canPass(earthGymDoor) :- count(hasBadge(_)) >= 7`), and `knowledge` traces such a premise as `count(hasBadge(_)) >= 7 — counts:` with the producers of the counted facts beneath it.
 
@@ -843,7 +858,7 @@ $ lute calendar [--project <DIR>] [--providers <DIR>] [--permission-profile <NAM
                 [--deny <CODE>]… [--deny-warnings]
                 [--axis <AXIS>=<VALUES>]…
                 [--occasion <OCCASION>]… [--occasion-axes <OCCASION>=<AXES>]… [--target <TARGET>]…
-                [--relation <RELATION>]… [--script <FILE> [--until <STEP>]] [--where <EXPR>]
+                [--relation <RELATION>]… [--script <FILE> [--until <STEP>]] [--filter <EXPR>]
                 [--format text|csv] [--json]
 ```
 
@@ -858,8 +873,8 @@ Evaluate `lute play`'s own eligibility at every cell of a grid of state values (
 - `--relation <RELATION>` (repeatable; 0.47's `--facts`, dsl 0.24.0): print the relation's facts in every settled cell: a table with a row per first argument and a column per cell (`--relation at`: who is where, when); a per-cell `facts` map in `--json`, a `facts:<rel>` column in `--format csv`.
 - `--script <FILE>`: a play script; every cell starts from its save, with its `steps:` replayed exactly as `lute play` plays them.
 - `--until <STEP>`: with `--script`, replay only the steps before this one, named by a 1-based step number or a step `label:` (an unknown label gets a did-you-mean); the step itself is not played.
-- `--where <EXPR>`: keep only the cells where this condition holds after the axes are written and the quests settle, to prune combinations of independent axes no run reaches. It is plain CEL (an `@def` call is not expanded there), and a cell where it evaluates unknown is a usage error.
-- `--json` / `--format csv`: machine-readable output (`--format` is `text`, the default, or `csv`; `--json` together with `--format` is refused); `--json` carries `from` (where the cells start), `pruned` (cells `--where` dropped), and per cell `notes`.
+- `--filter <EXPR>`: keep only the cells where this condition holds after the axes are written and the quests settle, to prune combinations of independent axes no run reaches. It is plain CEL (an `@def` call is not expanded there), and a cell where it evaluates unknown is a usage error.
+- `--json` / `--format csv`: machine-readable output (`--format` is `text`, the default, or `csv`; `--json` together with `--format` is refused); `--json` carries `from` (where the cells start), `pruned` (cells `--filter` dropped), and per cell `notes`.
 
 More than 10,000 cells is refused, and a replay that halts is a usage error. Exit **0** on success, **1** when the project does not compile, **2** when a path cannot be read or on a usage error. See [Story overviews](/tooling/overviews/#lute-calendar).
 
@@ -867,11 +882,11 @@ More than 10,000 cells is refused, and a replay that halts is a usage error. Exi
 
 ```console
 $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>]
-                      [--node <NODE> [--max-items <N>] [--script <FILE>]… [--all-scripts]
+                      [--node <NODE> [--max-items <N>] [--scripts <FILE>]… [--all-scripts]
                        | --at <FILE>:<LINE>:<COLUMN>] [--json]
 ```
 
-Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project: directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation: it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node` selects the [edit-surface report](#lute-context-edit-surface-0366) below, which `--max-items` bounds and `--script` / `--all-scripts` witness; `--at` selects the position result, which those three do not change. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
+Emit the project-resolved **authoring surface** an AI or human needs to write valid Lute against this file's project: directives, attrs, enums, asset kinds, providers, state schema, relational vocabulary, delivery flags, inline text modifiers, referenced reserved quest paths, effective permission layers, and `capabilitySnapshot`. A capability query, not validation: it emits regardless of document diagnostics. Without `--project`, the nearest `lute.project.yaml` above the file is the project (0.27.0), as for `check`. `--node` selects the [edit-surface report](#lute-context-edit-surface-0366) below, which `--max-items` bounds and `--scripts` / `--all-scripts` witness; `--at` selects the position result, which those three do not change. With `--permission-profile`, JSON `permissions` is `{ "layers": [...] }`, `bridges` contains only allowed bridge capability objects, `rewardKinds` is the allowed name-keyed object (empty when rewards are denied), and `questsAllowed` is a boolean. `directives` excludes both directive-denied entries and bridge directives whose `service/operation` is denied. External read-only state remains visible. Text output describes a compile-time authoring restriction and explicitly does not claim runtime sandboxing. Exit **0** on success, **1** when the project or profile does not resolve (`CONTEXT_FAILED`; it is never treated as unrestricted), **2** when the file cannot be read.
 
 Since 0.22.0 the surface also carries `defs` (each named condition's `name`, `type`, `params`, and `body`), the language's built-in directives under `builtinDirectives` (`::set`, `::assert`, `::retract`, `::accept`, `::use`, `::body`, `::jump`, `::label`, `::end`, `::clear`, each with its `syntax` and `meaning`), and `ids`: every scene, quest, and lore entry id in the project (`{ scenes, quests, entries }`; with no project, the document's own). A relation reports its `tier` and whether it is `reserved`, a state path declared `owner: engine` says so, an occasion carries its `description` and its `target` (`false`, `true`, or a `{ prefix, entity }` domain; human: `talk (select: first, target: npc.<npc>)`), and the human outline prints each imported component's parameters with their types. See the [AI harness guide](/tooling/ai-harness/#prompt-context-lute-context---json).
 
@@ -905,14 +920,14 @@ Since 0.22.0 the surface also carries `defs` (each named condition's `name`, `ty
 ## tag
 
 ```console
-$ lute tag [<PATH>]… [--renumber [--commit]] [--check] [--json]
+$ lute tag [<PATH>]… [--renumber [--apply]] [--check] [--json]
 ```
 
 Back-fill a stable `code` into every untagged `:line`, and a missing `instance` key into every component invocation, rewriting the files in place; a document already fully tagged is left byte-identical. With no `<PATH>` the target is `.`. Exit **0** on success, **1** when a document was refused or a file cannot be written, **2** when a path cannot be read (nothing is written then).
 
 - **Default (no `--renumber`)** back-fills missing codes and instance keys and writes the files.
-- **`--renumber`** is the dangerous mode: it renumbers every line's `code` in clean document order instead (`0010`/`0020`/… per speaker per scope). It is a drafting tool, refused for a document whose frontmatter declares `codesLocked:` (published codes are `lineId`/`voiceKey` identity; missing component instance keys are still added) or that has structural errors. **Without `--commit` it writes nothing** and prints what `--commit` would do (one line per changed code, `<path>:<line>: <old or (none)> -> <new>`, one line per file that would get instance keys, each refusal as `--commit` would print it), then `lute: would renumber <N> line(s) in <M> of <T> file(s); pass --commit to apply`. Exit **0**, or **1** when a file is refused (as `--commit` would). **`--renumber --commit`** applies it.
-- **`--check`** writes nothing and exits **1** when the selected mode would change any file, else **0** (a refusal is still **1**). `--commit` without `--renumber`, or together with `--check`, is a usage error (exit **2**).
+- **`--renumber`** is the dangerous mode: it renumbers every line's `code` in clean document order instead (`0010`/`0020`/… per speaker per scope). It is a drafting tool, refused for a document whose frontmatter declares `codesLocked:` (published codes are `lineId`/`voiceKey` identity; missing component instance keys are still added) or that has structural errors. **Without `--apply` it writes nothing** and prints what `--apply` would do (one line per changed code, `<path>:<line>: <old or (none)> -> <new>`, one line per file that would get instance keys, each refusal as `--apply` would print it), then `lute: would renumber <N> line(s) in <M> of <T> file(s); pass --apply to apply`. Exit **0**, or **1** when a file is refused (as `--apply` would). **`--renumber --apply`** applies it.
+- **`--check`** writes nothing and exits **1** when the selected mode would change any file, else **0** (a refusal is still **1**). `--apply` without `--renumber`, or together with `--check`, is a usage error (exit **2**).
 
 Since 0.51 `lute tag` also back-fills a `code` into every untagged directive that has a [`text` attribute](/language/dialogue-and-cast/#localizable-directive-text-since-051), in the order the compiler uses, so the directive's `lineId` (`{prefix}~{tag}~{code}~{attr}`) becomes reproducible from the source. `codesLocked:` applies to these codes as it does to line codes.
 
@@ -1560,16 +1575,16 @@ Word-count and line-count report per document and per speaker: a production-plan
 
 Since 0.51 a directive's `text` attributes count like prompts: their words join the document and project word totals (they have no speaker). In the JSON a document and `totals` carry `directiveTexts` only when it is nonzero; the human table gains a `directive texts` column, and its summary a `N directive text(s)` count, only when the project has any.
 
-## --explain
+## explain
 
 ```console
-$ lute --explain <CODE>
+$ lute explain <CODE> [--json]
 ```
 
-Explain one diagnostic code (the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case; `e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. This is a top-level flag, not a subcommand, and it is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play. It has no JSON form: with `--json` it is refused (`INPUT_INVALID`, reason `CONSTRAINT`).
+Explain one diagnostic code (the bracketed `CODE` in `file:line:col: error [CODE] message`, in any letter case; `e-set-shape` works): its severity, what raises it, the spec sections behind it, and the link to its entry in the [diagnostics reference](/reference/diagnostics/), which lists every code. A code it does not know is a usage error (exit **2**); otherwise it exits **0**. It is unrelated to [`lute play --derivation <ATOM>`](#play), which prints the derivation of a fact after a play. With `--json`, `data` carries the same fields (`code`, `severity`, `summary`, `spec`, `url`) in the standard `atip/2` envelope.
 
-```
-$ lute --explain E-LEGACY-CONTENT-SIGIL
+```console
+$ lute explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
 A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
@@ -1600,7 +1615,7 @@ $ lute diff <BEFORE> <AFTER> [--json]
 $ lute patch <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>]
              [--dry-run] [--json]
 $ lute context <FILE> [--project <DIR>] --node <NODE> [--max-items <N>]
-               [--script <FILE>]… [--all-scripts] [--json]
+               [--scripts <FILE>]… [--all-scripts] [--json]
 $ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--json]
 ```
 
@@ -1615,7 +1630,7 @@ A refused query exits **2** with `error.code` `INPUT_INVALID`. The diagnostic it
 `lute tag <PATH>` now back-fills missing line `code` values and missing
 component invocation keys. It preserves every authored value, writes
 `instance="use-001"`, `use-002`, … in source order within each owner and
-component, and is idempotent. `--renumber --commit` still retags line codes only; it never
+component, and is idempotent. `--renumber --apply` still retags line codes only; it never
 rewrites an explicit `instance`.
 With `identity.requireStable: true`, projects diagnose untagged lines and
 `::use` calls until tagging completes. In JSON diff output, an authored
@@ -1707,10 +1722,10 @@ nothing is written (0.47).
 
 With `--node`, the `data` of `context` holds `projectRevision`, `files`, `target`,
 `declared`, `references`, `affected`, `tests`, `plays`, `vocabulary`, and
-`notIncluded`; bounds are reported rather than silently dropped. `--script <FILE>`
+`notIncluded`; bounds are reported rather than silently dropped. `--scripts <FILE>`
 (repeatable; a file, or a directory selecting every script under it) executes those scripts and marks executed evidence as `witnessed`; `--all-scripts` executes every play/test script of the project. The two are exclusive.
 
-With `--at`, `data` is the position result: the expected type, the cursor kind and span, and the complete `visibleSymbols` completion set at the cursor. `--max-items`, `--script` and `--all-scripts` do not apply to it.
+With `--at`, `data` is the position result: the expected type, the cursor kind and span, and the complete `visibleSymbols` completion set at the cursor. `--max-items`, `--scripts` and `--all-scripts` do not apply to it.
 
 ## Removed in 0.48
 
@@ -1727,7 +1742,7 @@ Every spelling below was valid in 0.47.2 and is gone. The releases 0.48 to 0.54.
 | `catalog refresh <DIR>` | `--providers <DIR>` |
 | `new <KIND> <NAME> --dir <DIR>` | `--project <DIR>` (`new <kind> <NAME>` itself still parses: the kinds are subcommands) |
 | `impact <DIR> <TARGET>` | `--project <DIR> --node <TARGET>` |
-| `context --target`, `--run` | `--node`, `--script` |
+| `context --target`, `--run` | `--node`, `--scripts` |
 | `constraints --run` | `--all-scripts` |
 | `scenario reach <NODE>`, `scenario envelope <NODE>`, `scenario knowledge --for` | `--node <NODE>` |
 | `scenario --format json` | `--json` |
@@ -1736,6 +1751,19 @@ Every spelling below was valid in 0.47.2 and is gone. The releases 0.48 to 0.54.
 | `trace --choose`, `--accept` | `--choice`, `--accepted-quest` |
 | `calendar --facts`, `--csv`, `--occasion O@<AXES>` | `--relation`, `--format csv`, `--occasion-axes O=<AXES>` |
 | `loc export --format json` | (omit: JSON is the default) |
-| `tag --force` | `--renumber --commit` |
+| `tag --force` | `--renumber --apply` |
 
 The undocumented `--on` refusals of `trace`, `beats`, `calendar` and `new`, and `trace`'s `--target` refusal, are gone too: those spellings are plain unknown-argument errors.
+
+### Updated for ATIP 2.0 CLI L1
+
+Six spellings were normalized so every operation is a regular command verb with typed options and no flag-only subcommand or optional-value flags:
+
+| Previous spelling | Replacement |
+|---|---|
+| `lute --explain <CODE>` | `lute explain <CODE> [--json]` |
+| bare `lute scenario [--project <DIR>] …` | `lute scenario graph [--project <DIR>] …` (options follow the subcommand verb on `graph`, `reach`, `envelope`, `knowledge`) |
+| `lute scenario reach --endings=<OCCASION>` | `lute scenario reach --endings --occasion <OCCASION>` |
+| `lute calendar --where <EXPR>` | `lute calendar --filter <EXPR>` |
+| `lute tag --renumber --commit` | `lute tag --renumber --apply` |
+| `lute constraints --script <FILE>`, `lute context --script <FILE>` | `--scripts <FILE>` (`play --script` and `calendar --script` remain singular) |

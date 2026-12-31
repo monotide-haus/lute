@@ -13,7 +13,7 @@ description: "Lute가 스스로 쓰는 이름, 각 이름을 거부하는 자리
 `E-RESERVED-NAME`이다(plugin이 내보내는 이름은 `E-PLUGIN-RESERVED-NAME`, 템플릿
 param은 `E-TEMPLATE`). 메시지는 그 낱말이 이미 무슨 뜻인지 말하고 대신 쓸 이름을
 제시한다. 멤버라면 `theClock`, 선택지라면 `yes` 같은 이름이다.
-`lute --explain E-RESERVED-NAME`은 같은 표를 터미널에 찍는다.
+`lute explain E-RESERVED-NAME`은 같은 표를 터미널에 찍는다.
 
 조건은 제한된 표준 CEL 프로필을 사용하며 숫자 타입은 `int`와 `double`입니다. 사실 함수는
 `holds('관계', ['인자', '_'])` 같은 list 형식으로 씁니다.

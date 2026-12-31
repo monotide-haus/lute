@@ -107,7 +107,7 @@ lute test --project docs/examples/haven --coverage    # 24 rows (5 branch/hub, 1
 # `follows=`, and 2 quest-to-quest (`whoWakes` precedes two siblings, one on
 # `active` and one on `completed`). After the edges, `holdTheSpine` — the one
 # quest without `follows=` — is listed as unanchored.
-lute scenario --project docs/examples/haven
+lute scenario graph --project docs/examples/haven
 
 # Preview one scene. `trace` runs no Datalog fixpoint, so a guard over the
 # derived `can_halt` must be seeded — or driven through `lute run` instead.
@@ -145,7 +145,7 @@ findings, and a reader who "fixes" one deletes the evidence.
    document kind that cannot be tested (**T9.12**).
 2. **`quests/hold-the-spine.lute` — the one quest with no `follows=`.** Its five
    siblings all declare one; this one does not, and the file says so in a
-   comment. What the omission costs, from `lute scenario --project docs/examples/haven`:
+   comment. What the omission costs, from `lute scenario graph --project docs/examples/haven`:
    the quest has no topological layer and no edge. The graph holds five quests,
    not six, because `follows=` is the only thing that puts a quest into it. It is
    no longer silently absent, though (dsl 0.21.0 §7a.5): the report lists it
@@ -174,8 +174,8 @@ the redundant; none of those fourteen gates is either, so all are silent.
 `listTheMass` in the purser scene is guarded on `found(ottavio)` and
 `knows(ottavio, manifest)`. Episode 6 asserts both on every route to episode 9
 within one voyage, but they are `tier: run`: a new run clears them and keeps
-`visited()`, so episode 9 can be reached without them. `lute scenario --project
-docs/examples/haven envelope --node haven.s01ep09` therefore lists only the seed
+`visited()`, so episode 9 can be reached without them. `lute scenario envelope --project
+docs/examples/haven --node haven.s01ep09` therefore lists only the seed
 `awake(vesna)` under *Guaranteed facts*.
 
 ## Reading order

@@ -6,11 +6,11 @@ description: "Every diagnostic code Lute reports: what raises it, and the spec s
 <!-- Generated from crates/lute-cli/src/codes/registry. Edit the registry, then run
      LUTE_BLESS_DIAGNOSTICS=1 cargo test -p lute-cli --lib codes -->
 
-Every diagnostic Lute prints carries a code. `E-` codes are errors: the document fails the check and `lute check` exits 1. `W-` codes are warnings: the document passes, unless `--deny <CODE>` or `--deny-warnings` promotes them. An `E-` code is never printed as a warning: whole-project `check --wip` reports the dead guards it spares as `W-WIP`, and the message names the error code the same guard has without the flag. `lute --explain <CODE>` prints a code's entry below in the terminal, and an editor links each code to its section here.
+Every diagnostic Lute prints carries a code. `E-` codes are errors: the document fails the check and `lute check` exits 1. `W-` codes are warnings: the document passes, unless `--deny <CODE>` or `--deny-warnings` promotes them. An `E-` code is never printed as a warning: whole-project `check --wip` reports the dead guards it spares as `W-WIP`, and the message names the error code the same guard has without the flag. `lute explain <CODE>` prints a code's entry below in the terminal, and an editor links each code to its section here.
 
 A message says what is wrong in plain words. The spec sections behind a code are listed under it, each linked to its proposal, and `--json` output carries them in each diagnostic's `spec` field.
 
-A position `file:line:column` counts lines and columns from 1, and the column counts characters, not bytes: a Korean syllable or an emoji before the error is one column. `--json` `span.column` and `lute scenario … reach` `causes[].column` are the same number. The language server reports UTF-16 positions, as LSP requires.
+A position `file:line:column` counts lines and columns from 1, and the column counts characters, not bytes: a Korean syllable or an emoji before the error is one column. `--json` `span.column` and `lute scenario reach` `causes[].column` are the same number. The language server reports UTF-16 positions, as LSP requires.
 
 ## Errors
 
@@ -1492,7 +1492,7 @@ Spec: [dsl 0.37.0 §3.5](https://github.com/journeyWorker/lute/blob/main/docs/pr
 
 ### E-RESERVED-NAME
 
-A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.
+A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute explain E-RESERVED-NAME` lists every reserved name.
 
 Every reserved name, where it is refused and what to write instead: [Reserved names](/reference/reserved-names/).
 

@@ -30,7 +30,7 @@ entry node:   G = P = D
 `findkai` 퀘스트는 필수 목표가 `user.kaiFound`를 쓰고, `after: 'active("findkai")'`로 게이트되어 이를 읽는 장면과 `after: 'completed("findkai")'`로 게이트된 두 번째 장면이 있다고 하겠습니다. 안전한 것은 두 번째 장면뿐입니다.
 
 ```console
-$ lute scenario --project . envelope --node narrator.s01ep02
+$ lute scenario envelope --project . --node narrator.s01ep02
 project root: .
 envelope for scene(narrator.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
@@ -49,7 +49,7 @@ envelope for scene(narrator.s01ep02) (pre-entry — state available when control
 
 ## 표 읽기
 
-`lute scenario --project <DIR> envelope --node <NODE>`는 두 표를 모두 출력합니다. 노드 X에서 상태 경로 `P`를 읽을 때의 진단은 다음과 같습니다.
+`lute scenario envelope --project <DIR> --node <NODE>`는 두 표를 모두 출력합니다. 노드 X에서 상태 경로 `P`를 읽을 때의 진단은 다음과 같습니다.
 
 - `P ∈ Guaranteed(X)` → 선언된 경로에서 안전하므로 진단이 없습니다.
 - `P ∉ Possible(X)` → X 전에 `P`를 설정하는 선언된 경로가 전혀 없습니다. **오류 등급**인 `E-STATE-MAYBE-UNAVAILABLE`이며, 기본적으로 프로젝트 전체 `lute check`가 제공합니다.
@@ -63,7 +63,7 @@ envelope for scene(narrator.s01ep02) (pre-entry — state available when control
 보장된 경로마다 그것을 쓴 곳(`written by:`)이 나열됩니다. 작성자는 노드보다 앞섬이 증명될 때만 셉니다. 대안 엣지 위의 씬(여기까지 이끌 수 있는 여럿 중 하나이며 그중 하나면 충분한 씬)은 `also written, but not provably before this node:` 아래에 따로 나열됩니다. 대안 엣지는 [`[raises]`](/ko/connectivity/scene-graph/#선언된-raise가-그리는-엣지) 엣지와, 0.52부터(#209) [`[accept]`](/ko/connectivity/scene-graph/#엣지-종류) 엣지입니다. 순서 종류(`after:` 원자, `[start]`)도 함께 가진 엣지는 계속 순서를 정합니다. 씬 `a`와 `b`가 각각 `::set{run.x = 1}`과 `::accept{quest="q"}`를 실행할 때:
 
 ```console
-$ lute scenario --project . envelope --node quest:q
+$ lute scenario envelope --project . --node quest:q
 envelope for quest(q) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
     - run.x   written by: (nothing on a declared route reaching here — schema default only); also written, but not provably before this node: scene(a), scene(b)
@@ -81,7 +81,7 @@ envelope for quest(q) (pre-entry — state available when control REACHES this n
 Haven 예시의 사무장 장면(ep09)은 다음과 같습니다.
 
 ```console
-$ lute scenario --project docs/examples/haven envelope --node haven.s01ep09
+$ lute scenario envelope --project docs/examples/haven --node haven.s01ep09
 …
   Guaranteed facts (hold on every declared route reaching this node):
     - awake(vesna) (`facts:` seed)
@@ -92,7 +92,7 @@ $ lute scenario --project docs/examples/haven envelope --node haven.s01ep09
 
 ## 퀘스트 지정
 
-`lute scenario --project <DIR> envelope --node quest:<id>`는 **모든** 퀘스트에 대해 실제 표를 출력합니다.
+`lute scenario envelope --project <DIR> --node quest:<id>`는 **모든** 퀘스트에 대해 실제 표를 출력합니다.
 
 - `follows`가 경로가 되는 퀘스트(`start`가 있는 퀘스트, 또는 부모와 함께 활성화되는 서브퀘스트)가 이를 선언하면 → 장면과 정확히 같은 방식으로 계산한 전체 `Guaranteed`/`Possible` 표입니다.
 - **수락 기반** 퀘스트(`start` 없음) → `follows`가 있든 없든 기본값만 담은 `D` 표입니다. 수락은 그 퀘스트를 수락한 쪽의 중간에서 활성화하므로 그 씬이 쓰는 것은 진입 시점에 보장되지 않고, 0.53부터 `follows`는 순서 메타데이터일 뿐 진입 경로가 아닙니다. `follows`가 없으면 메모는 이를 선언해도 표가 풍부해지지 않는다고 알려 줍니다.

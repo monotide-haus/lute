@@ -62,7 +62,7 @@ cargo build -p lute-cli
 The scenario graph shows the raises as edges (the two raisers are the scene's `::playScene` and the quest's reward):
 
 ```console
-$ lute scenario --project docs/examples/flow-and-text
+$ lute scenario graph --project docs/examples/flow-and-text
 project root: docs/examples/flow-and-text
   topological layers:
     layer 0: scene(hall), scene(lock), quest(finale)

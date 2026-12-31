@@ -40,7 +40,7 @@ Formula ::= "visited(" StringLit ")" | "completed(" StringLit ")" | "active(" St
 엣지는 전제조건이 충족되면 노드가 *사용 가능해진다*는 뜻입니다. 플레이어가 그 경로로 갔다는 뜻이 아니며, 언어 어디에도 어느 경로를 택했는지는 기록되지 않습니다. 대안으로 작성된 두 씬은 같은 전제조건에서 나오는 두 엣지일 뿐입니다. 둘 다 같은 위상 계층에 도착하고, 둘 다 `Reachable`입니다.
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(x.s01ep01)
@@ -54,10 +54,10 @@ project root: .
 
 ## 그래프 보기
 
-`lute scenario --project <DIR>`는 확인된 프로젝트 루트마다 조립된 노드/엣지 그래프를 결정적인 위상 파동으로 출력합니다. 프런트매터와 동기화해야 하는 중앙 집중식 엣지 매니페스트 파일 없이 전체 그래프를 보는 방법입니다.
+`lute scenario graph --project <DIR>`는 확인된 프로젝트 루트마다 조립된 노드/엣지 그래프를 결정적인 위상 파동으로 출력합니다. 프런트매터와 동기화해야 하는 중앙 집중식 엣지 매니페스트 파일 없이 전체 그래프를 보는 방법입니다.
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(narrator.s01ep01)
@@ -71,7 +71,7 @@ project root: .
     quest(findkai) -> scene(narrator.s01ep03) [completed]
 ```
 
-퀘스트는 `follows`를 선언하면(`follows=""`도 가능하며 그래프 메타데이터일 뿐, 퀘스트를 잠그지는 않음) 그래프에 들어오거나, 앵커를 통해 들어옵니다. 앵커는 퀘스트를 받는 `::accept`(`[accept]`, dsl 0.24.0 §2. 0.53부터 수락 기반 퀘스트는 `follows`를 선언해도 이 앵커를 유지하며, 이때 `follows`는 순서 메타데이터일 뿐 진입 경로가 아니므로 그 [엔벨로프](/ko/connectivity/envelopes/#퀘스트-지정)는 기본값만 담은 표로 남습니다)이고, `follows`를 선언하지 않았다면 부모 퀘스트(`[subquest]`, dsl 0.25.0 §4)와 `start`의 `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` 결합식(`[start]`, dsl 0.25.0 §4)도 앵커입니다. (entry는 노드 `entry(X)`가 됩니다.) [퀘스트와 씬](/ko/language/quests-and-scenes/#quest)을 참고하세요. 이들 중 어느 것도 없는 퀘스트는 앵커되지 않은 것으로 나열됩니다. 그래도 `lute scenario --project <DIR> envelope --node quest:<id>`로 지정할 수 있지만 엣지는 만들지 않습니다.
+퀘스트는 `follows`를 선언하면(`follows=""`도 가능하며 그래프 메타데이터일 뿐, 퀘스트를 잠그지는 않음) 그래프에 들어오거나, 앵커를 통해 들어옵니다. 앵커는 퀘스트를 받는 `::accept`(`[accept]`, dsl 0.24.0 §2. 0.53부터 수락 기반 퀘스트는 `follows`를 선언해도 이 앵커를 유지하며, 이때 `follows`는 순서 메타데이터일 뿐 진입 경로가 아니므로 그 [엔벨로프](/ko/connectivity/envelopes/#퀘스트-지정)는 기본값만 담은 표로 남습니다)이고, `follows`를 선언하지 않았다면 부모 퀘스트(`[subquest]`, dsl 0.25.0 §4)와 `start`의 `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` 결합식(`[start]`, dsl 0.25.0 §4)도 앵커입니다. (entry는 노드 `entry(X)`가 됩니다.) [퀘스트와 씬](/ko/language/quests-and-scenes/#quest)을 참고하세요. 이들 중 어느 것도 없는 퀘스트는 앵커되지 않은 것으로 나열됩니다. 그래도 `lute scenario envelope --project <DIR> --node quest:<id>`로 지정할 수 있지만 엣지는 만들지 않습니다.
 
 ### 엣지 종류
 
@@ -90,7 +90,7 @@ project root: .
 - **소스.** raise는 샷 안에 그 호출이 있는 씬, 본문에 그 호출이 있는 로어 번들 비트, 본문에 그 호출이 있거나 그 보상을 지급하는 퀘스트에서 옵니다. 로어 엔트리 본문의 호출은 raise이지만(`E-RAISES-TARGET`와 `W-OCCASION-NEVER-RAISED`에 포함됩니다) 엔트리의 `::accept`가 아무것도 앵커하지 않듯 아무것도 앵커하지 않습니다. 컴포넌트 본문 안의 호출은 각 `::use` 위치에서 계산됩니다.
 - **raise가 닿는 응답자.** 앵커, `W-OCCASION-NEVER-RAISED`, `E-RAISES-TARGET`의 "응답하는 씬이나 비트가 없음"이 하나의 규칙을 씁니다. raise가 응답자의 `on:` occasion을 이름 붙이고, occasion에 대상이 없거나, 응답자가 `target:`을 선언하지 않았거나(모든 대상에 응답), raise의 대상이 `occasion.target`이거나(모든 응답자를 대신함), 정적 대상이 응답자의 `target:`과 같으면 닿습니다.
 - **앵커.** `raisedBy: declared` occasion에 응답하고 `after:`가 없으며 그래프 노드인 raise 소스가 하나 이상 있는 씬이나 번들 비트는, 닿는 모든 소스를 대안으로 하는 앵커를 하나 얻습니다. `after:`를 선언한 노드는 `after:`를 선언된 경로로 유지하며 `[raises]` 엣지가 그려지지 않습니다.
-- **엣지.** `source -> answerer`로 그려집니다. `lute scenario` 텍스트는 `scene(intro) -> scene(chapter2) [raises]`를 출력하고, `--json`은 `"kinds": ["raises"]`를 주며, `--format dot`은 `raises` 라벨이 붙은 실선 엣지를 그립니다. `lute scenario reach`는 이를 따라가 앵커를 `[raises] quest(finale) || scene(lock)`처럼 출력하고, `scenario` 노드 엔벨로프는 raise를 이름 붙입니다(`` raised by `::playScene` in scene `intro` ``). 0.52부터(#210) [`lute impact`](/ko/tooling/cli/#impact)도 `[raises]`와 `[accept]` 엣지를 따라갑니다. `raises` 링크는 그 뒤의 raise 지점 중 하나라도 정적 대상을 가지면 `proven`, 모든 지점이 `occasion.target`을 읽으면 `heuristic`이고, `accepts` 링크는 `proven`입니다. 순환을 닫게 되는 엣지는 그려지지 않으므로, 자신의 occasion을 다시 발생시키는 씬이 `E-CONN-CYCLE`이 되는 일은 없습니다. 그런 엣지의 소스는 응답자보다 뒤에 놓일 수 있으므로, 도달 가능성은 그 경우 고정점에 이를 때까지 다시 계산합니다.
+- **엣지.** `source -> answerer`로 그려집니다. `lute scenario graph` 텍스트는 `scene(intro) -> scene(chapter2) [raises]`를 출력하고, `--json`은 `"kinds": ["raises"]`를 주며, `--format dot`은 `raises` 라벨이 붙은 실선 엣지를 그립니다. `lute scenario reach`는 이를 따라가 앵커를 `[raises] quest(finale) || scene(lock)`처럼 출력하고, `scenario` 노드 엔벨로프는 raise를 이름 붙입니다(`` raised by `::playScene` in scene `intro` ``). 0.52부터(#210) [`lute impact`](/ko/tooling/cli/#impact)도 `[raises]`와 `[accept]` 엣지를 따라갑니다. `raises` 링크는 그 뒤의 raise 지점 중 하나라도 정적 대상을 가지면 `proven`, 모든 지점이 `occasion.target`을 읽으면 `heuristic`이고, `accepts` 링크는 `proven`입니다. 순환을 닫게 되는 엣지는 그려지지 않으므로, 자신의 occasion을 다시 발생시키는 씬이 `E-CONN-CYCLE`이 되는 일은 없습니다. 그런 엣지의 소스는 응답자보다 뒤에 놓일 수 있으므로, 도달 가능성은 그 경우 고정점에 이를 때까지 다시 계산합니다.
 
 선언된 raise는 증명이 아니라 호스트의 약속이므로 **may 엣지**이며, 어떤 Must나 보장된 주장도 이에 기대지 않습니다:
 
@@ -112,7 +112,7 @@ project root: .
 ```
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(narrator.s01ep01), beat(harbor.porter)
@@ -131,7 +131,7 @@ project root: .
 `when` 안의 `visited()`는 엣지를 만들지 않습니다. `when`은 전제조건이 아니라 런타임 조건이기 때문입니다. 따라서 dsl 0.25.0부터 기본 보기에는 이 비트가 앵커되지 않은 것으로 표시되며, 이 비트를 순서에 넣을 `after=`도 함께 알려 줍니다(`--json` 보고서의 `unanchoredHints`). `--json` 보고서에서 노드의 `kind`는 `beat`입니다(`prereq`는 `null`). `--format dot`에서는 `shape=note`로 그립니다. `lute scenario reach --node`와 `lute scenario envelope --node`는 정식 id를 그대로 또는 `beat:<id>`로 받으며, `reach`는 비트가 선언된 위치와 비트를 선택하는 요소를 보여 줍니다.
 
 ```console
-$ lute scenario --project . reach --node harbor.porter
+$ lute scenario reach --project . --node harbor.porter
 project root: .
 reach beat(harbor.porter):
   verdict: Reachable — a satisfiable route exists under your declared routes.

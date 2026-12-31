@@ -405,5 +405,5 @@ lines the record is already true, so an arm that needs it false can never run.
 first.lute:11:7: error [E-ARM-DEAD] arm can never fire: its pattern `false` never matches here — `scene.visited.lamp.ledger` is `true` in its option's own arm — the visit record is set when the choice is picked, before its arm runs
 ```
 
-Every code is in the [diagnostics reference](/reference/diagnostics/), and `lute --explain <CODE>`
+Every code is in the [diagnostics reference](/reference/diagnostics/), and `lute explain <CODE>`
 prints its entry.

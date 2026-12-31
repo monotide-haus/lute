@@ -26,9 +26,11 @@ Lute-specific agent protocol
 ## Reading an answer
 
 With `--json` a command prints one compact line on stdout,
-`{ok, data | error, meta}`, and nothing on stderr. The CLI claims
-`ATIP 2.0 CLI L0`; the contract is
-[0.54.0](../proposals/scenario-dsl/0.54.0.md).
+`{ok, data | error, meta}`, and nothing on stderr. The CLI conforms to
+`ATIP 2.0 CLI L1`; the base envelope contract is
+[0.54.0](../proposals/scenario-dsl/0.54.0.md). Every operation also accepts
+`--input <JSON|FILE|->` (inline JSON object, UTF-8 file path, or `-` for stdin)
+and merges it with disjoint CLI flags (`INPUT_CONFLICT` on overlap).
 
 | Exit | Answer | What to do |
 |---|---|---|
@@ -40,7 +42,9 @@ Branch on `error.code`, never on `error.message`. `meta.operation` names the
 command (`scenario.reach`), `meta.output` the output of a command that has
 several, and `meta.schemaVersion` the version of the shape `data` follows.
 `meta.warnings` holds the notes text mode prints on stderr. `lute schema
---json` describes every command.
+--json` serves the ATIP 2.0 CLI L1 catalog (operations, collections, derived
+input/output JSON Schemas, effect/idempotency metadata, and error/warning
+registries).
 
 `compile --stream` and `play --events` are streams with line protocols of
 their own. They are outside the claim and are refused together with `--json`.
@@ -89,7 +93,7 @@ The context result contains `projectRevision`, `files`,
 was resolved under, the same value as the compiled IR envelope.
 Static tests/plays are only scripts whose
 steps or expectations name the target (scene/beat/entry/quest ID or lineId).
-`witnessed` is reserved for scripts actually executed with `--script` or `--all-scripts`; all other
+`witnessed` is reserved for scripts actually executed with `--scripts` or `--all-scripts`; all other
 scripts are listed in `notIncluded` with a count and reason. The result is
 deterministic and bounded by `--max-items`; every truncation names the
 collection and gives available and omitted counts. Dynamic/retrieval-only
@@ -240,8 +244,8 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 ```
 
 For cursor-oriented inspection use `lute context <file> --project <dir> --at <file>:<line>:<column>
---json`; the result is the complete completion set at the cursor. `--max-items`, `--script` and
-`--all-scripts` belong to the `--node` report. There `--script` takes a script file or a directory of
+--json`; the result is the complete completion set at the cursor. `--max-items`, `--scripts` and
+`--all-scripts` belong to the `--node` report. There `--scripts` takes a script file or a directory of
 scripts (`--all-scripts` runs every script of the project); its
 executed scripts are reported as `witnessed`, while omitted scripts are
 explicitly reported in `notIncluded`.
