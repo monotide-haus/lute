@@ -380,7 +380,7 @@ impl ClockDecl {
                     .saturating_add(i64::from(n));
                 let slot = usize::try_from(flat.rem_euclid(len)).unwrap_or(0);
                 ClockAt {
-                    day: at.day + flat.div_euclid(len),
+                    day: at.day.saturating_add(flat.div_euclid(len)),
                     slot,
                 }
             }

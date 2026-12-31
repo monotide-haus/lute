@@ -1388,7 +1388,10 @@ use std::collections::BTreeMap;
 /// provider + import resolution), the ONLY way to exercise a genuine
 /// schema-imported `RelVocab` (a plain in-memory `docs_for` never resolves
 /// `uses:`).
-fn build_project_input(file: &PathBuf, project_dir: Option<&std::path::Path>) -> CheckInput {
+fn build_project_input(
+    file: &std::path::Path,
+    project_dir: Option<&std::path::Path>,
+) -> CheckInput {
     let text = lute_manifest::deps::DependencySink::none()
         .read_to_string(file)
         .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));

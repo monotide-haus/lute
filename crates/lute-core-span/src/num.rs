@@ -48,3 +48,43 @@ pub fn usize_to_u32_saturating(n: usize) -> u32 {
 pub fn usize_to_i64_saturating(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        f64_to_i64_saturating, f64_to_u64_saturating, f64_to_usize_saturating,
+        usize_to_i64_saturating, usize_to_u32_saturating,
+    };
+
+    #[test]
+    fn f64_to_i64_handles_bounds_and_specials() {
+        assert_eq!(f64_to_i64_saturating(0.0), 0);
+        assert_eq!(f64_to_i64_saturating(42.9), 42);
+        assert_eq!(f64_to_i64_saturating(-42.9), -42);
+        assert_eq!(f64_to_i64_saturating(f64::NAN), 0);
+        assert_eq!(f64_to_i64_saturating(f64::INFINITY), i64::MAX);
+        assert_eq!(f64_to_i64_saturating(f64::NEG_INFINITY), i64::MIN);
+        assert_eq!(f64_to_i64_saturating(i64::MAX as f64), i64::MAX);
+        assert_eq!(f64_to_i64_saturating(i64::MIN as f64), i64::MIN);
+    }
+
+    #[test]
+    fn f64_to_u64_and_usize_saturate_at_bounds() {
+        assert_eq!(f64_to_u64_saturating(-1.5), 0);
+        assert_eq!(f64_to_u64_saturating(f64::NAN), 0);
+        assert_eq!(f64_to_u64_saturating(f64::INFINITY), u64::MAX);
+        assert_eq!(f64_to_u64_saturating(u64::MAX as f64), u64::MAX);
+        assert_eq!(f64_to_usize_saturating(-5.0), 0);
+        assert_eq!(f64_to_usize_saturating(f64::NAN), 0);
+        assert_eq!(f64_to_usize_saturating(f64::INFINITY), usize::MAX);
+        assert_eq!(f64_to_usize_saturating(12.7), 12);
+    }
+
+    #[test]
+    fn usize_saturating_conversions() {
+        assert_eq!(usize_to_u32_saturating(0), 0);
+        assert_eq!(usize_to_u32_saturating(usize::MAX), u32::MAX);
+        assert_eq!(usize_to_i64_saturating(0), 0);
+        assert_eq!(usize_to_i64_saturating(usize::MAX), i64::MAX);
+    }
+}
