@@ -1,23 +1,15 @@
 name: OSV
 
-# Scans the root bun.lock against the OSV database. Runs on lockfile or
-# ignore-list changes and weekly, so an advisory published after merge fails
-# this workflow without needing a PR. Ignores live in osv-scanner.toml.
+# Scans the root bun.lock against the OSV database. Runs on every push to main
+# and weekly, and on pull requests skips the scan inside the job when neither
+# lockfile nor ignore-list inputs changed, so every pull request still reports
+# a status check. Ignores live in osv-scanner.toml.
 # Scope: root bun.lock only; tree-sitter-lute/bun.lock is not scanned.
 
 on:
   pull_request:
-    paths:
-      - "bun.lock"
-      - "package.json"
-      - "packages/*/package.json"
-      - "osv-scanner.toml"
-      - ".github/workflows/osv.yml"
   push:
     branches: [main]
-    paths:
-      - "bun.lock"
-      - "osv-scanner.toml"
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -32,8 +24,31 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
+
+      - name: Check whether lockfile inputs changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                bun.lock package.json ':(glob)packages/*/package.json' \
+                osv-scanner.toml .github/workflows/osv.yml; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "osv scan needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: osv-scanner (bun.lock)
+        if: steps.changes.outputs.run == 'true'
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: |-

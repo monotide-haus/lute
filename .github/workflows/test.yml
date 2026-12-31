@@ -50,7 +50,7 @@ name: Test
 # docs quote real CLI output — capability hashes, `lute context` transcripts,
 # diagnostic text — and the `*.test.yaml` scenario suites under `docs/examples`
 # are executed BY the binary rather than merely quoted from it.
-# `.github/workflows/docs.yml` cannot own that half: its `paths:` names only
+# `.github/workflows/docs.yml` cannot own that half: its path filter names only
 # `crates/lute-check/src/lib.rs` and `crates/lute-compile/src/lib.rs`, and
 # widening it to `crates/**` would run a full Astro website build on every Rust
 # change. So the two doc checks, `lute test --project docs/examples` and the per-game
@@ -80,52 +80,11 @@ on:
   # On main: `rust` over the whole workspace, whatever changed, because a pull
   # request may have run a part of it; the injected-error checks; and the two
   # builds, whose caches only a run on main can share with pull requests.
+  # On pull requests: path filtering runs inside the jobs (no `on.pull_request.paths`)
+  # so required checks always report even when only docs or metadata changed.
   push:
     branches: [main]
   pull_request:
-    paths:
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "clippy.toml"
-      - "packages/cli/**"
-      - "packages/runtime/**"
-      - "packages/player/**"
-      - "packages/player-web/**"
-      - "packages/website/**"
-      - "examples/player-demo/**"
-      - "docs/player/bindings.md"
-      - "package.json"
-      - "bun.lock"
-      - "tsconfig.base.json"
-      - ".agent-packs.yaml"
-      - ".agent-packs.lock"
-      - "deny.toml"
-      - "rust-toolchain.toml"
-      - "docs/rust-coding-rules/rust-coding-rules.json"
-      - "schemas/**"
-      # The definitions of the docs tables: `docs.yml` and `packs.yml` check them.
-      - "!schemas/docs/**"
-      - "conformance/session/**"
-      - "conformance/atip/**"
-      - "tree-sitter-lute/queries/**"
-      - "editors/nvim/queries/**"
-      - "tree-sitter-lute/test/json_schema.test.js"
-      - "scripts/check-nvim-query-sync.py"
-      - "tree-sitter-lute/src/node-types.json"
-      - "tree-sitter-lute/package.json"
-      - "tree-sitter-lute/bun.lock"
-      - "tree-sitter-lute/grammar.js"
-      - "editors/vscode/**"
-      - ".github/workflows/test.yml"
-      - ".github/actions/prebuilt/**"
-      - "scripts/check-public-api.py"
-      - "scripts/check-visibility.py"
-      - "scripts/check-clippy-config.py"
-      - "scripts/check-test-roots.py"
-      - "scripts/check-browser-suites.ts"
-      - "scripts/rust-tests.py"
-      - "scripts/check-docs-consistency.py"
   workflow_dispatch:
 
 # Applies to the jobs defined in this file. The reusable `rust` job does not
@@ -157,17 +116,57 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
+      - name: Check whether any stack-checked path changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                crates Cargo.toml Cargo.lock clippy.toml \
+                packages/cli packages/runtime packages/player packages/player-web packages/website \
+                examples/player-demo docs/player/bindings.md \
+                package.json bun.lock tsconfig.base.json \
+                .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
+                docs/rust-coding-rules/rust-coding-rules.json \
+                schemas ':(exclude)schemas/docs' \
+                conformance/session conformance/atip \
+                tree-sitter-lute/queries editors/nvim/queries \
+                tree-sitter-lute/test/json_schema.test.js scripts/check-nvim-query-sync.py \
+                tree-sitter-lute/src/node-types.json tree-sitter-lute/package.json \
+                tree-sitter-lute/bun.lock tree-sitter-lute/grammar.js \
+                editors/vscode .github/workflows .github/actions/prebuilt renovate.json \
+                scripts/check-public-api.py scripts/check-visibility.py \
+                scripts/check-clippy-config.py scripts/check-test-roots.py \
+                scripts/check-browser-suites.ts scripts/rust-tests.py \
+                scripts/check-docs-consistency.py; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "shared stack checks needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Setup Bun
+        if: steps.changes.outputs.run == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - if: steps.changes.outputs.run == 'true'
+        uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
         with:
           pack: stack-standard
       # The layer check reads the workspace with `cargo metadata`.
       - name: Install Rust
+        if: steps.changes.outputs.run == 'true'
         run: rustup toolchain install --profile minimal
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - if: steps.changes.outputs.run == 'true'
+        uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
         with:
           pack: rust
 
@@ -180,6 +179,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      run: ${{ steps.changes.outputs.run }}
       crates: ${{ steps.plan.outputs.crates }}
       scope: ${{ steps.plan.outputs.scope }}
       tests: ${{ steps.plan.outputs.tests }}
@@ -188,14 +188,55 @@ jobs:
         with:
           # A pull request checks out its merge commit: the first parent is the base.
           fetch-depth: 2
+      - name: Check whether any tested path changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                crates Cargo.toml Cargo.lock clippy.toml \
+                packages/cli packages/runtime packages/player packages/player-web packages/website \
+                examples/player-demo docs/player/bindings.md \
+                package.json bun.lock tsconfig.base.json \
+                .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
+                docs/rust-coding-rules/rust-coding-rules.json \
+                schemas ':(exclude)schemas/docs' \
+                conformance/session conformance/atip \
+                tree-sitter-lute/queries editors/nvim/queries \
+                tree-sitter-lute/test/json_schema.test.js scripts/check-nvim-query-sync.py \
+                tree-sitter-lute/src/node-types.json tree-sitter-lute/package.json \
+                tree-sitter-lute/bun.lock tree-sitter-lute/grammar.js \
+                editors/vscode .github/workflows/test.yml .github/actions/prebuilt \
+                scripts/check-public-api.py scripts/check-visibility.py \
+                scripts/check-clippy-config.py scripts/check-test-roots.py \
+                scripts/check-browser-suites.ts scripts/rust-tests.py \
+                scripts/check-docs-consistency.py; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "test paths changed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Plan the test parts
         id: plan
         shell: bash # with pipefail, which the default lacks
-        run: python3 scripts/rust-tests.py plan --event "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+        env:
+          RUN: ${{ steps.changes.outputs.run }}
+        run: |
+          if [ "$RUN" != true ]; then
+            printf 'crates=\nscope=""\ntests=[]\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 scripts/rust-tests.py plan --event "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
 
   rust-lint:
     name: rust / lint
     needs: rust-plan
+    if: needs.rust-plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -225,7 +266,7 @@ jobs:
   rust-tests:
     name: rust / tests (${{ matrix.part }})
     needs: rust-plan
-    if: needs.rust-plan.outputs.tests != '[]'
+    if: needs.rust-plan.outputs.run == 'true' && needs.rust-plan.outputs.tests != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -285,24 +326,34 @@ jobs:
     steps:
       - name: Every Rust job passed
         env:
+          RUN: ${{ needs.rust-plan.outputs.run }}
           PLAN: ${{ needs.rust-plan.result }}
           LINT: ${{ needs.rust-lint.result }}
           TESTS: ${{ needs.rust-tests.result }}
           PARTS: ${{ needs.rust-plan.outputs.tests }}
         run: |
-          echo "plan $PLAN, lint $LINT, tests $TESTS"
+          echo "run $RUN, plan $PLAN, lint $LINT, tests $TESTS"
           [ "$PLAN" = success ]
+          if [ "$RUN" = false ]; then
+            [ "$LINT" = skipped ]
+            [ "$TESTS" = skipped ]
+            echo "rust checks skipped: no tested path changed" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "$RUN" = true ]
           [ "$LINT" = success ]
           [ "$TESTS" = success ] || { [ "$TESTS" = skipped ] && [ "$PARTS" = '[]' ]; }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: needs.rust-plan.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the test lists
-        if: needs.rust-plan.outputs.tests != '[]'
+        if: needs.rust-plan.outputs.run == 'true' && needs.rust-plan.outputs.tests != '[]'
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           pattern: rust-tests-*
           merge-multiple: true
           path: rust-tests
       - name: The parts ran every test once
+        if: needs.rust-plan.outputs.run == 'true'
         env:
           CRATES: ${{ needs.rust-plan.outputs.crates }}
         run: |
@@ -314,8 +365,8 @@ jobs:
   # not on a pull request.
   injected-errors:
     name: Checkers notice injected errors
-    if: github.event_name != 'pull_request'
-    needs: [build, build-wasm]
+    needs: [rust-plan, build, build-wasm]
+    if: github.event_name != 'pull_request' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -332,52 +383,70 @@ jobs:
 
   rust-checks:
     name: Lute-specific Rust checks
+    needs: rust-plan
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Skip when no tested path changed
+        if: needs.rust-plan.outputs.run != 'true'
+        run: |
+          echo "rust-checks skipped: no tested path changed" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: needs.rust-plan.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Rust toolchain from rust-toolchain.toml
+        if: needs.rust-plan.outputs.run == 'true'
         run: rustup toolchain install --profile minimal
 
       - name: Cache cargo
+        if: needs.rust-plan.outputs.run == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: lute-runtime builds for wasm32
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo check --locked -p lute-runtime --target wasm32-unknown-unknown
 
       - name: lute-runtime-wasm builds for wasm32
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo check --locked -p lute-runtime-wasm --target wasm32-unknown-unknown
 
       - name: Generated runtime contract schemas are current
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo run --locked -q -p lute-runtime --features json-schema --bin lute-contract-schema && git diff --exit-code schemas/
 
       # Feature-gated code (`json-schema`, `test-panic`) is linted too; the
       # default feature set does not build it.
       - name: cargo clippy --workspace --all-targets --all-features
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
       # Production code (libs and bins, no tests) never calls `unwrap()`:
       # it uses `expect("<why it cannot fail>")` (rules note §5).
       - name: cargo clippy --workspace --lib --bins (no unwrap)
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo clippy --workspace --lib --bins --locked -- -D warnings -D clippy::unwrap_used
 
       - name: cargo clippy lute-runtime-wasm (wasm32)
+        if: needs.rust-plan.outputs.run == 'true'
         run: cargo clippy -p lute-runtime-wasm --target wasm32-unknown-unknown --locked -- -D warnings
 
       # Visibility is private, `pub(super)`/`pub(in …)` forbidden (rules note §3).
       - name: no pub(super) / pub(in …)
+        if: needs.rust-plan.outputs.run == 'true'
         run: python3 scripts/check-visibility.py
 
       # Clippy reads the nearest `clippy.toml`: each crate file repeats the
       # workspace's entries and the crates add the same probes (rules note §1).
       - name: crate clippy.toml extends the workspace one
+        if: needs.rust-plan.outputs.run == 'true'
         run: python3 scripts/check-clippy-config.py
 
       # Cargo does not discover test files (`autotests = false`): one that its
       # crate's `tests/integration.rs` does not name would never run.
       - name: every integration test file is in its crate's test binary
+        if: needs.rust-plan.outputs.run == 'true'
         run: python3 scripts/check-test-roots.py
 
   # What the jobs below need, built once. Both jobs keep their output by a
@@ -385,6 +454,8 @@ jobs:
   # main also saves the compiled dependencies pull requests restore.
   build:
     name: Build lute
+    needs: rust-plan
+    if: needs.rust-plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -423,6 +494,8 @@ jobs:
 
   build-wasm:
     name: Build the runtime wasm
+    needs: rust-plan
+    if: needs.rust-plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -470,8 +543,8 @@ jobs:
 
   gates:
     name: JS harnesses + doc gates (offline)
-    needs: [build, build-wasm]
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: [rust-plan, build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -562,13 +635,14 @@ jobs:
       # run with no build and no deps, and it is the script that grows a new
       # single-sourced const whenever one appears. Here that new crate input is
       # covered the moment it lands; in `docs.yml` it would need someone to
-      # remember a `paths:` entry, which is the exact drift this job closes.
+      # remember a path-filter entry, which is the exact drift this job closes.
       - name: Docs consistency check (version parity, stale domain)
         run: python3 scripts/check-docs-consistency.py
 
   public-api:
     name: public Rust API
-    if: github.event_name != 'push'
+    needs: rust-plan
+    if: github.event_name != 'push' && needs.rust-plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -612,29 +686,41 @@ jobs:
 
   launcher-typecheck:
     name: typecheck @lute-lang/lute launcher (bun check)
+    needs: rust-plan
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Skip when no tested path changed
+        if: needs.rust-plan.outputs.run != 'true'
+        run: |
+          echo "launcher-typecheck skipped: no tested path changed" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: needs.rust-plan.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Bun
+        if: needs.rust-plan.outputs.run == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
 
       - name: Install workspace dependencies
+        if: needs.rust-plan.outputs.run == 'true'
         run: bun install --frozen-lockfile
 
       - name: oxlint (packages/*)
+        if: needs.rust-plan.outputs.run == 'true'
         run: bun run lint
 
       - name: oxfmt --check (packages/*)
+        if: needs.rust-plan.outputs.run == 'true'
         run: bun run fmt:check
 
       # Run from INSIDE the package: `bun check` reads the `tsconfig.json` there,
       # and its `types: ["node"]` finds the `@types/node` the package declares,
       # whatever bun hoists to the root.
       - name: Typecheck launcher
+        if: needs.rust-plan.outputs.run == 'true'
         working-directory: packages/cli
         run: bun check
 
@@ -642,18 +728,20 @@ jobs:
       # (>= 26.1, where a failed execve throws) covers both the replace path and (with
       # execve masked) the child-process fallback.
       - name: Setup Node
+        if: needs.rust-plan.outputs.run == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
 
       - name: Launcher tests
+        if: needs.rust-plan.outputs.run == 'true'
         working-directory: packages/cli
         run: bun test test
 
   runtime-ts:
     name: TypeScript runtime (Bun + browser)
-    needs: [build, build-wasm]
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: [rust-plan, build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -695,8 +783,8 @@ jobs:
 
   player:
     name: Player (core + web, Bun)
-    needs: [build, build-wasm]
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: [rust-plan, build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -750,8 +838,8 @@ jobs:
   # file the named ones leave out.
   player-browser:
     name: Web player in Chromium (${{ matrix.suite }})
-    needs: [build, build-wasm]
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: [rust-plan, build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -806,8 +894,8 @@ jobs:
   # The parts of `packages/player-web/test/e2e/parts.ts`.
   player-demo:
     name: Player demo end to end (${{ matrix.part }})
-    needs: [build, build-wasm]
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: [rust-plan, build, build-wasm]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.rust-plan.outputs.run == 'true' && needs.build.result == 'success' && needs.build-wasm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

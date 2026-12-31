@@ -21,21 +21,6 @@ name: Docs
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - "package.json"
-      - "bun.lock"
-      - "packages/website/**"
-      - "README.md"
-      - "conformance/README.md"
-      - "editors/README.md"
-      - "docs/**"
-      - "schemas/**"
-      - "crates/lute-check/src/lib.rs"
-      - "crates/lute-compile/src/lib.rs"
-      - "scripts/check-docs-consistency.py"
-      - "scripts/check-doc-snippets.py"
-      - "scripts/render-docs-tables.py"
-      - ".github/workflows/docs.yml"
 
 # One in-flight run per ref; a new push cancels the previous run.
 concurrency:
@@ -58,11 +43,37 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
+      - name: Check whether any doc path changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                package.json bun.lock packages/website README.md \
+                conformance/README.md editors/README.md docs schemas \
+                crates/lute-check/src/lib.rs crates/lute-compile/src/lib.rs \
+                scripts/check-docs-consistency.py scripts/check-doc-snippets.py \
+                scripts/render-docs-tables.py .github/workflows/docs.yml; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "docs check needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       # drift from the crate consts, an IR schema is missing, or a stale
       # canonical domain leaks in. Dependency-free (stdlib python3).
       - name: Check docs consistency
+        if: steps.changes.outputs.run == 'true'
         run: python3 scripts/check-docs-consistency.py
       - name: Check docs data cross-checks and table links
+        if: steps.changes.outputs.run == 'true'
         run: python3 scripts/render-docs-tables.py --check
 
   examples:
@@ -71,21 +82,48 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - name: Check whether any doc path changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                package.json bun.lock packages/website README.md \
+                conformance/README.md editors/README.md docs schemas \
+                crates/lute-check/src/lib.rs crates/lute-compile/src/lib.rs \
+                scripts/check-docs-consistency.py scripts/check-doc-snippets.py \
+                scripts/render-docs-tables.py .github/workflows/docs.yml; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "docs check needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install Rust
+        if: steps.changes.outputs.run == 'true'
         run: rustup toolchain install --profile minimal
       - name: Cache cargo
+        if: steps.changes.outputs.run == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           shared-key: lute-dev
           save-if: false
 
       - name: Build lute-cli
+        if: steps.changes.outputs.run == 'true'
         run: cargo build --locked -q -p lute-cli
       # Formatting is a source-preservation contract for both the dogfood corpus and
       # runtime conformance fixtures; check mode must not rewrite the checkout.
       # conformance/diagnostics/ holds deliberately invalid sources (some do not
       # parse), pinned by `cargo test -p lute-cli --test integration conformance::` instead.
       - name: Check formatted corpus
+        if: steps.changes.outputs.run == 'true'
         run: |
           dirs=()
           for d in conformance/*/; do [[ "$d" == conformance/diagnostics/ ]] || dirs+=("$d"); done
@@ -96,6 +134,7 @@ jobs:
       # regression that turns any of them into an Error-severity failure
       # (exit 1) fails this job.
       - name: check --project docs/examples
+        if: steps.changes.outputs.run == 'true'
         run: ./target/debug/lute check --project docs/examples
 
       # docs/examples/games/<slug> holds the fourteen dogfood games, each its
@@ -105,6 +144,7 @@ jobs:
       # 0.29 §5), never by a suppression, so a new warning here is either a
       # real regression in the game or a checker false positive to fix.
       - name: check --project --deny-warnings each game
+        if: steps.changes.outputs.run == 'true'
         run: |
           set -euo pipefail
           for game in docs/examples/games/*/; do
@@ -124,7 +164,7 @@ jobs:
       # docs/examples/episodes (1) and the fourteen docs/examples/games/*
       # (395 tests and plays together), so this step prints `435 passed`.
       #
-      # This is the DOC-side half only: `paths:` above covers content and not
+      # This is the DOC-side half only: the path filter above covers content and not
       # `crates/**`, so on this trigger alone the suites would run when the
       # tests moved and never when the binary that runs them moved. The same
       # step is therefore also in `.github/workflows/test.yml`, which triggers
@@ -137,6 +177,7 @@ jobs:
       # docs/superpowers/notes/2026-07-31-haven-drive-test-findings.md). This
       # step catches the former class and is honestly blind to the latter.
       - name: lute test --project docs/examples
+        if: steps.changes.outputs.run == 'true'
         run: ./target/debug/lute test --project docs/examples
 
       # A doc's ```lute blocks are source too, and until now nothing ever ran a
@@ -165,6 +206,7 @@ jobs:
       # emitted. Same floor-and-cap shape: deleting a marker fails, adding an
       # unmarked quote fails.
       - name: Compile-check ```lute snippets in both doc trees
+        if: steps.changes.outputs.run == 'true'
         run: python3 scripts/check-doc-snippets.py --lute ./target/debug/lute
 
   website:
@@ -173,24 +215,51 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - name: Check whether any doc path changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                package.json bun.lock packages/website README.md \
+                conformance/README.md editors/README.md docs schemas \
+                crates/lute-check/src/lib.rs crates/lute-compile/src/lib.rs \
+                scripts/check-docs-consistency.py scripts/check-doc-snippets.py \
+                scripts/render-docs-tables.py .github/workflows/docs.yml; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "docs check needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Setup Bun
+        if: steps.changes.outputs.run == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
 
       - name: Install workspace dependencies
+        if: steps.changes.outputs.run == 'true'
         run: bun install --frozen-lockfile
 
       # The playground's WebAssembly is committed. This fails when it is of
       # another version than the crates, or when an example of the page has a
       # diagnostic: run crates/lute-wasm/build.sh.
       - name: Playground build and examples
+        if: steps.changes.outputs.run == 'true'
         run: bun crates/lute-wasm/smoke.mjs
 
       # A missing syntax highlighter is only a WARNING to expressive-code: the
       # block still renders, silently unhighlighted. That is how every ```lute
       # block on the site sat as plain text until 0.8.0. Fail on it instead.
       - name: Build website (no silent highlighter fallback)
+        if: steps.changes.outputs.run == 'true'
         working-directory: packages/website
         run: |
           set -euo pipefail
@@ -205,6 +274,7 @@ jobs:
       # page but the landing is in both, once, and llms-full.txt holds each line
       # of it but the marker comments, in order. Blank lines are not compared.
       - name: llms.txt and llms-full.txt carry the pages
+        if: steps.changes.outputs.run == 'true'
         working-directory: packages/website
         run: |
           bun -e '
@@ -249,5 +319,6 @@ jobs:
       # No finding is waived; packages/website/rhei.lint.json names the site's
       # own acronyms, shell width and type scale.
       - name: Design-system lint
+        if: steps.changes.outputs.run == 'true'
         working-directory: packages/website
         run: bun run lint:design
