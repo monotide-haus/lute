@@ -12,26 +12,26 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = "1.0.157"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
 yaml_serde = "0.10.7"
-schemars = "1"
-jsonschema = { version = "0.67", default-features = false }
+schemars = "1.2.3"
+jsonschema = { version = "0.68.0", default-features = false }
 insta = { version = "1", features = ["yaml"] }
-tempfile = "3.27"
+tempfile = "3.27.0"
 cel-parser = "0.10.1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 proptest = "1"
 rayon = "1.12"
-tokio = { version = "1.52.3", features = ["full"] }
+tokio = { version = "1.55.1", features = ["full"] }
 wasm-bindgen = "=0.2.131"
 console_error_panic_hook = "0.1"
 dashmap = "6.2.1"
-futures = "0.3.32"
-sha2 = "0.11"
+futures = "0.3.34"
+sha2 = "0.11.3"
 tower = "0.5.3"
 tower-lsp-server = "0.23.0"
-windows-sys = "0.101"
+windows-sys = "0.101.0"
 
 # Internal crates.
 lute-cel = { path = "crates/lute-cel" }
