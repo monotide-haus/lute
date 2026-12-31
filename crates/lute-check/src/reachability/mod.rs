@@ -84,7 +84,7 @@ use objective::{comparison_set, comparison_set_polar};
 use walk::walk_reach;
 pub(crate) use walk::{arm_has_foreign_literal, check_choices_reach};
 
-pub(crate) use picks::{Pick, member_arm_verdicts};
+pub(crate) use picks::{MemberArmQuery, Pick, member_arm_verdicts};
 
 pub(crate) use context::{Assumption, ReachEnv, dead_members, for_every_member};
 use context::{Reach, never_holds};

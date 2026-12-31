@@ -192,19 +192,18 @@ fn quoted_literal_at(text: &str, literal: &str, from: usize) -> Option<(usize, u
 
 /// `text[start..end]` as a span, `text` being written at `span`: line,
 /// character column and UTF-16 offsets advance by the prefix's own counts.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a position within one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-)]
 fn sub_span(span: Span, text: &str, start: usize, end: usize) -> Span {
     let prefix = &text[..start];
-    let u16 = |s: &str| s.encode_utf16().count() as u32;
+    let u16 = |s: &str| lute_core_span::num::usize_to_u32_saturating(s.encode_utf16().count());
     let (line, column) = match prefix.rfind('\n') {
         Some(nl) => (
-            span.line + prefix.matches('\n').count() as u32,
-            prefix[nl + 1..].chars().count() as u32 + 1,
+            span.line + lute_core_span::num::usize_to_u32_saturating(prefix.matches('\n').count()),
+            lute_core_span::num::usize_to_u32_saturating(prefix[nl + 1..].chars().count()) + 1,
         ),
-        None => (span.line, span.column + prefix.chars().count() as u32),
+        None => (
+            span.line,
+            span.column + lute_core_span::num::usize_to_u32_saturating(prefix.chars().count()),
+        ),
     };
     let u16_start = span.utf16_range.0 + u16(prefix);
     Span {

@@ -607,15 +607,12 @@ pub(crate) fn check_bundle_beat_attrs(b: &BundleBeat, diags: &mut Vec<Diagnostic
     );
 }
 
-#[expect(
-    clippy::type_complexity,
-    reason = "quest attribute validation keeps each declaration's legal values and evidence"
-)]
 pub(crate) fn check_quest_attrs(q: &Quest, diags: &mut Vec<Diagnostic>) {
+    type EnumeratedAttr<'a> = (&'a str, &'a Option<(String, Span)>, &'a [&'a str], &'a str);
     close(&q.attrs, "quest", QUEST_ATTRS, &[], None, None, diags);
     // Each enumerated `<quest>` attribute is a quoted string from a fixed
     // set; a bare/non-string value stays residual and is reported too.
-    let enumerated: [(&str, &Option<(String, Span)>, &[&str], &str); 4] = [
+    let enumerated: [EnumeratedAttr<'_>; 4] = [
         (
             "tier",
             &q.tier,

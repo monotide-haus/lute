@@ -13,10 +13,6 @@
 //!
 //! Harness: temp-dir component files resolved through `resolve_components`,
 //! the resolver the CLI/LSP call (as `tests/component_line_code.rs`).
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test canonicalizes the fixtures it wrote; no cache is involved"
-)]
 use lute_check::{
     CheckInput, ComponentSet, Mode, SchemaImports, check, parse_meta, resolve_components,
 };
@@ -101,7 +97,9 @@ fn body_diagnostic_lands_on_the_use_with_a_project_relative_path() {
         "names the component relative to the project root: {}",
         d.message
     );
-    let canonical_root = std::fs::canonicalize(&root).unwrap();
+    let canonical_root = lute_manifest::deps::DependencySink::none()
+        .canonicalize(&root)
+        .unwrap();
     assert!(
         !d.message.contains(&*canonical_root.to_string_lossy()),
         "no absolute path in the message: {}",
@@ -111,7 +109,9 @@ fn body_diagnostic_lands_on_the_use_with_a_project_relative_path() {
     // (the CLI's standalone caller intersection matches on it).
     assert_eq!(
         Path::new(&d.related[0].file),
-        std::fs::canonicalize(root.join("components/c.component.lute")).unwrap()
+        lute_manifest::deps::DependencySink::none()
+            .canonicalize(&root.join("components/c.component.lute"))
+            .unwrap()
     );
 }
 

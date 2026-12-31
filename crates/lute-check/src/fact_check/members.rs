@@ -17,10 +17,6 @@ use lute_syntax::ast::{Arm, CelSlot, Document, Node};
 /// out may be: the match's `E-NONEXHAUSTIVE` in `diags` (the document's
 /// per-file report) is dropped once every member still uncovered is one of
 /// them, and names only the rest otherwise.
-#[expect(
-    clippy::type_complexity,
-    reason = "fact reconciliation keeps each beat's guard, span, and bodies together"
-)]
 pub fn reconcile_member_matches(
     diags: &mut Vec<Diagnostic>,
     path: &Path,
@@ -28,6 +24,7 @@ pub fn reconcile_member_matches(
     folded: &FoldedEnv,
     env: &FactEnv,
 ) {
+    type BeatGuard<'a> = (Option<&'a CelSlot>, Span, Vec<&'a [Node]>);
     const E_NONEXHAUSTIVE: &str = "E-NONEXHAUSTIVE";
     if !diags.iter().any(|d| d.code == E_NONEXHAUSTIVE) {
         return;
@@ -35,7 +32,7 @@ pub fn reconcile_member_matches(
     let params = BTreeMap::new();
     let base = Guards::new(path, folded, env, &params);
     // Each beat's `when`, element span and bodies.
-    let mut beats: Vec<(Option<&CelSlot>, Span, Vec<&[Node]>)> = Vec::new();
+    let mut beats: Vec<BeatGuard<'_>> = Vec::new();
     if let Some(b) = &folded.typed.beat {
         let shots = doc.sections.iter().map(|s| s.body.as_slice()).collect();
         beats.push((
@@ -206,11 +203,13 @@ impl<'a> Guards<'a> {
             return Vec::new();
         }
         crate::reachability::member_arm_verdicts(
-            doc,
-            body,
-            &when.raw,
-            &members,
-            &never,
+            &crate::reachability::MemberArmQuery {
+                doc,
+                body,
+                raw: &when.raw,
+                members: &members,
+                dead: &never,
+            },
             &self.defs,
             self.def_types,
             self.schema,

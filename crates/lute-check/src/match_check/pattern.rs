@@ -193,10 +193,6 @@ pub(crate) fn quest_state_is_literal(lit: IsLiteral, subject: Option<&str>) -> I
 /// (subsumption per-literal identity), Task 7 (param `is=` checks), and
 /// Task 8 (`lute-compile`'s §6.4 `fold_component_matches` — is-arm literal
 /// membership against a decided subject constant).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a position within one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-)]
 pub fn is_pattern_literals(raw: &str, span: Span) -> Vec<(String, Span)> {
     let mut out = Vec::new();
     let mut offset = 0usize;
@@ -210,15 +206,23 @@ pub fn is_pattern_literals(raw: &str, span: Span) -> Vec<(String, Span)> {
             // `raw` is one line: the prefix advances the character column and
             // the UTF-16 offset by its own count, never by its byte length.
             let prefix = &raw[..rel];
-            let u16_start = span.utf16_range.0 + prefix.encode_utf16().count() as u32;
+            let u16_start = span.utf16_range.0
+                + lute_core_span::num::usize_to_u32_saturating(prefix.encode_utf16().count());
             out.push((
                 trimmed.to_string(),
                 Span {
                     byte_start: start,
                     byte_end: end,
                     line: span.line,
-                    column: span.column + prefix.chars().count() as u32,
-                    utf16_range: (u16_start, u16_start + trimmed.encode_utf16().count() as u32),
+                    column: span.column
+                        + lute_core_span::num::usize_to_u32_saturating(prefix.chars().count()),
+                    utf16_range: (
+                        u16_start,
+                        u16_start
+                            + lute_core_span::num::usize_to_u32_saturating(
+                                trimmed.encode_utf16().count(),
+                            ),
+                    ),
                 },
             ));
         }

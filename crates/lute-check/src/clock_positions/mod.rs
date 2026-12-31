@@ -77,18 +77,17 @@ enum Settle {
     Within,
 }
 
+type ScheduleReader<'r> = (&'r RelVocab, &'r DefTable<'r>);
+type VisitedResolver<'r> = &'r dyn Fn(&str) -> Option<ClockAt>;
+
 /// How relational calls read while building a formula.
-#[expect(
-    clippy::type_complexity,
-    reason = "clock readers carry optional schedule and visitor callbacks"
-)]
 struct Reads<'r> {
     /// A pure-schedule derived list-form `holds('rel', [c…])` reads as its
     /// rules' `cel()` guards.
-    schedule: Option<(&'r RelVocab, &'r DefTable<'r>)>,
+    schedule: Option<ScheduleReader<'r>>,
     /// `visited('<id>')` reads as the earliest position its beat can be
     /// eligible at; `None` leaves it unknown.
-    visited: Option<&'r dyn Fn(&str) -> Option<ClockAt>>,
+    visited: Option<VisitedResolver<'r>>,
     /// `clock.ended` reads as [`Formula::Ended`].
     ended: bool,
 }
@@ -383,11 +382,7 @@ impl Formula {
                 ok = false;
                 return;
             }
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "|day| <= 1e9 (checked above), so the ceiling is exact in i64"
-            )]
-            let day = day.ceil() as i64;
+            let day = lute_core_span::num::f64_to_i64_saturating(day.ceil());
             out = Some(out.map_or(day, |d| d.max(day)));
         });
         ok.then_some(out.unwrap_or(1))

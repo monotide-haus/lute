@@ -62,17 +62,13 @@ impl Site<'_> {
 }
 
 impl Decl<'_> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a whole double below 1e15 in magnitude (checked by the guard), so the cast is exact"
-    )]
     fn shape(&self) -> String {
         let mut s = type_str(self.ty);
         if let Some(d) = self.default {
             let shown = match d {
                 Literal::Int(n) => n.to_string(),
                 Literal::Double(n) if n.fract() == 0.0 && n.abs() < 1e15 => {
-                    format!("{}", *n as i64)
+                    lute_core_span::num::f64_to_i64_saturating(*n).to_string()
                 }
                 other => serde_json::to_string(other).unwrap_or_default(),
             };
@@ -139,14 +135,11 @@ impl Decl<'_> {
 /// `scene.*` paths are local to each scene (reset at every scene boundary)
 /// and never shared, so they are exempt. `foldeds` is index-aligned with
 /// `docs`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a project pass, rerun by every command and request; no cache keeps its result"
-)]
 pub fn check_project_state_decls(
     docs: &[ProjectDoc<'_>],
     foldeds: &[&FoldedEnv],
 ) -> Vec<(PathBuf, Diagnostic)> {
+    let sink = lute_manifest::deps::DependencySink::none();
     let mut by_path: BTreeMap<std::borrow::Cow<'_, str>, Vec<Decl<'_>>> = BTreeMap::new();
     let mut extends: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
     // The relational vocabularies whose imported declarations are already
@@ -163,12 +156,12 @@ pub fn check_project_state_decls(
         let file = item.path;
         let doc = item.doc;
         let typed = item.meta;
-        if let Ok(canon) = std::fs::canonicalize(file) {
+        if let Ok(canon) = sink.canonicalize(file) {
             let dir = canon.parent().map_or_default(Path::to_path_buf);
             let bases = typed
                 .extends
                 .iter()
-                .filter_map(|e| std::fs::canonicalize(dir.join(e)).ok());
+                .filter_map(|e| sink.canonicalize(&dir.join(e)).ok());
             extends.insert(canon, bases.collect());
         }
         let vocab = &folded.env.rel_vocab;
@@ -237,7 +230,7 @@ pub fn check_project_state_decls(
             .map(|d| {
                 canons
                     .entry(d.file.clone())
-                    .or_insert_with(|| std::fs::canonicalize(&d.file).ok())
+                    .or_insert_with(|| sink.canonicalize(&d.file).ok())
                     .clone()
             })
             .collect();
@@ -303,13 +296,12 @@ fn error(message: String, span: Span) -> Diagnostic {
 
 /// Every file `file` reaches through `extends:`, transitively. A schema's
 /// own `extends:` is read from its (front)matter once and cached in `known`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "part of a project pass (`check_project_state_decls`), never memoized"
-)]
 fn extends_closure(file: &Path, known: &mut BTreeMap<PathBuf, Vec<PathBuf>>) -> BTreeSet<PathBuf> {
     let mut out = BTreeSet::new();
-    let mut todo: Vec<PathBuf> = std::fs::canonicalize(file).into_iter().collect();
+    let mut todo: Vec<PathBuf> = lute_manifest::deps::DependencySink::none()
+        .canonicalize(file)
+        .into_iter()
+        .collect();
     while let Some(f) = todo.pop() {
         let bases = known
             .entry(f.clone())
@@ -325,12 +317,9 @@ fn extends_closure(file: &Path, known: &mut BTreeMap<PathBuf, Vec<PathBuf>>) -> 
 }
 
 /// The `extends:` entries of the schema or document at `file`, canonical.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "part of a project pass (`check_project_state_decls`), never memoized"
-)]
 fn declared_extends(file: &Path) -> Vec<PathBuf> {
-    let Ok(text) = std::fs::read_to_string(file) else {
+    let sink = lute_manifest::deps::DependencySink::none();
+    let Ok(text) = sink.read_to_string(file) else {
         return Vec::new();
     };
     let yaml = match text.strip_prefix("---") {
@@ -348,7 +337,7 @@ fn declared_extends(file: &Path) -> Vec<PathBuf> {
     };
     entries
         .into_iter()
-        .filter_map(|e| std::fs::canonicalize(dir.join(e)).ok())
+        .filter_map(|e| sink.canonicalize(&dir.join(e)).ok())
         .collect()
 }
 

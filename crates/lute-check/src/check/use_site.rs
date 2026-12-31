@@ -986,15 +986,8 @@ fn typed_param_sinks(
                 }
             }
         };
-    #[expect(
-        clippy::type_complexity,
-        reason = "recursive walker callback carries directive attributes and output"
-    )]
-    fn walk(
-        nodes: &[Node],
-        f: &mut dyn FnMut(&Directive, &mut Vec<(String, lute_manifest::schema::AttrDecl)>),
-        out: &mut Vec<(String, lute_manifest::schema::AttrDecl)>,
-    ) {
+    type AttrSink = Vec<(String, lute_manifest::schema::AttrDecl)>;
+    fn walk(nodes: &[Node], f: &mut dyn FnMut(&Directive, &mut AttrSink), out: &mut AttrSink) {
         for node in nodes {
             match node {
                 Node::Directive(d) => f(d, out),

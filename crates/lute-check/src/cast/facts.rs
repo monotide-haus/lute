@@ -96,25 +96,23 @@ pub fn occasions_before(
     out
 }
 
+/// One `::assert` or `effects.asserts` site: its document, unit and arguments.
+pub type FactProducerSite = (std::path::PathBuf, usize, Vec<Option<String>>);
+
 /// Every `::assert` site of one project root, by relation — and (dsl 0.27.0
 /// §4) every directive call's declared `effects.asserts`: its document,
 /// its unit (`0` for a scene's shots, else the span start of the quest,
 /// entry or bundle beat) and its arguments (`None` for anything but a
 /// constant — a component param, `_`).
-#[derive(Default)]
-#[expect(
-    clippy::type_complexity,
-    reason = "producer records retain document, unit, and optional arguments"
-)]
-#[derive(Debug)]
-pub struct FactProducers(BTreeMap<String, Vec<(std::path::PathBuf, usize, Vec<Option<String>>)>>);
+#[derive(Debug, Default)]
+pub struct FactProducers(BTreeMap<String, Vec<FactProducerSite>>);
 
 impl FactProducers {
     /// Every assert site of `relation`: document, unit, arguments.
     pub(crate) fn sites(
         &self,
         relation: &str,
-    ) -> impl Iterator<Item = &(std::path::PathBuf, usize, Vec<Option<String>>)> + use<'_> {
+    ) -> impl Iterator<Item = &FactProducerSite> + use<'_> {
         self.0.get(relation).into_iter().flatten()
     }
 }

@@ -753,6 +753,14 @@ impl ValueName<'_> {
     }
 }
 
+/// Shared vocabulary context for attribute and domain-member value checks.
+#[derive(Clone, Copy)]
+pub(crate) struct ValueVocab<'a> {
+    pub(crate) snapshot: &'a CapabilitySnapshot,
+    pub(crate) providers: &'a ProviderSet,
+    pub(crate) domains: &'a BTreeMap<String, Domain>,
+}
+
 /// Validate one supplied attribute's value against its declared type.
 ///
 /// A `Ref` (CEL `@expr`) value is left untyped here — CEL type/scope resolution
@@ -771,28 +779,29 @@ pub(crate) fn check_attr_value(
         ValueName::Attr(&attr.key),
         adecl,
         attr,
-        snapshot,
-        providers,
-        domains,
+        &ValueVocab {
+            snapshot,
+            providers,
+            domains,
+        },
         diags,
     );
 }
 
 /// [`check_attr_value`], the value named by `name` in every message.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "check_attr_value's inputs plus how its messages name the value"
-)]
 pub(crate) fn check_value(
     owner: &str,
     name: ValueName<'_>,
     adecl: &AttrDecl,
     attr: &Attr,
-    snapshot: &CapabilitySnapshot,
-    providers: &ProviderSet,
-    domains: &BTreeMap<String, Domain>,
+    vocab: &ValueVocab<'_>,
     diags: &mut Vec<Diagnostic>,
 ) {
+    let ValueVocab {
+        snapshot,
+        providers,
+        domains,
+    } = *vocab;
     // CEL-valued attributes are resolved in T4.3, not here — except on a
     // `text` attribute, which takes no `@ref` at all (0.51.0 §5.2).
     if matches!(attr.value, AttrValue::Ref(_)) {
@@ -826,9 +835,7 @@ pub(crate) fn check_value(
             check_provider_ref(name, provider, attr, providers, diags);
         }
         Type::Domain(domain) => {
-            check_domain_member(
-                owner, name, domain, attr, domains, snapshot, providers, diags,
-            );
+            check_domain_member(owner, name, domain, attr, vocab, diags);
         }
         Type::Entity(kind) => check_entity_member(owner, name, kind, attr, domains, diags),
         Type::AssetKind(kind) => check_asset_id(name, kind, attr, snapshot, providers, diags),
@@ -949,20 +956,19 @@ fn check_provider_ref(
 /// their domain-typed values resolve through the exact SAME resolver a
 /// `{domain: X}`-typed directive attr uses, rather than a bespoke second
 /// membership check. `value` names the checked value in the messages.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the domain, the value and how it is named, the merged vocabulary and catalog, and the sink"
-)]
 pub(crate) fn check_domain_member(
     owner: &str,
     value: ValueName<'_>,
     name: &str,
     attr: &Attr,
-    domains: &BTreeMap<String, Domain>,
-    snapshot: &CapabilitySnapshot,
-    providers: &ProviderSet,
+    vocab: &ValueVocab<'_>,
     diags: &mut Vec<Diagnostic>,
 ) {
+    let ValueVocab {
+        snapshot,
+        providers,
+        domains,
+    } = *vocab;
     // Structural: a domain-typed value is always a string (types.rs
     // `type_accepts`); a bare-ident `true` cannot name a domain member/id.
     if matches!(attr.value, AttrValue::BoolTrue) {

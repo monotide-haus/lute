@@ -10,7 +10,7 @@ use lute_manifest::snapshot::Domain;
 
 use super::cache::{FileMemo, ParsedFile};
 use super::graph::{Edge, detect_cycles, import_order, relax, resolve_edges};
-use super::levels::{emit_level_dups, pick_winner};
+use super::levels::{LevelDupCtx, LevelDupItem, emit_level_dups, pick_winner};
 use super::parse::{ParsedDoc, read_and_parse};
 use super::uses_diag;
 use crate::meta::{FactDecl, RuleDecl, StateDecl, StateSchema};
@@ -280,6 +280,11 @@ pub(crate) fn resolve_imports_in(
     // another reachable schema declares (dsl 0.28.0) is expanded against
     // them, then merged as every other family is (#196). Their diagnostics
     // keep their place, after the defs'.
+    let dup_ctx = LevelDupCtx {
+        order: &order,
+        at,
+        sink,
+    };
     let mut kind_diags = Vec::new();
     let mut rel_kinds: BTreeMap<String, EntityKindDecl> = BTreeMap::new();
     for (name, entries) in kind_by_name {
@@ -287,9 +292,11 @@ pub(crate) fn resolve_imports_in(
         // NAME is a peer clash (spec §4/§4.1, decision D2) — never masked by a
         // closer `extends` override, which lives at a different depth.
         emit_level_dups(
-            "E-KIND-NAME-CLASH",
-            "entity kind",
-            &name,
+            &LevelDupItem {
+                code: "E-KIND-NAME-CLASH",
+                noun: "entity kind",
+                name: &name,
+            },
             &entries,
             &|f| {
                 parsed
@@ -297,10 +304,8 @@ pub(crate) fn resolve_imports_in(
                     .and_then(|d| d.origins.kinds.get(&name))
                     .cloned()
             },
-            &order,
+            &dup_ctx,
             &mut kind_diags,
-            at,
-            sink,
         );
         let Some((winner, winner_depth)) = pick_winner(&entries) else {
             continue;
@@ -455,15 +460,15 @@ pub(crate) fn resolve_imports_in(
         // `uses` peer dup or a base-base dup, ALWAYS reported (never masked by a
         // closer override, which lives at a different depth).
         let levels = emit_level_dups(
-            "E-USES-DUP-STATE",
-            "state path",
-            &path,
+            &LevelDupItem {
+                code: "E-USES-DUP-STATE",
+                noun: "state path",
+                name: &path,
+            },
             &entries,
             &|f| state_origin(f, &path),
-            &order,
+            &dup_ctx,
             &mut diags,
-            at,
-            sink,
         );
         if levels.iter().any(|level| {
             let mut decls = entries.iter().filter(|(_, d, _)| d == level);
@@ -525,9 +530,11 @@ pub(crate) fn resolve_imports_in(
     let mut def_origins = BTreeMap::new();
     for (name, entries) in def_by_name {
         emit_level_dups(
-            "E-USES-DUP-DEF",
-            "def",
-            &name,
+            &LevelDupItem {
+                code: "E-USES-DUP-DEF",
+                noun: "def",
+                name: &name,
+            },
             &entries,
             &|f| {
                 parsed
@@ -535,10 +542,8 @@ pub(crate) fn resolve_imports_in(
                     .and_then(|d| d.origins.defs.get(&name))
                     .cloned()
             },
-            &order,
+            &dup_ctx,
             &mut diags,
-            at,
-            sink,
         );
         if let Some((winner, winner_depth)) = pick_winner(&entries) {
             // `pick_winner`'s own tie-break: the byte-least path at the depth.
@@ -559,9 +564,11 @@ pub(crate) fn resolve_imports_in(
     let mut rel_relations: BTreeMap<String, RelationDecl> = BTreeMap::new();
     for (name, entries) in relation_by_name {
         emit_level_dups(
-            "E-USES-DUP-RELATION",
-            "relation",
-            &name,
+            &LevelDupItem {
+                code: "E-USES-DUP-RELATION",
+                noun: "relation",
+                name: &name,
+            },
             &entries,
             &|f| {
                 parsed
@@ -569,10 +576,8 @@ pub(crate) fn resolve_imports_in(
                     .and_then(|d| d.origins.relations.get(&name))
                     .cloned()
             },
-            &order,
+            &dup_ctx,
             &mut diags,
-            at,
-            sink,
         );
         let Some((winner, winner_depth)) = pick_winner(&entries) else {
             continue;
@@ -601,9 +606,11 @@ pub(crate) fn resolve_imports_in(
     let mut rel_enums: BTreeMap<String, Domain> = BTreeMap::new();
     for (name, entries) in enum_by_name {
         emit_level_dups(
-            "E-USES-DUP-RELATION",
-            "enum",
-            &name,
+            &LevelDupItem {
+                code: "E-USES-DUP-RELATION",
+                noun: "enum",
+                name: &name,
+            },
             &entries,
             &|f| {
                 parsed
@@ -611,10 +618,8 @@ pub(crate) fn resolve_imports_in(
                     .and_then(|d| d.origins.domains.get(&name))
                     .cloned()
             },
-            &order,
+            &dup_ctx,
             &mut diags,
-            at,
-            sink,
         );
         let Some((winner, winner_depth)) = pick_winner(&entries) else {
             continue;

@@ -34,10 +34,6 @@ fn bounded_lossy(bytes: &[u8]) -> String {
     text
 }
 
-#[expect(
-    clippy::map_err_ignore,
-    reason = "the panic hook has already printed the payload; the property only records that the parser panicked"
-)]
 fn check_case(bytes: &[u8]) -> Result<(), String> {
     let source = bounded_lossy(bytes);
     catch_unwind(AssertUnwindSafe(|| {
@@ -45,7 +41,14 @@ fn check_case(bytes: &[u8]) -> Result<(), String> {
         // failure. The parser owns recovery for malformed editor buffers.
         let _ = lute_syntax::parse(&source);
     }))
-    .map_err(|_| "parser panicked on arbitrary input".to_string())
+    .map_err(|payload| {
+        let message = payload
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+            .unwrap_or("non-string panic payload");
+        format!("parser panicked on arbitrary input: {message}")
+    })
 }
 
 fn persist_failure(name: &str, error: &TestError<Vec<u8>>) -> std::path::PathBuf {

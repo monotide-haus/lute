@@ -212,6 +212,8 @@ fn def_type(def: &Value) -> Option<Type> {
     yaml_serde::from_value(def.get("type")?.clone()).ok()
 }
 
+pub(crate) type DefMessages = Vec<(String, String)>;
+
 /// Round-5 T3-14: settle every imported and inline def ([`settle_def_type`])
 /// in dependency order, so a def whose body only calls another def
 /// (`harvest: "@onDays(8, 14)"`) takes that def's declared or inferred type.
@@ -222,16 +224,12 @@ fn def_type(def: &Value) -> Option<Type> {
 /// (a reference cycle, or a body that is undecidable on its own) keeps the
 /// ordinary `E-DEF-DECL` message. Returns each def's message, imported
 /// first, in name order.
-#[expect(
-    clippy::type_complexity,
-    reason = "definition settling returns messages and inferred declarations separately"
-)]
 pub(crate) fn settle_defs(
     imported: &mut std::collections::BTreeMap<String, Value>,
     inline: &mut std::collections::BTreeMap<String, Value>,
     plugin: impl Iterator<Item = (String, Type)>,
     schema: &crate::StateView,
-) -> (Vec<(String, String)>, Vec<(String, String)>) {
+) -> (DefMessages, DefMessages) {
     let seed: DefTypes = plugin.collect();
     let known = |imported: &std::collections::BTreeMap<String, Value>,
                  inline: &std::collections::BTreeMap<String, Value>| {

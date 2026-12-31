@@ -277,17 +277,13 @@ fn intervals_cover_reals(intervals: impl Iterator<Item = Span>) -> bool {
 /// lowest uncovered number, jump past the furthest span holding it.
 fn spans_cover_ints(spans: &[Span], lo: i64, hi: i64) -> bool {
     // The last whole number a span holds (`i64::MAX` for an open top).
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "clamped to the i64 range first; `as` saturates at the bounds"
-    )]
     let top = |&(_, _, h, h_inc): &Span| -> i64 {
         if h == f64::INFINITY {
             i64::MAX
         } else {
             let f = h.floor();
             let f = if f == h && !h_inc { f - 1.0 } else { f };
-            f.clamp(i64::MIN as f64, i64::MAX as f64) as i64
+            lute_core_span::num::f64_to_i64_saturating(f)
         }
     };
     let mut k = lo;

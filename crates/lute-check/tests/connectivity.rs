@@ -4,10 +4,6 @@
 //! single-file `check()` entrypoint. Node existence (whether the referenced
 //! `visited`/`completed` id actually exists in the project) is NOT resolved
 //! here — that is whole-project `check`'s job (Task 3+).
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the fixtures it wrote; no cache is involved"
-)]
 
 use lute_check::{CheckInput, EMPTY_SNAPSHOT, Mode, ProjectDocs, SchemaImports, check};
 use lute_manifest::provider::ProviderSet;
@@ -1393,8 +1389,9 @@ use std::collections::BTreeMap;
 /// schema-imported `RelVocab` (a plain in-memory `docs_for` never resolves
 /// `uses:`).
 fn build_project_input(file: &PathBuf, project_dir: Option<&std::path::Path>) -> CheckInput {
-    let text =
-        std::fs::read_to_string(file).unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
+    let text = lute_manifest::deps::DependencySink::none()
+        .read_to_string(file)
+        .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
     let project = project_dir.and_then(|d| load_project(d).ok().flatten());
     let providers = project_providers(project.as_ref());
     let (doc, _) = lute_syntax::parse(&text);

@@ -106,10 +106,6 @@ pub fn state_key_span_count() -> usize {
 
 /// `span` (a [`meta_key_span`]-style, line-less document offset inside
 /// `meta`'s frontmatter) with its 1-based line and character column filled in.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a position within one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-)]
 pub(crate) fn meta_position(meta: &Meta, span: Span) -> Span {
     let (base, first_line) = frontmatter_base(meta);
     let mut off = span
@@ -122,8 +118,11 @@ pub(crate) fn meta_position(meta: &Meta, span: Span) -> Span {
     let before = &meta.raw_yaml[..off];
     let line_start = before.rfind('\n').map_or(0, |i| i + 1);
     Span {
-        line: (first_line + before.matches('\n').count()) as u32,
-        column: before[line_start..].chars().count() as u32 + 1,
+        line: lute_core_span::num::usize_to_u32_saturating(
+            first_line + before.matches('\n').count(),
+        ),
+        column: lute_core_span::num::usize_to_u32_saturating(before[line_start..].chars().count())
+            + 1,
         ..span
     }
 }
