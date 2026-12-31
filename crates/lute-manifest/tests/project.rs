@@ -1,8 +1,4 @@
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the fixtures it wrote; no cache is involved"
-)]
-
+use lute_manifest::deps::DependencySink;
 use lute_manifest::project::{
     IdentityTemplates, load_project, project_providers, resolve_document_snapshot,
 };
@@ -516,7 +512,9 @@ fn defaults_paths_canonicalise_against_the_manifest() {
     );
     assert_eq!(
         got,
-        std::fs::canonicalize(dir.join("world.schema.yaml")).unwrap()
+        DependencySink::none()
+            .canonicalize(&dir.join("world.schema.yaml"))
+            .unwrap()
     );
 }
 

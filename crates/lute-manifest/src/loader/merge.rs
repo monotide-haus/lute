@@ -199,32 +199,33 @@ fn not_surface_names(name: &str) -> String {
     )
 }
 
-/// Merge `items` — `kind` declarations from `src`, named by `key` — into
+/// Shared state for merging one export file's declarations into a package.
+pub(crate) struct MergeContext<'a> {
+    pub(crate) sites: &'a mut Sites,
+    pub(crate) src: &'a Source<'a>,
+    pub(crate) errs: &'a mut Vec<LoadError>,
+}
+
+/// Merge `items` — `kind` declarations from `ctx.src`, named by `key` — into
 /// `dst`, first declaration kept. `at(src, id, n)` is the byte offset of the
 /// `n`th declaration of `id` in `src`, for [`Source::admit`].
-#[expect(
-    clippy::too_many_arguments,
-    reason = "one generic merge for every declaration kind: `kind`, `key` and `at` are the per-kind parameters, the rest is the merge state and the source"
-)]
 pub(crate) fn merge_named<T>(
+    ctx: &mut MergeContext<'_>,
     dst: &mut Vec<T>,
-    sites: &mut Sites,
     items: Vec<T>,
     kind: &'static str,
     key: impl Fn(&T) -> String,
     at: impl Fn(&Source, &str, usize) -> Option<usize>,
-    src: &Source,
-    errs: &mut Vec<LoadError>,
 ) {
     let mut seen: BTreeSet<String> = dst.iter().map(&key).collect();
     let mut nth: BTreeMap<String, usize> = BTreeMap::new();
     for it in items {
         let id = key(&it);
         let n = nth.entry(id.clone()).or_default();
-        let offset = at(src, &id, *n);
+        let offset = at(ctx.src, &id, *n);
         *n += 1;
         let new = seen.insert(id.clone());
-        if src.admit(sites, kind, id, offset, new, errs) {
+        if ctx.src.admit(ctx.sites, kind, id, offset, new, ctx.errs) {
             dst.push(it);
         }
     }
@@ -232,23 +233,21 @@ pub(crate) fn merge_named<T>(
 
 /// [`merge_named`] into a keyed map.
 pub(crate) fn merge_keyed<V>(
+    ctx: &mut MergeContext<'_>,
     dst: &mut BTreeMap<String, V>,
-    sites: &mut Sites,
     items: impl Iterator<Item = (String, V)>,
     kind: &'static str,
     at: impl Fn(&Source, &str, usize) -> Option<usize>,
-    src: &Source,
-    errs: &mut Vec<LoadError>,
 ) {
     let mut nth: BTreeMap<String, usize> = BTreeMap::new();
     for (id, v) in items {
         let n = nth.entry(id.clone()).or_default();
-        let offset = at(src, &id, *n);
+        let offset = at(ctx.src, &id, *n);
         *n += 1;
         let new = !dst.contains_key(&id);
         if new {
             dst.insert(id.clone(), v);
         }
-        src.admit(sites, kind, id, offset, new, errs);
+        ctx.src.admit(ctx.sites, kind, id, offset, new, ctx.errs);
     }
 }

@@ -345,10 +345,6 @@ impl ClockDecl {
     /// The position a `day` value and a `slot` member name. `None` when the
     /// day is not an integer or — on a clock with a `slot:` path — the slot
     /// is not one of `slots`. A day-granular clock ignores `slot`.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a whole day read from state: past the i64 range `as` saturates, as before"
-    )]
     pub fn at(&self, day: f64, slot: Option<&str>) -> Option<ClockAt> {
         if day.fract() != 0.0 || !day.is_finite() {
             return None;
@@ -358,7 +354,7 @@ impl ClockDecl {
             Some(_) => self.slot_index(slot?)?,
         };
         Some(ClockAt {
-            day: day as i64,
+            day: lute_core_span::num::f64_to_i64_saturating(day),
             slot,
         })
     }
@@ -366,11 +362,7 @@ impl ClockDecl {
     /// `clock.index` of a position.
     pub fn index(&self, at: ClockAt) -> i64 {
         let len = i64::try_from(self.slot_count()).expect("a length is at most isize::MAX");
-        #[expect(
-            clippy::cast_possible_wrap,
-            reason = "a position may come from a host save: a slot past i64::MAX wraps, as before"
-        )]
-        let slot = at.slot as i64;
+        let slot = lute_core_span::num::usize_to_i64_saturating(at.slot);
         (at.day - 1) * len + slot
     }
 
@@ -384,20 +376,11 @@ impl ClockDecl {
             },
             Advance::Slots(n) => {
                 let len = i64::try_from(self.slot_count()).expect("a length is at most isize::MAX");
-                #[expect(
-                    clippy::cast_possible_wrap,
-                    reason = "a position may come from a host save: a slot past i64::MAX wraps, \
-                              as before"
-                )]
-                let flat = at.slot as i64 + i64::from(n);
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "in 0..len unless the slot above wrapped; then it wraps back, as before"
-                )]
-                let slot = (flat % len) as usize;
+                let flat = lute_core_span::num::usize_to_i64_saturating(at.slot)
+                    .saturating_add(i64::from(n));
+                let slot = usize::try_from(flat.rem_euclid(len)).unwrap_or(0);
                 ClockAt {
-                    day: at.day + flat / len,
+                    day: at.day + flat.div_euclid(len),
                     slot,
                 }
             }

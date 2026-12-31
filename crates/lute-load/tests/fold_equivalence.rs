@@ -4,19 +4,18 @@
 //! and both diagnostic streams, in order. Inputs are assembled through one
 //! `InputCache` per project, as a project check assembles them, so every
 //! document of a project folds against the same shared `ProjectVocab`.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test walks and reads the corpus it folds; no cache is involved"
-)]
 
 use std::path::{Path, PathBuf};
 
 use lute_check::{fold_env, fold_env_full_merge};
 use lute_load::{InputCache, assemble_input};
+use lute_manifest::deps::DependencySink;
 
 /// Fold `file` both ways and fail on the first difference.
 fn assert_equivalent(cache: &InputCache, file: &Path, project: Option<&Path>) {
-    let text = std::fs::read_to_string(file).expect("read the document");
+    let text = DependencySink::none()
+        .read_to_string(file)
+        .expect("read the document");
     let (built, (doc, _)) = assemble_input(cache, file, text, None, project, None);
     let shared = format!("{:#?}", fold_env(&doc, &built.input));
     let full = format!("{:#?}", fold_env_full_merge(&doc, &built.input));
@@ -53,12 +52,13 @@ fn examples() -> PathBuf {
 
 /// Every `.lute` under `dir`, sorted.
 fn lute_files(dir: &Path) -> Vec<PathBuf> {
+    let sink = DependencySink::none();
     let mut found = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
     while let Some(dir) = pending.pop() {
-        for entry in std::fs::read_dir(&dir).expect("read a corpus directory") {
+        for entry in sink.read_dir(&dir).expect("read a corpus directory") {
             let path = entry.expect("a directory entry").path();
-            if path.is_dir() {
+            if sink.is_dir(&path) {
                 pending.push(path);
             } else if path.extension().is_some_and(|e| e == "lute") {
                 found.push(path);
@@ -387,7 +387,9 @@ fn a_winning_family_over_an_imported_kind_is_located_at_its_schema() {
         let file = dir.join("s.lute");
         let cache = InputCache::default();
         assert_equivalent(&cache, &file, None);
-        let text = std::fs::read_to_string(&file).expect("read the document");
+        let text = DependencySink::none()
+            .read_to_string(&file)
+            .expect("read the document");
         let (built, (doc, _)) = assemble_input(&cache, &file, text, None, None, None);
         for (how, (_, diags, _)) in [
             ("shared", fold_env(&doc, &built.input)),
@@ -452,7 +454,9 @@ fn a_frontmatter_entity_reads_the_document_s_own_members() {
     let codes = |name: &str| {
         let file = dir.join(name);
         assert_equivalent(&cache, &file, Some(&dir));
-        let text = std::fs::read_to_string(&file).expect("read the document");
+        let text = DependencySink::none()
+            .read_to_string(&file)
+            .expect("read the document");
         let (built, (doc, _)) = assemble_input(&cache, &file, text, None, Some(&dir), None);
         let (_, a, b) = fold_env(&doc, &built.input);
         a.into_iter()

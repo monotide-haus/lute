@@ -1,17 +1,13 @@
 //! The dependency record of a tracked [`InputCache`] (spec 0.53.0 §3.5): one
 //! document of a generated project, and every lookup, listing and file its
 //! assembly observed.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test canonicalizes its scratch root; the records under test come from the cache"
-)]
 
 use std::path::Path;
 
 use lute_check::Mode;
 use lute_load::cache::Dependency;
 use lute_load::{InputCache, assemble_input_with_mode};
-use lute_manifest::deps::{Content, ListFilter, Outcome};
+use lute_manifest::deps::{Content, DependencySink, ListFilter, Outcome};
 
 fn write(path: &Path, text: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -21,7 +17,7 @@ fn write(path: &Path, text: &str) {
 #[test]
 fn a_tracked_cache_records_every_lookup_listing_and_file() {
     let dir = lute_scratch::ScratchDir::named("deps-record");
-    let root = std::fs::canonicalize(&*dir).unwrap();
+    let root = DependencySink::none().canonicalize(&dir).unwrap();
     write(
         &root.join("lute.project.yaml"),
         "defaultProfile: core\nprofiles:\n  core:\n    plugins: { t.plug: {} }\n\
@@ -145,7 +141,7 @@ fn a_tracked_cache_records_every_lookup_listing_and_file() {
 #[test]
 fn an_untracked_cache_records_nothing() {
     let dir = lute_scratch::ScratchDir::named("deps-untracked");
-    let root = std::fs::canonicalize(&*dir).unwrap();
+    let root = DependencySink::none().canonicalize(&dir).unwrap();
     write(
         &root.join("lute.project.yaml"),
         "defaultProfile: core\nprofiles:\n  core:\n    plugins: {}\n",
