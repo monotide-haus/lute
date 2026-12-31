@@ -808,7 +808,7 @@ mod tests {
             capability_snapshot: capability.to_string(),
             identity_renames: Vec::new(),
             required_semantics: Vec::new(),
-            meta: ArtifactMeta::Scene(Box::new(SceneMeta {
+            meta: ArtifactMeta::Scene(SceneMeta {
                 id: format!("{character}.s01ep02"),
                 character: Some(character.to_string()),
                 season: Some(1),
@@ -818,7 +818,7 @@ mod tests {
                 extra: BTreeMap::new(),
                 plugin: BTreeMap::new(),
                 beat: None,
-            })),
+            }),
             state: crate::StateTable::default(),
             entities: Vec::new(),
             enums: Vec::new(),
@@ -1152,7 +1152,7 @@ mod tests {
         let mut a = scene("unused", "cap-1");
         if let ArtifactMeta::Scene(m) = &mut a.meta {
             m.id = id.to_string();
-            m.beat = beat;
+            m.beat = beat.map(Box::new);
         }
         a
     }

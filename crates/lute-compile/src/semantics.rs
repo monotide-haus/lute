@@ -1095,7 +1095,7 @@ mod tests {
             capability_snapshot: "cap".into(),
             identity_renames: vec![],
             required_semantics: vec![],
-            meta: ArtifactMeta::Scene(Box::new(SceneMeta {
+            meta: ArtifactMeta::Scene(SceneMeta {
                 id: "s".into(),
                 character: None,
                 season: None,
@@ -1105,7 +1105,7 @@ mod tests {
                 extra: BTreeMap::new(),
                 plugin: BTreeMap::new(),
                 beat: None,
-            })),
+            }),
             state: StateTable::default(),
             entities: vec![],
             enums: vec![],

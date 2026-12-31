@@ -182,7 +182,7 @@ pub(crate) fn compile_inner(
             state.diags.clear();
             let (commands, addr_diags) =
                 address::assign_addresses_into(shots, identity, map.as_deref_mut());
-            (ArtifactMeta::Scene(Box::new(meta)), commands, addr_diags)
+            (ArtifactMeta::Scene(meta), commands, addr_diags)
         }
         lute_check::DocKind::Quest => {
             // One addressing unit per `<quest>` declaration, 1-based in

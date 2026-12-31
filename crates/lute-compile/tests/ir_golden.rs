@@ -480,7 +480,7 @@ fn envelope_serializes_with_state_entries() {
         capability_snapshot: "cap-sha".into(),
         identity_renames: vec![],
         required_semantics: vec![],
-        meta: ArtifactMeta::Scene(Box::new(SceneMeta {
+        meta: ArtifactMeta::Scene(SceneMeta {
             id: "marina.s01ep02".into(),
             character: Some("marina".into()),
             season: Some(1),
@@ -490,7 +490,7 @@ fn envelope_serializes_with_state_entries() {
             extra: BTreeMap::new(),
             plugin: BTreeMap::new(),
             beat: None,
-        })),
+        }),
         state: StateTable::from(vec![StateEntry {
             path: "scene.choices.number".into(),
             ty: "enum".into(),
