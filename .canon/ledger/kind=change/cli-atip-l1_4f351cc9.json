@@ -1,0 +1,17 @@
+{
+  "actor": {
+    "agent_id": "canon-plan-import-canon"
+  },
+  "at": "2026-12-31T21:28:27.921216066Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "digest": "sha256:382f94ce7a1c45cd5e4bb95e1ed107831ec540ae6a5c41fc50641fbec49732d0",
+  "kind": "change",
+  "schema": 3,
+  "status": "proposed",
+  "subject_ids": [
+    "cli-atip-l1"
+  ],
+  "summary": "Upgrade lute CLI to ATIP 2.0 CLI L1 and enable pack-cli-design",
+  "title": "cli-atip-l1"
+}
