@@ -66,7 +66,7 @@ fn snapshot(runtime: &Runtime, state: &State) -> String {
 /// stepped, byte for byte.
 fn rejected(runtime: &Runtime, state: &State, value: Json) -> Rejected {
     let before = snapshot(runtime, state);
-    let (after, rejected) = runtime.step(state.clone(), input(value)).unwrap_err();
+    let (after, rejected) = *runtime.step(state.clone(), input(value)).unwrap_err();
     assert_eq!(
         snapshot(runtime, &after),
         before,
@@ -82,7 +82,7 @@ fn accepted(
 ) -> (State, lute_runtime::runtime::Output) {
     runtime
         .step(state.clone(), input(value))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message))
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message))
 }
 
 fn gate(runtime: &Runtime, state: &State, occasion: &str, target: Option<&str>) -> Gate {

@@ -460,6 +460,36 @@ impl DependencySink {
         }
     }
 
+    /// [`std::fs::read`], recording a [`Dependency::File`]: the fingerprint is
+    /// taken before the read and the hash is of the bytes read, so a write
+    /// racing the read is seen on the next validation.
+    ///
+    /// # Errors
+    ///
+    /// As [`std::fs::read`].
+    pub fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        if !self.is_recording() {
+            return std::fs::read(path);
+        }
+        let fingerprint = Fingerprint::of(path).ok();
+        match std::fs::read(path) {
+            Ok(bytes) => {
+                self.push(Dependency::File {
+                    path: path.to_path_buf(),
+                    content: Content::read(fingerprint, &bytes),
+                });
+                Ok(bytes)
+            }
+            Err(e) => {
+                self.push(Dependency::File {
+                    path: path.to_path_buf(),
+                    content: Content::Unreadable(e.kind()),
+                });
+                Err(e)
+            }
+        }
+    }
+
     /// [`std::fs::read_to_string`], recording a [`Dependency::File`]: the
     /// fingerprint is taken before the read and the hash is of the bytes
     /// read, so a write racing the read is seen on the next validation.
@@ -471,28 +501,13 @@ impl DependencySink {
         if !self.is_recording() {
             return std::fs::read_to_string(path);
         }
-        let fingerprint = Fingerprint::of(path).ok();
-        match std::fs::read(path) {
-            Ok(bytes) => {
-                self.push(Dependency::File {
-                    path: path.to_path_buf(),
-                    content: Content::read(fingerprint, &bytes),
-                });
-                String::from_utf8(bytes).map_err(|_not_utf8| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "stream did not contain valid UTF-8",
-                    )
-                })
-            }
-            Err(e) => {
-                self.push(Dependency::File {
-                    path: path.to_path_buf(),
-                    content: Content::Unreadable(e.kind()),
-                });
-                Err(e)
-            }
-        }
+        let bytes = self.read(path)?;
+        String::from_utf8(bytes).map_err(|_not_utf8| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "stream did not contain valid UTF-8",
+            )
+        })
     }
 
     /// [`std::fs::canonicalize`], recording a [`Dependency::Lookup`].
@@ -580,6 +595,22 @@ impl DependencySink {
             });
         }
         listing
+    }
+
+    /// [`std::fs::read_dir`] for an unrecorded probe (such as source discovery
+    /// before input assembly, or a test walking a fixture tree). Cached input
+    /// assembly uses [`Self::list`] with a [`ListFilter`] so the directory
+    /// enumeration is recorded.
+    ///
+    /// # Errors
+    ///
+    /// As [`std::fs::read_dir`].
+    pub fn read_dir(&self, dir: &Path) -> io::Result<std::fs::ReadDir> {
+        debug_assert!(
+            !self.is_recording(),
+            "recording input assembly must enumerate directories through DependencySink::list"
+        );
+        std::fs::read_dir(dir)
     }
 }
 

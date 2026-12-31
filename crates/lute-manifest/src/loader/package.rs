@@ -17,22 +17,21 @@ use super::export_checks::{
 use super::export_file::{read_docs, read_kind};
 use super::locate::{effect_error_line, field_value_at, key_at, key_offset, reward_effect_line};
 use super::manifest::read_manifest;
-use super::merge::{merge_keyed, merge_named, merge_stamp_attrs};
+use super::merge::{MergeContext, merge_keyed, merge_named, merge_stamp_attrs};
 use super::{EXPORT_KINDS, LoadError, LoadedPlugin, Source};
+
+/// The result of reading one plugin package: the loaded package beside any
+/// non-fatal errors, or the manifest id (when parsed) beside the errors that
+/// stopped the load.
+pub(crate) type PackageLoadResult =
+    Result<(LoadedPlugin, Vec<LoadError>), (Option<String>, Vec<LoadError>)>;
 
 /// [`load_plugin_dir`](super::load_plugin_dir), but a package whose only faults are duplicate names
 /// still loads — the first declaration of each is kept — with the
 /// [`LoadError::DuplicateId`]s beside it; and a failure also carries the
 /// manifest id when the manifest named one (so assembly says the plugin
 /// failed to load rather than that it is not installed).
-#[expect(
-    clippy::type_complexity,
-    reason = "the error side carries the manifest id with the errors, so assembly can tell a failed load from a missing plugin; the one caller matches it in place"
-)]
-pub(crate) fn load_package(
-    dir: &Path,
-    sink: &crate::deps::DependencySink,
-) -> Result<(LoadedPlugin, Vec<LoadError>), (Option<String>, Vec<LoadError>)> {
+pub(crate) fn load_package(dir: &Path, sink: &crate::deps::DependencySink) -> PackageLoadResult {
     let mut errs = Vec::new();
     let manifest_path = dir.join("plugin.yaml");
     let (manifest, manifest_text) = read_manifest(&manifest_path, sink)?;
@@ -186,16 +185,12 @@ pub(crate) fn load_package(
                         }
                     }
                     let (dst, key) = (&mut out.directives, |d: &DirectiveDecl| d.name.clone());
-                    merge_named(
-                        dst,
+                    let mut ctx = MergeContext {
                         sites,
-                        f.directives,
-                        "directive",
-                        key,
-                        field("name"),
                         src,
-                        e,
-                    );
+                        errs: e,
+                    };
+                    merge_named(&mut ctx, dst, f.directives, "directive", key, field("name"));
                 });
             }
             "state" => read_kind::<StateFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
@@ -207,45 +202,42 @@ pub(crate) fn load_package(
                             .into(),
                     });
                 }
+                let mut ctx = MergeContext {
+                    sites,
+                    src,
+                    errs: e,
+                };
                 let shapes = f.state_shapes.unwrap_or_default();
                 let key = |s: &StateShape| s.name.clone();
                 merge_named(
+                    &mut ctx,
                     &mut out.state_shapes,
-                    sites,
                     shapes,
                     "shape",
                     key,
                     field("name"),
-                    src,
-                    e,
                 );
                 let templates = f.state_templates.unwrap_or_default();
                 let key = |t: &StateTemplate| t.name.clone();
                 let dst = &mut out.state_templates;
-                merge_named(
-                    dst,
-                    sites,
-                    templates,
-                    "template",
-                    key,
-                    field("name"),
-                    src,
-                    e,
-                );
+                merge_named(&mut ctx, dst, templates, "template", key, field("name"));
             }),
             "providers" => {
                 read_kind::<ProvidersFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                     check_id_shapes(&f.providers, src, e);
                     let key = |p: &ProviderDecl| p.name.clone();
-                    merge_named(
-                        &mut out.providers,
+                    let mut ctx = MergeContext {
                         sites,
+                        src,
+                        errs: e,
+                    };
+                    merge_named(
+                        &mut ctx,
+                        &mut out.providers,
                         f.providers,
                         "provider",
                         key,
                         field("name"),
-                        src,
-                        e,
                     );
                 });
             }
@@ -256,7 +248,12 @@ pub(crate) fn load_package(
                     let op = id.rsplit_once('.').map_or(id, |(_, op)| op);
                     field_value_at(src.text, "operation", op, n)
                 };
-                merge_named(&mut out.bridge, sites, f.bridge, "bridge", key, at, src, e);
+                let mut ctx = MergeContext {
+                    sites,
+                    src,
+                    errs: e,
+                };
+                merge_named(&mut ctx, &mut out.bridge, f.bridge, "bridge", key, at);
             }),
             "defs" => read_kind::<DefsFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                 for d in &f.defs {
@@ -274,16 +271,12 @@ pub(crate) fn load_package(
                     }
                 }
                 let key = |d: &DefDecl| d.name.clone();
-                merge_named(
-                    &mut out.defs,
+                let mut ctx = MergeContext {
                     sites,
-                    f.defs,
-                    "def",
-                    key,
-                    field("name"),
                     src,
-                    e,
-                );
+                    errs: e,
+                };
+                merge_named(&mut ctx, &mut out.defs, f.defs, "def", key, field("name"));
             }),
             "enums" => read_kind::<EnumsFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                 let mut reported = std::collections::BTreeSet::new();
@@ -298,19 +291,27 @@ pub(crate) fn load_package(
                     }
                 }
                 let items = f.enums.into_iter().map(|(k, v)| (k, v.into_domain()));
-                merge_keyed(&mut out.enums, sites, items, "enum", keyed("enums"), src, e);
+                let mut ctx = MergeContext {
+                    sites,
+                    src,
+                    errs: e,
+                };
+                merge_keyed(&mut ctx, &mut out.enums, items, "enum", keyed("enums"));
             }),
             "frontmatter" => {
                 read_kind::<FrontmatterFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                     let items = f.frontmatter.into_iter().map(|d| (d.key, d.schema));
-                    merge_keyed(
-                        &mut out.frontmatter,
+                    let mut ctx = MergeContext {
                         sites,
+                        src,
+                        errs: e,
+                    };
+                    merge_keyed(
+                        &mut ctx,
+                        &mut out.frontmatter,
                         items,
                         "frontmatter",
                         field("key"),
-                        src,
-                        e,
                     );
                 });
             }
@@ -324,15 +325,18 @@ pub(crate) fn load_package(
                     check_asset_segment_types(&f.asset_kinds, &src.file.display().to_string(), e);
                     let key = |k: &AssetKindDecl| k.kind.clone();
                     let dst = &mut out.asset_kinds;
-                    merge_named(
-                        dst,
+                    let mut ctx = MergeContext {
                         sites,
+                        src,
+                        errs: e,
+                    };
+                    merge_named(
+                        &mut ctx,
+                        dst,
                         f.asset_kinds,
                         "assetKind",
                         key,
                         field("kind"),
-                        src,
-                        e,
                     );
                 });
             }
@@ -342,15 +346,18 @@ pub(crate) fn load_package(
                     check_name(crate::ident::name_fault("event", &ev.name), at, src, e);
                 }
                 let key = |ev: &EventDecl| ev.name.clone();
-                merge_named(
-                    &mut out.events,
+                let mut ctx = MergeContext {
                     sites,
+                    src,
+                    errs: e,
+                };
+                merge_named(
+                    &mut ctx,
+                    &mut out.events,
                     f.events,
                     "event",
                     key,
                     field("name"),
-                    src,
-                    e,
                 );
             }),
             "stampAttrs" => {
@@ -406,15 +413,18 @@ pub(crate) fn load_package(
                     }
                     let key = |r: &RewardKindDecl| r.name.clone();
                     let at = keyed("rewardKinds");
-                    merge_named(
-                        &mut out.reward_kinds,
+                    let mut ctx = MergeContext {
                         sites,
+                        src,
+                        errs: e,
+                    };
+                    merge_named(
+                        &mut ctx,
+                        &mut out.reward_kinds,
                         decls,
                         "rewardKind",
                         key,
                         at,
-                        src,
-                        e,
                     );
                 });
             }
@@ -443,30 +453,22 @@ pub(crate) fn load_package(
                         .collect();
                     let key = |o: &OccasionDecl| o.name.clone();
                     let at = keyed("occasions");
-                    merge_named(
-                        &mut out.occasions,
+                    let mut ctx = MergeContext {
                         sites,
-                        decls,
-                        "occasion",
-                        key,
-                        at,
                         src,
-                        e,
-                    );
+                        errs: e,
+                    };
+                    merge_named(&mut ctx, &mut out.occasions, decls, "occasion", key, at);
                 });
             }
             "lints" => read_kind::<LintsFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                 let key = |r: &crate::lint::LintRuleDecl| r.id.clone();
-                merge_named(
-                    &mut out.lints,
+                let mut ctx = MergeContext {
                     sites,
-                    f.lints,
-                    "lint",
-                    key,
-                    field("id"),
                     src,
-                    e,
-                );
+                    errs: e,
+                };
+                merge_named(&mut ctx, &mut out.lints, f.lints, "lint", key, field("id"));
             }),
             "cast" => read_kind::<CastFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
                 let decls: Vec<CastMember> = f
@@ -475,16 +477,12 @@ pub(crate) fn load_package(
                     .map(|(id, body)| body.into_member(id))
                     .collect();
                 let key = |c: &CastMember| c.id.clone();
-                merge_named(
-                    &mut out.cast,
+                let mut ctx = MergeContext {
                     sites,
-                    decls,
-                    "cast",
-                    key,
-                    keyed("cast"),
                     src,
-                    e,
-                );
+                    errs: e,
+                };
+                merge_named(&mut ctx, &mut out.cast, decls, "cast", key, keyed("cast"));
             }),
             "hostTokens" => {
                 read_kind::<HostTokensFile, _>(dir, &path, sink, &mut errs, |f, src, e| {
@@ -504,14 +502,17 @@ pub(crate) fn load_package(
                         .into_iter()
                         .filter(|(name, _)| crate::ident::is_ident(name))
                         .map(|(name, body)| (name, body.ty));
-                    merge_keyed(
-                        &mut out.host_tokens,
+                    let mut ctx = MergeContext {
                         sites,
+                        src,
+                        errs: e,
+                    };
+                    merge_keyed(
+                        &mut ctx,
+                        &mut out.host_tokens,
                         items,
                         "hostToken",
                         keyed("hostTokens"),
-                        src,
-                        e,
                     );
                 });
             }

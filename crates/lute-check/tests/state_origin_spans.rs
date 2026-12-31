@@ -2,10 +2,6 @@
 //! members are declared is located only when a diagnostic names one.
 //! Locating a path ([`lute_check::rel_schema::state_key_span`]) scans the
 //! file, so locating every member of a kind of `n` made a check O(n²).
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the fixtures it wrote; no cache is involved"
-)]
 
 use std::path::{Path, PathBuf};
 
@@ -155,7 +151,9 @@ fn a_conflicting_family_member_is_reported_at_its_listing() {
         panic!("one conflict expected: {diags:?}");
     };
     assert_eq!(diag.code, "E-STATE-DECL-CONFLICT");
-    let schema = std::fs::canonicalize(dir.join("w.yaml")).unwrap();
+    let schema = lute_manifest::deps::DependencySink::none()
+        .canonicalize(&dir.join("w.yaml"))
+        .unwrap();
     assert_eq!(file, &schema, "{diag:?}");
     // `  npc: { members: [m0, m1, m2] }`: `m1` at column 24 of line 4.
     assert_eq!((diag.span.line, diag.span.column), (4, 24), "{diag:?}");

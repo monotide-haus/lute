@@ -133,7 +133,7 @@ fn session_event_streams_and_runtime_replay_match() {
             let input: Input = serde_json::from_value(line["input"].clone()).unwrap();
             let (next, output) = runtime
                 .step(state, input)
-                .unwrap_or_else(|(_, r)| panic!("{name} input {k}: {} {}", r.code, r.message));
+                .unwrap_or_else(|err| panic!("{name} input {k}: {} {}", err.1.code, err.1.message));
             assert_eq!(canonical(&output), outputs[k], "{name}: input {k}");
             state = next;
         }

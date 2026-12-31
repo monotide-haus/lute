@@ -83,26 +83,36 @@ fn impl_ir_line() -> (u64, u64) {
         .expect("LUTE_IR_VERSION must be MAJOR.MINOR.PATCH")
 }
 
+/// Options for [`run_artifact`] (see [`crate::Command::Run`]).
+#[derive(Debug)]
+pub struct RunArtifactOptions<'a> {
+    pub artifact: &'a Path,
+    pub engine: Option<&'a Path>,
+    pub mock: Option<&'a Path>,
+    pub occasions: Vec<String>,
+    pub json_out: bool,
+    pub entry: Option<&'a str>,
+    pub beat: Option<&'a str>,
+    pub conditions_output: Option<&'a Path>,
+}
+
 /// Execute a compiled execution IR against a mock playthrough. See [`crate::Command::Run`].
 /// `entry` / `beat` select the one `entry` record (dsl 0.19.0 §8) or bundle
 /// `beat` record (dsl 0.23.0 §4) a lore execution IR presents: exactly one is
 /// required for `kind: "lore"`, either is refused for any other kind.
 /// `occasions` are the `--occasion` flags, raised after the mock's own
 /// `occasions:` (dsl 0.21.0 §7a.2).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "CLI flags are kept explicit at the command boundary"
-)]
-pub fn run_artifact(
-    artifact: &Path,
-    engine: Option<&Path>,
-    mock: Option<&Path>,
-    occasions: Vec<String>,
-    json_out: bool,
-    entry: Option<&str>,
-    beat: Option<&str>,
-    conditions_output: Option<&Path>,
-) -> ExitCode {
+pub fn run_artifact(opts: RunArtifactOptions<'_>) -> ExitCode {
+    let RunArtifactOptions {
+        artifact,
+        engine,
+        mock,
+        occasions,
+        json_out,
+        entry,
+        beat,
+        conditions_output,
+    } = opts;
     let text = match std::fs::read_to_string(artifact) {
         Ok(t) => t,
         Err(e) => {

@@ -20,24 +20,20 @@ impl Runtime {
         self.run_input(world, seed_input(), Vec::new(), 0, 0)
     }
 
-    #[expect(
-        clippy::result_large_err,
-        reason = "rejection returns the pre-step state required for deterministic recovery"
-    )]
     pub fn step(
         &self,
         mut state: State,
         input: Input,
-    ) -> Result<(State, Output), (State, Rejected)> {
+    ) -> Result<(State, Output), Box<(State, Rejected)>> {
         let unchanged = state.clone();
         if let Phase::Halted { message, .. } = state.phase.clone() {
-            return Err((
+            return Err(Box::new((
                 unchanged,
                 Rejected {
                     code: "E-RUNTIME-HALTED".into(),
                     message,
                 },
-            ));
+            )));
         }
         if matches!(state.phase, Phase::Ended)
             && !matches!(input, Input::NewRun { .. } | Input::RaiseOccasion { .. })
@@ -51,7 +47,7 @@ impl Runtime {
             } else {
                 "the runtime has ended; only newRun or an outsideRun raise is accepted"
             };
-            return Err((unchanged, reject("E-RUNTIME-BUSY", message)));
+            return Err(Box::new((unchanged, reject("E-RUNTIME-BUSY", message))));
         }
         let (base, original, answers, delivered) = match state.continuation.take() {
             Some(c) => match (&input, &c.pending) {
@@ -63,28 +59,28 @@ impl Runtime {
                     },
                 ) => {
                     if request != expected {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "choose request does not match the pending await",
                             ),
-                        ));
+                        )));
                     }
                     let Some(item) = menu.options.iter().find(|o| o.id == *option) else {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-OPTION",
                                 format!("option `{option}` is not in menu `{}`", menu.id),
                             ),
-                        ));
+                        )));
                     };
                     if item.verdict != "open" {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject("E-RUNTIME-OPTION", format!("option `{option}` is not open")),
-                        ));
+                        )));
                     }
                     let mut a = c.answers;
                     a.push(Answer::Choice {
@@ -101,31 +97,31 @@ impl Runtime {
                     },
                 ) => {
                     if request != expected {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "timeout request does not match the pending await",
                             ),
-                        ));
+                        )));
                     }
                     let Some(default) = menu.default.clone() else {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-TIMEOUT",
                                 "the pending await is not a timed choice",
                             ),
-                        ));
+                        )));
                     };
                     if menu.timeout.is_none() {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-TIMEOUT",
                                 "the pending await is not a timed choice",
                             ),
-                        ));
+                        )));
                     }
                     let mut a = c.answers;
                     a.push(Answer::Choice {
@@ -135,13 +131,13 @@ impl Runtime {
                     ((*c.before).clone(), c.input, a, c.delivered)
                 }
                 (Input::Timeout { .. }, _) => {
-                    return Err((
+                    return Err(Box::new((
                         unchanged,
                         reject(
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
                         ),
-                    ));
+                    )));
                 }
                 (
                     Input::BridgeResult {
@@ -157,21 +153,21 @@ impl Runtime {
                     },
                 ) => {
                     if request != expected {
-                        return Err((
+                        return Err(Box::new((
                             unchanged,
                             reject(
                                 "E-RUNTIME-REQUEST",
                                 "bridge request does not match the pending await",
                             ),
-                        ));
+                        )));
                     }
                     if let Err(m) = validate_bridge(results, fields) {
-                        return Err((unchanged, reject("E-RUNTIME-BRIDGE-SHAPE", m)));
+                        return Err(Box::new((unchanged, reject("E-RUNTIME-BRIDGE-SHAPE", m))));
                     }
                     // dsl 0.41.0 §5.3: the writes resolve when the input
                     // arrives, as `hostWrite`'s do.
                     if let Err(m) = resolve_bridge_writes(&self.project, writes) {
-                        return Err((unchanged, reject("E-RUNTIME-INPUT", m)));
+                        return Err(Box::new((unchanged, reject("E-RUNTIME-INPUT", m))));
                     }
                     let mut a = c.answers;
                     a.push(Answer::Bridge {
@@ -182,34 +178,34 @@ impl Runtime {
                     ((*c.before).clone(), c.input, a, c.delivered)
                 }
                 _ => {
-                    return Err((
+                    return Err(Box::new((
                         unchanged,
                         reject("E-RUNTIME-BUSY", "an input is already suspended"),
-                    ));
+                    )));
                 }
             },
             None => {
                 if matches!(input, Input::Choose { .. } | Input::BridgeResult { .. }) {
-                    return Err((
+                    return Err(Box::new((
                         unchanged,
                         reject("E-RUNTIME-BUSY", "no choice or bridge await is pending"),
-                    ));
+                    )));
                 }
                 if matches!(input, Input::Timeout { .. }) {
-                    return Err((
+                    return Err(Box::new((
                         unchanged,
                         reject(
                             "E-RUNTIME-TIMEOUT",
                             "the pending await is not a timed choice",
                         ),
-                    ));
+                    )));
                 }
                 ((*state.world).clone(), input, Vec::new(), 0)
             }
         };
         match self.run_input(base, original, answers, delivered, state.request) {
             Ok(next) => Ok(next),
-            Err(rej) => Err((unchanged, rej)),
+            Err(rej) => Err(Box::new((unchanged, rej))),
         }
     }
 

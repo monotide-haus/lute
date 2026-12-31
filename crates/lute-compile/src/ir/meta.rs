@@ -17,10 +17,6 @@ use lute_ir::{AdvanceSpec, BeatOnce, CelPair, ForKind, TargetKind};
 /// 0.15.0 §2 wire contract).
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "serialized IR metadata remains inline to preserve its wire shape"
-)]
 pub enum ArtifactMeta {
     Scene(SceneMeta),
     Quest(QuestMeta),
@@ -79,7 +75,7 @@ pub struct SceneMeta {
     /// the frontmatter names an occasion (`on:`) — a scene that answers no
     /// occasion is byte-identical to its 0.20 artifact.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub beat: Option<BeatIr>,
+    pub beat: Option<Box<BeatIr>>,
 }
 
 /// A scene beat (dsl 0.21.0 §3.1, `docs/runtime/beats-and-occasions.md`): the

@@ -47,7 +47,10 @@ pub(crate) use helpers::{
 pub use ordering::{
     ReportedErrors, W_BEAT_ONCE_RUN_USER, W_BEAT_PRIORITY_TIE, check_project_beats,
 };
-pub use project::{BeatCells, ProjectBeat, ProjectBeatKind, in_selection_order, project_beats};
+pub use project::{
+    BeatCells, BeatForKind, ProjectBeat, ProjectBeatKind, ResolvedForKind, in_selection_order,
+    project_beats,
+};
 pub use validation::{
     BeatTargetError, KindOutside, OutsideDomain, kind_target_members, occasion_target_members,
     occasion_target_ok,

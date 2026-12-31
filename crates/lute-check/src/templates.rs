@@ -698,12 +698,8 @@ fn render_title(
 /// Whether component `def`'s body mentions `@param` (a `{{@p}}`, a `@p`
 /// argument or condition, a `@@p:` line). `true` when the file cannot be
 /// read: no claim is made about a body that was not seen.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "per-document desugaring, never memoized; the component file is a recorded dependency of the components memo"
-)]
 fn body_mentions(def: &ComponentDef, param: &str) -> bool {
-    let Ok(src) = std::fs::read_to_string(&def.src) else {
+    let Ok(src) = lute_manifest::deps::DependencySink::none().read_to_string(&def.src) else {
         return true;
     };
     let body = src.get(def.body.meta.span.byte_end..).unwrap_or(&src);
@@ -725,23 +721,31 @@ fn conjunct(s: &str) -> String {
     }
 }
 
+struct OverrideWarning<'a> {
+    name: &'a str,
+    def: &'a ComponentDef,
+    template: &'a BeatTemplate,
+    dropped: &'a TemplateKey,
+    own: &'a CelSlot,
+    args: &'a [Attr],
+    user_keys: &'a BTreeSet<&'a str>,
+    text: &'a BTreeMap<String, String>,
+}
+
 /// dsl 0.28.0 §3: `W-TEMPLATE-OVERRIDE` at a use's own `when=`, which
 /// replaces the template's `when` whole — naming the dropped condition, the
 /// arguments only it read (now unused), and the two ways to keep it.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "each argument is a separate part of the warning: the use, its definition and template, the dropped key, the own `when=`, the arguments, the user keys and the text"
-)]
-fn override_warning(
-    name: &str,
-    def: &ComponentDef,
-    template: &BeatTemplate,
-    dropped: &TemplateKey,
-    own: &CelSlot,
-    args: &[Attr],
-    user_keys: &BTreeSet<&str>,
-    text: &BTreeMap<String, String>,
-) -> Diagnostic {
+fn override_warning(ctx: OverrideWarning<'_>) -> Diagnostic {
+    let OverrideWarning {
+        name,
+        def,
+        template,
+        dropped,
+        own,
+        args,
+        user_keys,
+        text,
+    } = ctx;
     let read_elsewhere = |p: &str| {
         template
             .keys
@@ -841,11 +845,9 @@ pub fn attribute_header(
     }) else {
         return diags;
     };
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "per-document desugaring, never memoized; the component file is a recorded dependency of the components memo"
-    )]
-    let src = std::fs::read_to_string(&def.src).ok();
+    let src = lute_manifest::deps::DependencySink::none()
+        .read_to_string(&def.src)
+        .ok();
     let index = src.as_deref().map(lute_core_span::TextIndex::new);
     let at = match &index {
         Some(idx) => Span::from_bytes(idx, k.span.byte_start, k.span.byte_end),
@@ -1001,9 +1003,16 @@ pub fn expand_beat_templates(
             if user_keys.contains(key.as_str()) {
                 // A faulty template says nothing about its uses.
                 if let (true, false, Some(own)) = (key == "when", template.faulty, &beat.when) {
-                    diags.push(override_warning(
-                        &name, def, template, k, own, &args, &user_keys, &text,
-                    ));
+                    diags.push(override_warning(OverrideWarning {
+                        name: &name,
+                        def,
+                        template,
+                        dropped: k,
+                        own,
+                        args: &args,
+                        user_keys: &user_keys,
+                        text: &text,
+                    }));
                     replaced_when = Some(raw.clone());
                 }
                 continue;

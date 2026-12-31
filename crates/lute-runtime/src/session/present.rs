@@ -292,12 +292,14 @@ pub fn present<B, C, F: super::WalkDriver>(
             let (advance_body, _, raised_stop) = super::advance::run_advance(
                 p,
                 w,
-                0,
-                by,
-                &Default::default(),
-                &raise,
-                &None,
-                &BTreeMap::new(),
+                &super::advance::AdvanceInput {
+                    step: 0,
+                    by,
+                    engine: &Default::default(),
+                    raise: &raise,
+                    pick: None,
+                    choose: &BTreeMap::new(),
+                },
                 factory,
             );
             w.advance_cascade_depth -= 1;

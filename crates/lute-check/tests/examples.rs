@@ -6,10 +6,6 @@
 //! binding carry-forwards: document-level definite-assignment, `E-UNDECLARED`
 //! dedup, and the byte-offset determinism ordering the Phase-6 divergence golden
 //! compares.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the example fixtures; no cache is involved"
-)]
 
 use lute_check::{CheckInput, Mode, SchemaImports, check};
 use lute_core_span::Severity;
@@ -39,7 +35,11 @@ fn input_for(text: &str) -> CheckInput {
 
 #[test]
 fn marina_example_checks_clean() {
-    let text = std::fs::read_to_string("../../docs/examples/marina-s01ep02.lute").unwrap();
+    let text = lute_manifest::deps::DependencySink::none()
+        .read_to_string(std::path::Path::new(
+            "../../docs/examples/marina-s01ep02.lute",
+        ))
+        .unwrap();
     let input = CheckInput::new(
         text,
         "marina".into(),

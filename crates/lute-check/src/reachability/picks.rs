@@ -13,20 +13,28 @@ use crate::match_check::{CoverItem, DomainValue};
 
 use super::context::{Assumption, Reach};
 use super::{E_ARM_DEAD, W_OTHERWISE_DEAD};
-#[expect(
-    clippy::too_many_arguments,
-    reason = "reachability verdicts need the complete checker context"
-)]
+#[derive(Clone, Copy)]
+pub(crate) struct MemberArmQuery<'a> {
+    pub(crate) doc: &'a Document,
+    pub(crate) body: &'a [Node],
+    pub(crate) raw: &'a str,
+    pub(crate) members: &'a [String],
+    pub(crate) dead: &'a [String],
+}
+
 pub(crate) fn member_arm_verdicts(
-    doc: &Document,
-    body: &[Node],
-    raw: &str,
-    members: &[String],
-    dead: &[String],
+    query: &MemberArmQuery<'_>,
     defs: &DefTable<'_>,
     def_types: &BTreeMap<String, Type>,
     schema: &crate::StateView,
 ) -> Vec<Diagnostic> {
+    let MemberArmQuery {
+        doc,
+        body,
+        raw,
+        members,
+        dead,
+    } = *query;
     let assume = Assumption {
         raw: raw.trim().to_string(),
         conjuncts: vec![super::context::member_conjunct(members, dead)],

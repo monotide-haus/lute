@@ -31,20 +31,20 @@ fn group_entries_by_id<'a>(docs: &'a [ProjectDoc<'a>]) -> BTreeMap<&'a str, Vec<
     by_id
 }
 
+type EntryPosition<'a> = (&'a str, u32);
+type EntryOccurrence<'a> = (&'a Path, &'a str, Span);
+type EntryPositionMap<'a> = BTreeMap<EntryPosition<'a>, Vec<EntryOccurrence<'a>>>;
+
 /// Every well-formed RESOLVED `(series, order)` position in `docs` (dsl
 /// 0.19.0 §2.1: a document-level `series:` supplies its entries' positions),
 /// grouped by position, each occurrence carrying its entry id and its anchor
 /// span (the one `crate::lore::check_entries` uses per document). `series`
 /// holds each document's own validated `series:`, index-aligned with `docs`.
-#[expect(
-    clippy::type_complexity,
-    reason = "the position-to-occurrences map is built and read only here and by its one caller; a named alias would hide the borrowed tuple fields the caller destructures"
-)]
 fn group_entries_by_position<'a>(
     docs: &'a [ProjectDoc<'a>],
     series: &'a [Option<String>],
-) -> BTreeMap<(&'a str, u32), Vec<(&'a Path, &'a str, Span)>> {
-    let mut by_pos: BTreeMap<(&str, u32), Vec<(&Path, &str, Span)>> = BTreeMap::new();
+) -> EntryPositionMap<'a> {
+    let mut by_pos: EntryPositionMap<'a> = BTreeMap::new();
     for (item, doc_series) in docs.iter().zip(series) {
         let path = item.path;
         let doc = item.doc;

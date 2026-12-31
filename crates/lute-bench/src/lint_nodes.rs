@@ -293,11 +293,8 @@ fn run(samples: usize, check: Check) -> Report {
         let at = &points[first..];
         for &(from, to, bound) in axis.ratios {
             let (a, b) = (&at[from], &at[to]);
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "an operation count of a generated document, far below 2^52"
-            )]
-            let work = b.work as f64 / a.work as f64;
+            let work = f64::from(u32::try_from(b.work).unwrap_or(u32::MAX))
+                / f64::from(u32::try_from(a.work).unwrap_or(u32::MAX));
             let time = b.best_ms / a.best_ms;
             let ratio = Ratio {
                 axis: axis.name,

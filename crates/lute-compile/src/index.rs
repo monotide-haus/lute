@@ -1152,7 +1152,7 @@ mod tests {
         let mut a = scene("unused", "cap-1");
         if let ArtifactMeta::Scene(m) = &mut a.meta {
             m.id = id.to_string();
-            m.beat = beat;
+            m.beat = beat.map(Box::new);
         }
         a
     }

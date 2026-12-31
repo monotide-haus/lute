@@ -24,7 +24,7 @@ mod types;
 // Shared helpers the sibling submodules reach through `use super::*`.
 use diagnostic_helpers::{err_at, scalar_span};
 use diagnostics::{
-    StateDeclRaw, map_prefix, meta_line, per_family, per_fault, per_members,
+    PerFamilySpec, StateDeclRaw, map_prefix, meta_line, per_family, per_fault, per_members,
     sanitize_dup_block_keys, scalar_default, scan_block_dup_names, sorted_members,
     state_decl_message, unknown_state_row_keys, yaml_parse_error,
 };

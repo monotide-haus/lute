@@ -134,16 +134,7 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
     }
     let policy = SeverityPolicy::new(deny, deny_warnings);
     if let Some(file) = file {
-        return run_compile(
-            file,
-            json,
-            providers,
-            project,
-            permission_profile,
-            output,
-            locale_bundle,
-            &policy,
-        );
+        return run_compile(file, opts, &policy);
     }
     let Some(output) = output else {
         return envelope::fail(CliError::missing(
@@ -181,20 +172,16 @@ pub(crate) fn dispatch_compile(opts: &CompileOptions<'_>) -> ExitCode {
 /// resulting `W-L10N-MISSING` / `W-L10N-STALE` prints to STDERR — stdout may be
 /// carrying the execution IR — and, when `--deny` promotes it, flips the
 /// verdict to `1` with NO execution IR written.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "CLI flags are kept explicit at the command boundary"
-)]
-fn run_compile(
-    file: &Path,
-    json: bool,
-    providers: Option<&Path>,
-    project: Option<&Path>,
-    permission_profile: Option<&str>,
-    out: Option<&Path>,
-    locales: Option<&Path>,
-    gate_policy: &SeverityPolicy,
-) -> ExitCode {
+fn run_compile(file: &Path, opts: &CompileOptions<'_>, gate_policy: &SeverityPolicy) -> ExitCode {
+    let CompileOptions {
+        json,
+        providers,
+        project,
+        permission_profile,
+        output: out,
+        locale_bundle: locales,
+        ..
+    } = *opts;
     // Loaded BEFORE the compile so a malformed bundle fails fast, before any
     // work — and, with `-o`, before the previous execution IR is overwritten.
     let bundle = match locales.map(load_locale_bundle).transpose() {

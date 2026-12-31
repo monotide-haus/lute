@@ -279,14 +279,14 @@ mod tests {
     /// decimal from the one the artifact carries is a diagnostic an author
     /// cannot act on.
     #[test]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "rounded milliseconds below 10_000, so the cast is exact"
-    )]
     fn seconds_emission_round_trips_every_admissible_value() {
         for ms in 0..10_000_i64 {
             let s = ms_to_seconds(ms);
-            assert_eq!((s * 1000.0).round() as i64, ms, "ms {ms} did not survive");
+            assert_eq!(
+                lute_core_span::num::f64_to_i64_saturating((s * 1000.0).round()),
+                ms,
+                "ms {ms} did not survive"
+            );
             let authored = fmt_seconds(ms);
             let expected = if authored.contains('.') {
                 authored

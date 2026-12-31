@@ -61,7 +61,10 @@ fn step(runtime: &Runtime, state: &State, value: Json) -> Result<State, (Json, S
             );
             Ok(state)
         }
-        Err((state, rejected)) => Err((snapshot(runtime, &state), rejected.code, rejected.message)),
+        Err(err) => {
+            let (state, rejected) = *err;
+            Err((snapshot(runtime, &state), rejected.code, rejected.message))
+        }
     }
 }
 

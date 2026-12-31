@@ -18,15 +18,17 @@ pub enum ProjectBeatKind {
     Bundle,
 }
 
+/// Resolved `(kind, members)` pair for a beat's `for="kind:<kind>"` clause.
+pub type ResolvedForKind = (String, Vec<String>);
+
+/// Authored `for="kind:<kind>"` text paired with its resolved kind and members.
+pub type BeatForKind<'a> = (&'a str, Option<ResolvedForKind>);
+
 /// One well-formed beat of a project root (dsl 0.21.0 §4, 0.23.0 §1) — what
 /// the project beat passes judge and `lute beats` lists. A beat whose `on`,
 /// `target`, `priority` or `once` is malformed is `E-BEAT-ATTR`'s and is not
 /// listed.
 #[derive(Clone, Debug)]
-#[expect(
-    clippy::type_complexity,
-    reason = "project beat metadata preserves authored kind and members together"
-)]
 pub struct ProjectBeat<'a> {
     pub path: &'a Path,
     pub kind: ProjectBeatKind,
@@ -41,7 +43,7 @@ pub struct ProjectBeat<'a> {
     /// dsl 0.27.0 §3: the authored `for` (`kind:<kind>`) and, when the
     /// checker accepts it ([`crate::occasion_bind::for_kind_members`]), its
     /// kind and members — the beat is presented once per member.
-    pub for_kind: Option<(&'a str, Option<(String, Vec<String>)>)>,
+    pub for_kind: Option<BeatForKind<'a>>,
     pub priority: i64,
     /// dsl 0.28.0 §4: a scene's `priority` the manifest's `chapters:`
     /// derived from its place in the chain, not one it wrote.

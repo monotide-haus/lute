@@ -5,14 +5,11 @@ use super::{
     in_selection_order, project_beats, share_groups,
 };
 
-#[expect(
-    clippy::type_complexity,
-    reason = "tie grouping keeps member and pair indexes together"
-)]
 pub(crate) fn tie_warnings(
     beats: &[Beat<'_>],
     ties: &[(usize, usize)],
 ) -> Vec<(PathBuf, Diagnostic)> {
+    type TieGroup = (Vec<usize>, Vec<(usize, usize)>);
     let mut root: Vec<usize> = (0..beats.len()).collect();
     fn find(root: &mut [usize], mut x: usize) -> usize {
         while root[x] != x {
@@ -25,7 +22,7 @@ pub(crate) fn tie_warnings(
         let (ra, rb) = (find(&mut root, a), find(&mut root, b));
         root[ra.max(rb)] = ra.min(rb);
     }
-    let mut groups: BTreeMap<usize, (Vec<usize>, Vec<(usize, usize)>)> = BTreeMap::new();
+    let mut groups: BTreeMap<usize, TieGroup> = BTreeMap::new();
     for &(a, b) in ties {
         let g = groups.entry(find(&mut root, a)).or_default();
         for x in [a, b] {

@@ -9,7 +9,7 @@ use super::lifecycle::{QuestAdvance, advance_quests, settle_before};
 use super::present::Presented;
 use super::project::ExecProject;
 use super::resolve::{Write, Writes};
-use super::step::{Pick, StepBody, apply_writes, run_occasion};
+use super::step::{OccasionInput, Pick, StepBody, apply_writes, run_occasion};
 use super::walk::PlayHalt;
 use super::world::{World, clock_at, refresh_clock};
 use crate::Value;
@@ -219,6 +219,17 @@ pub fn walk_clock<F: super::WalkDriver>(
     (Vec::new(), None)
 }
 
+/// Inputs for [`run_advance`].
+#[derive(Clone, Copy, Debug)]
+pub struct AdvanceInput<'a> {
+    pub step: usize,
+    pub by: lute_manifest::clock::Advance,
+    pub engine: &'a Writes,
+    pub raise: &'a lute_manifest::clock::RaiseMoments,
+    pub pick: Option<&'a Pick>,
+    pub choose: &'a BTreeMap<String, Vec<String>>,
+}
+
 /// dsl 0.24.0 §1, 0.41.0 §5.4: one `advance:` — apply the step's `engine:`
 /// writes and settle every quest (the game over then: the clock stays),
 /// then write the clock's day/slot paths `by` slots (or to the next day's
@@ -230,21 +241,20 @@ pub fn walk_clock<F: super::WalkDriver>(
 /// there — it never skips the close of a day; `advance: day` closes the day
 /// where the clock stands), then the clock crosses to the next day's first
 /// slot and `dayStart` is raised there; each move settles the quests first.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a step entry point: the project, world, step, the advance's own inputs (`by`, `engine`, `raise`, `pick`, `choose`) and the walk driver are separate inputs from the session"
-)]
 pub fn run_advance<F: super::WalkDriver>(
     p: &ExecProject,
     w: &mut World,
-    n: usize,
-    by: lute_manifest::clock::Advance,
-    engine: &Writes,
-    raise: &lute_manifest::clock::RaiseMoments,
-    pick: &Option<Pick>,
-    choose: &BTreeMap<String, Vec<String>>,
+    input: &AdvanceInput<'_>,
     factory: &mut F,
 ) -> (StepBody, Vec<QuestAdvance>, Option<PlayHalt>) {
+    let AdvanceInput {
+        step: n,
+        by,
+        engine,
+        raise,
+        pick,
+        choose,
+    } = *input;
     use lute_manifest::clock::{Advance, ClockAt};
     let clock = p
         .index
@@ -448,8 +458,18 @@ pub fn run_advance<F: super::WalkDriver>(
                 &mut closed,
                 factory.observer(),
             ) {
-                let (occasion, quests, halt) =
-                    run_occasion(p, w, n, end, &None, &None, choose, factory);
+                let (occasion, quests, halt) = run_occasion(
+                    p,
+                    w,
+                    &OccasionInput {
+                        step: n,
+                        occasion: end,
+                        target: None,
+                        pick: None,
+                        choose,
+                    },
+                    factory,
+                );
                 days.push(DayRaise {
                     at: clock.describe(at),
                     writes: std::mem::take(&mut writes),
@@ -504,7 +524,18 @@ pub fn run_advance<F: super::WalkDriver>(
             w.defer_by = None;
             continue;
         }
-        let (occasion, quests, halt) = run_occasion(p, w, n, start, &None, &None, choose, factory);
+        let (occasion, quests, halt) = run_occasion(
+            p,
+            w,
+            &OccasionInput {
+                step: n,
+                occasion: start,
+                target: None,
+                pick: None,
+                choose,
+            },
+            factory,
+        );
         days.push(DayRaise {
             at: clock.describe(at),
             writes: std::mem::take(&mut writes),
@@ -548,7 +579,18 @@ pub fn run_advance<F: super::WalkDriver>(
                     factory.observer(),
                 )
             {
-                let (occasion, q, halt) = run_occasion(p, w, n, end, &None, &None, choose, factory);
+                let (occasion, q, halt) = run_occasion(
+                    p,
+                    w,
+                    &OccasionInput {
+                        step: n,
+                        occasion: end,
+                        target: None,
+                        pick: None,
+                        choose,
+                    },
+                    factory,
+                );
                 days.push(DayRaise {
                     at: clock.describe(at),
                     writes: std::mem::take(&mut writes),
@@ -583,7 +625,18 @@ pub fn run_advance<F: super::WalkDriver>(
             w.defer_by = None;
         }
         if let (Some(occasion), None) = (open, &stop) {
-            let (b, q, halt) = run_occasion(p, w, n, occasion, &None, pick, choose, factory);
+            let (b, q, halt) = run_occasion(
+                p,
+                w,
+                &OccasionInput {
+                    step: n,
+                    occasion,
+                    target: None,
+                    pick,
+                    choose,
+                },
+                factory,
+            );
             raised = Some(Box::new(b));
             quests = q;
             stop = halt;

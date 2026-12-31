@@ -3,24 +3,22 @@
 //! Discovery runs before any cache is consulted (which files a command or
 //! request reads, which root governs them) and is redone by every command
 //! and request, so its probes are not dependency records.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "discovery runs before input assembly, per command and request; no cache keeps its result"
-)]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use lute_core_span::{Diagnostic, Span, TextIndex};
+use lute_manifest::deps::DependencySink;
 use rayon::prelude::*;
 
 use crate::cache::InputCache;
 
 pub fn find_lute_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let sink = DependencySink::none();
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
-        for entry in std::fs::read_dir(&d)? {
+        for entry in sink.read_dir(&d)? {
             let entry = entry?;
             let path = entry.path();
             if entry.file_type()?.is_dir() {
@@ -34,7 +32,7 @@ pub fn find_lute_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut deduped = Vec::with_capacity(out.len());
     let mut seen = BTreeSet::new();
     for path in out {
-        let canon = std::fs::canonicalize(&path)?;
+        let canon = sink.canonicalize(&path)?;
         if seen.insert(canon) {
             deduped.push(path);
         }
@@ -47,13 +45,14 @@ pub fn find_lute_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
 /// at `walk_root` (returned when none does). The empty parent of a relative
 /// path is `.` (dsl 0.49.0 §7.4, #188), never a root of its own.
 pub fn project_root_for(file: &Path, walk_root: &Path) -> PathBuf {
+    let sink = DependencySink::none();
     let mut dir = match file.parent() {
         Some(parent) if parent.as_os_str().is_empty() => Path::new("."),
         Some(parent) => parent,
         None => walk_root,
     };
     loop {
-        if dir.join("lute.project.yaml").is_file() {
+        if sink.is_file(&dir.join("lute.project.yaml")) {
             return dir.to_path_buf();
         }
         if dir == walk_root {
@@ -74,10 +73,11 @@ pub fn parse_project_docs(
     files: &[PathBuf],
 ) -> Vec<std::io::Result<(lute_syntax::ast::Document, Vec<Diagnostic>)>> {
     let cache = InputCache::default();
+    let sink = DependencySink::none();
     files
         .par_iter()
         .map(|file| {
-            let text = std::fs::read_to_string(file)?;
+            let text = sink.read_to_string(file)?;
             let root = project_root_for(file, dir);
             let (built, (mut doc, diags)) =
                 crate::input::assemble_input(&cache, file, text, None, Some(&root), None);
@@ -102,14 +102,15 @@ pub fn normalize_span_from_text(text: &str, span: Span) -> Span {
 }
 
 pub fn nearest_manifest_dir(file: &Path) -> Option<PathBuf> {
-    let abs = std::fs::canonicalize(file).ok()?;
-    let start = if abs.is_dir() {
+    let sink = DependencySink::none();
+    let abs = sink.canonicalize(file).ok()?;
+    let start = if sink.is_dir(&abs) {
         abs.as_path()
     } else {
         abs.parent()?
     };
     start
         .ancestors()
-        .find(|d| d.join("lute.project.yaml").is_file())
+        .find(|d| sink.is_file(&d.join("lute.project.yaml")))
         .map(Path::to_path_buf)
 }

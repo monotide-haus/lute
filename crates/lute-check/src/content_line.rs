@@ -19,7 +19,7 @@ use lute_manifest::types::Type;
 use lute_syntax::ast::{Attr, AttrValue, Line};
 
 use crate::directives::{
-    ValueName, check_attr_value, check_domain_member, scoped_elsewhere_message,
+    ValueName, ValueVocab, check_attr_value, check_domain_member, scoped_elsewhere_message,
     universal_timing_decl,
 };
 
@@ -260,9 +260,11 @@ pub fn check_content_line_attrs(
                     ValueName::Attr(&attr.key),
                     "emotion",
                     attr,
-                    domains,
-                    snapshot,
-                    providers,
+                    &ValueVocab {
+                        snapshot,
+                        providers,
+                        domains,
+                    },
                     &mut scratch,
                 );
                 for mut d in scratch {
@@ -282,9 +284,11 @@ pub fn check_content_line_attrs(
                     ValueName::Attr(&attr.key),
                     "action",
                     attr,
-                    domains,
-                    snapshot,
-                    providers,
+                    &ValueVocab {
+                        snapshot,
+                        providers,
+                        domains,
+                    },
                     &mut scratch,
                 );
                 for mut d in scratch {

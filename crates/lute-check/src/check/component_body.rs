@@ -17,6 +17,31 @@ use crate::cel_resolve::{is_id_type, ty_desc};
 use crate::directives::AttrSite;
 use lute_syntax::ast::Line;
 
+/// Host environment and use-site context for [`validate_components`].
+pub(crate) struct ComponentValidation<'a> {
+    pub(crate) components: &'a ComponentSet,
+    pub(crate) snapshot: &'a CapabilitySnapshot,
+    pub(crate) providers: &'a ProviderSet,
+    pub(crate) domains: &'a std::collections::BTreeMap<String, Domain>,
+    pub(crate) at: Span,
+    pub(crate) use_sites: &'a std::collections::BTreeMap<String, Span>,
+    pub(crate) cast: &'a std::collections::BTreeMap<String, lute_manifest::schema::CastMember>,
+    pub(crate) host: &'a Env,
+    pub(crate) host_params: &'a [lute_manifest::schema::DefParam],
+    pub(crate) require_stable: bool,
+}
+
+/// Shared read-only environment threaded down recursive [`walk_component_body`] calls.
+#[derive(Clone, Copy)]
+pub(crate) struct ComponentWalk<'a> {
+    pub(crate) snapshot: &'a CapabilitySnapshot,
+    pub(crate) providers: &'a ProviderSet,
+    pub(crate) domains: &'a std::collections::BTreeMap<String, Domain>,
+    pub(crate) arena: &'a CelArena,
+    pub(crate) components: &'a ComponentSet,
+    pub(crate) param_domains: &'a std::collections::BTreeMap<String, DomainInfo>,
+}
+
 /// Validate every component this document `::use`s (dsl §13), directly or
 /// through another component's body: its presentational body plus the
 /// `::use` expansion graph across components. Body diagnostics are
@@ -37,22 +62,21 @@ use lute_syntax::ast::Line;
 /// Each body ALSO gets its own isolated run of the whole-document
 /// duplicate-line-code pass ([`check_line_codes`], dsl §12) — see the comment
 /// at that call for the scope boundary.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "component checking receives each independent environment explicitly"
-)]
 pub(crate) fn validate_components(
-    components: &ComponentSet,
-    snapshot: &CapabilitySnapshot,
-    providers: &ProviderSet,
-    domains: &std::collections::BTreeMap<String, Domain>,
-    at: Span,
-    use_sites: &std::collections::BTreeMap<String, Span>,
-    cast: &std::collections::BTreeMap<String, lute_manifest::schema::CastMember>,
-    host: &Env,
-    host_params: &[lute_manifest::schema::DefParam],
-    require_stable: bool,
+    validation: ComponentValidation<'_>,
 ) -> Vec<(PathBuf, Diagnostic)> {
+    let ComponentValidation {
+        components,
+        snapshot,
+        providers,
+        domains,
+        at,
+        use_sites,
+        cast,
+        host,
+        host_params,
+        require_stable,
+    } = validation;
     let mut out = Vec::new();
     for (name, def) in &components.table {
         let Some(&site) = use_sites.get(name) else {
@@ -90,19 +114,16 @@ pub(crate) fn validate_components(
         for shot in &body.sections {
             super::use_site::check_instance_scope(&shot.body, &mut body_diags);
         }
+        let walk = ComponentWalk {
+            snapshot,
+            providers,
+            domains,
+            arena: &arena,
+            components,
+            param_domains: &param_domains,
+        };
         for shot in &body.sections {
-            walk_component_body(
-                &shot.body,
-                snapshot,
-                providers,
-                domains,
-                &arena,
-                &ctx,
-                components,
-                &param_domains,
-                &body_scope,
-                &mut body_diags,
-            );
+            walk_component_body(&shot.body, &walk, &ctx, &body_scope, &mut body_diags);
         }
         // A read of a host def: the one report the component's own check
         // gives too, standing for the undeclared-ref one its params-only env
@@ -238,12 +259,12 @@ pub(crate) fn validate_components(
         // The component's own text resolves each inner span's line/column: a
         // CEL-slot span carries byte offsets only (`normalize_spans` never
         // walks `related`), which printed as `0:0`.
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "per-document check, never memoized; the component file is a recorded dependency of the components memo"
-        )]
         let src_text = (!body_diags.is_empty())
-            .then(|| std::fs::read_to_string(&def.src).ok())
+            .then(|| {
+                lute_manifest::deps::DependencySink::none()
+                    .read_to_string(&def.src)
+                    .ok()
+            })
             .flatten();
         let src_index = src_text.as_deref().map(lute_core_span::TextIndex::new);
         for mut d in body_diags {
@@ -369,14 +390,12 @@ fn collect_use_names(nodes: &[Node], out: &mut Vec<(String, Span)>) {
 /// nearest ancestor directory holding a `lute.project.yaml` — the project
 /// root every other path in a report is read against — with `/` separators.
 /// A component outside any project keeps its full path.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "names a component in a per-document check message, never memoized"
-)]
 pub(crate) fn project_relative_display(src: &std::path::Path) -> String {
     src.ancestors()
         .skip(1)
-        .find(|dir| dir.join("lute.project.yaml").is_file())
+        .find(|dir| {
+            lute_manifest::deps::DependencySink::none().is_file(&dir.join("lute.project.yaml"))
+        })
         .and_then(|root| src.strip_prefix(root).ok())
         .map_or_else(
             || src.display().to_string(),
@@ -779,22 +798,21 @@ fn typed_line_id_refs(l: &Line, ctx: &Ctx<'_>, diags: &mut Vec<Diagnostic>) {
 /// the purity contract: a guard or match subject reading ambient state is
 /// still `E-COMPONENT-STATE`, and a presentational body `::use`-ing an
 /// effects component is `E-COMPONENT-BODY`.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a recursive walk: each argument is a separate read-only input of the body check, passed unchanged down the recursion, plus the diagnostic sink"
-)]
 pub(crate) fn walk_component_body(
     nodes: &[Node],
-    snapshot: &CapabilitySnapshot,
-    providers: &ProviderSet,
-    domains: &std::collections::BTreeMap<String, Domain>,
-    arena: &CelArena,
+    walk: &ComponentWalk<'_>,
     ctx: &Ctx<'_>,
-    components: &ComponentSet,
-    param_domains: &std::collections::BTreeMap<String, DomainInfo>,
     scope: &BodyScope<'_>,
     diags: &mut Vec<Diagnostic>,
 ) {
+    let ComponentWalk {
+        snapshot,
+        providers,
+        domains,
+        arena,
+        components,
+        param_domains,
+    } = *walk;
     for node in nodes {
         match node {
             Node::Line(l) => {
@@ -1071,15 +1089,11 @@ pub(crate) fn walk_component_body(
                                         Some(&ExpectedType::Bool),
                                     ));
                                     component_slot_state_scan(test, arena, &scope.own, diags);
-                                    walk_component_body(
-                                        body, snapshot, providers, domains, arena, &arm_ctx,
-                                        components, param_domains, scope, diags,
-                                    );
+                                    walk_component_body(body, walk, &arm_ctx, scope, diags);
                                 }
-                                Arm::Otherwise { body, .. } => walk_component_body(
-                                    body, snapshot, providers, domains, arena, &arm_ctx,
-                                    components, param_domains, scope, diags,
-                                ),
+                                Arm::Otherwise { body, .. } => {
+                                    walk_component_body(body, walk, &arm_ctx, scope, diags);
+                                }
                             }
                         }
                     }
@@ -1112,10 +1126,7 @@ pub(crate) fn walk_component_body(
                                 }
                                 Arm::Otherwise { body, .. } => body,
                             };
-                            walk_component_body(
-                                body, snapshot, providers, domains, arena, &arm_ctx, components,
-                                param_domains, scope, diags,
-                            );
+                            walk_component_body(body, walk, &arm_ctx, scope, diags);
                         }
                     }
                     None => {

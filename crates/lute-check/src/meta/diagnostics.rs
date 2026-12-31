@@ -585,24 +585,22 @@ pub struct PendingPer {
     pub span: Span,
 }
 
+pub(crate) type PendingPerExpansion = (
+    Vec<(String, StateFamily)>,
+    Vec<(String, String)>,
+    Vec<Diagnostic>,
+);
+
 /// The `per:` family each [`PendingPer`] declares over `kinds` (sub-kind
 /// members already implied — the merged vocabulary's), its `path → kind`
 /// index entry, and an `E-STATE-DECL` at its key for one whose kind is
 /// still unknown, `open:` or malformed, or whose `default:` map is wrong.
 /// Families over one kind share its member list (`shared`, by kind).
-#[expect(
-    clippy::type_complexity,
-    reason = "pending metadata expansion returns families, indexes, and diagnostics"
-)]
 pub(crate) fn expand_per_pending(
     pending: &[PendingPer],
     kinds: &BTreeMap<String, lute_manifest::relations::EntityKindDecl>,
     shared: &mut BTreeMap<String, std::sync::Arc<[String]>>,
-) -> (
-    Vec<(String, StateFamily)>,
-    Vec<(String, String)>,
-    Vec<Diagnostic>,
-) {
+) -> PendingPerExpansion {
     let (mut families, mut index, mut diags) = (Vec::new(), Vec::new(), Vec::new());
     for p in pending {
         match closed_per_members(kinds, &p.kind) {
@@ -611,14 +609,16 @@ pub(crate) fn expand_per_pending(
                     .entry(p.kind.clone())
                     .or_insert_with(|| sorted_members(members));
                 let family = per_family(
-                    &p.path,
-                    &p.kind,
-                    members,
-                    std::sync::Arc::clone(sorted),
+                    PerFamilySpec {
+                        path: &p.path,
+                        kind: &p.kind,
+                        members,
+                        sorted: std::sync::Arc::clone(sorted),
+                        span: p.span,
+                    },
                     p.decl.clone(),
                     p.default.clone(),
                     &mut diags,
-                    p.span,
                 );
                 families.push((p.path.clone(), family));
                 index.push((p.path.clone(), p.kind.clone()));
@@ -703,6 +703,15 @@ pub(crate) fn scalar_default(
     }
 }
 
+/// Identity, members and source location of a `per: <kind>` state family.
+pub(crate) struct PerFamilySpec<'a> {
+    pub(crate) path: &'a str,
+    pub(crate) kind: &'a str,
+    pub(crate) members: &'a [String],
+    pub(crate) sorted: std::sync::Arc<[String]>,
+    pub(crate) span: Span,
+}
+
 /// The `per: <kind>` family (dsl 0.24.0 §3) `decl` declares over `members`
 /// (in kind order; `sorted` is the same list as [`sorted_members`] gives
 /// it). A scalar `default:` is every member's; a map gives members their
@@ -711,20 +720,19 @@ pub(crate) fn scalar_default(
 /// names nor falls back for, a key that is no member, a value that is not a
 /// scalar of the path's type, and a list default are each `E-STATE-DECL`;
 /// the member they concern gets no default.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a family's identity, members, declaration and diagnostic sink"
-)]
 pub(crate) fn per_family(
-    path: &str,
-    kind: &str,
-    members: &[String],
-    sorted: std::sync::Arc<[String]>,
+    spec: PerFamilySpec<'_>,
     decl: StateDecl,
     default: Option<Literal>,
     diags: &mut Vec<Diagnostic>,
-    span: Span,
 ) -> StateFamily {
+    let PerFamilySpec {
+        path,
+        kind,
+        members,
+        sorted,
+        span,
+    } = spec;
     let ty = &decl.ty;
     let map = match default {
         Some(Literal::Map(map)) => map,

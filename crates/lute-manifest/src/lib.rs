@@ -61,12 +61,10 @@ pub fn join_authored(base: &std::path::Path, rel: &str) -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "reads a missing path for its I/O error"
-    )]
     fn io_reason_drops_the_os_error_number() {
-        let e = std::fs::read("/definitely/not/here/lute").unwrap_err();
+        let e = crate::deps::DependencySink::none()
+            .read(std::path::Path::new("/definitely/not/here/lute"))
+            .unwrap_err();
         let reason = if cfg!(windows) {
             "the system cannot find the path specified."
         } else {

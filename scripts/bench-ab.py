@@ -230,7 +230,11 @@ def count_cell(label: str, binary: Path, root: Path, tier: str, project: str, sc
     environment["LUTE_BENCH_LABEL"] = label
     # Which blocks glibc's per-thread cache holds follows each process's hash
     # seeds, and moves a small project's count by 2%; without it, by 0.01%.
-    environment["GLIBC_TUNABLES"] = "glibc.malloc.tcache_count=0"
+    # Disabling ERMS/FSRM avoids `rep movsb` in `memcpy`/`realloc`, which
+    # callgrind charges as one instruction per byte: a heap-layout shift that
+    # turns an in-place `realloc` into a move otherwise adds `size` instructions
+    # per document (over 7M on `vocab`) even when serialization work is unchanged.
+    environment["GLIBC_TUNABLES"] = "glibc.malloc.tcache_count=0:glibc.cpu.hwcaps=-ERMS,-FSRM"
     try:
         completed = subprocess.run(command, check=False, capture_output=True, text=True, env=environment, cwd=root)
     except OSError as exception:

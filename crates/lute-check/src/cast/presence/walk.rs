@@ -6,6 +6,9 @@ use super::{
 use crate::directive_facts::has_bridge_result;
 use crate::reward_effects::{GrantEffect, GrantPoint};
 
+type GuardCond = (Expr, String);
+type ForkArm<'a> = (Vec<GuardCond>, &'a [Node]);
+
 impl Presence<'_> {
     /// Walk `body` under `conds` added to the guards pushed so far; they
     /// are popped when it ends. A write inside still reaches the outer
@@ -57,11 +60,7 @@ impl Presence<'_> {
     /// Alternative paths (a branch's choices, a match's arms): each starts
     /// from the guards as they are here, and an outer guard is still live
     /// after them only when it is live at the end of every one.
-    #[expect(
-        clippy::type_complexity,
-        reason = "branch arms carry each path's conditions and body"
-    )]
-    fn fork(&mut self, arms: Vec<(Vec<(Expr, String)>, &[Node])>) {
+    fn fork(&mut self, arms: Vec<ForkArm<'_>>) {
         let saved: Vec<bool> = self.guards.iter().map(|g| g.live).collect();
         let mut joined = saved.clone();
         for (conds, body) in arms {

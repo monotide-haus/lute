@@ -5,16 +5,12 @@
 //! and the `capabilitySnapshot` of a manifest without the new keys. Every
 //! package is written to disk and goes through the real loader and
 //! assembler.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the fixtures it wrote; no cache is involved"
-)]
-
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
 use lute_manifest::assemble::{AssembleError, assemble_snapshot};
+use lute_manifest::deps::DependencySink;
 use lute_manifest::loader::{LoadError, load_plugins_dir};
 use lute_manifest::resolve::ActivePlugin;
 use lute_manifest::schema::{
@@ -486,7 +482,9 @@ fn a_reward_kind_raise_is_judged_by_its_target_contract() {
         let dir = root.join("acme.stage");
         fs::create_dir_all(dir.join("providers")).unwrap();
         fs::write(dir.join("providers/a.yaml"), providers).unwrap();
-        let manifest = fs::read_to_string(dir.join("plugin.yaml")).unwrap();
+        let manifest = DependencySink::none()
+            .read_to_string(&dir.join("plugin.yaml"))
+            .unwrap();
         fs::write(
             dir.join("plugin.yaml"),
             format!("{manifest}  providers: providers/\n"),

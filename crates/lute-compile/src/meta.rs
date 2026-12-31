@@ -107,7 +107,7 @@ pub(crate) fn artifact_meta(
         title,
         extra: folded.typed.extra_block.clone(),
         plugin,
-        beat,
+        beat: beat.map(Box::new),
     }
 }
 

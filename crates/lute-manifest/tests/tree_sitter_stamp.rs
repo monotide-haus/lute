@@ -2,14 +2,14 @@
 //! capabilitySnapshot they target; the grammar is data-not-grammar so it targets
 //! the CORE snapshot. If capability_version's inputs change, these must be
 //! re-stamped or this test fails.
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test reads the fixtures it wrote; no cache is involved"
-)]
-use std::fs;
+use std::path::Path;
+
+use lute_manifest::deps::DependencySink;
 
 fn stamp_from(path: &str) -> String {
-    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path}: {e}"));
+    let text = DependencySink::none()
+        .read_to_string(Path::new(path))
+        .unwrap_or_else(|e| panic!("read {path}: {e}"));
     let v: serde_json::Value =
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {path}: {e}"));
     v.get("metadata")

@@ -10,6 +10,20 @@ use lute_manifest::deps::DependencySink;
 use super::graph::import_order;
 use super::uses_diag;
 
+#[derive(Clone, Copy)]
+pub(crate) struct LevelDupItem<'a> {
+    pub(crate) code: &'a str,
+    pub(crate) noun: &'a str,
+    pub(crate) name: &'a str,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct LevelDupCtx<'a> {
+    pub(crate) order: &'a BTreeMap<PathBuf, usize>,
+    pub(crate) at: Span,
+    pub(crate) sink: &'a DependencySink,
+}
+
 /// Report `E-USES-DUP-*`/`E-KIND-NAME-CLASH` for every depth level at which
 /// >= 2 DISTINCT files declare `name`, and return those levels. The two named
 /// > files are the first pair in import `order` ([`import_order`]); dsl 0.26
@@ -18,21 +32,15 @@ use super::uses_diag;
 /// > project-relative path and line ([`crate::rel_schema::origin_display`]),
 /// > so the project roll-up folds every importer's copy into one report;
 /// > `origin_of` locates `name` in a file (`None` keeps the importer anchor).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "one routine for every level-duplicate report: the code, noun, name, entries, origin lookup and import order differ per caller, plus the sink and anchor"
-)]
 pub(crate) fn emit_level_dups<T>(
-    code: &str,
-    noun: &str,
-    name: &str,
+    item: &LevelDupItem<'_>,
     entries: &[(PathBuf, usize, T)],
     origin_of: &dyn Fn(&Path) -> Option<crate::rel_schema::DeclOrigin>,
-    order: &BTreeMap<PathBuf, usize>,
+    ctx: &LevelDupCtx<'_>,
     diags: &mut Vec<Diagnostic>,
-    at: Span,
-    sink: &DependencySink,
 ) -> Vec<usize> {
+    let LevelDupItem { code, noun, name } = *item;
+    let LevelDupCtx { order, at, sink } = *ctx;
     let mut by_depth: BTreeMap<usize, Vec<&PathBuf>> = BTreeMap::new();
     for (file, depth, _) in entries {
         by_depth.entry(*depth).or_default().push(file);

@@ -2,17 +2,18 @@
 //! the document-level passes, and the final suppress/dedup/sort.
 
 use super::{
-    BodyScope, CelArena, CelKind, CelParseError, CelSlot, CheckInput, CheckResult, Ctx, Diagnostic,
-    Document, DomainHome, DomainInfo, DomainUse, ExpectedType, Layer, Node, Resolved,
-    SchemaImports, Severity, Span, StageState, TextIndex, Type, Walker, check_beat_when,
-    check_cel_slot, check_definite_assignment, check_lute_version_stale,
-    check_quest_guard_defassign, check_reachability, check_rule_guards, check_use_def_enum_args,
-    check_use_speaker_args, collapse_same_root, component_def_reads, component_own_slots,
-    component_use_sites, dedup_guarded_use_reports, dedup_rehomed, dedup_undeclared, fill_document,
-    fold_env, fold_injections, for_each_cel_slot, normalize_spans, param_domain, params_from_yaml,
-    parse, parse_slot, suppress_cut_line_reports, suppress_dead_arm_overlaps,
-    suppress_exhaustive_subject_reads, suppress_unparsed_child_list_verdicts,
-    suppress_unproven_absence, translate_cel_parse, validate_components, walk_component_body,
+    BodyScope, CelArena, CelKind, CelParseError, CelSlot, CheckInput, CheckResult,
+    ComponentValidation, ComponentWalk, Ctx, Diagnostic, Document, DomainHome, DomainInfo,
+    DomainUse, ExpectedType, Layer, Node, Resolved, SchemaImports, Severity, Span, StageState,
+    TextIndex, Type, Walker, check_beat_when, check_cel_slot, check_definite_assignment,
+    check_lute_version_stale, check_quest_guard_defassign, check_reachability, check_rule_guards,
+    check_use_def_enum_args, check_use_speaker_args, collapse_same_root, component_def_reads,
+    component_own_slots, component_use_sites, dedup_guarded_use_reports, dedup_rehomed,
+    dedup_undeclared, fill_document, fold_env, fold_injections, for_each_cel_slot, normalize_spans,
+    param_domain, params_from_yaml, parse, parse_slot, suppress_cut_line_reports,
+    suppress_dead_arm_overlaps, suppress_exhaustive_subject_reads,
+    suppress_unparsed_child_list_verdicts, suppress_unproven_absence, translate_cel_parse,
+    validate_components, walk_component_body,
 };
 
 /// Translate every CEL parse failure `fill_document` reported into a
@@ -413,19 +414,16 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
                 cast: &own_cast,
                 own: component_own_slots(&doc, input.snapshot(), &input.components),
             };
+            let walk = ComponentWalk {
+                snapshot: input.snapshot(),
+                providers: input.providers(),
+                domains,
+                arena: &arena,
+                components: &input.components,
+                param_domains: &walker.param_domains,
+            };
             for shot in &doc.sections {
-                walk_component_body(
-                    &shot.body,
-                    input.snapshot(),
-                    input.providers(),
-                    domains,
-                    &arena,
-                    &base_ctx,
-                    &input.components,
-                    &walker.param_domains,
-                    &body_scope,
-                    &mut walker.diags,
-                );
+                walk_component_body(&shot.body, &walk, &base_ctx, &body_scope, &mut walker.diags);
             }
             // A read of one of its defs is the body's one report
             // (`validate_components` gives each host's `::use` the same).
@@ -862,11 +860,8 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
     // re-imports its own text: an import failure whose every cause lies in
     // THIS file is the file's own parse/frontmatter diagnostics a second time
     // (round-5 T3-4) — they are already reported above, at their own lines.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "per-document check, never memoized"
-    )]
-    let own = std::fs::canonicalize(&input.uri);
+    let own =
+        lute_manifest::deps::DependencySink::none().canonicalize(std::path::Path::new(&input.uri));
     if let Ok(own) = own {
         let own = own.display().to_string();
         component_diags.retain(|d| {
@@ -875,22 +870,23 @@ pub fn check_parsed(input: &CheckInput, parsed: (Document, Vec<Diagnostic>)) -> 
                 || d.related.iter().any(|r| r.file != own)
         });
     }
-    let component_body_diags = validate_components(
-        &input.components,
-        input.snapshot(),
-        input.providers(),
+    let use_sites = component_use_sites(&doc, &input.components);
+    let component_body_diags = validate_components(ComponentValidation {
+        components: &input.components,
+        snapshot: input.snapshot(),
+        providers: input.providers(),
         domains,
-        doc.meta.span,
-        &component_use_sites(&doc, &input.components),
+        at: doc.meta.span,
+        use_sites: &use_sites,
         cast,
-        env,
-        if folded.typed.component.is_some() {
+        host: env,
+        host_params: if folded.typed.component.is_some() {
             &folded.typed.params
         } else {
             &[]
         },
-        input.snapshot().identity_require_stable,
-    );
+        require_stable: input.snapshot().identity_require_stable,
+    });
     let component_body_diags = crate::component_import::merge_component_body_diags(
         &mut component_diags,
         component_body_diags,

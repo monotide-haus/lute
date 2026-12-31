@@ -1033,9 +1033,11 @@ pub(crate) fn check_frontmatter_refs(
             name,
             &decl,
             &attr,
-            snapshot,
-            providers,
-            domains,
+            &crate::directives::ValueVocab {
+                snapshot,
+                providers,
+                domains,
+            },
             &mut diags,
         );
     }

@@ -480,10 +480,6 @@ pub const E_TYPE_NUMBER: &str = "E-TYPE-NUMBER";
 /// sees the declaration take (its own `default:`, and for a state row the
 /// literal writes of its path); when each one is whole the message suggests
 /// `int`, listing at most three distinct values. No values: no suggestion.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a whole authored number: past the i64 range `as` saturates, as before"
-)]
 pub fn number_type_message(seen: &[f64]) -> String {
     let whole = !seen.is_empty() && seen.iter().all(|v| v.is_finite() && v.fract() == 0.0);
     if !whole {
@@ -491,7 +487,7 @@ pub fn number_type_message(seen: &[f64]) -> String {
     }
     let mut shown: Vec<String> = Vec::new();
     for v in seen {
-        let v = format!("{}", *v as i64);
+        let v = lute_core_span::num::f64_to_i64_saturating(*v).to_string();
         if !shown.contains(&v) {
             shown.push(v);
         }

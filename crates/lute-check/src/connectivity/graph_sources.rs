@@ -285,6 +285,19 @@ pub fn omitted_refs(
     out
 }
 
+struct CycleGraph<'a> {
+    nodes: &'a BTreeMap<NodeId, NodeInfo>,
+    edges: &'a BTreeMap<NodeId, BTreeSet<NodeId>>,
+    back: &'a BTreeMap<NodeId, BTreeSet<NodeId>>,
+}
+
+struct CycleWalk<'a> {
+    on_stack: BTreeSet<NodeId>,
+    done: BTreeSet<NodeId>,
+    stack: Vec<NodeId>,
+    diags: &'a mut Vec<(PathBuf, Diagnostic)>,
+}
+
 /// Detect any directed cycle in `edges`, reporting each as [`E_CONN_CYCLE`]
 /// into `diags`. Standard DFS 3-coloring, cloned from
 /// `schema_import::detect_cycles` / `dfs_cycle` (`schema_import/graph.rs`)
@@ -298,51 +311,33 @@ pub(crate) fn detect_conn_cycles(
     back: &BTreeMap<NodeId, BTreeSet<NodeId>>,
     diags: &mut Vec<(PathBuf, Diagnostic)>,
 ) {
-    let mut on_stack: BTreeSet<NodeId> = BTreeSet::new();
-    let mut done: BTreeSet<NodeId> = BTreeSet::new();
-    let mut stack: Vec<NodeId> = Vec::new();
+    let graph = CycleGraph { nodes, edges, back };
+    let mut walk = CycleWalk {
+        on_stack: BTreeSet::new(),
+        done: BTreeSet::new(),
+        stack: Vec::new(),
+        diags,
+    };
     for start in nodes.keys() {
-        if !done.contains(start) && !on_stack.contains(start) {
-            dfs_conn_cycle(
-                start,
-                nodes,
-                edges,
-                back,
-                &mut on_stack,
-                &mut done,
-                &mut stack,
-                diags,
-            );
+        if !walk.done.contains(start) && !walk.on_stack.contains(start) {
+            dfs_conn_cycle(start, &graph, &mut walk);
         }
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a recursive DFS: the graph (`nodes`, `edges`, `back`), the three traversal sets and the sink, all owned by `detect_conn_cycles`, go down each call"
-)]
-pub(crate) fn dfs_conn_cycle(
-    node: &NodeId,
-    nodes: &BTreeMap<NodeId, NodeInfo>,
-    edges: &BTreeMap<NodeId, BTreeSet<NodeId>>,
-    back: &BTreeMap<NodeId, BTreeSet<NodeId>>,
-    on_stack: &mut BTreeSet<NodeId>,
-    done: &mut BTreeSet<NodeId>,
-    stack: &mut Vec<NodeId>,
-    diags: &mut Vec<(PathBuf, Diagnostic)>,
-) {
-    on_stack.insert(node.clone());
-    stack.push(node.clone());
-    if let Some(targets) = edges.get(node) {
-        let skip = back.get(node);
+fn dfs_conn_cycle(node: &NodeId, graph: &CycleGraph<'_>, walk: &mut CycleWalk<'_>) {
+    walk.on_stack.insert(node.clone());
+    walk.stack.push(node.clone());
+    if let Some(targets) = graph.edges.get(node) {
+        let skip = graph.back.get(node);
         for nbr in targets
             .iter()
             .filter(|t| !skip.is_some_and(|s| s.contains(*t)))
         {
-            if on_stack.contains(nbr) {
+            if walk.on_stack.contains(nbr) {
                 // Back edge -> cycle: report the chain from `nbr` around to `node`.
-                let start_idx = stack.iter().position(|n| n == nbr).unwrap_or(0);
-                let chain = stack[start_idx..]
+                let start_idx = walk.stack.iter().position(|n| n == nbr).unwrap_or(0);
+                let chain = walk.stack[start_idx..]
                     .iter()
                     .chain(std::iter::once(nbr))
                     .map(NodeId::to_string)
@@ -353,24 +348,25 @@ pub(crate) fn dfs_conn_cycle(
                 // gate's on/downstream-of-cycle test is decided separately by
                 // topological-order exclusion (`node_cycle_degraded`), which
                 // is complete where a back-edge stack slice under-approximates.
-                let info = nodes
+                let info = graph
+                    .nodes
                     .get(nbr)
                     .expect("cycle target must be a graph node -- edges only ever target nodes");
-                diags.push((
+                walk.diags.push((
                     info.path.clone(),
                     cycle_diag(
                         format!("prerequisite cycle: {chain} (dsl §2.4/§4.1 §A)"),
                         info.span,
                     ),
                 ));
-            } else if !done.contains(nbr) {
-                dfs_conn_cycle(nbr, nodes, edges, back, on_stack, done, stack, diags);
+            } else if !walk.done.contains(nbr) {
+                dfs_conn_cycle(nbr, graph, walk);
             }
         }
     }
-    stack.pop();
-    on_stack.remove(node);
-    done.insert(node.clone());
+    walk.stack.pop();
+    walk.on_stack.remove(node);
+    walk.done.insert(node.clone());
 }
 
 /// Deterministic Kahn's-algorithm topological sort over `edges` minus the

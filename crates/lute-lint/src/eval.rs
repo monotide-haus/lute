@@ -281,16 +281,12 @@ fn resolve<'e>(expr: &Expr, env: &'e Env<'_>) -> Result<Ref<'e>, EvalError> {
     }
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "an authored CEL `uint` literal: one above i64::MAX wraps, as before"
-)]
 fn literal_value(v: &Val) -> Result<Value, EvalError> {
     Ok(match v {
         Val::Null => Value::Null,
         Val::Boolean(b) => Value::Bool(*b),
         Val::Int(i) => Value::Int(*i),
-        Val::UInt(u) => Value::Int(*u as i64),
+        Val::UInt(u) => Value::Int(i64::try_from(*u).unwrap_or(i64::MAX)),
         Val::Double(d) => Value::Double(*d),
         Val::String(s) => Value::Str(s.clone()),
         Val::Bytes(_) => {
@@ -566,13 +562,7 @@ fn index_value<'e>(base: Ref<'e>, key: &Value) -> Result<Ref<'e>, EvalError> {
             }
         }
         Value::Double(n) if n.fract() == 0.0 && *n >= 0.0 => {
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "a whole non-negative authored index: past the usize range `as` \
-                          saturates, as before"
-            )]
-            let i = *n as usize;
+            let i = lute_core_span::num::f64_to_usize_saturating(*n);
             if i >= len {
                 return Err(out_of_bounds(i.to_string()));
             }
@@ -646,10 +636,6 @@ fn next_char_boundary(bytes: &[u8], i: usize) -> usize {
     (i + width).min(bytes.len())
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a percentage of an authored number: past the i64 range `as` saturates, as before"
-)]
 fn render_path(path: &str, format: Option<&str>, env: &Env<'_>) -> String {
     let mut segments = path.split('.');
     let Some(mut cur) = segments.next().and_then(|root| env.get(root)) else {
@@ -664,8 +650,14 @@ fn render_path(path: &str, format: Option<&str>, env: &Env<'_>) -> String {
     let cur = cur.as_value();
     match format {
         Some("%") => match cur.as_ref() {
-            Value::Int(n) => format!("{}%", (*n as f64 * 100.0).round() as i64),
-            Value::Double(n) => format!("{}%", (n * 100.0).round() as i64),
+            Value::Int(n) => format!(
+                "{}%",
+                lute_core_span::num::f64_to_i64_saturating((*n as f64 * 100.0).round())
+            ),
+            Value::Double(n) => format!(
+                "{}%",
+                lute_core_span::num::f64_to_i64_saturating((n * 100.0).round())
+            ),
             _ => "?".into(),
         },
         _ => render_scalar(&cur),

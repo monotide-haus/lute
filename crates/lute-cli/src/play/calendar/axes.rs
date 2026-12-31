@@ -62,16 +62,9 @@ pub(crate) fn parse_axis_flag(raw: &str) -> Result<(String, Vec<String>), String
     let spec = spec.trim();
     let values: Vec<String> = match spec.split_once("..") {
         Some((lo, hi)) => {
-            #[expect(
-                clippy::map_err_ignore,
-                reason = "the usage message says what is wrong; the `ParseIntError` text adds nothing"
-            )]
-            let bound = |s: &str| {
-                s.trim()
-                    .parse::<i64>()
-                    .map_err(|_| "a range's bounds are integers (`1..7`)")
+            let (Ok(lo), Ok(hi)) = (lo.trim().parse::<i64>(), hi.trim().parse::<i64>()) else {
+                return Err("a range's bounds are integers (`1..7`)".to_string());
             };
-            let (lo, hi) = (bound(lo)?, bound(hi)?);
             if lo > hi {
                 return Err("the range is empty: it starts after its end".to_string());
             }

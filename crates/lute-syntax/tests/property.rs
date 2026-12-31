@@ -65,26 +65,33 @@ fn generated_source(bytes: &[u8]) -> String {
     }
 }
 
+fn panic_payload(payload: &(dyn std::any::Any + Send)) -> &str {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        message
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.as_str()
+    } else {
+        "non-string panic payload"
+    }
+}
+
 fn check_source(source: &str) -> Result<(), String> {
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "the panic hook has already printed the payload; the property only records that the formatter panicked"
-    )]
     let first = catch_unwind(AssertUnwindSafe(|| {
         lute_syntax::format_source(source, &lute_syntax::FormatOptions::default())
     }))
-    .map_err(|_| "formatter panicked".to_string())?;
+    .map_err(|payload| format!("formatter panicked: {}", panic_payload(payload.as_ref())))?;
     let Ok(first) = first else {
         return Ok(());
     };
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "the panic hook has already printed the payload; the property only records that the formatter panicked"
-    )]
     let second = catch_unwind(AssertUnwindSafe(|| {
         lute_syntax::format_source(&first.text, &lute_syntax::FormatOptions::default())
     }))
-    .map_err(|_| "formatter panicked on its own output".to_string())?
+    .map_err(|payload| {
+        format!(
+            "formatter panicked on its own output: {}",
+            panic_payload(payload.as_ref())
+        )
+    })?
     .map_err(|error| format!("formatter rejected its own output: {error:?}"))?;
     if first.text != second.text {
         return Err(format!(

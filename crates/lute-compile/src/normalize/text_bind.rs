@@ -424,10 +424,6 @@ fn interpolate_params(
 /// The span of `text[start..end]` for a line text beginning at `text_span`
 /// (single-line: `line` is the text's, the character column and UTF-16
 /// offset advance by the prefix's own counts).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a position within one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-)]
 fn text_sub_span(text_span: Span, text: &str, start: usize, end: usize) -> Span {
     let (start, end) = (start.min(text.len()), end.min(text.len()));
     let u16_len = |s: &str| {
@@ -441,7 +437,8 @@ fn text_sub_span(text_span: Span, text: &str, start: usize, end: usize) -> Span 
         byte_start: text_span.byte_start + start,
         byte_end: text_span.byte_start + end,
         line: text_span.line,
-        column: text_span.column + prefix.chars().count() as u32,
+        column: text_span.column
+            + lute_core_span::num::usize_to_u32_saturating(prefix.chars().count()),
         utf16_range: (
             u16_start,
             u16_start + u16_len(text.get(start..end).unwrap_or("")),

@@ -145,6 +145,18 @@ pub struct GraphEdge {
     pub span: Option<Span>,
     pub evidence: Evidence,
 }
+
+/// Input describing a dependency edge to insert via [`SemanticGraph::edge`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct EdgeInput<K = String, R = String> {
+    pub source: NodeKey,
+    pub target: NodeKey,
+    pub kind: K,
+    pub reason: R,
+    pub file: Option<PathBuf>,
+    pub span: Option<Span>,
+    pub evidence: Evidence,
+}
 /// The complete semantic graph and its reverse adjacency index.
 #[derive(Clone, Debug, Default)]
 pub struct SemanticGraph {
@@ -202,30 +214,17 @@ impl SemanticGraph {
     }
 
     /// Add a dependency edge and reference both endpoint nodes.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "graph edges expose each provenance field explicitly"
-    )]
-    pub fn edge(
-        &mut self,
-        source: NodeKey,
-        target: NodeKey,
-        kind: impl Into<String>,
-        reason: impl Into<String>,
-        file: Option<PathBuf>,
-        span: Option<Span>,
-        evidence: Evidence,
-    ) {
-        self.reference(&source, file.as_deref(), span);
-        self.reference(&target, file.as_deref(), span);
+    pub fn edge<K: Into<String>, R: Into<String>>(&mut self, edge: EdgeInput<K, R>) {
+        self.reference(&edge.source, edge.file.as_deref(), edge.span);
+        self.reference(&edge.target, edge.file.as_deref(), edge.span);
         self.edges.push(GraphEdge {
-            source,
-            target,
-            kind: kind.into(),
-            reason: reason.into(),
-            file,
-            span,
-            evidence,
+            source: edge.source,
+            target: edge.target,
+            kind: edge.kind.into(),
+            reason: edge.reason.into(),
+            file: edge.file,
+            span: edge.span,
+            evidence: edge.evidence,
         });
     }
 

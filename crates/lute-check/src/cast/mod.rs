@@ -32,7 +32,7 @@ mod speaker;
 pub const E_CAST_UNKNOWN: &str = "E-CAST-UNKNOWN";
 
 pub use emotion::{W_CAST_ABSENT, check_emotions};
-pub use facts::{FactProducers, fact_producers, occasions_before};
+pub use facts::{FactProducerSite, FactProducers, fact_producers, occasions_before};
 pub use presence::{
     PresenceProject, UnitGuard, check_presence, judge_speaker_lines, reconcile_presence,
 };

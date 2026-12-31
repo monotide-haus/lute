@@ -1,6 +1,6 @@
 use super::{
-    Diagnostic, E_PATH_IDENT, E_STATE_COLLECTION, Layer, Literal, Meta, PendingPer, Precedence,
-    Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, engine_namespace,
+    Diagnostic, E_PATH_IDENT, E_STATE_COLLECTION, Layer, Literal, Meta, PendingPer, PerFamilySpec,
+    Precedence, Severity, Span, StateDecl, StateDeclRaw, Type, TypedMeta, engine_namespace,
     is_reserved_quest_path, meta_key_span, meta_line, meta_path_span, namespace_of, per_family,
     per_fault, per_members, scalar_default, sorted_members, state_decl_message,
     unknown_state_row_keys, yaml_key,
@@ -273,14 +273,16 @@ pub(crate) fn parse_state(
                                 Some(kind) => match per_members(&typed.rel_kinds, &kind) {
                                     Ok(members) => {
                                         let family = per_family(
-                                            path,
-                                            &kind,
-                                            &members,
-                                            sorted_members(&members),
+                                            PerFamilySpec {
+                                                path,
+                                                kind: &kind,
+                                                members: &members,
+                                                sorted: sorted_members(&members),
+                                                span: key_span,
+                                            },
                                             decl,
                                             raw.default,
                                             diags,
-                                            key_span,
                                         );
                                         typed.state.decls.insert_family(
                                             path.to_string(),

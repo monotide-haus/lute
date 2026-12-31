@@ -95,24 +95,12 @@ fn symbol_json(symbol: &lute_resolve::Symbol) -> serde_json::Value {
 
 fn parse_position(raw: &str) -> Result<(PathBuf, usize, usize), String> {
     let mut fields = raw.rsplitn(3, ':');
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "the usage message says what is wrong; the `ParseIntError` text adds nothing"
-    )]
-    let column = fields
-        .next()
-        .ok_or("missing column")?
-        .parse()
-        .map_err(|_| "column must be a positive integer")?;
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "the usage message says what is wrong; the `ParseIntError` text adds nothing"
-    )]
-    let line = fields
-        .next()
-        .ok_or("missing line")?
-        .parse()
-        .map_err(|_| "line must be a positive integer")?;
+    let Ok(column) = fields.next().ok_or("missing column")?.parse() else {
+        return Err("column must be a positive integer".into());
+    };
+    let Ok(line) = fields.next().ok_or("missing line")?.parse() else {
+        return Err("line must be a positive integer".into());
+    };
     let path = fields.next().ok_or("missing file")?;
     if line == 0 || column == 0 {
         return Err("line and column are one-based".into());

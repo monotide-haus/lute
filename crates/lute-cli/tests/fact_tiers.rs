@@ -435,7 +435,7 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
     let state = runtime.begin(run.seed.clone()).unwrap().0;
     let (state, _) = runtime
         .step(state, run.inputs[0].clone())
-        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+        .unwrap_or_else(|err| panic!("{}", err.1.message));
     let text = serde_json::to_string(&runtime.snapshot(&state)).unwrap();
     assert!(
         text.contains("\"questFacts\":{\"noted(ada)\":[\"audit\"]}"),
@@ -446,7 +446,7 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
         .unwrap();
     let (state, _) = runtime
         .step(restored, run.inputs[1].clone())
-        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+        .unwrap_or_else(|err| panic!("{}", err.1.message));
     let view = runtime.view(&state, true);
     assert!(view.quest_facts.is_empty(), "{:?}", view.quest_facts);
     assert!(!view.facts.contains("noted(ada)"), "{:?}", view.facts);
@@ -458,7 +458,7 @@ fn facts_tiers_15_a_restored_snapshot_clears_quest_facts() {
 fn rejected(runtime: &Runtime, state: &State, input: serde_json::Value, tier: &str) {
     let snapshot = |s: &State| serde_json::to_string(&runtime.snapshot(s)).unwrap();
     let before = snapshot(state);
-    let (after, why) = runtime
+    let (after, why) = *runtime
         .step(state.clone(), serde_json::from_value(input).unwrap())
         .unwrap_err();
     assert_eq!(why.code, "E-RUNTIME-INPUT", "{}", why.message);
@@ -537,7 +537,7 @@ fn facts_tiers_11_an_ownerless_host_write_or_starting_fact_is_refused() {
     let (_, output) = run
         .runtime
         .step(state, run.inputs[0].clone())
-        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+        .unwrap_or_else(|err| panic!("{}", err.1.message));
     assert!(matches!(output.await_, Await::Idle), "{:?}", output.await_);
 }
 
@@ -636,7 +636,7 @@ fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
     let (state, output) = run
         .runtime
         .step(state, run.inputs[0].clone())
-        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+        .unwrap_or_else(|err| panic!("{}", err.1.message));
     let Await::Bridge { request, .. } = output.await_ else {
         panic!("expected a bridge await, got {:?}", output.await_);
     };
@@ -654,7 +654,7 @@ fn facts_tiers_12_a_bridge_answer_writes_what_its_call_can_hold() {
     let (_, output) = run
         .runtime
         .step(state, good)
-        .unwrap_or_else(|(_, r)| panic!("{}", r.message));
+        .unwrap_or_else(|err| panic!("{}", err.1.message));
     assert!(matches!(output.await_, Await::Idle), "{:?}", output.await_);
 }
 

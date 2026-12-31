@@ -569,13 +569,7 @@ impl Eval<'_, '_> {
                 Value::Double(d)
                     if d.is_finite() && d >= i64::MIN as f64 && d < (i64::MAX as f64) + 1.0 =>
                 {
-                    #[expect(
-                        clippy::cast_possible_truncation,
-                        reason = "in the i64 range (checked by the guard); `as` drops the \
-                                  fraction, which is CEL `int()`"
-                    )]
-                    let n = d as i64;
-                    Value::Int(n)
+                    Value::Int(lute_core_span::num::f64_to_i64_saturating(d))
                 }
                 Value::Error(e) => Value::Error(e),
                 _ => Value::Error("int() expects a number".into()),

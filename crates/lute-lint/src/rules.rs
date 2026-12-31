@@ -890,16 +890,14 @@ fn opt_num(m: &yaml_serde::Mapping, key: &str) -> Option<f64> {
         .and_then(yaml_serde::Value::as_f64)
 }
 
+fn f64_to_u32_saturating(n: f64) -> u32 {
+    u32::try_from(lute_core_span::num::f64_to_u64_saturating(n)).unwrap_or(u32::MAX)
+}
+
 fn opt_str<'a>(m: &'a yaml_serde::Mapping, key: &str) -> Option<&'a str> {
     m.get(yaml_serde::Value::from(key)).and_then(|v| v.as_str())
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a numeric rule option: a fraction truncates and a negative or oversize value \
-              saturates (`as`), as before"
-)]
 fn eval_emotion_distribution(
     rule: &ResolvedRule,
     severity: Severity,
@@ -908,8 +906,8 @@ fn eval_emotion_distribution(
     let opts = &rule.options;
     let domain = opt_str(opts, "domain").unwrap_or("emotion").to_string();
     let pair_with = opt_str(opts, "pairWith").map(str::to_string);
-    let min_lines = opt_num(opts, "minLines").unwrap_or(10.0) as u32;
-    let run_max = opt_num(opts, "runMax").unwrap_or(3.0) as u32;
+    let min_lines = f64_to_u32_saturating(opt_num(opts, "minLines").unwrap_or(10.0));
+    let run_max = f64_to_u32_saturating(opt_num(opts, "runMax").unwrap_or(3.0));
     let streak_avg_min = opt_num(opts, "streakAvgMin").unwrap_or(1.5);
     let max_share = opt_num(opts, "maxShare").unwrap_or(0.4);
     let code = diagnostic_code(&rule.id);
@@ -958,10 +956,6 @@ fn eval_emotion_distribution(
     out
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a percentage for the message: past the i64 range `as` saturates, as before"
-)]
 fn report_axis(
     reasons: &mut Vec<String>,
     axis_name: &str,
@@ -973,29 +967,23 @@ fn report_axis(
     if ax.run > run_max {
         reasons.push(format!("{}-run={} (cap {})", axis_name, ax.run, run_max));
     }
-    if ax.streakAvg < streak_avg_min {
+    if ax.streak_avg < streak_avg_min {
         reasons.push(format!(
             "{}-streakAvg={:.2} (floor {})",
-            axis_name, ax.streakAvg, streak_avg_min
+            axis_name, ax.streak_avg, streak_avg_min
         ));
     }
     if ax.top.share > max_share {
         reasons.push(format!(
             "{}-share={}% (cap {}%)",
             axis_name,
-            (ax.top.share * 100.0).round() as i64,
-            (max_share * 100.0).round() as i64,
+            lute_core_span::num::f64_to_i64_saturating((ax.top.share * 100.0).round()),
+            lute_core_span::num::f64_to_i64_saturating((max_share * 100.0).round()),
         ));
     }
     let _ = ax.top.value; // reserved for a future dominance-detail message
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a numeric rule option or a percentage for the message: a fraction truncates and a \
-              negative or oversize value saturates (`as`), as before"
-)]
 fn eval_variant_composition(
     rule: &ResolvedRule,
     severity: Severity,
@@ -1004,9 +992,9 @@ fn eval_variant_composition(
     let opts = &rule.options;
     let attr = opt_str(opts, "attr").unwrap_or("variant").to_string();
     let group_by = opt_str(opts, "groupBy").map(str::to_string);
-    let min_per_group = opt_num(opts, "minPerGroup").unwrap_or(2.0) as u32;
+    let min_per_group = f64_to_u32_saturating(opt_num(opts, "minPerGroup").unwrap_or(2.0));
     let min_share = opt_num(opts, "minShare").unwrap_or(0.0);
-    let min_lines = opt_num(opts, "minLines").unwrap_or(10.0) as u32;
+    let min_lines = f64_to_u32_saturating(opt_num(opts, "minLines").unwrap_or(10.0));
     let code = diagnostic_code(&rule.id);
 
     // Inert if no line in the document carries the tracked attr (spec §7).
@@ -1046,7 +1034,7 @@ fn eval_variant_composition(
             if sp.lines < min_lines {
                 continue;
             }
-            let share = sp.attrShare.get(&attr).copied().unwrap_or(0.0);
+            let share = sp.attr_share.get(&attr).copied().unwrap_or(0.0);
             if share < min_share {
                 out.push(Finding {
                     code: code.clone(),
@@ -1055,8 +1043,8 @@ fn eval_variant_composition(
                         "speaker `{}`: {} share {}% below floor {}%",
                         sp.speaker,
                         attr,
-                        (share * 100.0).round() as i64,
-                        (min_share * 100.0).round() as i64,
+                        lute_core_span::num::f64_to_i64_saturating((share * 100.0).round()),
+                        lute_core_span::num::f64_to_i64_saturating((min_share * 100.0).round()),
                     ),
                     span: sp.first_line_span,
                     related: Vec::new(),
@@ -1237,11 +1225,11 @@ fn section_value(s: &SectionRow) -> Value {
     let mut m = BTreeMap::new();
     m.insert("index".into(), int(s.index));
     m.insert("title".into(), Value::Str(s.title.clone()));
-    m.insert("dialogueLines".into(), int(s.dialogueLines));
+    m.insert("dialogueLines".into(), int(s.dialogue_lines));
     m.insert("words".into(), int(s.words));
     m.insert(
         "firstStagingTag".into(),
-        Value::Str(s.firstStagingTag.clone()),
+        Value::Str(s.first_staging_tag.clone()),
     );
     m.insert("kind".into(), Value::Str(s.kind.clone()));
     Value::Map(m)
@@ -1250,16 +1238,16 @@ fn section_value(s: &SectionRow) -> Value {
 fn scene_value(s: &SceneRow) -> Value {
     let mut m = BTreeMap::new();
     m.insert("kind".into(), Value::Str(s.kind.clone()));
-    m.insert("dialogueLines".into(), int(s.dialogueLines));
+    m.insert("dialogueLines".into(), int(s.dialogue_lines));
     m.insert("words".into(), int(s.words));
-    m.insert("bodyNodes".into(), int(s.bodyNodes));
+    m.insert("bodyNodes".into(), int(s.body_nodes));
     m.insert("directives".into(), int(s.directives));
     m.insert("sets".into(), int(s.sets));
     m.insert("choices".into(), int(s.choices));
     m.insert("sections".into(), int(s.sections));
-    m.insert("maxLineWords".into(), int(s.maxLineWords));
-    m.insert("avgLineWords".into(), num(s.avgLineWords));
-    m.insert("dialogueRatio".into(), num(s.dialogueRatio));
+    m.insert("maxLineWords".into(), int(s.max_line_words));
+    m.insert("avgLineWords".into(), num(s.avg_line_words));
+    m.insert("dialogueRatio".into(), num(s.dialogue_ratio));
     Value::Map(m)
 }
 
@@ -1274,7 +1262,7 @@ fn speaker_value(s: &SpeakerRow) -> Value {
     }
     m.insert("axis".into(), Value::Map(axis));
     let mut share = BTreeMap::new();
-    for (k, v) in &s.attrShare {
+    for (k, v) in &s.attr_share {
         share.insert(k.clone(), num(*v));
     }
     m.insert("attrShare".into(), Value::Map(share));
@@ -1284,9 +1272,9 @@ fn speaker_value(s: &SpeakerRow) -> Value {
 fn axis_value(ax: &AxisStats) -> Value {
     let mut m = BTreeMap::new();
     m.insert("run".into(), int(ax.run));
-    m.insert("runValue".into(), Value::Str(ax.runValue.clone()));
+    m.insert("runValue".into(), Value::Str(ax.run_value.clone()));
     m.insert("streaks".into(), int(ax.streaks));
-    m.insert("streakAvg".into(), num(ax.streakAvg));
+    m.insert("streakAvg".into(), num(ax.streak_avg));
     m.insert("distinct".into(), int(ax.distinct));
     m.insert("top".into(), top_value(&ax.top));
     Value::Map(m)
@@ -1313,12 +1301,12 @@ fn project_value(p: &ProjectRow) -> Value {
     let mut m = BTreeMap::new();
     m.insert("scenes".into(), int(p.scenes));
     let mut sw = BTreeMap::new();
-    sw.insert("min".into(), num(p.sceneWords.min));
-    sw.insert("max".into(), num(p.sceneWords.max));
-    sw.insert("mean".into(), num(p.sceneWords.mean));
-    sw.insert("stddev".into(), num(p.sceneWords.stddev));
+    sw.insert("min".into(), num(p.scene_words.min));
+    sw.insert("max".into(), num(p.scene_words.max));
+    sw.insert("mean".into(), num(p.scene_words.mean));
+    sw.insert("stddev".into(), num(p.scene_words.stddev));
     m.insert("sceneWords".into(), Value::Map(sw));
-    m.insert("spreadRatio".into(), num(p.spreadRatio));
+    m.insert("spreadRatio".into(), num(p.spread_ratio));
     Value::Map(m)
 }
 

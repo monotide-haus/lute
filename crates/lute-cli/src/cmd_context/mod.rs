@@ -54,34 +54,19 @@ pub(crate) struct ContextOptions<'a> {
 /// document diagnostics (`fold_env` is pure/total). Exit `0` on success, `1` on
 /// a capability-resolution error, `2` when the file cannot be read.
 pub(crate) fn run_context(opts: &ContextOptions<'_>) -> ExitCode {
-    let ContextOptions {
-        file,
-        json,
-        providers,
-        project,
-        permission_profile,
-        node,
-        at,
-        max_items,
-        ref scripts,
-    } = *opts;
-    if let Err(error) = scripts.require_scripts() {
+    if let Err(error) = opts.scripts.require_scripts() {
         return envelope::fail(error);
     }
-    if node.is_some() || at.is_some() {
-        return run_task_context(
-            file,
-            json,
-            providers,
-            project,
-            permission_profile,
-            node,
-            at,
-            max_items,
-            scripts,
-        );
+    if opts.node.is_some() || opts.at.is_some() {
+        return run_task_context(opts);
     }
-    run_authoring_context(file, json, providers, project, permission_profile)
+    run_authoring_context(
+        opts.file,
+        opts.json,
+        opts.providers,
+        opts.project,
+        opts.permission_profile,
+    )
 }
 
 fn run_authoring_context(

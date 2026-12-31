@@ -1,3 +1,5 @@
+pub mod num;
+
 use serde::{Deserialize, Serialize};
 
 /// Precomputed line-start table for byte <-> (line, col, utf16) mapping.
@@ -49,10 +51,6 @@ impl<'a> TextIndex<'a> {
         }
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a line of one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-    )]
     pub fn position(&self, byte: usize) -> Position {
         let line_ix = self.line_of(byte);
         let line_start = self.line_starts[line_ix];
@@ -62,7 +60,7 @@ impl<'a> TextIndex<'a> {
             (n + 1, u + units)
         });
         Position {
-            line: line_ix as u32 + 1,
+            line: num::usize_to_u32_saturating(line_ix).saturating_add(1),
             column: chars + 1,
             utf16_col,
         }
@@ -125,10 +123,6 @@ impl SpanCursor<'_, '_> {
 
     /// Move to `byte`: its 1-based line and character column, and the
     /// UTF-16 units before it.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a line of one source text: `Span` positions are `u32`, and a text over 4 GiB wraps, as before"
-    )]
     fn seek(&mut self, byte: usize) -> (u32, u32, u32) {
         let line_ix = self.idx.line_of(byte);
         if line_ix != self.line_ix || byte < self.byte {
@@ -142,7 +136,11 @@ impl SpanCursor<'_, '_> {
             self.utf16 += u32::try_from(c.len_utf16()).expect("a char is 1 or 2 UTF-16 units");
         }
         self.byte = byte;
-        (line_ix as u32 + 1, self.chars + 1, self.utf16)
+        (
+            num::usize_to_u32_saturating(line_ix).saturating_add(1),
+            self.chars + 1,
+            self.utf16,
+        )
     }
 }
 

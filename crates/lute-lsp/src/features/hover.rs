@@ -812,12 +812,9 @@ mod tests {
         snap
     }
 
+    /// Hovering the `characterId` segment names the segment and its provider ref.
     #[test]
-    #[expect(
-        non_snake_case,
-        reason = "the brief-specified name mirrors the `characterId` segment"
-    )]
-    fn hover_characterId_segment() {
+    fn hover_character_id_segment() {
         // Cursor on `marina` → segment idx 1 (characterId, providerRef character).
         let text = "## Shot 1.\n::portrait{assetId=\"CH.marina.waitress.delighted.3\"}\n";
         let doc = parsed(text);

@@ -1,19 +1,19 @@
 use lute_core_span::Evidence;
 use lute_model::impact::{ImpactTarget, query_graph};
-use lute_semantic::{NodeKey, NodeKind, SemanticGraph};
+use lute_semantic::{EdgeInput, NodeKey, NodeKind, SemanticGraph};
 
 fn graph_with(edges: &[(NodeKey, NodeKey, &str, Evidence)]) -> SemanticGraph {
     let mut graph = SemanticGraph::default();
     for (source, target, kind, evidence) in edges {
-        graph.edge(
-            source.clone(),
-            target.clone(),
-            *kind,
-            format!("{kind} dependency"),
-            None,
-            None,
-            evidence.clone(),
-        );
+        graph.edge(EdgeInput {
+            source: source.clone(),
+            target: target.clone(),
+            kind: *kind,
+            reason: format!("{kind} dependency"),
+            file: None,
+            span: None,
+            evidence: evidence.clone(),
+        });
     }
     graph.outgoing.clear();
     for (index, edge) in graph.edges.iter().enumerate() {
@@ -29,15 +29,15 @@ fn graph_with(edges: &[(NodeKey, NodeKey, &str, Evidence)]) -> SemanticGraph {
 fn graph_with_reasons(edges: &[(NodeKey, NodeKey, &str, &str, Evidence)]) -> SemanticGraph {
     let mut graph = SemanticGraph::default();
     for (source, target, kind, reason, evidence) in edges {
-        graph.edge(
-            source.clone(),
-            target.clone(),
-            *kind,
-            *reason,
-            None,
-            None,
-            evidence.clone(),
-        );
+        graph.edge(EdgeInput {
+            source: source.clone(),
+            target: target.clone(),
+            kind: *kind,
+            reason: *reason,
+            file: None,
+            span: None,
+            evidence: evidence.clone(),
+        });
     }
     graph.outgoing.clear();
     for (index, edge) in graph.edges.iter().enumerate() {

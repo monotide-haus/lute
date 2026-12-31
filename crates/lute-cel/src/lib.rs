@@ -576,11 +576,9 @@ pub fn parse_slot(
     let prepared = substitute_dsl_tokens(raw);
     match parse_prepared(&prepared) {
         Parsed::Expr(expr) => {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "existing wrapping handle behaviour kept in 0.49.1; arena exhaustion is a separate behaviour change"
-            )]
-            let h = CelAstHandle(arena.asts.len() as u32);
+            let h = CelAstHandle(lute_core_span::num::usize_to_u32_saturating(
+                arena.asts.len(),
+            ));
             arena.asts.push(expr);
             Ok(h)
         }
@@ -723,11 +721,9 @@ pub fn parse_slot_marked_refs(arena: &mut CelArena, raw: &str) -> Option<CelAstH
     let prepared = substitute_marking_refs(raw);
     match parse_prepared(&prepared) {
         Parsed::Expr(expr) => {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "existing wrapping handle behaviour kept in 0.49.1; arena exhaustion is a separate behaviour change"
-            )]
-            let h = CelAstHandle(arena.asts.len() as u32);
+            let h = CelAstHandle(lute_core_span::num::usize_to_u32_saturating(
+                arena.asts.len(),
+            ));
             arena.asts.push(expr);
             Some(h)
         }
