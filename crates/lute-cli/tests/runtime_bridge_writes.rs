@@ -67,12 +67,12 @@ fn step(runtime: &Runtime, state: &State, value: Json) -> (State, Output) {
             state.clone(),
             serde_json::from_value::<Input>(value).unwrap(),
         )
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message))
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message))
 }
 
 fn refused(runtime: &Runtime, state: &State, value: Json) -> Rejected {
     let before = serde_json::to_string(&runtime.snapshot(state)).unwrap();
-    let (after, rejected) = runtime
+    let (after, rejected) = *runtime
         .step(
             state.clone(),
             serde_json::from_value::<Input>(value).unwrap(),

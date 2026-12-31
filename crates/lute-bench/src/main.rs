@@ -231,18 +231,10 @@ fn parse_args(args: Vec<String>) -> Result<Config, String> {
             "--root" => root = PathBuf::from(value("--root", &mut args)?),
             "--tier" => tier = value("--tier", &mut args)?,
             "--phase" => phase = value("--phase", &mut args)?,
-            #[expect(
-                clippy::map_err_ignore,
-                reason = "the usage message says what is wrong; the `ParseIntError` text adds nothing"
-            )]
-            "--samples" => {
-                samples = value("--samples", &mut args)?
-                    .parse()
-                    .map_err(|_| "--samples must be a positive integer".to_string())?;
-                if samples == 0 {
-                    return Err("--samples must be a positive integer".to_string());
-                }
-            }
+            "--samples" => match value("--samples", &mut args)?.parse() {
+                Ok(n) if n > 0 => samples = n,
+                _ => return Err("--samples must be a positive integer".to_string()),
+            },
             "--json" => json = value("--json", &mut args)?,
             "--help" | "-h" => {
                 println!("{USAGE}");

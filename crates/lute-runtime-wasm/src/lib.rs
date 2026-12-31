@@ -119,7 +119,10 @@ impl Program {
         };
         match self.runtime.step(state.inner.clone(), input) {
             Ok((state, output)) => StepResult::success(state, output),
-            Err((state, rejected)) => StepResult::step_failure(State { inner: state }, rejected),
+            Err(boxed) => {
+                let (state, rejected) = *boxed;
+                StepResult::step_failure(State { inner: state }, rejected)
+            }
         }
     }
 

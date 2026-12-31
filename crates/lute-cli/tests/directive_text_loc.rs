@@ -395,7 +395,7 @@ fn the_plugin_record_renders_its_text_attributes() {
         serde_json::from_value(json!({"type": "raiseOccasion", "occasion": "hall"})).unwrap();
     let (_, output) = runtime
         .step(state, input)
-        .unwrap_or_else(|(_, rejected)| panic!("{} {}", rejected.code, rejected.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let plugin = output
         .events
         .into_iter()
@@ -483,7 +483,7 @@ fn the_bridge_await_carries_rendered_text_attributes() {
         serde_json::from_value(json!({"type": "raiseOccasion", "occasion": "hall"})).unwrap();
     let (state, _) = runtime
         .step(state, input)
-        .unwrap_or_else(|(_, rejected)| panic!("{} {}", rejected.code, rejected.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let awaited = serde_json::to_value(state.current_await()).unwrap();
     assert_eq!(awaited["type"], "awaitBridge", "{awaited}");
     assert_eq!(

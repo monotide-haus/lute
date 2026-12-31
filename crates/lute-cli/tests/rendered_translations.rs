@@ -151,7 +151,7 @@ fn line_records(out: &Path) -> Vec<Json> {
         serde_json::from_value(json!({"type": "raiseOccasion", "occasion": "tally"})).unwrap();
     let (_, output) = runtime
         .step(state, input)
-        .unwrap_or_else(|(_, rejected)| panic!("{} {}", rejected.code, rejected.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     output
         .events
         .into_iter()

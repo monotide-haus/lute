@@ -243,8 +243,13 @@ fn snapshot_part(part: usize) {
             let mut state = restored;
             for ((input, _, _), expected) in driven.points.iter().zip(&outputs).skip(k + 1) {
                 let input = input.clone().expect("only begin has no input");
-                let (next, output) = runtime.step(state, input).unwrap_or_else(|(_, r)| {
-                    panic!("{} @{k}: {} {}", script.display(), r.code, r.message)
+                let (next, output) = runtime.step(state, input).unwrap_or_else(|err| {
+                    panic!(
+                        "{} @{k}: {} {}",
+                        script.display(),
+                        err.1.code,
+                        err.1.message
+                    )
                 });
                 assert_eq!(&json(&output), expected, "{} @{k}", script.display());
                 state = next;
@@ -342,7 +347,7 @@ fn suspended_hub(run: &ScriptRun) -> (State, u64, Vec<(String, String)>) {
     let (state, output) = run
         .runtime
         .step(state, run.inputs[0].clone())
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let Await::Choice { request, menu } = output.await_ else {
         panic!("snapshot-hub's first raise does not await a choice: {output:?}");
     };
@@ -402,9 +407,10 @@ fn rejected_inputs_leave_the_state_unchanged() {
     ];
     for (state, input, code) in cases {
         let before = serde_json::to_string(&runtime.snapshot(state)).unwrap();
-        let Err((returned, rejected)) = runtime.step(state.clone(), input.clone()) else {
+        let Err(err) = runtime.step(state.clone(), input.clone()) else {
             panic!("{input:?} was accepted");
         };
+        let (returned, rejected) = *err;
         assert_eq!(rejected.code, code, "{input:?}: {}", rejected.message);
         assert_eq!(
             serde_json::to_string(&runtime.snapshot(&returned)).unwrap(),
@@ -442,7 +448,7 @@ fn first_choice(run: &ScriptRun) -> (State, u64, lute_runtime::runtime::MenuAwai
     let (state, output) = run
         .runtime
         .step(state, run.inputs[0].clone())
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let Await::Choice { request, menu } = output.await_ else {
         panic!("the first raise does not await a choice: {output:?}");
     };
@@ -467,7 +473,7 @@ fn a_save_in_a_loops_second_iteration_resumes_identically() {
     assert_eq!((menu.id.as_str(), request), ("again", 1));
     let (second, output) = runtime
         .step(first, choose("yes", 1))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let Await::Choice { request, menu } = &output.await_ else {
         panic!("the second iteration does not await the branch: {output:?}");
     };
@@ -482,10 +488,10 @@ fn a_save_in_a_loops_second_iteration_resumes_identically() {
         .unwrap_or_else(|r| panic!("{} {}", r.code, r.message));
     let (_, resumed) = runtime
         .step(restored, choose("no", 2))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let (_, straight) = runtime
         .step(second, choose("no", 2))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     assert_eq!(json(&resumed), json(&straight));
     let lines: Vec<String> = records(&resumed)
         .filter(|(_, r)| r["kind"] == "line")
@@ -512,7 +518,7 @@ fn a_save_after_leaving_a_hub_resumes_identically() {
     assert_eq!((menu.id.as_str(), request), ("desk", 1));
     let (after, output) = runtime
         .step(first, choose("take", 1))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let Await::Choice { request, menu } = &output.await_ else {
         panic!("leaving the hub does not await the branch after it: {output:?}");
     };
@@ -532,10 +538,10 @@ fn a_save_after_leaving_a_hub_resumes_identically() {
         .unwrap_or_else(|r| panic!("{} {}", r.code, r.message));
     let (_, resumed) = runtime
         .step(restored, choose("done", 2))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let (_, straight) = runtime
         .step(after, choose("done", 2))
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     assert_eq!(json(&resumed), json(&straight));
 }
 
@@ -550,7 +556,7 @@ fn a_timeout_chooses_the_default() {
     let (timed_out, by_timeout) = run
         .runtime
         .step(state.clone(), Input::Timeout { request })
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let (chosen, by_choice) = run
         .runtime
         .step(
@@ -560,7 +566,7 @@ fn a_timeout_chooses_the_default() {
                 option: "wait".into(),
             },
         )
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     assert_eq!(json(&by_timeout), json(&by_choice));
     let world =
         |state: &State| serde_json::to_value(run.runtime.snapshot(state)).unwrap()["world"].clone();
@@ -593,9 +599,10 @@ fn a_timeout_is_refused_off_a_timed_choice() {
     ];
     for (run, state, input, code) in cases {
         let before = serde_json::to_string(&run.runtime.snapshot(state)).unwrap();
-        let Err((returned, rejected)) = run.runtime.step(state.clone(), input.clone()) else {
+        let Err(err) = run.runtime.step(state.clone(), input.clone()) else {
             panic!("{input:?} was accepted");
         };
+        let (returned, rejected) = *err;
         assert_eq!(rejected.code, code, "{input:?}: {}", rejected.message);
         assert_eq!(
             serde_json::to_string(&run.runtime.snapshot(&returned)).unwrap(),
@@ -668,7 +675,7 @@ fn the_stage_follows_the_staging_records() {
                 option: "yes".into(),
             },
         )
-        .unwrap_or_else(|(_, r)| panic!("{} {}", r.code, r.message));
+        .unwrap_or_else(|err| panic!("{} {}", err.1.code, err.1.message));
     let end = runtime.stage(&after);
     assert_eq!(end.bg, stage.bg, "the background stays");
     assert!(end.music.is_none(), "a `stops` member ends the music");

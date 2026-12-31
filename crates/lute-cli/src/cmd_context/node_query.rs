@@ -10,26 +10,23 @@ use lute_semantic::{GraphEdge, NodeKey, NodeKind, SemanticGraph};
 
 use super::position::run_position_context;
 use super::query_outline::node_outline;
-use super::{E_CONTEXT_TARGET, refuse_query};
+use super::{ContextOptions, E_CONTEXT_TARGET, refuse_query};
 use crate::cmd_constraints::ScriptSelection;
 use crate::envelope::{self, CliError, Outcome, outputs};
 use crate::project::{model_cli_error_with_message, resolve_project};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "CLI flags are kept explicit at the command boundary"
-)]
-pub(crate) fn run_task_context(
-    file: &Path,
-    json: bool,
-    providers: Option<&Path>,
-    project: Option<&Path>,
-    permission_profile: Option<&str>,
-    target: Option<&str>,
-    at: Option<&str>,
-    max_items: usize,
-    scripts: &ScriptSelection<'_>,
-) -> ExitCode {
+pub(crate) fn run_task_context(opts: &ContextOptions<'_>) -> ExitCode {
+    let ContextOptions {
+        file,
+        json,
+        providers,
+        project,
+        permission_profile,
+        node: target,
+        at,
+        max_items,
+        ref scripts,
+    } = *opts;
     if let Some(spec) = at {
         return run_position_context(file, json, providers, project, permission_profile, spec);
     }

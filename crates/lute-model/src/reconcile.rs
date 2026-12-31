@@ -198,6 +198,22 @@ pub fn compute_conn_fixpoint(
     }
 }
 
+/// Per-root node-to-span index produced by [`reconcile_collected`].
+pub type RootNodeSpans = BTreeMap<PathBuf, Vec<(lute_check::connectivity::NodeId, Span)>>;
+
+/// Per-root converged fact environment produced by [`reconcile_collected`].
+pub type RootFactEnvs = BTreeMap<PathBuf, lute_check::FactEnv>;
+
+/// Positional outputs of [`reconcile_collected`]: per-file check results,
+/// project-wide diagnostics, per-root node spans, and per-root fact
+/// environments.
+pub type ReconciledTuple = (
+    Vec<(PathBuf, lute_check::CheckResult)>,
+    Vec<(PathBuf, Diagnostic)>,
+    RootNodeSpans,
+    RootFactEnvs,
+);
+
 /// Reconcile the per-root project analysis over ALREADY-COLLECTED docs
 /// ([`collect_project_docs`]): run each resolved root's `<quest id>`
 /// uniqueness pass (dsl 0.2.0 §6.3, [`lute_check::check_project_quest_ids`]),
@@ -226,41 +242,23 @@ pub fn compute_conn_fixpoint(
 /// [`collect_project_docs`]: crate::project::collect_project_docs
 /// [`reconciled_project_results`]: crate::project::gate::reconciled_project_results
 /// [`run_check_project`]: crate::cmd_check_project::run_check_project
-#[expect(
-    clippy::type_complexity,
-    reason = "the four results are separate outputs the callers destructure by position"
-)]
 pub fn reconcile_collected(
     file_results: Vec<(PathBuf, lute_check::CheckResult)>,
     by_root: &ByRoot,
     wip: bool,
-) -> (
-    Vec<(PathBuf, lute_check::CheckResult)>,
-    Vec<(PathBuf, Diagnostic)>,
-    BTreeMap<PathBuf, Vec<(lute_check::connectivity::NodeId, Span)>>,
-    BTreeMap<PathBuf, lute_check::FactEnv>,
-) {
+) -> ReconciledTuple {
     reconcile_collected_with(file_results, by_root, wip, BTreeMap::new())
 }
 
 /// [`reconcile_collected`] with each root's reach fixpoint already computed
 /// (by the model's scenario assembly, on the same inputs): a root found in
 /// `fixpoints` is not computed again (spec 0.53.0 §3.10).
-#[expect(
-    clippy::type_complexity,
-    reason = "the four results are separate outputs the callers destructure by position"
-)]
 pub(crate) fn reconcile_collected_with(
     mut file_results: Vec<(PathBuf, lute_check::CheckResult)>,
     by_root: &ByRoot,
     wip: bool,
     mut fixpoints: BTreeMap<PathBuf, ConnFixpoint>,
-) -> (
-    Vec<(PathBuf, lute_check::CheckResult)>,
-    Vec<(PathBuf, Diagnostic)>,
-    BTreeMap<PathBuf, Vec<(lute_check::connectivity::NodeId, Span)>>,
-    BTreeMap<PathBuf, lute_check::FactEnv>,
-) {
+) -> ReconciledTuple {
     crate::stats::count_reconciliation();
     let mut project_diags = Vec::new();
     // T11: every ENTRY-DEPENDENT, RUN/USER-TIER read at a NON-TAINTED scene

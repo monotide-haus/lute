@@ -16,7 +16,7 @@ use lute_manifest::relations::KindShape;
 use lute_syntax::datalog::{BodyLiteral, RuleAtom, RuleTerm};
 
 use crate::{ModelDocument, ProjectModel};
-use lute_semantic::{NodeKey, NodeKind, SemanticGraph, fact_node, format_fact};
+use lute_semantic::{EdgeInput, NodeKey, NodeKind, SemanticGraph, fact_node, format_fact};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Value {
@@ -152,17 +152,19 @@ pub fn add_derivations(graph: &mut SemanticGraph, model: &ProjectModel) {
             );
             graph.reference(&head_node, Some(&source.file), Some(source.span));
             let reason = rule_reason(source, &env);
+            let ctx = AtomEdgeContext {
+                source,
+                head: &head_node,
+                reason: &reason,
+                env: &env,
+            };
             for literal in &source.rule.body {
                 match literal {
                     BodyLiteral::Pos(atom) | BodyLiteral::Neg(atom) => {
-                        add_atom_edge(
-                            graph, &mut seen, source, atom, &head_node, &reason, false, &env,
-                        );
+                        add_atom_edge(graph, &mut seen, &ctx, atom, false);
                     }
                     BodyLiteral::Count { atom, .. } => {
-                        add_atom_edge(
-                            graph, &mut seen, source, atom, &head_node, &reason, true, &env,
-                        );
+                        add_atom_edge(graph, &mut seen, &ctx, atom, true);
                     }
                     BodyLiteral::Guard { cel, .. } => {
                         add_guard_edges(graph, &mut seen, source, cel, &head_node, &reason);
@@ -531,37 +533,39 @@ fn expand_pattern(
         })
         .collect()
 }
-#[expect(
-    clippy::too_many_arguments,
-    reason = "edge construction keeps the rule provenance fields explicit"
-)]
+struct AtomEdgeContext<'a> {
+    source: &'a RuleSource,
+    head: &'a NodeKey,
+    reason: &'a str,
+    env: &'a Bindings,
+}
+
 fn add_atom_edge(
     graph: &mut SemanticGraph,
     seen: &mut BTreeSet<EdgeKey>,
-    source: &RuleSource,
+    ctx: &AtomEdgeContext<'_>,
     atom: &RuleAtom,
-    head: &NodeKey,
-    reason: &str,
     counted: bool,
-    env: &Bindings,
 ) {
-    let Some(pattern) = symbolic_atom(atom, env) else {
+    let Some(pattern) = symbolic_atom(atom, ctx.env) else {
         return;
     };
     let terms: Vec<FactTerm> = pattern.args.iter().map(|a| a.term.clone()).collect();
     let source_node = fact_node(&pattern.relation, &terms);
     let reason = if counted {
         format!(
-            "{reason}; dependency: count({})",
+            "{}; dependency: count({})",
+            ctx.reason,
             format_fact(&pattern.relation, &terms)
         )
     } else {
         format!(
-            "{reason}; dependency: {}",
+            "{}; dependency: {}",
+            ctx.reason,
             format_fact(&pattern.relation, &terms)
         )
     };
-    let evidence = if rule_head_param_heuristic(&source.rule)
+    let evidence = if rule_head_param_heuristic(&ctx.source.rule)
         || terms.iter().any(|term| matches!(term, FactTerm::Param(_)))
     {
         Evidence::Heuristic
@@ -571,12 +575,14 @@ fn add_atom_edge(
     add_edge(
         graph,
         seen,
-        source_node,
-        head.clone(),
-        reason,
-        source.file.clone(),
-        source.span,
-        evidence,
+        DerivationEdge {
+            source: source_node,
+            target: ctx.head.clone(),
+            reason,
+            file: ctx.source.file.clone(),
+            span: ctx.source.span,
+            evidence,
+        },
     );
 }
 
@@ -619,12 +625,14 @@ fn add_guard_edges(
         add_edge(
             graph,
             seen,
-            NodeKey::new(NodeKind::State, read.path.clone()),
-            head.clone(),
-            format!("{reason}; guard: cel(\"{cel}\") reads {}", read.path),
-            source.file.clone(),
-            source.span,
-            Evidence::Proven,
+            DerivationEdge {
+                source: NodeKey::new(NodeKind::State, read.path.clone()),
+                target: head.clone(),
+                reason: format!("{reason}; guard: cel(\"{cel}\") reads {}", read.path),
+                file: source.file.clone(),
+                span: source.span,
+                evidence: Evidence::Proven,
+            },
         );
     }
     for query in feed.queries {
@@ -640,20 +648,22 @@ fn add_guard_edges(
         add_edge(
             graph,
             seen,
-            node,
-            head.clone(),
-            format!("{reason}; guard: {cel}"),
-            source.file.clone(),
-            source.span,
-            if query
-                .pattern
-                .args
-                .iter()
-                .any(|arg| matches!(arg.term, FactTerm::Param(_)))
-            {
-                Evidence::Heuristic
-            } else {
-                Evidence::Proven
+            DerivationEdge {
+                source: node,
+                target: head.clone(),
+                reason: format!("{reason}; guard: {cel}"),
+                file: source.file.clone(),
+                span: source.span,
+                evidence: if query
+                    .pattern
+                    .args
+                    .iter()
+                    .any(|arg| matches!(arg.term, FactTerm::Param(_)))
+                {
+                    Evidence::Heuristic
+                } else {
+                    Evidence::Proven
+                },
             },
         );
     }
@@ -679,38 +689,34 @@ struct EdgeKey {
     end: usize,
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "edge construction keeps the graph provenance fields explicit"
-)]
-fn add_edge(
-    graph: &mut SemanticGraph,
-    seen: &mut BTreeSet<EdgeKey>,
+struct DerivationEdge {
     source: NodeKey,
     target: NodeKey,
     reason: String,
     file: PathBuf,
     span: Span,
     evidence: Evidence,
-) {
+}
+
+fn add_edge(graph: &mut SemanticGraph, seen: &mut BTreeSet<EdgeKey>, edge: DerivationEdge) {
     let key = EdgeKey {
-        source: source.canonical(),
-        target: target.canonical(),
+        source: edge.source.canonical(),
+        target: edge.target.canonical(),
         kind: "derives".to_string(),
-        reason: reason.clone(),
-        file: file.clone(),
-        start: span.byte_start,
-        end: span.byte_end,
+        reason: edge.reason.clone(),
+        file: edge.file.clone(),
+        start: edge.span.byte_start,
+        end: edge.span.byte_end,
     };
     if seen.insert(key) {
-        graph.edge(
-            source,
-            target,
-            "derives",
-            reason,
-            Some(file),
-            Some(span),
-            evidence,
-        );
+        graph.edge(EdgeInput {
+            source: edge.source,
+            target: edge.target,
+            kind: "derives",
+            reason: edge.reason,
+            file: Some(edge.file),
+            span: Some(edge.span),
+            evidence: edge.evidence,
+        });
     }
 }

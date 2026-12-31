@@ -369,24 +369,24 @@ mod tests {
         graph.node(quest.clone(), None, None);
         graph.node(objective.clone(), None, None);
         graph.node(state.clone(), None, None);
-        graph.edge(
-            quest.clone(),
-            objective,
-            "contains",
-            "quest owns objective",
-            None,
-            None,
-            lute_core_span::Evidence::Proven,
-        );
-        graph.edge(
-            quest,
-            state,
-            "contains",
-            "quest owns state",
-            None,
-            None,
-            lute_core_span::Evidence::Proven,
-        );
+        graph.edge(lute_semantic::EdgeInput {
+            source: quest.clone(),
+            target: objective,
+            kind: "contains",
+            reason: "quest owns objective",
+            file: None,
+            span: None,
+            evidence: lute_core_span::Evidence::Proven,
+        });
+        graph.edge(lute_semantic::EdgeInput {
+            source: quest,
+            target: state,
+            kind: "contains",
+            reason: "quest owns state",
+            file: None,
+            span: None,
+            evidence: lute_core_span::Evidence::Proven,
+        });
         let root = IdentityRenameDecl {
             rename: IdentityRename {
                 from: "quest:old".into(),

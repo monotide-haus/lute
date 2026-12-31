@@ -156,24 +156,33 @@ impl StepBody {
     }
 }
 
+/// Inputs for [`run_occasion`].
+#[derive(Clone, Copy, Debug)]
+pub struct OccasionInput<'a> {
+    pub step: usize,
+    pub occasion: &'a str,
+    pub target: Option<&'a str>,
+    pub pick: Option<&'a Pick>,
+    pub choose: &'a BTreeMap<String, Vec<String>>,
+}
+
 /// Raise `occasion` (for `target`) as one step: its candidates' verdicts,
 /// what it presents (`pick` on a `select: all` occasion; `choose` over the
 /// script's), every quest settle after each presentation, and the quests'
 /// answer to the raise.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a step entry point: the project, world, step, the occasion's own inputs (`occasion`, `target`, `pick`, `choose`) and the walk driver are separate inputs from the session"
-)]
 pub fn run_occasion<F: super::WalkDriver>(
     p: &ExecProject,
     w: &mut World,
-    n: usize,
-    occasion: &String,
-    target: &Option<String>,
-    pick: &Option<Pick>,
-    choose: &BTreeMap<String, Vec<String>>,
+    input: &OccasionInput<'_>,
     factory: &mut F,
 ) -> (StepBody, Vec<QuestAdvance>, Option<PlayHalt>) {
+    let OccasionInput {
+        step: n,
+        occasion,
+        target,
+        pick,
+        choose,
+    } = *input;
     // dsl 0.21.0 §7a.2: the occasion judges the `on=` objectives of every
     // active quest — for the step's target (dsl 0.23.0 §2) — and fires the
     // `<on event>` handlers of a same-named world event (0.23.1). By default
@@ -185,32 +194,29 @@ pub fn run_occasion<F: super::WalkDriver>(
     // dsl 0.24.0 §2.1: until the raise, this step's settles defer the `by`
     // of the `on=` objectives it judges — their `done` is judged first.
     if judged_here {
-        w.defer_by = Some(
-            target
-                .as_ref()
-                .map_or_else(|| occasion.clone(), |t| format!("{occasion}@{t}")),
-        );
+        w.defer_by =
+            Some(target.map_or_else(|| occasion.to_owned(), |t| format!("{occasion}@{t}")));
     }
     let mut quests = Vec::new();
     let mut judged = Vec::new();
     // dsl 0.28.0 (T1-22): the seam (`terminal:`, the gate) is decided when
     // the occasion is raised — before a `judge: before` judgement — and the
     // raise's own beats are judged under it.
-    let seam = RaiseSeam::decide(p, w, occasion, target.as_deref(), factory.observer());
+    let seam = RaiseSeam::decide(p, w, occasion, target, factory.observer());
     if before {
         // dsl 0.24.0 §2: the quests are judged and settled before the beats;
         // the `<on>` handlers that answer run after them.
         w.defer_handlers = true;
-        let (more, s) = raise(p, w, Raise::Occasion(occasion, target.as_deref()), factory);
+        let (more, s) = raise(p, w, Raise::Occasion(occasion, target), factory);
         w.defer_handlers = false;
         judged = more;
         if s.is_some() {
             w.deferred_handlers.clear();
             let body = StepBody::Occasion {
-                occasion: occasion.clone(),
-                target: target.clone(),
+                occasion: occasion.to_owned(),
+                target: target.map(str::to_owned),
                 select: p.select_of(occasion),
-                pick: pick.clone(),
+                pick: pick.cloned(),
                 candidates: Vec::new(),
                 winner: None,
                 decided: false,
@@ -223,14 +229,7 @@ pub fn run_occasion<F: super::WalkDriver>(
         }
     }
     let select = p.select_of(occasion);
-    let mut cands = candidates(
-        p,
-        w,
-        occasion,
-        target.as_deref(),
-        Some(&seam),
-        factory.observer(),
-    );
+    let mut cands = candidates(p, w, occasion, target, Some(&seam), factory.observer());
     let halt = if let Some(c) = deciding_unknown(&cands, select) {
         let Verdict::Unknown(detail) = &c.verdict else {
             unreachable!("deciding_unknown returns only unknown verdicts")
@@ -298,15 +297,7 @@ pub fn run_occasion<F: super::WalkDriver>(
         }
         if sequence {
             if !presented_beats.is_empty() {
-                let now = rejudge(
-                    p,
-                    w,
-                    occasion,
-                    target.as_deref(),
-                    &cands[i],
-                    &seam,
-                    factory.observer(),
-                );
+                let now = rejudge(p, w, occasion, target, &cands[i], &seam, factory.observer());
                 if now != cands[i].verdict {
                     cands[i].verdict = now;
                     cands[i].rejudged = true;
@@ -340,7 +331,7 @@ pub fn run_occasion<F: super::WalkDriver>(
         // dsl 0.27.0 §3: a `for` beat presents for its candidate's member.
         let member = match &c.for_member {
             Some(m) => Some(m.as_str()),
-            None => b.answers(occasion, target.as_deref()).flatten(),
+            None => b.answers(occasion, target).flatten(),
         };
         if !c.also && winner.is_none() {
             winner = Some(c.id.clone());
@@ -355,7 +346,7 @@ pub fn run_occasion<F: super::WalkDriver>(
         }
     }
     if stop.is_none() && judged_here && !before {
-        let (more, s) = raise(p, w, Raise::Occasion(occasion, target.as_deref()), factory);
+        let (more, s) = raise(p, w, Raise::Occasion(occasion, target), factory);
         quests.extend(more);
         stop = s;
     }
@@ -374,10 +365,10 @@ pub fn run_occasion<F: super::WalkDriver>(
         Vec::new()
     };
     let body = StepBody::Occasion {
-        occasion: occasion.clone(),
-        target: target.clone(),
+        occasion: occasion.to_owned(),
+        target: target.map(str::to_owned),
         select,
-        pick: pick.clone(),
+        pick: pick.cloned(),
         candidates: cands,
         winner,
         decided,
@@ -540,15 +531,12 @@ pub fn apply_writes(
 ) -> Result<Vec<Json>, AddError> {
     let mut records = Vec::new();
     for (path, write) in &writes.state {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "a host `add` to an int path: `as` drops the fraction and saturates past the \
-                      i64 range, as before"
-        )]
         let v = match write {
             Write::Set(v) => v.clone(),
             Write::Add(d) => match w.state.get(path) {
-                Some(Value::Int(n)) => n.checked_add(*d as i64).map(Value::Int),
+                Some(Value::Int(n)) => n
+                    .checked_add(lute_core_span::num::f64_to_i64_saturating(*d))
+                    .map(Value::Int),
                 Some(Value::Double(n)) => Some(Value::Double(n + d)),
                 _ => None,
             }

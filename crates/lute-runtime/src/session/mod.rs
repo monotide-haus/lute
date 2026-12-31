@@ -256,11 +256,13 @@ impl<'p, 'd, F: WalkDriver> Session<'p, 'd, F> {
         let out = run_occasion(
             self.project,
             &mut self.world,
-            n,
-            occasion,
-            target,
-            pick,
-            choose,
+            &OccasionInput {
+                step: n,
+                occasion,
+                target: target.as_deref(),
+                pick: pick.as_ref(),
+                choose,
+            },
             self.driver,
         );
         // dsl 0.27.0 §3: a payload lives only for the raise it came with.
@@ -295,12 +297,14 @@ impl<'p, 'd, F: WalkDriver> Session<'p, 'd, F> {
         let out = run_advance(
             self.project,
             &mut self.world,
-            n,
-            by,
-            engine,
-            raise,
-            pick,
-            choose,
+            &AdvanceInput {
+                step: n,
+                by,
+                engine,
+                raise,
+                pick: pick.as_ref(),
+                choose,
+            },
             self.driver,
         );
         let to = clock_at(self.project, &self.world);

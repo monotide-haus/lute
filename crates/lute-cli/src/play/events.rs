@@ -190,16 +190,15 @@ pub(crate) fn script_run_with(
 }
 
 /// How [`drive_events`] stopped.
-#[expect(
-    clippy::large_enum_variant,
-    reason = "rejected input retains the full state needed for diagnostics"
-)]
 #[derive(Debug)]
 pub enum DriveEnd {
     /// Every input ran.
     Done,
     /// The runtime rejected `input`; the state is the one before it.
-    Rejected { input: Input, rejected: Rejected },
+    Rejected {
+        input: Box<Input>,
+        rejected: Rejected,
+    },
     /// The runtime awaits an answer `lute play` never gave — the script
     /// has no decision or bridge answer for it.
     Unanswered(String),
@@ -236,7 +235,8 @@ pub fn drive_events(
         loop {
             (state, output) = match runtime.step(state, input.clone()) {
                 Ok(next) => next,
-                Err((next_state, rejected)) => {
+                Err(err) => {
+                    let (next_state, rejected) = *err;
                     if run.expected_refusals.get(index).and_then(Option::as_deref)
                         == Some(rejected.code.as_str())
                     {
@@ -244,7 +244,10 @@ pub fn drive_events(
                         refusals.push((index, input, rejected));
                         break;
                     }
-                    let end = DriveEnd::Rejected { input, rejected };
+                    let end = DriveEnd::Rejected {
+                        input: Box::new(input),
+                        rejected,
+                    };
                     return Ok(Driven {
                         state: next_state,
                         output,
@@ -396,7 +399,10 @@ pub fn run_events(run: &ScriptRun) -> (String, u8, Option<String>) {
             }
             match end {
                 DriveEnd::Rejected { input, rejected } => {
-                    out.push_str(&json_line(&StreamLine::InputRejected { input, rejected }));
+                    out.push_str(&json_line(&StreamLine::InputRejected {
+                        input: *input,
+                        rejected,
+                    }));
                     (1, None)
                 }
                 DriveEnd::Unanswered(what) => (3, Some(what)),
@@ -553,13 +559,13 @@ fn seed(script: &PlayScript, no_derive: bool) -> Seed {
 
 /// A literal as written, as a JSON scalar: a number or boolean when its
 /// JSON form reads back as the same text, else a string.
-#[expect(
-    clippy::cmp_owned,
-    reason = "compares the JSON spelling with the text, not the value with a string"
-)]
 fn scalar(text: &str) -> Value {
     match serde_json::from_str::<Value>(text) {
-        Ok(v @ (Value::Bool(_) | Value::Number(_))) if v.to_string() == text => v,
+        Ok(v @ (Value::Bool(_) | Value::Number(_)))
+            if serde_json::to_string(&v).is_ok_and(|rendered| rendered == text) =>
+        {
+            v
+        }
         _ => Value::String(text.to_string()),
     }
 }

@@ -84,16 +84,12 @@ pub(crate) fn namespace_str(ns: Namespace) -> &'static str {
 /// Manifest `Literal` → JSON, mirroring `lute_compile`'s `literal_json`: an
 /// integral float collapses to a JSON integer (`0`, not `0.0`) for a stable
 /// authoring surface consistent with the compiled envelope.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a whole finite double below 9e15 in magnitude (checked by the guard), so the cast is exact"
-)]
 pub(crate) fn literal_json(l: &Literal) -> serde_json::Value {
     match l {
         Literal::Bool(b) => serde_json::Value::Bool(*b),
         Literal::Int(n) => serde_json::Value::from(*n),
         Literal::Double(n) if n.fract() == 0.0 && n.is_finite() && n.abs() < 9.0e15 => {
-            serde_json::Value::from(*n as i64)
+            serde_json::Value::from(lute_core_span::num::f64_to_i64_saturating(*n))
         }
         Literal::Double(n) => serde_json::Value::from(*n),
         Literal::Str(s) => serde_json::Value::String(s.clone()),

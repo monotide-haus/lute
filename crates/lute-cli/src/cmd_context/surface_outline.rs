@@ -13,12 +13,10 @@ fn from_attr_name(v: &serde_json::Value) -> &str {
 /// A directive's declared write, read aloud: `= true`, `= <attr>` (the
 /// value the call passes), `= bridge result `passed``, `+= 1`, `-= <attr>`.
 fn write_value_outline(v: &serde_json::Value) -> (&'static str, String) {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a whole double below 1e15 in magnitude (checked by the guard), so the cast is exact"
-    )]
     let number = |n: &serde_json::Value| match n.as_f64() {
-        Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
+        Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => {
+            lute_core_span::num::f64_to_i64_saturating(f).to_string()
+        }
         _ => n.to_string(),
     };
     if let Some(field) = v

@@ -161,7 +161,10 @@ fn evaluate_reads_state_facts_visited_and_defs() {
         serde_json::from_value(json!({"type": "raiseOccasion", "occasion": "visit"})).unwrap();
     let (visited, _) = runtime
         .step(start.clone(), visit)
-        .map_err(|(_, r)| r)
+        .map_err(|err| {
+            let (_, r) = *err;
+            r
+        })
         .unwrap();
     assert_eq!(
         value(&runtime, &visited, "visited('hall')"),

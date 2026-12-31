@@ -64,15 +64,11 @@ pub(crate) struct Observation {
 }
 
 /// One comparison (§4.3).
-#[expect(
-    clippy::large_enum_variant,
-    reason = "comparison cases are test-only and preserve their concrete payloads"
-)]
 pub(crate) enum Case {
     /// A document under one concrete input.
-    Doc(DocCase),
+    Doc(Box<DocCase>),
     /// One presentation a play made, replayed through trace.
-    Presentation(PresentationCase),
+    Presentation(Box<PresentationCase>),
 }
 
 pub(crate) struct DocCase {
@@ -1148,12 +1144,12 @@ fn enumerate(roots: &[Root], only: Option<&str>) -> Corpus {
                     if only.is_some_and(|o| !id.contains(o)) {
                         continue;
                     }
-                    corpus.cases.push(Case::Doc(DocCase {
+                    corpus.cases.push(Case::Doc(Box::new(DocCase {
                         id,
                         subject: Arc::clone(&subject),
                         present,
                         mock: input.mock.clone(),
-                    }));
+                    })));
                 }
             }
             subjects.insert(canon, subject);
@@ -1364,7 +1360,7 @@ fn presentation_cases(
             },
         };
         restrict(&mut obs, &keys, &base_relations);
-        out.push(Case::Presentation(PresentationCase {
+        out.push(Case::Presentation(Box::new(PresentationCase {
             id: format!("{}#play:{stem}/{}", subject.rel, n + 1),
             subject,
             present,
@@ -1373,7 +1369,7 @@ fn presentation_cases(
             keys,
             base_relations,
             unrepresentable,
-        }));
+        })));
     }
     Ok(out)
 }
@@ -1438,13 +1434,9 @@ fn value_text(v: &Value) -> String {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a whole finite double below 1e15 in magnitude (checked above), so the cast is exact"
-)]
 fn num_text(n: f64) -> String {
     if n.is_finite() && n.fract() == 0.0 && n.abs() < 1e15 {
-        format!("{}", n as i64)
+        lute_core_span::num::f64_to_i64_saturating(n).to_string()
     } else {
         n.to_string()
     }
@@ -1542,12 +1534,12 @@ fn run_cases(cases: &[Case], verbose: bool) -> Tally {
                 Case::Doc(c) => match concretize(c) {
                     Err(skip) => Outcome::Skipped(skip),
                     Ok(mock) => {
-                        let concrete = Case::Doc(DocCase {
+                        let concrete = Case::Doc(Box::new(DocCase {
                             id: c.id.clone(),
                             subject: Arc::clone(&c.subject),
                             present: c.present.clone(),
                             mock,
-                        });
+                        }));
                         let (t, r) = (observe_trace(&concrete), observe_run(&concrete));
                         if verbose {
                             println!("{}\n  trace: {t:?}\n  run:   {r:?}", c.id);

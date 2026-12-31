@@ -552,18 +552,13 @@ fn write_defaults_components(tag: &str) -> lute_scratch::ScratchDir {
     dir
 }
 
+type DiagRow = (String, u64, String);
+type FileReportRow = (String, bool, Vec<DiagRow>);
+type ProjectDiagRow = (String, String, u64, String);
+
 /// `(path suffix, ok, [(code, line, message)])` per file of a `whole-project check
 /// --json` run, plus the project-wide `(path suffix, code, line, message)`.
-#[expect(
-    clippy::type_complexity,
-    reason = "a test helper whose two report shapes the assertions destructure in place"
-)]
-fn project_report(
-    dir: &Path,
-) -> (
-    Vec<(String, bool, Vec<(String, u64, String)>)>,
-    Vec<(String, String, u64, String)>,
-) {
+fn project_report(dir: &Path) -> (Vec<FileReportRow>, Vec<ProjectDiagRow>) {
     let out = run(&["check", "--project", dir.to_str().unwrap(), "--json"]);
     let v = support::data(&out);
     let tail = |p: &serde_json::Value| {

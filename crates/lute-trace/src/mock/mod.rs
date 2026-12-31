@@ -53,16 +53,18 @@ pub use validate::validate;
 pub type MockSet = lute_runtime::MockSet<BridgeSpans, ChooseSpans>;
 type BridgeAnswer = lute_runtime::BridgeAnswer;
 
+/// Span of one bridge answer and the spans of its field keys.
+pub type BridgeAnswerSpan = (Span, BTreeMap<String, Span>);
+
+/// Span of a bridge tag key paired with the spans of each of its answers.
+pub type BridgeTagSpans = (Span, Vec<BridgeAnswerSpan>);
+
 /// Where each `bridges:` entry of a mock document sits in its text (dsl
 /// 0.24.0 §5): per tag, the tag key and, per answer, the answer itself and
 /// each of its field keys. Empty for answers with no text behind them; a
 /// diagnostic about one then renders at [`synthetic_span`].
 #[derive(Clone, Debug, Default, PartialEq)]
-#[expect(
-    clippy::type_complexity,
-    reason = "bridge span storage mirrors the nested bridge/answer/field structure"
-)]
-pub struct BridgeSpans(BTreeMap<String, (Span, Vec<(Span, BTreeMap<String, Span>)>)>);
+pub struct BridgeSpans(BTreeMap<String, BridgeTagSpans>);
 
 impl BridgeSpans {
     /// Locate every entry of `bridges` (parsed from `text`) in `text`.

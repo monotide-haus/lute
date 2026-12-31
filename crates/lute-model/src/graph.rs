@@ -2,7 +2,7 @@
 use crate::{ModelDocument, ProjectModel};
 use lute_core_span::{Evidence, Span};
 use lute_manifest::fact::FactTerm;
-use lute_semantic::{IdentityMetadata, NodeKey, NodeKind, SemanticGraph, fact_node};
+use lute_semantic::{EdgeInput, IdentityMetadata, NodeKey, NodeKind, SemanticGraph, fact_node};
 use lute_syntax::ast::{Arm, Node};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,28 +37,28 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
     let doc_id = document_id(model, d);
     let document = NodeKey::new(NodeKind::Document, doc_id.clone());
     g.node(document.clone(), Some(d.path.clone()), Some(d.doc.span));
-    g.edge(
-        project.clone(),
-        document.clone(),
-        "contains",
-        "project contains document",
-        Some(d.path.clone()),
-        Some(d.doc.span),
-        Evidence::Proven,
-    );
+    g.edge(EdgeInput {
+        source: project.clone(),
+        target: document.clone(),
+        kind: "contains",
+        reason: "project contains document",
+        file: Some(d.path.clone()),
+        span: Some(d.doc.span),
+        evidence: Evidence::Proven,
+    });
     let mut owners: Vec<(Span, NodeKey)> = Vec::new();
     let scene_owner = (d.folded.doc_kind == lute_check::DocKind::Scene).then(|| {
         let scene = NodeKey::new(NodeKind::Scene, doc_id.clone());
         g.node(scene.clone(), Some(d.path.clone()), Some(d.doc.span));
-        g.edge(
-            document.clone(),
-            scene.clone(),
-            "contains",
-            "document contains scene",
-            Some(d.path.clone()),
-            Some(d.doc.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: document.clone(),
+            target: scene.clone(),
+            kind: "contains",
+            reason: "document contains scene",
+            file: Some(d.path.clone()),
+            span: Some(d.doc.span),
+            evidence: Evidence::Proven,
+        });
         if let Some(beat) = &d.folded.typed.beat {
             // A chapter's `on:` is written in the manifest, where
             // `add_project_dependencies` anchors its edge.
@@ -74,15 +74,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                     } else {
                         Evidence::Proven
                     };
-                    g.edge(
-                        NodeKey::new(NodeKind::State, read.path),
-                        scene.clone(),
-                        "reads",
-                        read.reason,
-                        Some(d.path.clone()),
-                        Some(read.span),
+                    g.edge(EdgeInput {
+                        source: NodeKey::new(NodeKind::State, read.path),
+                        target: scene.clone(),
+                        kind: "reads",
+                        reason: read.reason,
+                        file: Some(d.path.clone()),
+                        span: Some(read.span),
                         evidence,
-                    );
+                    });
                 }
                 for query in deps.queries {
                     let fk = fact_node(
@@ -94,26 +94,26 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                             .map(|a| a.term.clone())
                             .collect::<Vec<_>>(),
                     );
-                    g.edge(
-                        fk,
-                        scene.clone(),
-                        "gates",
-                        query.reason,
-                        Some(d.path.clone()),
-                        Some(query.span),
-                        Evidence::Proven,
-                    );
+                    g.edge(EdgeInput {
+                        source: fk,
+                        target: scene.clone(),
+                        kind: "gates",
+                        reason: query.reason,
+                        file: Some(d.path.clone()),
+                        span: Some(query.span),
+                        evidence: Evidence::Proven,
+                    });
                 }
                 for used in deps.defs {
-                    g.edge(
-                        NodeKey::new(NodeKind::Def, used.name.clone()),
-                        scene.clone(),
-                        "expands",
-                        format!("@{}", used.name),
-                        Some(d.path.clone()),
-                        Some(used.span),
-                        Evidence::Proven,
-                    );
+                    g.edge(EdgeInput {
+                        source: NodeKey::new(NodeKind::Def, used.name.clone()),
+                        target: scene.clone(),
+                        kind: "expands",
+                        reason: format!("@{}", used.name),
+                        file: Some(d.path.clone()),
+                        span: Some(used.span),
+                        evidence: Evidence::Proven,
+                    });
                 }
             }
         }
@@ -137,52 +137,52 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
     for shot in &d.doc.sections {
         let key = NodeKey::new(NodeKind::Shot, format!("{doc_id}:{}", shot.heading));
         g.node(key.clone(), Some(d.path.clone()), Some(shot.span));
-        g.edge(
-            document.clone(),
-            key.clone(),
-            "contains",
-            "document contains shot",
-            Some(d.path.clone()),
-            Some(shot.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: document.clone(),
+            target: key.clone(),
+            kind: "contains",
+            reason: "document contains shot",
+            file: Some(d.path.clone()),
+            span: Some(shot.span),
+            evidence: Evidence::Proven,
+        });
         owners.push((shot.span, key));
     }
     for q in &d.doc.quests {
         let qk = NodeKey::new(NodeKind::Quest, q.id.clone());
         g.node(qk.clone(), Some(d.path.clone()), Some(q.span));
-        g.edge(
-            document.clone(),
-            qk.clone(),
-            "contains",
-            "document contains quest",
-            Some(d.path.clone()),
-            Some(q.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: document.clone(),
+            target: qk.clone(),
+            kind: "contains",
+            reason: "document contains quest",
+            file: Some(d.path.clone()),
+            span: Some(q.span),
+            evidence: Evidence::Proven,
+        });
         owners.push((q.span, qk.clone()));
         for n in &q.body {
             if let Node::Objective(o) = n {
                 let ok = NodeKey::new(NodeKind::Objective, format!("{}.{}", q.id, o.id));
                 g.node(ok.clone(), Some(d.path.clone()), Some(o.span));
-                g.edge(
-                    qk.clone(),
-                    ok.clone(),
-                    "contains",
-                    "quest contains objective",
-                    Some(d.path.clone()),
-                    Some(o.span),
-                    Evidence::Proven,
-                );
-                g.edge(
-                    ok.clone(),
-                    qk.clone(),
-                    "completes",
-                    "objective contributes to quest completion",
-                    Some(d.path.clone()),
-                    Some(o.span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: qk.clone(),
+                    target: ok.clone(),
+                    kind: "contains",
+                    reason: "quest contains objective",
+                    file: Some(d.path.clone()),
+                    span: Some(o.span),
+                    evidence: Evidence::Proven,
+                });
+                g.edge(EdgeInput {
+                    source: ok.clone(),
+                    target: qk.clone(),
+                    kind: "completes",
+                    reason: "objective contributes to quest completion",
+                    file: Some(d.path.clone()),
+                    span: Some(o.span),
+                    evidence: Evidence::Proven,
+                });
                 owners.push((o.span, ok.clone()));
                 if let Some((occasion, span)) = &o.on {
                     add_occasion_edge(g, occasion, &ok, &d.path, *span);
@@ -193,55 +193,55 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                         format!("{}.{}#{}", q.id, o.id, r.key_segment(i)),
                     );
                     g.node(rk.clone(), Some(d.path.clone()), Some(r.span));
-                    g.edge(
-                        ok.clone(),
-                        rk.clone(),
-                        "contains",
-                        "objective contains reward",
-                        Some(d.path.clone()),
-                        Some(r.span),
-                        Evidence::Proven,
-                    );
+                    g.edge(EdgeInput {
+                        source: ok.clone(),
+                        target: rk.clone(),
+                        kind: "contains",
+                        reason: "objective contains reward",
+                        file: Some(d.path.clone()),
+                        span: Some(r.span),
+                        evidence: Evidence::Proven,
+                    });
                     owners.push((r.span, rk));
                 }
             }
         }
-        g.edge(
-            qk.clone(),
-            NodeKey::new(NodeKind::State, format!("quest.{}.state", q.id)),
-            "writes",
-            "quest lifecycle state",
-            Some(d.path.clone()),
-            Some(q.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: qk.clone(),
+            target: NodeKey::new(NodeKind::State, format!("quest.{}.state", q.id)),
+            kind: "writes",
+            reason: "quest lifecycle state",
+            file: Some(d.path.clone()),
+            span: Some(q.span),
+            evidence: Evidence::Proven,
+        });
         for (i, r) in q.rewards.iter().enumerate() {
             let rk = NodeKey::new(NodeKind::Reward, format!("{}#{}", q.id, r.key_segment(i)));
             g.node(rk.clone(), Some(d.path.clone()), Some(r.span));
-            g.edge(
-                qk.clone(),
-                rk.clone(),
-                "contains",
-                "quest contains reward",
-                Some(d.path.clone()),
-                Some(r.span),
-                Evidence::Proven,
-            );
+            g.edge(EdgeInput {
+                source: qk.clone(),
+                target: rk.clone(),
+                kind: "contains",
+                reason: "quest contains reward",
+                file: Some(d.path.clone()),
+                span: Some(r.span),
+                evidence: Evidence::Proven,
+            });
             owners.push((r.span, rk));
         }
     }
     for e in &d.doc.entries {
         let ek = NodeKey::new(NodeKind::Entry, e.id.clone());
         g.node(ek.clone(), Some(d.path.clone()), Some(e.span));
-        g.edge(
-            document.clone(),
-            ek.clone(),
-            "contains",
-            "document contains entry",
-            Some(d.path.clone()),
-            Some(e.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: document.clone(),
+            target: ek.clone(),
+            kind: "contains",
+            reason: "document contains entry",
+            file: Some(d.path.clone()),
+            span: Some(e.span),
+            evidence: Evidence::Proven,
+        });
         if let Some((occasion, span)) = &e.on {
             add_occasion_edge(g, occasion, &ek, &d.path, *span);
         }
@@ -250,15 +250,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
     for b in &d.doc.beats {
         let bk = NodeKey::new(NodeKind::Beat, format!("{}.{}", doc_id, b.id));
         g.node(bk.clone(), Some(d.path.clone()), Some(b.span));
-        g.edge(
-            document.clone(),
-            bk.clone(),
-            "contains",
-            "document contains bundle beat",
-            Some(d.path.clone()),
-            Some(b.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: document.clone(),
+            target: bk.clone(),
+            kind: "contains",
+            reason: "document contains bundle beat",
+            file: Some(d.path.clone()),
+            span: Some(b.span),
+            evidence: Evidence::Proven,
+        });
         if let Some((occasion, span)) = &b.on {
             add_occasion_edge(g, occasion, &bk, &d.path, *span);
         }
@@ -266,15 +266,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             && let Some(prefix) = after.strip_prefix("visited('")
             && let Some(id) = prefix.strip_suffix("')")
         {
-            g.edge(
-                NodeKey::new(NodeKind::Scene, id),
-                bk.clone(),
-                "gates",
-                after.clone(),
-                Some(d.path.clone()),
-                Some(*span),
-                Evidence::Proven,
-            );
+            g.edge(EdgeInput {
+                source: NodeKey::new(NodeKind::Scene, id),
+                target: bk.clone(),
+                kind: "gates",
+                reason: after.clone(),
+                file: Some(d.path.clone()),
+                span: Some(*span),
+                evidence: Evidence::Proven,
+            });
         }
         owners.push((b.span, bk));
     }
@@ -339,27 +339,27 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             })
             .min_by_key(|(s, _)| s.byte_end.saturating_sub(s.byte_start))
         {
-            g.edge(
-                owner.clone(),
-                line.clone(),
-                "contains",
-                "containing node contains line",
-                Some(d.path.clone()),
-                Some(*span),
-                Evidence::Proven,
-            );
+            g.edge(EdgeInput {
+                source: owner.clone(),
+                target: line.clone(),
+                kind: "contains",
+                reason: "containing node contains line",
+                file: Some(d.path.clone()),
+                span: Some(*span),
+                evidence: Evidence::Proven,
+            });
             if owner.kind == NodeKind::Shot
                 && let Some(scene) = &scene_owner
             {
-                g.edge(
-                    scene.clone(),
-                    line.clone(),
-                    "contains",
-                    "scene contains line",
-                    Some(d.path.clone()),
-                    Some(*span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: scene.clone(),
+                    target: line.clone(),
+                    kind: "contains",
+                    reason: "scene contains line",
+                    file: Some(d.path.clone()),
+                    span: Some(*span),
+                    evidence: Evidence::Proven,
+                });
             }
         }
     }
@@ -391,30 +391,30 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         };
         if let Some(entry_id) = lute_manifest::semantics::cel_paths::reserved_entry_id(&read.path) {
             let ek = NodeKey::new(NodeKind::Entry, entry_id.to_string());
-            g.edge(
-                ek,
-                owner.clone(),
-                "discloses",
-                read.reason.clone(),
-                Some(d.path.clone()),
-                Some(read.span),
-                Evidence::Proven,
-            );
+            g.edge(EdgeInput {
+                source: ek,
+                target: owner.clone(),
+                kind: "discloses",
+                reason: read.reason.clone(),
+                file: Some(d.path.clone()),
+                span: Some(read.span),
+                evidence: Evidence::Proven,
+            });
         }
         if !feed
             .writes
             .iter()
             .any(|w| w.path == read.path && owner_for(&owners, w.span, &document) == owner)
         {
-            g.edge(
-                sk,
-                owner,
-                "reads",
-                read.reason,
-                Some(d.path.clone()),
-                Some(read.span),
+            g.edge(EdgeInput {
+                source: sk,
+                target: owner,
+                kind: "reads",
+                reason: read.reason,
+                file: Some(d.path.clone()),
+                span: Some(read.span),
                 evidence,
-            );
+            });
         }
     }
     for write in feed.writes {
@@ -426,15 +426,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         } else {
             Evidence::Proven
         };
-        g.edge(
-            owner,
-            sk,
-            "writes",
-            write.reason,
-            Some(d.path.clone()),
-            Some(write.span),
+        g.edge(EdgeInput {
+            source: owner,
+            target: sk,
+            kind: "writes",
+            reason: write.reason,
+            file: Some(d.path.clone()),
+            span: Some(write.span),
             evidence,
-        );
+        });
     }
     for q in feed.queries {
         let owner = owner_for(&owners, q.span, &document);
@@ -452,24 +452,24 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         } else {
             Evidence::Proven
         };
-        g.edge(
-            rel,
-            owner.clone(),
-            "queries",
-            reason.clone(),
-            Some(d.path.clone()),
-            Some(q.span),
-            evidence.clone(),
-        );
-        g.edge(
-            fk,
-            owner,
-            "queries",
+        g.edge(EdgeInput {
+            source: rel,
+            target: owner.clone(),
+            kind: "queries",
+            reason: reason.clone(),
+            file: Some(d.path.clone()),
+            span: Some(q.span),
+            evidence: evidence.clone(),
+        });
+        g.edge(EdgeInput {
+            source: fk,
+            target: owner,
+            kind: "queries",
             reason,
-            Some(d.path.clone()),
-            Some(q.span),
+            file: Some(d.path.clone()),
+            span: Some(q.span),
             evidence,
-        );
+        });
     }
     for w in feed.fact_writes {
         let owner = owner_for(&owners, w.span, &document);
@@ -481,15 +481,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
             .collect::<Vec<_>>();
         let fk = fact_node(&w.pattern.relation, &terms);
         let reason = w.reason.clone();
-        g.edge(
-            owner,
-            fk,
-            if w.retract { "retracts" } else { "asserts" },
+        g.edge(EdgeInput {
+            source: owner,
+            target: fk,
+            kind: if w.retract { "retracts" } else { "asserts" },
             reason,
-            Some(d.path.clone()),
-            Some(w.span),
-            Evidence::Proven,
-        );
+            file: Some(d.path.clone()),
+            span: Some(w.span),
+            evidence: Evidence::Proven,
+        });
     }
     let mut directive_effects = |dir: &lute_syntax::ast::Directive| {
         let owner = owner_for(&owners, dir.span, &document);
@@ -503,15 +503,15 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                 let fk = fact_node(&pattern.relation, &terms);
                 let edge = if asserted { "asserts" } else { "retracts" };
                 let reason = lute_check::directive_facts::pattern_text(pattern);
-                g.edge(
-                    owner.clone(),
-                    fk,
-                    edge,
+                g.edge(EdgeInput {
+                    source: owner.clone(),
+                    target: fk,
+                    kind: edge,
                     reason,
-                    Some(d.path.clone()),
-                    Some(dir.span),
-                    Evidence::Proven,
-                );
+                    file: Some(d.path.clone()),
+                    span: Some(dir.span),
+                    evidence: Evidence::Proven,
+                });
             }
         }
         if let Some(decl) = d.folded.env.rel_vocab.effect_directives.get(&dir.tag)
@@ -522,19 +522,19 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                     continue;
                 };
                 let state = NodeKey::new(NodeKind::State, path.clone());
-                g.edge(
-                    owner.clone(),
-                    state,
-                    "writes",
-                    format!("::{} writes {path}", dir.tag),
-                    Some(d.path.clone()),
-                    Some(dir.span),
-                    if lute_check::cel_paths::is_engine_owned_path(&path) {
+                g.edge(EdgeInput {
+                    source: owner.clone(),
+                    target: state,
+                    kind: "writes",
+                    reason: format!("::{} writes {path}", dir.tag),
+                    file: Some(d.path.clone()),
+                    span: Some(dir.span),
+                    evidence: if lute_check::cel_paths::is_engine_owned_path(&path) {
                         Evidence::Unknown
                     } else {
                         Evidence::Proven
                     },
-                );
+                });
             }
         }
     };
@@ -564,44 +564,44 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
                 .iter()
                 .map(|a| a.term.clone())
                 .collect::<Vec<_>>();
-            g.edge(
-                owner_for(&owners, span, &document),
-                fact_node(&pattern.relation, &terms),
-                if asserted { "asserts" } else { "retracts" },
-                format!(
+            g.edge(EdgeInput {
+                source: owner_for(&owners, span, &document),
+                target: fact_node(&pattern.relation, &terms),
+                kind: if asserted { "asserts" } else { "retracts" },
+                reason: format!(
                     "reward {}: {}",
                     grant.kind(),
                     lute_check::directive_facts::pattern_text(pattern)
                 ),
-                Some(d.path.clone()),
-                Some(span),
-                Evidence::Proven,
-            );
+                file: Some(d.path.clone()),
+                span: Some(span),
+                evidence: Evidence::Proven,
+            });
         }
     }
     for u in feed.defs {
         let dk = NodeKey::new(NodeKind::Def, u.name.clone());
-        g.edge(
-            dk,
-            owner_for(&owners, u.span, &document),
-            "expands",
-            format!("@{}", u.name),
-            Some(d.path.clone()),
-            Some(u.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: dk,
+            target: owner_for(&owners, u.span, &document),
+            kind: "expands",
+            reason: format!("@{}", u.name),
+            file: Some(d.path.clone()),
+            span: Some(u.span),
+            evidence: Evidence::Proven,
+        });
     }
     for u in feed.components {
         let ck = NodeKey::new(NodeKind::Component, u.name.clone());
-        g.edge(
-            ck,
-            owner_for(&owners, u.span, &document),
-            "expands",
-            format!("::use{{{}}}", u.name),
-            Some(d.path.clone()),
-            Some(u.span),
-            Evidence::Proven,
-        );
+        g.edge(EdgeInput {
+            source: ck,
+            target: owner_for(&owners, u.span, &document),
+            kind: "expands",
+            reason: format!("::use{{{}}}", u.name),
+            file: Some(d.path.clone()),
+            span: Some(u.span),
+            evidence: Evidence::Proven,
+        });
     }
     for gate in feed.gates {
         let is_occasion = d.input.snapshot().occasions.contains_key(&gate.target);
@@ -613,19 +613,19 @@ fn add_document(g: &mut SemanticGraph, model: &ProjectModel, d: &ModelDocument, 
         } else {
             NodeKey::new(NodeKind::Scene, gate.target.clone())
         };
-        g.edge(
-            target,
-            owner_for(&owners, gate.span, &document),
-            if is_occasion { "raises" } else { "gates" },
-            gate.reason,
-            Some(d.path.clone()),
-            Some(gate.span),
-            if engine_owned {
+        g.edge(EdgeInput {
+            source: target,
+            target: owner_for(&owners, gate.span, &document),
+            kind: if is_occasion { "raises" } else { "gates" },
+            reason: gate.reason,
+            file: Some(d.path.clone()),
+            span: Some(gate.span),
+            evidence: if engine_owned {
                 Evidence::Unknown
             } else {
                 Evidence::Proven
             },
-        );
+        });
     }
     if let Some(map) = &d.source_map {
         for (k, r) in &map.rewards {
@@ -643,15 +643,15 @@ fn add_occasion_edge(
     path: &std::path::Path,
     span: Span,
 ) {
-    g.edge(
-        NodeKey::new(NodeKind::Occasion, occasion),
-        answerer.clone(),
-        "gates",
-        format!("occasion {occasion}"),
-        Some(path.to_path_buf()),
-        Some(span),
-        Evidence::Proven,
-    );
+    g.edge(EdgeInput {
+        source: NodeKey::new(NodeKind::Occasion, occasion),
+        target: answerer.clone(),
+        kind: "gates",
+        reason: format!("occasion {occasion}"),
+        file: Some(path.to_path_buf()),
+        span: Some(span),
+        evidence: Evidence::Proven,
+    });
 }
 
 fn add_choice_nodes(
@@ -680,15 +680,15 @@ fn add_choice_nodes(
                         g.ambiguous.insert(key.clone());
                     }
                     g.node(key.clone(), Some(d.path.clone()), Some(choice.span));
-                    g.edge(
-                        parent.clone(),
-                        key.clone(),
-                        "contains",
-                        "branch contains authored choice",
-                        Some(d.path.clone()),
-                        Some(choice.span),
-                        Evidence::Proven,
-                    );
+                    g.edge(EdgeInput {
+                        source: parent.clone(),
+                        target: key.clone(),
+                        kind: "contains",
+                        reason: "branch contains authored choice",
+                        file: Some(d.path.clone()),
+                        span: Some(choice.span),
+                        evidence: Evidence::Proven,
+                    });
                     owners.push((choice.span, key.clone()));
                     add_choice_nodes(g, d, doc_id, &key, &choice.body, owners);
                 }
@@ -708,15 +708,15 @@ fn add_choice_nodes(
                         g.ambiguous.insert(key.clone());
                     }
                     g.node(key.clone(), Some(d.path.clone()), Some(choice.span));
-                    g.edge(
-                        parent.clone(),
-                        key.clone(),
-                        "contains",
-                        "hub contains authored option",
-                        Some(d.path.clone()),
-                        Some(choice.span),
-                        Evidence::Proven,
-                    );
+                    g.edge(EdgeInput {
+                        source: parent.clone(),
+                        target: key.clone(),
+                        kind: "contains",
+                        reason: "hub contains authored option",
+                        file: Some(d.path.clone()),
+                        span: Some(choice.span),
+                        evidence: Evidence::Proven,
+                    });
                     owners.push((choice.span, key.clone()));
                     add_choice_nodes(g, d, doc_id, &key, &choice.body, owners);
                 }
@@ -764,15 +764,15 @@ fn add_slot_dependency_edges(
         } else {
             Evidence::Proven
         };
-        g.edge(
-            NodeKey::new(NodeKind::State, read.path),
-            owner.clone(),
-            "reads",
-            read.reason,
-            Some(path.to_path_buf()),
-            Some(read.span),
+        g.edge(EdgeInput {
+            source: NodeKey::new(NodeKind::State, read.path),
+            target: owner.clone(),
+            kind: "reads",
+            reason: read.reason,
+            file: Some(path.to_path_buf()),
+            span: Some(read.span),
             evidence,
-        );
+        });
     }
     for query in feed.queries {
         let terms = query
@@ -786,15 +786,15 @@ fn add_slot_dependency_edges(
         } else {
             Evidence::Proven
         };
-        g.edge(
-            fact_node(&query.pattern.relation, &terms),
-            owner.clone(),
-            "queries",
-            query.reason,
-            Some(path.to_path_buf()),
-            Some(query.span),
+        g.edge(EdgeInput {
+            source: fact_node(&query.pattern.relation, &terms),
+            target: owner.clone(),
+            kind: "queries",
+            reason: query.reason,
+            file: Some(path.to_path_buf()),
+            span: Some(query.span),
             evidence,
-        );
+        });
     }
 }
 
@@ -843,15 +843,15 @@ fn add_project_dependencies(g: &mut SemanticGraph, model: &ProjectModel) {
             let deps = lute_check::deps::slot_dependencies(body, span);
             for read in deps.reads {
                 let state = NodeKey::new(NodeKind::State, read.path);
-                g.edge(
-                    state,
-                    def.clone(),
-                    "reads",
-                    read.reason,
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: state,
+                    target: def.clone(),
+                    kind: "reads",
+                    reason: read.reason,
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
             for query in deps.queries {
                 let terms = query
@@ -860,26 +860,26 @@ fn add_project_dependencies(g: &mut SemanticGraph, model: &ProjectModel) {
                     .iter()
                     .map(|a| a.term.clone())
                     .collect::<Vec<_>>();
-                g.edge(
-                    fact_node(&query.pattern.relation, &terms),
-                    def.clone(),
-                    "queries",
-                    query.reason,
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: fact_node(&query.pattern.relation, &terms),
+                    target: def.clone(),
+                    kind: "queries",
+                    reason: query.reason,
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
             for used in deps.defs {
-                g.edge(
-                    NodeKey::new(NodeKind::Def, used.name.clone()),
-                    def.clone(),
-                    "expands",
-                    format!("@{}", used.name),
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: NodeKey::new(NodeKind::Def, used.name.clone()),
+                    target: def.clone(),
+                    kind: "expands",
+                    reason: format!("@{}", used.name),
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
         }
         for (name, occasion) in &d.input.snapshot().occasions {
@@ -904,37 +904,37 @@ fn add_project_dependencies(g: &mut SemanticGraph, model: &ProjectModel) {
                     .iter()
                     .map(|a| a.term.clone())
                     .collect::<Vec<_>>();
-                g.edge(
-                    fact_node(&query.pattern.relation, &terms),
-                    occasion_node.clone(),
-                    "gates",
-                    query.reason,
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: fact_node(&query.pattern.relation, &terms),
+                    target: occasion_node.clone(),
+                    kind: "gates",
+                    reason: query.reason,
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
             for read in feed.reads {
-                g.edge(
-                    NodeKey::new(NodeKind::State, read.path),
-                    occasion_node.clone(),
-                    "gates",
-                    read.reason,
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: NodeKey::new(NodeKind::State, read.path),
+                    target: occasion_node.clone(),
+                    kind: "gates",
+                    reason: read.reason,
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
             for use_ in feed.defs {
-                g.edge(
-                    NodeKey::new(NodeKind::Def, use_.name),
-                    occasion_node.clone(),
-                    "gates",
-                    format!("@{name}"),
-                    Some(path.clone()),
-                    Some(span),
-                    Evidence::Proven,
-                );
+                g.edge(EdgeInput {
+                    source: NodeKey::new(NodeKind::Def, use_.name),
+                    target: occasion_node.clone(),
+                    kind: "gates",
+                    reason: format!("@{name}"),
+                    file: Some(path.clone()),
+                    span: Some(span),
+                    evidence: Evidence::Proven,
+                });
             }
         }
     }
@@ -956,15 +956,15 @@ fn add_project_dependencies(g: &mut SemanticGraph, model: &ProjectModel) {
             let Some(span) = origin.scenes.get(scene_id).copied() else {
                 continue;
             };
-            g.edge(
-                occasion.clone(),
-                scene,
-                "raises",
-                format!("occasion {} raises answering scene", chain.on),
-                Some(origin.file.clone()),
-                Some(span),
-                Evidence::Proven,
-            );
+            g.edge(EdgeInput {
+                source: occasion.clone(),
+                target: scene,
+                kind: "raises",
+                reason: format!("occasion {} raises answering scene", chain.on),
+                file: Some(origin.file.clone()),
+                span: Some(span),
+                evidence: Evidence::Proven,
+            });
         }
     }
 }
@@ -1009,15 +1009,15 @@ fn add_scenario_alternatives(g: &mut SemanticGraph, model: &ProjectModel) {
                 let file = declared.and_then(|n| n.file.clone());
                 let span = declared.and_then(|n| n.span);
                 if kinds.contains(&EdgeKind::Accept) {
-                    g.edge(
-                        from.clone(),
-                        to.clone(),
-                        "accepts",
-                        format!("{source} accepts {dep}"),
-                        file.clone(),
+                    g.edge(EdgeInput {
+                        source: from.clone(),
+                        target: to.clone(),
+                        kind: "accepts",
+                        reason: format!("{source} accepts {dep}"),
+                        file: file.clone(),
                         span,
-                        Evidence::Proven,
-                    );
+                        evidence: Evidence::Proven,
+                    });
                 }
                 if kinds.contains(&EdgeKind::Raises) {
                     let known = scenario.raise_sites.iter().any(|site| {
@@ -1036,7 +1036,15 @@ fn add_scenario_alternatives(g: &mut SemanticGraph, model: &ProjectModel) {
                             Evidence::Heuristic,
                         )
                     };
-                    g.edge(from.clone(), to, "raises", reason, file, span, evidence);
+                    g.edge(EdgeInput {
+                        source: from.clone(),
+                        target: to,
+                        kind: "raises",
+                        reason,
+                        file,
+                        span,
+                        evidence,
+                    });
                 }
             }
         }
@@ -1312,30 +1320,30 @@ mod tests {
         let existing = NodeKey::new(NodeKind::Choice, "scene:branch.coffee");
         let inserted = NodeKey::new(NodeKind::Choice, "scene:branch.before");
         let mut graph = SemanticGraph::default();
-        graph.edge(
-            parent.clone(),
-            existing.clone(),
-            "contains",
-            "branch contains authored choice",
-            Some("scene.lute".into()),
-            None,
-            Evidence::Proven,
-        );
+        graph.edge(EdgeInput {
+            source: parent.clone(),
+            target: existing.clone(),
+            kind: "contains",
+            reason: "branch contains authored choice",
+            file: Some("scene.lute".into()),
+            span: None,
+            evidence: Evidence::Proven,
+        });
         let before = graph
             .edges
             .iter()
             .find(|edge| edge.target == existing)
             .cloned()
             .unwrap();
-        graph.edge(
-            parent,
-            inserted,
-            "contains",
-            "branch contains authored choice",
-            Some("scene.lute".into()),
-            None,
-            Evidence::Proven,
-        );
+        graph.edge(EdgeInput {
+            source: parent,
+            target: inserted,
+            kind: "contains",
+            reason: "branch contains authored choice",
+            file: Some("scene.lute".into()),
+            span: None,
+            evidence: Evidence::Proven,
+        });
         assert_eq!(
             graph
                 .edges

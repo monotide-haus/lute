@@ -74,18 +74,16 @@ fn is_lint_deniable(code: &str) -> bool {
     }
 }
 
+type RootLintConfig = (PathBuf, LintConfig, Vec<Diagnostic>, Span);
+
 /// Resolve `<root>/lute.lint.yaml` (or `explicit` when the user passed
 /// `--config`). Returns `Ok(None)` on an absent file (defaults are fine);
 /// `Err(exit 2)` on a read failure or malformed YAML; `Ok(Some(...))` on a
 /// parsed config plus non-fatal `E-LINT-CONFIG` diagnostics.
-#[expect(
-    clippy::type_complexity,
-    reason = "the one caller destructures the config tuple at once; an alias for a single private use adds a name and no clarity"
-)]
 fn read_root_config(
     root: &Path,
     explicit: Option<&Path>,
-) -> Result<Option<(PathBuf, LintConfig, Vec<Diagnostic>, Span)>, ExitCode> {
+) -> Result<Option<RootLintConfig>, ExitCode> {
     let path = match explicit {
         Some(p) => p.to_path_buf(),
         None => root.join("lute.lint.yaml"),

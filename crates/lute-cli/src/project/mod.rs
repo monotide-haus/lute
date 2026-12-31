@@ -268,6 +268,16 @@ pub(crate) fn collect_project_docs_in(
     Ok((file_results, by_root))
 }
 
+/// Whole-project check results, grouped documents, compiled models and
+/// capability-resolution error count returned by [`collect_project_inputs`] and
+/// [`collect_project_inputs_in`].
+pub(crate) type ProjectInputs = (
+    Vec<(PathBuf, lute_check::CheckResult)>,
+    ByRoot,
+    Vec<std::sync::Arc<lute_model::ProjectModel>>,
+    usize,
+);
+
 /// [`collect_project_docs`], also handing back each file's `(root, input)` —
 /// aligned with the returned results — for whole-project `check`'s compile pass
 /// ([`project_compile_pass`]), and the number of capability-resolution
@@ -276,25 +286,13 @@ pub(crate) fn collect_project_docs_in(
 /// fails on them.
 ///
 /// [`project_compile_pass`]: crate::cmd_check_project::project_compile_pass
-#[expect(
-    clippy::type_complexity,
-    reason = "the callers destructure the four-part result by position; it is the tuple `collect_project_inputs_in` returns"
-)]
 pub(crate) fn collect_project_inputs(
     dir: &Path,
     providers: Option<&Path>,
     permission_profile: Option<&str>,
     single_root: bool,
     wip: bool,
-) -> Result<
-    (
-        Vec<(PathBuf, lute_check::CheckResult)>,
-        ByRoot,
-        Vec<std::sync::Arc<lute_model::ProjectModel>>,
-        usize,
-    ),
-    ExitCode,
-> {
+) -> Result<ProjectInputs, ExitCode> {
     collect_project_inputs_in(
         &lute_model::ModelMemo::default(),
         dir,
@@ -306,10 +304,6 @@ pub(crate) fn collect_project_inputs(
 }
 
 /// [`collect_project_inputs`] over `memo`'s models.
-#[expect(
-    clippy::type_complexity,
-    reason = "the callers destructure the four-part result by position; an alias would name a tuple that exists only as this return"
-)]
 pub(crate) fn collect_project_inputs_in(
     memo: &lute_model::ModelMemo,
     dir: &Path,
@@ -317,15 +311,7 @@ pub(crate) fn collect_project_inputs_in(
     permission_profile: Option<&str>,
     single_root: bool,
     wip: bool,
-) -> Result<
-    (
-        Vec<(PathBuf, lute_check::CheckResult)>,
-        ByRoot,
-        Vec<std::sync::Arc<lute_model::ProjectModel>>,
-        usize,
-    ),
-    ExitCode,
-> {
+) -> Result<ProjectInputs, ExitCode> {
     let models = compiled_models_in(memo, dir, providers, permission_profile, single_root, wip)?;
     // In JSON mode whole-project `check` names each `E-` line in its report.
     report_project_diags(&models, envelope::json_mode());
