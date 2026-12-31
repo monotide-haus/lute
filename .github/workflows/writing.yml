@@ -1,17 +1,12 @@
 name: Writing
 
-# The documents change without any crate, so this does not wait for `test.yml`,
-# whose `paths:` leave them out.
+# The documents can change without any crate. Path filtering runs inside the
+# job instead of on `on.*.paths`, so every pull request still reports a status
+# check when no document changed.
 on:
   push:
     branches: [main]
-    paths: &documents
-      - "**/*.md"
-      - "**/*.mdx"
-      - ".agent-packs.yaml"
-      - ".github/workflows/writing.yml"
   pull_request:
-    paths: *documents
   workflow_dispatch:
 
 concurrency:
@@ -28,10 +23,33 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A pull request checks out its merge commit: the first parent is the base.
+          fetch-depth: 2
+      - name: Check whether any document changed
+        id: changes
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if git diff --quiet HEAD^1 HEAD -- \
+                ':(glob)**/*.md' ':(glob)**/*.mdx' \
+                .agent-packs.yaml .github/workflows/writing.yml; then
+                run=false
+              else
+                run=true
+              fi
+              ;;
+            *) run=true ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "writing check needed: $run" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Setup Bun
+        if: steps.changes.outputs.run == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
-      - uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+      - if: steps.changes.outputs.run == 'true'
+        uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
         with:
           pack: writing
