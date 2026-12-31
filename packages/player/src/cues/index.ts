@@ -163,7 +163,7 @@ const makeFactory = (options: CueFactoryOptions): CueFactoryShape => {
             ? { ...decoded, ...lineRuntimeFields(runtimeRecord) }
             : decoded.family === "staging"
               ? {
-                  ...(record(runtimeRecord, "attrs") ?? {}),
+                  ...record(runtimeRecord, "attrs"),
                   kind: decoded.kind,
                   family: decoded.family,
                   position: decoded.position,

@@ -116,37 +116,42 @@ export class ChoiceMenu {
 
   /** Shows a menu and resolves with the selected option id. */
   show = (choice: ChoiceInput, remaining: Stream.Stream<number>): Effect.Effect<string> =>
-    (() => {
-      const self = this;
-      return Effect.gen(function* () {
-        yield* self.reset;
-        self.target.visible = true;
-        self.target.eventMode = "static";
-        self.enter();
-        const options: ChoiceOption[] = choice.options
-          .filter((option) => option.verdict !== "spent")
-          .map((option) => ({
-            ...option,
-            text: "text" in option && typeof option.text === "string" ? option.text : option.id,
-          }));
-        self.navigation = choiceNavigation(options);
-        self.prompt.text = choice.prompt ?? "";
-        self.renderOptions(options);
-        self.deferred = yield* Deferred.make<string>();
-        const deferred = self.deferred;
-        self.resolveChoice = (id: string): void => {
-          if (self.deferred === deferred) Deferred.doneUnsafe(deferred, Effect.succeed(id));
-        };
-        yield* Stream.runForEach(remaining, (seconds) =>
-          Effect.sync(() => {
-            if (self.maxRemaining === 0) self.maxRemaining = Math.max(0, seconds);
-            self.remainingValue = Math.max(0, seconds);
-            self.drawCountdown();
-          }),
-        ).pipe(Effect.forkScoped);
-        return yield* Deferred.await(deferred);
-      }).pipe(Effect.scoped, Effect.ensuring(self.hide));
-    })();
+    this.reset.pipe(
+      Effect.andThen(
+        Effect.sync(() => {
+          this.target.visible = true;
+          this.target.eventMode = "static";
+          this.enter();
+          const options: ChoiceOption[] = choice.options
+            .filter((option) => option.verdict !== "spent")
+            .map((option) => ({
+              ...option,
+              text: "text" in option && typeof option.text === "string" ? option.text : option.id,
+            }));
+          this.navigation = choiceNavigation(options);
+          this.prompt.text = choice.prompt ?? "";
+          this.renderOptions(options);
+        }),
+      ),
+      Effect.andThen(Deferred.make<string>()),
+      Effect.flatMap((deferred) =>
+        Effect.suspend(() => {
+          this.deferred = deferred;
+          this.resolveChoice = (id: string): void => {
+            if (this.deferred === deferred) Deferred.doneUnsafe(deferred, Effect.succeed(id));
+          };
+          return Stream.runForEach(remaining, (seconds) =>
+            Effect.sync(() => {
+              if (this.maxRemaining === 0) this.maxRemaining = Math.max(0, seconds);
+              this.remainingValue = Math.max(0, seconds);
+              this.drawCountdown();
+            }),
+          ).pipe(Effect.forkScoped, Effect.andThen(Deferred.await(deferred)));
+        }),
+      ),
+      Effect.scoped,
+      Effect.ensuring(this.hide),
+    );
 
   /** The menu arrives: it fades in and rises a little. */
   private enter = (): void => {

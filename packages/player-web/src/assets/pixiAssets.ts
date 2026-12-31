@@ -60,21 +60,101 @@ const resolveAssetUrl = (file: string, base: string): string => {
   }
 };
 
+interface AssetsState {
+  readonly backend: AssetBackend;
+  readonly base: string;
+  readonly maxConcurrency: number;
+  readonly graceSeconds: number;
+  readonly progressRef: SubscriptionRef.SubscriptionRef<number>;
+  readonly records: Map<string, AssetRecord>;
+  readonly unloadFibers: Map<string, Fiber.Fiber<void, never>>;
+  closed: boolean;
+}
+
+const unloadAsset = (state: AssetsState, record: AssetRecord): Effect.Effect<void> =>
+  Effect.gen(function* () {
+    const current = state.records.get(record.file);
+    if (current !== record || record.refs > 0) return;
+    state.records.delete(record.file);
+    state.unloadFibers.delete(record.file);
+    if (record.kind === "audio") {
+      yield* state.backend.unloadAudio(record.url);
+    } else if (record.value !== undefined) {
+      yield* state.backend.unloadTexture(record.url, record.value);
+    }
+  });
+
+const acquireAsset = (state: AssetsState, file: string): Effect.Effect<void, AssetMissing> =>
+  Effect.gen(function* () {
+    const pending = state.unloadFibers.get(file);
+    if (pending !== undefined) {
+      yield* Fiber.interrupt(pending);
+      state.unloadFibers.delete(file);
+    }
+    const existing = state.records.get(file);
+    if (existing !== undefined) {
+      existing.refs += 1;
+      return;
+    }
+    const url = resolveAssetUrl(file, state.base);
+    const kind = pathKind(file);
+    const value =
+      kind === "audio"
+        ? undefined
+        : yield* state.backend.loadTexture(url).pipe(
+            Effect.mapError(
+              (error) =>
+                new AssetMissing({
+                  file,
+                  message: error instanceof Error ? error.message : String(error),
+                }),
+            ),
+          );
+    yield* kind === "audio"
+      ? state.backend.loadAudio(url).pipe(
+          Effect.mapError(
+            (error) =>
+              new AssetMissing({
+                file,
+                message: error instanceof Error ? error.message : String(error),
+              }),
+          ),
+        )
+      : Effect.void;
+    state.records.set(file, { file, url, kind, value, refs: 1 });
+  });
+
+const releaseAssets = (
+  state: AssetsState,
+  files: ReadonlyArray<string>,
+): Effect.Effect<void, never> =>
+  Effect.gen(function* () {
+    for (const file of files) {
+      const record = state.records.get(file);
+      if (record === undefined) continue;
+      record.refs -= 1;
+      if (record.refs > 0) continue;
+      if (state.graceSeconds === 0 || state.closed) {
+        yield* unloadAsset(state, record);
+        continue;
+      }
+      const fiber = yield* Effect.forkDetach(
+        Effect.andThen(
+          Effect.sleep(Duration.seconds(state.graceSeconds)),
+          unloadAsset(state, record),
+        ),
+      );
+      state.unloadFibers.set(file, fiber);
+    }
+  });
+
 /**
  * Pixi-backed, scoped and ref-counted AssetLoader. A scope that calls ensure owns
  * one reference to every requested file; the references are released by its finalizer.
  */
 export class PixiAssets implements AssetLoader {
   readonly progress: Stream.Stream<number>;
-
-  private readonly backend: AssetBackend;
-  private readonly base: string;
-  private readonly maxConcurrency: number;
-  private readonly graceSeconds: number;
-  private readonly progressRef: SubscriptionRef.SubscriptionRef<number>;
-  private readonly records = new Map<string, AssetRecord>();
-  private readonly unloadFibers = new Map<string, Fiber.Fiber<void, never>>();
-  private closed = false;
+  private readonly state: AssetsState;
 
   /** Loaded in an Effect: the progress stream replays, so its ref is made there. */
   static readonly make = (options: PixiAssetsOptions): Effect.Effect<PixiAssets> =>
@@ -84,13 +164,20 @@ export class PixiAssets implements AssetLoader {
     options: PixiAssetsOptions,
     progressRef: SubscriptionRef.SubscriptionRef<number>,
   ) {
-    const base = options.assetsBase ?? "assets/";
-    this.base = base;
-    this.backend = options.backend;
-    this.maxConcurrency = Math.max(1, Math.floor(options.concurrency ?? 4));
-    this.graceSeconds = Math.max(0, options.graceSeconds ?? 0.25);
-    this.progressRef = progressRef;
-    this.progress = Stream.concat(Stream.succeed(0), SubscriptionRef.changes(this.progressRef));
+    this.state = {
+      base: options.assetsBase ?? "assets/",
+      backend: options.backend,
+      maxConcurrency: Math.max(1, Math.floor(options.concurrency ?? 4)),
+      graceSeconds: Math.max(0, options.graceSeconds ?? 0.25),
+      progressRef,
+      records: new Map(),
+      unloadFibers: new Map(),
+      closed: false,
+    };
+    this.progress = Stream.concat(
+      Stream.succeed(0),
+      SubscriptionRef.changes(this.state.progressRef),
+    );
   }
 
   /** Ensure all files are loaded and retain them until the caller's scope closes. */
@@ -100,16 +187,17 @@ export class PixiAssets implements AssetLoader {
       this: PixiAssets,
       files: ReadonlyArray<string>,
     ): Effect.fn.Return<void, AssetMissing, Scope.Scope> {
+      const { state } = this;
       const requested = uniqueFiles(files);
       // Register before acquisition so a failed ensure releases files acquired before
       // the failing request as well as a successful ensure does on scope close.
-      yield* Effect.addFinalizer(() => this.release(requested));
-      yield* SubscriptionRef.set(this.progressRef, requested.length === 0 ? 1 : 0);
+      yield* Effect.addFinalizer(() => releaseAssets(state, requested));
+      yield* SubscriptionRef.set(state.progressRef, requested.length === 0 ? 1 : 0);
       let completed = 0;
       yield* Effect.forEach(
         requested,
         (file) =>
-          this.acquire(file).pipe(
+          acquireAsset(state, file).pipe(
             Effect.tap(() =>
               Effect.sync(() => {
                 completed += 1;
@@ -117,119 +205,45 @@ export class PixiAssets implements AssetLoader {
             ),
             Effect.tap(() =>
               SubscriptionRef.set(
-                this.progressRef,
+                state.progressRef,
                 requested.length === 0 ? 1 : completed / requested.length,
               ),
             ),
           ),
-        { concurrency: this.maxConcurrency, discard: true },
+        { concurrency: state.maxConcurrency, discard: true },
       );
-      yield* SubscriptionRef.set(this.progressRef, 1);
+      yield* SubscriptionRef.set(state.progressRef, 1);
     },
   );
 
   /** Return a loaded image/video texture, or undefined before ensure. */
   readonly texture = (file: string): Texture | undefined => {
-    const record = this.records.get(file);
+    const record = this.state.records.get(file);
     return record?.kind === "texture" || record?.kind === "video" ? record.value : undefined;
   };
 
   /** Return a loaded video texture, or undefined before ensure. */
   readonly video = (file: string): Texture | undefined => {
-    const record = this.records.get(file);
+    const record = this.state.records.get(file);
     return record?.kind === "video" ? record.value : undefined;
   };
 
   /** Unload what waits out its grace, and from now on every file as soon as nothing uses it. */
   readonly close: Effect.Effect<void> = Effect.suspend(() => {
-    this.closed = true;
+    this.state.closed = true;
     return Effect.forEach(
-      [...this.unloadFibers],
+      [...this.state.unloadFibers],
       ([file, waiting]) =>
         Effect.andThen(
           Fiber.interrupt(waiting),
           Effect.suspend(() => {
-            const record = this.records.get(file);
-            return record === undefined ? Effect.void : this.unload(record);
+            const record = this.state.records.get(file);
+            return record === undefined ? Effect.void : unloadAsset(this.state, record);
           }),
         ),
       { discard: true },
     );
   });
-
-  private readonly acquire = (file: string): Effect.Effect<void, AssetMissing> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      const pending = self.unloadFibers.get(file);
-      if (pending !== undefined) {
-        yield* Fiber.interrupt(pending);
-        self.unloadFibers.delete(file);
-      }
-      const existing = self.records.get(file);
-      if (existing !== undefined) {
-        existing.refs += 1;
-        return;
-      }
-      const url = resolveAssetUrl(file, self.base);
-      const kind = pathKind(file);
-      const value =
-        kind === "audio"
-          ? undefined
-          : yield* self.backend.loadTexture(url).pipe(
-              Effect.mapError(
-                (error) =>
-                  new AssetMissing({
-                    file,
-                    message: error instanceof Error ? error.message : String(error),
-                  }),
-              ),
-            );
-      yield* kind === "audio"
-        ? self.backend.loadAudio(url).pipe(
-            Effect.mapError(
-              (error) =>
-                new AssetMissing({
-                  file,
-                  message: error instanceof Error ? error.message : String(error),
-                }),
-            ),
-          )
-        : Effect.void;
-      self.records.set(file, { file, url, kind, value, refs: 1 });
-    });
-
-  private readonly release = (files: ReadonlyArray<string>): Effect.Effect<void, never> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      for (const file of files) {
-        const record = self.records.get(file);
-        if (record === undefined) continue;
-        record.refs -= 1;
-        if (record.refs > 0) continue;
-        if (self.graceSeconds === 0 || self.closed) {
-          yield* self.unload(record);
-          continue;
-        }
-        const fiber = yield* Effect.forkDetach(
-          Effect.andThen(Effect.sleep(Duration.seconds(self.graceSeconds)), self.unload(record)),
-        );
-        self.unloadFibers.set(file, fiber);
-      }
-    });
-
-  private readonly unload = (record: AssetRecord): Effect.Effect<void> =>
-    Effect.gen({ self: this }, function* () {
-      const self = this;
-      const current = self.records.get(record.file);
-      if (current !== record || record.refs > 0) return;
-      self.records.delete(record.file);
-      self.unloadFibers.delete(record.file);
-      if (record.kind === "audio") {
-        yield* self.backend.unloadAudio(record.url);
-      } else if (record.value !== undefined) {
-        yield* self.backend.unloadTexture(record.url, record.value);
-      }
-    });
 }
 
 /**

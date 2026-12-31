@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, TextStyle, Texture } from "pixi.js";
+import { Container, Graphics, Text, TextStyle, Texture } from "pixi.js";
 import type { Bindings, Stage } from "@lute-lang/player";
 import type { Theme } from "../engine/types.js";
 

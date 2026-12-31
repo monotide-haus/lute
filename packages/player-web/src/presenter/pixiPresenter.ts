@@ -1,9 +1,7 @@
 import { Context, Effect, Layer, Stream, type Scope } from "effect";
 import type {
   Bindings,
-  ChoiceView,
   EffectSpec,
-  LineView,
   PlayMode,
   PlayerAction,
   Presenter,

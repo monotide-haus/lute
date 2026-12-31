@@ -34,7 +34,6 @@ const runtimeLayer = (bundle: string, seed = started) =>
   );
 const sessionLayer = (bundle: string, options: Parameters<typeof playerLayer>[0] = { bindings }) =>
   playerLayer(options).pipe(Layer.provide(runtimeLayer(bundle, options.seed ?? started)));
-const hub = () => runtimeLayer(hubFixtureRoot);
 /** The player session with its runtime session in context too. */
 const withRuntime = (bundle: string, options: Parameters<typeof playerLayer>[0]) =>
   playerLayer(options).pipe(Layer.provideMerge(runtimeLayer(bundle, options.seed ?? started)));

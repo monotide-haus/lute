@@ -5,7 +5,6 @@ import { crossfade, fade } from "../engine/behaviours.js";
 import { ending, launch, vanish } from "../engine/presence.js";
 import { sceneMotion } from "../motion.js";
 import type { WorldShape, Theme } from "../engine/types.js";
-import { EffectCatalogue } from "../effects/catalogue.js";
 import {
   assetFile,
   cgPlacement,

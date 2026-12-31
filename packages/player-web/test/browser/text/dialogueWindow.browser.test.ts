@@ -45,7 +45,7 @@ const line: LineView = {
 const worldFor = (): WorldShape => {
   const active = new Map<Container, Behaviour[]>();
   const end = (target: Container | undefined, how: "finish" | "dispose"): void => {
-    for (const [key, behaviours] of [...active]) {
+    for (const [key, behaviours] of active) {
       if (target !== undefined && key !== target) continue;
       active.delete(key);
       for (const behaviour of behaviours) {

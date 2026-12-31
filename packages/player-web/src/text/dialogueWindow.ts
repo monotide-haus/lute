@@ -90,76 +90,80 @@ export class DialogueWindow {
 
   /** Shows a line and completes when its reveal behaviour ends. */
   show = (line: LineView, settings: Settings, mode: PlayMode): Effect.Effect<void> => {
-    const self = this;
-    return Effect.gen(function* () {
-      const animate = mode !== "skip";
-      yield* self.world.cancel(self.textArea);
-      self.present(true, animate);
-      self.currentLine = line;
-      self.timeline = buildRevealTimeline(line.segments, settings.textSpeed, settings.locale);
-      self.revealed = mode === "skip" || self.timeline.duration === 0;
-      self.hideIndicator(animate);
-      const role = line.role;
-      const displayName = `${rolePrefix(role)}${line.speakerName}${roleSuffix(role)}`;
-      const previousName = self.namePlate.visible ? self.nameText.text : "";
-      if (animate && previousName !== "" && previousName !== displayName)
-        self.retireName(previousName);
-      self.setPlate(line.speakerName.length > 0, animate);
-      self.nameText.text = displayName;
-      self.nameText.style = textStyle(
-        self.theme.font,
-        self.options.nameColors?.[line.speaker] ?? self.theme.accent,
-        self.options.fontSize ?? 24,
-        role === "mono" || role === "vo",
-      );
-      if (
-        animate &&
-        previousName !== "" &&
-        previousName !== displayName &&
-        line.speakerName.length > 0
-      ) {
-        launch(
-          self.world,
-          self.nameText,
-          appear(self.nameText, { duration: swapMotion().enter, restY: 5 }),
-        );
-      }
-      self.retireText(animate);
-      self.buildTextChildren(
-        line.read && settings.readColour ? self.theme.readText : self.theme.text,
-      );
-      self.setOpacity(settings.windowOpacity);
-      const behaviour = self.typewriterBehaviour();
-      if (self.revealed) behaviour.finish();
-      yield* self.world.run(self.textArea, behaviour);
-      self.showIndicator(animate);
-    });
+    const animate = mode !== "skip";
+    return this.world.cancel(this.textArea).pipe(
+      Effect.andThen(
+        Effect.suspend(() => {
+          this.present(true, animate);
+          this.currentLine = line;
+          this.timeline = buildRevealTimeline(line.segments, settings.textSpeed, settings.locale);
+          this.revealed = mode === "skip" || this.timeline.duration === 0;
+          this.hideIndicator(animate);
+          const role = line.role;
+          const displayName = `${rolePrefix(role)}${line.speakerName}${roleSuffix(role)}`;
+          const previousName = this.namePlate.visible ? this.nameText.text : "";
+          if (animate && previousName !== "" && previousName !== displayName)
+            this.retireName(previousName);
+          this.setPlate(line.speakerName.length > 0, animate);
+          this.nameText.text = displayName;
+          this.nameText.style = textStyle(
+            this.theme.font,
+            this.options.nameColors?.[line.speaker] ?? this.theme.accent,
+            this.options.fontSize ?? 24,
+            role === "mono" || role === "vo",
+          );
+          if (
+            animate &&
+            previousName !== "" &&
+            previousName !== displayName &&
+            line.speakerName.length > 0
+          ) {
+            launch(
+              this.world,
+              this.nameText,
+              appear(this.nameText, { duration: swapMotion().enter, restY: 5 }),
+            );
+          }
+          this.retireText(animate);
+          this.buildTextChildren(
+            line.read && settings.readColour ? this.theme.readText : this.theme.text,
+          );
+          this.setOpacity(settings.windowOpacity);
+          const behaviour = this.typewriterBehaviour();
+          if (this.revealed) behaviour.finish();
+          return this.world.run(this.textArea, behaviour);
+        }),
+      ),
+      Effect.andThen(Effect.sync(() => this.showIndicator(animate))),
+    );
   };
 
   /** Finishes the current typewriter and makes the complete line visible. */
   get reveal(): Effect.Effect<void> {
-    const self = this;
-    return Effect.gen(function* () {
-      yield* self.world.finishAll(self.textArea);
-      self.revealed = true;
-      if (self.currentLine !== undefined) self.showIndicator(true);
-    });
+    return Effect.andThen(
+      this.world.finishAll(this.textArea),
+      Effect.sync(() => {
+        this.revealed = true;
+        if (this.currentLine !== undefined) this.showIndicator(true);
+      }),
+    );
   }
 
   /** Removes line content and cancels behaviours attached to the window. */
   get clear(): Effect.Effect<void> {
-    const self = this;
-    return Effect.gen(function* () {
-      yield* self.world.cancel(self.textArea);
-      // Keep the dialogue chrome present between staged lines; full screens and
-      // the explicit Hide action control visibility separately.
-      self.present(true, true);
-      self.currentLine = undefined;
-      self.timeline = { graphemes: [], pauses: [], duration: 0, locale: "" };
-      self.retireText(true);
-      self.hideIndicator(true);
-      self.setPlate(false, true);
-    });
+    return Effect.andThen(
+      this.world.cancel(this.textArea),
+      Effect.sync(() => {
+        // Keep the dialogue chrome present between staged lines; full screens and
+        // the explicit Hide action control visibility separately.
+        this.present(true, true);
+        this.currentLine = undefined;
+        this.timeline = { graphemes: [], pauses: [], duration: 0, locale: "" };
+        this.retireText(true);
+        this.hideIndicator(true);
+        this.setPlate(false, true);
+      }),
+    );
   }
 
   /** Whether there is a line to read: one is shown and not yet cleared. */

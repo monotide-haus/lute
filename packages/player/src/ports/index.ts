@@ -8,7 +8,7 @@
 import type { Effect, Scope, Stream } from "effect";
 import { Schema } from "effect";
 import type { Contract, Ir } from "@lute-lang/runtime";
-import type { Stage, MenuAwait, BridgeAwait, Input, Await } from "../model.js";
+import type { Stage, BridgeAwait, Input, Await } from "../model.js";
 
 /** One run of line text, or a pause, after locale and style resolution. */
 export type Segment =
