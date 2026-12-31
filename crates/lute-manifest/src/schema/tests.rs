@@ -402,3 +402,73 @@ fn def_params_absent_yields_empty() {
     let file: DefsFile = yaml_serde::from_str(src).unwrap();
     assert!(file.defs[0].params.is_empty());
 }
+
+#[test]
+fn enum_decl_parses_short_and_long_forms() {
+    let src = "\
+enums:
+  short: [calm, tense]
+  full:
+    members: [calm, tense, stop]
+    default: calm
+    exits: [tense]
+    stops: [stop]
+    labels:
+      calm: Calm
+  null_default:
+    members: [calm]
+    default: null
+";
+    let file: EnumsFile = yaml_serde::from_str(src).unwrap();
+    assert_eq!(file.enums["short"].members(), ["calm", "tense"]);
+    let full = file.enums["full"].clone().into_domain();
+    assert_eq!(full.members, vec!["calm", "tense", "stop"]);
+    assert_eq!(full.default.as_deref(), Some("calm"));
+    assert_eq!(full.exits, vec!["tense"]);
+    assert_eq!(full.stops, vec!["stop"]);
+    assert_eq!(full.labels.get("calm").map(String::as_str), Some("Calm"));
+    let null_default = file.enums["null_default"].clone().into_domain();
+    assert_eq!(null_default.default, None);
+}
+
+#[test]
+fn enum_decl_reports_pinned_shape_diagnostics() {
+    for (yaml, expected) in [
+        (
+            "enums:\n  mood: [calm, 1]\n",
+            "lists something that is not a member name",
+        ),
+        (
+            "enums:\n  mood: { membres: [calm] }\n",
+            "has no key `membres`",
+        ),
+        ("enums:\n  mood: { default: calm }\n", "needs `members:`"),
+        ("enums:\n  mood: { members: calm }\n", "is misshapen:"),
+        (
+            "enums:\n  mood: { members: [calm], default: 1 }\n",
+            "is misshapen:",
+        ),
+        (
+            "enums:\n  mood: { members: [calm], exits: [1] }\n",
+            "is misshapen:",
+        ),
+        (
+            "enums:\n  mood: { members: [calm], stops: calm }\n",
+            "is misshapen:",
+        ),
+        (
+            "enums:\n  mood: { members: [calm], labels: { calm: 1 } }\n",
+            "is misshapen:",
+        ),
+        (
+            "enums:\n  mood: { members: [calm], labels: null }\n",
+            "is misshapen:",
+        ),
+        ("enums:\n  mood: calm\n", "is not an enum"),
+    ] {
+        let error = yaml_serde::from_str::<EnumsFile>(yaml)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(expected), "{yaml} -> {error}");
+    }
+}
