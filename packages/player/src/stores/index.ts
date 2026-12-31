@@ -20,7 +20,7 @@ import type { Settings, SlotId, SlotInfo } from "../ports/index.js";
 import type { SaveRuntime } from "../model.js";
 
 /** The save and profile format version (`saveVersion`, `profileVersion`): the release line. */
-const VERSION = "0.55";
+const VERSION = "0.55" as const;
 
 /** The highest numbered save slot, unless {@link SaveStoreOptions.maxSlots} says otherwise. */
 export const MAX_SLOTS = 24;
