@@ -442,12 +442,12 @@ fn calendar_replays_the_route_and_applies_quest_fact_and_where_axes() {
     assert_ne!(result(&v, 0, "dayStart", None)["winner"], "town.lost");
     assert_eq!(result(&v, 1, "dayStart", None)["winner"], "town.lost");
 
-    // `--where` drops cells; a domain-targeted occasion gets only the
+    // `--filter` drops cells; a domain-targeted occasion gets only the
     // targets its beats name.
     let v = run(&[
         "--axis",
         "run.slot=morning,night",
-        "--where",
+        "--filter",
         "run.slot == 'night'",
         "--occasion",
         "look",
@@ -472,7 +472,7 @@ fn calendar_replays_the_route_and_applies_quest_fact_and_where_axes() {
         (vec!["--axis", "holds(met(ada))=maybe"], "not a bool"),
         (vec!["--script", r, "--until", "nowhere"], "unknown step"),
         (
-            vec!["--axis", "run.day=1", "--where", "run.nope == 1"],
+            vec!["--axis", "run.day=1", "--filter", "run.nope == 1"],
             "undecidable where",
         ),
     ] {
@@ -1031,9 +1031,9 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
     let d = dir.to_str().unwrap();
     let out = lute(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inn.again",
     ]);
@@ -1066,7 +1066,7 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
     assert!(!s.contains("innShut"), "--node selects one node: {s}");
 
     // A ground query follows only the rules that can conclude it.
-    let all = String::from_utf8_lossy(&lute(&["scenario", "--project", d, "knowledge"]).stdout)
+    let all = String::from_utf8_lossy(&lute(&["scenario", "knowledge", "--project", d]).stdout)
         .to_string();
     let inn_shut = all
         .split("entry `innShut`")
@@ -1085,7 +1085,7 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
     );
     assert!(!inn_shut.contains("present(bo, dock) :-"), "{inn_shut}");
 
-    let json = lute(&["scenario", "--project", d, "--json", "knowledge"]);
+    let json = lute(&["scenario", "knowledge", "--project", d, "--json"]);
     assert_eq!(json.status.code(), Some(0), "{}", text(&json));
     let v = support::data(&json);
     let rel = &v["roots"][0]["relations"];
@@ -1098,9 +1098,9 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
 
     let miss = lute(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inn.agian",
     ]);
@@ -1121,9 +1121,9 @@ fn knowledge_traces_a_fact_guard_through_rules_to_producers() {
     );
     let out = lute(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inn.again",
     ]);
@@ -1164,7 +1164,7 @@ fn scenario_graph_draws_start_anchors_and_notes_references_it_cannot_draw() {
             "@ada: Thanks.",
         ),
     );
-    let out = lute(&["scenario", "--project", dir.to_str().unwrap()]);
+    let out = lute(&["scenario", "graph", "--project", dir.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.contains("scene(inn.ada) -> quest(errand) [start]"), "{s}");
@@ -1217,7 +1217,7 @@ fn scenario_note_never_suggests_after_for_an_objective_read() {
             "@ada: Look up.",
         ),
     );
-    let out = lute(&["scenario", "--project", dir.to_str().unwrap()]);
+    let out = lute(&["scenario", "graph", "--project", dir.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(

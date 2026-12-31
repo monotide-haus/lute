@@ -25,7 +25,7 @@ fn patch_schema() -> Value {
 }
 
 fn request_input(schema: &Value) -> Value {
-    let inputs = schema["inputs"].as_array().unwrap();
+    let inputs = schema["x-lute"]["inputs"].as_array().unwrap();
     assert_eq!(inputs.len(), 1, "{inputs:?}");
     inputs[0].clone()
 }
@@ -97,11 +97,11 @@ fn the_described_request_round_trips_through_the_parser() {
     assert_eq!(input["kind"], "request");
     assert_eq!(input["format"], "json");
     assert!(
-        schema["arguments"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|a| a["name"] == input["argument"]),
+        schema["arguments"].as_array().unwrap().iter().any(|a| {
+            a["cli"]["valueName"] == input["argument"]
+                || a["name"].as_str().map(str::to_ascii_uppercase).as_deref()
+                    == input["argument"].as_str()
+        }),
         "{} is not an argument of `lute patch`",
         input["argument"]
     );

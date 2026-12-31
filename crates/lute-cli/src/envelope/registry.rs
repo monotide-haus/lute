@@ -4,40 +4,86 @@
 //! copy callers and CI read is the `registry` of
 //! `conformance/atip/atip.fixture.json`, which a test keeps equal to this one.
 
-/// Why an [`ErrorCode::InputInvalid`] refusal was raised.
+/// Why an [`ErrorCode::InputInvalid`] refusal was raised (ATIP-0002 4.3, CLI reasons).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reason {
+    /// The input is an array or NDJSON, and the operation takes no batch.
+    BatchUnsupported,
+    /// Arguments that are each valid but not together.
+    Constraint,
+    /// A control argument is a key of the input document.
+    ControlInDocument,
+    /// The input source is empty.
+    Empty,
+    /// An argument's value is not one the command takes.
+    InvalidValue,
+    /// A required argument is absent.
+    MissingArgument,
+    /// The input is not JSON.
+    NotJson,
+    /// The input is JSON and not an object.
+    NotObject,
+    /// The input is to be read from standard input, which is a terminal.
+    StdinTty,
     /// The command line itself is malformed: an option without its value, or
     /// one given twice.
     Syntax,
     /// An option or operand the command does not declare.
     UnknownArgument,
-    /// A required argument is absent.
-    MissingArgument,
-    /// An argument's value is not one the command takes.
-    InvalidValue,
-    /// Arguments that are each valid but not together.
-    Constraint,
+    /// The input file cannot be read.
+    Unreadable,
 }
 
 impl Reason {
     #[cfg(test)]
-    const ALL: [Reason; 5] = [
+    const ALL: [Reason; 12] = [
+        Reason::BatchUnsupported,
+        Reason::Constraint,
+        Reason::ControlInDocument,
+        Reason::Empty,
+        Reason::InvalidValue,
+        Reason::MissingArgument,
+        Reason::NotJson,
+        Reason::NotObject,
+        Reason::StdinTty,
         Reason::Syntax,
         Reason::UnknownArgument,
-        Reason::MissingArgument,
-        Reason::InvalidValue,
-        Reason::Constraint,
+        Reason::Unreadable,
     ];
 
     pub(crate) fn as_str(self) -> &'static str {
         match self {
+            Reason::BatchUnsupported => "BATCH_UNSUPPORTED",
+            Reason::Constraint => "CONSTRAINT",
+            Reason::ControlInDocument => "CONTROL_IN_DOCUMENT",
+            Reason::Empty => "EMPTY",
+            Reason::InvalidValue => "INVALID_VALUE",
+            Reason::MissingArgument => "MISSING_ARGUMENT",
+            Reason::NotJson => "NOT_JSON",
+            Reason::NotObject => "NOT_OBJECT",
+            Reason::StdinTty => "STDIN_TTY",
             Reason::Syntax => "SYNTAX",
             Reason::UnknownArgument => "UNKNOWN_ARGUMENT",
-            Reason::MissingArgument => "MISSING_ARGUMENT",
-            Reason::InvalidValue => "INVALID_VALUE",
-            Reason::Constraint => "CONSTRAINT",
+            Reason::Unreadable => "UNREADABLE",
         }
+    }
+
+    pub(crate) fn from_str(reason: &str) -> Option<Self> {
+        Some(match reason {
+            "BATCH_UNSUPPORTED" => Reason::BatchUnsupported,
+            "CONSTRAINT" => Reason::Constraint,
+            "CONTROL_IN_DOCUMENT" => Reason::ControlInDocument,
+            "EMPTY" => Reason::Empty,
+            "INVALID_VALUE" => Reason::InvalidValue,
+            "MISSING_ARGUMENT" => Reason::MissingArgument,
+            "NOT_JSON" => Reason::NotJson,
+            "NOT_OBJECT" => Reason::NotObject,
+            "STDIN_TTY" => Reason::StdinTty,
+            "SYNTAX" => Reason::Syntax,
+            "UNKNOWN_ARGUMENT" => Reason::UnknownArgument,
+            "UNREADABLE" => Reason::Unreadable,
+            _ => return None,
+        })
     }
 }
 
@@ -65,6 +111,13 @@ macro_rules! error_codes {
                     $(ErrorCode::$variant => $meaning,)*
                 }
             }
+
+            pub(crate) fn from_str(code: &str) -> Option<Self> {
+                match code {
+                    $($code => Some(ErrorCode::$variant),)*
+                    _ => None,
+                }
+            }
         }
     };
 }
@@ -72,13 +125,13 @@ macro_rules! error_codes {
 error_codes! {
     /// The command line is invalid; [`Reason`] says how.
     InputInvalid = "INPUT_INVALID": "the command line is invalid",
-    /// Registered by the contract; lute bounds no request size.
-    #[cfg_attr(not(test), expect(dead_code, reason = "registered, never emitted"))]
+    /// An argument is given both on the command line and in `--input`.
+    InputConflict = "INPUT_CONFLICT": "an argument is given both on the command line and in --input",
+    /// Registered by the contract; an `--input` document exceeds the operation's `maxBytes`.
     InputTooLarge = "INPUT_TOO_LARGE": "the request is larger than the command takes",
     OperationNotFound = "OPERATION_NOT_FOUND": "there is no such command",
     OperationRequired = "OPERATION_REQUIRED": "the command line names no command",
     /// Registered by the contract; lute reads no credential.
-    #[cfg_attr(not(test), expect(dead_code, reason = "registered, never emitted"))]
     AuthenticationRequired = "AUTHENTICATION_REQUIRED": "the command needs a credential",
     /// A defect in lute itself.
     Internal = "INTERNAL": "lute failed unexpectedly",
@@ -164,7 +217,9 @@ impl ErrorCode {
             "patch" => ErrorCode::PatchFailed,
             "play" => ErrorCode::PlayFailed,
             "run" => ErrorCode::RunFailed,
-            "scenario" | "scenario envelope" | "scenario knowledge" => ErrorCode::ScenarioFailed,
+            "scenario graph" | "scenario envelope" | "scenario knowledge" => {
+                ErrorCode::ScenarioFailed
+            }
             "scenario reach" => ErrorCode::ScenarioReachFailed,
             "tag" => ErrorCode::TagFailed,
             "test" => ErrorCode::TestFailed,
@@ -248,6 +303,8 @@ mod tests {
                 });
                 if *code == ErrorCode::InputInvalid {
                     row["reasons"] = Reason::ALL.iter().map(|r| r.as_str()).collect();
+                } else if *code == ErrorCode::InputTooLarge {
+                    row["reasons"] = json!(["TOO_MANY_BYTES"]);
                 }
                 row
             })

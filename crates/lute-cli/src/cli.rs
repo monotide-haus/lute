@@ -14,29 +14,27 @@ use crate::play;
     name = "lute",
     version,
     about = "Checker, compiler, and toolchain for .lute branching game narratives",
-    args_conflicts_with_subcommands = true,
-    arg_required_else_help = true
+    arg_required_else_help = true,
+    args_override_self = true
 )]
 pub(crate) struct Cli {
-    /// Explain a diagnostic code (`E-SET-SHAPE`, any letter case): what
-    /// raises it, the spec sections behind it, and its reference page.
-    #[arg(long, value_name = "CODE", value_parser = codes::parse_explain_code)]
-    pub(crate) explain: Option<&'static codes::Code>,
+    /// Answer with one line of JSON on stdout, `{ok, data | error, meta}`,
+    /// instead of human-readable lines.
+    #[arg(long = "json", global = true)]
+    pub(crate) json: bool,
     #[command(subcommand)]
-    pub(crate) command: Option<Command>,
+    pub(crate) command: Command,
 }
 
 /// `--project <DIR>`: the project a command works on (0.48.0 §2.1). Declared
 /// once so every command that takes it shows one spelling and one help text.
-/// `global`, so `scenario` (the one command with sub-views) also accepts it
-/// after the sub-view; a no-op on a command without subcommands.
 #[derive(clap::Args)]
 pub(crate) struct ProjectOpt {
     /// Project directory (`lute.project.yaml` + `plugins/`). Omit for the
     /// nearest `lute.project.yaml` at or above the file operand's directory
     /// (file commands) or the current directory. A file command names the
     /// project it discovered in a stderr note.
-    #[arg(long = "project", value_name = "DIR", global = true)]
+    #[arg(long = "project", value_name = "DIR")]
     pub(crate) project: Option<PathBuf>,
 }
 
@@ -46,7 +44,7 @@ pub(crate) struct ProvidersOpt {
     /// Directory of pinned provider snapshots: the ids resolve against them
     /// (`catalog refresh` re-stamps the ones in it; default the project's
     /// `catalogDir`).
-    #[arg(long = "providers", value_name = "DIR", global = true)]
+    #[arg(long = "providers", value_name = "DIR")]
     pub(crate) providers: Option<PathBuf>,
 }
 
@@ -70,16 +68,6 @@ pub(crate) struct GateOpts {
     /// Promote EVERY warning to an error for the verdict and exit code.
     #[arg(long = "deny-warnings")]
     pub(crate) deny_warnings: bool,
-}
-
-/// `--json`: answer with one line of JSON (dsl 0.54.0 §2).
-/// `global` for `scenario`'s sub-views, like [`ProjectOpt`].
-#[derive(clap::Args)]
-pub(crate) struct JsonOpt {
-    /// Answer with one line of JSON on stdout, `{ok, data | error, meta}`,
-    /// instead of human-readable lines.
-    #[arg(long = "json", global = true)]
-    pub(crate) json: bool,
 }
 
 #[derive(Subcommand)]
@@ -124,8 +112,6 @@ pub(crate) enum Command {
         wip: bool,
         #[command(flatten)]
         gate: GateOpts,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Report the reverse dependency closure for a project target.
     Impact {
@@ -136,8 +122,6 @@ pub(crate) enum Command {
         project: ProjectOpt,
         #[command(flatten)]
         providers: ProvidersOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Report project author constraints.
     Constraints {
@@ -147,14 +131,12 @@ pub(crate) enum Command {
         providers: ProvidersOpt,
         /// Execute only this play/test script for witnesses (repeatable); a
         /// directory selects every `*.play.yaml` and `*.test.yaml` under it.
-        #[arg(long = "script", value_name = "FILE", conflicts_with = "all_scripts")]
-        script: Vec<PathBuf>,
+        #[arg(long = "scripts", value_name = "FILE", conflicts_with = "all_scripts")]
+        scripts: Vec<PathBuf>,
         /// Execute every `*.play.yaml` and `*.test.yaml` script of the
         /// project for witnesses.
         #[arg(long = "all-scripts")]
         all_scripts: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Run configurable advisory content and metric lints (`L-*`) over documents or a tree.
     ///
@@ -195,8 +177,6 @@ pub(crate) enum Command {
         /// the target's grouping.
         #[arg(long = "config", value_name = "FILE")]
         config: Option<PathBuf>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Compile a checked `.lute` document, or a whole project, to execution IR.
     ///
@@ -233,8 +213,6 @@ pub(crate) enum Command {
         locale_bundle: Option<PathBuf>,
         #[command(flatten)]
         gate: GateOpts,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Stream NDJSON snapshots: read the body text from stdin, compile it
         /// incrementally against the scene prefix in `<FILE>`. Takes a
         /// document; not with `-o`, `--locale-bundle`, `--json`, `--deny` or
@@ -265,8 +243,6 @@ pub(crate) enum Command {
         permission_profile: PermissionProfileOpt,
         #[command(flatten)]
         gate: GateOpts,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Back-fill missing stable identity attributes (line `code`, `::use` `instance`).
     ///
@@ -275,7 +251,7 @@ pub(crate) enum Command {
     /// authored codes and instances are preserved byte-for-byte; only changed
     /// files are written. A second run is a no-op. `--renumber` is the
     /// dangerous mode (it rewrites published codes): it previews the
-    /// renumbering by default and writes only with `--commit`.
+    /// renumbering by default and writes only with `--apply`.
     Tag {
         /// `.lute` files, or directories to tag recursively (default `.`).
         #[arg(value_name = "PATH")]
@@ -283,7 +259,7 @@ pub(crate) enum Command {
         /// Renumber every line's `code` in clean document order
         /// (0010/0020/… per speaker per scope), rewriting existing codes.
         /// A drafting tool: prints one `<path>:<line>: <old> -> <new>` line
-        /// per change and writes nothing unless `--commit`. Refused when
+        /// per change and writes nothing unless `--apply`. Refused when
         /// frontmatter declares `codesLocked:` (published codes key
         /// `lineId`/`voiceKey` — renumbering breaks the localization/voice
         /// join). Never changes an explicit component `instance`.
@@ -291,12 +267,10 @@ pub(crate) enum Command {
         renumber: bool,
         /// Apply the renumbering `--renumber` previews.
         #[arg(long, requires = "renumber", conflicts_with = "check")]
-        commit: bool,
+        apply: bool,
         /// Write nothing; exit `1` when the selected mode would change a file.
         #[arg(long)]
         check: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Apply mechanical, meaning-preserving source migrations in place.
     #[command(long_about = crate::rewrite::fix_long_about())]
@@ -308,8 +282,6 @@ pub(crate) enum Command {
         /// Write nothing; exit `1` when any fix applies.
         #[arg(long)]
         check: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Emit the project-resolved authoring surface for a `.lute` file.
     ///
@@ -339,14 +311,12 @@ pub(crate) enum Command {
         max_items: usize,
         /// Execute this play/test script (repeatable) to mark witnessed
         /// coverage with `--node`; a directory selects every script under it.
-        #[arg(long = "script", value_name = "FILE", conflicts_with = "all_scripts")]
-        script: Vec<PathBuf>,
+        #[arg(long = "scripts", value_name = "FILE", conflicts_with = "all_scripts")]
+        scripts: Vec<PathBuf>,
         /// Execute every play/test script of the project to mark witnessed
         /// coverage with `--node`.
         #[arg(long = "all-scripts")]
         all_scripts: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Canonicalize one or more `.lute` or project declaration files.
     Fmt {
@@ -357,8 +327,6 @@ pub(crate) enum Command {
         /// Check canonical form without writing; exits 1 when changes are needed.
         #[arg(long)]
         check: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Compare two project directories (or `git:<rev>` sides) semantically.
     Diff {
@@ -366,8 +334,6 @@ pub(crate) enum Command {
         before: PathBuf,
         /// The after project directory or `git:<rev>` side.
         after: PathBuf,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Apply an atomic, checked source patch.
     Patch {
@@ -383,8 +349,6 @@ pub(crate) enum Command {
         /// Run every stage without writing files.
         #[arg(long)]
         dry_run: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Preview a document's behaviour against author-supplied mocks.
     ///
@@ -447,8 +411,6 @@ pub(crate) enum Command {
         /// compose with it, the flag winning on a conflict.
         #[arg(long, value_name = "FILE")]
         mock: Option<PathBuf>,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Present ONE `<entry>` of a `kind: lore` document by id: its
         /// lines, the `<match>` arm taken, and the
         /// `::set`/`::assert`/`::retract` a first read applies — or skips,
@@ -497,8 +459,6 @@ pub(crate) enum Command {
         /// with `id:`, a quest, lore, a play script and scenario tests).
         #[arg(long, value_name = "NAME")]
         template: Option<String>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Scaffold one new document (scene, quest, lore, schema) into a project.
     ///
@@ -525,8 +485,6 @@ pub(crate) enum Command {
     Doctor {
         #[command(flatten)]
         project: ProjectOpt,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Exit `1` when any check fails (a `✗`) — a stale running
         /// `lute-lsp`, another build beside `lute`, a stale snapshot, … — so
         /// a harness can refuse to start on a broken setup.
@@ -556,9 +514,6 @@ pub(crate) enum Command {
         /// raise for a target is `<occasion>@<target>`.
         #[arg(long = "occasion", value_name = "OCCASION")]
         occasion: Vec<String>,
-        /// Emit the machine-readable transcript as JSON.
-        #[arg(long)]
-        json: bool,
         /// Present ONE `entry` record of a lore execution IR by id
         /// (docs/runtime/lore-entries.md). A lore execution IR needs exactly
         /// one of `--entry`/`--beat` (exit 2 otherwise); refused (exit 2) on
@@ -616,8 +571,6 @@ pub(crate) enum Command {
         /// `--derivation` and `--conditions-output`.
         #[arg(long)]
         events: bool,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Do not apply the project's Datalog rules: an unmocked derived
         /// atom is unknown and halts the walk incomplete.
         #[arg(long)]
@@ -673,8 +626,6 @@ pub(crate) enum Command {
         permission_profile: PermissionProfileOpt,
         #[command(flatten)]
         gate: GateOpts,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Also report branch/arm coverage across the tested documents, and
         /// the project's documents no test traced and no play presented.
         #[arg(long)]
@@ -698,8 +649,6 @@ pub(crate) enum Command {
     Lore {
         #[command(flatten)]
         project: ProjectOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// List who uses which engine content id: directive attribute values or reward targets.
     ///
@@ -718,8 +667,6 @@ pub(crate) enum Command {
         /// reward without a target is listed as `(no target)`.
         #[arg(long, value_name = "KIND")]
         reward: Vec<String>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Report project connectivity: the node graph, reachability and envelope tables.
     ///
@@ -733,29 +680,8 @@ pub(crate) enum Command {
     /// SAME per-root project-doc collection the whole-project `check` builds
     /// (never a second file-walk/parse). Exit `0` on success, `2` on an I/O
     /// failure or an unresolvable node id.
-    Scenario {
-        #[command(flatten)]
-        project: ProjectOpt,
-        #[command(flatten)]
-        providers: ProvidersOpt,
-        /// Text rendering: `text` (default) or `dot` (Graphviz). `--json`
-        /// replaces the former `--format json`.
-        #[arg(long, value_name = "FORMAT", global = true, value_parser = ["text", "dot"])]
-        format: Option<String>,
-        #[command(flatten)]
-        json: JsonOpt,
-        /// Graph view: also draw fact-producer edges —
-        /// `scene(A) -> scene(B) [hasItem(x)]` when B's gate (`when:` /
-        /// `start=`) reads `holds(F)` and A asserts `F` (or a fact the rules
-        /// deriving `F` need) — and layer over them where they close no
-        /// cycle, so progress gated by facts shows in the layers.
-        #[arg(long)]
-        facts: bool,
-        /// `reach`/`envelope` sub-view; omitted -> prints the assembled
-        /// topological graph.
-        #[command(subcommand)]
-        command: Option<ScenarioCommand>,
-    },
+    #[command(subcommand)]
+    Scenario(ScenarioCommand),
     /// List every beat per occasion and target in selection order, with static verdicts.
     ///
     /// Every beat of the project, per occasion and target, in selection
@@ -774,8 +700,6 @@ pub(crate) enum Command {
         /// Only the ladders raised for this target (repeatable).
         #[arg(long, value_name = "TARGET")]
         target: Vec<String>,
-        #[command(flatten)]
-        json: JsonOpt,
         /// Show each `when:` with its `@def`s expanded instead of as the
         /// author wrote it (`--json` always carries both).
         #[arg(long)]
@@ -852,14 +776,21 @@ pub(crate) enum Command {
         /// Keep only the cells where this CEL condition holds (evaluated
         /// over the cell's state after the axes are applied) — prunes
         /// combinations of independent axes no run can reach.
-        #[arg(long = "where", value_name = "EXPR")]
-        where_: Option<String>,
+        #[arg(long = "filter", value_name = "EXPR")]
+        filter: Option<String>,
         /// Output format: `text` (default) or `csv` (one row per cell and
         /// occasion/target). Not with `--json`.
         #[arg(long, value_name = "FORMAT", value_parser = ["text", "csv"])]
         format: Option<String>,
-        #[command(flatten)]
-        json: JsonOpt,
+    },
+    /// Explain a diagnostic code.
+    ///
+    /// Explain a diagnostic code (`E-SET-SHAPE`, any letter case): what
+    /// raises it, the spec sections behind it, and its reference page.
+    Explain {
+        /// Diagnostic code to explain (`E-SET-SHAPE`, any letter case).
+        #[arg(value_name = "CODE", value_parser = codes::parse_explain_code)]
+        code: &'static codes::Code,
     },
     /// Print the toolchain, language and IR version axes.
     ///
@@ -870,27 +801,7 @@ pub(crate) enum Command {
     /// from clap's built-in `--version`, which prints only the toolchain
     /// version. Human-readable lines by default; with `--json` the answer's
     /// `data` is `{"toolchain":…,"language":…,"ir":…}`.
-    Version {
-        #[command(flatten)]
-        json: JsonOpt,
-    },
-    /// Describe commands: arguments, options and machine-readable outputs.
-    ///
-    /// With no path, lists the top-level commands; with a path (`lute schema
-    /// scenario reach`), describes that command: its positional arguments
-    /// and options (name, whether required or repeatable, value name,
-    /// possible values, default), its subcommands, and each machine-readable
-    /// output (the flag selecting it, `report`/`artifact`/`stream`, and a
-    /// report's `schemaVersion`). Reads no files. Exit `0`, or `2` for an
-    /// unknown command path.
-    Schema {
-        /// A command path, e.g. `scenario reach`; omitted to list the
-        /// top-level commands.
-        #[arg(value_name = "COMMAND")]
-        path: Vec<String>,
-        #[command(flatten)]
-        json: JsonOpt,
-    },
+    Version,
 }
 
 impl Command {
@@ -908,53 +819,14 @@ impl Command {
             | Command::Trace { providers, .. }
             | Command::Play { providers, .. }
             | Command::Test { providers, .. }
-            | Command::Scenario { providers, .. }
+            | Command::Scenario(
+                ScenarioCommand::Graph { providers, .. }
+                | ScenarioCommand::Reach { providers, .. }
+                | ScenarioCommand::Envelope { providers, .. }
+                | ScenarioCommand::Knowledge { providers, .. },
+            )
             | Command::Calendar { providers, .. } => providers.providers.as_deref(),
             _ => None,
-        }
-    }
-
-    /// The command id (dsl 0.43.0 §3.1): the subcommand path as typed.
-    pub(crate) fn id(&self) -> &'static str {
-        match self {
-            Command::Check { .. } => "check",
-            Command::Impact { .. } => "impact",
-            Command::Constraints { .. } => "constraints",
-            Command::Lint { .. } => "lint",
-            Command::Compile { .. } => "compile",
-            Command::Expr { .. } => "expr",
-            Command::Tag { .. } => "tag",
-            Command::Fix { .. } => "fix",
-            Command::Context { .. } => "context",
-            Command::Fmt { .. } => "fmt",
-            Command::Diff { .. } => "diff",
-            Command::Patch { .. } => "patch",
-            Command::Trace { .. } => "trace",
-            Command::Catalog(CatalogCommand::Refresh { .. }) => "catalog refresh",
-            Command::Init { .. } => "init",
-            Command::New(NewCommand::Scene { .. }) => "new scene",
-            Command::New(NewCommand::Quest { .. }) => "new quest",
-            Command::New(NewCommand::Lore { .. }) => "new lore",
-            Command::New(NewCommand::Schema { .. }) => "new schema",
-            Command::Doctor { .. } => "doctor",
-            Command::Run { .. } => "run",
-            Command::Play { .. } => "play",
-            Command::Test { .. } => "test",
-            Command::Loc(LocCommand::Export { .. }) => "loc export",
-            Command::Loc(LocCommand::Import { .. }) => "loc import",
-            Command::Loc(LocCommand::Report { .. }) => "loc report",
-            Command::Lore { .. } => "lore",
-            Command::Refs { .. } => "refs",
-            Command::Scenario { command, .. } => match command {
-                None => "scenario",
-                Some(ScenarioCommand::Reach { .. }) => "scenario reach",
-                Some(ScenarioCommand::Envelope { .. }) => "scenario envelope",
-                Some(ScenarioCommand::Knowledge { .. }) => "scenario knowledge",
-            },
-            Command::Beats { .. } => "beats",
-            Command::Calendar { .. } => "calendar",
-            Command::Version { .. } => "version",
-            Command::Schema { .. } => "schema",
         }
     }
 }
@@ -962,30 +834,52 @@ impl Command {
 /// See [`Command::Scenario`].
 #[derive(Subcommand)]
 pub(crate) enum ScenarioCommand {
+    /// Report the assembled project connectivity graph and topological layers.
+    Graph {
+        #[command(flatten)]
+        project: ProjectOpt,
+        #[command(flatten)]
+        providers: ProvidersOpt,
+        /// Text rendering: `text` (default) or `dot` (Graphviz).
+        #[arg(long, value_name = "FORMAT", value_parser = ["text", "dot"])]
+        format: Option<String>,
+        /// Also draw fact-producer edges (`scene(A) -> scene(B) [hasItem(x)]`)
+        /// and layer over them where they close no cycle.
+        #[arg(long)]
+        facts: bool,
+    },
     /// Report a node's reachability verdict and its `after` prerequisite structure.
     ///
     /// Report a node's reachability verdict (Reachable/Unreachable/Unknown)
     /// plus its declared `after` prerequisite structure — or, with
     /// `--endings`, one row per ending.
+    #[command(group(
+        clap::ArgGroup::new("target")
+            .args(["node", "endings"])
+            .required(true)
+            .multiple(false)
+    ))]
     Reach {
+        #[command(flatten)]
+        project: ProjectOpt,
+        #[command(flatten)]
+        providers: ProvidersOpt,
+        /// Text rendering: `text` (default) or `dot` (Graphviz; graph view only).
+        #[arg(long, value_name = "FORMAT", value_parser = ["text", "dot"])]
+        format: Option<String>,
         /// A scene's canonical key (e.g. `marina.s01ep02`), a bundle beat's
         /// `<document id>.<beat id>`, or `quest:<id>` for a quest (as
         /// `envelope --node quest:<id>`); `scene:`/`beat:` prefixes disambiguate.
-        #[arg(
-            long,
-            value_name = "NODE",
-            required_unless_present = "endings",
-            conflicts_with = "endings"
-        )]
+        #[arg(long, value_name = "NODE")]
         node: Option<String>,
-        /// Every ending instead of one node: with `=<occasion>`, every beat
-        /// answering that occasion; bare, every beat whose content can run
-        /// `::end` (its own body or a `::use`d component). Each row has the
-        /// `after:` verdict, the `when` verdict the whole-project `check`
-        /// reaches (never holds / never wins), and what a satisfiable `when`
-        /// reads with who produces it.
-        #[arg(long, value_name = "OCCASION", num_args = 0..=1, default_missing_value = "", require_equals = true)]
-        endings: Option<String>,
+        /// Report every ending instead of one node: every beat whose content
+        /// can run `::end` (its own body or a `::use`d component), or — with
+        /// `--occasion` — every beat answering that occasion.
+        #[arg(long)]
+        endings: bool,
+        /// With `--endings`: report every beat answering this occasion.
+        #[arg(long, value_name = "OCCASION", requires = "endings")]
+        occasion: Option<String>,
     },
     /// Report the Guaranteed/Possible envelope tables for a node.
     ///
@@ -995,6 +889,13 @@ pub(crate) enum ScenarioCommand {
     /// `Possible \ Guaranteed` warning-grade reads for the node —
     /// suppressed by default in the whole-project `check`, surfaced here.
     Envelope {
+        #[command(flatten)]
+        project: ProjectOpt,
+        #[command(flatten)]
+        providers: ProvidersOpt,
+        /// Text rendering: `text` (default) or `dot` (Graphviz; graph view only).
+        #[arg(long, value_name = "FORMAT", value_parser = ["text", "dot"])]
+        format: Option<String>,
         /// A scene's canonical key, a bundle beat's `<document id>.<beat
         /// id>`, or `quest:<id>` for a quest.
         #[arg(long, value_name = "NODE")]
@@ -1007,6 +908,13 @@ pub(crate) enum ScenarioCommand {
     /// reads, and each relation to its producers through the rules:
     /// asserting documents, seed facts, the engine (reserved), or nothing.
     Knowledge {
+        #[command(flatten)]
+        project: ProjectOpt,
+        #[command(flatten)]
+        providers: ProvidersOpt,
+        /// Text rendering: `text` (default) or `dot` (Graphviz; graph view only).
+        #[arg(long, value_name = "FORMAT", value_parser = ["text", "dot"])]
+        format: Option<String>,
         /// Only this node: a scene key (every guard in the scene), a bundle
         /// beat key, an entry id, `<scene>#<branch>.<choice>` for one
         /// choice, a `<quest>.<objective>` id, or `quest:<id>`.
@@ -1035,8 +943,6 @@ pub(crate) enum NewCommand {
         /// `<prefix>.<member>`).
         #[arg(long, value_name = "TARGET")]
         target: Option<String>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Scaffold a quest.
     Quest {
@@ -1049,8 +955,6 @@ pub(crate) enum NewCommand {
         /// default accept-driven stub.
         #[arg(long)]
         start: bool,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Scaffold a lore document.
     Lore {
@@ -1059,8 +963,6 @@ pub(crate) enum NewCommand {
         name: String,
         #[command(flatten)]
         project: ProjectOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Scaffold a state schema (`<name>.schema.yaml`).
     Schema {
@@ -1069,8 +971,6 @@ pub(crate) enum NewCommand {
         name: String,
         #[command(flatten)]
         project: ProjectOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
 }
 
@@ -1090,8 +990,6 @@ pub(crate) enum LocCommand {
         /// Write the export here instead of stdout.
         #[arg(short = 'o', long = "output", value_name = "PATH")]
         output: Option<PathBuf>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Canonicalize translated `loc export` files into one locale bundle.
     ///
@@ -1120,15 +1018,11 @@ pub(crate) enum LocCommand {
         /// Write the bundle here instead of stdout.
         #[arg(short = 'o', long = "output", value_name = "PATH")]
         output: Option<PathBuf>,
-        #[command(flatten)]
-        json: JsonOpt,
     },
     /// Word-count and line-count report per document and per speaker.
     Report {
         #[command(flatten)]
         project: ProjectOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
 }
 
@@ -1144,8 +1038,6 @@ pub(crate) enum CatalogCommand {
         project: ProjectOpt,
         #[command(flatten)]
         providers: ProvidersOpt,
-        #[command(flatten)]
-        json: JsonOpt,
     },
 }
 

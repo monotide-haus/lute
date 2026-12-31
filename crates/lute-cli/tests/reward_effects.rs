@@ -147,7 +147,7 @@ fn a_reward_accept_draws_the_accept_edge_and_accepts_the_quest() {
         &[],
     );
     assert_eq!(check(&dir), Vec::<String>::new());
-    let graph = text(&lute(&dir, &["scenario", "--project", "."]));
+    let graph = text(&lute(&dir, &["scenario", "graph", "--project", "."]));
     assert!(
         graph.contains("quest(first) -> quest(second) [accept]"),
         "{graph}"

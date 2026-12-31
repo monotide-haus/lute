@@ -133,8 +133,18 @@ fn codes(dir: &Path) -> Vec<String> {
 }
 
 fn scenario_output(dir: &Path, args: &[&str]) -> Output {
-    let mut all = vec!["scenario", "--project", "."];
-    all.extend_from_slice(args);
+    let mut all = vec!["scenario"];
+    if matches!(
+        args.first().copied(),
+        Some("graph" | "reach" | "envelope" | "knowledge")
+    ) {
+        all.push(args[0]);
+        all.extend_from_slice(&["--project", "."]);
+        all.extend_from_slice(&args[1..]);
+    } else {
+        all.extend_from_slice(&["graph", "--project", "."]);
+        all.extend_from_slice(args);
+    }
     let out = lute(dir, &all);
     assert!(out.status.success(), "{}", text(&out));
     out

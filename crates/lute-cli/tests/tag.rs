@@ -115,7 +115,7 @@ fn tag_renumber_commit_over_a_directory_continues_past_a_refusal() {
     std::fs::write(dir.join("b-draft.lute"), draft).unwrap();
 
     let out = Command::new(BIN)
-        .args(["tag", "--renumber", "--commit", dir.to_str().unwrap()])
+        .args(["tag", "--renumber", "--apply", dir.to_str().unwrap()])
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1), "{out:?}");

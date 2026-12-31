@@ -46,9 +46,9 @@ fn every_report_runs_each_pass_once_per_root() {
     let scene = format!("{p}/scenes/ren/confession.lute");
     let commands: Vec<Vec<&str>> = vec![
         vec!["check", "--project", p],
-        vec!["scenario", "--project", p],
-        vec!["scenario", "--json", "--project", p],
-        vec!["scenario", "--format", "dot", "--project", p],
+        vec!["scenario", "graph", "--project", p],
+        vec!["scenario", "graph", "--json", "--project", p],
+        vec!["scenario", "graph", "--format", "dot", "--project", p],
         vec![
             "scenario",
             "reach",
@@ -161,9 +161,9 @@ fn a_walk_runs_each_pass_once_per_root() {
     assert!(roots > 1, "{check}");
     assert_eq!(check, once_per_root(roots));
     for args in [
-        vec!["scenario", "--project", dir],
-        vec!["scenario", "--json", "--project", dir],
-        vec!["scenario", "--format", "dot", "--project", dir],
+        vec!["scenario", "graph", "--project", dir],
+        vec!["scenario", "graph", "--json", "--project", dir],
+        vec!["scenario", "graph", "--format", "dot", "--project", dir],
         vec!["scenario", "reach", "--endings", "--project", dir],
         vec!["beats", "--project", dir],
     ] {

@@ -109,9 +109,9 @@ fn scenario_envelope_reports_guaranteed_for_scene() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]);
@@ -133,9 +133,9 @@ fn scenario_envelope_quest_without_follows_shows_defaults_note() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:someQuest",
     ]);
@@ -169,9 +169,9 @@ fn scenario_envelope_started_quest_without_follows_recommends_follows() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:startedQuest",
     ]);
@@ -205,9 +205,9 @@ fn scenario_envelope_scene_falls_back_to_dd_floor_when_graph_cycle_empties_envs(
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "p.s01ep01",
     ]);
@@ -251,9 +251,9 @@ fn scenario_envelope_cyclic_project_announces_e_conn_cycle_degraded() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "p.s01ep01",
     ]);
@@ -275,9 +275,9 @@ fn scenario_envelope_cyclic_project_announces_e_conn_cycle_degraded() {
     // two views are now consistent rather than reach-only.
     let reach_out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "p.s01ep01",
     ]);
@@ -311,9 +311,9 @@ fn scenario_envelope_plain_quest_on_cyclic_root_no_cycle_note() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:plainQuest",
     ]);
@@ -359,9 +359,9 @@ fn scenario_cycle_independent_scene_keeps_real_reach_and_envelope() {
     // Independent node: real Reachable verdict, NO cycle wording.
     let reach_ind = stdout(&run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "ind.s01ep01",
     ]));
@@ -378,9 +378,9 @@ fn scenario_cycle_independent_scene_keeps_real_reach_and_envelope() {
     // Independent node: real envelope, NO cycle note.
     let env_ind = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "ind.s01ep01",
     ]);
@@ -408,9 +408,9 @@ fn scenario_cycle_independent_scene_keeps_real_reach_and_envelope() {
     // BOTH views, and both still exit 0 (read-only surface, no NEW failure).
     let reach_p = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "p.s01ep01",
     ]);
@@ -422,9 +422,9 @@ fn scenario_cycle_independent_scene_keeps_real_reach_and_envelope() {
     );
     let env_p = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "p.s01ep01",
     ]);
@@ -448,9 +448,9 @@ fn scenario_envelope_header_carries_pre_entry_label() {
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]);
@@ -478,9 +478,9 @@ fn connectivity_t15_corpus_example_envelope_shows_guaranteed_cross_scene_read() 
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/examples");
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         examples.to_str().unwrap(),
-        "envelope",
         "--node",
         "kestrel.s01ep02",
     ]);
@@ -522,7 +522,7 @@ fn bare_scenario_prints_nonempty_topological_graph() {
     write(&dir, "a.lute", &scene_sets_user_a("a"));
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
 
-    let out = run(&["scenario", "--project", dir.to_str().unwrap()]);
+    let out = run(&["scenario", "graph", "--project", dir.to_str().unwrap()]);
     let out_text = stdout(&out);
     assert!(out.status.success(), "{out_text}");
     assert!(
@@ -549,9 +549,9 @@ fn scenario_reach_prints_reachability_verdict() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "b.s01ep01",
     ]);
@@ -598,9 +598,9 @@ fn scenario_envelope_explicitly_lists_possible_not_guaranteed_warning_read() {
     // `lute scenario envelope` explicitly surfaces it for the requested node.
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "x.s01ep01",
     ]);
@@ -650,9 +650,9 @@ fn scenario_reach_on_cross_root_duplicate_node_id_is_ambiguous_not_silently_pick
 
     let reach_out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "c.s01ep01",
     ]);
@@ -676,9 +676,9 @@ fn scenario_reach_on_cross_root_duplicate_node_id_is_ambiguous_not_silently_pick
 
     let env_out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "c.s01ep01",
     ]);
@@ -720,9 +720,9 @@ fn scenario_reach_referenced_undeclared_node_reports_unknown_not_reachable_or_cy
 
     let out_scene = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "x.s01ep01",
     ]);
@@ -747,9 +747,9 @@ fn scenario_reach_referenced_undeclared_node_reports_unknown_not_reachable_or_cy
 
     let out_quest = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "q.s01ep01",
     ]);
@@ -782,9 +782,9 @@ fn scenario_envelope_labels_scene_and_quest_possible_guaranteed_differently() {
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
     let out_scene = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]);
@@ -796,9 +796,9 @@ fn scenario_envelope_labels_scene_and_quest_possible_guaranteed_differently() {
     write(&qdir, "q.lute", &quest_no_after("labelQuest"));
     let out_quest = run(&[
         "scenario",
+        "envelope",
         "--project",
         qdir.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:labelQuest",
     ]);
@@ -841,9 +841,9 @@ fn scenario_envelope_ambiguous_quest_id_prints_ambiguity_note_not_arbitrary_pick
 
     let out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:dup",
     ]);
@@ -889,9 +889,9 @@ fn scenario_reach_and_envelope_on_duplicate_scene_key_prints_ambiguity_note_not_
 
     let reach_out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "dup.s01ep01",
     ]);
@@ -907,9 +907,9 @@ fn scenario_reach_and_envelope_on_duplicate_scene_key_prints_ambiguity_note_not_
 
     let env_out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "dup.s01ep01",
     ]);
@@ -949,9 +949,9 @@ fn scenario_reach_formula_rendering_escapes_embedded_quote_and_backslash() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "x.s01ep01",
     ]);
@@ -988,9 +988,9 @@ fn scene_key_beginning_with_quest_prefix_is_selectable_via_explicit_scene_prefix
 
     let reach_out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "scene:quest:zzz.s01ep01",
     ]);
@@ -1004,9 +1004,9 @@ fn scene_key_beginning_with_quest_prefix_is_selectable_via_explicit_scene_prefix
 
     let env_out = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "scene:quest:zzz.s01ep01",
     ]);
@@ -1021,9 +1021,9 @@ fn scene_key_beginning_with_quest_prefix_is_selectable_via_explicit_scene_prefix
     // fall through to the colliding scene.
     let bare_out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "quest:zzz.s01ep01",
     ]);
@@ -1052,9 +1052,9 @@ fn scenario_bare_nodeid_matching_both_scene_key_and_quest_id_is_rejected_as_ambi
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "dup.s01ep01",
     ]);
@@ -1088,9 +1088,9 @@ fn scenario_reach_reports_unreachable_for_dead_required_objective_quest() {
 
     let out_quest = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "quest:deadQuest",
     ]);
@@ -1103,9 +1103,9 @@ fn scenario_reach_reports_unreachable_for_dead_required_objective_quest() {
 
     let out_scene = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "scene:repro.s01ep01",
     ]);
@@ -1149,7 +1149,7 @@ fn both_edge_kinds_fixture() -> (lute_scratch::ScratchDir, String) {
 #[test]
 fn scenario_json_reports_each_edge_kind_distinguishably() {
     let (_dir, path) = both_edge_kinds_fixture();
-    let out = run(&["scenario", "--project", &path, "--json"]);
+    let out = run(&["scenario", "graph", "--project", &path, "--json"]);
     assert!(out.status.success(), "{}", stdout(&out));
 
     let v = support::data(&out);
@@ -1187,7 +1187,7 @@ fn scenario_json_reports_each_edge_kind_distinguishably() {
 #[test]
 fn scenario_text_graph_labels_each_edge_kind() {
     let (_dir, path) = both_edge_kinds_fixture();
-    let out = run(&["scenario", "--project", &path]);
+    let out = run(&["scenario", "graph", "--project", &path]);
     let out_text = stdout(&out);
     assert!(out.status.success(), "{out_text}");
     assert!(
@@ -1207,7 +1207,7 @@ fn scenario_text_graph_labels_each_edge_kind() {
 #[test]
 fn scenario_dot_dashes_active_edges_only_and_is_deterministic() {
     let (_dir, path) = both_edge_kinds_fixture();
-    let out = run(&["scenario", "--project", &path, "--format", "dot"]);
+    let out = run(&["scenario", "graph", "--project", &path, "--format", "dot"]);
     let out_text = stdout(&out);
     assert!(out.status.success(), "{out_text}");
     assert!(
@@ -1223,7 +1223,14 @@ fn scenario_dot_dashes_active_edges_only_and_is_deterministic() {
         "a `visited` edge must keep the plain solid style: {out_text}"
     );
 
-    let again = stdout(&run(&["scenario", "--project", &path, "--format", "dot"]));
+    let again = stdout(&run(&[
+        "scenario",
+        "graph",
+        "--project",
+        &path,
+        "--format",
+        "dot",
+    ]));
     assert_eq!(
         out_text, again,
         "dot output must be byte-identical across runs"
@@ -1244,9 +1251,9 @@ fn scenario_reach_accepts_an_active_prerequisite() {
     std::fs::write(&q, started).unwrap();
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         &path,
-        "reach",
         "--node",
         "quest:viaActive",
     ]);
@@ -1280,9 +1287,9 @@ fn dead_relation_start_reads_unreachable() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         dir.to_str().unwrap(),
-        "reach",
         "--node",
         "quest:deadStart",
     ]);
@@ -1311,9 +1318,9 @@ fn scene_envelope_names_the_writers_of_each_path() {
     write(&dir, "b.lute", &scene_after("b", "a.s01ep01"));
     let text = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]));
@@ -1333,9 +1340,9 @@ fn quest_envelope_names_a_completion_handler_as_a_writer() {
     let root = haven();
     let text = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         root.to_str().unwrap(),
-        "envelope",
         "--node",
         "quest:whatVesnaCarries",
     ]));
@@ -1358,9 +1365,9 @@ fn envelope_reports_the_relational_layer_not_only_the_scalar_one() {
     let root = haven();
     let text = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         root.to_str().unwrap(),
-        "envelope",
         "--node",
         "haven.s01ep06",
     ]));
@@ -1411,17 +1418,17 @@ fn envelope_at_the_root_and_at_the_leaf_are_no_longer_identical() {
     let root = haven();
     let first = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         root.to_str().unwrap(),
-        "envelope",
         "--node",
         "haven.s01ep01",
     ]));
     let last = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         root.to_str().unwrap(),
-        "envelope",
         "--node",
         "haven.s01ep09",
     ]));
@@ -1490,9 +1497,9 @@ fn scenario_envelope_reports_guaranteed_facts_on_arrival() {
 
     let text = stdout(&run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]));
@@ -1505,10 +1512,10 @@ fn scenario_envelope_reports_guaranteed_facts_on_arrival() {
 
     let json = run(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
         "--json",
-        "envelope",
         "--node",
         "b.s01ep01",
     ]);
@@ -1545,7 +1552,7 @@ fn unanchored_fixture(tag: &str) -> (lute_scratch::ScratchDir, String) {
 fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
     let (_dir, path) = unanchored_fixture("scenario-unanchored");
 
-    let text = stdout(&run(&["scenario", "--project", &path]));
+    let text = stdout(&run(&["scenario", "graph", "--project", &path]));
     let tail = text
         .split("  unanchored (no `after` / `follows` — available from the start of play; no prerequisites in this graph):\n")
         .nth(1)
@@ -1560,7 +1567,7 @@ fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
         "the bare quest sits in no layer and on no edge: {text}"
     );
 
-    let out = run(&["scenario", "--project", &path, "--json"]);
+    let out = run(&["scenario", "graph", "--project", &path, "--json"]);
     assert!(out.status.success(), "{}", stdout(&out));
     let v = support::data(&out);
     assert_eq!(
@@ -1574,7 +1581,14 @@ fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
         "{v}"
     );
 
-    let dot = stdout(&run(&["scenario", "--project", &path, "--format", "dot"]));
+    let dot = stdout(&run(&[
+        "scenario",
+        "graph",
+        "--project",
+        &path,
+        "--format",
+        "dot",
+    ]));
     assert!(
         dot.contains(
             "\"quest(loose)\" [shape=ellipse, style=dashed, color=blue, \
@@ -1587,7 +1601,7 @@ fn scenario_lists_a_bare_quest_as_unanchored_in_every_format() {
 #[test]
 fn scenario_json_omits_unanchored_when_every_quest_is_anchored() {
     let (_dir, path) = both_edge_kinds_fixture();
-    let v = support::data(&run(&["scenario", "--project", &path, "--json"]));
+    let v = support::data(&run(&["scenario", "graph", "--project", &path, "--json"]));
     assert!(v["roots"][0].get("unanchored").is_none(), "{v}");
 }
 
@@ -1597,9 +1611,9 @@ fn scenario_reach_reports_a_bare_quest_as_unanchored() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         &path,
-        "reach",
         "--node",
         "quest:loose",
     ]);
@@ -1622,10 +1636,10 @@ fn scenario_reach_reports_a_bare_quest_as_unanchored() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         &path,
         "--json",
-        "reach",
         "--node",
         "quest:loose",
     ]);
@@ -1657,7 +1671,7 @@ fn scenario_draws_subquest_and_start_edges_without_after() {
          <quest id=\"openBridge\">\n<objective id=\"o\" done=\"run.done\"/>\n</quest>\n",
     );
     let path = dir.to_str().unwrap().to_string();
-    let text = stdout(&run(&["scenario", "--project", &path]));
+    let text = stdout(&run(&["scenario", "graph", "--project", &path]));
     assert!(
         text.contains("scene(road.departure) -> quest(emberRoad) [start]"),
         "{text}"
@@ -1670,10 +1684,10 @@ fn scenario_draws_subquest_and_start_edges_without_after() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         &path,
         "--json",
-        "reach",
         "--node",
         "quest:openBridge",
     ]);
@@ -1705,14 +1719,14 @@ fn scenario_draws_and_reaches_bundle_beats() {
     );
     let d = dir.to_str().unwrap();
 
-    let graph = stdout(&run(&["scenario", "--project", d]));
+    let graph = stdout(&run(&["scenario", "graph", "--project", d]));
     assert!(
         graph.contains("layer 0: scene(a.s01ep01), beat(talk.porter)"),
         "{graph}"
     );
 
     for arg in ["talk.porter", "beat:talk.porter"] {
-        let out = run(&["scenario", "--project", d, "reach", "--node", arg]);
+        let out = run(&["scenario", "reach", "--project", d, "--node", arg]);
         let text = stdout(&out);
         assert!(out.status.success(), "{arg}: {}{text}", stderr(&out));
         assert!(text.contains("reach beat(talk.porter):"), "{text}");
@@ -1726,10 +1740,10 @@ fn scenario_draws_and_reaches_bundle_beats() {
 
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         d,
         "--json",
-        "reach",
         "--node",
         "talk.porter",
     ]);
@@ -1739,9 +1753,9 @@ fn scenario_draws_and_reaches_bundle_beats() {
 
     let env = run(&[
         "scenario",
+        "envelope",
         "--project",
         d,
-        "envelope",
         "--node",
         "talk.porter",
     ]);
@@ -1767,7 +1781,7 @@ fn scenario_reach_prints_a_bundle_beats_after() {
          <beat id=\"porter\" on=\"talk\" after=\"visited('a.s01ep01')\">\n  @porter: You again.\n</beat>\n",
     );
     let d = dir.to_str().unwrap();
-    let out = run(&["scenario", "--project", d, "reach", "--node", "talk.porter"]);
+    let out = run(&["scenario", "reach", "--project", d, "--node", "talk.porter"]);
     let text = stdout(&out);
     assert!(out.status.success(), "{}{text}", stderr(&out));
     assert!(text.contains("  after: visited(\"a.s01ep01\")"), "{text}");
@@ -1810,7 +1824,15 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
          <beat id=\"typo\" on=\"finale\" when=\"run.mood == 'clam'\">\n  @narrator: Typo.\n</beat>\n",
     );
     let d = dir.to_str().unwrap();
-    let out = run(&["scenario", "--project", d, "reach", "--endings=finale"]);
+    let out = run(&[
+        "scenario",
+        "reach",
+        "--project",
+        d,
+        "--endings",
+        "--occasion",
+        "finale",
+    ]);
     let text = stdout(&out);
     // OT-F-13: an unreachable ending fails the command, so CI can gate on it.
     assert_eq!(out.status.code(), Some(1), "{}{text}", stderr(&out));
@@ -1853,7 +1875,7 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
     assert!(text.contains("lute test --coverage"), "{text}");
 
     // Bare: only the beat whose body runs `::end`.
-    let out = run(&["scenario", "--project", d, "reach", "--endings"]);
+    let out = run(&["scenario", "reach", "--project", d, "--endings"]);
     let text = stdout(&out);
     assert_eq!(out.status.code(), Some(0), "{text}");
     assert!(text.contains("end.good"), "{text}");
@@ -1863,10 +1885,12 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
     // OT-F-13: `--format` is accepted after the sub-view too.
     let out = run(&[
         "scenario",
+        "reach",
         "--project",
         d,
-        "reach",
-        "--endings=finale",
+        "--endings",
+        "--occasion",
+        "finale",
         "--json",
     ]);
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
@@ -1888,21 +1912,29 @@ fn scenario_reach_endings_lists_every_ending_with_its_verdicts() {
     assert_eq!(
         run(&[
             "scenario",
+            "reach",
             "--project",
             d,
-            "reach",
             "--node",
             "a.s01ep01",
-            "--endings"
+            "--endings",
         ])
         .status
         .code(),
         Some(2)
     );
     assert_eq!(
-        run(&["scenario", "--project", d, "reach", "--endings=nope"])
-            .status
-            .code(),
+        run(&[
+            "scenario",
+            "reach",
+            "--project",
+            d,
+            "--endings",
+            "--occasion",
+            "nope"
+        ])
+        .status
+        .code(),
         Some(2)
     );
 }
@@ -1948,7 +1980,7 @@ fn endings_cite_a_shadow_found_after_reclassification() {
         "{}",
         stdout(&beats)
     );
-    let out = run(&["scenario", "--project", d, "reach", "--endings"]);
+    let out = run(&["scenario", "reach", "--project", d, "--endings"]);
     let text = stdout(&out);
     assert_eq!(out.status.code(), Some(1), "{text}{}", stderr(&out));
     assert!(
@@ -1956,7 +1988,7 @@ fn endings_cite_a_shadow_found_after_reclassification() {
         "{text}"
     );
     assert!(text.contains("when: never wins (W-BEAT-SHADOWED"), "{text}");
-    let json = run(&["scenario", "--json", "--project", d, "reach", "--endings"]);
+    let json = run(&["scenario", "reach", "--json", "--project", d, "--endings"]);
     assert_eq!(json.status.code(), Some(1), "{}", stdout(&json));
     let v = support::data(&json);
     assert_eq!(v["roots"][0]["summary"]["unreachable"], 1, "{v}");

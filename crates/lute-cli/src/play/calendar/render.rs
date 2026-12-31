@@ -167,7 +167,7 @@ pub(crate) fn render_text(dir: &Path, r: &Report<'_>) -> String {
     let mut out = String::new();
     let pruned = match r.pruned {
         0 => String::new(),
-        n => format!(" ({n} dropped by --where)"),
+        n => format!(" ({n} dropped by --filter)"),
     };
     let _ = writeln!(
         out,

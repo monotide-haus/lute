@@ -166,7 +166,7 @@ pub(crate) struct CalendarArgs<'a> {
     pub targets: &'a [String],
     pub script: Option<&'a Path>,
     pub until: Option<&'a str>,
-    pub where_: Option<&'a str>,
+    pub filter: Option<&'a str>,
     pub json: bool,
     pub csv: bool,
     pub build: super::Build<'a>,
@@ -215,7 +215,7 @@ fn calendar_argument(message: &str) -> Option<&'static str> {
     [
         ("`--axis", "--axis"),
         ("axes' product", "--axis"),
-        ("`--where", "--where"),
+        ("`--filter", "--filter"),
         ("`--occasion-axes", "--occasion-axes"),
         ("`--occasion", "--occasion"),
         ("`--target", "--target"),
@@ -276,11 +276,11 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
             return usage(format!("`--axis {path}` is given twice"));
         }
     }
-    if let Some(cel) = args.where_ {
+    if let Some(cel) = args.filter {
         let mut arena = lute_cel::CelArena::default();
         if let Err(e) = lute_cel::parse_slot(&mut arena, cel, 0) {
             return usage(format!(
-                "`--where {}` is not a CEL expression{}",
+                "`--filter {}` is not a CEL expression{}",
                 envelope::shown(cel, "<CEL>"),
                 envelope::shown(&format!(": {e:?}"), "")
             ));
@@ -576,7 +576,7 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
             let paths = written_paths(axis, &resolved, &picks);
             notes.extend(settled_away(&p, &w, axis, text, value, &paths));
         }
-        if let Some(cel) = args.where_ {
+        if let Some(cel) = args.filter {
             match holds_at(&p, &w, cel) {
                 Ok(true) => {}
                 Ok(false) => {
@@ -591,7 +591,7 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
                     // `why` names what the expression reads, which was given.
                     let cell = format!("the cell {}: {why}", label.join(" "));
                     return usage(format!(
-                        "`--where {}` is unknown at {}",
+                        "`--filter {}` is unknown at {}",
                         envelope::shown(cel, "<CEL>"),
                         envelope::shown(&cell, "a cell of the calendar")
                     ));
@@ -737,7 +737,7 @@ pub(crate) fn run_calendar(dir: &Path, args: &CalendarArgs<'_>) -> ExitCode {
         cells.len(),
         columns.len(),
         origin.describe(),
-        args.where_.unwrap_or("none"),
+        args.filter.unwrap_or("none"),
     );
     let report = Report {
         from: origin.describe(),

@@ -56,7 +56,7 @@ lute check scenes/<your-scene>.lute
 lute trace scenes/<your-scene>.lute --mock mocks/<your-mock>.yaml
 
 # Report the scene graph / reachability:
-lute scenario --project .
+lute scenario graph --project .
 
 # If your editor and the terminal disagree, the terminal is right; this names
 # a stale editor server or a mismatched toolchain:

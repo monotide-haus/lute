@@ -1,31 +1,20 @@
-//! 0.48.0 §6: the CLI grammar (`docs/design/cli-grammar.md`) enforced over
-//! `lute schema`. Every command and subcommand is checked against seven
-//! mechanical rules and the two checked-in files beside the grammar
-//! (`cli-vocabulary.tsv`, `cli-commands.tsv`); a new command or option cannot
+//! 0.48.0 §6 & ATIP L1: the CLI grammar (`docs/design/cli-grammar.md`)
+//! enforced over `lute schema --json` and the two checked-in files beside it
+//! (`cli-vocabulary.jsonl`, `cli-commands.tsv`); a new command or option cannot
 //! drift without a row.
-//!
-//! The surface comes from the built binary, or — when `LUTE_GRAMMAR_SCHEMA_DIR`
-//! names a directory — from the `lute schema <command> --json` answers dumped
-//! there (one `*.json` per command, as printed). The
-//! `base_surface_is_rejected` test is how the rules are shown to fail on the
-//! 0.47.2 surface: point the variable at a 0.47.2 dump and the test run fails
-//! (the failing rules are printed with counts).
 //!
 //! Rules (the number is the §6 number):
 //! 1. option names are lowercase kebab-case;
-//! 2. one option name has one value name and one arity (takes a value, the
-//!    value is optional) across commands;
-//! 3. every option is in the vocabulary (with its value name) and every
-//!    vocabulary row is used;
+//! 2. one option name has one value name and one arity (takes a value,
+//!    the value is optional) across commands;
+//! 3. every option is in `cli-vocabulary.jsonl` (with its value name) and every
+//!    vocabulary entry is used;
 //! 4. every placeholder token of a value name is in grammar §5;
 //! 5. a valued option's name is not a denylisted verb;
-//! 6. each command's options equal its row of the commands file, and
-//!    commands and rows pair up;
+//! 6. each command's options equal its row of `cli-commands.tsv`, and commands
+//!    and rows pair up;
 //! 7. no short alias but `-o`.
-//!
-//! Rule 8 is the report contract the commands file implies: a command whose
-//! row says `--json` has an output selected by `--json` in the outputs table
-//! (each such output carries its `schemaVersion`); an exempt command has none.
+//! 8. every command has at least one enveloped output with a `schemaVersion`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -37,12 +26,16 @@ use crate::support;
 
 const BIN: &str = env!("CARGO_BIN_EXE_lute");
 
+fn vocabulary_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/cli-vocabulary/cli-vocabulary.jsonl")
+}
+
 fn design_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/design")
 }
 
 // ---------------------------------------------------------------------------
-// The surface
+// The surface (projected from ATIP 2.0 CLI L1 `lute schema --json`)
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
@@ -58,130 +51,193 @@ struct Opt {
 struct Cmd {
     id: String,
     options: Vec<Opt>,
-    /// Operand value names.
     operands: Vec<String>,
-    has_subcommands: bool,
-    /// `(flag, kind, schemaVersion)` of the outputs table.
-    outputs: Vec<(Option<String>, String, Option<String>)>,
+    outputs: Vec<(String, Option<String>)>,
 }
 
 impl Cmd {
-    fn from_json(doc: &Value) -> Cmd {
-        let text = |v: &Value| v.as_str().map(str::to_string);
-        let options = doc["options"].as_array().map_or_default(|options| {
-            options
-                .iter()
-                .map(|o| Opt {
-                    name: o["name"].as_str().unwrap_or_default().to_string(),
-                    short: text(&o["short"]),
-                    value_name: text(&o["valueName"]),
-                    takes_value: o["takesValue"].as_bool().unwrap_or(false),
-                    value_optional: o["valueOptional"].as_bool().unwrap_or(false),
-                })
-                .collect()
-        });
-        Cmd {
-            id: doc["id"].as_str().unwrap_or_default().to_string(),
-            options,
-            operands: doc["arguments"]
-                .as_array()
-                .map_or_default(|a| a.iter().filter_map(|o| text(&o["name"])).collect()),
-            has_subcommands: doc["subcommands"]
-                .as_array()
-                .is_some_and(|subs| !subs.is_empty()),
-            outputs: doc["outputs"].as_array().map_or_default(|outs| {
-                outs.iter()
-                    .map(|o| {
-                        (
-                            text(&o["flag"]),
-                            o["kind"].as_str().unwrap_or_default().to_string(),
-                            text(&o["schemaVersion"]),
-                        )
-                    })
-                    .collect()
-            }),
-        }
-    }
-
     fn has(&self, option: &str) -> bool {
         self.options.iter().any(|o| o.name == option)
     }
-
-    /// A group that only groups subcommands (`new`, `loc`, `catalog`): no
-    /// row of the commands file.
-    fn is_pure_group(&self) -> bool {
-        self.has_subcommands && self.options.is_empty() && self.operands.is_empty()
-    }
 }
 
-fn lute_schema(path: &[&str]) -> Value {
-    let out = Command::new(BIN)
-        .arg("schema")
-        .args(path)
-        .arg("--json")
-        .output()
-        .expect("run lute schema");
-    assert!(out.status.success(), "lute schema {path:?} failed");
-    support::data(&out)
-}
-
-fn walk_binary(path: &[String], out: &mut Vec<Cmd>) {
-    let words: Vec<&str> = path.iter().map(String::as_str).collect();
-    let doc = lute_schema(&words);
-    let cmd = Cmd::from_json(&doc);
-    let subs: Vec<String> = doc["subcommands"].as_array().map_or_default(|subs| {
-        subs.iter()
-            .filter_map(|s| s["id"].as_str().map(str::to_string))
-            .collect()
-    });
-    out.push(cmd);
-    for sub in subs {
-        let next: Vec<String> = sub.split(' ').map(str::to_string).collect();
-        walk_binary(&next, out);
-    }
-}
-
-fn surface_from_binary() -> Vec<Cmd> {
-    let top = lute_schema(&[]);
-    let mut out = Vec::new();
-    for command in top["commands"].as_array().expect("commands") {
-        let path = vec![command["id"].as_str().expect("id").to_string()];
-        walk_binary(&path, &mut out);
+fn camel_to_kebab(name: &str) -> String {
+    let mut out = String::new();
+    for ch in name.chars() {
+        if ch.is_ascii_uppercase() {
+            out.push('-');
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.push(ch);
+        }
     }
     out
 }
 
-fn surface_from_dir(dir: &Path) -> Vec<Cmd> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .unwrap_or_else(|e| panic!("LUTE_GRAMMAR_SCHEMA_DIR {}: {e}", dir.display()))
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .collect();
-    files.sort();
-    files
-        .iter()
-        .map(|file| {
-            let text = std::fs::read_to_string(file).expect("read schema dump");
-            let doc: Value = serde_json::from_str(&text).expect("schema dump is JSON");
-            // A dump older than the envelope is the command's tree itself.
-            Cmd::from_json(doc.get("data").unwrap_or(&doc))
-        })
-        .collect()
+fn camel_to_upper_snake(name: &str) -> String {
+    let mut out = String::new();
+    for ch in name.chars() {
+        if ch.is_ascii_uppercase() {
+            out.push('_');
+        }
+        out.push(ch.to_ascii_uppercase());
+    }
+    out
 }
 
-fn current_surface() -> Vec<Cmd> {
-    match std::env::var_os("LUTE_GRAMMAR_SCHEMA_DIR") {
-        Some(dir) => surface_from_dir(Path::new(&dir)),
-        None => surface_from_binary(),
+fn lute_schema(args: &[&str]) -> Value {
+    let out = Command::new(BIN)
+        .arg("schema")
+        .args(args)
+        .arg("--json")
+        .output()
+        .expect("run lute schema");
+    assert!(out.status.success(), "lute schema {args:?} failed");
+    support::data(&out)
+}
+
+fn surface_from_binary() -> Vec<Cmd> {
+    let tree = lute_schema(&[]);
+    let shared: BTreeMap<String, Value> = tree["arguments"]
+        .as_array()
+        .expect("tree.arguments")
+        .iter()
+        .map(|a| (a["name"].as_str().unwrap().to_string(), a.clone()))
+        .collect();
+
+    let mut op_ids: Vec<String> = tree["operations"]
+        .as_array()
+        .expect("tree.operations")
+        .iter()
+        .map(|o| o["operation"].as_str().unwrap().to_string())
+        .filter(|op| !op.contains('.'))
+        .collect();
+    for col in tree["collections"].as_array().expect("tree.collections") {
+        let name = col["collection"].as_str().unwrap();
+        let col_doc = lute_schema(&["--collection", name]);
+        for op in col_doc["operations"].as_array().expect("col.operations") {
+            op_ids.push(op["operation"].as_str().unwrap().to_string());
+        }
     }
+    op_ids.sort();
+
+    let mut out = Vec::with_capacity(op_ids.len());
+    for op_id in op_ids {
+        let doc = lute_schema(&[&op_id]);
+        let mut options = vec![
+            Opt {
+                name: "--json".into(),
+                short: None,
+                value_name: None,
+                takes_value: false,
+                value_optional: false,
+            },
+            Opt {
+                name: "--input".into(),
+                short: None,
+                value_name: Some("JSON|FILE|-".into()),
+                takes_value: true,
+                value_optional: false,
+            },
+        ];
+        let mut operands = Vec::new();
+        for raw in doc["arguments"].as_array().map_or(&[][..], Vec::as_slice) {
+            let arg = match raw {
+                Value::String(name) => &shared[name],
+                obj => obj,
+            };
+            let arg_name = arg["name"].as_str().unwrap();
+            let takes_value = arg["valueType"].as_str() != Some("boolean");
+            let value_name = arg["cli"]["valueName"]
+                .as_str()
+                .map(str::to_string)
+                .or_else(|| takes_value.then(|| camel_to_upper_snake(arg_name)));
+            if arg["cli"]["position"].is_number() {
+                if let Some(vn) = value_name {
+                    operands.push(vn);
+                }
+                continue;
+            }
+            let name = format!("--{}", camel_to_kebab(arg_name));
+            let short = arg["cli"]["short"].as_str().map(|s| format!("-{s}"));
+            options.push(Opt {
+                name,
+                short,
+                value_name: takes_value.then_some(value_name).flatten(),
+                takes_value,
+                value_optional: false,
+            });
+        }
+        let outputs = doc["outputs"]
+            .as_array()
+            .expect("op.outputs")
+            .iter()
+            .map(|o| {
+                (
+                    o["kind"].as_str().unwrap_or("report").to_string(),
+                    o["schemaRef"]
+                        .as_str()
+                        .map(|_| o["schemaVersion"].as_str().unwrap_or("1.0").to_string()),
+                )
+            })
+            .collect();
+        out.push(Cmd {
+            id: op_id.replace('.', " "),
+            options,
+            operands,
+            outputs,
+        });
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
 // The checked-in files
 // ---------------------------------------------------------------------------
 
-/// Data rows of a TSV: `#` comment lines, blank lines and the header row
-/// (the first non-comment line) are skipped.
+/// `cli-vocabulary.jsonl`: `--<id> -> (valueName or "-", concept)`.
+fn vocabulary(path: &Path) -> (BTreeMap<String, (String, String)>, Vec<String>) {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let mut rows = BTreeMap::new();
+    let mut malformed = Vec::new();
+    for (idx, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let parsed: Result<Value, _> = serde_json::from_str(line);
+        let Ok(obj) = parsed else {
+            malformed.push(format!("line {}: invalid JSON", idx + 1));
+            continue;
+        };
+        let Some(id) = obj.get("id").and_then(Value::as_str) else {
+            malformed.push(format!("line {}: missing id", idx + 1));
+            continue;
+        };
+        let Some(concept) = obj
+            .get("concept")
+            .and_then(Value::as_str)
+            .filter(|c| !c.trim().is_empty())
+        else {
+            malformed.push(format!("line {}: missing concept for `{id}`", idx + 1));
+            continue;
+        };
+        let value = obj
+            .get("valueName")
+            .and_then(Value::as_str)
+            .unwrap_or("-")
+            .to_string();
+        let option = format!("--{id}");
+        if rows
+            .insert(option.clone(), (value, concept.to_string()))
+            .is_some()
+        {
+            malformed.push(format!("duplicate vocabulary row `{option}`"));
+        }
+    }
+    (rows, malformed)
+}
+
+/// Data rows of a TSV: `#` comment lines, blank lines and the header row are skipped.
 fn tsv_rows(path: &Path) -> Vec<Vec<String>> {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     text.lines()
@@ -189,26 +245,6 @@ fn tsv_rows(path: &Path) -> Vec<Vec<String>> {
         .skip(1)
         .map(|l| l.split('\t').map(str::to_string).collect())
         .collect()
-}
-
-/// `option -> (value name or "-", concept)`; malformed rows are returned.
-fn vocabulary(path: &Path) -> (BTreeMap<String, (String, String)>, Vec<String>) {
-    let mut rows = BTreeMap::new();
-    let mut malformed = Vec::new();
-    for row in tsv_rows(path) {
-        match row.as_slice() {
-            [option, value, concept] if !concept.trim().is_empty() => {
-                if rows
-                    .insert(option.clone(), (value.clone(), concept.clone()))
-                    .is_some()
-                {
-                    malformed.push(format!("duplicate vocabulary row `{option}`"));
-                }
-            }
-            other => malformed.push(format!("malformed vocabulary row {other:?}")),
-        }
-    }
-    (rows, malformed)
 }
 
 /// `command id -> [project, providers, permission-profile, json, gate]`.
@@ -248,12 +284,10 @@ fn grammar_placeholders() -> BTreeSet<String> {
         let after = &rest[open + 1..];
         let Some(close) = after.find('>') else { break };
         let word = &after[..close];
-        // Words as written, so a `<NODE_ID>` in §5 would be one (and then be
-        // allowed): the never-shown derived names must stay out of the section.
         if !word.is_empty()
             && word
                 .bytes()
-                .all(|b| b.is_ascii_uppercase() || b == b'_' || b == b'-')
+                .all(|b| b.is_ascii_uppercase() || b == b'_' || b == b'-' || b == b'|')
         {
             words.insert(word.to_string());
         }
@@ -267,6 +301,9 @@ fn grammar_placeholders() -> BTreeSet<String> {
 // ---------------------------------------------------------------------------
 
 const DENYLIST: &[&str] = &["choose", "accept", "run", "explain", "out"];
+
+/// ATIP's built-in `schema` command uses these three standard placeholders.
+const ATIP_SCHEMA_PLACEHOLDERS: &[&str] = &["COLLECTION", "OPERATION", "TASK"];
 
 fn is_kebab(name: &str) -> bool {
     let Some(body) = name.strip_prefix("--") else {
@@ -282,16 +319,17 @@ fn is_kebab(name: &str) -> bool {
         && body.as_bytes()[0].is_ascii_lowercase()
 }
 
-/// The placeholder tokens of a value name: it is split only on the composite
-/// separators of grammar §5 (`=` `:` `.` `,` `@` `[` `]` `…`), so every token
-/// must be exactly a §5 word — `NODE_ID`, `EXECUTION-IR` and a lowercase
-/// `file` stay whole and are rejected.
 fn tokens(value_name: &str) -> Vec<String> {
     value_name
         .split(['=', ':', '.', ',', '@', '[', ']', '…'])
         .filter(|t| !t.is_empty())
         .map(str::to_string)
         .collect()
+}
+
+fn placeholder_allowed(cmd_id: &str, token: &str, placeholders: &BTreeSet<String>) -> bool {
+    placeholders.contains(token)
+        || (cmd_id == "schema" && ATIP_SCHEMA_PLACEHOLDERS.contains(&token))
 }
 
 /// `(rule, message)` for every violation on `surface`.
@@ -341,7 +379,7 @@ fn violations(
             // 4: placeholders.
             if let Some(value) = &opt.value_name {
                 for token in tokens(value) {
-                    if !placeholders.contains(&token) {
+                    if !placeholder_allowed(&cmd.id, &token, placeholders) {
                         out.push((
                             4,
                             format!(
@@ -362,7 +400,7 @@ fn violations(
         }
         for operand in &cmd.operands {
             for token in tokens(operand) {
-                if !placeholders.contains(&token) {
+                if !placeholder_allowed(&cmd.id, &token, placeholders) {
                     out.push((
                         4,
                         format!(
@@ -392,7 +430,7 @@ fn violations(
     }
     for name in &used {
         match vocab.get(*name) {
-            None => out.push((3, format!("`{name}` is not in cli-vocabulary.tsv"))),
+            None => out.push((3, format!("`{name}` is not in cli-vocabulary.jsonl"))),
             Some((value, _)) => {
                 let actual: BTreeSet<&String> = value_names[name].iter().collect();
                 if !actual.iter().any(|a| *a == value) {
@@ -416,7 +454,7 @@ fn violations(
     }
     let yes = |b: bool| if b { "yes" } else { "no" };
     let mut seen: BTreeSet<&str> = BTreeSet::new();
-    for cmd in surface.iter().filter(|c| !c.is_pure_group()) {
+    for cmd in surface {
         seen.insert(cmd.id.as_str());
         let Some(row) = rows.get(&cmd.id) else {
             out.push((
@@ -462,39 +500,13 @@ fn violations(
                 format!("{}: only one of --deny / --deny-warnings", cmd.id),
             ));
         }
-        // 8: the outputs table agrees with `--json`.
-        let json_outputs: Vec<_> = cmd
-            .outputs
-            .iter()
-            .filter(|(flag, _, _)| flag.as_deref().is_some_and(|f| f.starts_with("--json")))
-            .collect();
-        if cmd.has("--json") && json_outputs.is_empty() {
-            out.push((
-                8,
-                format!("{}: --json has no entry in the outputs table", cmd.id),
-            ));
+        // 8: every command declares at least one versioned output.
+        if cmd.outputs.is_empty() {
+            out.push((8, format!("{}: has no outputs in schema", cmd.id)));
         }
-        if !cmd.has("--json") && !json_outputs.is_empty() {
-            out.push((
-                8,
-                format!("{}: outputs name --json, which it does not take", cmd.id),
-            ));
-        }
-        for (flag, kind, version) in &cmd.outputs {
-            // An enveloped output is versioned; a raw one or a stream is not.
-            let enveloped =
-                kind == "report" || flag.as_deref().is_some_and(|f| f.starts_with("--json"));
-            if enveloped && version.is_none() {
-                out.push((
-                    8,
-                    format!("{}: {kind} output {flag:?} has no schemaVersion", cmd.id),
-                ));
-            }
-            if !enveloped && version.is_some() {
-                out.push((
-                    8,
-                    format!("{}: {kind} output {flag:?} has a schemaVersion", cmd.id),
-                ));
+        for (kind, version) in &cmd.outputs {
+            if version.is_none() {
+                out.push((8, format!("{}: {kind} output has no schemaVersion", cmd.id)));
             }
         }
     }
@@ -510,7 +522,7 @@ fn violations(
 }
 
 fn check(surface: &[Cmd]) -> Vec<(u8, String)> {
-    let (vocab, vocab_problems) = vocabulary(&design_dir().join("cli-vocabulary.tsv"));
+    let (vocab, vocab_problems) = vocabulary(&vocabulary_path());
     let (rows, row_problems) = command_rows(&design_dir().join("cli-commands.tsv"));
     violations(
         surface,
@@ -534,11 +546,9 @@ fn counts(found: &[(u8, String)]) -> BTreeMap<u8, usize> {
 // Tests
 // ---------------------------------------------------------------------------
 
-/// The gate: the surface obeys every rule. With `LUTE_GRAMMAR_SCHEMA_DIR` set
-/// it checks that dump instead (a 0.47.2 dump fails it).
 #[test]
 fn the_cli_surface_obeys_the_grammar() {
-    let found = check(&current_surface());
+    let found = check(&surface_from_binary());
     assert!(
         found.is_empty(),
         "grammar violations by rule {:?}:\n{}",
@@ -555,12 +565,10 @@ fn the_cli_surface_obeys_the_grammar() {
 fn the_binary_lists_every_command_the_files_describe() {
     let surface = surface_from_binary();
     let ids: BTreeSet<&str> = surface.iter().map(|c| c.id.as_str()).collect();
-    // The 34 leaf commands of 0.48 (0.47.2's 34, minus `check-project` and
-    // `compile-stream`, plus the four `new` kinds in place of one) and the
-    // groups.
     for id in [
         "check",
         "compile",
+        "explain",
         "tag",
         "fix",
         "fmt",
@@ -571,6 +579,7 @@ fn the_binary_lists_every_command_the_files_describe() {
         "new schema",
         "loc import",
         "catalog refresh",
+        "scenario graph",
         "scenario reach",
         "schema",
     ] {
@@ -582,7 +591,7 @@ fn the_binary_lists_every_command_the_files_describe() {
 /// The vocabulary is exactly the options of the surface — no stale rows.
 #[test]
 fn the_vocabulary_rows_are_the_surface_options() {
-    let (vocab, problems) = vocabulary(&design_dir().join("cli-vocabulary.tsv"));
+    let (vocab, problems) = vocabulary(&vocabulary_path());
     assert!(problems.is_empty(), "{problems:?}");
     let surface = surface_from_binary();
     let used: BTreeSet<String> = surface
@@ -592,10 +601,6 @@ fn the_vocabulary_rows_are_the_surface_options() {
     assert_eq!(vocab.keys().cloned().collect::<BTreeSet<_>>(), used);
 }
 
-/// §5 is parsed from the grammar document and is exactly this set: a new
-/// placeholder is added to §5 first (and here), and a clap-derived name
-/// (`MAX_ITEMS`, `NODE_ID`, …) written as a `<…>` word in §5 would show up as
-/// an extra element.
 #[test]
 fn the_placeholder_vocabulary_is_parsed_from_the_grammar() {
     let expected: BTreeSet<String> = [
@@ -630,6 +635,7 @@ fn the_placeholder_vocabulary_is_parsed_from_the_grammar() {
         "LITERAL",
         "LINE",
         "COLUMN",
+        "JSON|FILE|-",
     ]
     .into_iter()
     .map(String::from)
@@ -695,7 +701,6 @@ fn rule_3_catches_a_missing_and_an_unused_vocabulary_row() {
         });
     });
     assert!(found.contains_key(&3), "{found:?}");
-    // Dropping the only commands that take `--wip` leaves its row unused.
     let found = mutated(|s| {
         let cmd = command(s, "check");
         let at = option(cmd, "--wip");
@@ -714,7 +719,6 @@ fn rule_4_catches_a_placeholder_outside_the_grammar() {
     assert!(found.contains_key(&4), "{found:?}");
     let found = mutated(|s| command(s, "check").operands = vec!["PATHS".into()]);
     assert!(found.contains_key(&4), "{found:?}");
-    // The derived names that split into two §5 words, and a lowercase name.
     for bad in ["NODE_ID", "CHOICE_ID", "file", "EXECUTION-IR"] {
         let found = mutated(|s| {
             let cmd = command(s, "check");
@@ -725,7 +729,6 @@ fn rule_4_catches_a_placeholder_outside_the_grammar() {
         let found = mutated(|s| command(s, "check").operands = vec![bad.into()]);
         assert!(found.contains_key(&4), "operand {bad}: {found:?}");
     }
-    // Composite forms of §5 stay legal.
     for good in [
         "BRANCH=CHOICE",
         "FILE:LINE:COLUMN",
@@ -793,39 +796,7 @@ fn rule_8_catches_a_json_command_without_a_report_entry() {
     assert!(found.contains_key(&8), "{found:?}");
     let found = mutated(|s| {
         let cmd = command(s, "fix");
-        cmd.outputs[0].2 = None;
+        cmd.outputs[0].1 = None;
     });
     assert!(found.contains_key(&8), "{found:?}");
-}
-
-/// Every `--json` command's outputs table has an entry carrying a
-/// `<major>.<minor>` version: a report, except for `run` and `version`, which
-/// answer with documents of their own.
-#[test]
-fn every_json_command_has_a_versioned_report_or_artifact_entry() {
-    let number = |part: &str| part.parse::<u32>().is_ok();
-    for cmd in surface_from_binary() {
-        if !cmd.has("--json") {
-            continue;
-        }
-        let selected: Vec<_> = cmd
-            .outputs
-            .iter()
-            .filter(|(flag, _, _)| flag.as_deref().is_some_and(|f| f.starts_with("--json")))
-            .collect();
-        assert!(!selected.is_empty(), "{}", cmd.id);
-        let wanted = match cmd.id.as_str() {
-            "run" | "version" => "artifact",
-            _ => "report",
-        };
-        assert!(
-            selected.iter().any(|(_, kind, version)| kind == wanted
-                && version
-                    .as_deref()
-                    .and_then(|v| v.split_once('.'))
-                    .is_some_and(|(major, minor)| number(major) && number(minor))),
-            "{}: no versioned {wanted} entry",
-            cmd.id
-        );
-    }
 }

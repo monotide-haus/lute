@@ -303,7 +303,15 @@ fn columns_count_characters_after_multibyte_text() {
 
     let out = run(
         &dir,
-        &["scenario", "--project", ".", "reach", "--endings=termEnd"],
+        &[
+            "scenario",
+            "reach",
+            "--project",
+            ".",
+            "--endings",
+            "--occasion",
+            "termEnd",
+        ],
     );
     let t = text(&out);
     assert!(
@@ -319,10 +327,12 @@ fn columns_count_characters_after_multibyte_text() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
-            "--endings=termEnd",
+            "--endings",
+            "--occasion",
+            "termEnd",
             "--json",
         ],
     );

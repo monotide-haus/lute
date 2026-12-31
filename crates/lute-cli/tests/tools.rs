@@ -147,9 +147,20 @@ fn beats_shows_a_fallback_covered_by_an_earlier_beat() {
 #[test]
 fn scenario_facts_draws_producer_edges_and_layers_over_them() {
     let dir = project("facts");
-    let plain = text(&run(&["scenario", "--project", dir.to_str().unwrap()]));
+    let plain = text(&run(&[
+        "scenario",
+        "graph",
+        "--project",
+        dir.to_str().unwrap(),
+    ]));
     assert!(!plain.contains("fact edges"), "{plain}");
-    let out = run(&["scenario", "--project", dir.to_str().unwrap(), "--facts"]);
+    let out = run(&[
+        "scenario",
+        "graph",
+        "--project",
+        dir.to_str().unwrap(),
+        "--facts",
+    ]);
     let t = text(&out);
     assert!(out.status.success(), "{t}");
     assert!(
@@ -161,6 +172,7 @@ fn scenario_facts_draws_producer_edges_and_layers_over_them() {
     assert!(!layer0.contains("scene(tower)"), "{t}");
     let json = support::data(&run(&[
         "scenario",
+        "graph",
         "--project",
         dir.to_str().unwrap(),
         "--facts",

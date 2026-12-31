@@ -1,4 +1,4 @@
-//! The JSON contract of the CLI (dsl 0.54.0 §2–§5): `atip/2` at level L0.
+//! The JSON contract of the CLI (dsl 0.54.0 §2–§5): `atip/2` at level L1.
 //!
 //! In JSON mode — `--json` before any `--` — a process answers with exactly
 //! one line on stdout, `{ok, data | error, meta}`, and leaves stderr empty.
@@ -20,7 +20,7 @@ pub(crate) mod outputs;
 mod registry;
 
 pub(crate) use argv::{command_id_in, is_display, json_mode_in, refusal_from_clap, shown};
-pub(crate) use outputs::{Output, outputs};
+pub(crate) use outputs::Output;
 pub(crate) use registry::{ErrorCode, Reason};
 
 /// The contract this CLI answers in, and its minor.
@@ -351,6 +351,8 @@ pub(crate) struct CliError {
     suggestions: Box<[String]>,
     /// Members of `error.x-lute`: what the contract has no member for.
     extra: Map<String, Value>,
+    /// An error already constructed by the `atip` contract crate.
+    atip: Option<Box<atip::Error>>,
 }
 
 impl CliError {
@@ -366,6 +368,27 @@ impl CliError {
             expected: Box::default(),
             suggestions: Box::default(),
             extra: Map::new(),
+            atip: None,
+        }
+    }
+
+    /// Wrap an `atip::Error` verbatim so JSON mode emits the exact ATIP 2.0
+    /// wire representation (`code`, `reason`, `field`, `hint`, `expected`,
+    /// `suggestions`, `details`).
+    pub(crate) fn from_atip(error: atip::Error) -> Self {
+        let code = ErrorCode::from_str(error.code()).unwrap_or(ErrorCode::Internal);
+        let reason = error.reason_name().and_then(Reason::from_str);
+        let message = error.human("lute").into_boxed_str();
+        CliError {
+            code,
+            reason,
+            message,
+            argument: None,
+            hint: None,
+            expected: Box::default(),
+            suggestions: Box::default(),
+            extra: Map::new(),
+            atip: Some(Box::new(error)),
         }
     }
 
@@ -498,6 +521,16 @@ impl CliError {
 
     /// The error object.
     fn to_json(&self) -> Value {
+        if let Some(atip_error) = &self.atip {
+            return serde_json::to_value(atip_error).unwrap_or_else(|_| {
+                json!({
+                    "code": self.code.as_str(),
+                    "refused": self.code.refused(),
+                    "retryable": false,
+                    "message": &*self.message,
+                })
+            });
+        }
         let mut error = Map::new();
         error.insert("code".into(), self.code.as_str().into());
         error.insert("refused".into(), self.code.refused().into());

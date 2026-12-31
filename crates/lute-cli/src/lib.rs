@@ -1,48 +1,13 @@
 //! The binary (`src/main.rs`) only calls [`run`]; the library exists so the
 //! in-process benchmark (`lute-bench`) can drive the play runner ([`bench`]).
 //!
-//! Two subcommands, both thin shells over library code (arch: "`check()` is the
-//! contract, not the LSP protocol" — the CLI adds argument parsing, file I/O, and
-//! output formatting, and owns NO validation logic):
-//!
-//! - `lute check <file> [--json] [--providers <dir>]` — statically validate one
-//!   `.lute` document against the built-in `lute.core` snapshot plus an optional
-//!   pinned provider catalog. Exit `0` when clean, `1` when any `Error`-severity
-//!   diagnostic is present (`CheckResult::ok`), `2` on an I/O failure. `--json`
-//!   prints the serialized [`CheckResult`]; otherwise a human line per diagnostic.
-//! - `lute check --project <dir> [--json] [--providers <dir>]` — recursively
-//!   `check` every `*.lute` file under `<dir>` (deterministic sorted order),
-//!   resolving EACH file's project root independently as its nearest
-//!   ancestor directory containing a `lute.project.yaml` (bounded below by
-//!   `<dir>` itself; falls back to `<dir>` when no ancestor has one) — so a
-//!   `<dir>` containing nested subprojects checks each file against ITS OWN
-//!   subproject, not the walk root. PLUS project-wide `<quest id>`
-//!   uniqueness (dsl 0.2.0 §6.3), scoped PER RESOLVED PROJECT ROOT (two
-//!   different subprojects declaring the same id is not a collision), for
-//!   quest docs `check`'s own import-graph-scoped `E-QUEST-ID-DUP` (0.2.0
-//!   F4) cannot see: two quest docs sharing an id with no `uses:`/`extends:`
-//!   edge between them. ALSO, PER RESOLVED PROJECT ROOT, `W-QUEST-REF-UNKNOWN`
-//!   (dsl 0.5.1 §1.4): every referenced reserved `quest.<id>.state` /
-//!   `quest.<id>.objectives.<oid>.done` path across the root's docs must
-//!   resolve to a quest (and objective) some quest doc in the root DEFINES —
-//!   a WARNING (never flips the exit verdict) naming the referencing
-//!   document and the unresolved path; single-file `lute check` has no
-//!   project graph and never emits it. Exit `0` clean, `1` when any file has
-//!   an `Error` or any resolved root's quest-id pass finds a collision, `2`
-//!   on an I/O failure. `--json` prints a structured report (per-file
-//!   `CheckResult`s + the project-wide diagnostics); otherwise per-file
-//!   human lines plus a project-wide section.
-//! - `lute catalog refresh --providers <dir>` — re-stamp every pinned provider snapshot in
-//!   `<dir>` against the current `capabilitySnapshot` and clear its `stale` flag,
-//!   rewriting each file in the flat on-disk format `ProviderSet::load` reads
-//!   (plugin §10; "an explicit `catalog refresh` precedes a build"). Correctness
-//!   never depends on a live/remote catalog — refresh only canonicalizes and
-//!   re-stamps the already-pinned artifacts, so `refresh` then `load` round-trips.
+//! Every subcommand is a thin shell over the language and runtime crates:
+//! argument parsing, ATIP 2.0 CLI L1 input framing and catalog projection,
+//! file I/O, and output formatting live here while validation and execution
+//! stay in the library crates.
 
 pub use play::events;
 use std::process::ExitCode;
-
-use clap::Parser;
 
 /// Append one formatted line to an output buffer — the EPIPE-safe
 /// replacement for `println!` in a report that is written once through
@@ -121,11 +86,12 @@ pub(crate) use engine_matrix::EngineMatrix;
 mod runner;
 mod scaffold;
 mod scenario_fmt;
+mod spec;
 mod stream;
 mod telemetry;
 mod testcmd;
 
-use cli::{CatalogCommand, Cli, Command, LocCommand, NewCommand};
+use cli::{CatalogCommand, Command, LocCommand, NewCommand};
 use cmd_catalog::run_refresh;
 use cmd_compile::dispatch_compile;
 use cmd_constraints::{ScriptSelection, run_constraints};
@@ -224,63 +190,18 @@ fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
 }
 
 fn dispatch(args: &[std::ffi::OsString]) -> Ended {
-    let cli = match Cli::try_parse_from(
-        std::iter::once(std::ffi::OsString::from("lute")).chain(args.iter().cloned()),
-    ) {
-        Ok(cli) => cli,
-        Err(err) => {
-            let command = envelope::command_id_in(args);
-            envelope::set_command(command.clone());
-            if let Some(code) = explain_subcommand_typo() {
-                // A refusal in JSON mode repeats no value.
-                let code = if envelope::json_mode() {
-                    "<CODE>"
-                } else {
-                    code.as_str()
-                };
-                return Ended::Ran(envelope::fail(
-                    CliError::operation_not_found(
-                        "",
-                        format!(
-                            "error: unrecognized subcommand 'explain'; did you mean `lute --explain {code}`?"
-                        ),
-                    )
-                    .with_hint(format!("lute --explain {code}")),
-                ));
-            }
-            if envelope::json_mode() {
-                return Ended::Ran(envelope::fail(envelope::refusal_from_clap(
-                    &err,
-                    args,
-                    command.as_deref(),
-                )));
-            }
-            // What `err.exit()` does, minus the exit.
-            let _ = err.print();
-            let code = ExitCode::from(u8::try_from(err.exit_code()).unwrap_or(2));
-            return if envelope::is_display(&err) {
-                Ended::Described(code)
-            } else {
-                Ended::Ran(code)
-            };
+    match spec::input::read_and_parse(args) {
+        spec::input::ParseOutcome::Described(code) => Ended::Described(code),
+        spec::input::ParseOutcome::Refused(code) => Ended::Ran(code),
+        spec::input::ParseOutcome::Schema { arguments, json } => {
+            Ended::Described(cmd_schema::run(&arguments, json))
         }
-    };
-    envelope::set_command(cli.command.as_ref().map(|c| c.id().to_string()));
-    if let Some(code) = cli.explain {
-        return Ended::Ran(codes::explain(code));
-    }
-    let unreadable = cli.command.as_ref().and_then(Command::ids_dir);
-    if let Some(error) = unreadable.and_then(unreadable_dir) {
-        return Ended::Ran(envelope::fail(error));
-    }
-    match cli.command {
-        Some(command @ Command::Schema { .. }) => Ended::Described(run_command(command)),
-        Some(command) => Ended::Ran(run_command(command)),
-        // `arg_required_else_help` already answers a bare `lute`.
-        None => Ended::Ran(envelope::fail(CliError::operation_required(
-            "",
-            "lute: the command line names no command",
-        ))),
+        spec::input::ParseOutcome::Command(cli) => {
+            if let Some(error) = cli.command.ids_dir().and_then(unreadable_dir) {
+                return Ended::Ran(envelope::fail(error));
+            }
+            Ended::Ran(run_command(cli.command, cli.json))
+        }
     }
 }
 
@@ -293,7 +214,7 @@ fn unreadable_dir(dir: &std::path::Path) -> Option<CliError> {
     Some(CliError::not_a_directory(dir, message))
 }
 
-fn run_command(command: Command) -> ExitCode {
+fn run_command(command: Command, json: bool) -> ExitCode {
     match command {
         Command::Check {
             files,
@@ -303,11 +224,10 @@ fn run_command(command: Command) -> ExitCode {
             engine,
             wip,
             gate,
-            json,
         } => cmd_check::run(
             &files,
             &cmd_check::CheckOptions {
-                json: json.json,
+                json,
                 providers: providers.providers.as_deref(),
                 project: project.project.as_deref(),
                 permission_profile: permission_profile.permission_profile.as_deref(),
@@ -320,22 +240,20 @@ fn run_command(command: Command) -> ExitCode {
             node,
             project,
             providers,
-            json,
         } => match project_for("impact", &project) {
-            Ok(dir) => run_impact(&dir, &node, json.json, providers.providers.as_deref()),
+            Ok(dir) => run_impact(&dir, &node, json, providers.providers.as_deref()),
             Err(code) => code,
         },
         Command::Constraints {
             project,
             providers,
-            script,
+            scripts,
             all_scripts,
-            json,
         } => match project_for("constraints", &project) {
             Ok(dir) => run_constraints(
                 &dir,
-                json.json,
-                &script,
+                json,
+                &scripts,
                 all_scripts,
                 providers.providers.as_deref(),
             ),
@@ -348,12 +266,11 @@ fn run_command(command: Command) -> ExitCode {
             deny,
             deny_warnings,
             config,
-            json,
         } => lint::run_lint(&lint::LintOptions {
             path: path.as_deref(),
             project: project.project.as_deref(),
             providers: providers.providers.as_deref(),
-            json: json.json,
+            json,
             deny: &deny,
             deny_warnings,
             config: config.as_deref(),
@@ -366,11 +283,10 @@ fn run_command(command: Command) -> ExitCode {
             output,
             locale_bundle,
             gate,
-            json,
             stream,
         } => dispatch_compile(&cmd_compile::CompileOptions {
             file: file.as_deref(),
-            json: json.json,
+            json,
             providers: providers.providers.as_deref(),
             project: project.project.as_deref(),
             permission_profile: permission_profile.permission_profile.as_deref(),
@@ -385,35 +301,27 @@ fn run_command(command: Command) -> ExitCode {
             project,
             permission_profile,
             gate,
-            json,
         } => cmd_expr::run_expr(&cmd_expr::ExprOptions {
             cel: &cel,
             project: project.project.as_deref(),
             permission_profile: permission_profile.permission_profile.as_deref(),
             policy: &SeverityPolicy::new(&gate.deny, gate.deny_warnings),
-            // The condition may be any word: `lute expr --json`, with none,
-            // must still be refused as JSON.
-            json: json.json || envelope::json_mode(),
+            json: json || envelope::json_mode(),
         }),
-        Command::Fmt { paths, check, json } => cmd_fmt::run(&paths, check, json.json),
-        Command::Diff {
-            before,
-            after,
-            json,
-        } => cmd_diff::run(&before, &after, json.json),
+        Command::Fmt { paths, check } => cmd_fmt::run(&paths, check, json),
+        Command::Diff { before, after } => cmd_diff::run(&before, &after, json),
         Command::Patch {
             file,
             project,
             providers,
             permission_profile,
             dry_run,
-            json,
         } => match project_for("patch", &project) {
             Ok(dir) => cmd_patch::run(
                 &dir,
                 &file,
                 dry_run,
-                json.json,
+                json,
                 &lute_model::ModelOptions {
                     providers: providers.providers,
                     permission_profile: permission_profile.permission_profile,
@@ -430,12 +338,11 @@ fn run_command(command: Command) -> ExitCode {
             node,
             at,
             max_items,
-            script,
+            scripts,
             all_scripts,
-            json,
         } => run_context(&cmd_context::ContextOptions {
             file: &file,
-            json: json.json,
+            json,
             providers: providers.providers.as_deref(),
             project: project.project.as_deref(),
             permission_profile: permission_profile.permission_profile.as_deref(),
@@ -443,7 +350,7 @@ fn run_command(command: Command) -> ExitCode {
             at: at.as_deref(),
             max_items,
             scripts: ScriptSelection {
-                scripts: &script,
+                scripts: &scripts,
                 all: all_scripts,
                 providers: providers.providers.as_deref(),
                 permission_profile: permission_profile.permission_profile.as_deref(),
@@ -462,7 +369,6 @@ fn run_command(command: Command) -> ExitCode {
             accepted_quest,
             occasion,
             mock,
-            json,
             entry,
             beat,
             no_derive,
@@ -476,7 +382,7 @@ fn run_command(command: Command) -> ExitCode {
             accept: accepted_quest,
             occasion,
             mock: mock.as_deref(),
-            json: json.json,
+            json,
             providers: providers.providers.as_deref(),
             project: project.project.as_deref(),
             permission_profile: permission_profile.permission_profile.as_deref(),
@@ -489,29 +395,22 @@ fn run_command(command: Command) -> ExitCode {
         Command::Tag {
             paths,
             renumber,
-            commit,
+            apply,
             check,
-            json,
         } => rewrite::run_tag(&rewrite::TagOptions {
             paths: &paths,
             renumber,
-            commit,
+            apply,
             check,
-            json: json.json,
-        }),
-        Command::Fix { paths, check, json } => rewrite::run_fix(&paths, check, json.json),
-        Command::Catalog(CatalogCommand::Refresh {
-            project,
-            providers,
             json,
-        }) => run_refresh(
+        }),
+        Command::Fix { paths, check } => rewrite::run_fix(&paths, check, json),
+        Command::Catalog(CatalogCommand::Refresh { project, providers }) => run_refresh(
             project.project.as_deref(),
             providers.providers.as_deref(),
-            json.json,
+            json,
         ),
-        Command::Init { dir, template, .. } => {
-            scaffold::run_init(dir.as_deref(), template.as_deref())
-        }
+        Command::Init { dir, template } => scaffold::run_init(dir.as_deref(), template.as_deref()),
         Command::New(new) => {
             let (kind, name, project, occasion, target, start) = match &new {
                 NewCommand::Scene {
@@ -519,7 +418,6 @@ fn run_command(command: Command) -> ExitCode {
                     project,
                     occasion,
                     target,
-                    ..
                 } => (
                     "scene",
                     name,
@@ -532,12 +430,9 @@ fn run_command(command: Command) -> ExitCode {
                     name,
                     project,
                     start,
-                    ..
                 } => ("quest", name, project, None, None, *start),
-                NewCommand::Lore { name, project, .. } => {
-                    ("lore", name, project, None, None, false)
-                }
-                NewCommand::Schema { name, project, .. } => {
+                NewCommand::Lore { name, project } => ("lore", name, project, None, None, false),
+                NewCommand::Schema { name, project } => {
                     ("schema", name, project, None, None, false)
                 }
             };
@@ -550,38 +445,32 @@ fn run_command(command: Command) -> ExitCode {
                 start,
             )
         }
-        Command::Lore { project, json } => match project_for("lore", &project) {
-            Ok(dir) => lore_report::run_lore(&dir, json.json),
+        Command::Lore { project } => match project_for("lore", &project) {
+            Ok(dir) => lore_report::run_lore(&dir, json),
             Err(code) => code,
         },
         Command::Refs {
             project,
             attr,
             reward,
-            json,
         } => match project_for("refs", &project) {
-            Ok(dir) => refs::run_refs(&dir, &attr, &reward, json.json),
+            Ok(dir) => refs::run_refs(&dir, &attr, &reward, json),
             Err(code) => code,
         },
-        Command::Doctor {
-            project,
-            json,
-            strict,
-        } => {
+        Command::Doctor { project, strict } => {
             // With no project the current directory is scanned and the
             // missing manifest reported (0.48.0 §3.14).
             let dir = project
                 .project
                 .or_else(project::discover_project_from_cwd)
                 .unwrap_or_else(|| std::path::PathBuf::from("."));
-            doctor::run_doctor(&dir, json.json, strict)
+            doctor::run_doctor(&dir, json, strict)
         }
         Command::Run {
             artifact,
             engine,
             mock,
             occasion,
-            json,
             entry,
             beat,
             conditions_output,
@@ -603,7 +492,6 @@ fn run_command(command: Command) -> ExitCode {
             script,
             engine,
             events,
-            json,
             no_derive,
             derivation,
             ir,
@@ -615,7 +503,7 @@ fn run_command(command: Command) -> ExitCode {
                 script: &script,
                 engine: engine.as_deref(),
                 events,
-                json: json.json,
+                json,
                 no_derive,
                 derivation: &derivation,
                 ir,
@@ -637,14 +525,13 @@ fn run_command(command: Command) -> ExitCode {
             providers,
             permission_profile,
             gate,
-            json,
             coverage,
             no_derive,
         } => match project_for("test", &project) {
             Ok(dir) => testcmd::run_test(&testcmd::TestOptions {
                 project: &dir,
                 paths: &paths,
-                json: json.json,
+                json,
                 coverage,
                 no_derive,
                 // 0.52.0 §8.4: the discovery note only for a discovered
@@ -669,74 +556,83 @@ fn run_command(command: Command) -> ExitCode {
             project,
             format,
             output,
-            json,
         }) => match project_for("loc export", &project) {
             Ok(dir) => loc::run_export(
                 &dir,
                 format.as_deref().unwrap_or("json"),
                 output.as_deref(),
-                json.json,
+                json,
             ),
             Err(code) => code,
         },
-        Command::Loc(LocCommand::Import {
-            files,
-            output,
-            json,
-        }) => loc::run_import(&files, output.as_deref(), json.json),
-        Command::Loc(LocCommand::Report { project, json }) => {
-            match project_for("loc report", &project) {
-                Ok(dir) => loc::run_report(&dir, json.json),
-                Err(code) => code,
-            }
+        Command::Loc(LocCommand::Import { files, output }) => {
+            loc::run_import(&files, output.as_deref(), json)
         }
-        Command::Scenario {
-            project,
-            providers,
-            format,
-            json,
-            facts,
-            command,
-        } => {
-            if facts && command.is_some() {
-                return envelope::fail(CliError::conflict(
-                    "--facts",
-                    "lute scenario: --facts applies to the graph view only; \
-                         `reach`/`envelope`/`knowledge` already show a node's facts",
-                ));
-            }
-            if json.json && format.is_some() {
-                return envelope::fail(CliError::conflict(
-                    "--format",
-                    "lute scenario: --json prints the JSON report; --format selects a text \
-                         rendering (`text` or `dot`) — pass one of them",
-                ));
-            }
-            let id = match &command {
-                None => "scenario",
-                Some(cli::ScenarioCommand::Reach { .. }) => "scenario reach",
-                Some(cli::ScenarioCommand::Envelope { .. }) => "scenario envelope",
-                Some(cli::ScenarioCommand::Knowledge { .. }) => "scenario knowledge",
+        Command::Loc(LocCommand::Report { project }) => match project_for("loc report", &project) {
+            Ok(dir) => loc::run_report(&dir, json),
+            Err(code) => code,
+        },
+        Command::Scenario(sc) => {
+            let (dir, providers, format) = {
+                let (project, providers, format) = match &sc {
+                    ScenarioCommand::Graph {
+                        project,
+                        providers,
+                        format,
+                        ..
+                    }
+                    | ScenarioCommand::Reach {
+                        project,
+                        providers,
+                        format,
+                        ..
+                    }
+                    | ScenarioCommand::Envelope {
+                        project,
+                        providers,
+                        format,
+                        ..
+                    }
+                    | ScenarioCommand::Knowledge {
+                        project,
+                        providers,
+                        format,
+                        ..
+                    } => (project, providers, format),
+                };
+                if json && format.is_some() {
+                    return envelope::fail(CliError::conflict(
+                        "--format",
+                        "lute scenario: --json prints the JSON report; --format selects a text \
+                             rendering (`text` or `dot`) — pass one of them",
+                    ));
+                }
+                let id = match &sc {
+                    ScenarioCommand::Graph { .. } => "scenario graph",
+                    ScenarioCommand::Reach { .. } => "scenario reach",
+                    ScenarioCommand::Envelope { .. } => "scenario envelope",
+                    ScenarioCommand::Knowledge { .. } => "scenario knowledge",
+                };
+                let dir = match project_for(id, project) {
+                    Ok(dir) => dir,
+                    Err(code) => return code,
+                };
+                (dir, providers.providers.clone(), format.clone())
             };
-            let dir = match project_for(id, &project) {
-                Ok(dir) => dir,
-                Err(code) => return code,
-            };
-            let providers = providers.providers.as_deref();
+            let providers = providers.as_deref();
             match format.as_deref() {
-                _ if json.json => scenario_fmt::run(&dir, providers, command, "json", facts),
-                None | Some("text") => run_scenario(&dir, providers, command, facts),
-                Some(fmt) => scenario_fmt::run(&dir, providers, command, fmt, facts),
+                _ if json => scenario_fmt::run(&dir, providers, sc, "json"),
+                None | Some("text") => run_scenario(&dir, providers, sc),
+                Some(fmt) => scenario_fmt::run(&dir, providers, sc, fmt),
             }
         }
         Command::Beats {
             project,
             occasion,
             target,
-            json,
             expand,
         } => match project_for("beats", &project) {
-            Ok(dir) => beats_cmd::run_beats(&dir, &occasion, &target, json.json, expand),
+            Ok(dir) => beats_cmd::run_beats(&dir, &occasion, &target, json, expand),
             Err(code) => code,
         },
         Command::Calendar {
@@ -751,11 +647,10 @@ fn run_command(command: Command) -> ExitCode {
             target,
             script,
             until,
-            where_,
+            filter,
             format,
-            json,
         } => {
-            if json.json && format.is_some() {
+            if json && format.is_some() {
                 return envelope::fail(CliError::conflict(
                     "--format",
                     "lute calendar: --json prints the JSON grid; --format selects a text \
@@ -773,8 +668,8 @@ fn run_command(command: Command) -> ExitCode {
                         targets: &target,
                         script: script.as_deref(),
                         until: until.as_deref(),
-                        where_: where_.as_deref(),
-                        json: json.json,
+                        filter: filter.as_deref(),
+                        json,
                         csv: format.as_deref() == Some("csv"),
                         build: play::Build {
                             providers: providers.providers.as_deref(),
@@ -786,8 +681,8 @@ fn run_command(command: Command) -> ExitCode {
                 Err(code) => code,
             }
         }
-        Command::Version { json } => run_version(json.json),
-        Command::Schema { path, json } => cmd_schema::run(&path, json.json),
+        Command::Explain { code } => codes::explain(code, json),
+        Command::Version => run_version(json),
     }
 }
 
@@ -796,31 +691,6 @@ fn run_command(command: Command) -> ExitCode {
 /// the refusal naming `--project`.
 fn project_for(command: &str, project: &cli::ProjectOpt) -> Result<std::path::PathBuf, ExitCode> {
     project::require_project(command, project.project.as_deref()).map_err(envelope::fail)
-}
-
-/// `lute explain E-FOO`: the diagnostic-code lookup is the `--explain` flag,
-/// not a subcommand, and clap would otherwise suggest `play`. Returns the
-/// code-shaped argument (`^[EWL]-[A-Z0-9-]+$`, any case) when the first
-/// positional argument is `explain` and the next one looks like a code.
-fn explain_subcommand_typo() -> Option<String> {
-    let args: Vec<String> = std::env::args_os()
-        .skip(1)
-        .map(|a| a.to_string_lossy().into_owned())
-        .collect();
-    let at = args.iter().position(|a| !a.starts_with('-'))?;
-    if args[at] != "explain" {
-        return None;
-    }
-    let code = args.get(at + 1)?;
-    let upper = code.to_ascii_uppercase();
-    let bytes = upper.as_bytes();
-    let looks_like_code = bytes.len() > 2
-        && matches!(bytes[0], b'E' | b'W' | b'L')
-        && bytes[1] == b'-'
-        && bytes[2..]
-            .iter()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'-');
-    looks_like_code.then(|| code.clone())
 }
 
 #[cfg(test)]

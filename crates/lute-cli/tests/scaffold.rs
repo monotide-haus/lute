@@ -589,11 +589,7 @@ fn new_scene_refuses_the_old_on_flag() {
     let d = proj.to_str().unwrap();
     let out = lute(&["new", "scene", "x", "--on", "townVisit", "--project", d]);
     assert_eq!(out.status.code(), Some(2), "{}", text(&out));
-    assert!(
-        text(&out).contains("unexpected argument '--on'"),
-        "{}",
-        text(&out)
-    );
+    assert!(text(&out).contains("field: /on"), "{}", text(&out));
     assert!(!proj.join("scenes/x.lute").exists());
 }
 

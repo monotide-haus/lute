@@ -32,13 +32,12 @@ use crate::{
 pub fn run(
     dir: &Path,
     providers: Option<&Path>,
-    command: Option<ScenarioCommand>,
+    command: ScenarioCommand,
     format: &str,
-    facts: bool,
 ) -> ExitCode {
     match format {
-        "json" => run_json(dir, providers, command, facts),
-        "dot" => run_dot(dir, providers, command, facts),
+        "json" => run_json(dir, providers, command),
+        "dot" => run_dot(dir, providers, command),
         other => cli_envelope::fail(
             CliError::usage(format!(
                 "lute scenario: unknown --format `{other}` (valid formats: text, dot)"
@@ -146,12 +145,7 @@ fn path_set_json(set: &std::collections::BTreeSet<String>) -> Value {
 // JSON
 // ===========================================================================
 
-fn run_json(
-    dir: &Path,
-    providers: Option<&Path>,
-    command: Option<ScenarioCommand>,
-    facts: bool,
-) -> ExitCode {
+fn run_json(dir: &Path, providers: Option<&Path>, command: ScenarioCommand) -> ExitCode {
     let models = match crate::project::project_models_in(
         &lute_model::ModelMemo::default(),
         dir,
@@ -163,7 +157,7 @@ fn run_json(
     };
     let by_root = crate::project::root_groups(&models);
     match command {
-        None => {
+        ScenarioCommand::Graph { facts, .. } => {
             let roots: Vec<Value> = by_root
                 .iter()
                 .map(|(root, group_full)| {
@@ -179,22 +173,19 @@ fn run_json(
             top.insert("roots".to_string(), Value::Array(roots));
             cli_envelope::emit_report(&outputs::SCENARIO, Outcome::Success, &top)
         }
-        Some(ScenarioCommand::Reach {
-            endings: Some(occasion),
+        ScenarioCommand::Reach {
+            endings: true,
+            occasion,
             ..
-        }) => match crate::endings::json(
-            &by_root,
-            &models,
-            (!occasion.is_empty()).then_some(occasion.as_str()),
-        ) {
+        } => match crate::endings::json(&by_root, &models, occasion.as_deref()) {
             Ok((v, outcome)) => cli_envelope::emit_report(&outputs::SCENARIO_REACH, outcome, &v),
             Err(code) => code,
         },
-        Some(ScenarioCommand::Reach { node, .. }) => {
+        ScenarioCommand::Reach { node, .. } => {
             reach_json(dir, &models, node.as_deref().unwrap_or_default())
         }
-        Some(ScenarioCommand::Envelope { node }) => envelope_json(dir, &by_root, &models, &node),
-        Some(ScenarioCommand::Knowledge { node }) => {
+        ScenarioCommand::Envelope { node, .. } => envelope_json(dir, &by_root, &models, &node),
+        ScenarioCommand::Knowledge { node, .. } => {
             match crate::knowledge::json(&by_root, node.as_deref()) {
                 Ok(v) => {
                     cli_envelope::emit_report(&outputs::SCENARIO_KNOWLEDGE, Outcome::Success, &v)
@@ -585,22 +576,17 @@ fn envelope_json(
 // DOT (Graphviz)
 // ===========================================================================
 
-fn run_dot(
-    dir: &Path,
-    providers: Option<&Path>,
-    command: Option<ScenarioCommand>,
-    facts: bool,
-) -> ExitCode {
+fn run_dot(dir: &Path, providers: Option<&Path>, command: ScenarioCommand) -> ExitCode {
     // `dot` renders the graph structure only; a single-node reach/envelope
     // report has no graph to draw, so the two are refused together rather
     // than answered with a misleading empty digraph.
-    if command.is_some() {
+    let ScenarioCommand::Graph { facts, .. } = command else {
         return cli_envelope::fail(CliError::conflict(
             "--format",
             "lute scenario: --format dot applies to the graph view only; \
              `reach`/`envelope`/`knowledge` have no graph to render (use --json or --format text)",
         ));
-    }
+    };
     let models = match crate::project::project_models_in(
         &lute_model::ModelMemo::default(),
         dir,

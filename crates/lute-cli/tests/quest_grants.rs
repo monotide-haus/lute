@@ -92,7 +92,7 @@ fn check(dir: &Path) -> (i32, String) {
 fn reach(dir: &Path, node: &str) -> String {
     text(&lute(
         dir,
-        &["scenario", "--project", ".", "reach", "--node", node],
+        &["scenario", "reach", "--project", ".", "--node", node],
     ))
 }
 
@@ -101,9 +101,9 @@ fn reach_json(dir: &Path, node: &str) -> serde_json::Value {
         dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
             "--node",
             node,
             "--json",
@@ -112,7 +112,7 @@ fn reach_json(dir: &Path, node: &str) -> serde_json::Value {
 }
 
 fn graph(dir: &Path) -> String {
-    text(&lute(dir, &["scenario", "--project", "."]))
+    text(&lute(dir, &["scenario", "graph", "--project", "."]))
 }
 
 /// The first JSON object under `v` that `pred` accepts.
@@ -494,7 +494,7 @@ fn a_reward_accept_is_a_route_beside_follows_which_stays_metadata() {
         g.contains("    quest(giver) -> quest(gift) [accept]\n"),
         "{g}"
     );
-    let full = json(&dir, &["scenario", "--project", ".", "--json"]);
+    let full = json(&dir, &["scenario", "graph", "--project", ".", "--json"]);
     let edge = find(&full, &|o| {
         o.get("from") == Some(&"quest(intro)".into()) && o.get("to") == Some(&"quest(gift)".into())
     });
@@ -510,9 +510,9 @@ fn a_reward_accept_is_a_route_beside_follows_which_stays_metadata() {
         &dir,
         &[
             "scenario",
+            "envelope",
             "--project",
             ".",
-            "envelope",
             "--node",
             "quest:gift",
         ],
@@ -645,7 +645,7 @@ fn a_malformed_follows_stays_visible_beside_the_accept_anchor() {
         assert_eq!(j["anchors"][0]["kind"], "accept", "{j}");
         assert_eq!(j["anchors"][0]["from"], from, "{j}");
     }
-    let full = json(&dir, &["scenario", "--project", ".", "--json"]);
+    let full = json(&dir, &["scenario", "graph", "--project", ".", "--json"]);
     for quest in ["quest(gift)", "quest(letter)"] {
         let node = find(&full, &|o| {
             o.contains_key("prereq") && o.values().any(|v| v == quest)

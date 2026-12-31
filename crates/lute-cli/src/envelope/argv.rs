@@ -5,11 +5,10 @@ use std::error::Error as _;
 use std::ffi::OsString;
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};
-use clap::{Arg, Command, CommandFactory};
+use clap::{Arg, Command};
 use serde_json::{Value, json};
 
 use super::{CliError, Reason};
-use crate::cli::Cli;
 
 /// Whether `args` request JSON mode: `--json` before any `--`.
 pub(crate) fn json_mode_in(args: &[OsString]) -> bool {
@@ -24,7 +23,7 @@ pub(crate) fn json_mode_in(args: &[OsString]) -> bool {
 /// Used where the command line did not parse; a parsed one has
 /// [`crate::cli::Command::id`].
 pub(crate) fn command_id_in(args: &[OsString]) -> Option<String> {
-    let root = Cli::command();
+    let root = crate::spec::cli_command();
     let mut rest = operands(&root, args).into_iter();
     let first = rest.next()?;
     let top = root.get_subcommands().find(|c| c.get_name() == first)?;
@@ -95,7 +94,7 @@ pub(crate) fn operation_id(command: &str) -> String {
 
 /// The clap command of the command id `id`; the root for an empty one.
 fn find(id: &str) -> Option<Command> {
-    let mut command = Cli::command();
+    let mut command = crate::spec::cli_command();
     // Propagates the `global` options into the subcommands.
     command.build();
     for word in id.split_whitespace() {
@@ -143,13 +142,6 @@ fn option_name(word: &str) -> &str {
     &word[..word.find(ends).unwrap_or(word.len())]
 }
 
-/// Whether `args` ask `--explain` for a code.
-fn explains(args: &[OsString]) -> bool {
-    args.iter()
-        .take_while(|a| *a != "--")
-        .any(|a| a.to_str().is_some_and(|a| option_name(a) == "--explain"))
-}
-
 /// `word` (`max-items`, `max_items`) in camelCase.
 fn camel_case(word: &str) -> String {
     let mut out = String::with_capacity(word.len());
@@ -181,7 +173,7 @@ pub(crate) fn declared_arguments(command: Option<&str>) -> Vec<String> {
         .get_arguments()
         .filter(|a| !a.is_hide_set())
         .map(name_of)
-        .filter(|name| !matches!(name.as_str(), "json" | "help" | "version"))
+        .filter(|name| !matches!(name.as_str(), "json" | "input" | "help" | "version"))
         .collect()
 }
 
@@ -212,11 +204,14 @@ pub(crate) fn argument_name(command: Option<&str>, spelling: &str) -> String {
 /// Where a caller whose arguments were refused as a whole reads them.
 pub(crate) fn schema_hint(command: Option<&str>) -> Value {
     match command {
-        Some(command) => json!({
-            "text": format!("`lute schema {command} --json` describes the arguments"),
-            "operation": "schema",
-            "arguments": { "path": command.split(' ').collect::<Vec<_>>() },
-        }),
+        Some(command) => {
+            let op = operation_id(command);
+            json!({
+                "text": format!("`lute schema {op} --json` describes the arguments"),
+                "operation": "schema",
+                "arguments": { "operation": op },
+            })
+        }
         None => json!({
             "text": "`lute schema --json` lists the commands",
             "operation": "schema",
@@ -252,7 +247,7 @@ pub(crate) fn refusal_from_clap(
     // clap lists suggestions from the least to the most similar.
     let suggested = |kind| -> Vec<String> { strings(kind).into_iter().rev().collect() };
     let argument = strings(ContextKind::InvalidArg).into_iter().next();
-    let root = Cli::command();
+    let root = crate::spec::cli_command();
     let given = operands(&root, args);
     let message = || {
         let rendered = err.render().to_string();
@@ -301,13 +296,6 @@ pub(crate) fn refusal_from_clap(
         }
         ErrorKind::MissingSubcommand | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
             CliError::operation_required(group, "the command line names no command")
-        }
-        // `--explain` prints text: it names no command, and takes no `--json`.
-        ErrorKind::UnknownArgument
-            if command.is_none() && argument.as_deref() == Some("--json") && explains(args) =>
-        {
-            CliError::conflict("--json", "'--explain <CODE>' cannot be used with '--json'")
-                .with_hint("leave out `--json`: `lute --explain <CODE>` prints text")
         }
         // `lute --json` names no command; clap stops at the option.
         ErrorKind::UnknownArgument if command.is_none() && given.is_empty() => {
@@ -390,6 +378,7 @@ pub(crate) fn refusal_from_clap(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cli::Cli;
     use clap::Parser;
 
     fn args(words: &[&str]) -> Vec<OsString> {
@@ -423,7 +412,7 @@ mod tests {
             id(&["loc", "report", "--project", "dir"]).as_deref(),
             Some("loc report")
         );
-        assert_eq!(id(&["--explain", "check", "chek"]), None);
+        assert_eq!(id(&["explain", "E-SET-SHAPE"]).as_deref(), Some("explain"));
         assert_eq!(id(&["chek", "x"]), None);
         assert_eq!(id(&[]), None);
         // The value of an option is no command.
@@ -434,7 +423,9 @@ mod tests {
     fn json_mode_is_the_flag_before_the_separator() {
         assert!(json_mode_in(&args(&["check", "--json", "x"])));
         assert!(json_mode_in(&args(&["--json"])));
-        assert!(!json_mode_in(&args(&["scenario", "--format", "json"])));
+        assert!(!json_mode_in(&args(&[
+            "scenario", "graph", "--format", "json"
+        ])));
         assert!(!json_mode_in(&args(&["schema"])));
         assert!(!json_mode_in(&args(&["check", "x", "--", "--json"])));
     }
@@ -448,10 +439,10 @@ mod tests {
         assert_eq!(argument_name(Some("compile"), "-o"), "output");
         assert_eq!(argument_name(Some("check"), "[FILE]..."), "files");
         assert_eq!(argument_name(Some("trace"), "<FILE>"), "file");
-        assert_eq!(argument_name(Some("calendar"), "--where"), "where");
+        assert_eq!(argument_name(Some("calendar"), "--filter"), "filter");
         assert_eq!(argument_name(None, "--bogus-xyz=1"), "bogusXyz");
         let declared = declared_arguments(Some("scenario reach"));
-        for name in ["node", "endings", "project"] {
+        for name in ["node", "endings", "occasion", "project"] {
             assert!(declared.iter().any(|d| d == name), "{name}: {declared:?}");
         }
         assert!(!declared.iter().any(|d| d == "json"));
@@ -465,6 +456,7 @@ mod tests {
             (&["--json"], "OPERATION_REQUIRED", None),
             (&["loc", "--json"], "OPERATION_REQUIRED", None),
             (&["loc", "--project", "d"], "OPERATION_REQUIRED", None),
+            (&["scenario", "--json"], "OPERATION_REQUIRED", None),
             (
                 &["check", "--jsn"],
                 "INPUT_INVALID",
@@ -473,12 +465,7 @@ mod tests {
             (&["trace"], "INPUT_INVALID", Some("MISSING_ARGUMENT")),
             (&["check", "--deny"], "INPUT_INVALID", Some("SYNTAX")),
             (
-                &["check", "--project", "a", "--project", "b"],
-                "INPUT_INVALID",
-                Some("SYNTAX"),
-            ),
-            (
-                &["scenario", "--format", "yaml"],
+                &["scenario", "graph", "--format", "yaml"],
                 "INPUT_INVALID",
                 Some("INVALID_VALUE"),
             ),

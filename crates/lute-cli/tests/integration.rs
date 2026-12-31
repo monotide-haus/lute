@@ -16,6 +16,7 @@ mod check_compile_gate;
 mod check_project;
 mod check_project_multi;
 mod cli;
+mod cli_atip_l1;
 mod cli_check_compile;
 mod cli_grammar;
 mod cli_reports;

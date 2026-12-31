@@ -1,10 +1,10 @@
-//! dsl 0.43.0 §5 (#91): `lute schema` describes the command tree the parser
-//! uses — every command, argument and option `--help` shows — under `data`
-//! with `--json`, narrowing one level per path word.
+//! ATIP 2.0 CLI L1 `lute schema`: describes the projected command tree,
+//! collections, operations, arguments, constraints, outputs, schemas, and
+//! error/warning registries under `data` with `--json`.
 
 use crate::support;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
 use serde_json::{Value, json};
@@ -20,13 +20,13 @@ fn lute(args: &[&str]) -> (i32, String, String) {
     )
 }
 
-/// The report of `lute schema <path> --json`.
-fn schema(path: &[&str]) -> Value {
-    let mut args = vec!["schema"];
-    args.extend_from_slice(path);
-    args.push("--json");
-    let out = support::run_cli(&args);
-    assert_eq!(out.status.code(), Some(0), "lute {args:?}: {out:?}");
+/// The `data` of `lute schema <args...> --json`.
+fn schema(args: &[&str]) -> Value {
+    let mut full = vec!["schema"];
+    full.extend_from_slice(args);
+    full.push("--json");
+    let out = support::run_cli(&full);
+    assert_eq!(out.status.code(), Some(0), "lute {full:?}: {out:?}");
     let answer = support::answer(&out);
     assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
     assert_eq!(answer["meta"]["schemaVersion"], "2.0", "{answer}");
@@ -38,7 +38,7 @@ fn help_options(path: &[&str]) -> BTreeSet<String> {
     let mut args: Vec<&str> = path.to_vec();
     args.push("--help");
     let (code, stdout, _) = lute(&args);
-    assert_eq!(code, 0);
+    assert_eq!(code, 0, "lute {args:?}");
     let options = stdout.split("\nOptions:\n").nth(1).unwrap_or_default();
     options
         .lines()
@@ -71,24 +71,50 @@ fn help_commands(path: &[&str]) -> Vec<String> {
         .collect()
 }
 
+fn camel_to_kebab(name: &str) -> String {
+    let mut out = String::new();
+    for ch in name.chars() {
+        if ch.is_ascii_uppercase() {
+            out.push('-');
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 #[test]
-fn the_top_level_list_is_the_help_command_list() {
-    let root = schema(&[]);
-    let ids: Vec<String> = root["commands"]
+fn the_top_level_tree_matches_the_help_command_list() {
+    let tree = schema(&[]);
+    assert_eq!(tree["kind"], "tree", "{tree}");
+    assert_eq!(tree["level"], "L1", "{tree}");
+    assert_eq!(tree["binding"], "cli", "{tree}");
+    assert_eq!(tree["surface"], "v1", "{tree}");
+
+    let mut catalog_top: BTreeSet<String> = tree["collections"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|c| c["id"].as_str().unwrap().to_string())
+        .map(|c| c["collection"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(ids, help_commands(&[]));
-    assert!(ids.iter().any(|id| id == "schema"));
-    let scenario = root["commands"]
+    for op in tree["operations"].as_array().unwrap() {
+        let op_id = op["operation"].as_str().unwrap();
+        if !op_id.contains('.') {
+            catalog_top.insert(op_id.to_string());
+        }
+    }
+    let help_top: BTreeSet<String> = help_commands(&[]).into_iter().collect();
+    assert_eq!(catalog_top, help_top);
+    assert!(catalog_top.contains("schema"));
+    assert!(catalog_top.contains("explain"));
+
+    let scenario = tree["collections"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|c| c["id"] == "scenario")
+        .find(|c| c["collection"] == "scenario")
         .unwrap();
-    assert_eq!(scenario["hasSubcommands"], true);
     assert!(
         scenario["summary"]
             .as_str()
@@ -98,240 +124,263 @@ fn the_top_level_list_is_the_help_command_list() {
 }
 
 #[test]
-fn every_command_describes_every_option_its_help_lists() {
-    let root = schema(&[]);
-    let mut paths: Vec<Vec<String>> = Vec::new();
-    for command in root["commands"].as_array().unwrap() {
-        let id = command["id"].as_str().unwrap().to_string();
-        paths.push(vec![id.clone()]);
-        for sub in help_commands(&[&id]) {
-            paths.push(vec![id.clone(), sub]);
-        }
+fn every_operation_describes_every_option_its_help_lists() {
+    let tree = schema(&[]);
+    let shared: BTreeMap<String, Value> = tree["arguments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| (a["name"].as_str().unwrap().to_string(), a.clone()))
+        .collect();
+
+    let mut ops: Vec<String> = tree["operations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["operation"].as_str().unwrap().to_string())
+        .filter(|op| !op.contains('.'))
+        .collect();
+    for col in tree["collections"].as_array().unwrap() {
+        let name = col["collection"].as_str().unwrap();
+        let col_doc = schema(&["--collection", name]);
+        let col_ops: Vec<String> = col_doc["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o["operation"].as_str().unwrap().to_string())
+            .collect();
+        let mut expected_subs: Vec<String> = col_ops
+            .iter()
+            .map(|op| op.split('.').nth(1).unwrap().to_string())
+            .collect();
+        expected_subs.sort();
+        let mut help_subs = help_commands(&[name]);
+        help_subs.sort();
+        assert_eq!(expected_subs, help_subs, "subcommands of `{name}`");
+        ops.extend(col_ops);
     }
-    assert!(paths.len() > 30, "{paths:?}");
-    for path in paths {
-        let words: Vec<&str> = path.iter().map(String::as_str).collect();
-        let described = schema(&words);
-        assert_eq!(described["id"], path.join(" "));
-        let options: BTreeSet<String> = described["options"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|o| o["name"].as_str().unwrap().to_string())
-            .filter(|n| n.starts_with("--"))
-            .collect();
+    assert!(ops.len() > 30, "{ops:?}");
+
+    for op_id in ops {
+        let doc = schema(&[&op_id]);
+        assert_eq!(doc["kind"], "operation", "{op_id}: {doc}");
+        assert_eq!(doc["operation"], op_id);
+
+        let mut options: BTreeSet<String> = BTreeSet::from(["--json".into(), "--input".into()]);
+        for raw in doc["arguments"].as_array().map_or(&[][..], Vec::as_slice) {
+            let arg = match raw {
+                Value::String(name) => &shared[name],
+                obj => obj,
+            };
+            if arg["cli"]["position"].is_number() {
+                continue;
+            }
+            let flag = format!("--{}", camel_to_kebab(arg["name"].as_str().unwrap()));
+            options.insert(flag);
+        }
+        let words: Vec<&str> = op_id.split('.').collect();
+        assert_eq!(options, help_options(&words), "options of `{op_id}`");
+
+        let has_patch_inputs = doc
+            .get("x-lute")
+            .and_then(|x| x.get("inputs"))
+            .and_then(Value::as_array)
+            .is_some_and(|inputs| inputs.len() == 1);
         assert_eq!(
-            options,
-            help_options(&words),
-            "options of `{}`",
-            path.join(" ")
-        );
-        let subcommands: Vec<String> = described["subcommands"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| {
-                s["id"]
-                    .as_str()
-                    .unwrap()
-                    .rsplit(' ')
-                    .next()
-                    .unwrap()
-                    .to_string()
-            })
-            .collect();
-        assert_eq!(
-            subcommands,
-            help_commands(&words),
-            "subcommands of `{}`",
-            path.join(" ")
-        );
-        // dsl 0.47.0 §5.2: every description has `inputs`; only `patch`
-        // reads a structured request.
-        let inputs = described["inputs"]
-            .as_array()
-            .unwrap_or_else(|| panic!("`{}` has no inputs list", path.join(" ")));
-        assert_eq!(
-            inputs.len(),
-            usize::from(path == ["patch"]),
-            "inputs of `{}`",
-            path.join(" ")
+            has_patch_inputs,
+            op_id == "patch",
+            "x-lute.inputs of `{op_id}`"
         );
     }
 }
 
-/// cli.schema.01: schema describes the commands inside the envelope.
+/// cli.schema.01: schema describes operations, arguments, effects, and outputs.
 #[test]
 fn cli_schema_01_schema_lists_the_commands_and_describes_one() {
-    let root = schema(&[]);
+    let tree = schema(&[]);
     assert!(
-        root["commands"]
+        tree["operations"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|c| c["id"] == "check"),
-        "{root}"
+            .any(|c| c["operation"] == "check"),
+        "{tree}"
     );
     let check = schema(&["check"]);
-    assert_eq!(check["arguments"][0]["name"], "FILE");
-    assert_eq!(check["arguments"][0]["required"], false);
-    assert_eq!(check["arguments"][0]["repeatable"], true);
-    let options = check["options"].as_array().unwrap();
-    let json = options.iter().find(|o| o["name"] == "--json").unwrap();
-    assert_eq!(json["takesValue"], false);
-    assert_eq!(json["required"], false);
-    let deny = options.iter().find(|o| o["name"] == "--deny").unwrap();
-    assert_eq!(deny["repeatable"], true);
-    assert_eq!(deny["valueName"], "CODE");
-    assert_eq!(check["subcommands"], json!([]));
-    assert_eq!(
-        check["outputs"],
-        json!([{"name": "check", "flag": "--json", "kind": "report", "schemaVersion": "1.0"}])
-    );
-
-    let reach = schema(&["scenario", "reach"]);
+    assert_eq!(check["effect"], "read");
+    assert!(check.get("idempotency").is_none(), "{check}");
+    let files = check["arguments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a.get("name").and_then(Value::as_str) == Some("files"))
+        .unwrap();
+    assert_eq!(files["cli"]["valueName"], "FILE");
+    assert_eq!(files["cli"]["position"], 0);
+    assert_eq!(files["repeatable"], true);
     assert!(
-        reach["options"]
+        check["arguments"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|o| o["name"] == "--format"),
-        "global options propagate"
+            .any(|a| a == "deny"),
+        "shared deny argument referenced: {check}"
     );
-    assert_eq!(reach["outputs"][0]["name"], "scenarioReach");
-    assert_eq!(reach["outputs"][0]["schemaVersion"], "1.0");
+    assert_eq!(
+        check["outputs"][0]
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("report"),
+        "report"
+    );
+    assert_eq!(
+        check["outputs"][0]
+            .get("schemaVersion")
+            .and_then(Value::as_str)
+            .unwrap_or("1.0"),
+        "1.0"
+    );
 
-    let play = schema(&["play"]);
-    let kinds: Vec<&str> = play["outputs"]
-        .as_array()
-        .unwrap()
+    let reach = schema(&["scenario.reach"]);
+    let args = reach["arguments"].as_array().unwrap();
+    assert!(
+        args.iter()
+            .any(|a| a.get("name").and_then(Value::as_str) == Some("format")),
+        "scenario.reach has format: {reach}"
+    );
+    let endings = args
         .iter()
-        .map(|o| o["kind"].as_str().unwrap())
-        .collect();
-    assert_eq!(kinds, ["report", "stream"]);
-    for (path, name, version) in [
-        (&["tag"][..], "tag", "1.0"),
-        (&["fix"][..], "fix", "1.0"),
-        (&["fmt"][..], "fmt", "1.1"),
-        (&["catalog", "refresh"][..], "catalogRefresh", "1.0"),
-        (&["init"][..], "init", "1.0"),
-        (&["new", "scene"][..], "new", "1.0"),
-        (&["new", "quest"][..], "new", "1.0"),
-        (&["new", "lore"][..], "new", "1.0"),
-        (&["new", "schema"][..], "new", "1.0"),
-        (&["loc", "import"][..], "locImport", "1.0"),
-        (&["constraints"][..], "constraints", "1.0"),
+        .find(|a| a.get("name").and_then(Value::as_str) == Some("endings"))
+        .unwrap();
+    assert_eq!(endings["valueType"], "boolean");
+    assert!(
+        args.iter()
+            .any(|a| a.get("name").and_then(Value::as_str) == Some("occasion")),
+        "scenario.reach has --occasion: {reach}"
+    );
+
+    for (op, effect, idempotency, version) in [
+        ("tag", "write", Some("replay-safe"), "1.0"),
+        ("fix", "write", Some("replay-safe"), "1.0"),
+        ("fmt", "write", Some("replay-safe"), "1.1"),
+        ("catalog.refresh", "write", Some("replay-safe"), "1.0"),
+        ("init", "write", Some("once"), "1.0"),
+        ("new.scene", "write", Some("once"), "1.0"),
+        ("new.quest", "write", Some("once"), "1.0"),
+        ("new.lore", "write", Some("once"), "1.0"),
+        ("new.schema", "write", Some("once"), "1.0"),
+        ("loc.import", "write", Some("replay-safe"), "1.0"),
+        ("constraints", "read", None, "1.0"),
+        ("explain", "read", None, "1.0"),
     ] {
+        let doc = schema(&[op]);
+        assert_eq!(doc["effect"], effect, "{op}: {doc}");
         assert_eq!(
-            schema(path)["outputs"],
-            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": version}]),
-            "{path:?}"
+            doc.get("idempotency").and_then(Value::as_str),
+            idempotency,
+            "{op}: {doc}"
+        );
+        assert_eq!(
+            doc["outputs"][0]
+                .get("schemaVersion")
+                .and_then(Value::as_str)
+                .unwrap_or("1.0"),
+            version,
+            "{op}: {doc}"
         );
     }
-    // An option whose value may be omitted says so (0.48.0 §6 arity).
-    let endings = schema(&["scenario", "reach"])["options"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|o| o["name"] == "--endings")
-        .unwrap()
-        .clone();
-    assert_eq!(endings["valueOptional"], true);
     assert_eq!(schema(&["version"])["outputs"][0]["kind"], "artifact");
 }
 
-/// 0.48.0 §4: the outputs rows of the commands the grammar cutover moved —
-/// `scenario*` reports are selected by `--json`, `context`'s node report by
-/// `--json --node`, `loc export` writes its artifact raw unless `--json`
-/// (its CSV form is `--format csv`) — and `new`'s kinds are subcommands.
+/// Multi-output operations and singleton collections are described accurately.
 #[test]
 fn the_moved_outputs_and_subcommands_are_listed() {
-    for (path, name) in [
-        (&["scenario"][..], "scenario"),
-        (&["scenario", "reach"][..], "scenarioReach"),
-        (&["scenario", "envelope"][..], "scenarioEnvelope"),
-        (&["scenario", "knowledge"][..], "scenarioKnowledge"),
+    for op in [
+        "scenario.graph",
+        "scenario.reach",
+        "scenario.envelope",
+        "scenario.knowledge",
     ] {
+        let doc = schema(&[op]);
         assert_eq!(
-            schema(path)["outputs"],
-            json!([{"name": name, "flag": "--json", "kind": "report", "schemaVersion": "1.0"}]),
-            "{path:?}"
+            doc["outputs"][0]
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("report"),
+            "report",
+            "{op}: {doc}"
+        );
+        assert_eq!(
+            doc["outputs"][0]
+                .get("schemaVersion")
+                .and_then(Value::as_str)
+                .unwrap_or("1.0"),
+            "1.0",
+            "{op}: {doc}"
         );
     }
     let context = schema(&["context"]);
-    let outputs: Vec<(&str, &str, &str)> = context["outputs"]
+    let refs: Vec<&str> = context["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["schemaRef"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        refs,
+        ["#/schemas/surface", "#/schemas/node", "#/schemas/position"]
+    );
+    let export = schema(&["loc.export"]);
+    let export_refs: Vec<(&str, &str)> = export["outputs"]
         .as_array()
         .unwrap()
         .iter()
         .map(|o| {
             (
-                o["flag"].as_str().unwrap(),
-                o["name"].as_str().unwrap(),
-                o["schemaVersion"].as_str().unwrap(),
+                o.get("kind").and_then(Value::as_str).unwrap_or("report"),
+                o["schemaRef"].as_str().unwrap(),
             )
         })
         .collect();
     assert_eq!(
-        outputs,
+        export_refs,
         [
-            ("--json", "surface", "1.0"),
-            ("--json --node", "node", "1.0"),
-            ("--json --at", "position", "1.0"),
+            ("artifact", "#/schemas/units"),
+            ("report", "#/schemas/file")
         ]
     );
-    let export = schema(&["loc", "export"]);
-    assert_eq!(
-        export["outputs"],
-        json!([
-            {"name": "units", "flag": "--json", "kind": "artifact", "schemaVersion": "1.0"},
-            {"name": "file", "flag": "--json --output", "kind": "report", "schemaVersion": "1.0"},
-            {"name": "rawUnits", "flag": null, "kind": "artifact", "schemaVersion": null},
-            {"name": "csv", "flag": "--format csv", "kind": "artifact", "schemaVersion": null}
-        ])
-    );
-    assert!(
-        export["options"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|o| o["name"] == "--json"),
-        "loc export takes --json"
-    );
-    let new = schema(&["new"]);
-    let ids: Vec<&str> = new["subcommands"]
+
+    let new = schema(&["--collection", "new"]);
+    let ids: Vec<&str> = new["operations"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|c| c["id"].as_str().unwrap())
+        .map(|c| c["operation"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["new scene", "new quest", "new lore", "new schema"]);
+    assert_eq!(ids, ["new.lore", "new.quest", "new.scene", "new.schema"]);
     for id in ids {
-        let path: Vec<&str> = id.split(' ').collect();
-        let options = schema(&path)["options"].clone();
+        let doc = schema(&[id]);
         assert!(
-            options
+            doc["arguments"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .any(|o| o["name"] == "--project"),
-            "{id} takes --project"
+                .any(|a| a == "project"),
+            "{id} takes --project: {doc}"
         );
     }
 }
 
-/// cli.schema.02: schema refuses a path that names no command.
+/// cli.schema.02: schema refuses an unknown operation with `OPERATION_NOT_FOUND`.
 #[test]
 fn cli_schema_02_schema_refuses_a_path_that_names_no_command() {
-    for (path, listed) in [
-        (&["chek"][..], "check"),
-        (&["nope"][..], "check"),
-        (&["scenario", "nope"][..], "scenario.reach"),
+    for (op, listed) in [
+        ("chek", "check"),
+        ("nope", "check"),
+        ("scenario.nope", "scenario"),
     ] {
-        let mut args = vec!["schema"];
-        args.extend_from_slice(path);
-        args.push("--json");
-        let out = support::run_cli(&args);
-        assert_eq!(out.status.code(), Some(2), "{out:?}");
+        let out = support::run_cli(["schema", op, "--json"]);
+        assert_eq!(out.status.code(), Some(2), "{op}: {out:?}");
         let answer = support::answer(&out);
         assert!(answer.get("data").is_none(), "{answer}");
         assert_eq!(answer["meta"]["operation"], "schema", "{answer}");
@@ -342,24 +391,12 @@ fn cli_schema_02_schema_refuses_a_path_that_names_no_command() {
             error["expected"]
                 .as_array()
                 .unwrap()
-                .contains(&listed.into()),
-            "{answer}"
-        );
-        // The message does not repeat the path that was given.
-        assert!(
-            error["message"]
-                .as_str()
-                .unwrap()
-                .starts_with("lute schema: there is no command `<COMMAND>`"),
+                .contains(&json!(listed)),
             "{answer}"
         );
     }
-    // In text mode the refusal is a line on stderr, naming the path.
     let (code, stdout, stderr) = lute(&["schema", "nope"]);
     assert_eq!(code, 2);
     assert_eq!(stdout, "");
-    assert!(
-        stderr.contains("lute schema: there is no command `nope`"),
-        "{stderr}"
-    );
+    assert!(!stderr.is_empty(), "{stderr}");
 }

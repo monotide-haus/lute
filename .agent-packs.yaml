@@ -4,7 +4,11 @@ packs:
   stack-standard:
     version: 9.1.2
   cli-design:
-    version: 4.0.2
+    version: 5.0.2
+    config:
+      tool: ["target/debug/lute"]
+      vocabulary: { file: docs/cli-vocabulary/cli-vocabulary.jsonl }
+      shortAllowed: ["o"]
   docs:
     version: 13.0.2
     config:

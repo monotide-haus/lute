@@ -29,6 +29,7 @@ lute-trace = { workspace = true }
 lute-runtime = { workspace = true }
 lute-cel = { workspace = true }
 lute-lint = { workspace = true }
+atip = { workspace = true }
 clap = { workspace = true }
 cel-parser = { workspace = true }
 serde = { workspace = true }
@@ -37,6 +38,7 @@ yaml_serde = { workspace = true }
 rayon = { workspace = true }
 
 [dev-dependencies]
+atip = { workspace = true, features = ["validate"] }
 lute-scratch = { workspace = true }
 
 [lints]

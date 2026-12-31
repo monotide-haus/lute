@@ -381,10 +381,7 @@ fn back_fill_matches_lute_tag() {
         tagged
     );
     // `--renumber` renumbers directive codes per tag in source order.
-    let out = lute(
-        &dir,
-        &["tag", "--renumber", "--commit", "scenes/intro.lute"],
-    );
+    let out = lute(&dir, &["tag", "--renumber", "--apply", "scenes/intro.lute"]);
     assert!(out.status.success(), "{}", text(&out));
     let renumbered = std::fs::read_to_string(dir.join("scenes/intro.lute")).unwrap();
     assert!(

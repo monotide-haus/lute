@@ -1,4 +1,14 @@
 {
+  "prepare": [
+    [
+      "sh",
+      "-c",
+      "mkdir -p scenes && printf 'defaultProfile: core\\nprofiles:\\n  core:\\n    plugins: {}\\n' > lute.project.yaml && printf '%s\\n' '---' 'kind: scene' 'id: intro' 'title: Intro' '---' '' '## Start' '' '@narrator: Hello.' > scenes/intro.lute"
+    ]
+  ],
+  "env": {
+    "LUTE_TELEMETRY": "0"
+  },
   "probe": {
     "operation": "version",
     "arguments": {}
@@ -9,17 +19,32 @@
       "refused": true,
       "retryable": false,
       "reasons": [
+        "BATCH_UNSUPPORTED",
+        "CONSTRAINT",
+        "CONTROL_IN_DOCUMENT",
+        "EMPTY",
+        "INVALID_VALUE",
+        "MISSING_ARGUMENT",
+        "NOT_JSON",
+        "NOT_OBJECT",
+        "STDIN_TTY",
         "SYNTAX",
         "UNKNOWN_ARGUMENT",
-        "MISSING_ARGUMENT",
-        "INVALID_VALUE",
-        "CONSTRAINT"
+        "UNREADABLE"
       ]
+    },
+    {
+      "code": "INPUT_CONFLICT",
+      "refused": true,
+      "retryable": false
     },
     {
       "code": "INPUT_TOO_LARGE",
       "refused": true,
-      "retryable": false
+      "retryable": false,
+      "reasons": [
+        "TOO_MANY_BYTES"
+      ]
     },
     {
       "code": "OPERATION_NOT_FOUND",
@@ -247,15 +272,75 @@
         }
       ]
     },
+    "explain": {
+      "ok": [
+        {
+          "operation": "explain",
+          "arguments": {
+            "code": "E-SET-SHAPE"
+          }
+        }
+      ]
+    },
     "check": {
-      "missingValue": [
+      "ok": [
         {
           "operation": "check",
+          "arguments": {
+            "project": "."
+          }
+        }
+      ]
+    },
+    "fmt": {
+      "ok": [
+        {
+          "operation": "fmt",
+          "arguments": {
+            "paths": [
+              "scenes/intro.lute"
+            ]
+          }
+        }
+      ]
+    },
+    "new.scene": {
+      "ok": [
+        {
+          "operation": "new.scene",
+          "arguments": {
+            "name": "harbor"
+          }
+        }
+      ]
+    },
+    "scenario.graph": {
+      "ok": [
+        {
+          "operation": "scenario.graph",
           "arguments": {}
         }
       ]
     },
+    "scenario.reach": {
+      "ok": [
+        {
+          "operation": "scenario.reach",
+          "arguments": {
+            "node": "scene:intro"
+          }
+        }
+      ]
+    },
     "trace": {
+      "ok": [
+        {
+          "operation": "trace",
+          "arguments": {
+            "file": "scenes/intro.lute"
+          }
+        }
+      ],
       "missingValue": [
         {
           "operation": "trace",

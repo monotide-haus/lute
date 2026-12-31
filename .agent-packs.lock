@@ -1,18 +1,18 @@
 {
   "schema": "agent-packs-lock/1",
-  "writer": "forca 0.160.87",
-  "declaration": "sha256:f52d832df96ef7882b333b0320ac64528d7eec5bf6f38f778028cec3f13ae880",
+  "writer": "forca 0.160.153",
+  "declaration": "sha256:1f275e1444ba96edfe3f6fc15a9b2281bcf23f2873f87a34f39d2f438fc2eadc",
   "harnesses": [],
   "packs": {
     "cli-design": {
-      "version": "4.0.2",
-      "artifact": "@kantoregion/pack-cli-design@4.0.2",
-      "integrity": "sha512-wDCHtMVHUwfEO7F+HeX717pu0YokxGqGY+/IkQQbrSqlOA8dyf470i7lc9i0/t80qxQr+YYTXi6vv/bNYc3/EA==",
+      "version": "5.0.2",
+      "artifact": "@kantoregion/pack-cli-design@5.0.2",
+      "integrity": "sha512-p25IJ9IlPCuZy12a36tVaR4bb4rpS5/TuRHJcxdxWUK4pqrUFjUkpQhzmOLZHlrYl58zD5kiD7UO6YO32g1+XA==",
       "source": {
         "repo": "KantoRegion/agent-catalog",
-        "commit": "75e10c7a7f06247256732a1d8e19c3f0015ce3df"
+        "commit": "b53de29bc677a32697ca428976cb4272dd315218"
       },
-      "content": "1651cddb61351ea744dd6550a926140f40fab9797b86c0e5743099cd8b203eb7",
+      "content": "ce3ca76aa93e36c4ce6d271db491b096df4b8ae0397ae618f01ade262a875e32",
       "skill": "cli-interface-design"
     },
     "docs": {

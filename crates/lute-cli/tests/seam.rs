@@ -806,7 +806,7 @@ fn tools_show_gates_for_beats_terminal_endings_and_structured_writers() {
     assert!(t.contains("end.each for "), "{t}");
     assert!(!t.contains("end.each, end.each"), "{t}");
 
-    let t = lute(&["scenario", "--project", d, "reach", "--endings"]);
+    let t = lute(&["scenario", "reach", "--project", d, "--endings"]);
     assert!(
         t.contains(
             "  taken (scene, scenes/taken.lute): reachable\n    ends: writes `run.fate`, which \
@@ -814,7 +814,15 @@ fn tools_show_gates_for_beats_terminal_endings_and_structured_writers() {
         ),
         "{t}"
     );
-    let t = lute(&["scenario", "--project", d, "reach", "--endings=hourStrikes"]);
+    let t = lute(&[
+        "scenario",
+        "reach",
+        "--project",
+        d,
+        "--endings",
+        "--occasion",
+        "hourStrikes",
+    ]);
     assert!(
         t.contains(
             "    gate: `raisedWhen: run.hp > 1` — it needs:\n      run.hp — the engine (`owner: engine`)\n    \
@@ -824,11 +832,13 @@ fn tools_show_gates_for_beats_terminal_endings_and_structured_writers() {
     );
     let v = support::data(&support::run_cli([
         "scenario",
+        "reach",
         "--project",
         d,
         "--json",
-        "reach",
-        "--endings=knock",
+        "--endings",
+        "--occasion",
+        "knock",
     ]));
     let alive = v["roots"][0]["endings"]
         .as_array()
@@ -858,7 +868,15 @@ fn endings_skip_a_beats_own_writes_and_trace_a_quest_terminal() {
     );
     let d = dir.to_str().unwrap();
     let lute = |args: &[&str]| text(&Command::new(BIN).args(args).output().unwrap());
-    let t = lute(&["scenario", "--project", d, "reach", "--endings=knock"]);
+    let t = lute(&[
+        "scenario",
+        "reach",
+        "--project",
+        d,
+        "--endings",
+        "--occasion",
+        "knock",
+    ]);
     let relapse = &t[t.find("  relapse (scene").unwrap_or_else(|| panic!("{t}"))..];
     let need = relapse
         .lines()
@@ -868,7 +886,15 @@ fn endings_skip_a_beats_own_writes_and_trace_a_quest_terminal() {
 
     // Only the beat itself writes what its `when` needs.
     std::fs::remove_file(dir.join("scenes/taken.lute")).unwrap();
-    let t = lute(&["scenario", "--project", d, "reach", "--endings=knock"]);
+    let t = lute(&[
+        "scenario",
+        "reach",
+        "--project",
+        d,
+        "--endings",
+        "--occasion",
+        "knock",
+    ]);
     assert!(
         t.contains(
             "      run.fate — only this beat writes it, after its conditions held — nothing else \
@@ -894,7 +920,7 @@ fn endings_skip_a_beats_own_writes_and_trace_a_quest_terminal() {
          <objective id=\"fall\" title=\"Fall\" on=\"knock\" done=\"run.fate == 'taken'\"/>\n</quest>\n",
     );
     let d = dir.to_str().unwrap();
-    let t = lute(&["scenario", "--project", d, "reach", "--endings"]);
+    let t = lute(&["scenario", "reach", "--project", d, "--endings"]);
     assert!(
         t.contains(
             "  taken (scene, scenes/taken.lute): reachable\n    ends: its `knock` raise judges \

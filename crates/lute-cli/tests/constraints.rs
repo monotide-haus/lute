@@ -295,7 +295,7 @@ fn a_play_that_completes_a_quest_is_a_witness() {
 
     for selection in [
         vec!["--all-scripts"],
-        vec!["--script", "plays/tour.play.yaml"],
+        vec!["--scripts", "plays/tour.play.yaml"],
     ] {
         let mut args = vec!["constraints"];
         args.extend(&selection);
@@ -323,7 +323,13 @@ fn a_play_that_completes_a_quest_is_a_witness() {
     let out = Command::new(BIN)
         .args(["context"])
         .arg(&quest)
-        .args(["--node", "quest:firstEscape", "--script", "plays", "--json"])
+        .args([
+            "--node",
+            "quest:firstEscape",
+            "--scripts",
+            "plays",
+            "--json",
+        ])
         .arg("--project")
         .arg(&root)
         .current_dir(&root)
@@ -370,7 +376,7 @@ fn a_missing_witness_script_is_refused() {
     ] {
         let out = Command::new(BIN)
             .args(&args)
-            .args(["--script", missing, "--json", "--project"])
+            .args(["--scripts", missing, "--json", "--project"])
             .arg(&*root)
             .output()
             .unwrap();

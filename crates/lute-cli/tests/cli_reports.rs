@@ -66,7 +66,7 @@ fn renumber_previews_every_change_and_writes_nothing() {
         stdout(&out),
         "d.lute:6: 0050 -> 0010\n\
          d.lute:8: (none) -> 0030\n\
-         lute: would renumber 2 line(s) in 1 of 1 file(s); pass --commit to apply\n"
+         lute: would renumber 2 line(s) in 1 of 1 file(s); pass --apply to apply\n"
     );
     assert_eq!(read(&f), DRAFT, "a preview writes nothing");
 }
@@ -75,7 +75,7 @@ fn renumber_previews_every_change_and_writes_nothing() {
 fn renumber_commit_is_the_old_force() {
     let dir = lute_lib_scratch("renumber-commit");
     let f = write(&dir, "d.lute", DRAFT);
-    let out = lute_in(&dir, &["tag", "--renumber", "--commit", "d.lute"]);
+    let out = lute_in(&dir, &["tag", "--renumber", "--apply", "d.lute"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
     assert_eq!(stdout(&out), "lute: renumbered 2 line(s)\n");
     let after = read(&f);
@@ -105,26 +105,26 @@ fn force_is_an_unknown_argument() {
 }
 
 #[test]
-fn commit_needs_renumber_and_excludes_check() {
+fn apply_needs_renumber_and_excludes_check() {
     let dir = lute_lib_scratch("commit-conflicts");
     write(&dir, "d.lute", DRAFT);
     for (args, reason, field) in [
         (
-            &["tag", "--commit", "d.lute", "--json"][..],
-            "MISSING_ARGUMENT",
+            &["tag", "--apply", "d.lute", "--json"][..],
+            "CONSTRAINT",
             "/renumber",
         ),
         (
             &[
                 "tag",
                 "--renumber",
-                "--commit",
+                "--apply",
                 "--check",
                 "d.lute",
                 "--json",
             ][..],
             "CONSTRAINT",
-            "/commit",
+            "/check",
         ),
     ] {
         let out = lute_in(&dir, args);
@@ -224,7 +224,7 @@ fn tag_report_in_both_modes() {
 
     let v = support::data(&lute_in(
         &dir,
-        &["tag", "--renumber", "--commit", "d.lute", "--json"],
+        &["tag", "--renumber", "--apply", "d.lute", "--json"],
     ));
     assert_eq!(v["applied"], true, "{v}");
 }
@@ -244,7 +244,7 @@ fn codes_locked_refuses_the_renumber_but_adds_instance_keys() {
     assert!(stderr(&out).contains("codesLocked"), "{}", all(&out));
     assert_eq!(read(&f), LOCKED);
     // Commit: the keys are added, the codes are kept, exit 1.
-    let out = lute_in(&dir, &["tag", "--renumber", "--commit", "l.lute", "--json"]);
+    let out = lute_in(&dir, &["tag", "--renumber", "--apply", "l.lute", "--json"]);
     assert_eq!(out.status.code(), Some(1), "{}", all(&out));
     let after = read(&f);
     assert!(after.contains("instance=\"use-001\""), "{after}");

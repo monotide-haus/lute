@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schemas/docs/meta.schema.json",
+  "schemaVersion": 1,
+  "kind": "cli-vocabulary",
+  "desc": "Canonical option vocabulary of the lute CLI, one option per line.",
+  "rowSchema": "../../schemas/docs/cli-vocabulary.row.schema.json",
+  "rows": 61
+}

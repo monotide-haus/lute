@@ -390,12 +390,13 @@ fn rows(
     if let Some(o) = occasion.filter(|o| !known.contains(*o)) {
         let known: Vec<&str> = known.iter().map(String::as_str).collect();
         let message = format!(
-            "lute scenario reach: `--endings={o}` names no occasion a beat of this project \
+            "lute scenario reach: `--occasion={}` names no occasion a beat of this project \
              answers (answered: {})",
+            envelope::shown(o, "<OCCASION>"),
             known.join(", ")
         );
         return Err(envelope::fail(
-            CliError::usage(message).with_argument("--endings"),
+            CliError::usage(message).with_argument("--occasion"),
         ));
     }
     Ok(out)
@@ -1300,7 +1301,7 @@ pub(crate) fn run_text(
             outln!(
                 out,
                 "  (none) — no beat's content {ends}; if the game ends on an occasion, name it: \
-                 `--endings=<occasion>`"
+                 `--endings --occasion <occasion>`"
             );
         } else if r.rows.is_empty() {
             outln!(out, "  (none)");

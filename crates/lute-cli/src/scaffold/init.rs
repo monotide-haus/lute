@@ -135,7 +135,7 @@ pub fn run_init(dir: Option<&Path>, template: Option<&str>) -> ExitCode {
         );
         println!("  lute new scene <name> --occasion <occasion> --project {d}");
     } else {
-        println!("  lute scenario --project {d}");
+        println!("  lute scenario graph --project {d}");
         println!("  lute new scene <name> --project {d}");
     }
     ExitCode::SUCCESS
