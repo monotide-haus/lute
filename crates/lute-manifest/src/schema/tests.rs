@@ -415,9 +415,12 @@ enums:
     stops: [stop]
     labels:
       calm: Calm
-  null_default:
-    members: [calm]
+  nulls:
+    members: null
     default: null
+    exits: null
+    stops: null
+    labels: null
 ";
     let file: EnumsFile = yaml_serde::from_str(src).unwrap();
     assert_eq!(file.enums["short"].members(), ["calm", "tense"]);
@@ -427,8 +430,12 @@ enums:
     assert_eq!(full.exits, vec!["tense"]);
     assert_eq!(full.stops, vec!["stop"]);
     assert_eq!(full.labels.get("calm").map(String::as_str), Some("Calm"));
-    let null_default = file.enums["null_default"].clone().into_domain();
-    assert_eq!(null_default.default, None);
+    let nulls = file.enums["nulls"].clone().into_domain();
+    assert!(nulls.members.is_empty());
+    assert_eq!(nulls.default, None);
+    assert!(nulls.exits.is_empty());
+    assert!(nulls.stops.is_empty());
+    assert!(nulls.labels.is_empty());
 }
 
 #[test]
@@ -461,7 +468,11 @@ fn enum_decl_reports_pinned_shape_diagnostics() {
             "is misshapen:",
         ),
         (
-            "enums:\n  mood: { members: [calm], labels: null }\n",
+            "enums:\n  mood: { members: [calm], labels: { 1: Calm } }\n",
+            "is misshapen:",
+        ),
+        (
+            "enums:\n  mood: { members: [calm], labels: calm }\n",
             "is misshapen:",
         ),
         ("enums:\n  mood: calm\n", "is not an enum"),

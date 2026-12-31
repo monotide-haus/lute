@@ -89,6 +89,12 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
         use yaml_serde::Value;
         const SHAPES: &str = "an enum is a list of members `[calm, tense]` or \
              `{ members: [calm, tense], default: calm, exits: [tense], stops: [stop], labels: { calm: Calm } }`";
+        let untag = |mut value: Value| {
+            while let Value::Tagged(tagged) = value {
+                value = tagged.value;
+            }
+            value
+        };
         let misshapen = || {
             SchemaError::Enum(format!(
                 "is misshapen: `members:` and `exits:`/`stops:` list member names and `labels:` \
@@ -96,21 +102,22 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
             ))
         };
         let string_list = |value: Value| -> Result<Vec<String>, SchemaError> {
-            let Value::Sequence(items) = value else {
-                return Err(misshapen());
-            };
-            items
-                .into_iter()
-                .map(|item| match item {
-                    Value::String(s) => Ok(s),
-                    _ => Err(misshapen()),
-                })
-                .collect()
+            match untag(value) {
+                Value::Null => Ok(Vec::new()),
+                Value::Sequence(items) => items
+                    .into_iter()
+                    .map(|item| match untag(item) {
+                        Value::String(s) => Ok(s),
+                        _ => Err(misshapen()),
+                    })
+                    .collect(),
+                _ => Err(misshapen()),
+            }
         };
         match v {
             Value::Sequence(items) => items
                 .into_iter()
-                .map(|item| match item {
+                .map(|item| match untag(item) {
                     Value::String(s) => Ok(s),
                     _ => Err(SchemaError::Enum(format!(
                         "lists something that is not a member name; {SHAPES}"
@@ -137,8 +144,10 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
                 let members = string_list(raw_members)?;
                 let default = match m.remove("default") {
                     None | Some(Value::Null) => None,
-                    Some(Value::String(s)) => Some(s),
-                    Some(_) => return Err(misshapen()),
+                    Some(value) => match untag(value) {
+                        Value::String(s) => Some(s),
+                        _ => return Err(misshapen()),
+                    },
                 };
                 let exits = match m.remove("exits") {
                     None => Vec::new(),
@@ -148,11 +157,11 @@ impl TryFrom<yaml_serde::Value> for EnumDecl {
                     None => Vec::new(),
                     Some(value) => string_list(value)?,
                 };
-                let labels = match m.remove("labels") {
-                    None => std::collections::BTreeMap::new(),
+                let labels = match m.remove("labels").map(untag) {
+                    None | Some(Value::Null) => std::collections::BTreeMap::new(),
                     Some(Value::Mapping(entries)) => entries
                         .into_iter()
-                        .map(|(k, v)| match (k, v) {
+                        .map(|(k, v)| match (untag(k), untag(v)) {
                             (Value::String(k), Value::String(v)) => Ok((k, v)),
                             _ => Err(misshapen()),
                         })
