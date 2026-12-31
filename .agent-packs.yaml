@@ -2,11 +2,11 @@ schema: agent-packs/1
 harnesses: []
 packs:
   stack-standard:
-    version: 9.1.2
+    version: 9.2.0
   cli-design:
-    version: 4.0.2
+    version: 4.1.0
   docs:
-    version: 13.0.2
+    version: 14.1.0
     config:
       language: en
       # Translation files of the examples (`lute loc export`, `lute loc import`),
@@ -15,7 +15,7 @@ packs:
         - "docs/examples/**/loc/*.json"
         - "docs/examples/**/locales/*.json"
   effect-ts:
-    version: 34.2.2
+    version: 34.4.0
     config:
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
       # The files a person or a tool starts, and `mountPlayer`, the Promise facade
@@ -175,7 +175,7 @@ packs:
         - name: test-lists
           paths: ["packages/player-web/test/e2e/parts.ts", "packages/player-web/test/browser/suites.ts"]
   rust:
-    version: 9.0.2
+    version: 9.1.0
     # Why the workspace leaves out a lint of the guide's starting block.
     decisions: docs/rust-coding-rules/rust-coding-rules.json
     config:
@@ -215,4 +215,4 @@ packs:
           paths: ["crates/lute-cli", "crates/lute-bench"]
           mayImport: [foundation, runtime, language, trace, server]
   writing:
-    version: 3.0.2
+    version: 3.1.0
