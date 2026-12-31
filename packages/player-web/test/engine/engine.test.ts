@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Effect, Fiber, Layer, Queue, Stream } from "effect";
+import { Effect, Fiber, Queue, Stream } from "effect";
 import { Application, Container, Graphics } from "pixi.js";
 import type { Layers } from "../../src/engine/types.js";
 import {

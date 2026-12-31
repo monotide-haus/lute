@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import type { Bindings, Stage } from "@lute-lang/player";
 import { fade } from "../engine/behaviours.js";
 import { launch, vanish } from "../engine/presence.js";

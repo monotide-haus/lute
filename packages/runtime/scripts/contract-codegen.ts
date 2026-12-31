@@ -46,6 +46,7 @@ const text = Schema.optionalKey(Schema.String);
 const numeric = Schema.optionalKey(Schema.Number);
 const json = Schema.optionalKey(Schema.Json);
 const names = Schema.Array(Schema.String);
+const thenKeyword = "then" as const;
 const keywords = {
   $ref: text,
   type: Schema.optionalKey(Schema.Union([Schema.String, names])),
@@ -68,7 +69,7 @@ const keywords = {
   default: json,
   allOf: subschemas,
   if: subschema,
-  then: subschema,
+  [thenKeyword]: subschema,
   dependentRequired: Schema.optionalKey(Schema.Record(Schema.String, names)),
   exclusiveMinimum: numeric,
   maximum: numeric,

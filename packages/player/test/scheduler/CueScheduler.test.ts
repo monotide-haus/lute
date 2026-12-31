@@ -227,7 +227,7 @@ describe("CueScheduler", () => {
   };
   /** A gate that logs `started:` / `shown:` and holds each line until `release(lineId)`. */
   const heldGate = (order: string[]) =>
-    Effect.gen(function* () {
+    Effect.sync(() => {
       const releases = new Map<string, Deferred.Deferred<void>>();
       const releaseOf = (lineId: string) =>
         Effect.gen(function* () {
@@ -317,7 +317,7 @@ describe("CueScheduler", () => {
         yield* release("line");
         yield* flush;
         expect(order[3]).toBe("started:second");
-        expect([...order.slice(3)].sort()).toEqual(["bg:dawn", "shown:second", "started:second"]);
+        expect(order.slice(3).sort()).toEqual(["bg:dawn", "shown:second", "started:second"]);
         // The last line holds the batch's settling.
         expect(settled).toBe(false);
         yield* release("second");

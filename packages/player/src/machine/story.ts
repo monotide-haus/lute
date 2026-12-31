@@ -16,7 +16,7 @@ const awaitStoryTarget = (await_: Await): string => {
   return "#playerStoryHalted";
 };
 
-const choiceSettled: Transition = ({ context, event }, enq) => {
+const choiceSettled: Transition = ({ event }, enq) => {
   if (event.type !== "batch.settled" || event.await.type !== "awaitChoice") return;
   const timed = event.await.menu.timeout !== undefined && event.await.menu.timeout !== null;
   emit(enq, { type: "choice.show", await: event.await });
@@ -150,7 +150,7 @@ export const story = initial.createStateConfig({
       on: {
         advance: releaseShown,
         "auto.elapsed": releaseShown,
-        "line.released": ({ context }) => ({
+        "line.released": () => ({
           target: "#playerStoryRunning",
           context: { line: undefined, autoPending: false },
         }),

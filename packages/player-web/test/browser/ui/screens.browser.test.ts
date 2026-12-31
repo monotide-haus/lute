@@ -58,14 +58,6 @@ function buttons(screen: Container): Button[] {
   }
   return result;
 }
-function clickAll(
-  screen: Container,
-  emit: (action: PlayerAction) => void,
-): ReadonlyArray<PlayerAction> {
-  const found = buttons(screen);
-  found.forEach((button) => button.activate());
-  return found.length === 0 ? [] : [];
-}
 function keyStream(): {
   stream: ReturnType<typeof layer>;
   collect: Promise<ReadonlyArray<PlayerAction>>;
