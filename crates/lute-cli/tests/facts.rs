@@ -211,7 +211,7 @@ fn test_and_trace_apply_the_declared_assert() {
 #[test]
 fn scenario_facts_draws_the_directive_to_the_gated_scene() {
     let dir = project("scenario");
-    let (code, t) = run(&dir, &["scenario", "--project", ".", "--facts"]);
+    let (code, t) = run(&dir, &["scenario", "graph", "--project", ".", "--facts"]);
     assert_eq!(code, Some(0), "{t}");
     assert!(t.contains("holding(brassKey)"), "{t}");
     assert!(t.contains("canEnter(office)"), "{t}");
@@ -236,7 +236,7 @@ fn scenario_facts_draws_the_directive_through_an_occasion_gate() {
         "---\nkind: scene\nid: study\non: enter\ntarget: room.office\n---\n\n## Study\n\n\
          @narrator: Papers everywhere.\n",
     );
-    let (code, t) = run(&dir, &["scenario", "--project", ".", "--facts"]);
+    let (code, t) = run(&dir, &["scenario", "graph", "--project", ".", "--facts"]);
     assert_eq!(code, Some(0), "{t}");
     let edge = t
         .lines()

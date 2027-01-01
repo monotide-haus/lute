@@ -285,7 +285,7 @@ assert holding(brassKey)  (effect of ::give)
 Every analysis that reads what content asserts reads these calls as `::assert`s and `::retract`s
 of their facts: the project's [fact analysis](/state/facts-and-datalog/#how-whole-project-lute-check-analyzes-relational-guards)
 (what may and what must hold), `W-RELATION-UNREAD`, `E-FACT-EXCLUSIVE` (which suggests declaring the
-`retracts:` the directive is missing), cast presence, `lute scenario --facts`,
+`retracts:` the directive is missing), cast presence, `lute scenario graph --facts`,
 [`lute scenario knowledge`](/tooling/overviews/#lute-scenario-knowledge) and `lute lore`. A
 `holds('holding', ['brassKey'])` guard is therefore satisfiable once some call of `::give` can assert it,
 with no `::assert` written anywhere.

@@ -1,0 +1,28 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "reviewer-atip-l1",
+    "role": "reviewer"
+  },
+  "at": "2026-12-31T23:47:12.915206879Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:fa5d54b2c81e7ac3e30050e5c7a66d70e7afce8150dd8a4e5e24aacded0bf4b4",
+  "disposition": "open",
+  "file_ref": ".canon/specs/kind=feature/area=cli/l1.feature",
+  "kind": "finding",
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.07",
+    "cli.l1.08"
+  ],
+  "schema": 3,
+  "seq": 5,
+  "severity": "note",
+  "stage": "code",
+  "summary": "l1.feature (cli.l1.07/08) and brief.md Materials still refer to docs/design/cli-vocabulary.jsonl while the file lives at docs/cli-vocabulary/cli-vocabulary.jsonl (for pack-docs); cli_atip_l1::cli_l1_05 tests --endings without --occasion (covered by tests/scenario.rs).",
+  "worktree_dirty": false
+}

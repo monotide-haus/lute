@@ -84,7 +84,7 @@ single-file `lute check` leaves relational queries undecided.
 no CEL is evaluated, no Datalog is run.
 
 ```sh
-cargo run -q -p lute-cli -- scenario --project docs/examples/investigation
+cargo run -q -p lute-cli -- scenario graph --project docs/examples/investigation
 ```
 
 shows the reachability chain as topological layers:
@@ -99,7 +99,7 @@ shows the reachability chain as topological layers:
 Ask about one node's reachability and its declared prerequisite structure:
 
 ```sh
-cargo run -q -p lute-cli -- scenario --project docs/examples/investigation reach --node detective.s01ep03
+cargo run -q -p lute-cli -- scenario reach --project docs/examples/investigation --node detective.s01ep03
 ```
 
 ```

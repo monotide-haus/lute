@@ -438,23 +438,21 @@ fn check_outputs_name_the_new_report_version() {
     assert_eq!(
         outputs("check"),
         serde_json::json!([
-            {"name": "check", "flag": "--json", "kind": "report", "schemaVersion": "1.0"}
+            {"schemaRef": "#/schemas/CheckReport"}
         ])
     );
-    let compile: Vec<(Value, Value)> = outputs("compile")
+    let compile: Vec<Value> = outputs("compile")
         .as_array()
         .unwrap()
         .iter()
-        .map(|o| (o["kind"].clone(), o["flag"].clone()))
+        .map(|o| o["schemaRef"].clone())
         .collect();
     assert_eq!(
         compile,
         vec![
-            ("artifact".into(), "--json".into()),
-            ("report".into(), "--json --output".into()),
-            ("report".into(), "--json".into()),
-            ("artifact".into(), Value::Null),
-            ("stream".into(), "--stream".into()),
+            Value::String("#/schemas/executionIr".to_string()),
+            Value::String("#/schemas/files".to_string()),
+            Value::String("#/schemas/diagnostics".to_string()),
         ]
     );
     for removed in ["check-project", "compile-stream"] {

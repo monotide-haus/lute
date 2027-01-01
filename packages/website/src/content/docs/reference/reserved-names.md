@@ -14,7 +14,7 @@ So the checker refuses a reserved name where it is declared, not where it is
 used. The error is `E-RESERVED-NAME` (`E-PLUGIN-RESERVED-NAME` for a name a
 plugin exports, `E-TEMPLATE` for a template param). The message says what the
 word already means and names one to use instead, such as `theClock` for the
-member or `yes` for the choice. `lute --explain E-RESERVED-NAME` prints this
+member or `yes` for the choice. `lute explain E-RESERVED-NAME` prints this
 table in the terminal.
 
 ## The table

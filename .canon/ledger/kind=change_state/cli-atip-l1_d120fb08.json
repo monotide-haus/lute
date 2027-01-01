@@ -1,0 +1,38 @@
+{
+  "activity": "approval",
+  "actor": {
+    "agent_id": "lute-owner-MAS",
+    "role": "orchestrator",
+    "session_id": "e8e46b72-b6c8-40a1-b268-0895733bd0b3"
+  },
+  "approver": "journey",
+  "at": "2026-12-31T21:38:00.578178336Z",
+  "authority": "delegation:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c#orchestrator",
+  "brief_digest": "sha256:c08c4483ca29211079bf82094a8f7dd4c4a977cf53c39253724bf9c9844added",
+  "brief_read": {
+    "contract": {
+      "kind": "feature",
+      "sections": {
+        "Acceptance": "sha256:06dc77bb7b60076ad82e7fa3681215c94bdb66a3331fb0eb142199a80ef2645c",
+        "Desired outcome": "sha256:446ec4f67c4a3ef20c035f3ddf642fa7426b4664cef19f25049a3f799d529b1a",
+        "Intent": "sha256:278a120217191ac6a9afbb21715a8cedb24a7306a150e3fe9ead876f5f175cd3",
+        "Out of scope": "sha256:dd2ac02f392ee8d399d2ba52f84fd6c0253f71fcc88ec1e651aca3191ec33e8d",
+        "Questions and assumptions": "sha256:d38aae3d063ce415df50eca928c3e859e8e1077889d996f4326fab4df1bc36f6",
+        "Step detail": "sha256:d7cdb46a09dcdf1c8c691447fec30973eefd4715d015fbf89a3e9cb16664f68a",
+        "User flow": "sha256:52e860d82b8943ecb9571f21ef5bd287dd8948d86e8e8787282f47a185922827"
+      }
+    },
+    "touches": []
+  },
+  "change_id": "cli-atip-l1",
+  "code_tree": "61abdb26a8c51f13fd0517e3868241c0240e71c8",
+  "digest": "sha256:93a3695a138e1161a49e0e8d76ecd09496749ef705aaaf5712e2aba7ee03d348",
+  "kind": "change_state",
+  "meaning": "approval",
+  "reason": "clean plan review: round 1 approve, no open blocker (review 01MB70JD45AN9WWFFKP7EKGQG5)",
+  "review_id": "01MB70JD45AN9WWFFKP7EKGQG5",
+  "schema": 3,
+  "state": "approved",
+  "untouched": [],
+  "words": "clean plan review: round 1 approve, no open blocker (review 01MB70JD45AN9WWFFKP7EKGQG5)"
+}

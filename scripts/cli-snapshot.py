@@ -342,7 +342,7 @@ def commands_for(binary: Path) -> Iterable[Command]:
     for project in projects:
         project_arg = relative(project)
         yield Command("test --json " + project_arg, ("test", "--project", project_arg, "--json"))
-        yield Command("scenario " + project_arg, ("scenario", "--project", project_arg))
+        yield Command("scenario " + project_arg, ("scenario", "graph", "--project", project_arg))
         yield Command("beats " + project_arg, ("beats", "--project", project_arg))
         yield from project_commands(project)
 
@@ -373,7 +373,7 @@ def commands_for(binary: Path) -> Iterable[Command]:
         yield Command("run " + relative(artifact), tuple(args))
 
     for code in diagnostic_codes():
-        yield Command("--explain " + code, ("--explain", code))
+        yield Command("--explain " + code, ("explain", code))
     yield Command("version", ("version",))
 
 
@@ -417,10 +417,10 @@ def collect_commands(binary: Path, output: Path) -> Snapshot:
 # `--run` is a flag for `constraints` and handled in split_args.
 VALUE_OPTIONS = frozenset(
     {
-        "--script", "--engine", "--explain", "--dump-conditions", "--out", "-o", "--locales",
+        "--script", "--scripts", "--engine", "--explain", "--dump-conditions", "--out", "-o", "--locales",
         "--project", "--permission-profile", "--providers", "--deny", "--max-items", "--at",
         "--choose", "--accept", "--occasion", "--fact", "--entry", "--beat", "--mock",
-        "--facts", "--axis", "--where", "--until", "--config", "--template", "--dir",
+        "--facts", "--axis", "--where", "--filter", "--until", "--config", "--template", "--dir",
         "--attr", "--reward", "--format", "--for", "--target", "--run", "--node",
         "--output", "--locale-bundle", "--derivation", "--conditions-output", "--choice",
         "--accepted-quest", "--occasion-axes", "--relation",
@@ -449,7 +449,7 @@ OLD_DIR_OPERAND = {
 }
 OLD_SUBCOMMANDS = {
     "loc": {"export", "report", "import"},
-    "scenario": {"reach", "envelope", "knowledge"},
+    "scenario": {"graph", "reach", "envelope", "knowledge"},
     "catalog": {"refresh"},
 }
 
@@ -508,6 +508,8 @@ def translate_baseline_args(args: list[str]) -> list[str]:
     significant).
     """
     args = list(args)
+    if len(args) == 2 and args[0] == "--explain":
+        return ["explain", args[1]]
     if not args or args[0].startswith("-"):
         return args
     command, options, operands = split_args(args)
@@ -521,6 +523,8 @@ def translate_baseline_args(args: list[str]) -> list[str]:
     elif path == ("compile-stream",):
         command = ["compile"]
         leading.append("--stream")
+    elif path == ("scenario",):
+        command = ["scenario", "graph"]
 
     # compile --all [DIR]: the project walk is the whole-project compile.
     if path[0] == "compile" and ("--all", None) in options:
@@ -570,11 +574,18 @@ def translate_baseline_args(args: list[str]) -> list[str]:
         elif name == "--target" and path[0] == "context":
             name = "--node"
         elif name == "--run" and path[0] == "context":
-            name = "--script"
+            name = "--scripts"
+        elif name == "--script" and path[0] in {"context", "constraints"}:
+            name = "--scripts"
         elif name == "--run" and path[0] == "constraints":
             name = "--all-scripts"
         elif name == "--for" and path == ("scenario", "knowledge"):
             name = "--node"
+        elif name == "--endings" and path == ("scenario", "reach") and value is not None:
+            out += ["--endings", "--occasion", value]
+            continue
+        elif name == "--where" and path[0] == "calendar":
+            name = "--filter"
         elif name == "--facts" and path[0] == "calendar" and value is not None:
             name = "--relation"
         elif name == "--csv" and path[0] == "calendar":
@@ -590,8 +601,10 @@ def translate_baseline_args(args: list[str]) -> list[str]:
         elif name == "--format" and value == "json" and path == ("loc", "export"):
             continue  # JSON is the default export
         elif name == "--force" and path[0] == "tag":
-            out += ["--renumber", "--commit"]
+            out += ["--renumber", "--apply"]
             continue
+        elif name == "--commit" and path[0] == "tag":
+            name = "--apply"
         out.append(name)
         if value is not None:
             out.append(value)
@@ -697,32 +710,38 @@ SELF_TEST_TRANSLATIONS = (
     (["play", "g", "--script", "s", "--explain", "a", "--dump-conditions", "c"], ["play", "--project", "g", "--script", "s", "--derivation", "a", "--conditions-output", "c"]),
     (["test", "docs/examples", "--json"], ["test", "--project", "docs/examples", "--json"]),
     (["test", "docs/examples", "--project", "p"], ["test", "--project", "p", "docs/examples"]),
-    (["scenario", "docs/examples"], ["scenario", "--project", "docs/examples"]),
-    (["scenario", "--format", "json", "docs/examples"], ["scenario", "--project", "docs/examples", "--json"]),
-    (["scenario", "p", "reach", "n"], ["scenario", "--project", "p", "reach", "--node", "n"]),
-    (["scenario", "p", "reach", "--format", "json"], ["scenario", "--project", "p", "reach", "--json"]),
-    (["scenario", "p", "knowledge", "--for", "n"], ["scenario", "--project", "p", "knowledge", "--node", "n"]),
-    (["scenario", "p", "envelope", "n", "--format", "json"], ["scenario", "--project", "p", "envelope", "--node", "n", "--json"]),
+    (["scenario", "docs/examples"], ["scenario", "graph", "--project", "docs/examples"]),
+    (["scenario", "--project", "docs/examples"], ["scenario", "graph", "--project", "docs/examples"]),
+    (["scenario", "--format", "json", "docs/examples"], ["scenario", "graph", "--project", "docs/examples", "--json"]),
+    (["scenario", "p", "reach", "n"], ["scenario", "reach", "--project", "p", "--node", "n"]),
+    (["scenario", "p", "reach", "--format", "json"], ["scenario", "reach", "--project", "p", "--json"]),
+    (["scenario", "--project", "p", "reach", "--endings=termEnd"], ["scenario", "reach", "--project", "p", "--endings", "--occasion", "termEnd"]),
+    (["scenario", "p", "knowledge", "--for", "n"], ["scenario", "knowledge", "--project", "p", "--node", "n"]),
+    (["scenario", "p", "envelope", "n", "--format", "json"], ["scenario", "envelope", "--project", "p", "--node", "n", "--json"]),
     (["check", "docs/examples"], ["check", "--project", "docs/examples"]),
     (["compile", "--all", "p", "--out", "o"], ["compile", "--project", "p", "-o", "o"]),
     (["beats", "docs/examples"], ["beats", "--project", "docs/examples"]),
     (["impact", "p", "scene#1"], ["impact", "--project", "p", "--node", "scene#1"]),
     (["constraints", "p", "--run"], ["constraints", "--project", "p", "--all-scripts"]),
+    (["constraints", "--project", "p", "--script", "s"], ["constraints", "--project", "p", "--scripts", "s"]),
     (["patch", "p", "req.yaml"], ["patch", "req.yaml", "--project", "p"]),
     (["doctor", "p", "--strict"], ["doctor", "--project", "p", "--strict"]),
     (["loc", "export", "p", "--format", "json", "--out", "o"], ["loc", "export", "--project", "p", "--output", "o"]),
     (["loc", "import", "a.csv", "--out", "o"], ["loc", "import", "--output", "o", "a.csv"]),
     (["catalog", "refresh", "cat"], ["catalog", "refresh", "--providers", "cat"]),
     (["new", "scene", "n", "--dir", "p"], ["new", "scene", "n", "--project", "p"]),
-    (["context", "a.lute", "--target", "n", "--run", "s"], ["context", "a.lute", "--node", "n", "--script", "s"]),
+    (["context", "a.lute", "--target", "n", "--run", "s"], ["context", "a.lute", "--node", "n", "--scripts", "s"]),
     (["trace", "a.lute", "--choose", "b=c", "--accept", "q"], ["trace", "a.lute", "--choice", "b=c", "--accepted-quest", "q"]),
     (["calendar", "p", "--facts", "r", "--csv", "--occasion", "O@run.day"], ["calendar", "--project", "p", "--relation", "r", "--format", "csv", "--occasion-axes", "O=run.day"]),
-    (["tag", "--force", "a.lute"], ["tag", "--renumber", "--commit", "a.lute"]),
+    (["calendar", "--project", "p", "--where", "run.day > 1"], ["calendar", "--project", "p", "--filter", "run.day > 1"]),
+    (["tag", "--force", "a.lute"], ["tag", "--renumber", "--apply", "a.lute"]),
+    (["tag", "--renumber", "--commit", "a.lute"], ["tag", "--renumber", "--apply", "a.lute"]),
     # Unchanged lines and non-commands stay as they are.
     (["check", "--json", "a.lute"], ["check", "--json", "a.lute"]),
     (["compile", "a.lute"], ["compile", "a.lute"]),
     (["run", "a.json", "--mock", "m.yaml", "--beat", "b", "--json"], ["run", "a.json", "--mock", "m.yaml", "--beat", "b", "--json"]),
-    (["--explain", "E-X"], ["--explain", "E-X"]),
+    (["--explain", "E-X"], ["explain", "E-X"]),
+    (["explain", "E-X"], ["explain", "E-X"]),
     (["version"], ["version"]),
 )
 
@@ -745,13 +764,13 @@ SELF_TEST_COMPARE = (
     (
         "added command",
         (("a", ["version"], "x\n"),),
-        (("a", ["version"], "x\n"), ("b", ["--explain", "E-X"], "y\n")),
+        (("a", ["version"], "x\n"), ("b", ["explain", "E-X"], "y\n")),
         0,
         1,
     ),
     (
         "removed command",
-        (("a", ["version"], "x\n"), ("b", ["--explain", "E-X"], "y\n")),
+        (("a", ["version"], "x\n"), ("b", ["explain", "E-X"], "y\n")),
         (("a", ["version"], "x\n"),),
         1,
         1,
@@ -774,8 +793,8 @@ def sha256(text: str) -> str:
 # `--accept` (Review052 F5, F9). The baseline has `a` and `c`; the head changes
 # `a`'s stdout, adds `b` and removes `c`. ACCEPT_ALL approves every difference,
 # pinning the normalized head bytes (for `removed`, the baseline's).
-ACCEPT_BASELINE = (("a", ["version"], "x\n"), ("c", ["--explain", "E-C"], "c\n"))
-ACCEPT_HEAD = (("a", ["version"], "y\n"), ("b", ["--explain", "E-B"], "b\n"))
+ACCEPT_BASELINE = (("a", ["version"], "x\n"), ("c", ["explain", "E-C"], "c\n"))
+ACCEPT_HEAD = (("a", ["version"], "y\n"), ("b", ["explain", "E-B"], "b\n"))
 ACCEPT_ALL = (
     "# a comment and a blank line are kept",
     "",
@@ -794,7 +813,7 @@ SELF_TEST_ACCEPT = (
     ("an unlisted difference", ACCEPT_HEAD, ACCEPT_ALL[:-1], 1, ACCEPT_ALL[:-1]),
     (
         "an approved delta, then another byte changed under the same label and stream",
-        (("a", ["version"], "z\n"), ("b", ["--explain", "E-B"], "b\n")),
+        (("a", ["version"], "z\n"), ("b", ["explain", "E-B"], "b\n")),
         ACCEPT_ALL,
         1,
         ACCEPT_ALL,

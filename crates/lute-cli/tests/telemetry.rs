@@ -93,9 +93,9 @@ fn each_command_that_ran_appends_one_record_of_the_specified_fields() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             project.to_str().unwrap(),
-            "reach",
             "--node",
             "hall.s01ep01",
         ],

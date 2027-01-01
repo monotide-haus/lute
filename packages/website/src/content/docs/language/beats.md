@@ -984,7 +984,7 @@ for connectivity, so an `E-CONN-UNREACHABLE` it causes stays an error. See
 
   `lute calendar --project <DIR> --axis …` evaluates
   eligibility over a grid of state values, such as every day and time slot, and shows what each
-  cell presents: the winner, or a sequence's whole list. `lute scenario --project <DIR> knowledge` traces
+  cell presents: the winner, or a sequence's whole list. `lute scenario knowledge --project <DIR>` traces
   each fact-gated beat to the facts it queries and whatever produces them. See
   [Overviews](/tooling/overviews/).
 - `lute trace <lore.lute> --beat <id>` previews one bundle beat, and `lute run <artifact> --beat

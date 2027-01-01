@@ -1,6 +1,6 @@
 ---
 title: 스토리 개요
-description: "계기로 선택되는 스토리를 읽기 전용으로 보는 세 가지 방법(dsl 0.23.0): `lute beats`는 각 계기의 비트 사다리를 검사기의 판정과 함께 출력하고, `lute calendar`는 상태 값 격자에서 플레이의 자격 판정을 평가하며, `lute scenario knowledge`는 모든 팩트 가드 조건을 규칙을 거쳐 그 팩트를 만드는 주체까지 추적합니다. 0.24.0부터: 시계와 visited 축, 계기별 축, `--relation` 표, calendar의 never-presented 목록, 작성된 그대로의 def와 `--expand`. 0.26.0부터: `lute beats`의 covered fallback과 종류 사다리, `lute scenario --facts`의 팩트 producer 간선, `knowledge`의 개수 세기 규칙 전제입니다."
+description: "계기로 선택되는 스토리를 읽기 전용으로 보는 세 가지 방법(dsl 0.23.0): `lute beats`는 각 계기의 비트 사다리를 검사기의 판정과 함께 출력하고, `lute calendar`는 상태 값 격자에서 플레이의 자격 판정을 평가하며, `lute scenario knowledge`는 모든 팩트 가드 조건을 규칙을 거쳐 그 팩트를 만드는 주체까지 추적합니다. 0.24.0부터: 시계와 visited 축, 계기별 축, `--relation` 표, calendar의 never-presented 목록, 작성된 그대로의 def와 `--expand`. 0.26.0부터: `lute beats`의 covered fallback과 종류 사다리, `lute scenario graph --facts`의 팩트 producer 간선, `knowledge`의 개수 세기 규칙 전제입니다."
 ---
 ## 기계 판독 출력
 
@@ -14,7 +14,7 @@ description: "계기로 선택되는 스토리를 읽기 전용으로 보는 세
 
 세 명령 모두 읽기 전용입니다. 규범 텍스트는 [0.23.0 제안서](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md)의 §1입니다.
 
-dsl 0.26.0부터 이 보기들은 여러 작성자가 동시에 작성하는 프로젝트를 따릅니다. `lute beats`는 다른 비트가 항상 덮는 fallback을 표시하고 [종류 비트](/ko/tooling/play/#종류-대상)를 그 비트가 응답하는 모든 멤버에 나열합니다. [`lute scenario --facts`](#팩트-간선lute-scenario---facts)는 어떤 씬의 팩트가 어떤 gate를 여는지(`after:` 그래프가 볼 수 없는 진행)를 그리며, [`lute refs`](/ko/tooling/cli/#refs)는 누가 무엇을 제공하는지, 즉 디렉티브 attribute 또는 보상 target의 모든 값과 이를 사용하는 문서를 나열합니다.
+dsl 0.26.0부터 이 보기들은 여러 작성자가 동시에 작성하는 프로젝트를 따릅니다. `lute beats`는 다른 비트가 항상 덮는 fallback을 표시하고 [종류 비트](/ko/tooling/play/#종류-대상)를 그 비트가 응답하는 모든 멤버에 나열합니다. [`lute scenario graph --facts`](#팩트-간선lute-scenario-graph---facts)는 어떤 씬의 팩트가 어떤 gate를 여는지(`after:` 그래프가 볼 수 없는 진행)를 그리며, [`lute refs`](/ko/tooling/cli/#refs)는 누가 무엇을 제공하는지, 즉 디렉티브 attribute 또는 보상 target의 모든 값과 이를 사용하는 문서를 나열합니다.
 
 ## 예제 프로젝트
 
@@ -250,7 +250,7 @@ project root: .
 ```console
 $ lute calendar --project <DIR> [--axis <path>=<lo>..<hi> | <path>=<a>,<b>,… | clock[=<d1>..<d2>]]…
                 [--occasion <OCCASION>]… [--occasion-axes <OCCASION>=<axis>[=<value>],…]… [--target <TARGET>]… [--relation <relation>]…
-                [--script <route.play.yaml> [--until <step>]] [--where <cel>]
+                [--script <route.play.yaml> [--until <step>]] [--filter <cel>]
                 [--format text|csv] [--json]
 ```
 
@@ -262,7 +262,7 @@ $ lute calendar --project <DIR> [--axis <path>=<lo>..<hi> | <path>=<a>,<b>,… |
 - `--target <TARGET>`(반복 가능): 대상에게 발생하는 계기의 대상입니다. 기본값은 비트가 이름 붙인 모든 대상이며, 선언된 [대상 도메인](/ko/tooling/play/#계기)의 나머지는 포함하지 않습니다. 비트가 응답하지 않아 모든 셀이 구멍으로 읽히기 때문입니다. [종류 비트](/ko/tooling/play/#종류-대상)(dsl 0.26.0)는 종류의 모든 멤버를 이름 붙이므로 각 멤버에 열이 생기며, 해당 멤버에게 발생할 때 그 priority의 자체 비트 뒤에서 제공됩니다. 어떤 비트도 대상을 이름 붙이지 않으면 계기에는 `(any)`라는 단일 열이 생깁니다(아래 목록에서 `<occasion>@(any)`). 이 열에는 대상 없는 비트만 응답합니다. 각 (계기, 대상) 쌍은 하나의 열입니다.
 - `--script <file>`: 모든 셀이 시작할 플레이 스크립트입니다. **세이브**(`state:`, `facts:`, `visited:`, `presented:`, `quests:`, `entriesRead:`; [세이브에서 시작하기](/ko/tooling/play/#세이브에서-시작하기))에서 시작한 뒤 `steps:`를 `lute play`와 정확히 같은 방식으로 재생합니다. 세이브에는 스텝이 없어도 됩니다. 이 옵션이 없으면 모든 셀이 선언된 기본값과 seed 팩트에서 시작합니다.
 - `--until <step>`: `--script`와 함께 사용하며, 이 스텝 전까지만 재생합니다. 1부터 세는 번호 또는 `label:`로 지정하며 해당 스텝 자체는 플레이하지 않습니다. [경로를 따라](#경로를-따라)를 참고하세요.
-- `--where <cel>`: 이 조건이 성립하는 셀만 남깁니다. [어떤 런도 도달하지 않는 셀 버리기](#어떤-런도-도달하지-않는-셀-버리기)를 참고하세요.
+- `--filter <cel>`: 이 조건이 성립하는 셀만 남깁니다. [어떤 런도 도달하지 않는 셀 버리기](#어떤-런도-도달하지-않는-셀-버리기)를 참고하세요.
 - `--json` / `--format csv`: 격자 대신 기계 판독 가능한 출력을 냅니다.
 
 마을의 첫 3일을 보겠습니다.
@@ -543,12 +543,12 @@ clock      placeVisit     dayStart (sequence)
 ```
 ### 어떤 런도 도달하지 않는 셀 버리기
 
-축은 서로 독립적이므로 어떤 런도 도달할 수 없는 조합이 곱에 들어갑니다. `--where <cel>`은 조건이 성립하는 셀만 남깁니다. 셀의 값을 쓰고 퀘스트를 정착시킨 뒤 평가하며, 헤더에는 버린 나머지도 셉니다. `ferry`는 3일째부터만 완료되므로 그 전의 완료 상태는 계획할 수 있는 상태가 아닙니다.
+축은 서로 독립적이므로 어떤 런도 도달할 수 없는 조합이 곱에 들어갑니다. `--filter <cel>`은 조건이 성립하는 셀만 남깁니다. 셀의 값을 쓰고 퀘스트를 정착시킨 뒤 평가하며, 헤더에는 버린 나머지도 셉니다. `ferry`는 3일째부터만 완료되므로 그 전의 완료 상태는 계획할 수 있는 상태가 아닙니다.
 
 ```console
 $ lute calendar --project . --axis run.day=1..3 --axis quest.ferry.state=unset,active,complete \
-    --where "quest.ferry.state != 'complete' || run.day >= 3" --occasion dayStart
-calendar: . — 7 cell(s) (2 dropped by --where) × 1 column(s), from declared defaults
+    --filter "quest.ferry.state != 'complete' || run.day >= 3" --occasion dayStart
+calendar: . — 7 cell(s) (2 dropped by --filter) × 1 column(s), from declared defaults
 
 run.day  quest.ferry.state  dayStart (sequence)
 1        unset              day.bell
@@ -564,7 +564,7 @@ never eligible in any cell [bounded: …]: none
 eligible but never presented in any cell [bounded: …]: none
 ```
 
-`--where`는 일반 CEL입니다. 그곳에서는 `@def` 호출이 확장되지 않습니다. 파싱되지 않는 조건은 어떤 것도 평가하기 전에 사용법 오류가 됩니다. 어떤 셀에서 unknown으로 평가되는 조건(셀에 미결정으로 남은 경로를 읽는 경우)도 셀을 추측으로 버리거나 유지할 수 없으므로 그 셀을 이름 붙이는 사용법 오류입니다. `--json`은 버린 셀을 `pruned`로 셉니다.
+`--filter`는 일반 CEL입니다. 그곳에서는 `@def` 호출이 확장되지 않습니다. 파싱되지 않는 조건은 어떤 것도 평가하기 전에 사용법 오류가 됩니다. 어떤 셀에서 unknown으로 평가되는 조건(셀에 미결정으로 남은 경로를 읽는 경우)도 셀을 추측으로 버리거나 유지할 수 없으므로 그 셀을 이름 붙이는 사용법 오류입니다. `--json`은 버린 셀을 `pruned`로 셉니다.
 
 ### 미결정 셀
 
@@ -592,7 +592,7 @@ undecided (an unknown `when` decides the cell; play halts there):
 
 ### 기계 판독 가능한 출력
 
-`--json`은 셀이 시작한 위치(`from`, 헤더의 텍스트), `--where`가 버린 셀 수(`pruned`), 축, 열, 셀마다 하나의 레코드, 자격이 없는 목록과 제시되지 않은 목록(`neverPresented`, 각각 `beatenBy` 포함)을 출력합니다. 대상 지정 계기의 열에는 `target`이 들어가며 `(any)` 열에는 `"anyTarget": true`가 들어갑니다. 셀의 `results`에는 열마다 하나씩 `winner`(아무것도 자격 없거나 `select: all`/`sequence` 열이면 `null`), `presented`(승자 또는 제공/시퀀스 전체), `shadowed`가 들어갑니다. `when`이 unknown이면 `unknown`(`[{ id, reason }]`)도 들어가며 그 unknown이 셀을 결정하면 `"undecided": true`가 붙습니다. 퀘스트 정착이 멈추거나 축 값을 움직인 셀에는 `notes` 목록이 들어갑니다.
+`--json`은 셀이 시작한 위치(`from`, 헤더의 텍스트), `--filter`가 버린 셀 수(`pruned`), 축, 열, 셀마다 하나의 레코드, 자격이 없는 목록과 제시되지 않은 목록(`neverPresented`, 각각 `beatenBy` 포함)을 출력합니다. 대상 지정 계기의 열에는 `target`이 들어가며 `(any)` 열에는 `"anyTarget": true`가 들어갑니다. 셀의 `results`에는 열마다 하나씩 `winner`(아무것도 자격 없거나 `select: all`/`sequence` 열이면 `null`), `presented`(승자 또는 제공/시퀀스 전체), `shadowed`가 들어갑니다. `when`이 unknown이면 `unknown`(`[{ id, reason }]`)도 들어가며 그 unknown이 셀을 결정하면 `"undecided": true`가 붙습니다. 퀘스트 정착이 멈추거나 축 값을 움직인 셀에는 `notes` 목록이 들어갑니다.
 
 ```json
 {
@@ -647,7 +647,7 @@ $ lute calendar --project . --axis run.day=1..3
 
 표준 오류에는 `lute calendar: 1 of 9 document(s) failed to compile; refusing to evaluate the calendar`가 추가되고 종료 코드는 **1**입니다.
 
-모든 축은 셀을 평가하기 전에 검증됩니다. 선언되지 않은 경로, 경로 타입 밖의 값, 비어 있거나 정수가 아닌 범위, 두 번 주어진 축, status나 objective `done`이 아닌 퀘스트 경로, 선언되지 않은 퀘스트, 파생 또는 선언되지 않은 관계에 대한 `holds(…)`(또는 `true`/`false` 이외의 값), 나열된 계기 중 어느 것도 받지 않는 `--target`, **10,000셀**을 넘는 격자는 사용법 오류입니다. 스텝을 이름 붙이지 않는 `--until`, 멈추는 재생, 파싱되지 않거나 어떤 셀에서 unknown인 `--where`도 마찬가지입니다.
+모든 축은 셀을 평가하기 전에 검증됩니다. 선언되지 않은 경로, 경로 타입 밖의 값, 비어 있거나 정수가 아닌 범위, 두 번 주어진 축, status나 objective `done`이 아닌 퀘스트 경로, 선언되지 않은 퀘스트, 파생 또는 선언되지 않은 관계에 대한 `holds(…)`(또는 `true`/`false` 이외의 값), 나열된 계기 중 어느 것도 받지 않는 `--target`, **10,000셀**을 넘는 격자는 사용법 오류입니다. 스텝을 이름 붙이지 않는 `--until`, 멈추는 재생, 파싱되지 않거나 어떤 셀에서 unknown인 `--filter`도 마찬가지입니다.
 
 ```console
 $ lute calendar --project . --axis run.slot=noon
@@ -665,7 +665,7 @@ lute calendar: the axes' product exceeds 10000 cells
 ## `lute scenario knowledge`
 
 ```console
-$ lute scenario --project <DIR> [--json] knowledge [--node <NODE>]
+$ lute scenario knowledge --project <DIR> [--node <NODE>] [--json]
 ```
 
 모든 가드 슬롯에서 팩트를 질의하는 조건(`holds(…)`, `count(…)`, `countDistinct(…)`, `validAt(…)`)을 나열합니다(dsl 0.24.0). 대상에는 beat, entry 및 objective 가드, 줄의 `when=`, `<choice when>`, `<when>` arm 테스트, `::jump`/`::set` `when`, `<on when>`, reward `when`, quest `start`/`fail`, objective `until`이 모두 포함됩니다. 조건은 문서별로 묶고 소스 줄을 함께 표시하며, 각 질의 원자는 무엇이 생성할 수 있는지까지 추적합니다. 파생 원자는 규칙을 따라가되, 규칙 head의 변수를 해당 원자의 상수에 바인딩하므로 필요한 전제를 ground atom으로 표시합니다. 기반 원자는 producer에서 끝납니다.
@@ -676,7 +676,7 @@ $ lute scenario --project <DIR> [--json] knowledge [--node <NODE>]
 - **NO PRODUCER**: 아무것도 이를 단언하지 않고 seed fact도 아니며 reserved도 아니고 규칙도 없습니다. 조건은 아직 누구도 작성하지 않은 콘텐츠를 기다립니다.
 
 ```console
-$ lute scenario --project . knowledge
+$ lute scenario knowledge --project .
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -723,7 +723,7 @@ project root: .
 규칙의 모든 전제는 그 아래에서 추적됩니다. `cel(…)` 전제는 규칙이 미리 판정할 수 없는 상태 조건이므로 읽는 경로를 표시합니다(`cel("run.slot == 'evening'") — state condition on run.slot, decided at run time`). 그리고 entity-kind 원자는 producer 없는 관계가 아니라 멤버십 검사입니다. trust 규칙을 `trusted(P) :- person(P), met(P), not rumor(P)`로 쓰면 다음과 같습니다.
 
 ```console
-$ lute scenario --project . knowledge --node ferry.word
+$ lute scenario knowledge --project . --node ferry.word
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -740,7 +740,7 @@ project root: .
 dsl 0.26.0 §6부터 규칙 본문은 개수를 셀 수 있습니다(`canPass(pier) :- count(hasItem(_)) >= 2`). 이 개수도 다른 전제와 같이 추적하며, 세는 팩트와 그 producer를 아래에 표시합니다.
 
 ```console
-$ lute scenario --project . knowledge --node pier.boat
+$ lute scenario knowledge --project . --node pier.boat
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -779,7 +779,7 @@ project root: .
 `--node <NODE>`는 씬(그 안의 모든 가드, 예: `inn.again`), 번들 비트, 엔트리 id(`dockBo`), `<quest>.<objective>` 형태의 퀘스트 목표(`ferry.word`), 퀘스트의 모든 목표를 위한 `quest:<id>`, 또는 한 choice의 가드를 위한 `<scene>#<branch>.<choice>`를 선택합니다. 줄과 choice가 팩트로 가드된 `inn.ask` 씬이 있다면 다음과 같습니다.
 
 ```console
-$ lute scenario --project . knowledge --node inn.ask
+$ lute scenario knowledge --project . --node inn.ask
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -801,21 +801,21 @@ project root: .
 `--node 'inn.ask#ask.ferry'`는 choice만 남깁니다. 팩트로 가드된 조건이 없는 node는 사용법 오류(종료 2)이며 가까운 이름이면 did-you-mean을 붙입니다.
 
 ```console
-$ lute scenario --project . knowledge --node ferry.wrod
+$ lute scenario knowledge --project . --node ferry.wrod
 lute scenario knowledge: `--node ferry.wrod` names no fact-guarded condition (a scene, bundle beat, entry, `quest:<id>`, `<quest>.<objective>` or `<scene>#<branch>.<choice>`) — did you mean `ferry.word`?
 ```
 
-`--json`(모든 `scenario` 옵션처럼 하위 명령 앞에 둠)은 `{ "roots": [ { "root", "elements", "relations" } ] }`를 출력합니다. 각 element는 `{ node, document, line?, for, conditions, reads }`입니다. `for`에는 이를 선택하는 `--node` 핸들(`["inn.ask", "inn.ask#ask.ferry"]`)이 들어가고, `conditions`는 슬롯(`when`, `done`, …)별 확장 텍스트를 맵으로 가지며, `reads`는 질의하는 원자와 부정된 읽기 `!present(ada, inn)`를 나열합니다. `relations`는 관련된 각 관계를 `{ declared, derived, reserved, seedFacts, assertedBy, rules }`로 맵핑하고, 각 rule은 `{ rule, premises }`입니다. 전제는 `{ relation, negated? }`, kind 원자 `{ entityKind }`, `cel(…)` 전제 `{ cel }`(조건 텍스트) 중 하나입니다. `--format dot`은 knowledge 맵이 그래프가 아니므로 거부됩니다.
+`--json`은 `{ "roots": [ { "root", "elements", "relations" } ] }`를 출력합니다. 각 element는 `{ node, document, line?, for, conditions, reads }`입니다. `for`에는 이를 선택하는 `--node` 핸들(`["inn.ask", "inn.ask#ask.ferry"]`)이 들어가고, `conditions`는 슬롯(`when`, `done`, …)별 확장 텍스트를 맵으로 가지며, `reads`는 질의하는 원자와 부정된 읽기 `!present(ada, inn)`를 나열합니다. `relations`는 관련된 각 관계를 `{ declared, derived, reserved, seedFacts, assertedBy, rules }`로 맵핑하고, 각 rule은 `{ rule, premises }`입니다. 전제는 `{ relation, negated? }`, kind 원자 `{ entityKind }`, `cel(…)` 전제 `{ cel }`(조건 텍스트) 중 하나입니다. `--format dot`은 knowledge 맵이 그래프가 아니므로 거부됩니다.
 
 `lute scenario envelope`는 Facts 행도 같은 방식으로 표현합니다(`works/2 (producible) — seed facts works(bo, dock)`, `arrived/1 (producible) — reserved — the engine asserts it`, `trusted/1 (producible) — derived by 1 rule`). [`lute lore`](/ko/tooling/cli/#lore)는 같은 추적을 사용해 Derived 섹션으로 끝납니다. 규칙이 도달할 수 있는 각 결론, 그 규칙 인스턴스, 그 뒤의 근거 및 해당 결론이 게이트하는 조건을 보여 줍니다.
 
 성공 시 종료 **0**, I/O 오류 또는 일치하지 않는 `--node`면 **2**입니다.
 ### 시나리오 그래프에서 생략하는 것
 
-[시나리오 그래프](/ko/connectivity/scene-graph/)는 연결성이 분석하는 전제조건만 그립니다. 퀘스트의 간선은 `follows=`, 하위 퀘스트 트리, `start`의 앵커링 conjunct, 그리고 퀘스트를 취하는 `::accept`에서 나옵니다(dsl 0.24.0 §2, 0.25.0 §4). [퀘스트와 씬](/ko/language/quests-and-scenes/#quest)을 참고하세요. 기본 `lute scenario` 보기에는 그 결과 그리지 않은 것이 무엇인지도 표시됩니다. 등대를 예로 들어 봅시다. `start="entry.keeperLog.everRead && visited('arrival')"`이고 하위 퀘스트 `oil`, `wick` 두 개가 있는 `relight` 퀘스트, 게시판에서 엔진이 수락하는 `salvage` 퀘스트(`accept="external"`), 테스트만 수락하는 `lostDog` 퀘스트, `after="visited('arrival')"`인 `greeting`과 `when="visited('keeper.greeting')"`로 가드된 `warning` 두 keeper 비트, 그리고 `after: completed("salvage")`인 `farewell` 씬이 있습니다.
+[시나리오 그래프](/ko/connectivity/scene-graph/)는 연결성이 분석하는 전제조건만 그립니다. 퀘스트의 간선은 `follows=`, 하위 퀘스트 트리, `start`의 앵커링 conjunct, 그리고 퀘스트를 취하는 `::accept`에서 나옵니다(dsl 0.24.0 §2, 0.25.0 §4). [퀘스트와 씬](/ko/language/quests-and-scenes/#quest)을 참고하세요. `lute scenario graph` 보기에는 그 결과 그리지 않은 것이 무엇인지도 표시됩니다. 등대를 예로 들어 봅시다. `start="entry.keeperLog.everRead && visited('arrival')"`이고 하위 퀘스트 `oil`, `wick` 두 개가 있는 `relight` 퀘스트, 게시판에서 엔진이 수락하는 `salvage` 퀘스트(`accept="external"`), 테스트만 수락하는 `lostDog` 퀘스트, `after="visited('arrival')"`인 `greeting`과 `when="visited('keeper.greeting')"`로 가드된 `warning` 두 keeper 비트, 그리고 `after: completed("salvage")`인 `farewell` 씬이 있습니다.
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(arrival), scene(farewell), beat(keeper.warning), entry(keeperLog)
@@ -842,10 +842,10 @@ project root: .
 
 `relight`는 `start` conjunct들로 앵커되므로 `follows=`가 필요하지 않으며, `oil`과 `wick`은 `[subquest]` 간선으로 그 아래에 매달립니다. `keeper.greeting`은 자신의 `after=`로 순서가 정해집니다. `keeper.warning`은 같은 종류의 팩트를 `when`에서 읽지만 아무것도 순서화하지 않으므로, 작성할 `after=`와 함께 표시됩니다. `salvage`와 `lostDog`는 어떤 간선에도 없으므로 `farewell`의 `after:`에 있는 `completed("salvage")`도 그려지지 않으며, 목표의 `visited()` 읽기는 조건일 뿐 앵커가 아닙니다.
 
-`--json`은 루트의 `unanchored`에 앵커되지 않은 노드를, `unanchoredHints`(노드 → 힌트)에 비트 힌트를, 그리지 않은 참조를 `omitted`에 담습니다. 각 `omitted` 항목은 `completed`/`active` 참조의 경우 `{ from, kind, quest }`, 퀘스트의 `visited()` 읽기의 경우 `{ from, kind: "visited", scene, slot }`입니다. `lute scenario --project . reach --node quest:relight`는 퀘스트 앵커(`anchors`, JSON에서는 각 항목이 `{ kind, from }`)를 나열합니다.
+`--json`은 루트의 `unanchored`에 앵커되지 않은 노드를, `unanchoredHints`(노드 → 힌트)에 비트 힌트를, 그리지 않은 참조를 `omitted`에 담습니다. 각 `omitted` 항목은 `completed`/`active` 참조의 경우 `{ from, kind, quest }`, 퀘스트의 `visited()` 읽기의 경우 `{ from, kind: "visited", scene, slot }`입니다. `lute scenario reach --project . --node quest:relight`는 퀘스트 앵커(`anchors`, JSON에서는 각 항목이 `{ kind, from }`)를 나열합니다.
 
 ```console
-$ lute scenario --project . reach --node quest:relight
+$ lute scenario reach --project . --node quest:relight
 project root: .
 reach quest(relight):
   verdict: Reachable — a satisfiable route exists under your declared routes.
@@ -857,24 +857,24 @@ reach quest(relight):
     - entry(keeperLog): Reachable — a satisfiable route exists under your declared routes.
 ```
 
-로어 엔트리는 퀘스트의 `start` 앵커 소스인 `entry(<id>)`로서만 그래프에 들어옵니다. 번들 비트는 항상 노드입니다. `after=`가 없는 비트는 엔트리 노드이고, `after=`가 있는 비트는 자신이 그리는 간선의 종속 노드입니다. `lute scenario --project . reach --node keeper.greeting`(또는 `reach --node beat:keeper.greeting`)은 이를 선언한 파일과 `on`, `target`, `when`을 출력합니다. [씬 그래프](/ko/connectivity/scene-graph/#번들-비트)를 참고하세요.
+로어 엔트리는 퀘스트의 `start` 앵커 소스인 `entry(<id>)`로서만 그래프에 들어옵니다. 번들 비트는 항상 노드입니다. `after=`가 없는 비트는 엔트리 노드이고, `after=`가 있는 비트는 자신이 그리는 간선의 종속 노드입니다. `lute scenario reach --project . --node keeper.greeting`(또는 `reach --node beat:keeper.greeting`)은 이를 선언한 파일과 `on`, `target`, `when`을 출력합니다. [씬 그래프](/ko/connectivity/scene-graph/#번들-비트)를 참고하세요.
 
-### 팩트 간선(`lute scenario --facts`)
+### 팩트 간선(`lute scenario graph --facts`)
 
 ```console
-$ lute scenario --project <DIR> [--format text|dot] [--json] --facts
+$ lute scenario graph --project <DIR> [--format text|dot] [--json] --facts
 ```
 
 수집 게임의 진행은 방문이 아니라 팩트로 게이트됩니다. 배지가 있어야 체육관이 열리고 렌즈가 있어야 탑이 열립니다. 그런 게이트는 `after:` 간선을 그리지 않으므로 기본 그래프에서는 모든 체육관이 레이어 0에 놓입니다. `--facts`(dsl 0.26.0 §8)는 씬, 비트 또는 퀘스트의 게이트(`when:` 또는 `start=`)가 `holds(F)`를 읽고 producer가 `F`를 단언하는 곳에 **팩트 간선** `producer -> reader [fact]`를 추가합니다. `F`가 파생되면, 파생 규칙이 필요로 하는 팩트를 단언하는 곳에서 출발하여 규칙의 결론을 표시하며 `[hasItem(goodRod), via canPass(pier)]`처럼 출력합니다. 이후 순환을 닫지 않는 곳에서는 팩트 간선 위에 레이어도 그리므로, 팩트가 여는 것은 그것을 제공하는 것보다 아래에 놓입니다. Wren의 씬은 막대기를 제공합니다(`::assert{hasItem(goodRod)}`). 호수는 `holds('hasItem', ['goodRod'])`를 읽고, 보트는 `canPass(pier) :- hasItem(goodRod)` 규칙으로 파생되는 `holds('canPass', ['pier'])`를 읽습니다.
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(pier.boat), scene(pier.lake), scene(wren.talk)
   edges (prerequisite -> dependent) [atom kind(s)]:
     (none)
-$ lute scenario --project . --facts
+$ lute scenario graph --project . --facts
 project root: .
   topological layers (after: and fact edges):
     layer 0: scene(wren.talk)
@@ -900,4 +900,4 @@ project root: .
 
 ## 0.34.0의 evidence
 
-`calendar`의 셀 결과와 집계 행에는 `evidence`가 들어가며, 유한하게 한정된 집계에는 유한한 `scope`(축, 곱, seed, 그리고 모든 `--where` 필터)도 들어갑니다. 따라서 calendar 결과는 평가한 격자에 한정된 결과이지, 모든 런타임 상태에 대한 주장이 아닙니다. `scenario`, `beats`, `play`, `test`도 JSON에서 같은 evidence 어휘를 노출합니다.
+`calendar`의 셀 결과와 집계 행에는 `evidence`가 들어가며, 유한하게 한정된 집계에는 유한한 `scope`(축, 곱, seed, 그리고 모든 `--filter` 필터)도 들어갑니다. 따라서 calendar 결과는 평가한 격자에 한정된 결과이지, 모든 런타임 상태에 대한 주장이 아닙니다. `scenario`, `beats`, `play`, `test`도 JSON에서 같은 evidence 어휘를 노출합니다.

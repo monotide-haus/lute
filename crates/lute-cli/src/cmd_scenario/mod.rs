@@ -290,8 +290,7 @@ pub(crate) fn primary_node_ambiguity_note(
 pub(crate) fn run_scenario(
     dir: &Path,
     providers: Option<&Path>,
-    command: Option<ScenarioCommand>,
-    facts: bool,
+    command: ScenarioCommand,
 ) -> ExitCode {
     let models = match project_models_in(&ModelMemo::default(), dir, providers, None) {
         Ok(models) => models,
@@ -303,20 +302,16 @@ pub(crate) fn run_scenario(
     // EPIPE from a bare `println!`.
     let mut out = String::new();
     let ran = match command {
-        None => {
+        ScenarioCommand::Graph { facts, .. } => {
             run_scenario_graph(&mut out, &by_root, &models, facts);
             Ok(Outcome::Success)
         }
-        Some(ScenarioCommand::Reach {
-            endings: Some(occasion),
+        ScenarioCommand::Reach {
+            endings: true,
+            occasion,
             ..
-        }) => endings::run_text(
-            &mut out,
-            &by_root,
-            &models,
-            (!occasion.is_empty()).then_some(occasion.as_str()),
-        ),
-        Some(ScenarioCommand::Reach { node, .. }) => run_scenario_reach(
+        } => endings::run_text(&mut out, &by_root, &models, occasion.as_deref()),
+        ScenarioCommand::Reach { node, .. } => run_scenario_reach(
             &mut out,
             dir,
             &by_root,
@@ -324,11 +319,11 @@ pub(crate) fn run_scenario(
             node.as_deref().unwrap_or_default(),
         )
         .map(|()| Outcome::Success),
-        Some(ScenarioCommand::Envelope { node }) => {
+        ScenarioCommand::Envelope { node, .. } => {
             run_scenario_envelope(&mut out, dir, &by_root, &models, &node)
                 .map(|()| Outcome::Success)
         }
-        Some(ScenarioCommand::Knowledge { node }) => {
+        ScenarioCommand::Knowledge { node, .. } => {
             knowledge::run_text(&mut out, &by_root, node.as_deref()).map(|()| Outcome::Success)
         }
     };

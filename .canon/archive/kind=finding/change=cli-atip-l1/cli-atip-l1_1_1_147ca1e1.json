@@ -1,0 +1,29 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "reviewer-atip-l1",
+    "role": "reviewer"
+  },
+  "at": "2026-12-31T23:47:05.135048522Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:76406ee5cbe3ce556c314551d4dc81834b144a07c0a443765f68d999caf091d0",
+  "disposition": "open",
+  "file_ref": ".github/workflows/test.yml",
+  "introduced_by": "c4750d38860ea9066e93fc1d6a9b774ebd5372fd",
+  "kind": "finding",
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.07",
+    "cli.l1.08"
+  ],
+  "schema": 3,
+  "seq": 1,
+  "severity": "blocker",
+  "stage": "code",
+  "summary": ".github/workflows/test.yml rust-plan path filter omits docs/cli-vocabulary, docs/design/cli-commands.tsv, and docs/design/cli-grammar.md, so vocabulary-only PRs skip rust-tests (cli_grammar) and gates (pack-cli-design / atip-check) instead of failing CI on drift (Flow F4).",
+  "worktree_dirty": false
+}

@@ -47,7 +47,9 @@ lute impact --project . --node fact:felled(regent)   # reverse dependency closur
 lute constraints --project .                  # manifest invariants (0.36.6)
 lute calendar --project my-project --axis run.day=1..7 --axis run.slot=morning,night   # who answers in every cell
 lute loc export --project . --format csv # localization round trip (+ import, word-count report)
-lute scenario --project .                # read-only graph / reachability / envelope reporting (+ `knowledge`: fact producers)
+lute scenario graph --project .          # read-only graph / reachability / envelope reporting (+ `knowledge`: fact producers)
+lute explain E-BAD-ENUM        # explain a diagnostic code (supports `--json`)
+lute schema                    # ATIP 2.0 CLI L1 command & schema catalog (`--json`)
 lute context scene.lute        # project-resolved authoring surface
 lute fmt .                     # canonical, lossless source formatting (0.36.6)
 lute diff before after         # semantic revision diff (0.36.6)
@@ -59,12 +61,13 @@ lute version                   # the three independent version axes
 ### JSON for agents and scripts
 
 Add `--json` to any command and it prints one line of JSON on stdout and nothing on stderr. The CLI
-conforms to **ATIP 2.0 CLI L0**, level L0 of the public
+conforms to **ATIP 2.0 CLI L1**, level L1 of the public
 [`atip/2`](https://github.com/journeyWorker/atip) contract, so a caller reads every command the same
 way:
 
 ```sh
 lute check --project . --json | jq '.data.files'
+lute check --input '{"project": "."}' --json
 ```
 
 - `ok` is `true` exactly when the exit status is `0`. The result is in `data`; `meta.operation` and
@@ -73,10 +76,13 @@ lute check --project . --json | jq '.data.files'
   which (`CHECK_FAILED`, `TRACE_INCOMPLETE`), and the report, if there is one, is still in `data`.
 - Exit status `2` means the call was refused and nothing changed on disk: correct what `error`
   names.
+- Every operation accepts `--input <JSON|FILE|->` (inline JSON object, UTF-8 file path, or `-` for
+  stdin) and merges it with disjoint CLI flags; conflicting fields refuse with `INPUT_CONFLICT`.
 
-`lute schema --json` describes every command. The streams `lute compile --stream` and
-`lute play --events` are outside the claim: they keep line protocols of their own and are refused
-together with `--json`. The full contract is
+`lute schema --json` serves the ATIP 2.0 CLI L1 catalog (operations, collections, input/output JSON
+Schemas, effect/idempotency metadata, and error/warning registries). The streams
+`lute compile --stream` and `lute play --events` are outside the claim: they keep line protocols of
+their own and are refused together with `--json`. The full contract is
 [`0.54.0.md`](docs/proposals/scenario-dsl/0.54.0.md).
 
 ## Documents by role

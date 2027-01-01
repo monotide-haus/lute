@@ -64,9 +64,9 @@ fn envelope(dir: &Path) -> String {
         dir,
         &[
             "scenario",
+            "envelope",
             "--project",
             ".",
-            "envelope",
             "--node",
             "b.s01ep01",
         ],

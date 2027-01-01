@@ -117,7 +117,11 @@ fn cli_json_01_every_report_names_its_operation() {
             "documents",
         ),
         (&["test", "--project", arcia], "test", "tests"),
-        (&["scenario", "--project", arcia], "scenario", "roots"),
+        (
+            &["scenario", "graph", "--project", arcia],
+            "scenario.graph",
+            "roots",
+        ),
         (
             &["doctor", "--project", "docs/examples"],
             "doctor",
@@ -220,7 +224,7 @@ fn cli_json_05_only_json_before_a_double_dash_selects_json_mode() {
 
     for args in [
         &["schema"][..],
-        &["scenario", "--project", ".", "--format", "json"],
+        &["scenario", "graph", "--project", ".", "--format", "json"],
     ] {
         let stdout = run_cli(args).stdout;
         assert!(
@@ -305,7 +309,7 @@ fn cli_failure_02_a_malformed_command_line_says_how() {
         (
             &["run", "a.json", "--entry", "one", "--beat", "two"],
             "CONSTRAINT",
-            "/entry",
+            "/beat",
         ),
         (&["trace", "a.lute", "--mock"], "SYNTAX", ""),
         (
@@ -457,7 +461,7 @@ fn a_refused_command_line_repeats_no_value() {
             p,
             "--axis",
             "run.day=1",
-            "--where",
+            "--filter",
             &cel,
         ],
         &["run", path(&lore_ir)],
@@ -479,7 +483,7 @@ fn a_refused_command_line_repeats_no_value() {
         // Refused for its arguments, not for something met before them.
         let code = value["error"]["code"].as_str().unwrap();
         assert!(
-            ["INPUT_INVALID", "OPERATION_NOT_FOUND"].contains(&code),
+            ["INPUT_INVALID", "OPERATION_NOT_FOUND", "OPERATION_REQUIRED"].contains(&code),
             "{args:?}: {value}"
         );
         let line = String::from_utf8_lossy(&output.stdout).to_lowercase();
@@ -488,8 +492,15 @@ fn a_refused_command_line_repeats_no_value() {
 
     // The option is named without what was typed after it, and the known
     // values of one that has them are listed.
-    let value = answer(&lute(&["check", &one_word, "--json"]));
+    let unknown = lute(&["check", "--token", VALUE, "--json"]);
+    let unknown_stdout = String::from_utf8_lossy(&unknown.stdout).to_lowercase();
+    assert!(!unknown_stdout.contains(VALUE), "{unknown_stdout}");
+    let value = answer(&unknown);
     assert_eq!(value["error"]["field"], "/token", "{value}");
+
+    let value = answer(&lute(&["check", &one_word, "--json"]));
+    assert_eq!(value["error"]["reason"], "SYNTAX", "{value}");
+    assert_eq!(value["error"]["field"], "", "{value}");
     let value = answer(&lute(&[
         "init",
         path(&fresh),
@@ -535,8 +546,8 @@ fn a_refused_calendar_repeats_no_value() {
             format!("tick=clock.slot={VALUE}"),
         ),
         // The filter: one that does not parse, and one no cell decides.
-        (&["--axis", day, "--where"], format!("({VALUE}")),
-        (&["--axis", day, "--where"], format!("{VALUE} == 1")),
+        (&["--axis", day, "--filter"], format!("({VALUE}")),
+        (&["--axis", day, "--filter"], format!("{VALUE} == 1")),
     ];
     for (options, value) in &cases {
         let mut args = vec!["calendar", "--project", clock, "--json"];
@@ -553,21 +564,23 @@ fn a_refused_calendar_repeats_no_value() {
     }
 }
 
-/// `--explain` prints text, so `--json` cannot go with it: the refusal says
-/// which two options.
+/// `lute explain <CODE> --json` answers in an ATIP envelope, and the removed
+/// root `--explain` spelling is refused cleanly at exit 2.
 #[test]
-fn explain_with_json_is_a_constraint_on_the_two_options() {
+fn explain_subcommand_answers_in_json_and_old_flag_is_refused() {
+    let ok = answer(&lute(&["explain", "E-SET-SHAPE", "--json"]));
+    assert_eq!(ok["ok"], true, "{ok}");
+    assert_eq!(ok["meta"]["operation"], "explain", "{ok}");
+    assert_eq!(ok["data"]["code"], "E-SET-SHAPE", "{ok}");
+
     for args in [
         ["--explain", "E-SET-SHAPE", "--json"],
         ["--json", "--explain", "E-SET-SHAPE"],
     ] {
-        let value = answer(&lute(&args));
-        assert_eq!(value["error"]["code"], "INPUT_INVALID", "{value}");
-        assert_eq!(value["error"]["reason"], "CONSTRAINT", "{value}");
-        assert_eq!(value["error"]["field"], "/json", "{value}");
-        let message = value["error"]["message"].as_str().unwrap();
-        assert!(message.contains("--explain"), "{value}");
-        assert!(message.contains("--json"), "{value}");
+        let out = lute(&args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        let value = answer(&out);
+        assert_eq!(value["error"]["refused"], true, "{value}");
     }
 }
 
@@ -592,7 +605,10 @@ fn a_name_the_project_does_not_have_is_refused_under_its_option() {
             ],
             "/node",
         ),
-        (&["calendar", "--project", arcia, "--where", "("], "/where"),
+        (
+            &["calendar", "--project", arcia, "--filter", "("],
+            "/filter",
+        ),
     ];
     for (args, field) in cases {
         let value = refused(&args.to_vec_json(), "INPUT_INVALID");
@@ -823,7 +839,7 @@ fn a_plugin_that_does_not_load_fails_every_project_report() {
     let p = path(&project);
     let cases: &[&[&str]] = &[
         &["beats", "--project", p],
-        &["scenario", "--project", p],
+        &["scenario", "graph", "--project", p],
         &["lore", "--project", p],
         &["constraints", "--project", p],
         &["impact", "--project", p, "--node", "state:run.a"],
@@ -865,7 +881,7 @@ fn a_manifest_that_does_not_load_fails_beats_scenario_lore_and_impact() {
     let p = path(&project);
     let cases: &[(&[&str], &str)] = &[
         (&["beats", "--project", p], "BEATS_FAILED"),
-        (&["scenario", "--project", p], "SCENARIO_FAILED"),
+        (&["scenario", "graph", "--project", p], "SCENARIO_FAILED"),
         (&["lore", "--project", p], "LORE_FAILED"),
         (
             &["impact", "--project", p, "--node", "occasion:visit"],

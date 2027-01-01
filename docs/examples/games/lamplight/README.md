@@ -41,7 +41,7 @@ lute beats --project docs/examples/games/lamplight --occasion hourStrikes   # th
 lute calendar --project docs/examples/games/lamplight --axis clock --occasion hourStrikes
 lute calendar --project docs/examples/games/lamplight --script docs/examples/games/lamplight/plays/solve.play.yaml --until "five o'clock, Crane counts heads" --axis run.hour=h05 --axis 'holds(seen(crane, brakevan, tunnel))=false,true' --occasion hourStrikes --relation opportunity
 lute trace docs/examples/games/lamplight/scenes/accusation.lute --project docs/examples/games/lamplight --state run.hour=h06 --fact 'alive(hask, late)' --fact 'unanswered(cab7, tunnel)' --fact 'motive(solt)' --fact 'means(solt)' --choice accuse=solt
-lute scenario --project docs/examples/games/lamplight knowledge              # every fact-guarded condition back to its producers
+lute scenario knowledge --project docs/examples/games/lamplight              # every fact-guarded condition back to its producers
 ```
 
 ## Origin

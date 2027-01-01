@@ -30,7 +30,7 @@ This is the one place the two quest atoms diverge. `completed(Q)` licenses the a
 Take a quest `findkai` whose required objective writes `user.kaiFound`, a scene gated `after: 'active("findkai")'` that reads it, and a second scene gated `after: 'completed("findkai")'`. Only the second one is safe:
 
 ```console
-$ lute scenario --project . envelope --node narrator.s01ep02
+$ lute scenario envelope --project . --node narrator.s01ep02
 project root: .
 envelope for scene(narrator.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
@@ -49,7 +49,7 @@ Reading a quest's completion write from a scene gated on `active` is therefore t
 
 ## Reading the tables
 
-`lute scenario --project <DIR> envelope --node <NODE>` prints both tables. The diagnostic reads for a state path `P` at node X:
+`lute scenario envelope --project <DIR> --node <NODE>` prints both tables. The diagnostic reads for a state path `P` at node X:
 
 - `P ∈ Guaranteed(X)` → safe under your declared routes; no diagnostic.
 - `P ∉ Possible(X)` → no declared route ever sets `P` before X. This is **error grade**, `E-STATE-MAYBE-UNAVAILABLE`, shipped by default in whole-project `lute check`.
@@ -69,7 +69,7 @@ that also carries an ordering kind (an `after:` atom, `[start]`) still orders. W
 each running `::set{run.x = 1}` and `::accept{quest="q"}`:
 
 ```console
-$ lute scenario --project . envelope --node quest:q
+$ lute scenario envelope --project . --node quest:q
 envelope for quest(q) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
     - run.x   written by: (nothing on a declared route reaching here — schema default only); also written, but not provably before this node: scene(a), scene(b)
@@ -87,7 +87,7 @@ Beside the scalar tables, the envelope carries the **fact envelope** (dsl 0.20.0
 From the Haven example, the purser scene (ep09):
 
 ```console
-$ lute scenario --project docs/examples/haven envelope --node haven.s01ep09
+$ lute scenario envelope --project docs/examples/haven --node haven.s01ep09
 …
   Guaranteed facts (hold on every declared route reaching this node):
     - awake(vesna) (`facts:` seed)
@@ -98,7 +98,7 @@ Episode 6 asserts `found(ottavio)`, `awake(ottavio)` and `knows(ottavio, manifes
 
 ## Quest addressing
 
-`lute scenario --project <DIR> envelope --node quest:<id>` prints a real table for **every** quest:
+`lute scenario envelope --project <DIR> --node quest:<id>` prints a real table for **every** quest:
 
 - A quest whose `follows` is its route (one with a `start`, or a subquest that activates with its parent) and that declares it → the full `Guaranteed`/`Possible` tables, computed exactly like a scene's.
 - An **accept-driven** quest (no `start`) → the defaults-only `D` table, `follows` or not. An accept activates it in the middle of whatever accepted it, so nothing that scene writes is guaranteed at its entry, and since 0.53 its `follows` is ordering metadata, never an entry route; without `follows` the note says that declaring one would not enrich the table.

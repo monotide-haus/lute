@@ -206,9 +206,9 @@ fn knowledge_traces_the_counted_facts_under_the_premise() {
     let dir = project("knowledge", "");
     let out = run(&[
         "scenario",
+        "knowledge",
         "--project",
         dir.to_str().unwrap(),
-        "knowledge",
         "--node",
         "door",
     ]);

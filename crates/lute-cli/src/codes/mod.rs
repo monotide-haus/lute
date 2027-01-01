@@ -68,7 +68,7 @@ pub(crate) fn parse_deny_code(raw: &str) -> Result<String, String> {
     }
 }
 
-/// clap `value_parser` for `lute --explain <CODE>`: a registered code, in
+/// clap `value_parser` for `lute explain <CODE>`: a registered code, in
 /// any letter case.
 pub(crate) fn parse_explain_code(raw: &str) -> Result<&'static Code, String> {
     let code = raw.trim().to_ascii_uppercase();
@@ -80,10 +80,29 @@ pub(crate) fn parse_explain_code(raw: &str) -> Result<&'static Code, String> {
     })
 }
 
-/// `lute --explain <CODE>`: the code and its grade, its sentence, the spec
+/// `lute explain <CODE>`: the code and its grade, its sentence, the spec
 /// sections behind it, and its section of the website reference.
-pub(crate) fn explain(code: &Code) -> ExitCode {
-    crate::envelope::emit_text(&explain_text(code), crate::envelope::Outcome::Success)
+pub(crate) fn explain(code: &Code, json: bool) -> ExitCode {
+    if !json {
+        return crate::envelope::emit_text(&explain_text(code), crate::envelope::Outcome::Success);
+    }
+    let mut payload = serde_json::json!({
+        "code": code.code,
+        "grade": code.grade(),
+        "summary": code.summary,
+        "spec": code.spec,
+    });
+    if let Some(url) = lute_core_span::doc_url(code.code) {
+        payload["more"] = serde_json::Value::String(url);
+    }
+    if RESERVED_NAME_CODES.contains(&code.code) {
+        payload["reserved"] = serde_json::Value::String(lute_manifest::reserved::render_text());
+    }
+    crate::envelope::emit_report(
+        &crate::envelope::outputs::EXPLAIN,
+        crate::envelope::Outcome::Success,
+        &payload,
+    )
 }
 
 /// The codes whose entry also lists every reserved name (the one table,
@@ -126,14 +145,14 @@ pub(crate) fn reference_page() -> String {
          unless `--deny <CODE>` or `--deny-warnings` promotes them. An `E-` code is never \
          printed as a warning: whole-project `check --wip` reports the dead guards it spares as \
          `W-WIP`, and the message names the error code the same guard has without the flag. \
-         `lute --explain <CODE>` prints a code's entry below in the terminal, and an editor \
+         `lute explain <CODE>` prints a code's entry below in the terminal, and an editor \
          links each code to its section here.\n\n\
          A message says what is wrong in plain words. The spec sections behind a code are listed \
          under it, each linked to its proposal, and `--json` output carries them in each \
          diagnostic's `spec` field.\n\n\
          A position `file:line:column` counts lines and columns from 1, and the column counts \
          characters, not bytes: a Korean syllable or an emoji before the error is one column. \
-         `--json` `span.column` and `lute scenario … reach` `causes[].column` are the same \
+         `--json` `span.column` and `lute scenario reach` `causes[].column` are the same \
          number. The language server reports UTF-16 positions, as LSP requires.\n",
     );
     for (heading, grade) in [("Errors", "error"), ("Warnings", "warning")] {

@@ -1,0 +1,387 @@
+//! ATIP 2.0 CLI L1 error and warning registries for `lute`.
+
+use atip::condition::Condition;
+use atip::error::{CodeInfo, ReasonInfo, WarningInfo};
+
+/// CLI reasons of `INPUT_INVALID` (ATIP-0002 §4.3), sorted by name.
+const INPUT_INVALID_REASONS: &[ReasonInfo] = &[
+    ReasonInfo {
+        reason: "BATCH_UNSUPPORTED",
+        meaning: "The input is an array or NDJSON, and the operation takes no batch",
+        fix: "Give one JSON object",
+    },
+    ReasonInfo {
+        reason: "CONSTRAINT",
+        meaning: "The arguments break a relation of the operation's constraints",
+        fix: "Give or leave out the argument `field` points at, as the constraint says",
+    },
+    ReasonInfo {
+        reason: "CONTROL_IN_DOCUMENT",
+        meaning: "A control argument is a key of the input document",
+        fix: "Give the control argument on the command line",
+    },
+    ReasonInfo {
+        reason: "EMPTY",
+        meaning: "The input source is empty",
+        fix: "Give one JSON object",
+    },
+    ReasonInfo {
+        reason: "INVALID_VALUE",
+        meaning: "An argument's value breaks its type, possible values or domain",
+        fix: "Give the argument `field` points at a value of its type and domain",
+    },
+    ReasonInfo {
+        reason: "MISSING_ARGUMENT",
+        meaning: "A required argument is missing",
+        fix: "Give the argument `field` points at",
+    },
+    ReasonInfo {
+        reason: "NOT_JSON",
+        meaning: "The input is not JSON",
+        fix: "Give one JSON object",
+    },
+    ReasonInfo {
+        reason: "NOT_OBJECT",
+        meaning: "The input is JSON and not an object",
+        fix: "Give one JSON object",
+    },
+    ReasonInfo {
+        reason: "STDIN_TTY",
+        meaning: "The input is to be read from standard input, which is a terminal",
+        fix: "Pipe the document to standard input, or give it inline",
+    },
+    ReasonInfo {
+        reason: "SYNTAX",
+        meaning: "The request is malformed",
+        fix: "Write the request as the operation's `schema` answer describes it",
+    },
+    ReasonInfo {
+        reason: "UNKNOWN_ARGUMENT",
+        meaning: "A given argument is not one the operation declares there",
+        fix: "Use the arguments in `expected`",
+    },
+    ReasonInfo {
+        reason: "UNREADABLE",
+        meaning: "The input file cannot be read",
+        fix: "Give the path of a readable file",
+    },
+];
+
+/// Reasons of `INPUT_TOO_LARGE`, sorted by name.
+const INPUT_TOO_LARGE_REASONS: &[ReasonInfo] = &[ReasonInfo {
+    reason: "TOO_MANY_BYTES",
+    meaning: "The `--input` source exceeds the operation's `input.maxBytes` limit",
+    fix: "Pass a smaller JSON input document within the declared byte limit",
+}];
+
+/// Every error code `lute` registers, sorted strictly by code name.
+pub(crate) const ERROR_REGISTRY: &[CodeInfo] = &[
+    CodeInfo::core(
+        "AUTHENTICATION_REQUIRED",
+        "The command needs a credential",
+        "Provide the required credential before retrying",
+        &[],
+    ),
+    CodeInfo::of(
+        "BEATS_FAILED",
+        Condition::Failed,
+        "The project's beats cannot be listed",
+        "Fix the reported project errors and run `lute beats` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "CALENDAR_FAILED",
+        Condition::Failed,
+        "The project does not compile, so its calendar cannot be evaluated",
+        "Fix the reported compilation errors and run `lute calendar` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "CHECK_FAILED",
+        Condition::Failed,
+        "The check found errors",
+        "Fix the reported diagnostics and run `lute check` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "COMPILE_FAILED",
+        Condition::Failed,
+        "The source does not compile",
+        "Fix the reported compilation diagnostics and run `lute compile` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "CONSTRAINTS_FAILED",
+        Condition::Failed,
+        "A constraint does not hold",
+        "Fix the failing project constraints and run `lute constraints` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "CONTEXT_FAILED",
+        Condition::Failed,
+        "The project surface does not resolve",
+        "Fix the reported resolution error and run `lute context` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "DOCTOR_FAILED",
+        Condition::Failed,
+        "A doctor check failed",
+        "Resolve the failing toolchain or project checks reported by `lute doctor`",
+        &[],
+    ),
+    CodeInfo::of(
+        "DOCUMENT_INVALID",
+        Condition::Invalid,
+        "An input file is not valid for the command",
+        "Correct the invalid input document and run the command again",
+        &[],
+    ),
+    CodeInfo::of(
+        "EXPR_FAILED",
+        Condition::Failed,
+        "The condition does not lower",
+        "Fix the CEL expression diagnostics and run `lute expr` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "FIX_FAILED",
+        Condition::Failed,
+        "A fix applies and was not written",
+        "Run `lute fix` without `--check` to apply the migrations",
+        &[],
+    ),
+    CodeInfo::of(
+        "FMT_FAILED",
+        Condition::Failed,
+        "A file is not in canonical form",
+        "Run `lute fmt` without `--check` to format the files",
+        &[],
+    ),
+    CodeInfo::of(
+        "IMPACT_FAILED",
+        Condition::Failed,
+        "The project's impact cannot be answered",
+        "Fix the reported project errors and run `lute impact` again",
+        &[],
+    ),
+    CodeInfo::core(
+        "INPUT_CONFLICT",
+        "An argument is given both on the command line and in `--input` with different values",
+        "Give the argument once, or pass the same value on both sides",
+        &[],
+    ),
+    CodeInfo::core(
+        "INPUT_INVALID",
+        "The command line or `--input` document is invalid",
+        "Fix the argument named by `field` as `lute schema <operation> --json` declares it",
+        INPUT_INVALID_REASONS,
+    ),
+    CodeInfo::core(
+        "INPUT_TOO_LARGE",
+        "The request is larger than the command takes",
+        "Shrink the input document below `input.maxBytes`",
+        INPUT_TOO_LARGE_REASONS,
+    ),
+    CodeInfo::core(
+        "INTERNAL",
+        "Lute failed unexpectedly",
+        "Report the command line and error message as a bug",
+        &[],
+    ),
+    CodeInfo::of(
+        "LINT_FAILED",
+        Condition::Failed,
+        "The lint found errors",
+        "Fix the reported lint errors and run `lute lint` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "LOC_IMPORT_FAILED",
+        Condition::Failed,
+        "A translation file is not valid",
+        "Fix the reported localization diagnostics and run `lute loc import` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "LORE_FAILED",
+        Condition::Failed,
+        "The project's lore cannot be reported",
+        "Fix the reported project errors and run `lute lore` again",
+        &[],
+    ),
+    CodeInfo::core(
+        "OPERATION_NOT_FOUND",
+        "There is no such command",
+        "Pick one of the operations or collections in `expected`",
+        &[],
+    ),
+    CodeInfo::core(
+        "OPERATION_REQUIRED",
+        "The command line names no command",
+        "Name an operation from `expected`",
+        &[],
+    ),
+    CodeInfo::of(
+        "OUTPUT_FAILED",
+        Condition::Failed,
+        "The command could not write its output",
+        "Check that the output path is writable and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_EDIT_INVALID",
+        Condition::Invalid,
+        "An edit of the patch cannot be applied",
+        "Fix the edit operations in the patch request and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_FAILED",
+        Condition::Failed,
+        "The patch was accepted and changes the project's meaning",
+        "Review the semantic diff reported by `lute patch`",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_FORMAT_INVALID",
+        Condition::Invalid,
+        "A patched file is not in canonical form",
+        "Format the patched output canonically and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_PRESERVE_CONFLICT",
+        Condition::Conflict,
+        "The patch changes what it says it preserves",
+        "Adjust the edits or the preserve declarations in the patch request",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_RESULT_INVALID",
+        Condition::Invalid,
+        "The patched project does not check",
+        "Fix the diagnostics introduced by the patch and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_STALE",
+        Condition::Stale,
+        "The project changed since the patch was made",
+        "Recompute the patch against the current project state",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATCH_TARGET_INVALID",
+        Condition::Invalid,
+        "The patch names a target it cannot edit",
+        "Fix the target path or symbol in the patch request",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATH_DENIED",
+        Condition::Denied,
+        "The system refuses access to a path",
+        "Check filesystem permissions for the path and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATH_EXISTS",
+        Condition::Exists,
+        "A path the command would create already exists",
+        "Choose a new path or remove the existing file before retrying",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATH_INVALID",
+        Condition::Invalid,
+        "A path cannot be read as the command needs it",
+        "Pass a readable UTF-8 file or directory matching the command's expectation",
+        &[],
+    ),
+    CodeInfo::of(
+        "PATH_NOT_FOUND",
+        Condition::NotFound,
+        "A path does not exist",
+        "Pass an existing file or directory path",
+        &[],
+    ),
+    CodeInfo::of(
+        "PLAY_FAILED",
+        Condition::Failed,
+        "The play failed",
+        "Fix the reported play or compilation failure and run `lute play` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "PLAY_INCOMPLETE",
+        Condition::Incomplete,
+        "The play stopped at something it could not decide",
+        "Provide the missing choice or mock in the play script and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "RUN_FAILED",
+        Condition::Failed,
+        "The execution IR cannot be run",
+        "Fix the execution IR or runtime failure and run `lute run` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "RUN_INCOMPLETE",
+        Condition::Incomplete,
+        "The run stopped at a choice the mocks do not decide",
+        "Provide the missing choice in the mock file and retry",
+        &[],
+    ),
+    CodeInfo::of(
+        "SCENARIO_FAILED",
+        Condition::Failed,
+        "The project's scenario cannot be read",
+        "Fix the reported project errors and run the scenario command again",
+        &[],
+    ),
+    CodeInfo::of(
+        "SCENARIO_REACH_FAILED",
+        Condition::Failed,
+        "An ending is unreachable",
+        "Inspect the reported reachability causes and fix the scenario guards",
+        &[],
+    ),
+    CodeInfo::of(
+        "TAG_FAILED",
+        Condition::Failed,
+        "A tag is missing and was not written",
+        "Run `lute tag` without `--check` to write the missing tags",
+        &[],
+    ),
+    CodeInfo::of(
+        "TEST_FAILED",
+        Condition::Failed,
+        "A test failed",
+        "Inspect the failing test expectations and fix the narrative or test",
+        &[],
+    ),
+    CodeInfo::of(
+        "TRACE_FAILED",
+        Condition::Failed,
+        "The trace was refused",
+        "Fix the reported check or mock diagnostics and run `lute trace` again",
+        &[],
+    ),
+    CodeInfo::of(
+        "TRACE_INCOMPLETE",
+        Condition::Incomplete,
+        "The trace stopped at a guard it could not decide",
+        "Seed the missing state or fact on the command line or in `--mock`",
+        &[],
+    ),
+];
+
+/// Every warning code `lute` registers, sorted by code name.
+pub(crate) const WARNING_REGISTRY: &[WarningInfo] = &[WarningInfo {
+    code: "COMMAND_NOTED",
+    meaning: "A note the command printed alongside its result in text mode, captured in `meta.warnings` in JSON mode",
+    fix: "Inspect the warning message for project discovery or advisory context",
+}];

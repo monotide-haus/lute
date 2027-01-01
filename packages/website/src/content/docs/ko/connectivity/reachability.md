@@ -19,7 +19,7 @@ reachable(X || Y) = reachable(X) ∨ reachable(Y)
 
 ## 판정
 
-`lute scenario --project <DIR> reach --node <NODE>`는 세 가지 판정 중 하나와 노드에 선언된 `after` 선행 조건 구조를 보고합니다:
+`lute scenario reach --project <DIR> --node <NODE>`는 세 가지 판정 중 하나와 노드에 선언된 `after` 선행 조건 구조를 보고합니다:
 
 - **Reachable**: 선언된 `after` 그래프에서 만족 가능한 경로가 존재합니다.
 - **Unreachable**: 선언된 경로가 노드에 도달하지 않습니다(`E-CONN-UNREACHABLE`).
@@ -28,7 +28,7 @@ reachable(X || Y) = reachable(X) ∨ reachable(Y)
 `<nodeId>`는 씬의 정식 키(예: `marina.s01ep02`) 또는 퀘스트의 `quest:<id>`입니다.
 
 ```console
-$ lute scenario --project . reach --node narrator.s01ep02
+$ lute scenario reach --project . --node narrator.s01ep02
 project root: .
 reach scene(narrator.s01ep02):
   verdict: Reachable — a satisfiable route exists under your declared routes.
@@ -41,10 +41,10 @@ reach scene(narrator.s01ep02):
 
 ## 결말
 
-`lute scenario --project <DIR> reach --endings[=<OCCASION>]`(0.27.0)는 모든 결말을 한 번에 검사합니다. `=<OCCASION>`을 지정하면 해당 계기에 응답하는 모든 beat를 검사하고, 인자를 생략하면 콘텐츠에서 `::end`를 실행할 수 있는 모든 beat를 검사합니다. 각 행은 옆에 `after:` 판정을 두고, `when` 판정, 즉 프로젝트 전체 `lute check`가 도달하는 판정(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`(결코 성립하지 않음) 또는 `W-BEAT-SHADOWED`(결코 승리하지 않음))을 표시합니다. 그리고 `when`을 반박하는 것이 없으면 읽는 상태 경로와 팩트, 그리고 이를 생성하는 주체를 표시합니다:
+`lute scenario reach --project <DIR> --endings [--occasion <OCCASION>]`(0.27.0)는 모든 결말을 한 번에 검사합니다. `--occasion <OCCASION>`을 지정하면 해당 계기에 응답하는 모든 beat를 검사하고, 인자를 생략하면 콘텐츠에서 `::end`를 실행할 수 있는 모든 beat를 검사합니다. 각 행은 옆에 `after:` 판정을 두고, `when` 판정, 즉 프로젝트 전체 `lute check`가 도달하는 판정(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`(결코 성립하지 않음) 또는 `W-BEAT-SHADOWED`(결코 승리하지 않음))을 표시합니다. 그리고 `when`을 반박하는 것이 없으면 읽는 상태 경로와 팩트, 그리고 이를 생성하는 주체를 표시합니다:
 
 ```console
-$ lute scenario --project . reach --endings=termEnd
+$ lute scenario reach --project . --endings --occasion termEnd
 project root: .
 endings (the beats answering `termEnd`):
   end.other.keeper (beat, lore/endings/other.lute): reachable
@@ -74,7 +74,7 @@ reachable here means nothing static refutes it, not that a run reaches it: a pla
 
 ## 시작 순환과 피할 수 없는 교착
 
-퀘스트의 `start` 조건도 그래프의 일부입니다. `lute scenario`는 순환을 닫는 엣지를 포함해 모든 `start` 앵커 엣지를 그립니다(0.48.1은 순환을 닫는 엣지를 조용히 버렸습니다).
+퀘스트의 `start` 조건도 그래프의 일부입니다. `lute scenario graph`는 순환을 닫는 엣지를 포함해 모든 `start` 앵커 엣지를 그립니다(0.48.1은 순환을 닫는 엣지를 조용히 버렸습니다).
 
 `start`는 AND/OR 구조를 유지합니다. 최상위 `&&` 항 하나가 **앵커** 하나이며, 모든 앵커가 성립해야 합니다. 앵커의 소스들은 대안이어서 하나만 있으면 충분합니다.
 
@@ -98,7 +98,7 @@ quest start cycle: quest(intro) -[start]-> quest(letter) -[accept]-> quest(intro
 - 교착 퀘스트, 또는 교착 소스만을 통해 하류에 있는 퀘스트의 `reach`는 ``this quest's `start` waits on a start cycle (E-QUEST-START-CYCLE): <path>; it can never start under your declared routes.`` 라는 이유와 함께 `Unknown`입니다. 시작할 수 없는 퀘스트를 `Reachable`로 보고하지 않습니다(수락 기반 퀘스트는 "this quest's accept waits on …"로 읽힙니다):
 
 ```console
-$ lute scenario --project . reach --node quest:letter
+$ lute scenario reach --project . --node quest:letter
 project root: .
 reach quest(letter):
   verdict: Unknown — this quest's accept waits on a start cycle (E-QUEST-START-CYCLE): quest(letter) -[accept]-> quest(intro) -[start]-> quest(letter); it can never start under your declared routes. [unknown]
@@ -131,7 +131,7 @@ reach quest(letter):
 판정은 경로들의 OR입니다. 작성 측 설명은 [수락 기반 퀘스트로 들어오는 경로](/ko/language/quests-and-scenes/#수락-기반-퀘스트로-들어오는-경로)에 있습니다. `follows`가 있는 호스트 경로에만 기댄 `Reachable` 판정은 **`heuristic`** 증거를 가집니다(JSON `"evidence": "heuristic"`, 앵커의 `"host": {"follows": …}`). 이유는 ``reachable if the host grants it once `follows` holds (host policy; Lute does not enforce it)``입니다. `follows`가 없는 호스트 경로는 `proven`("available from the start of play")을 유지합니다. `follows` 식은 메타데이터인 ``(declared ordering; not an activation route)``로 출력되고 그 원자는 여전히 간선을 그리지만, 진입 보장이 되지는 않습니다. `lute constraints`도 같은 주장을 읽으므로, 이런 퀘스트에 건 `reachable` 제약은 `heuristic` 증거로 성립합니다.
 
 ```console
-$ lute scenario --project . reach --node quest:letter
+$ lute scenario reach --project . --node quest:letter
 project root: .
 reach quest(letter):
   verdict: Reachable — a satisfiable route exists under your declared routes.
@@ -147,7 +147,7 @@ reach quest(letter):
 
 플러그인 보상 종류는 [효과](/ko/language/quests-and-scenes/#보상-효과)(0.50)를 선언할 수 있으며, 그래프는 이를 보상 소유자의 지급 지점(퀘스트의 완료 또는 실패, 목표의 완료)에서 읽습니다:
 
-- 사실을 **assert**하는 보상은 핸들러 안의 `::assert`처럼, 그 사실을 `start`에서 읽는 퀘스트로 향하는 사실 엣지를 그립니다. `lute scenario --facts`는 그래프에 있는 퀘스트(`follows`가 있는 퀘스트)에 대해 이를 출력합니다. plugin-surfaces 예제에서는 `quest(firstVisit) -> quest(secondVisit) [met(mira)]`입니다. 따라서 `holds('met', ['mira'])`로 게이트된 퀘스트는 `firstVisit`의 보상이 `met(mira)`를 assert하면 도달 가능합니다: `E-QUEST-UNREACHABLE`이 없습니다. 조건부 보상(`when=`)은 조건부 생산자입니다.
+- 사실을 **assert**하는 보상은 핸들러 안의 `::assert`처럼, 그 사실을 `start`에서 읽는 퀘스트로 향하는 사실 엣지를 그립니다. `lute scenario graph --facts`는 그래프에 있는 퀘스트(`follows`가 있는 퀘스트)에 대해 이를 출력합니다. plugin-surfaces 예제에서는 `quest(firstVisit) -> quest(secondVisit) [met(mira)]`입니다. 따라서 `holds('met', ['mira'])`로 게이트된 퀘스트는 `firstVisit`의 보상이 `met(mira)`를 assert하면 도달 가능합니다: `E-QUEST-UNREACHABLE`이 없습니다. 조건부 보상(`when=`)은 조건부 생산자입니다.
 - 퀘스트를 **accept**하는 보상은 씬의 `::accept`가 그리는 엣지인 `quest(first) -> quest(second) [accept]`를 그립니다. 보상 `accepts`만 이름을 부르는 수락 기반 퀘스트는 도달 가능하며 `W-QUEST-NEVER-ACCEPTED`를 내지 않습니다. 그 경고의 메시지는 이제 "… but no `::accept` or reward `accepts` in the project names it …"입니다.
 - **accept 교착은 시작 순환입니다.** 0.53부터, 바깥 소스가 들어오지 않고 호스트 경로도 열려 있지 않은 `start`와 스크립트 안 accept 앵커(보상 accept 포함)의 순환은 `E-QUEST-START-CYCLE`입니다(위). 보상을 통해서만 서로를 accept하는 수락 기반 퀘스트 둘은 교착하며, 둘 중 하나에 `accept="external"`을 쓰면 풀립니다.
 - `lute scenario knowledge`와 `lute lore`는 보상이 assert한 사실의 생산자를 지목합니다: `` met(mira) — produced by reward BADGE of quest `firstVisit` ``.

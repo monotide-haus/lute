@@ -1,0 +1,39 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-owner-MAS",
+    "role": "implementer",
+    "session_id": "e8e46b72-b6c8-40a1-b268-0895733bd0b3"
+  },
+  "at": "2027-01-01T00:02:41.103222487Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:74804ab06faf39109df959a8da08044f51dc3976f608184b63db8b22b6e8bb66",
+  "disposition": "fixed",
+  "file_ref": "packages/website/src/content/docs/tooling/cli.md",
+  "first_fixed": {
+    "at": "2027-01-01T00:02:41.103222487Z",
+    "by": {
+      "agent_id": "lute-owner-MAS",
+      "role": "implementer",
+      "session_id": "e8e46b72-b6c8-40a1-b268-0895733bd0b3"
+    }
+  },
+  "kind": "finding",
+  "resolution_code_tree": "885dee34e9feb8165df830163a35cc422fd9bb6b",
+  "resolution_sha": "4463d07e292292f2721cfd919468b727afe2ac51",
+  "resolution_worktree_dirty": false,
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.01"
+  ],
+  "schema": 3,
+  "seq": 4,
+  "severity": "note",
+  "stage": "code",
+  "summary": "EN/KO website CLI reference '## schema' section still mentions L0 schema fields (options/inputs/id/idempotent) and compile outputs rawExecutionIr/stream that L1 meta.rs no longer emits.",
+  "worktree_dirty": false
+}

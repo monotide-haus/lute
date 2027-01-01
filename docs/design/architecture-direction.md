@@ -421,7 +421,7 @@ The rule now names its scope:
 
 ## 4. Already present — extend, do not rebuild
 
-`lute --explain <CODE>` (stable diagnostic codes); `lute version` (toolchain
+`lute explain <CODE>` (stable diagnostic codes); `lute version` (toolchain
 / language / IR axes); `lute-lsp`; checker golden tests
 (`crates/lute-check/tests/golden.rs`); `lute fix` and `lute tag`; the one
 walker `lute_trace::exec::Machine` behind `run` / `play` / `trace` / `test`;

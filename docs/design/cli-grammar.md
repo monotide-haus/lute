@@ -24,14 +24,17 @@ A reader who has seen an option once can predict it everywhere.
 | A project graph node | `--node <NODE>` | `kind:key` as `lute context` prints it |
 | An occasion to raise | `--occasion <OCCASION>[@<TARGET>]` | `@` always means "for this target", nowhere else |
 | An occasion target used as a filter | `--target <TARGET>` | a targeted occasion's `<prefix>.<member>` |
-| A play / test script | `--script <FILE>` (repeatable) / `--all-scripts` | |
+| A single play / calendar script | `--script <FILE>` | single value (`play`, `calendar`) |
+| Play / test scripts to witness | `--scripts <FILE>` (repeatable) / `--all-scripts` | file or directory (`constraints`, `context`) |
+| Filter calendar cells | `--filter <EXPR>` | CEL condition (`calendar`) |
+| Structured operation input | `--input <JSON\|FILE\|->` | inline JSON object, UTF-8 file, or `-` stdin; merges with disjoint flags |
 | The primary output file or directory | `-o, --output <PATH>` | a file when the command writes one artifact, a directory when it writes many (as dotnet's `--output`) |
 | A secondary output file | `--<noun>-output <FILE>` | e.g. `--conditions-output` |
 | Machine-readable output | `--json` | one `atip/2` answer; always explicit — see §1.1 |
 | Another output or file format | `--format <FORMAT>` | never `json` (that is `--json`) |
 | Verify a rewrite without writing | `--check` | for commands that rewrite source into a canonical form: exit 1 when a change is needed |
 | Run without writing | `--dry-run` | for commands that apply a change: report what would change |
-| Apply a dangerous change | `--commit` | see §1.2; no short alias |
+| Apply a dangerous change | `--apply` | see §1.2; no short alias (`--commit` is reserved for L2 `planDigest`) |
 | Skip a confirmation prompt | `--yes` | see §1.2 |
 | Proceed although the tool would refuse | `--force` | see §1.2; never "don't ask" |
 | Plugin provider snapshots | `--providers <DIR>` | |
@@ -39,10 +42,10 @@ A reader who has seen an option once can predict it everywhere.
 | Mock bridge answers | `--mock <FILE>` | |
 | Fail on a diagnostic code / on warnings | `--deny <CODE>` (repeatable) / `--deny-warnings` | |
 | Permission profile | `--permission-profile <NAME>` | |
-| Explain a diagnostic code | `lute --explain <CODE>` (top level only, as `rustc --explain`) | |
+| Explain a diagnostic code | `lute explain <CODE>` | subcommand; also supports `--json` |
 
-Use a standard name where one exists (`--all`, `--commit`, `--dry-run`, `--force`, `--json`,
-`--output`, `--quiet`, `--yes`, `--help`, `--version`).
+Use a standard name where one exists (`--all`, `--apply`, `--dry-run`, `--filter`, `--force`,
+`--input`, `--json`, `--output`, `--quiet`, `--yes`, `--help`, `--version`).
 
 ### 1.1 Output format is explicit
 
@@ -54,17 +57,22 @@ same output in a terminal, a pipe, CI and an agent harness. Text output stays li
 `grep` / `head` / `wc` pipes work; a program that reads structure asks for `--json`.
 
 With `--json` before any `--`, a command prints one compact line on stdout,
-`{ok, data | error, meta}`, and nothing on stderr. Exit status `0` is a success, `1` a command
-that ran and answered negatively or incompletely, `2` a refused call; there is no other
-([0.54.0 §2](../proposals/scenario-dsl/0.54.0.md#2-the-answer)). An option that selects a
-stream (`compile --stream`, `play --events`) does not combine with `--json`.
+`{ok, data | error, meta}`, and nothing on stderr, conforming to **ATIP 2.0 CLI L1**. Exit status
+`0` is a success, `1` a command that ran and answered negatively or incompletely, `2` a refused
+call; there is no other ([0.54.0 §2](../proposals/scenario-dsl/0.54.0.md#2-the-answer)). Every
+operation accepts `--input <JSON|FILE|->` (inline JSON object, UTF-8 file, or `-` stdin) and merges
+it with disjoint CLI flags before dispatch (`INPUT_CONFLICT` on overlap). `lute schema` serves the
+L1 catalog (operations, collections, derived input/output JSON Schemas, effect/idempotency metadata,
+and error/warning registries). `--help --json` and `--version --json` return ATIP refusals at exit
+`2`. An option that selects a stream (`compile --stream`, `play --events`) does not combine with
+`--json`.
 
 ### 1.2 Execution, confirmation and danger
 
 - Ordinary commands execute by default; `--dry-run` previews where it helps.
 - A **dangerous** command — one that destroys or rewrites data others depend on, or is hard to
   undo — previews by default (prints what it would change, exit 0, writes nothing) and acts
-  only with `--commit`. Today: renumbering published line codes (`tag`, see the 0.48 mapping).
+  only with `--apply`. Today: renumbering published line codes (`tag --renumber --apply`).
 - `--yes` answers a confirmation prompt; `--force` overrides a refusal (overwrite, ignore a
   lock). The two are never merged, and `--force` never means "skip the question".
 - No command prompts when stdin or stdout is not a terminal; a prompted value always has a flag.
@@ -72,9 +80,10 @@ stream (`compile --stream`, `play --events`) does not combine with `--json`.
 ### 1.3 One command per action
 
 - A command is named for its action with one lowercase word where possible (toolchain verbs:
-  `init`, `new`, `check`, `compile`, `fmt`, `lint`, `test`, `run`, `fix`); read-only views may
-  be nouns (`beats`, `refs`, `lore`, `calendar`). A group command only groups verb
-  subcommands (`loc export`).
+  `init`, `new`, `check`, `compile`, `explain`, `fmt`, `lint`, `test`, `run`, `fix`, `schema`);
+  read-only views may be nouns (`beats`, `refs`, `lore`, `calendar`). A group command (collection)
+  only groups verb subcommands (`loc export`, `scenario graph`, `scenario reach`,
+  `scenario envelope`, `scenario knowledge`) and never acts as a dual-role bare command.
 - Scope and mode are options, never a second command: one action has one command name.
   Owner decision (2026-10-19): `check` and `check-project` become one `check`; `compile` and
   `compile-stream` become one `compile` (the 0.48 mapping has the details).
@@ -113,8 +122,11 @@ stream (`compile --stream`, `play --events`) does not combine with `--json`.
 - A **valued** option names its value with a noun (`--choice`, `--relation`, `--script`). A
   **flag** names a mode (`--all`, `--force`, `--check`, `--expand`, `--no-derive`). Verbs as
   valued option names are not used (`--choose`, `--accept`, `--run <FILE>`, `--dump-conditions`).
-- A repeatable option has a singular name and is repeated (`--occasion a --occasion b`). A plural
-  name means one value that is itself a collection (`--providers <DIR>`).
+- A repeatable option normally has a singular name and is repeated (`--occasion a --occasion b`);
+  when a separate single-value option already holds the singular name (`--script <FILE>` in `play`
+  and `calendar`), the repeatable witness form takes the plural (`--scripts <FILE>` in `constraints`
+  and `context`) so one option name never has two arities. Otherwise a plural name means one value
+  that is itself a collection (`--providers <DIR>`).
 - Negations of a default-on behaviour are `--no-<flag>`.
 - Short aliases only for `-h`, `-V` and `-o`.
 
@@ -123,8 +135,8 @@ stream (`compile --stream`, `play --events`) does not combine with `--json`.
 One vocabulary, uppercase in angle brackets in help: `<DIR>`, `<FILE>`, `<PATH>`, `<NODE>`,
 `<OCCASION>`, `<TARGET>`, `<CODE>`, `<NAME>`, `<EXPR>`, `<FORMAT>`, `<LOCALE>`, `<N>`, `<ATOM>`,
 `<ID>`, `<STEP>`, `<KIND>`, `<RELATION>`, `<QUEST>`, `<COMMAND>`, `<BEFORE>`, `<AFTER>`, `<AXES>`,
-plus the composite forms `<PATH>=<LITERAL>`, `<BRANCH>=<CHOICE>`, `<FILE>:<LINE>:<COLUMN>`,
-`<AXIS>=<VALUES>`, `<DIRECTIVE>.<ATTR>` and `<OCCASION>=<AXES>`.
+`<JSON|FILE|->`, plus the composite forms `<PATH>=<LITERAL>`, `<BRANCH>=<CHOICE>`,
+`<FILE>:<LINE>:<COLUMN>`, `<AXIS>=<VALUES>`, `<DIRECTIVE>.<ATTR>` and `<OCCASION>=<AXES>`.
 A new placeholder is added here first. clap's derived defaults (`MAX_ITEMS`, `NODE_ID`) are never
 shown.
 
@@ -139,14 +151,15 @@ shown.
   `--deny-warnings`) is on every command that reports diagnostics and exits on them. `--json` is
   on every command.
 - Two checked-in files are the single source for the mechanical rules:
-  [`cli-vocabulary.tsv`](cli-vocabulary.tsv) lists every option (name, value name or `-`,
-  concept) and [`cli-commands.tsv`](cli-commands.tsv) lists, per command, whether it takes
-  `--project`, `--providers`, `--permission-profile`, `--json` and the gate group.
+  [`../cli-vocabulary/cli-vocabulary.jsonl`](../cli-vocabulary/cli-vocabulary.jsonl) lists every option (JSONL records with option name,
+  value name or flag kind, and concept) and [`cli-commands.tsv`](cli-commands.tsv) lists, per
+  command, whether it takes `--project`, `--providers`, `--permission-profile`, `--json` and the
+  gate group.
 - A test (`crates/lute-cli/tests/cli_grammar.rs`) walks `lute schema` and fails when: an option
   name is not kebab-case; one option name has two value names or two arities (takes a value, value
-  optional) across commands; an option is missing from the vocabulary, or a vocabulary entry is
-  unused; a placeholder is outside §5; a valued option's name is a denylisted verb (`choose`,
-  `accept`, `run`, `explain` below the top level, `dump-*`, `out`); a command's options differ
+  optional, single vs repeatable) across commands; an option is missing from the vocabulary, or a
+  vocabulary entry is unused; a placeholder is outside §5; a valued option's name is a denylisted
+  verb (`choose`, `accept`, `run`, `explain`, `dump-*`, `out`); a command's options differ
   from its row in the commands file, or a command or row is missing; a short alias other than
   `-o` exists.
 

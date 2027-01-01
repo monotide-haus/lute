@@ -1,6 +1,6 @@
 ---
 title: CLI 레퍼런스
-description: 모든 lute 하위 명령(init, new, check, compile, expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, lore, doctor, catalog refresh, version)의 개요, 주요 플래그, --json 계약(ATIP 2.0 CLI L0), 종료 코드입니다.
+description: 모든 lute 하위 명령(init, new, check, compile, expr, run, play, trace, test, lint, scenario, beats, calendar, refs, loc, context, tag, fix, fmt, lore, doctor, catalog refresh, explain, schema, version)의 개요, 주요 플래그, --json 계약(ATIP 2.0 CLI L1), 종료 코드입니다.
 ---
 
 `lute`는 `.lute` 문서를 헤드리스로 검사하고 컴파일하는 도구입니다. 핵심 `check()`가 계약이며, CLI는 인자 파싱, 파일 I/O, 출력 형식만 추가하고 검증 로직은 소유하지 않습니다. 프로젝트를 쓰는 모든 명령은 프로젝트를 `--project <DIR>`로만 받으며, 생략하면 가장 가까운 `lute.project.yaml`을 찾아 씁니다([프로젝트와 탐색](#프로젝트와-탐색)). 반복해서 쓰이는 해석 플래그는 두 가지입니다. `--providers <DIR>`는 id를 해석할 provider 스냅숏 디렉터리를 고정하고, `--project <DIR>`는 문서의 활성화된 capability 스냅숏을 해석할 `lute.project.yaml` + `plugins/`를 불러옵니다. 출력은 기본이 텍스트이고 JSON은 명시적인 `--json`일 때만, 모든 명령에서 같은 envelope로 나옵니다([기계 판독 출력](#기계-판독-출력)). 0.27.0 이전에는 `check`와 `test`만 매니페스트를 찾았기 때문에, `check`가 통과시킨 문서를 `trace`가 `E-UNDECLARED`로 거부할 수 있었습니다. 아래의 권한 인식 작성 명령에서 `--permission-profile <NAME>`은 프로젝트 해석을 요구하며, 해당 신뢰 프로필의 [권한](/ko/tooling/capability-permissions/)을 그 플러그인을 활성화하거나 원본 프로필을 바꾸지 않고 추가 상한으로 적용합니다.
@@ -22,7 +22,7 @@ description: 모든 lute 하위 명령(init, new, check, compile, expr, run, pla
 | 그룹 | 옵션 | 명령 |
 |---|---|---|
 | 프로젝트 | `--project <DIR>` | 프로젝트를 쓰는 모든 명령 |
-| Providers | `--providers <DIR>` | `check`, `compile`, `context`, `trace`, `lint`, `impact`, `constraints`, `patch`, `play`, `test`, `scenario`(전역), `calendar`, 그리고 `catalog refresh`(다시 스탬프할 디렉터리) |
+| Providers | `--providers <DIR>` | `check`, `compile`, `context`, `trace`, `lint`, `impact`, `constraints`, `patch`, `play`, `test`, `scenario graph` / `reach` / `envelope` / `knowledge`, `calendar`, 그리고 `catalog refresh`(다시 스탬프할 디렉터리) |
 | 권한 프로필 | `--permission-profile <NAME>` | `check`, `compile`, `context`, `trace`, `expr`, `patch`, `play`, `test`, `calendar` |
 | 진단 게이트 | `--deny <CODE>`(반복 가능), `--deny-warnings` | `check`, `compile`(`--stream`과는 함께 쓸 수 없음), `lint`, `trace`, `expr`, `play`, `test`, `calendar` |
 | JSON | `--json` | 결과를 보고하는 모든 명령 |
@@ -84,9 +84,19 @@ ok: ./scenes/imported/street.lute (0 warning(s), 1 suppressed by lute.project.ya
 
 ## 기계 판독 출력
 
-`lute`는 **`ATIP 2.0 CLI L0`** 을 따릅니다. `--json`을 주면 모든 명령이 공개 계약 [ATIP](https://github.com/journeyWorker/atip)의 envelope `atip/2`로 답하므로, 이 계약을 이미 다루는 호출자는 lute 전용 파서가 필요 없습니다. `compile --stream`과 `play --events`는 자체 줄 단위 프로토콜이며 이 적합성 범위 밖입니다. `--json`과 함께 쓰는 `-o`에는 실제 파일을 주세요. `-o /dev/stdout`은 그 출력과 envelope를 섞습니다.
+`lute`는 **`ATIP 2.0 CLI L1`** 을 따릅니다. `--json`을 주면 모든 명령이 공개 계약 [ATIP](https://github.com/journeyWorker/atip)의 envelope `atip/2`로 답하고, [`lute schema`](#schema)가 자기 서술형 L1 작업 카탈로그와 파생 JSON Schema를 제공하며, 모든 작업이 구조화 인자를 위한 `--input <JSON|FILE|->`를 받습니다. `compile --stream`과 `play --events`는 자체 줄 단위 프로토콜이며 이 적합성 범위 밖입니다. `--json`과 함께 쓰는 `-o`에는 실제 파일을 주세요. `-o /dev/stdout`은 그 출력과 envelope를 섞습니다.
 
 텍스트가 모든 명령의 기본입니다. 첫 `--` 앞 어디에든 `--json`이 있으면 나머지 명령줄이 잘못되었더라도 **JSON 모드**입니다. 터미널 여부, 설정 파일, 환경 변수는 모드를 바꾸지 않습니다.
+
+### 구조화 입력 (`--input`)
+
+모든 작업은 JSON 객체로 인자를 넘기는 `--input <JSON|FILE|->`를 받습니다.
+
+- `{`로 시작하는 인라인 JSON(예: `--input '{"project":".","wip":true}'`)
+- JSON 객체가 담긴 UTF-8 파일 경로
+- stdin에서 JSON 객체를 읽는 `-`(stdin이 대화형 터미널이면 `STDIN_TTY`로 거부됩니다)
+
+키는 `lute schema <OPERATION> --json`의 정규 camelCase 필드 이름과 같습니다. 겹치지 않는 CLI 플래그는 `--input`과 병합됩니다(예: `lute check --input '{"project":"."}' --json`). 같은 인자를 `--input`과 CLI 플래그 양쪽에 모두 주면 `INPUT_CONFLICT`(종료 **2**)로 거부됩니다. 프레이밍이나 최상위 JSON 형태 오류는 `INPUT_INVALID`와 함께 `STDIN_TTY`, `UNREADABLE`, `EMPTY`, `NOT_JSON`, `CONTROL_IN_DOCUMENT`, `BATCH_UNSUPPORTED`, `NOT_OBJECT` 이유를 반환합니다.
 
 ### 답의 형태
 
@@ -173,9 +183,10 @@ esac
 
 | 코드 | 발생 조건 |
 |---|---|
-| `INPUT_INVALID` | 명령줄이 잘못되었습니다. `reason`이 이유를 알려 줍니다 |
+| `INPUT_INVALID` | 명령줄이나 `--input` 페이로드가 잘못되었습니다. `reason`이 이유를 알려 줍니다 |
+| `INPUT_CONFLICT` | 같은 인자를 `--input`과 CLI 플래그 양쪽에 모두 주었습니다 |
 | `OPERATION_NOT_FOUND` | 그런 명령이 없습니다. `expected`가 명령을 나열합니다 |
-| `OPERATION_REQUIRED` | 명령줄에 명령이 없거나 `loc` 같은 그룹에서 끝납니다 |
+| `OPERATION_REQUIRED` | 명령줄에 명령이 없거나 `loc`, `scenario` 같은 그룹에서 끝납니다 |
 | `PATH_NOT_FOUND` | 경로가 없습니다 |
 | `PATH_DENIED` | 시스템이 경로 접근을 거부합니다 |
 | `PATH_INVALID` | 경로는 있지만 명령이 읽는 종류가 아닙니다. 디렉터리이거나 UTF-8이 아닌 텍스트입니다 |
@@ -194,6 +205,7 @@ esac
 | `MISSING_ARGUMENT` | 필수 인자가 없습니다 |
 | `INVALID_VALUE` | 인자가 이 값을 받지 않습니다 |
 | `CONSTRAINT` | 각각은 유효하지만 함께 쓸 수 없는 인자입니다 |
+| `STDIN_TTY`, `UNREADABLE`, `EMPTY`, `NOT_JSON`, `CONTROL_IN_DOCUMENT`, `BATCH_UNSUPPORTED`, `NOT_OBJECT` | `--input` 프레이밍 또는 최상위 JSON 형태 오류입니다 |
 
 **실행된 명령의 실패**(종료 **1**):
 
@@ -204,7 +216,7 @@ esac
 | `OUTPUT_FAILED` | 명령이 일을 마쳤지만 결과를 쓸 수 없었습니다 |
 | `INTERNAL` | lute의 결함입니다 |
 
-이 코드들은 호출의 코드입니다. `data` 안의 진단은 `E-`, `W-`, `L-` 코드를 그대로 쓰며, [진단 레퍼런스](/ko/reference/diagnostics/)가 나열하고 `lute --explain <CODE>`가 설명합니다.
+이 코드들은 호출의 코드입니다. `data` 안의 진단은 `E-`, `W-`, `L-` 코드를 그대로 쓰며, [진단 레퍼런스](/ko/reference/diagnostics/)가 나열하고 `lute explain <CODE>`가 설명합니다.
 
 ### 출력 목록
 
@@ -229,7 +241,7 @@ esac
 | `run` | `--json` | 없음 | `1.0` | 없음 |
 | `play` | `--json` | 없음 | `1.0` | `0.43.0` |
 | `test` | `--json` | 없음 | `1.0` | `0.43.0` |
-| `scenario` | `--json` | 없음 | `1.0` | `0.43.0` |
+| `scenario graph` | `--json` | 없음 | `1.0` | `0.43.0` |
 | `scenario reach` | `--json` | 없음 | `1.0` | `0.43.0` |
 | `scenario envelope` | `--json` | 없음 | `1.0` | `0.43.0` |
 | `scenario knowledge` | `--json` | 없음 | `1.0` | `0.43.0` |
@@ -248,8 +260,9 @@ esac
 | `catalog refresh` | `--json` | 없음 | `1.0` | `0.48.0` |
 | `init` | `--json` | 없음 | `1.0` | `0.48.0` |
 | `new scene`, `new quest`, `new lore`, `new schema` | `--json` | 없음 | `1.0` | `0.48.0` |
+| `explain` | `--json` | 없음 | `1.0` | `0.55.0` |
 | `version` | `--json` | 없음 | `1.0` | 없음 |
-| `schema` | `--json` | 없음 | `2.0` | `0.54.0` |
+| `schema` | `--json` | 없음 | `2.0` | `0.55.0` |
 
 `check`는 두 모드에 보고서 하나를 씁니다. `files[]`에는 검사한 문서마다 항목이 하나씩 있고, `project_diagnostics`는 프로젝트 전체를 실행했을 때만 있습니다([`check`](#check) 참고). 진단 때문에 실패한 `trace`와 `compile`은 진단을 `diagnostics`에 나열합니다.
 
@@ -258,22 +271,22 @@ esac
 ## schema
 
 ```console
-$ lute schema [<COMMAND>]… [--json]
+$ lute schema [<OPERATION>] [--collection <NAME>] [--schemas]
+              [--errors] [--error <CODE>] [--warnings] [--warning <CODE>]
+              [--search <QUERY>] [--json]
 ```
 
-명령줄 자체를 설명하며 파일을 읽지 않습니다. `--json`이 없으면 텍스트를 출력합니다. 명령마다 한 줄이거나, 한 명령의 인자, 옵션, 하위 명령, 출력입니다. `--json`이면 같은 트리가 `data`입니다.
+**`ATIP 2.0 CLI L1`** 스키마 카탈로그로 명령줄 자체를 설명하며 파일을 읽지 않습니다. `--json`이 없으면 사람이 읽는 텍스트를 출력합니다. `--json`이면 표준 `atip/2` envelope(`schemaVersion: "2.0"`)로 답합니다.
 
-- **경로 없음**: `commands`. 최상위 명령마다 한 항목이며 `id`, `summary`, `hasSubcommands`를 담습니다.
-- **경로 있음**(`lute schema scenario reach --json`): 그 명령입니다.
-  - `id`와 `summary`
-  - `arguments`와 `options`. 각각 `name`, `required`, `repeatable`, `takesValue`를, 해당할 때 `short`, `valueName`, `valueOptional`, `possibleValues`, `default`, `help`를 담습니다.
-  - `subcommands`
-  - `outputs`. 기계 판독 출력마다 `name`(답의 `meta.output`), 그 출력을 고르는 `flag`, 종류 `kind`(`report`, `artifact`, `stream`), `schemaVersion`을 담습니다. 기본 출력의 `flag`는 `null`이고, envelope가 아닌 출력의 `schemaVersion`은 `null`입니다.
-  - `inputs`(0.47). 명령이 읽는 구조화된 입력마다 한 항목이며, `patch`를 뺀 모든 명령에서 빈 목록입니다. `patch`의 `FILE` 요청은 `{ argument, kind: "request", format: "json", fields, ops, preserve, nodeKinds }`로 설명됩니다([patch 요청](/ko/tooling/ai-harness/#patch-요청-047) 참고).
+- **카탈로그 전체 (`lute schema --json`)**: 모든 컬렉션과 작업의 `operation`, `summary`, `effect`(`read` 또는 `write`), `idempotency`(`effect`가 `write`일 때 `once`·`replay-safe`·`content-keyed`)를 나열합니다.
+- **컬렉션 필터 (`--collection <NAME>`)**: 특정 컬렉션(`scenario`, `loc`, `new`, `catalog` 등)으로 범위를 좁힙니다.
+- **작업 상세 (`lute schema <OPERATION> --json`, 예: `lute schema scenario.reach --json` 또는 `lute schema scenario reach --json`)**: 작업의 `arguments`, `outputs`, `x-lute.inputs`(`patch`의 구조화 요청 스키마 포함, [patch 요청](/ko/tooling/ai-harness/#patch-요청-047) 참고), effect/idempotency 메타데이터를 반환하며, `--schemas`를 함께 주면 입력·출력의 파생 JSON Schema를 포함합니다.
+- **오류·경고 레지스트리**: `--errors` / `--error <CODE>`로 CLI 오류 코드 레지스트리를, `--warnings` / `--warning <CODE>`로 경고 레지스트리를 조회합니다.
+- **검색 (`--search <QUERY>`)**: `<QUERY>`에 맞는 작업을 찾습니다.
 
-예를 들어 `lute schema compile --json`은 출력 `executionIr`(`--json`), `files`(`--json --output`), `diagnostics`(`--json`), `rawExecutionIr`(플래그 없음), `stream`(`--stream`)을 나열합니다.
+예를 들어 `lute schema compile --json`은 출력 `executionIr`(단일 문서), `files`(`--output`), `diagnostics`(오류 시)를 나열합니다.
 
-데이터는 파서의 정의에서 나오므로 `--help`나 patch 요청 파서와 어긋나지 않습니다. CI 테스트가 이 스키마를 순회하며, 두 명령이 한 개념을 다르게 쓰면 실패합니다. 종료 **0**, 알 수 없는 경로면 **2**입니다(`OPERATION_NOT_FOUND`, 아는 명령은 `expected`에 있습니다).
+카탈로그는 파서의 정의에서 생성되므로 `--help`나 patch 요청 파서와 어긋나지 않습니다. CI 테스트가 이 스키마를 순회하며, 두 명령이 한 개념을 다르게 쓰면 실패합니다. 종료 **0**, 알 수 없는 작업이나 코드면 **2**입니다(`OPERATION_NOT_FOUND` / `INPUT_INVALID`).
 
 ## Telemetry
 
@@ -489,7 +502,7 @@ writers
 ## constraints
 
 ```console
-$ lute constraints [--project <DIR>] [--providers <DIR>] [--script <FILE>]… [--all-scripts] [--json]
+$ lute constraints [--project <DIR>] [--providers <DIR>] [--scripts <FILE>]… [--all-scripts] [--json]
 ```
 
 `lute.project.yaml`의 `constraints:` 아래에 프로젝트 불변식을 선언합니다. 지원되는 종류와 필드는 다음과 같습니다.
@@ -514,7 +527,7 @@ constraints:
 
 `reachable`은 `node`를, `completable`은 `quest`를, `speaksOnlyWhen`은 `speaker`와 CEL `when`을, `noSingleSlotProgress`는 `quest:<id>` 또는 `'*'`를 받습니다. 모든 선언에는 고유하고 비어 있지 않은 `id`, 닫힌 집합의 `kind`, 종류별 필드, 선택적 `severity`(기본값 `error`)가 필요합니다.
 
-각 결과는 `holds`, `violated`, `unknown` 중 하나이며 `evidence`를 포함합니다. bounded 결과에는 `scope: "declared clock windows; no path search"`가 포함됩니다. 보고서는 성립과 미확정 결과를 포함해 모든 제약을 항상 나열합니다. `--all-scripts`는 프로젝트의 모든 `*.play.yaml`과 `*.test.yaml` 스크립트를 실행하고 `completable`을 위해 관찰된 퀘스트 완료 전환을 기록합니다. `--script <FILE>`(반복 가능)은 이름 붙인 스크립트만 실행하며, 디렉터리는 그 아래 모든 스크립트를 선택합니다. 둘은 함께 쓸 수 없습니다. 전체 프로젝트 `check`는 위반(`E-CONSTRAINT-VIOLATED`)과 잘못된 선언(`E-CONSTRAINT-DECL`)만 보고하며 `W-CONSTRAINT-UNKNOWN`은 없습니다.
+각 결과는 `holds`, `violated`, `unknown` 중 하나이며 `evidence`를 포함합니다. bounded 결과에는 `scope: "declared clock windows; no path search"`가 포함됩니다. 보고서는 성립과 미확정 결과를 포함해 모든 제약을 항상 나열합니다. `--all-scripts`는 프로젝트의 모든 `*.play.yaml`과 `*.test.yaml` 스크립트를 실행하고 `completable`을 위해 관찰된 퀘스트 완료 전환을 기록합니다. `--scripts <FILE>`(반복 가능)은 이름 붙인 스크립트만 실행하며, 디렉터리는 그 아래 모든 스크립트를 선택합니다. 둘은 함께 쓸 수 없습니다. 전체 프로젝트 `check`는 위반(`E-CONSTRAINT-VIOLATED`)과 잘못된 선언(`E-CONSTRAINT-DECL`)만 보고하며 `W-CONSTRAINT-UNKNOWN`은 없습니다.
 
 0.49.0부터 보고서의 모든 행에는 `subject`와 `reason`이 있습니다. `lute constraints --json`의 `data`입니다:
 
@@ -541,7 +554,7 @@ constraints:
 }
 ```
 
-- `reason`은 모든 판정에 설정됩니다. `holds`는 근거(예: `connectivity proves reachable`), `unknown`은 판정하지 못한 이유(예: `no play or test script was run (--all-scripts / --script)`, ``2 script(s) ran; none completed quest `first` ``, 또는 도달 가능성 이유)입니다. 텍스트 출력은 `unknown` 아래에 `  reason: …` 줄로 출력합니다.
+- `reason`은 모든 판정에 설정됩니다. `holds`는 근거(예: `connectivity proves reachable`), `unknown`은 판정하지 못한 이유(예: `no play or test script was run (--all-scripts / --scripts)`, ``2 script(s) ran; none completed quest `first` ``, 또는 도달 가능성 이유)입니다. 텍스트 출력은 `unknown` 아래에 `  reason: …` 줄로 출력합니다.
 - `counterexamples`와 `related`(`E-CONSTRAINT-VIOLATED`)는 `violated`일 때만 비어 있지 않습니다.
 - `reachable`과 `scenario reach`는 하나의 도달 가능성 주장을 씁니다. 앵커가 없는 퀘스트는 `reachable holds [proven]`입니다([도달 가능성](/ko/connectivity/reachability/) 참고).
 - `E-CONSTRAINT-DECL` 항목은 `constraints`가 아니라 `diagnostics`에 있습니다.
@@ -741,25 +754,25 @@ mock은 세이브에서 시작할 수도 있습니다(dsl 0.22.0). `quests: { <i
 ## scenario
 
 ```console
-$ lute scenario [--project <DIR>] [--providers <DIR>] [--format text|dot] [--json] [--facts]
-$ lute scenario reach [--node <NODE> | --endings[=<OCCASION>]]
-$ lute scenario envelope --node <NODE>
-$ lute scenario knowledge [--node <NODE>]
+$ lute scenario graph [--project <DIR>] [--providers <DIR>] [--facts] [--format text|dot] [--json]
+$ lute scenario reach [--project <DIR>] [--providers <DIR>] [--node <NODE> | --endings [--occasion <OCCASION>]] [--json]
+$ lute scenario envelope [--project <DIR>] [--providers <DIR>] --node <NODE> [--json]
+$ lute scenario knowledge [--project <DIR>] [--providers <DIR>] [--node <NODE>] [--json]
 ```
 
-연결성 계층에 대해 읽기 전용 보고를 수행합니다. 하위 명령이 없으면 조립된 노드/엣지 그래프를 출력합니다. `reach --node <NODE>`는 노드의 [도달 가능성 판정](/ko/connectivity/reachability/)을 보고합니다. `envelope --node <NODE>`(또는 `envelope --node quest:<id>`)는 노드 진입 시점의 [Guaranteed/Possible 표](/ko/connectivity/envelopes/)와 [보장된 팩트](/ko/connectivity/envelopes/#보장된-팩트)를 출력합니다(dsl 0.20.0; `--json`에서는 `envelope.guaranteedFacts`, 각 항목은 `{fact, establishedBy}`). `<NODE>`는 씬의 정규 key, 퀘스트 id 또는 [번들 비트](/ko/tooling/play/#번들-비트)의 정규 `<document id>.<beat id>`입니다. 단순 id는 세 종류 모두에서 찾습니다. 둘 이상의 종류를 가리키면 명령을 거부하고 명시적인 `scene:`, `quest:` 또는 `beat:` 접두사를 요구하며, 이는 항상 해당 종류를 선택합니다. 성공 시 종료 **0**, I/O 또는 해석 불가/모호한 노드 id 시 **2**입니다.
+연결성 계층에 대해 읽기 전용 보고를 수행합니다. `scenario`는 명령 그룹이므로 하위 명령 없이 `lute scenario`만 호출하면 `OPERATION_REQUIRED`(종료 **2**)로 거부되며, 옵션(`--project`, `--providers`, `--format`, `--json`)은 하위 명령 동사 뒤에 둡니다. `scenario graph`는 조립된 노드/엣지 그래프를 출력합니다. `reach --node <NODE>`는 노드의 [도달 가능성 판정](/ko/connectivity/reachability/)을 보고합니다. `envelope --node <NODE>`(또는 `envelope --node quest:<id>`)는 노드 진입 시점의 [Guaranteed/Possible 표](/ko/connectivity/envelopes/)와 [보장된 팩트](/ko/connectivity/envelopes/#보장된-팩트)를 출력합니다(dsl 0.20.0; `--json`에서는 `envelope.guaranteedFacts`, 각 항목은 `{fact, establishedBy}`). `<NODE>`는 씬의 정규 key, 퀘스트 id 또는 [번들 비트](/ko/tooling/play/#번들-비트)의 정규 `<document id>.<beat id>`입니다. 단순 id는 세 종류 모두에서 찾습니다. 둘 이상의 종류를 가리키면 명령을 거부하고 명시적인 `scene:`, `quest:` 또는 `beat:` 접두사를 요구하며, 이는 항상 해당 종류를 선택합니다. 성공 시 종료 **0**, I/O 또는 해석 불가/모호한 노드 id 시 **2**입니다.
 
 엔벨로프의 `written by:` 목록은 노드보다 앞섬이 증명되는 작성자를 나열합니다. 대안 엣지를 통해서만 도달하는 작성자는 그 뒤에 `also written, but not provably before this node:`로 따로 나열됩니다. 0.52부터(#209) 이 규칙은 `[raises]` 엣지뿐 아니라 `[accept]` 엣지에도 적용됩니다. 여러 씬이 각각 같은 퀘스트를 `::accept`하면 그중 어느 것이든 수락한 씬일 수 있으므로, 어느 것도 퀘스트보다 앞선다고 증명되지 않습니다([엔벨로프](/ko/connectivity/envelopes/#대안-엣지-위의-작성자) 참고).
 
-`--format`은 단순 그래프 보기의 출력 형태를 `text` 또는 `dot`으로 고르고, JSON은 `--json`이 선택합니다. `--json`과 `--format`을 함께 쓰면 거부됩니다(`INPUT_INVALID`, reason `CONSTRAINT`). 아래의 JSON 형태는 `data`입니다.
+`--format`은 `scenario graph`의 출력 형태를 `text` 또는 `dot`으로 고르고, JSON은 `--json`이 선택합니다. `--json`과 `--format`을 함께 쓰면 거부됩니다(`INPUT_INVALID`, reason `CONSTRAINT`). 아래의 JSON 형태는 `data`입니다.
 
 - `text` (기본값): 위상 레이어를 출력한 다음, 각 엣지를 정당화하는 [원자 종류](/ko/connectivity/scene-graph/#엣지-종류)를 대괄호에 넣어 엣지마다 한 줄씩 출력합니다(또는 앵커 종류 `[accept]`, `[subquest]`, `[start]`). 그 뒤 존재하는 경우 ``unanchored (no `after` / `follows` — available from the start of play; no prerequisites in this graph):`` 아래에 비앵커 노드를 한 줄씩 출력합니다. 엣지가 없는 각 퀘스트는 `quest(<id>)`로, 그리고 (dsl 0.25.0 §3) `after`가 없고 `when`에 `visited()` conjunct가 있는 각 씬 또는 번들 비트는 작성할 `after`와 함께 출력합니다(``beat(keeper.warning) — its `when` reads visited('keeper.greeting'), which gates it but draws no edge; write `after="visited('keeper.greeting')"` to anchor it``).
 - `--json`: `{"roots":[{"root":…,"layers":[[…]],"nodes":[…],"edges":[…]}]}`. 각 노드는 `{id, kind, prereq, reach}`입니다(`kind`는 `scene`, `quest`, `beat` 또는 퀘스트의 `[start]` 앵커 소스인 `entry`이며, dsl 0.25.0 §4; `prereq`는 원시 선언 식이고 entry 노드에서는 `null`). 각 엣지는 `{from, to, kinds}`이며, 하나의 식이 같은 노드를 둘 이상의 원자로 참조할 수 있으므로 `kinds`는 배열입니다. 비앵커 노드가 있는 root에는 `"unanchored": ["quest(<id>)", …]`도 포함되며, 씬 및 beat 힌트에는 `"unanchoredHints": { "<node>": "<hint>" }`도 포함됩니다(비어 있으면 각각 생략).
 - `dot`: root마다 Graphviz `digraph` 하나를 출력합니다. 씬은 상자, 퀘스트는 타원, 번들 비트는 `shape=note`, 엔트리는 `shape=tab`이며, `active`만 사용하는 엣지는 `[style=dashed]`로 그립니다. 비앵커 퀘스트는 `quest(<id>) (unanchored)`로 표시한 파란색 점선 타원입니다.
 
-**팩트 엣지** (dsl 0.26.0 §8). 팩트(배지, 핵심 아이템 등)가 진행을 게이트하면 `after:` 엣지가 그려지지 않으므로 모든 체육관이 레이어 0에 놓입니다. `--facts`는 씬, beat 또는 퀘스트의 게이트(`when:` / `start=`)가 `holds(F)`를 읽고 producer가 `F`를 단언하는 곳, 또는 규칙을 통해 `F`를 도출하는 규칙이 필요로 하는 팩트가 있는 곳에 `producer -> reader [fact]` 엣지를 추가합니다. 후자의 경우 `[hasItem(goodRod), via canPass(pier)]`처럼 표시합니다. 그 다음 순환을 만들지 않는 범위에서 레이어도 이 엣지를 기준으로 계산합니다. 텍스트 출력에서는 `fact edges (producer -> reader) [asserted fact]:` 아래에 나열하고, 레이어 앞에는 `topological layers (after: and fact edges):`를 붙입니다. `--json`은 각 항목이 `{from, to, fact, via?, layered}`인 `factEdges`를 추가하고, `--format dot`은 팩트를 레이블로 붙인 점선으로 그립니다. [스토리 개요](/ko/tooling/overviews/#팩트-간선lute-scenario---facts)를 참고하세요.
+**팩트 엣지** (dsl 0.26.0 §8). 팩트(배지, 핵심 아이템 등)가 진행을 게이트하면 `after:` 엣지가 그려지지 않으므로 모든 체육관이 레이어 0에 놓입니다. `scenario graph --facts`는 씬, beat 또는 퀘스트의 게이트(`when:` / `start=`)가 `holds(F)`를 읽고 producer가 `F`를 단언하는 곳, 또는 규칙을 통해 `F`를 도출하는 규칙이 필요로 하는 팩트가 있는 곳에 `producer -> reader [fact]` 엣지를 추가합니다. 후자의 경우 `[hasItem(goodRod), via canPass(pier)]`처럼 표시합니다. 그 다음 순환을 만들지 않는 범위에서 레이어도 이 엣지를 기준으로 계산합니다. 텍스트 출력에서는 `fact edges (producer -> reader) [asserted fact]:` 아래에 나열하고, 레이어 앞에는 `topological layers (after: and fact edges):`를 붙입니다. `--json`은 각 항목이 `{from, to, fact, via?, layered}`인 `factEdges`를 추가하고, `--format dot`은 팩트를 레이블로 붙인 점선으로 그립니다. [스토리 개요](/ko/tooling/overviews/#팩트-간선lute-scenario-graph---facts)를 참고하세요.
 
-**결말** (0.27.0). 정적 판정이 결말을 반박하면 명령은 **1**로 종료하고(그 외에는 `unknown`을 포함해 0), CI가 이를 게이트로 사용할 수 있습니다. never-holds 행은 자신이 따르는 `when`에서 유도된 오류를 인용합니다(`caused by E-WHEN-LITERAL-DOMAIN at 7:99: …`, 인용된 리터럴 위치; JSON에서는 각 항목이 `{code, line, column, message}`인 `causes`, 열은 문자 단위로 계산). `--format`과 `--json`은 `reach` 앞이나 뒤에 올 수 있습니다. `reach --endings=<occasion>`은 해당 계기에 응답하는 모든 beat를 나열합니다. 인자 없는 `reach --endings`는 자체 본문 또는 `::use`하는 컴포넌트에서 `::end`를 실행할 수 있는 모든 beat(씬 beat, 번들 beat, entry)를 나열합니다. 결말마다 한 행을 출력하며, id와 파일, `reach --node <NODE>`가 제공하는 `after:` 판정, 전체 프로젝트 `check`가 도달하는 `when` 판정(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`: never holds, `W-BEAT-SHADOWED`: never wins), 그리고 `when`을 반박하는 것이 없는 경우 해당 `when`이 읽는 상태 경로와 팩트 원자 및 그 producer를 표시합니다. producer는 경로를 기록하는 문서(자체 `::set` 또는 `<choice into>`, `::use`된 컴포넌트, 플러그인 디렉티브의 선언된 효과, 보상의 `credits:`), `owner: engine` 경로의 엔진, 또는 쓰기가 도달하지 않는 콘텐츠 경로의 `nothing writes it`입니다. 팩트 producer는 `knowledge`와 같은 방식으로 읽습니다. 요약 행에는 `N ending(s): A reachable, B unreachable, C unknown`을 출력합니다. “Reachable”은 정적으로 반박하는 것이 없다는 뜻이며, 기록된 경로가 `when`에 필요한 값에 도달할 수 있는지는 분석하지 않습니다. 따라서 결말을 제시하는 플레이가 증명이고, `lute test --coverage`는 어떤 플레이도 제시하지 않는 beat를 나열합니다. 노드 id는 받지 않으며(`reach --node <NODE> --endings`는 사용법 오류, 종료 2), 어떤 beat도 응답하지 않는 계기도 마찬가지입니다. 명령은 종료 0으로 끝납니다. `--json`은 `{roots: [{root, occasion, endings: [{id, kind, file, verdict, after, when, needs}], summary}]}`를 제공합니다.
+**결말** (0.27.0). 정적 판정이 결말을 반박하면 명령은 **1**로 종료하고(그 외에는 `unknown`을 포함해 0), CI가 이를 게이트로 사용할 수 있습니다. never-holds 행은 자신이 따르는 `when`에서 유도된 오류를 인용합니다(`caused by E-WHEN-LITERAL-DOMAIN at 7:99: …`, 인용된 리터럴 위치; JSON에서는 각 항목이 `{code, line, column, message}`인 `causes`, 열은 문자 단위로 계산). `reach --endings --occasion <OCCASION>`은 해당 계기에 응답하는 모든 beat를 나열하며(`--occasion`에는 `--endings`가 필요합니다), 인자 없는 `reach --endings`는 자체 본문 또는 `::use`하는 컴포넌트에서 `::end`를 실행할 수 있는 모든 beat(씬 beat, 번들 beat, entry)를 나열합니다. 결말마다 한 행을 출력하며, id와 파일, `reach --node <NODE>`가 제공하는 `after:` 판정, 전체 프로젝트 `check`가 도달하는 `when` 판정(`E-BEAT-UNREACHABLE` / `E-ENTRY-UNREACHABLE`: never holds, `W-BEAT-SHADOWED`: never wins), 그리고 `when`을 반박하는 것이 없는 경우 해당 `when`이 읽는 상태 경로와 팩트 원자 및 그 producer를 표시합니다. producer는 경로를 기록하는 문서(자체 `::set` 또는 `<choice into>`, `::use`된 컴포넌트, 플러그인 디렉티브의 선언된 효과, 보상의 `credits:`), `owner: engine` 경로의 엔진, 또는 쓰기가 도달하지 않는 콘텐츠 경로의 `nothing writes it`입니다. 팩트 producer는 `knowledge`와 같은 방식으로 읽습니다. 요약 행에는 `N ending(s): A reachable, B unreachable, C unknown`을 출력합니다. “Reachable”은 정적으로 반박하는 것이 없다는 뜻이며, 기록된 경로가 `when`에 필요한 값에 도달할 수 있는지는 분석하지 않습니다. 따라서 결말을 제시하는 플레이가 증명이고, `lute test --coverage`는 어떤 플레이도 제시하지 않는 beat를 나열합니다. 노드 id는 받지 않으며(`reach --node <NODE> --endings`는 사용법 오류, 종료 2), 어떤 beat도 응답하지 않는 계기도 마찬가지입니다. 명령은 종료 0으로 끝납니다. `--json`은 `{roots: [{root, occasion, endings: [{id, kind, file, verdict, after, when, needs}], summary}]}`를 제공합니다.
 
 **번들 비트는 노드입니다** (dsl 0.23.0 §4). lore 문서의 각 `<beat>`는 `beat(<document id>.<beat id>)`로 그려집니다. `after=`를 선언하지 않았으면 엣지가 없는 레이어 0의 entry 노드이며, 대신 계기, 대상, `when`으로 선택됩니다. 선언한 경우에는 (dsl 0.25.0 §3) `after=`가 그리는 엣지의 종속 노드가 됩니다. `reach --node <beat id>`는 `Reachable`이라고 답한 다음 `after:` 행을 출력합니다(`(none declared) — an entry node: …` 또는 beat의 `after=` 식). 이어서 선언 파일(`declared in:`), 작성된 그대로의 `on:`, `target:`, `when:`을 출력합니다. `envelope --node <beat id>`는 entry-floor 표를 출력하며 seed 팩트가 보장된 팩트가 됩니다. dsl 0.24.0 §2부터 `after:`는 번들 beat(`visited('<doc>.<beat>')`)를 이름으로 지정할 수 있고 연결성은 이를 씬처럼 통과합니다. [씬 그래프](/ko/connectivity/scene-graph/#번들-비트)를 참고하세요.
 
@@ -790,7 +803,7 @@ $ lute calendar [--project <DIR>] [--providers <DIR>] [--permission-profile <NAM
                 [--deny <CODE>]… [--deny-warnings]
                 [--axis <AXIS>=<VALUES>]…
                 [--occasion <OCCASION>]… [--occasion-axes <OCCASION>=<AXES>]… [--relation <RELATION>]…
-                [--target <TARGET>]… [--script <FILE> [--until <STEP>]] [--where <EXPR>]
+                [--target <TARGET>]… [--script <FILE> [--until <STEP>]] [--filter <EXPR>]
                 [--format text|csv] [--json]
 ```
 
@@ -805,8 +818,8 @@ $ lute calendar [--project <DIR>] [--providers <DIR>] [--permission-profile <NAM
 - `--relation <RELATION>` (반복 가능, dsl 0.24.0): 정착된 각 셀에서 관계의 팩트를 출력합니다. 첫 번째 인자마다 한 행, 셀마다 한 열인 표입니다(`--relation at`: 누가 언제 어디에 있는지). `--json`에서는 셀별 `facts` 맵, `--format csv`에서는 `facts:<rel>` 열을 제공합니다.
 - `--script <FILE>`: play 스크립트입니다. 모든 셀은 세이브에서 시작하며 `steps:`를 `lute play`와 정확히 같은 방식으로 replay합니다.
 - `--until <STEP>`: `--script`와 함께 사용하며, 이 단계 전까지만 replay합니다. 1부터 세는 단계 번호 또는 `label:` 단계이며(알 수 없는 레이블에는 did-you-mean이 표시됨), 해당 단계 자체는 재생하지 않습니다.
-- `--where <EXPR>`: 축을 기록하고 퀘스트를 정착한 뒤 이 조건이 성립하는 셀만 남깁니다. 어떤 run도 도달하지 않는 독립 축 조합을 제거할 때 사용합니다. 이는 일반 CEL이며 `@def` 호출은 여기서 확장되지 않습니다. unknown으로 평가되는 셀은 사용법 오류입니다.
-- `--format text|csv` / `--json`: 출력 형식입니다(`text`가 기본이며 `--json`과 `--format`을 함께 쓰면 거부됩니다). `--json`에는 셀이 시작한 위치를 나타내는 `from`, `--where`로 제거된 셀인 `pruned`, 셀별 `notes`가 포함됩니다.
+- `--filter <EXPR>`: 축을 기록하고 퀘스트를 정착한 뒤 이 조건이 성립하는 셀만 남깁니다. 어떤 run도 도달하지 않는 독립 축 조합을 제거할 때 사용합니다. 이는 일반 CEL이며 `@def` 호출은 여기서 확장되지 않습니다. unknown으로 평가되는 셀은 사용법 오류입니다.
+- `--format text|csv` / `--json`: 출력 형식입니다(`text`가 기본이며 `--json`과 `--format`을 함께 쓰면 거부됩니다). `--json`에는 셀이 시작한 위치를 나타내는 `from`, `--filter`로 제거된 셀인 `pruned`, 셀별 `notes`가 포함됩니다.
 
 셀 수가 10,000개를 초과하면 거부되며, 중단되는 replay도 사용법 오류입니다. 성공 시 종료 **0**, 프로젝트 컴파일 실패 시 **1**, 경로를 읽을 수 없거나 사용법 오류이면 **2**입니다. [스토리 개요](/ko/tooling/overviews/#lute-calendar)를 참고하세요.
 
@@ -814,11 +827,11 @@ $ lute calendar [--project <DIR>] [--providers <DIR>] [--permission-profile <NAM
 
 ```console
 $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>]
-                      [--node <NODE> [--max-items <N>] [--script <FILE>]… [--all-scripts]
+                      [--node <NODE> [--max-items <N>] [--scripts <FILE>]… [--all-scripts]
                        | --at <FILE>:<LINE>:<COLUMN>] [--json]
 ```
 
-이 파일의 프로젝트에 대해 AI 또는 사람이 유효한 Lute를 작성하는 데 필요한 프로젝트 해석 **저작 표면**을 출력합니다. 디렉티브, attrs, enum, asset 종류, provider, 상태 스키마, 관계형 어휘, 전달 플래그, 인라인 텍스트 수정자, 참조된 예약 퀘스트 경로, 유효 권한 레이어 및 `capabilitySnapshot`이 포함됩니다. 이는 검증이 아닌 capability 질의이므로 문서 진단이 있어도 출력합니다. `--project`가 없으면 파일 위쪽에서 가장 가까운 `lute.project.yaml`이 프로젝트입니다(0.27.0, `check`와 동일). `--node`는 아래 [edit surface 보고서](#lute-context-edit-surface-0366)를 선택하며, `--max-items`는 그 범위를 제한하고 `--script` / `--all-scripts`는 실행 증거를 더합니다. `--at`은 위치 결과를 선택하며, 이 세 옵션은 그 결과를 바꾸지 않습니다. `--permission-profile`을 사용하면 JSON `permissions`는 `{ "layers": [...] }`이고, `bridges`에는 허용된 bridge capability 객체만 들어가며, `rewardKinds`는 허용된 이름 키 object입니다(보상이 거부되면 비어 있음). `questsAllowed`는 boolean입니다. `directives`에는 directive가 거부된 항목과 `service/operation`이 거부된 bridge directive가 모두 제외됩니다. 외부 읽기 전용 상태는 계속 표시됩니다. 텍스트 출력은 컴파일 시점 저작 제한을 설명하며 런타임 sandbox를 제공한다고 주장하지 않습니다. 성공 시 종료 **0**, 프로젝트나 프로필을 해석할 수 없으면 **1**(`CONTEXT_FAILED`. 제한 없는 상태로 처리하지 않습니다), 파일을 읽을 수 없으면 **2**입니다.
+이 파일의 프로젝트에 대해 AI 또는 사람이 유효한 Lute를 작성하는 데 필요한 프로젝트 해석 **저작 표면**을 출력합니다. 디렉티브, attrs, enum, asset 종류, provider, 상태 스키마, 관계형 어휘, 전달 플래그, 인라인 텍스트 수정자, 참조된 예약 퀘스트 경로, 유효 권한 레이어 및 `capabilitySnapshot`이 포함됩니다. 이는 검증이 아닌 capability 질의이므로 문서 진단이 있어도 출력합니다. `--project`가 없으면 파일 위쪽에서 가장 가까운 `lute.project.yaml`이 프로젝트입니다(0.27.0, `check`와 동일). `--node`는 아래 [edit surface 보고서](#lute-context-edit-surface-0366)를 선택하며, `--max-items`는 그 범위를 제한하고 `--scripts` / `--all-scripts`는 실행 증거를 더합니다. `--at`은 위치 결과를 선택하며, 이 세 옵션은 그 결과를 바꾸지 않습니다. `--permission-profile`을 사용하면 JSON `permissions`는 `{ "layers": [...] }`이고, `bridges`에는 허용된 bridge capability 객체만 들어가며, `rewardKinds`는 허용된 이름 키 object입니다(보상이 거부되면 비어 있음). `questsAllowed`는 boolean입니다. `directives`에는 directive가 거부된 항목과 `service/operation`이 거부된 bridge directive가 모두 제외됩니다. 외부 읽기 전용 상태는 계속 표시됩니다. 텍스트 출력은 컴파일 시점 저작 제한을 설명하며 런타임 sandbox를 제공한다고 주장하지 않습니다. 성공 시 종료 **0**, 프로젝트나 프로필을 해석할 수 없으면 **1**(`CONTEXT_FAILED`. 제한 없는 상태로 처리하지 않습니다), 파일을 읽을 수 없으면 **2**입니다.
 
 0.22.0부터 이 표면에는 `defs`(각 이름 있는 조건의 `name`, `type`, `params`, `body`), `builtinDirectives` 아래의 언어 내장 디렉티브(`::set`, `::assert`, `::retract`, `::accept`, `::use`, `::body`, `::jump`, `::label`, `::end`, `::clear`, 각각 `syntax`와 `meaning` 포함), 그리고 `ids`가 추가로 들어갑니다. `ids`는 `--project`의 모든 씬, 퀘스트 및 lore entry id입니다(`{ scenes, quests, entries }`; `--project`가 없으면 문서 자체의 id). 관계는 `tier`와 `reserved` 여부를 보고하고, `owner: engine`으로 선언된 상태 경로는 이를 표시합니다. 계기에는 `description`과 `target`(`false`, `true`, 또는 `{ prefix, entity }` 도메인)이 포함됩니다. 사람용 출력은 `talk (select: first, target: npc.<npc>)`처럼 표시합니다. 또한 사람이 읽는 개요에는 가져온 각 컴포넌트의 매개변수와 타입이 출력됩니다. [AI 하네스 가이드](/ko/tooling/ai-harness/#프롬프트-context-lute-context---json)를 참고하세요.
 
@@ -852,10 +865,10 @@ $ lute context <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profil
 ## tag
 
 ```console
-$ lute tag [<PATH>]… [--renumber [--commit]] [--check] [--json]
+$ lute tag [<PATH>]… [--renumber [--apply]] [--check] [--json]
 ```
 
-기본 모드(`--renumber` 없음)는 태그가 없는 모든 `:line`에 안정적인 `code`를, 누락된 컴포넌트 인스턴스 키와 함께 뒤에서 채워 파일을 제자리에서 다시 씁니다. 이미 완전히 태그된 문서는 바이트 단위로 그대로 둡니다. `--renumber`는 위험한 모드로, 모든 줄의 `code`를 깨끗한 문서 순서로 다시 번호 매깁니다(`0010`/`0020`/…를 speaker와 scope마다 적용). 이는 초안 작성 도구이며, frontmatter에 `codesLocked:`가 선언된 문서(게시된 코드는 `lineId`/`voiceKey` identity)나 구조 오류가 있는 문서에서는 코드 재번호가 거부됩니다(종료 **1**. `codesLocked:` 문서에서도 누락된 컴포넌트 인스턴스 키는 계속 추가됩니다). `--commit`이 있어야만 씁니다. `--commit` 없는 `--renumber`는 **아무것도 쓰지 않고** `--commit`이 할 일을 미리 보여 줍니다. 바뀌는 코드마다 한 줄 `<path>:<line>: <old or (none)> -> <new>`, 인스턴스 키가 추가될 파일마다 한 줄, 거부된 파일마다 거부 메시지를 출력한 다음 `lute: would renumber <N> line(s) in <M> of <T> file(s); pass --commit to apply`를 출력하며, 종료 코드는 **0**이거나 파일이 거부되면(`--commit`도 그렇듯) **1**입니다. `--check`는 아무것도 쓰지 않고 선택한 모드가 어떤 파일이든 바꾸면 **1**, 아니면 **0**으로 종료합니다(거부도 **1**). `--commit`을 `--renumber` 없이, 또는 `--check`와 함께 쓰면 사용법 오류(종료 **2**)입니다. 성공 시 종료 **0**, 문서가 거부되거나 파일을 쓸 수 없으면 **1**, 경로를 읽을 수 없으면 **2**입니다(이때는 아무것도 쓰지 않습니다).
+기본 모드(`--renumber` 없음)는 태그가 없는 모든 `:line`에 안정적인 `code`를, 누락된 컴포넌트 인스턴스 키와 함께 뒤에서 채워 파일을 제자리에서 다시 씁니다. 이미 완전히 태그된 문서는 바이트 단위로 그대로 둡니다. `--renumber`는 위험한 모드로, 모든 줄의 `code`를 깨끗한 문서 순서로 다시 번호 매깁니다(`0010`/`0020`/…를 speaker와 scope마다 적용). 이는 초안 작성 도구이며, frontmatter에 `codesLocked:`가 선언된 문서(게시된 코드는 `lineId`/`voiceKey` identity)나 구조 오류가 있는 문서에서는 코드 재번호가 거부됩니다(종료 **1**. `codesLocked:` 문서에서도 누락된 컴포넌트 인스턴스 키는 계속 추가됩니다). `--apply`가 있어야만 씁니다. `--apply` 없는 `--renumber`는 **아무것도 쓰지 않고** `--apply`가 할 일을 미리 보여 줍니다. 바뀌는 코드마다 한 줄 `<path>:<line>: <old or (none)> -> <new>`, 인스턴스 키가 추가될 파일마다 한 줄, 거부된 파일마다 거부 메시지를 출력한 다음 `lute: would renumber <N> line(s) in <M> of <T> file(s); pass --apply to apply`를 출력하며, 종료 코드는 **0**이거나 파일이 거부되면(`--apply`도 그렇듯) **1**입니다. `--check`는 아무것도 쓰지 않고 선택한 모드가 어떤 파일이든 바꾸면 **1**, 아니면 **0**으로 종료합니다(거부도 **1**). `--apply`를 `--renumber` 없이, 또는 `--check`와 함께 쓰면 사용법 오류(종료 **2**)입니다. 성공 시 종료 **0**, 문서가 거부되거나 파일을 쓸 수 없으면 **1**, 경로를 읽을 수 없으면 **2**입니다(이때는 아무것도 쓰지 않습니다).
 
 0.51부터 `lute tag`는 [`text` 속성](/ko/language/dialogue-and-cast/#지역화-가능한-디렉티브-텍스트-051부터)이 있는 태그 없는 디렉티브에도 컴파일러와 같은 순서로 `code`를 채워 넣으므로, 디렉티브의 `lineId`(`{prefix}~{tag}~{code}~{attr}`)를 소스만으로 재현할 수 있게 됩니다. `codesLocked:`는 줄 코드와 마찬가지로 이 코드에도 적용됩니다.
 
@@ -877,7 +890,7 @@ lute: tagged 8 line(s) in 5 of 5 file(s)
 $ lute tag --renumber scenes
 <path>:<line>: <old or (none)> -> <new>
 …
-lute: would renumber <N> line(s) in <M> of <T> file(s); pass --commit to apply
+lute: would renumber <N> line(s) in <M> of <T> file(s); pass --apply to apply
 ```
 
 ## fix
@@ -1498,16 +1511,16 @@ $ lute loc report [--project <DIR>] [--json]
 
 0.51부터 디렉티브의 `text` 속성은 프롬프트처럼 집계됩니다. 그 단어는 문서 및 프로젝트 단어 합계에 포함됩니다(화자는 없습니다). JSON에서는 문서와 `totals`에 `directiveTexts`가 0이 아닐 때만 들어가고, 사람이 읽는 표에는 프로젝트에 하나라도 있을 때만 `directive texts` 열이, 요약에는 `N directive text(s)` 개수가 붙습니다.
 
-## --explain
+## explain
 
 ```console
-$ lute --explain <CODE>
+$ lute explain <CODE> [--json]
 ```
 
-진단 코드 하나를 설명합니다. `file:line:col: error [CODE] message`의 대괄호 안 `CODE`를 대소문자 구분 없이 사용하며(`e-set-shape`도 동작), 심각도, 발생 조건, 근거가 되는 사양 섹션, 모든 코드를 나열하는 [diagnostics reference](/ko/reference/diagnostics/)의 해당 항목 링크를 설명합니다. 알 수 없는 코드는 사용법 오류(종료 **2**)이고, 그 밖에는 종료 **0**입니다. 이는 서브커맨드가 아닌 최상위 플래그이며, 플레이 뒤 사실의 도출을 출력하는 [`lute play --derivation <ATOM>`](#play)과는 관련이 없습니다. JSON 형식은 없으며, `--json`을 함께 쓰면 거부됩니다(`INPUT_INVALID`, reason `CONSTRAINT`).
+진단 코드 하나를 설명합니다. `file:line:col: error [CODE] message`의 대괄호 안 `CODE`를 대소문자 구분 없이 사용하며(`e-set-shape`도 동작), 심각도, 발생 조건, 근거가 되는 사양 섹션, 모든 코드를 나열하는 [diagnostics reference](/ko/reference/diagnostics/)의 해당 항목 링크를 설명합니다. 알 수 없는 코드는 사용법 오류(종료 **2**)이고, 그 밖에는 종료 **0**입니다. 플레이 뒤 사실의 도출을 출력하는 [`lute play --derivation <ATOM>`](#play)과는 관련이 없습니다. `--json`을 주면 표준 `atip/2` envelope의 `data`에 같은 필드(`code`, `severity`, `summary`, `spec`, `url`)를 담아 출력합니다.
 
-```
-$ lute --explain E-LEGACY-CONTENT-SIGIL
+```console
+$ lute explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
 A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
@@ -1539,7 +1552,7 @@ $ lute version [--json]
 | `catalog refresh <DIR>` | `--providers <DIR>` |
 | `new <KIND> <NAME> --dir <DIR>` | `--project <DIR>`(`new <kind> <NAME>` 자체는 그대로이며 종류는 하위 명령) |
 | `impact <DIR> <TARGET>` | `--project <DIR> --node <TARGET>` |
-| `context --target`, `--run` | `--node`, `--script` |
+| `context --target`, `--run` | `--node`, `--scripts` |
 | `constraints --run` | `--all-scripts` |
 | `scenario reach <NODE>`, `scenario envelope <NODE>`, `scenario knowledge --for` | `--node <NODE>` |
 | `scenario --format json` | `--json` |
@@ -1548,9 +1561,22 @@ $ lute version [--json]
 | `trace --choose`, `--accept` | `--choice`, `--accepted-quest` |
 | `calendar --facts`, `--csv`, `--occasion O@<AXES>` | `--relation`, `--format csv`, `--occasion-axes O=<AXES>` |
 | `loc export --format json` | (생략: JSON이 기본) |
-| `tag --force` | `--renumber --commit`(`--renumber`만 쓰면 미리 보기) |
+| `tag --force` | `--renumber --apply`(`--renumber`만 쓰면 미리 보기) |
 
 `trace`, `beats`, `calendar`, `new`의 숨은 `--on` 거부와 `trace`의 숨은 `--target` 거부는 없어졌습니다. 이제 일반 알 수 없는 인자 오류입니다.
+
+### `atip/2` CLI L1에서 바뀐 철자
+
+모든 작업이 정규 하위 명령과 타입이 고정된 옵션만 쓰도록 여섯 가지 철자를 정리했습니다.
+
+| 이전 철자 | 대체 |
+|---|---|
+| `lute --explain <CODE>` | `lute explain <CODE> [--json]` |
+| 하위 명령 없는 `lute scenario [--project <DIR>] …` | `lute scenario graph [--project <DIR>] …`(`graph`, `reach`, `envelope`, `knowledge`에서 옵션은 하위 명령 동사 뒤에 둡니다) |
+| `lute scenario reach --endings=<OCCASION>` | `lute scenario reach --endings --occasion <OCCASION>` |
+| `lute calendar --where <EXPR>` | `lute calendar --filter <EXPR>` |
+| `lute tag --renumber --commit` | `lute tag --renumber --apply` |
+| `lute constraints --script <FILE>`, `lute context --script <FILE>` | `--scripts <FILE>`(`play --script`와 `calendar --script`는 단수형 유지) |
 
 ## `lute fmt` (0.36.6)
 
@@ -1564,12 +1590,12 @@ $ lute version [--json]
 $ lute fmt [<PATH>]… [--check] [--json]
 $ lute diff <BEFORE> <AFTER> [--json]
 $ lute patch <FILE> [--project <DIR>] [--providers <DIR>] [--permission-profile <NAME>] [--dry-run] [--json]
-$ lute context <FILE> [--project <DIR>] --node <NODE> [--max-items <N>] [--script <FILE>]… [--all-scripts] [--json]
+$ lute context <FILE> [--project <DIR>] --node <NODE> [--max-items <N>] [--scripts <FILE>]… [--all-scripts] [--json]
 $ lute context <FILE> [--project <DIR>] --at <FILE>:<LINE>:<COLUMN> [--json]
 ```
 ### `tag` 및 `diff`의 identity 마이그레이션 (0.36.6)
 
-`lute tag [<PATH>]…`는 이제 누락된 줄 `code` 값과 누락된 컴포넌트 호출 키를 보완합니다. 작성된 모든 값은 보존하고, 각 owner와 컴포넌트 안에서 소스 순서대로 `instance="use-001"`, `use-002`, …를 기록하며 멱등적으로 동작합니다. `tag --renumber --commit`은 여전히 줄 코드만 다시 태그하며 명시적인 `instance`는 절대 다시 쓰지 않습니다.
+`lute tag [<PATH>]…`는 이제 누락된 줄 `code` 값과 누락된 컴포넌트 호출 키를 보완합니다. 작성된 모든 값은 보존하고, 각 owner와 컴포넌트 안에서 소스 순서대로 `instance="use-001"`, `use-002`, …를 기록하며 멱등적으로 동작합니다. `tag --renumber --apply`는 여전히 줄 코드만 다시 태그하며 명시적인 `instance`는 절대 다시 쓰지 않습니다.
 `identity.requireStable: true`이면 태깅이 끝날 때까지 프로젝트가 태그되지 않은 줄과 `::use` 호출을 진단합니다. JSON diff 출력에서 작성된 `identity.renames` 원장은 `{kind:"renamed", node:<to>, from:<old>, to:<new>, before, after, locations:[old,new], declarationLocation:{file,span}}` 형태의 행을 만듭니다. 대응하는 원장 항목 없이 제거되거나 추가된 save 형태 identity에는 `unmappedIdentity: true`가 붙으며, Lute는 위치나 텍스트에서 rename을 추론하지 않습니다.
 
 ```lute check
@@ -1602,10 +1628,10 @@ id: cli-identity
 
 유효한 JSON이 아닌 patch 파일은 `index` 없는 `PATCH_EDIT_INVALID`이고, 읽을 수 없는 patch 파일은 `PATH_*` 코드입니다. 한 파일의 여러 편집은 원래 텍스트를 기준으로 해석되고, 편집이 닿은 줄만 포맷합니다. `lute fmt --check`를 통과하던 `.lute` 파일은 계속 통과하고, 그 밖의 파일에서는 닿은 줄이 정규 형식이 됩니다. 이를 깨뜨릴 patch는 파일 이름을 알려 주며 거부되고 아무것도 쓰지 않습니다(0.47).
 
-`--node`를 주면 `context`의 `data`는 `projectRevision`, `files`, `target`, `declared`, `references`, `affected`, `tests`, `plays`, `vocabulary`, `notIncluded`를 담습니다. 경계는 조용히 버리지 않고 보고합니다. `--script`(반복 가능)에는 스크립트 파일(또는 그 아래의 모든 스크립트를 고르는 디렉터리)이 필요하며 실행된 증거를 `witnessed`로 표시하고, `--all-scripts`는 프로젝트의 모든 play/test 스크립트를 실행합니다. 둘은 함께 쓸 수 없습니다. `--node <NODE>`는 편집 표면(`meta.output: "node"`)을 고릅니다.
+`--node`를 주면 `context`의 `data`는 `projectRevision`, `files`, `target`, `declared`, `references`, `affected`, `tests`, `plays`, `vocabulary`, `notIncluded`를 담습니다. 경계는 조용히 버리지 않고 보고합니다. `--scripts`(반복 가능)에는 스크립트 파일(또는 그 아래의 모든 스크립트를 고르는 디렉터리)이 필요하며 실행된 증거를 `witnessed`로 표시하고, `--all-scripts`는 프로젝트의 모든 play/test 스크립트를 실행합니다. 둘은 함께 쓸 수 없습니다. `--node <NODE>`는 편집 표면(`meta.output: "node"`)을 고릅니다.
 
 `--json`이 없으면 `--node`와 `--at`은 같은 보고를 개요로 출력합니다. `data`의 멤버가 제목이 되고 항목이 줄로 나옵니다.
 
 거부된 질의는 **2**로 종료하며 `error.code`는 `INPUT_INVALID`입니다. 문서에 정한 진단 코드는 메시지와 `error["x-lute"].diagnostics[0].code`에 있습니다. `E-CONTEXT-TARGET`은 `--node`가 알려진 종류의 `<kind>:<key>`가 아니거나, 프로젝트에 없거나, 두 번 선언된 키를 가리킬 때이고, `E-CONTEXT-POSITION`은 `--at`이 `<FILE>:<LINE>:<COLUMN>`이 아니거나 파일 밖일 때입니다. 다른 곳에서 참조만 하는 씬이나 노드는 한 번 선언된 것입니다. `--json` 메시지는 `--at` 값을 되풀이하지 않고, 텍스트 메시지는 적습니다.
 
-`--at`을 주면 `data`는 위치 결과입니다. 기대 타입, 커서 종류와 범위, 그리고 커서 위치의 전체 `visibleSymbols` completion 목록을 담습니다. `--max-items`, `--script`, `--all-scripts`는 이 결과에 적용되지 않습니다.
+`--at`을 주면 `data`는 위치 결과입니다. 기대 타입, 커서 종류와 범위, 그리고 커서 위치의 전체 `visibleSymbols` completion 목록을 담습니다. `--max-items`, `--scripts`, `--all-scripts`는 이 결과에 적용되지 않습니다.

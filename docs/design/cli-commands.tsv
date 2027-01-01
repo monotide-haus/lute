@@ -13,6 +13,7 @@ constraints	yes	yes	no	yes	no
 context	yes	yes	yes	yes	no
 diff	no	no	no	yes	no
 doctor	yes	no	no	yes	no
+explain	no	no	no	yes	no
 expr	yes	no	yes	yes	yes
 fix	no	no	no	yes	no
 fmt	no	no	no	yes	no
@@ -31,8 +32,8 @@ patch	yes	yes	yes	yes	no
 play	yes	yes	yes	yes	yes
 refs	yes	no	no	yes	no
 run	no	no	no	yes	no
-scenario	yes	yes	no	yes	no
 scenario envelope	yes	yes	no	yes	no
+scenario graph	yes	yes	no	yes	no
 scenario knowledge	yes	yes	no	yes	no
 scenario reach	yes	yes	no	yes	no
 schema	no	no	no	yes	no

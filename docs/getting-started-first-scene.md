@@ -290,7 +290,7 @@ failed: my-scene.lute (1 error(s), 0 warning(s))
 
 Diagnostic format: `file:line:col: error [CODE] message`. Here it names the exact line
 (21), the exact problem (an old sigil), and exactly what to write instead. When the message is
-not enough, `./target/debug/lute --explain E-LEGACY-CONTENT-SIGIL` prints what the code means and
+not enough, `./target/debug/lute explain E-LEGACY-CONTENT-SIGIL` prints what the code means and
 the link to its entry in the diagnostics reference. For this specific, mechanical class of fix,
 you don't have to hand-edit it: run:
 
@@ -578,10 +578,10 @@ ok: episodes (2 file(s), 0 project-wide warning(s))
 
 Clean: the key resolved, the ordering is acyclic, and the cross-scene read is safe. Now
 inspect the graph you just described. `lute scenario` is the read-only design surface for
-everything `after:` implies. Bare, it prints the whole graph in play order:
+everything `after:` implies. `scenario graph` prints the whole graph in play order:
 
 ```
-$ ./target/debug/lute scenario --project episodes
+$ ./target/debug/lute scenario graph --project episodes
 project root: episodes
   topological layers:
     layer 0: scene(mira.s01ep01)
@@ -593,7 +593,7 @@ project root: episodes
 `reach --node <key>` answers "can the player ever get here, and by what route?":
 
 ```
-$ ./target/debug/lute scenario --project episodes reach --node mira.s01ep02
+$ ./target/debug/lute scenario reach --project episodes --node mira.s01ep02
 project root: episodes
 reach scene(mira.s01ep02):
   verdict: Reachable — a satisfiable route exists under your declared routes.
@@ -607,7 +607,7 @@ And `envelope --node <key>` answers the question you most want before writing a 
 already set:
 
 ```
-$ ./target/debug/lute scenario --project episodes envelope --node mira.s01ep02
+$ ./target/debug/lute scenario envelope --project episodes --node mira.s01ep02
 project root: episodes
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
@@ -641,7 +641,7 @@ list. Each is a helpful catch, not a nuisance:
   `mira.s01ep01`?"*.
 - **`E-CONN-CYCLE`**: an unsatisfiable ordering among the scenes/quests in the offending chain
   (e.g. A `after` B `after` A, or quests waiting on each other): nothing in that chain can be
-  sequenced. It prints the offending chain, and the bare `lute scenario` graph still isolates
+  sequenced. It prints the offending chain, and the `lute scenario graph` view still isolates
   exactly which nodes form the cycle. Scenes on or downstream of the cycle can't have their
   `reach`/`envelope` computed (their ordering is unresolvable), and `envelope` reports the cycle
   instead of a silent empty table, but scenes *independent* of the cycle still get their real

@@ -508,7 +508,7 @@ bridge는 `after: 'visited("demo.archive")'`로 순서가 정해지고 세 줄�
 
 동일한 두 집합으로 개수도 결정합니다. archive 뒤에서 `count('knows', ['player', '_'])`는 1과 2 사이이므로, `count('knows', ['player', '_']) >= 3` 가드는 dead이고 `count('knows', ['player', '_']) >= 1`은 redundant입니다.
 
-이 분석에는 전체 프로젝트가 필요합니다. 형제 문서의 assert는 단일 파일에서 보이지 않으며, 한 파일만 보고 “절대 assert되지 않음”이라고 주장하면 거짓이 되기 때문입니다. 따라서 분석은 프로젝트 전체 `lute check`에서만 실행됩니다. `lute check <file>`은 각 관계형 질의를 undecided로 두지만, 한 조건 안의 두 질의가 모순되는 것은 여전히 알아냅니다. `holds(P) && !holds(P)`는 무엇이 성립하든 false입니다(dsl 0.23.0, [`when` 결정 방법](/ko/language/beats/#when의-판정-방식) 참고). 가드가 guaranteed로 판단된 이유를 보려면 `lute scenario --project <DIR> envelope --node <scene>`이 스칼라 표 옆에 씬 진입 시점의 **guaranteed facts**를 나열합니다([엔벨로프](/ko/connectivity/envelopes/#보장된-팩트) 참고). 가드가 질의하는 팩트를 어떤 문서가 생성하는지 보려면 `lute scenario --project <DIR> knowledge`가 각 질의 원자를 규칙을 따라 producer까지, 또는 **no producer**까지 추적합니다([개요](/ko/tooling/overviews/#lute-scenario-knowledge) 참고).
+이 분석에는 전체 프로젝트가 필요합니다. 형제 문서의 assert는 단일 파일에서 보이지 않으며, 한 파일만 보고 “절대 assert되지 않음”이라고 주장하면 거짓이 되기 때문입니다. 따라서 분석은 프로젝트 전체 `lute check`에서만 실행됩니다. `lute check <file>`은 각 관계형 질의를 undecided로 두지만, 한 조건 안의 두 질의가 모순되는 것은 여전히 알아냅니다. `holds(P) && !holds(P)`는 무엇이 성립하든 false입니다(dsl 0.23.0, [`when` 결정 방법](/ko/language/beats/#when의-판정-방식) 참고). 가드가 guaranteed로 판단된 이유를 보려면 `lute scenario envelope --project <DIR> --node <scene>`이 스칼라 표 옆에 씬 진입 시점의 **guaranteed facts**를 나열합니다([엔벨로프](/ko/connectivity/envelopes/#보장된-팩트) 참고). 가드가 질의하는 팩트를 어떤 문서가 생성하는지 보려면 `lute scenario knowledge --project <DIR>`가 각 질의 원자를 규칙을 따라 producer까지, 또는 **no producer**까지 추적합니다([개요](/ko/tooling/overviews/#lute-scenario-knowledge) 참고).
 
 ### 아무도 읽지 않는 관계
 
@@ -547,7 +547,7 @@ bridge는 `after: 'visited("demo.archive")'`로 순서가 정해지고 세 줄�
 `@target`을 읽는데 `target=`이 없는 보상은 아무것도 적용하지 않으므로 사실을 만들지 않습니다. `lute scenario knowledge`와 `lute lore`는 보상을 생산자로 지목합니다. [plugin-surfaces 예제](https://github.com/journeyWorker/lute/tree/main/docs/examples/plugin-surfaces)에서:
 
 ```console
-$ lute scenario --project . knowledge
+$ lute scenario knowledge --project .
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 

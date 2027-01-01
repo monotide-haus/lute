@@ -1,47 +1,21 @@
-//! `lute schema [COMMAND]...` (dsl 0.43.0 §5, 0.54.0 §3): the command tree,
-//! narrowing one level per path word: `data` with `--json`, else text.
-//! Arguments come from the clap command the parser uses; outputs from [`envelope::outputs`]; structured inputs
-//! (dsl 0.47.0 §5.2) from the table the request parser reads — none can drift
-//! from the CLI.
+//! `lute schema [OPERATION] [--collection COLLECTION] [--schemas] [--errors]
+//! [--error CODE] [--warnings] [--warning CODE] [--search TASK]`:
+//! serves the projected ATIP 2.0 CLI L1 catalog via [`atip::Catalog::schema_answer`].
 
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, Command, CommandFactory};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
-use crate::cli::Cli;
 use crate::envelope::{self, CliError, Outcome, emit_report, emit_text, outputs};
+use crate::spec;
 
-pub(crate) fn run(path: &[String], json: bool) -> ExitCode {
-    let mut root = Cli::command();
-    root.build();
-    let payload = if path.is_empty() {
-        json!({ "commands": visible_subcommands(&root).map(|c| json!({
-            "id": c.get_name(),
-            "summary": summary(c),
-            "hasSubcommands": c.has_subcommands(),
-        })).collect::<Vec<_>>() })
-    } else {
-        let mut command = &root;
-        let mut id = String::new();
-        for word in path {
-            let Some(next) = visible_subcommands(command).find(|c| c.get_name() == word) else {
-                let unknown = format!("{id} {word}");
-                return envelope::fail(CliError::operation_not_found(
-                    &id,
-                    format!(
-                        "lute schema: there is no command `{}`; `lute schema` lists them",
-                        envelope::shown(unknown.trim_start(), "<COMMAND>")
-                    ),
-                ));
-            };
-            if !id.is_empty() {
-                id.push(' ');
-            }
-            id.push_str(next.get_name());
-            command = next;
+pub(crate) fn run(arguments: &Map<String, Value>, json: bool) -> ExitCode {
+    let catalog = spec::catalog();
+    let payload = match catalog.schema_answer(arguments) {
+        Ok(data) => data,
+        Err(refusal) => {
+            return envelope::fail(CliError::from_atip(refusal.error(catalog)));
         }
-        describe(&id, command)
     };
     if json {
         emit_report(&outputs::SCHEMA, Outcome::Success, &payload)
@@ -50,222 +24,228 @@ pub(crate) fn run(path: &[String], json: bool) -> ExitCode {
     }
 }
 
-/// `payload` as text: one line per command, or a command's arguments,
-/// options, subcommands and outputs.
+/// Human-readable text view of an ATIP `schema` answer.
 fn render(payload: &Value) -> String {
-    let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
-    let rows = |rows: Vec<(String, String)>| {
-        let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
-        let mut out = String::new();
-        for (name, about) in rows {
-            outln!(out, "{}", format!("  {name:width$}  {about}").trim_end());
-        }
-        out
-    };
-    let list = |key: &str| payload[key].as_array().map_or_default(Vec::as_slice);
-    if payload["commands"].is_array() {
-        let commands = list("commands")
-            .iter()
-            .map(|c| (text(&c["id"]), text(&c["summary"])))
-            .collect();
-        return rows(commands);
+    match payload["kind"].as_str() {
+        Some("tree") => render_tree(payload),
+        Some("collection") => render_collection(payload),
+        Some("operation") => render_operation(payload),
+        Some("schemas") => render_schemas(payload),
+        Some("errors") => render_errors(payload),
+        Some("error") => render_error_entry(&payload["error"]),
+        Some("warnings") => render_warnings(payload),
+        Some("warning") => render_warning_entry(&payload["warning"]),
+        _ => serde_json::to_string_pretty(payload).unwrap_or_default(),
     }
+}
+
+fn text_of(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+
+fn list_of(value: &Value) -> &[Value] {
+    value.as_array().map_or(&[], Vec::as_slice)
+}
+
+fn render_rows(rows: &[(String, String)]) -> String {
+    let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
     let mut out = String::new();
-    outln!(
-        out,
-        "lute {}: {}",
-        text(&payload["id"]),
-        text(&payload["summary"])
-    );
-    for (key, title) in [("arguments", "Arguments"), ("options", "Options")] {
-        let described: Vec<(String, String)> = list(key)
-            .iter()
-            .map(|a| {
-                let mut name = text(&a["name"]);
-                if let Some(value) = a["valueName"].as_str() {
-                    name.push_str(&format!(" <{value}>"));
-                }
-                if a["repeatable"] == true {
-                    name.push_str("...");
-                }
-                let required = if a["required"] == true {
-                    "(required) "
-                } else {
-                    ""
-                };
-                (name, format!("{required}{}", text(&a["help"])))
-            })
-            .collect();
-        if !described.is_empty() {
-            outln!(out, "{title}:");
-            out.push_str(&rows(described));
-        }
-    }
-    let subcommands: Vec<(String, String)> = list("subcommands")
-        .iter()
-        .map(|c| (text(&c["id"]), text(&c["summary"])))
-        .collect();
-    if !subcommands.is_empty() {
-        outln!(out, "Subcommands:");
-        out.push_str(&rows(subcommands));
-    }
-    let outputs: Vec<(String, String)> = list("outputs")
-        .iter()
-        .map(|o| {
-            let version = o["schemaVersion"].as_str();
-            (
-                format!("{} ({})", text(&o["name"]), text(&o["kind"])),
-                [o["flag"].as_str(), version]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join("  "),
-            )
-        })
-        .collect();
-    if !outputs.is_empty() {
-        outln!(out, "Outputs:");
-        out.push_str(&rows(outputs));
+    for (name, about) in rows {
+        outln!(out, "{}", format!("  {name:width$}  {about}").trim_end());
     }
     out
 }
 
-/// Subcommands an author can type: not hidden, and not clap's `help`.
-fn visible_subcommands(command: &Command) -> impl Iterator<Item = &Command> {
-    command
-        .get_subcommands()
-        .filter(|c| !c.is_hide_set() && c.get_name() != "help")
-}
-
-/// The one-sentence summary `lute --help` shows.
-fn summary(command: &Command) -> String {
-    command.get_about().map_or_default(ToString::to_string)
-}
-
-fn describe(id: &str, command: &Command) -> Value {
-    let arguments: Vec<&Arg> = command
-        .get_arguments()
-        .filter(|a| !a.is_hide_set() && !matches!(a.get_id().as_str(), "help" | "version"))
-        .collect();
-    let outputs: Vec<Value> = envelope::outputs(id)
+fn render_tree(payload: &Value) -> String {
+    let mut out = String::new();
+    if let Some(query) = payload["query"].as_str() {
+        outln!(out, "Matches for `{query}`:");
+    }
+    let collections: Vec<(String, String)> = list_of(&payload["collections"])
         .iter()
-        .map(|o| {
-            json!({
-                "name": o.name,
-                "flag": o.flag,
-                "kind": o.kind.as_str(),
-                "schemaVersion": o.schema_version,
-            })
+        .map(|c| {
+            (
+                text_of(&c["collection"]).to_string(),
+                text_of(&c["summary"]).to_string(),
+            )
         })
         .collect();
-    json!({
-        "id": id,
-        "summary": summary(command),
-        "arguments": arguments.iter().filter(|a| a.is_positional()).map(|a| argument(a)).collect::<Vec<_>>(),
-        "options": arguments.iter().filter(|a| !a.is_positional()).map(|a| argument(a)).collect::<Vec<_>>(),
-        "subcommands": visible_subcommands(command).map(|c| json!({
-            "id": format!("{id} {}", c.get_name()),
-            "summary": summary(c),
-        })).collect::<Vec<_>>(),
-        "outputs": outputs,
-        "inputs": inputs(id),
-    })
+    if !collections.is_empty() {
+        outln!(out, "Collections:");
+        out.push_str(&render_rows(&collections));
+    }
+    let operations: Vec<(String, String)> = list_of(&payload["operations"])
+        .iter()
+        .map(|op| {
+            (
+                text_of(&op["operation"]).to_string(),
+                format!("[{}] {}", text_of(&op["effect"]), text_of(&op["summary"])),
+            )
+        })
+        .collect();
+    if !operations.is_empty() {
+        outln!(out, "Operations:");
+        out.push_str(&render_rows(&operations));
+    }
+    out
 }
 
-/// Structured inputs a command reads (dsl 0.47.0 §5.2): `patch`'s `FILE`
-/// request, described from the table its parser reads; none elsewhere.
-fn inputs(id: &str) -> Vec<Value> {
-    match id {
-        "patch" => {
-            let mut request = json!({
-                "argument": "FILE",
-                "kind": "request",
-                "format": "json",
-            });
-            if let (Value::Object(target), Value::Object(description)) = (
-                &mut request,
-                lute_model::patch::request::patch_request_description(),
-            ) {
-                target.extend(description);
-            }
-            vec![request]
-        }
-        _ => Vec::new(),
+fn render_collection(payload: &Value) -> String {
+    let mut out = String::new();
+    outln!(
+        out,
+        "lute {}: {}",
+        text_of(&payload["collection"]),
+        text_of(&payload["summary"])
+    );
+    let operations: Vec<(String, String)> = list_of(&payload["operations"])
+        .iter()
+        .map(|op| {
+            (
+                text_of(&op["operation"]).to_string(),
+                format!("[{}] {}", text_of(&op["effect"]), text_of(&op["summary"])),
+            )
+        })
+        .collect();
+    if !operations.is_empty() {
+        outln!(out, "Operations:");
+        out.push_str(&render_rows(&operations));
     }
+    out
 }
 
-fn argument(arg: &Arg) -> Value {
-    let mut map = Map::new();
-    let value_names: Vec<String> = arg
-        .get_value_names()
-        .map_or_default(|names| names.iter().map(ToString::to_string).collect());
-    let name = match (arg.is_positional(), arg.get_long(), arg.get_short()) {
-        (true, _, _) => value_names
-            .first()
-            .cloned()
-            .unwrap_or_else(|| arg.get_id().as_str().to_ascii_uppercase()),
-        (false, Some(long), _) => format!("--{long}"),
-        (false, None, Some(short)) => format!("-{short}"),
-        (false, None, None) => arg.get_id().as_str().to_string(),
-    };
-    let takes_value = arg.get_action().takes_values();
-    let repeatable = matches!(arg.get_action(), ArgAction::Append | ArgAction::Count)
-        || arg.get_num_args().is_some_and(|n| n.max_values() > 1);
-    map.insert("name".into(), Value::String(name));
-    map.insert("required".into(), Value::Bool(arg.is_required_set()));
-    map.insert("repeatable".into(), Value::Bool(repeatable));
-    map.insert("takesValue".into(), Value::Bool(takes_value));
-    if let (false, Some(short)) = (arg.is_positional(), arg.get_short())
-        && arg.get_long().is_some()
-    {
-        map.insert("short".into(), Value::String(format!("-{short}")));
+fn render_operation(payload: &Value) -> String {
+    let mut out = String::new();
+    outln!(
+        out,
+        "lute {}: {}",
+        text_of(&payload["operation"]).replace('.', " "),
+        text_of(&payload["summary"])
+    );
+    if let Some(idem) = payload["idempotency"].as_str() {
+        outln!(out, "Effect: {} ({idem})", text_of(&payload["effect"]));
+    } else {
+        outln!(out, "Effect: {}", text_of(&payload["effect"]));
     }
-    if takes_value
-        && !arg.is_positional()
-        && let Some(first) = value_names.first()
-    {
-        map.insert("valueName".into(), Value::String(first.clone()));
-    }
-    // `--endings[=<OCCASION>]`: the value may be omitted (0.48.0 §6 arity).
-    if takes_value
-        && !arg.is_positional()
-        && arg.get_num_args().is_some_and(|n| n.min_values() == 0)
-    {
-        map.insert("valueOptional".into(), Value::Bool(true));
-    }
-    let possible: Vec<Value> = arg
-        .get_possible_values()
+    let shared = list_of(&spec::catalog().tree["arguments"]);
+    let args: Vec<(String, String)> = list_of(&payload["arguments"])
         .iter()
-        .filter(|v| !v.is_hide_set())
-        .map(|v| Value::String(v.get_name().to_string()))
+        .filter_map(|item| {
+            if let Some(name) = item.as_str() {
+                shared
+                    .iter()
+                    .find(|arg| arg["name"].as_str() == Some(name))
+                    .cloned()
+                    .or_else(|| Some(serde_json::json!({ "name": name })))
+            } else {
+                Some(item.clone())
+            }
+        })
+        .map(|arg| {
+            let mut name = text_of(&arg["name"]).to_string();
+            if let Some(vt) = arg["valueType"].as_str() {
+                name.push_str(&format!(" ({vt})"));
+            }
+            if arg["repeatable"] == true {
+                name.push_str("...");
+            }
+            let required = if arg["required"] == true {
+                "(required) "
+            } else {
+                ""
+            };
+            (name, format!("{required}{}", text_of(&arg["help"])))
+        })
         .collect();
-    if takes_value && !possible.is_empty() {
-        map.insert("possibleValues".into(), Value::Array(possible));
+    if !args.is_empty() {
+        outln!(out, "Arguments:");
+        out.push_str(&render_rows(&args));
     }
-    let defaults: Vec<String> = arg
-        .get_default_values()
+    let outputs: Vec<(String, String)> = list_of(&payload["outputs"])
         .iter()
-        .map(|v| v.to_string_lossy().into_owned())
+        .map(|o| {
+            let kind = o["kind"].as_str().unwrap_or("report");
+            let version = o["schemaVersion"].as_str().unwrap_or("1.0");
+            let label = format!("{} ({kind}, {version})", text_of(&o["schemaRef"]));
+            (label, text_of(&o["when"]).to_string())
+        })
         .collect();
-    if takes_value {
-        match defaults.as_slice() {
-            [] => {}
-            [one] => {
-                map.insert("default".into(), Value::String(one.clone()));
-            }
-            many => {
-                map.insert(
-                    "default".into(),
-                    Value::Array(many.iter().cloned().map(Value::String).collect()),
-                );
-            }
-        }
+    if !outputs.is_empty() {
+        outln!(out, "Outputs:");
+        out.push_str(&render_rows(&outputs));
     }
-    if let Some(help) = arg.get_help() {
-        let help = help.to_string();
-        if let Some(first) = help.lines().next().filter(|l| !l.trim().is_empty()) {
-            map.insert("help".into(), Value::String(first.trim().to_string()));
-        }
+    out
+}
+
+fn render_schemas(payload: &Value) -> String {
+    serde_json::to_string_pretty(payload).unwrap_or_default()
+}
+
+fn render_errors(payload: &Value) -> String {
+    let rows: Vec<(String, String)> = list_of(&payload["errors"])
+        .iter()
+        .map(|e| {
+            (
+                text_of(&e["code"]).to_string(),
+                text_of(&e["meaning"]).to_string(),
+            )
+        })
+        .collect();
+    render_rows(&rows)
+}
+
+fn render_error_entry(entry: &Value) -> String {
+    let mut out = String::new();
+    outln!(
+        out,
+        "{}: {}",
+        text_of(&entry["code"]),
+        text_of(&entry["meaning"])
+    );
+    outln!(
+        out,
+        "  refused: {}, retryable: {}",
+        entry["refused"],
+        entry["retryable"]
+    );
+    outln!(out, "  fix: {}", text_of(&entry["fix"]));
+    let reasons: Vec<(String, String)> = list_of(&entry["reasons"])
+        .iter()
+        .map(|r| {
+            (
+                text_of(&r["reason"]).to_string(),
+                text_of(&r["meaning"]).to_string(),
+            )
+        })
+        .collect();
+    if !reasons.is_empty() {
+        outln!(out, "Reasons:");
+        out.push_str(&render_rows(&reasons));
     }
-    Value::Object(map)
+    out
+}
+
+fn render_warnings(payload: &Value) -> String {
+    let rows: Vec<(String, String)> = list_of(&payload["warnings"])
+        .iter()
+        .map(|w| {
+            (
+                text_of(&w["code"]).to_string(),
+                text_of(&w["meaning"]).to_string(),
+            )
+        })
+        .collect();
+    render_rows(&rows)
+}
+
+fn render_warning_entry(entry: &Value) -> String {
+    let mut out = String::new();
+    outln!(
+        out,
+        "{}: {}",
+        text_of(&entry["code"]),
+        text_of(&entry["meaning"])
+    );
+    outln!(out, "  fix: {}", text_of(&entry["fix"]));
+    out
 }

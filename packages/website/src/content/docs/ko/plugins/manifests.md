@@ -251,7 +251,7 @@ directives:
 assert holding(brassKey)  (effect of ::give)
 ```
 
-콘텐츠가 assert하는 것을 읽는 모든 분석은 이 호출을 해당 팩트의 `::assert`와 `::retract`로 읽습니다. 프로젝트의 [팩트 분석](/ko/state/facts-and-datalog/#프로젝트-전체-lute-check가-관계형-가드를-분석하는-방법)(무엇이 성립할 수 있고 반드시 성립해야 하는지), `W-RELATION-UNREAD`, `E-FACT-EXCLUSIVE`(디렉티브에 빠진 `retracts:`를 선언하라고 제안), 캐스트 존재, `lute scenario --facts`, [`lute scenario knowledge`](/ko/tooling/overviews/#lute-scenario-knowledge), `lute lore`가 모두 여기에 해당합니다. 따라서 어떤 `::give` 호출이 `holding`을 assert할 수 있다면 `holds('holding', ['brassKey'])` 가드는 어디에도 `::assert`를 작성하지 않아도 만족할 수 있습니다.
+콘텐츠가 assert하는 것을 읽는 모든 분석은 이 호출을 해당 팩트의 `::assert`와 `::retract`로 읽습니다. 프로젝트의 [팩트 분석](/ko/state/facts-and-datalog/#프로젝트-전체-lute-check가-관계형-가드를-분석하는-방법)(무엇이 성립할 수 있고 반드시 성립해야 하는지), `W-RELATION-UNREAD`, `E-FACT-EXCLUSIVE`(디렉티브에 빠진 `retracts:`를 선언하라고 제안), 캐스트 존재, `lute scenario graph --facts`, [`lute scenario knowledge`](/ko/tooling/overviews/#lute-scenario-knowledge), `lute lore`가 모두 여기에 해당합니다. 따라서 어떤 `::give` 호출이 `holding`을 assert할 수 있다면 `holds('holding', ['brassKey'])` 가드는 어디에도 `::assert`를 작성하지 않아도 만족할 수 있습니다.
 ### 엔티티 종류로 형식이 지정된 엔진 id
 
 가방 아이템, 종족 또는 상점의 재고 목록처럼 엔진이 소유하는 무언가를 이름으로 지정하는 속성은 프로젝트가 선언한 **엔티티 종류**로 형식을 지정할 수 있습니다(dsl 0.26.0 §2.5).

@@ -289,12 +289,12 @@ failed: my-scene.lute (1 error(s), 0 warning(s))
 ```
 
 **Reading a diagnostic:** `file:line:col: error [CODE] message`. It names the exact line, the exact
-problem, and exactly what to write instead. When a message is not enough, `lute --explain <CODE>`
+problem, and exactly what to write instead. When a message is not enough, `lute explain <CODE>`
 prints what the code means and links its entry in the [diagnostics reference](/reference/diagnostics/),
 which lists every code:
 
 ```
-$ lute --explain E-LEGACY-CONTENT-SIGIL
+$ lute explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
 A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
@@ -526,10 +526,10 @@ ok: episodes (2 file(s), 0 project-wide warning(s))
 ```
 
 Now inspect the graph. `lute scenario` is the read-only design surface for everything `after:`
-implies. Bare, it prints the whole graph in play order:
+implies. `lute scenario graph` prints the whole graph in play order:
 
 ```
-$ lute scenario --project episodes
+$ lute scenario graph --project episodes
 project root: episodes
   topological layers:
     layer 0: scene(mira.s01ep01)
@@ -542,7 +542,7 @@ project root: episodes
 the question you most want before writing a `when=` guard, *what state is safe to read here?*:
 
 ```
-$ lute scenario --project episodes envelope --node mira.s01ep02
+$ lute scenario envelope --project episodes --node mira.s01ep02
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):
     - user.metMira   written by: scene(mira.s01ep01)

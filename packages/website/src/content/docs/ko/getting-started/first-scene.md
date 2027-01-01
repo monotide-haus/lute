@@ -290,11 +290,11 @@ failed: my-scene.lute (1 error(s), 0 warning(s))
 ```
 
 **진단 읽기:** `file:line:col: error [CODE] message`. 정확한 줄, 정확한 문제, 그리고 대신 무엇을
-써야 하는지를 정확히 알려줍니다. 메시지만으로 부족하면 `lute --explain <CODE>`가 그 코드의 뜻을
+써야 하는지를 정확히 알려줍니다. 메시지만으로 부족하면 `lute explain <CODE>`가 그 코드의 뜻을
 보여 주고, 모든 코드를 모아 둔 [진단 레퍼런스](/ko/reference/diagnostics/)의 항목을 링크합니다:
 
 ```
-$ lute --explain E-LEGACY-CONTENT-SIGIL
+$ lute explain E-LEGACY-CONTENT-SIGIL
 E-LEGACY-CONTENT-SIGIL (error)
 
 A content line uses the old `:` speaker sigil, which `@` replaced. Write `@speaker{…}: text` instead.
@@ -526,10 +526,10 @@ ok: episodes (2 file(s), 0 project-wide warning(s))
 ```
 
 이제 그래프를 살펴봅시다. `lute scenario`는 `after:`가 함의하는 모든 것에 대한 읽기 전용 설계
-표면입니다. 인자 없이 실행하면, 전체 그래프를 재생 순서대로 출력합니다:
+표면입니다. `lute scenario graph`는 전체 그래프를 재생 순서대로 출력합니다:
 
 ```
-$ lute scenario --project episodes
+$ lute scenario graph --project episodes
 project root: episodes
   topological layers:
     layer 0: scene(mira.s01ep01)
@@ -543,7 +543,7 @@ project root: episodes
 상태는 무엇인가?*에 답합니다:
 
 ```
-$ lute scenario --project episodes envelope --node mira.s01ep02
+$ lute scenario envelope --project episodes --node mira.s01ep02
 project root: episodes
 envelope for scene(mira.s01ep02) (pre-entry — state available when control REACHES this node, before its own writes):
   Guaranteed (safe to read under your declared routes):

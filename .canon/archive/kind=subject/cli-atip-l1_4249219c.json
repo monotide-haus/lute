@@ -1,0 +1,17 @@
+{
+  "actor": {
+    "agent_id": "planner-atip-l1",
+    "role": "planner"
+  },
+  "at": "2026-12-31T21:28:27.589529436Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "digest": "sha256:40b1a18945b66bb3f5a09d71ff9f38796e46575f9807ade0af63b9615a1d3e51",
+  "domain": "cli",
+  "kind": "subject",
+  "owner_role": "implementer",
+  "schema": 2,
+  "status": "proposed",
+  "subject_id": "cli-atip-l1",
+  "summary": "",
+  "title": "ATIP 2.0 CLI L1 and cli-design gate"
+}

@@ -212,7 +212,7 @@ fn removed_spellings_are_plain_refusals() {
             "/out",
         ),
         (
-            &["scenario", "--format", "json"],
+            &["scenario", "graph", "--format", "json"],
             "INVALID_VALUE",
             "/format",
         ),
@@ -281,7 +281,7 @@ fn the_hidden_on_refusals_are_plain_unknown_arguments() {
         let out = lute_in(&dir, &args);
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", all(&out));
         assert!(
-            stderr(&out).contains("unexpected argument"),
+            stderr(&out).contains("field: /on") || stderr(&out).contains("field: /target"),
             "{args:?}: {}",
             stderr(&out)
         );
@@ -319,7 +319,7 @@ fn a_directory_command_without_a_project_is_refused_naming_project() {
         vec!["lore"],
         vec!["refs"],
         vec!["loc", "report"],
-        vec!["scenario"],
+        vec!["scenario", "graph"],
         vec!["expr", "true"],
         vec!["test"],
         vec!["play", "--script", "x.play.yaml"],
@@ -407,8 +407,8 @@ fn constraints_script_selects_the_scripts_that_run_for_witnesses() {
     );
     for selection in [
         vec!["--all-scripts"],
-        vec!["--script", "tests/q.test.yaml"],
-        vec!["--script", "tests"],
+        vec!["--scripts", "tests/q.test.yaml"],
+        vec!["--scripts", "tests"],
     ] {
         let mut args = vec!["constraints", "--project", p];
         args.extend(&selection);
@@ -427,7 +427,7 @@ fn constraints_script_selects_the_scripts_that_run_for_witnesses() {
             "constraints",
             "--project",
             p,
-            "--script",
+            "--scripts",
             "tests/z.test.yaml",
         ],
     );
@@ -436,24 +436,20 @@ fn constraints_script_selects_the_scripts_that_run_for_witnesses() {
         "{}",
         all(&out)
     );
-    // `--script` and `--all-scripts` exclude each other.
+    // `--scripts` and `--all-scripts` exclude each other.
     let out = lute_in(
         &dir,
         &[
             "constraints",
             "--project",
             p,
-            "--script",
+            "--scripts",
             "tests",
             "--all-scripts",
         ],
     );
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    assert!(
-        stderr(&out).contains("cannot be used with"),
-        "{}",
-        stderr(&out)
-    );
+    assert!(stderr(&out).contains("INPUT_INVALID"), "{}", stderr(&out));
 }
 
 #[test]
@@ -496,7 +492,7 @@ fn context_node_script_and_all_scripts() {
     ];
     assert_eq!(classes(&[]), static_only);
     assert_eq!(
-        classes(&["--script", "tests/q.test.yaml"]),
+        classes(&["--scripts", "tests/q.test.yaml"]),
         [
             ("tests/q.test.yaml".to_string(), "witnessed".to_string()),
             ("tests/z.test.yaml".to_string(), "static".to_string()),
@@ -507,21 +503,17 @@ fn context_node_script_and_all_scripts() {
         ("tests/z.test.yaml".to_string(), "witnessed".to_string()),
     ];
     assert_eq!(
-        classes(&["--script", "tests"]),
+        classes(&["--scripts", "tests"]),
         both,
         "a directory selects every script under it"
     );
     assert_eq!(classes(&["--all-scripts"]), both);
     let out = lute_in(
         &dir,
-        &["context", q.as_str(), "--script", "tests", "--all-scripts"],
+        &["context", q.as_str(), "--scripts", "tests", "--all-scripts"],
     );
     assert_eq!(out.status.code(), Some(2), "{}", all(&out));
-    assert!(
-        stderr(&out).contains("cannot be used with"),
-        "{}",
-        stderr(&out)
-    );
+    assert!(stderr(&out).contains("INPUT_INVALID"), "{}", stderr(&out));
 }
 
 // --- trace, run -------------------------------------------------------------
@@ -846,10 +838,10 @@ fn calendar_refusals_name_the_new_options() {
 #[test]
 fn scenario_json_is_the_old_format_json_payload() {
     let hub = fixture("play-hub");
-    let out = lute(&["scenario", "--project", s(&hub), "--json"]);
+    let out = lute(&["scenario", "graph", "--project", s(&hub), "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
     let answer = support::answer(&out);
-    assert_eq!(answer["meta"]["operation"], "scenario");
+    assert_eq!(answer["meta"]["operation"], "scenario.graph");
     assert_eq!(answer["meta"]["schemaVersion"], "1.0");
     assert_eq!(answer["ok"], true);
     assert!(answer["data"]["roots"][0]["layers"].is_array(), "{answer}");
@@ -864,19 +856,20 @@ fn scenario_json_is_the_old_format_json_payload() {
         ),
         (vec!["knowledge"], "scenario.knowledge"),
     ] {
-        let mut args = vec!["scenario", "--project", s(&hub)];
+        let mut args = vec!["scenario"];
         args.extend(&sub);
-        args.push("--json");
+        args.extend(["--project", s(&hub), "--json"]);
         let answer = support::answer(&lute(&args));
         assert_eq!(answer["meta"]["operation"], operation, "{sub:?}: {answer}");
         assert_eq!(answer["meta"]["schemaVersion"], "1.0", "{sub:?}: {answer}");
     }
     // `--format` keeps `text` and `dot`; with `--json` the two conflict.
-    let out = lute(&["scenario", "--project", s(&hub), "--format", "dot"]);
+    let out = lute(&["scenario", "graph", "--project", s(&hub), "--format", "dot"]);
     assert_eq!(out.status.code(), Some(0), "{}", all(&out));
     assert!(stdout(&out).starts_with("digraph"), "{}", stdout(&out));
     let out = lute(&[
         "scenario",
+        "graph",
         "--project",
         s(&hub),
         "--json",
@@ -1013,7 +1006,7 @@ fn context_witness_scripts_run_under_providers() {
             p,
             "--node",
             "choice:a:b.x",
-            "--script",
+            "--scripts",
             "tests",
             "--json",
         ];

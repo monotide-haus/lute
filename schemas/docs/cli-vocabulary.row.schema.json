@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monotide-haus/lute/schemas/docs/cli-vocabulary.row.schema.json",
+  "title": "CLI option vocabulary entry",
+  "description": "One CLI option row in docs/cli-vocabulary/cli-vocabulary.jsonl.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "valueName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "concept": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["id", "concept"],
+  "additionalProperties": false
+}

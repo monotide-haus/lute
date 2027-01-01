@@ -84,7 +84,7 @@
 
 | path | note |
 | --- | --- |
-| docs/design/cli-vocabulary.tsv | The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar.rs. |
+| docs/cli-vocabulary/cli-vocabulary.jsonl | The one list of CLI option names with a concept for each; a row no command uses fails crates/lute-cli/tests/cli_grammar.rs. |
 | crates/lute-check/src/renames.rs | The renamed directive tables the checker and `lute fix` both read. |
 | crates/lute-check/src/logic_attrs.rs | The renamed attribute and domain tables. |
 | docs/proposals/scenario-dsl/0.28.0.md | The renames of the 0.28 cleanup (section 6). |

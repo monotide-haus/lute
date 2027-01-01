@@ -5,11 +5,11 @@ description: "Lute가 보고하는 모든 진단 코드: 무엇이 그 코드를
 
 <!-- crates/lute-cli/src/codes/registry의 레지스트리와 같은 순서로 코드마다 한 절을 둡니다(`cargo test -p lute-cli --lib codes`가 검사합니다). -->
 
-Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 오류입니다: 문서가 검사를 통과하지 못하고 `lute check`는 1로 끝납니다. `W-` 코드는 경고입니다: `--deny <CODE>`나 `--deny-warnings`가 오류로 올리지 않는 한 문서는 통과합니다. `E-` 코드가 경고로 출력되는 일은 없습니다: 프로젝트 전체 `check --wip`가 봐주는 죽은 가드는 `W-WIP`로 보고되고, 메시지가 플래그 없이는 같은 가드에 붙을 오류 코드를 밝힙니다. `lute --explain <CODE>`는 아래 항목을 터미널에 출력하고, 에디터는 각 코드를 이 페이지의 해당 절로 연결합니다.
+Lute가 출력하는 모든 진단에는 코드가 붙습니다. `E-` 코드는 오류입니다: 문서가 검사를 통과하지 못하고 `lute check`는 1로 끝납니다. `W-` 코드는 경고입니다: `--deny <CODE>`나 `--deny-warnings`가 오류로 올리지 않는 한 문서는 통과합니다. `E-` 코드가 경고로 출력되는 일은 없습니다: 프로젝트 전체 `check --wip`가 봐주는 죽은 가드는 `W-WIP`로 보고되고, 메시지가 플래그 없이는 같은 가드에 붙을 오류 코드를 밝힙니다. `lute explain <CODE>`는 아래 항목을 터미널에 출력하고, 에디터는 각 코드를 이 페이지의 해당 절로 연결합니다.
 
 메시지는 무엇이 잘못되었는지를 평이한 말로 알려 줍니다. 코드 뒤의 스펙 절은 각 항목 아래에 해당 제안서 링크와 함께 나열되며, `--json` 출력에서는 각 진단의 `spec` 필드에 담깁니다.
 
-위치 `file:line:column`의 줄과 열은 1부터 세며, 열은 바이트가 아니라 문자 단위입니다: 오류 앞의 한글 한 글자나 이모지 하나는 한 열입니다. `--json`의 `span.column`과 `lute scenario … reach`의 `causes[].column`도 같은 수입니다. 언어 서버는 LSP 규약대로 UTF-16 위치를 보고합니다.
+위치 `file:line:column`의 줄과 열은 1부터 세며, 열은 바이트가 아니라 문자 단위입니다: 오류 앞의 한글 한 글자나 이모지 하나는 한 열입니다. `--json`의 `span.column`과 `lute scenario reach`의 `causes[].column`도 같은 수입니다. 언어 서버는 LSP 규약대로 UTF-16 위치를 보고합니다.
 
 ## 오류
 
@@ -1503,7 +1503,7 @@ def를 호출하는 `@name(args)`에 def가 선언한 매개변수 타입과 맞
 
 ### E-RESERVED-NAME
 
-선언한 이름이 Lute가 스스로 쓰는 이름입니다. entity 멤버·def·시즌 이름이 state 루트이거나, 멤버 이름이 `unset`/`true`/`false`/`null`/`_`이거나, id가 `none`이나 CEL 리터럴이거나, state 경로(또는 경로가 되는 id)에 CEL 키워드가 있거나, 관계 이름이 CEL 호출이나 규칙 단어이거나, `cast:`에 `narrator`가 있거나, 멤버 목록에 숫자가 있습니다. 쓰는 곳에서 그 낱말로 읽히므로 선언에서 거부합니다. 메시지가 대신 쓸 이름을 제시하고, `lute --explain E-RESERVED-NAME`이 예약된 이름을 모두 보여 줍니다.
+선언한 이름이 Lute가 스스로 쓰는 이름입니다. entity 멤버·def·시즌 이름이 state 루트이거나, 멤버 이름이 `unset`/`true`/`false`/`null`/`_`이거나, id가 `none`이나 CEL 리터럴이거나, state 경로(또는 경로가 되는 id)에 CEL 키워드가 있거나, 관계 이름이 CEL 호출이나 규칙 단어이거나, `cast:`에 `narrator`가 있거나, 멤버 목록에 숫자가 있습니다. 쓰는 곳에서 그 낱말로 읽히므로 선언에서 거부합니다. 메시지가 대신 쓸 이름을 제시하고, `lute explain E-RESERVED-NAME`이 예약된 이름을 모두 보여 줍니다.
 
 예약된 이름 전체와 각 이름을 거부하는 자리, 대신 쓸 이름: [예약된 이름](/ko/reference/reserved-names/).
 

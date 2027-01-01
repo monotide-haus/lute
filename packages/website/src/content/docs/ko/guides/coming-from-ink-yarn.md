@@ -399,4 +399,4 @@ Ink의 첫 방문 검사를 허브의 기록으로 옮긴 경우도 잡힙니다
 first.lute:11:7: error [E-ARM-DEAD] arm can never fire: its pattern `false` never matches here — `scene.visited.lamp.ledger` is `true` in its option's own arm — the visit record is set when the choice is picked, before its arm runs
 ```
 
-모든 코드는 [진단 코드](/ko/reference/diagnostics/)에 있고, `lute --explain <CODE>`가 그 항목을 출력합니다.
+모든 코드는 [진단 코드](/ko/reference/diagnostics/)에 있고, `lute explain <CODE>`가 그 항목을 출력합니다.

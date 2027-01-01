@@ -192,7 +192,7 @@ Two more kinds of anchor need no `follows=` either (dsl 0.25.0 §4):
   entry joins the graph as the node `entry(<id>)`. An `||` of such reads is one anchor with several
   sources. A `start`-driven quest therefore needs no copy of its `start` in `follows=`.
 
-`lute scenario --project <DIR> reach --node quest:<id>` lists a quest's anchors (`anchors` in `--json`).
+`lute scenario reach --project <DIR> --node quest:<id>` lists a quest's anchors (`anchors` in `--json`).
 Anchors never prove a quest unreachable, and an anchor that would close a cycle is not drawn. An
 explicit `follows=` keeps only the edges it declares, in place of the `start` anchors; the subquest
 edge stays, and the `accept` anchors stay too, because `follows=` never gates an accept (see
@@ -333,7 +333,7 @@ title: Visits
 Reward effects (0.50):
   - firstVisit's BADGE asserts met(mira) at the grant; secondVisit starts on
     that fact, so it is reachable only because the reward produces it. Its
-    `follows` places it in the scenario graph, where `lute scenario --facts`
+    `follows` places it in the scenario graph, where `lute scenario graph --facts`
     draws the fact edge firstVisit -> secondVisit [met(mira)].
   - firstVisit's OFFER_QUEST accepts giftErrand, an accept-driven quest no
     `::accept` names.
@@ -685,7 +685,7 @@ state:
 `lute scenario reach` lists the host route first among the quest's accept-anchor sources. An external quest has that anchor when it declares `follows` or something in the script accepts it; one with neither has no anchor and stays `Unanchored` (no `[accept]` line). With no `follows` the host route reads `[accept] the host (accept="external")`, and the evidence stays `proven`. With a `follows` the host route rests on host policy, so a verdict that depends only on host routes is **`heuristic`** (an in-script accept that can run keeps it `proven`); the `follows` line is marked as metadata:
 
 ```console
-$ lute scenario --project . reach --node quest:gated
+$ lute scenario reach --project . --node quest:gated
 project root: .
 reach quest(gated):
   verdict: Reachable — reachable if the host grants it once `follows` holds (host policy; Lute does not enforce it). [heuristic]
@@ -699,7 +699,7 @@ reach quest(gated):
 A quest that is accept-driven, not `accept="external"`, declares `follows`, and that no `::accept` or reward names has no route at all: `reach` is `Unknown` and `W-QUEST-NEVER-ACCEPTED` fires. The `follows` edge is still drawn.
 
 ```console
-$ lute scenario --project . reach --node quest:board
+$ lute scenario reach --project . --node quest:board
 project root: .
 reach quest(board):
   verdict: Unknown — this analysis cannot prove reachability either way under your declared routes. [unknown]
@@ -1157,8 +1157,8 @@ the stamp exists for any activated instance, and a read is only meaningful insid
 
 ## JSON reports for quests
 
-`lute scenario --json` and `lute scenario reach --json` answer with one line,
-`{ok, data | error, meta}`: the report is `data`, and `meta.operation` is `scenario` or
+`lute scenario graph --json` and `lute scenario reach --json` answer with one line,
+`{ok, data | error, meta}`: the report is `data`, and `meta.operation` is `scenario.graph` or
 `scenario.reach`. `lute run --json` and `lute compile --json` use the same envelope; a file that
 `lute compile -o` writes is the bare artifact. See the
 [CLI reference](/tooling/cli/#machine-readable-output). In automation, check `ok` before reading anchors,

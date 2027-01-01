@@ -192,7 +192,7 @@ title: Visits
 Reward effects (0.50):
   - firstVisit's BADGE asserts met(mira) at the grant; secondVisit starts on
     that fact, so it is reachable only because the reward produces it. Its
-    `follows` places it in the scenario graph, where `lute scenario --facts`
+    `follows` places it in the scenario graph, where `lute scenario graph --facts`
     draws the fact edge firstVisit -> secondVisit [met(mira)].
   - firstVisit's OFFER_QUEST accepts giftErrand, an accept-driven quest no
     `::accept` names.
@@ -850,7 +850,7 @@ declares `after:` keeps `after:` as its route. (Since 0.52 `lute impact` follows
 `[raises]` and `[accept]` edges too; #210.) The [flow-and-text example](https://github.com/journeyWorker/lute/tree/main/docs/examples/flow-and-text):
 
 ```console
-$ lute scenario --project docs/examples/flow-and-text
+$ lute scenario graph --project docs/examples/flow-and-text
 project root: docs/examples/flow-and-text
   topological layers:
     layer 0: scene(hall), scene(lock), quest(finale)

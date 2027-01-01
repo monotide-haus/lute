@@ -1,6 +1,6 @@
 ---
 title: Story overviews
-description: "Three read-only views of a story chosen by occasions (dsl 0.23.0): `lute beats` prints each occasion's beat ladder with the checker's verdicts, `lute calendar` evaluates play's own eligibility over a grid of state values, and `lute scenario knowledge` traces every fact-guarded condition through the rules to whatever produces its facts. Since 0.24.0: clock and visited axes, per-occasion axes, `--relation` tables and the never-presented list in the calendar, and defs as written with `--expand`. Since 0.26.0: covered fallbacks and kind ladders in `lute beats`, fact-producer edges in `lute scenario --facts`, and counted rule premises in `knowledge`."
+description: "Three read-only views of a story chosen by occasions (dsl 0.23.0): `lute beats` prints each occasion's beat ladder with the checker's verdicts, `lute calendar` evaluates play's own eligibility over a grid of state values, and `lute scenario knowledge` traces every fact-guarded condition through the rules to whatever produces its facts. Since 0.24.0: clock and visited axes, per-occasion axes, `--relation` tables and the never-presented list in the calendar, and defs as written with `--expand`. Since 0.26.0: covered fallbacks and kind ladders in `lute beats`, fact-producer edges in `lute scenario graph --facts`, and counted rule premises in `knowledge`."
 ---
 ## Machine-readable output
 
@@ -14,7 +14,7 @@ Once a story is selected by [occasions](/tooling/play/) rather than read top to 
 
 All three are read-only. The normative text is §1 of the [0.23.0 proposal](https://github.com/journeyWorker/lute/blob/main/docs/proposals/scenario-dsl/0.23.0.md).
 
-Since dsl 0.26.0 the views follow a project several authors write at once: `lute beats` marks a fallback another beat always covers and lists a [kind beat](/tooling/play/#kind-targets) for every member it answers, [`lute scenario --facts`](#fact-edges-lute-scenario---facts) draws which scene's facts open which gate (progress an `after:` graph cannot see), and [`lute refs`](/tooling/cli/#refs) lists who gives what: every value of a directive attribute or reward target, with the documents that use it.
+Since dsl 0.26.0 the views follow a project several authors write at once: `lute beats` marks a fallback another beat always covers and lists a [kind beat](/tooling/play/#kind-targets) for every member it answers, [`lute scenario graph --facts`](#fact-edges-lute-scenario-graph---facts) draws which scene's facts open which gate (progress an `after:` graph cannot see), and [`lute refs`](/tooling/cli/#refs) lists who gives what: every value of a directive attribute or reward target, with the documents that use it.
 
 ## The example project
 
@@ -251,7 +251,7 @@ Exit **0** on success, **2** on an I/O failure or an unknown `--occasion`.
 ```console
 $ lute calendar --project <DIR> [--axis <path>=<lo>..<hi> | <path>=<a>,<b>,… | clock[=<d1>..<d2>]]…
                 [--occasion <OCCASION>]… [--occasion-axes <OCCASION>=<axis>[=<value>],…]… [--target <TARGET>]… [--relation <relation>]…
-                [--script <route.play.yaml> [--until <step>]] [--where <cel>]
+                [--script <route.play.yaml> [--until <step>]] [--filter <cel>]
                 [--json | --format csv]
 ```
 
@@ -263,7 +263,7 @@ Evaluate, for **every cell** of a grid of state values and every occasion column
 - `--target <TARGET>` (repeatable): the targets to raise a targeted occasion for; by default every target its beats name, not the rest of its declared [target domain](/tooling/play/#occasions), where no beat answers and every cell would read as a hole. A [kind beat](/tooling/play/#kind-targets) (dsl 0.26.0) names every member of its kind, so each member gets a column, and a cell offers it at that member's raise, after the member's own beats of its priority. When none of its beats names a target, the occasion gets a single column headed `(any)` (`<occasion>@(any)` in the lists below the grid), which only its untargeted beats answer. Each (occasion, target) pair is one column.
 - `--script <file>`: a play script every cell starts from. Each cell takes its **save** (`state:`, `facts:`, `visited:`, `presented:`, `quests:`, `entriesRead:`; [Starting from a save](/tooling/play/#starting-from-a-save)) and then its `steps:`, replayed exactly as `lute play` plays them. A save needs no steps. Without it, every cell starts from the declared defaults and the seed facts.
 - `--until <step>`: with `--script`, replay only the steps before this one, named by its 1-based number or its `label:`; the step itself is not played. See [Along a route](#along-a-route).
-- `--where <cel>`: keep only the cells where this condition holds; see [Dropping cells no run reaches](#dropping-cells-no-run-reaches).
+- `--filter <cel>`: keep only the cells where this condition holds; see [Dropping cells no run reaches](#dropping-cells-no-run-reaches).
 - `--json` / `--format csv`: machine-readable output instead of the grid.
 
 Over the town's first three days:
@@ -545,12 +545,12 @@ clock      placeVisit     dayStart (sequence)
 
 ### Dropping cells no run reaches
 
-Axes are independent, so their product holds combinations no run can reach. `--where <cel>` keeps only the cells where a condition holds (evaluated after the cell's values are written and its quests settle), and the header counts the rest. `ferry` completes only from day 3, so a completed ferry before then is not a state to plan for:
+Axes are independent, so their product holds combinations no run can reach. `--filter <cel>` keeps only the cells where a condition holds (evaluated after the cell's values are written and its quests settle), and the header counts the rest. `ferry` completes only from day 3, so a completed ferry before then is not a state to plan for:
 
 ```console
 $ lute calendar --project . --axis run.day=1..3 --axis quest.ferry.state=unset,active,complete \
-    --where "quest.ferry.state != 'complete' || run.day >= 3" --occasion dayStart
-calendar: . — 7 cell(s) (2 dropped by --where) × 1 column(s), from declared defaults
+    --filter "quest.ferry.state != 'complete' || run.day >= 3" --occasion dayStart
+calendar: . — 7 cell(s) (2 dropped by --filter) × 1 column(s), from declared defaults
 
 run.day  quest.ferry.state  dayStart (sequence)
 1        unset              day.bell
@@ -566,7 +566,7 @@ never eligible in any cell [bounded: …]: none
 eligible but never presented in any cell [bounded: …]: none
 ```
 
-`--where` is plain CEL: an `@def` call is not expanded there. A condition that does not parse is a usage error before anything is evaluated, and one that evaluates unknown at some cell (it reads a path that cell leaves undecided) is a usage error naming the cell, since a cell is never dropped, or kept, on a guess. `--json` counts the dropped cells as `pruned`.
+`--filter` is plain CEL: an `@def` call is not expanded there. A condition that does not parse is a usage error before anything is evaluated, and one that evaluates unknown at some cell (it reads a path that cell leaves undecided) is a usage error naming the cell, since a cell is never dropped, or kept, on a guess. `--json` counts the dropped cells as `pruned`.
 
 ### Undecided cells
 
@@ -594,7 +594,7 @@ An unknown `when` below the winner does not make a cell undecided: the winner is
 
 ### Machine-readable output
 
-`--json` emits where the cells start (`from`, the header's text), how many cells `--where` dropped (`pruned`), the axes, the columns, one record per cell, the never-eligible list, and the never-presented list (`neverPresented`, each with `beatenBy`). A column of a targeted occasion carries `target`, or `"anyTarget": true` for the `(any)` column. A cell's `results` hold one entry per column: `winner` (`null` on a `select: all` or `sequence` column, or when nothing is eligible), `presented` (the winner, or the whole offered or sequence list), `shadowed`, and, when a `when` evaluated unknown, `unknown` (`[{ id, reason }]`), with `"undecided": true` when that unknown decides the cell. A cell carries `notes` (a list) when its quest settle halted or moved an axis value:
+`--json` emits where the cells start (`from`, the header's text), how many cells `--filter` dropped (`pruned`), the axes, the columns, one record per cell, the never-eligible list, and the never-presented list (`neverPresented`, each with `beatenBy`). A column of a targeted occasion carries `target`, or `"anyTarget": true` for the `(any)` column. A cell's `results` hold one entry per column: `winner` (`null` on a `select: all` or `sequence` column, or when nothing is eligible), `presented` (the winner, or the whole offered or sequence list), `shadowed`, and, when a `when` evaluated unknown, `unknown` (`[{ id, reason }]`), with `"undecided": true` when that unknown decides the cell. A cell carries `notes` (a list) when its quest settle halted or moved an axis value:
 
 ```json
 {
@@ -649,7 +649,7 @@ $ lute calendar --project . --axis run.day=1..3
 
 Standard error adds `lute calendar: 1 of 9 document(s) failed to compile; refusing to evaluate the calendar`, and the exit is **1**.
 
-Every axis is validated before a cell is evaluated. An undeclared path, a value outside the path's type, an empty or non-integer range, an axis given twice, a quest path other than a status or an objective's `done`, an undeclared quest, a `holds(…)` over a derived or undeclared relation (or with a value other than `true`/`false`), a `--target` that none of the listed occasions takes, and a grid of more than **10,000 cells** are usage errors, as are an `--until` that names no step, a replay that halts, and a `--where` that does not parse or is unknown at some cell:
+Every axis is validated before a cell is evaluated. An undeclared path, a value outside the path's type, an empty or non-integer range, an axis given twice, a quest path other than a status or an objective's `done`, an undeclared quest, a `holds(…)` over a derived or undeclared relation (or with a value other than `true`/`false`), a `--target` that none of the listed occasions takes, and a grid of more than **10,000 cells** are usage errors, as are an `--until` that names no step, a replay that halts, and a `--filter` that does not parse or is unknown at some cell:
 
 ```console
 $ lute calendar --project . --axis run.slot=noon
@@ -667,7 +667,7 @@ Exit **0** on success, **1** when the project does not compile, **2** on an I/O 
 ## `lute scenario knowledge`
 
 ```console
-$ lute scenario --project <DIR> [--json] knowledge [--node <NODE>]
+$ lute scenario knowledge --project <DIR> [--node <NODE>] [--json]
 ```
 
 List every condition that queries a fact (`holds(…)`, `count(…)`, `countDistinct(…)`, or `validAt(…)`) in every guard slot (dsl 0.24.0): beat, entry and objective guards, line `when=`, `<choice when>`, `<when>` arm tests, `::jump`/`::set` `when`, `<on when>`, reward `when`, quest `start`/`fail`, and objective `until`. Conditions are grouped by document, each with its source line, and each queried atom is traced back to what can produce it. A derived atom is followed **through the rules**, with the rule head's variables bound to the atom's constants, so each premise is shown as the ground atom it needs; a base atom ends at its producers:
@@ -678,7 +678,7 @@ List every condition that queries a fact (`holds(…)`, `count(…)`, `countDist
 - **NO PRODUCER**: nothing asserts it, no seed fact, not reserved, no rule. The condition is waiting on content no one has written.
 
 ```console
-$ lute scenario --project . knowledge
+$ lute scenario knowledge --project .
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -725,7 +725,7 @@ Only the rules that can conclude the queried atom are followed: `dockBo` asks fo
 Every premise of a rule is traced beneath it. A `cel(…)` premise is a state condition the rules cannot decide ahead of time, so it names the paths it reads (`cel("run.slot == 'evening'") — state condition on run.slot, decided at run time`), and an entity-kind atom is a membership test, not a relation that lacks a producer. With the trust rule written `trusted(P) :- person(P), met(P), not rumor(P)`:
 
 ```console
-$ lute scenario --project . knowledge --node ferry.word
+$ lute scenario knowledge --project . --node ferry.word
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -742,7 +742,7 @@ project root: .
 Since dsl 0.26.0 §6 a rule body may count (`canPass(pier) :- count(hasItem(_)) >= 2`), and the count is traced like any premise: the facts it counts, with their producers beneath it:
 
 ```console
-$ lute scenario --project . knowledge --node pier.boat
+$ lute scenario knowledge --project . --node pier.boat
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -781,7 +781,7 @@ At most three defeating facts are printed per premise, then `… and N more defe
 `--node <NODE>` selects: a scene (every guard in it, such as `inn.again`), a bundle beat, an entry id (`dockBo`), a quest objective as `<quest>.<objective>` (`ferry.word`), `quest:<id>` for every objective of a quest, or `<scene>#<branch>.<choice>` for one choice's guard. With a scene `inn.ask` whose line and choice are fact-guarded:
 
 ```console
-$ lute scenario --project . knowledge --node inn.ask
+$ lute scenario knowledge --project . --node inn.ask
 project root: .
   knowledge (every fact-guarded condition, by document -> relations read -> producers):
 
@@ -803,11 +803,11 @@ project root: .
 `--node 'inn.ask#ask.ferry'` keeps only the choice. A node that names no fact-guarded condition is a usage error (exit 2), with a did-you-mean when one is close:
 
 ```console
-$ lute scenario --project . knowledge --node ferry.wrod
+$ lute scenario knowledge --project . --node ferry.wrod
 lute scenario knowledge: `--node ferry.wrod` names no fact-guarded condition (a scene, bundle beat, entry, `quest:<id>`, `<quest>.<objective>` or `<scene>#<branch>.<choice>`) — did you mean `ferry.word`?
 ```
 
-`--json` (given before the subcommand, like every `scenario` option) emits `{ "roots": [ { "root", "elements", "relations" } ] }`. Each element is `{ node, document, line?, for, conditions, reads }`: `for` lists the `--node` handles that select it (`["inn.ask", "inn.ask#ask.ferry"]`), `conditions` maps the slot (`when`, `done`, …) to its expanded text, and `reads` lists the atoms it queries, a negated read as `!present(ada, inn)`. `relations` maps each relation involved to `{ declared, derived, reserved, seedFacts, assertedBy, rules }`, each rule `{ rule, premises }`, where a premise is `{ relation, negated? }`, `{ entityKind }` for a kind atom, or `{ cel }` for a `cel(…)` premise (its condition text). `--format dot` is refused: the knowledge map is not a graph.
+`--json` emits `{ "roots": [ { "root", "elements", "relations" } ] }`. Each element is `{ node, document, line?, for, conditions, reads }`: `for` lists the `--node` handles that select it (`["inn.ask", "inn.ask#ask.ferry"]`), `conditions` maps the slot (`when`, `done`, …) to its expanded text, and `reads` lists the atoms it queries, a negated read as `!present(ada, inn)`. `relations` maps each relation involved to `{ declared, derived, reserved, seedFacts, assertedBy, rules }`, each rule `{ rule, premises }`, where a premise is `{ relation, negated? }`, `{ entityKind }` for a kind atom, or `{ cel }` for a `cel(…)` premise (its condition text). `--format dot` is refused: the knowledge map is not a graph.
 
 `lute scenario envelope` words its Facts rows the same way (`works/2 (producible) — seed facts works(bo, dock)`, `arrived/1 (producible) — reserved — the engine asserts it`, `trusted/1 (producible) — derived by 1 rule`), and [`lute lore`](/tooling/cli/#lore) ends with a Derived section built from the same traces: each conclusion the rules can reach, the rule instance and evidence behind it, and the conditions it gates.
 
@@ -815,10 +815,10 @@ Exit **0** on success, **2** on an I/O failure or an unmatched `--node`.
 
 ### What the scenario graph leaves out
 
-The [scenario graph](/connectivity/scene-graph/) draws only prerequisites that connectivity analyzes. A quest's edges come from its `follows=`, its subquest tree, the anchoring conjuncts of its `start`, and the `::accept`s that take it up (dsl 0.24.0 §2, 0.25.0 §4); see [Quests & scenes](/language/quests-and-scenes/#quest). The bare `lute scenario` view says what it therefore did not draw. Take a lighthouse: a quest `relight` with `start="entry.keeperLog.everRead && visited('arrival')"` and two subquests, `oil` and `wick`; a `salvage` quest the engine accepts from a board (`accept="external"`); a `lostDog` quest only a test accepts; two keeper beats, `greeting` with `after="visited('arrival')"` and `warning` gated by `when="visited('keeper.greeting')"`; and a scene `farewell` with `after: completed("salvage")`:
+The [scenario graph](/connectivity/scene-graph/) draws only prerequisites that connectivity analyzes. A quest's edges come from its `follows=`, its subquest tree, the anchoring conjuncts of its `start`, and the `::accept`s that take it up (dsl 0.24.0 §2, 0.25.0 §4); see [Quests & scenes](/language/quests-and-scenes/#quest). The `lute scenario graph` view says what it therefore did not draw. Take a lighthouse: a quest `relight` with `start="entry.keeperLog.everRead && visited('arrival')"` and two subquests, `oil` and `wick`; a `salvage` quest the engine accepts from a board (`accept="external"`); a `lostDog` quest only a test accepts; two keeper beats, `greeting` with `after="visited('arrival')"` and `warning` gated by `when="visited('keeper.greeting')"`; and a scene `farewell` with `after: completed("salvage")`:
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(arrival), scene(farewell), beat(keeper.warning), entry(keeperLog)
@@ -845,10 +845,10 @@ project root: .
 
 `relight` is anchored by its `start` conjuncts, so it needs no `follows=`, and `oil` and `wick` hang off it by `[subquest]` edges. `keeper.greeting` is ordered by its own `after=`; `keeper.warning` reads the same kind of fact in its `when`, which gates it but orders nothing, so it is listed with the `after=` to write. `salvage` and `lostDog` are on no edge, so the `completed("salvage")` in `farewell`'s `after:` is not drawn either, and an objective's `visited()` read is a condition, never an anchor.
 
-`--json` carries the unanchored nodes as `unanchored` on the root, the beat hints as `unanchoredHints` (node → hint), and the undrawn references as `omitted`, each `{ from, kind, quest }` for a `completed`/`active` reference or `{ from, kind: "visited", scene, slot }` for a quest's `visited()` read. `lute scenario --project . reach --node quest:relight` lists the quest's anchors (`anchors`, each `{ kind, from }`, in JSON):
+`--json` carries the unanchored nodes as `unanchored` on the root, the beat hints as `unanchoredHints` (node → hint), and the undrawn references as `omitted`, each `{ from, kind, quest }` for a `completed`/`active` reference or `{ from, kind: "visited", scene, slot }` for a quest's `visited()` read. `lute scenario reach --project . --node quest:relight` lists the quest's anchors (`anchors`, each `{ kind, from }`, in JSON):
 
 ```console
-$ lute scenario --project . reach --node quest:relight
+$ lute scenario reach --project . --node quest:relight
 project root: .
 reach quest(relight):
   verdict: Reachable — a satisfiable route exists under your declared routes.
@@ -860,24 +860,24 @@ reach quest(relight):
     - entry(keeperLog): Reachable — a satisfiable route exists under your declared routes.
 ```
 
-Lore entries join the graph only as the source of a quest's `start` anchor, `entry(<id>)`. Bundle beats are always nodes: a beat without `after=` is an entry node, and one with `after=` is the dependent of the edges it draws. `lute scenario --project . reach --node keeper.greeting` (or `reach --node beat:keeper.greeting`) prints the file that declares it with its `on`, `target` and `when`; see [The scene graph](/connectivity/scene-graph/#bundle-beats).
+Lore entries join the graph only as the source of a quest's `start` anchor, `entry(<id>)`. Bundle beats are always nodes: a beat without `after=` is an entry node, and one with `after=` is the dependent of the edges it draws. `lute scenario reach --project . --node keeper.greeting` (or `reach --node beat:keeper.greeting`) prints the file that declares it with its `on`, `target` and `when`; see [The scene graph](/connectivity/scene-graph/#bundle-beats).
 
-### Fact edges (`lute scenario --facts`)
+### Fact edges (`lute scenario graph --facts`)
 
 ```console
-$ lute scenario --project <DIR> [--format text|dot | --json] --facts
+$ lute scenario graph --project <DIR> [--format text|dot | --json] --facts
 ```
 
 Progress in a collecting game is gated by facts, not by visits: a gym opens on a badge, a tower on a lens. Those gates draw no `after:` edge, so the bare graph puts every gym in layer 0. `--facts` (dsl 0.26.0 §8) adds a **fact edge** `producer -> reader [fact]` wherever a scene's, beat's or quest's gate (its `when:` or `start=`) reads `holds(F)` and the producer asserts `F`; when `F` is derived, the edge runs from whatever asserts a fact the deriving rule needs and names the rule's conclusion, `[hasItem(goodRod), via canPass(pier)]`. The layers are then drawn over the fact edges too, wherever one closes no cycle, so what a fact unlocks sits below what gives it. Wren's scene gives a rod (`::assert{hasItem(goodRod)}`); the lake reads `holds('hasItem', ['goodRod'])`, and the boat reads `holds('canPass', ['pier'])`, which the rule `canPass(pier) :- hasItem(goodRod)` derives:
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(pier.boat), scene(pier.lake), scene(wren.talk)
   edges (prerequisite -> dependent) [atom kind(s)]:
     (none)
-$ lute scenario --project . --facts
+$ lute scenario graph --project . --facts
 project root: .
   topological layers (after: and fact edges):
     layer 0: scene(wren.talk)
@@ -905,6 +905,6 @@ The overviews read the same beat table an engine does. Since 0.23.0, a beat row 
 
 `calendar` cell results and aggregate rows carry `evidence`; bounded
 aggregates also carry their finite `scope` (axes, product, seed, and any
-`--where` filter). A calendar result is therefore bounded to the evaluated
+`--filter` filter). A calendar result is therefore bounded to the evaluated
 grid, not a claim about all runtime states. `scenario`, `beats`, `play`, and
 `test` expose the same evidence vocabulary in JSON.

@@ -43,7 +43,7 @@ alternatives are simply two edges out of the same prerequisite. Both land in the
 layer, and both are `Reachable`:
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(x.s01ep01)
@@ -60,10 +60,10 @@ unlock, and both stay unlocked. If your story needs the *choice* to matter, that
 
 ## Viewing the graph
 
-`lute scenario --project <DIR>` prints the assembled node/edge graph as deterministic topological waves, per resolved project root. This is the whole-graph view, without any centralized edge-manifest file to keep in sync with frontmatter.
+`lute scenario graph --project <DIR>` prints the assembled node/edge graph as deterministic topological waves, per resolved project root. This is the whole-graph view, without any centralized edge-manifest file to keep in sync with frontmatter.
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(narrator.s01ep01)
@@ -77,7 +77,7 @@ project root: .
     quest(findkai) -> scene(narrator.s01ep03) [completed]
 ```
 
-A quest joins the graph by declaring `follows` (even `follows=""`; graph metadata only, which never gates the quest), or through its anchors: the `::accept`s that take it up (`[accept]`, dsl 0.24.0 §2; since 0.53 an accept-driven quest keeps them beside a declared `follows`, which is then ordering metadata and never its entry route, so its [envelope](/connectivity/envelopes/#quest-addressing) stays the defaults-only table), and, when it declares no `follows`, its parent quest (`[subquest]`, dsl 0.25.0 §4) and the `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` conjuncts of its `start` (`[start]`, dsl 0.25.0 §4; an entry becomes the node `entry(X)`). See [Quests & scenes](/language/quests-and-scenes/#quest). A quest with none of these is listed as unanchored; it is still addressable by `lute scenario --project <DIR> envelope --node quest:<id>`, but contributes no edges.
+A quest joins the graph by declaring `follows` (even `follows=""`; graph metadata only, which never gates the quest), or through its anchors: the `::accept`s that take it up (`[accept]`, dsl 0.24.0 §2; since 0.53 an accept-driven quest keeps them beside a declared `follows`, which is then ordering metadata and never its entry route, so its [envelope](/connectivity/envelopes/#quest-addressing) stays the defaults-only table), and, when it declares no `follows`, its parent quest (`[subquest]`, dsl 0.25.0 §4) and the `visited(…)` / `entry.X.everRead` / `quest.Y.state == …` conjuncts of its `start` (`[start]`, dsl 0.25.0 §4; an entry becomes the node `entry(X)`). See [Quests & scenes](/language/quests-and-scenes/#quest). A quest with none of these is listed as unanchored; it is still addressable by `lute scenario envelope --project <DIR> --node quest:<id>`, but contributes no edges.
 
 ### Edge kinds
 
@@ -96,7 +96,7 @@ A directive or reward kind can declare that the host raises an occasion in answe
 - **Sources.** A raise comes from the scene whose shots contain the call, the lore bundle beat whose body contains it, or the quest whose body contains it or that grants the reward. A call in a lore entry's body is a raise (it counts for `E-RAISES-TARGET` and `W-OCCASION-NEVER-RAISED`) but anchors nothing, as an entry's `::accept` anchors nothing. A call inside a component body counts at each `::use` site.
 - **Which answerer a raise reaches.** One rule serves the anchors, `W-OCCASION-NEVER-RAISED` and `E-RAISES-TARGET`'s "no scene or beat answers it": the raise names the answerer's `on:` occasion, and the occasion is untargeted, or the answerer declares no `target:` (it answers every target), or the raise's target is `occasion.target` (it stands for every answerer), or its static target equals the answerer's `target:`.
 - **The anchor.** A scene or bundle beat that answers a `raisedBy: declared` occasion, declares no `after:`, and has at least one raise source that is a graph node gets one anchor with every reaching source as an alternative. A node that declares `after:` keeps `after:` as its declared route, and no `[raises]` edge is drawn to it.
-- **The edge.** It is drawn `source -> answerer`: `lute scenario` text prints `scene(intro) -> scene(chapter2) [raises]`, `--json` gives `"kinds": ["raises"]`, and `--format dot` draws a solid edge labelled `raises`. `lute scenario reach` follows it and prints the anchor as `[raises] quest(finale) || scene(lock)`, and the `scenario` node envelope names the raise (`` raised by `::playScene` in scene `intro` ``). Since 0.52 (#210) [`lute impact`](/tooling/cli/#impact) follows `[raises]` and `[accept]` edges too: a `raises` link is `proven` when a raise site behind it has a static target and `heuristic` when every site reads `occasion.target`, and an `accepts` link is `proven`. An edge that would close a cycle is not drawn, so a scene that raises its own occasion again is never `E-CONN-CYCLE`; since that edge's source may then be ordered after the node it anchors, reachability repeats to a fixed point in that case.
+- **The edge.** It is drawn `source -> answerer`: `lute scenario graph` text prints `scene(intro) -> scene(chapter2) [raises]`, `--json` gives `"kinds": ["raises"]`, and `--format dot` draws a solid edge labelled `raises`. `lute scenario reach` follows it and prints the anchor as `[raises] quest(finale) || scene(lock)`, and the `scenario` node envelope names the raise (`` raised by `::playScene` in scene `intro` ``). Since 0.52 (#210) [`lute impact`](/tooling/cli/#impact) follows `[raises]` and `[accept]` edges too: a `raises` link is `proven` when a raise site behind it has a static target and `heuristic` when every site reads `occasion.target`, and an `accepts` link is `proven`. An edge that would close a cycle is not drawn, so a scene that raises its own occasion again is never `E-CONN-CYCLE`; since that edge's source may then be ordered after the node it anchors, reachability repeats to a fixed point in that case.
 
 A declared raise is a host promise, not a proof, so it is a **may-edge** and no Must or guaranteed claim rests on it:
 
@@ -118,7 +118,7 @@ A lore document's [bundle beats](/tooling/play/#bundle-beats) (dsl 0.23.0) are n
 ```
 
 ```console
-$ lute scenario --project .
+$ lute scenario graph --project .
 project root: .
   topological layers:
     layer 0: scene(narrator.s01ep01), beat(harbor.porter)
@@ -137,7 +137,7 @@ project root: .
 The `visited()` in its `when` draws no edge: a `when` is a runtime condition, not a prerequisite. Since dsl 0.25.0 the bare view therefore lists the beat as unanchored, with the `after=` that would order it (`unanchoredHints` in the `--json` report). In the `--json` report the node's `kind` is `beat` (its `prereq` is `null`), and with `--format dot` it is drawn `shape=note`. `lute scenario reach --node` and `lute scenario envelope --node` take its canonical id, bare or as `beat:<id>`, and `reach` names where the beat is declared and what selects it:
 
 ```console
-$ lute scenario --project . reach --node harbor.porter
+$ lute scenario reach --project . --node harbor.porter
 project root: .
 reach beat(harbor.porter):
   verdict: Reachable — a satisfiable route exists under your declared routes.

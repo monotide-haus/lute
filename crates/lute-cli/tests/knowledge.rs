@@ -108,9 +108,9 @@ fn knowledge_covers_every_guard_slot_grouped_by_document() {
     // fact-guarded node: `--for` exited 2.
     let s = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inquiry.report",
     ]);
@@ -133,9 +133,9 @@ fn knowledge_covers_every_guard_slot_grouped_by_document() {
     // One choice by `<scene>#<branch>.<choice>`.
     let one = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inquiry.report#fate.ada",
     ]);
@@ -148,9 +148,9 @@ fn knowledge_covers_every_guard_slot_grouped_by_document() {
     // Quest `start`/`fail` are guard slots too.
     let q = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "quest:case",
     ]);
@@ -170,9 +170,9 @@ fn knowledge_covers_every_guard_slot_grouped_by_document() {
 
     let miss = lute(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inquiry.report#fate.adda",
     ]);
@@ -190,9 +190,9 @@ fn knowledge_propagates_constants_into_negations_and_says_whether_they_can_be_de
     let d = dir.to_str().unwrap();
     let s = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inquiry.report",
     ]);
@@ -241,9 +241,9 @@ fn a_defeater_lists_every_derivation_route() {
     write(&dir, "world.schema.yaml", &schema);
     let s = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         dir.to_str().unwrap(),
-        "knowledge",
         "--node",
         "inquiry.report",
     ]);
@@ -260,7 +260,7 @@ fn a_defeater_lists_every_derivation_route() {
 fn knowledge_prints_a_derived_tree_once_and_references_it() {
     let dir = inquiry("once");
     let d = dir.to_str().unwrap();
-    let s = ok(&["scenario", "--project", d, "knowledge"]);
+    let s = ok(&["scenario", "knowledge", "--project", d]);
     // Before, every guard re-derived `alibied(tobias)` (4 guards read it).
     assert_eq!(
         s.matches("rule: alibied(S) :- saw(W, S), not liar(W)")
@@ -274,9 +274,9 @@ fn knowledge_prints_a_derived_tree_once_and_references_it() {
     );
     let scene = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         d,
-        "knowledge",
         "--node",
         "inquiry.report",
     ]);
@@ -392,9 +392,9 @@ fn envelope_names_producers_in_the_knowledge_words() {
     let d = dir.to_str().unwrap();
     let s = ok(&[
         "scenario",
+        "envelope",
         "--project",
         d,
-        "envelope",
         "--node",
         "inquiry.report",
     ]);
@@ -446,7 +446,7 @@ fn knowledge_reads_an_entity_kind_premise_as_membership_and_lists_cel_premises()
         "---\nkind: scene\nid: s\non: tick\nwhen: \"holds('ready', ['sol']) || holds('plain', ['ines'])\"\n---\n\n## S\n\n@narrator: Ready.\n",
     );
     let dir = d.to_str().unwrap();
-    let s = ok(&["scenario", "--project", dir, "knowledge", "--node", "s"]);
+    let s = ok(&["scenario", "knowledge", "--project", dir, "--node", "s"]);
     assert!(!s.contains("undeclared relation"), "{s}");
     assert!(
         s.contains("suitor(sol) — entity kind `suitor`; sol is a member\n"),
@@ -475,10 +475,10 @@ fn knowledge_reads_an_entity_kind_premise_as_membership_and_lists_cel_premises()
 
     let out = lute(&[
         "scenario",
+        "knowledge",
         "--project",
         dir,
         "--json",
-        "knowledge",
         "--node",
         "s",
     ]);
@@ -537,9 +537,9 @@ fn a_kind_bound_negated_premise_names_its_defeater() {
     let dir = d.to_str().unwrap();
     let s = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         dir,
-        "knowledge",
         "--node",
         "festival",
     ]);
@@ -571,9 +571,9 @@ fn a_wildcard_query_names_the_facts_producers() {
     );
     let s = ok(&[
         "scenario",
+        "knowledge",
         "--project",
         dir.to_str().unwrap(),
-        "knowledge",
         "--node",
         "inquiry.any",
     ]);

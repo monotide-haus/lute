@@ -110,7 +110,7 @@ fn a_two_quest_start_cycle_is_an_error_with_both_edges_drawn() {
     );
     assert_eq!(out.matches("E-QUEST-START-CYCLE").count(), 1, "{out}");
 
-    let (_, out) = run(&dir, &["scenario", "--project", "."]);
+    let (_, out) = run(&dir, &["scenario", "graph", "--project", "."]);
     assert!(
         out.contains("    quest(cycA) -> quest(cycB) [start]\n"),
         "{out}"
@@ -134,9 +134,9 @@ fn a_two_quest_start_cycle_is_an_error_with_both_edges_drawn() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
             "--node",
             "quest:cycA",
         ],
@@ -147,16 +147,16 @@ fn a_two_quest_start_cycle_is_an_error_with_both_edges_drawn() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
             "--node",
             "quest:after",
         ],
     );
     assert!(out.contains(&format!("  verdict: {reason}")), "{out}");
 
-    let (_, graph) = json(&dir, &["scenario", "--project", ".", "--json"]);
+    let (_, graph) = json(&dir, &["scenario", "graph", "--project", ".", "--json"]);
     let nodes = graph["roots"][0]["nodes"].as_array().unwrap();
     let start_cycle: Vec<&str> = nodes
         .iter()
@@ -164,7 +164,10 @@ fn a_two_quest_start_cycle_is_an_error_with_both_edges_drawn() {
         .map(|n| n["id"].as_str().unwrap())
         .collect();
     assert_eq!(start_cycle, ["quest(cycA)", "quest(cycB)"], "{graph}");
-    let (_, dot) = run(&dir, &["scenario", "--project", ".", "--format", "dot"]);
+    let (_, dot) = run(
+        &dir,
+        &["scenario", "graph", "--project", ".", "--format", "dot"],
+    );
     assert_eq!(dot.matches("class=\"startCycle\"").count(), 2, "{dot}");
 }
 
@@ -192,7 +195,7 @@ fn an_externally_entered_cycle_is_no_deadlock_in_either_order() {
         let (code, out) = run(&dir, &["check", "--project", "."]);
         assert_eq!(code, 0, "{name}: {out}");
         assert!(!out.contains("E-QUEST-START-CYCLE"), "{name}: {out}");
-        let (_, out) = run(&dir, &["scenario", "--project", "."]);
+        let (_, out) = run(&dir, &["scenario", "graph", "--project", "."]);
         assert!(
             out.contains("    quest(cycA) -> quest(cycB) [start]\n"),
             "{name}: {out}"
@@ -206,7 +209,7 @@ fn an_externally_entered_cycle_is_no_deadlock_in_either_order() {
         for node in ["quest:cycA", "quest:cycB"] {
             let (_, out) = run(
                 &dir,
-                &["scenario", "--project", ".", "reach", "--node", node],
+                &["scenario", "reach", "--project", ".", "--node", node],
             );
             assert!(
                 out.contains("  verdict: Reachable — a satisfiable route exists"),
@@ -246,7 +249,7 @@ fn a_start_that_reads_its_own_quest_is_an_error_and_never_reachable() {
     assert_eq!(out.matches("E-QUEST-START-SELF").count(), 1, "{out}");
     assert!(!out.contains("E-QUEST-START-CYCLE"), "{out}");
 
-    let (_, out) = run(&dir, &["scenario", "--project", "."]);
+    let (_, out) = run(&dir, &["scenario", "graph", "--project", "."]);
     assert!(
         out.contains("    quest(locked) -> quest(locked) [start]\n"),
         "{out}"
@@ -255,9 +258,9 @@ fn a_start_that_reads_its_own_quest_is_an_error_and_never_reachable() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
             "--node",
             "quest:locked",
         ],
@@ -272,9 +275,9 @@ fn a_start_that_reads_its_own_quest_is_an_error_and_never_reachable() {
         &dir,
         &[
             "scenario",
+            "reach",
             "--project",
             ".",
-            "reach",
             "--node",
             "quest:next",
         ],
@@ -383,7 +386,7 @@ fn constraint_verdicts_carry_subject_and_reason_and_agree_with_reach() {
     assert_eq!(
         out,
         "first-reachable: reachable holds [proven]\nfirst-completes: completable unknown \
-         [unknown]\n  reason: no play or test script was run (--all-scripts / --script)\n"
+         [unknown]\n  reason: no play or test script was run (--all-scripts / --scripts)\n"
     );
     let answer = support::answer(&spawn(&lone, &["constraints", "--project", ".", "--json"]));
     assert_eq!(answer["meta"]["schemaVersion"], "1.0");
@@ -534,7 +537,7 @@ fn declaration_and_alternative_order_change_nothing() {
             .iter()
             .map(|l| l.split("] ").nth(1).unwrap().to_string())
             .collect();
-        let (_, graph) = run(&dir, &["scenario", "--project", "."]);
+        let (_, graph) = run(&dir, &["scenario", "graph", "--project", "."]);
         let reach: Vec<String> = ["p", "q", "r", "s"]
             .iter()
             .map(|q| {
@@ -542,9 +545,9 @@ fn declaration_and_alternative_order_change_nothing() {
                     &dir,
                     &[
                         "scenario",
+                        "reach",
                         "--project",
                         ".",
-                        "reach",
                         "--node",
                         &format!("quest:{q}"),
                     ],
@@ -654,7 +657,7 @@ fn a_lifecycle_unreachable_scene_is_no_way_in() {
         lines[0].contains("quest(cycA) -[start]-> quest(cycB) -[start]-> quest(cycA)"),
         "{out}"
     );
-    let (_, graph) = run(&dir, &["scenario", "--project", "."]);
+    let (_, graph) = run(&dir, &["scenario", "graph", "--project", "."]);
     assert!(
         graph.contains(
             "(unlayered -- part of a start cycle, E-QUEST-START-CYCLE): quest(cycA), quest(cycB)"
@@ -688,7 +691,7 @@ fn a_lifecycle_unreachable_quest_is_no_way_in() {
         lines[0].contains("quest(a) -[start]-> quest(b) -[start]-> quest(a)"),
         "{out}"
     );
-    let (_, graph) = run(&dir, &["scenario", "--project", "."]);
+    let (_, graph) = run(&dir, &["scenario", "graph", "--project", "."]);
     assert!(
         graph.contains(
             "(unlayered -- part of a start cycle, E-QUEST-START-CYCLE): quest(a), quest(b)"
@@ -716,7 +719,7 @@ fn a_fact_edge_along_a_back_edge_is_not_layered() {
         ],
     );
     std::fs::write(dir.join("schema/world.schema.yaml"), schema).unwrap();
-    let (code, out) = run(&dir, &["scenario", "--project", ".", "--facts"]);
+    let (code, out) = run(&dir, &["scenario", "graph", "--project", ".", "--facts"]);
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
@@ -724,7 +727,10 @@ fn a_fact_edge_along_a_back_edge_is_not_layered() {
         ),
         "{out}"
     );
-    let (_, report) = json(&dir, &["scenario", "--project", ".", "--facts", "--json"]);
+    let (_, report) = json(
+        &dir,
+        &["scenario", "graph", "--project", ".", "--facts", "--json"],
+    );
     let edge = report["roots"][0]["factEdges"]
         .as_array()
         .unwrap()

@@ -132,6 +132,7 @@ jobs:
                 package.json bun.lock tsconfig.base.json \
                 .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
                 docs/rust-coding-rules/rust-coding-rules.json \
+                docs/cli-vocabulary docs/design/cli-commands.tsv docs/design/cli-grammar.md \
                 schemas ':(exclude)schemas/docs' \
                 conformance/session conformance/atip \
                 tree-sitter-lute/queries editors/nvim/queries \
@@ -201,6 +202,7 @@ jobs:
                 package.json bun.lock tsconfig.base.json \
                 .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
                 docs/rust-coding-rules/rust-coding-rules.json \
+                docs/cli-vocabulary docs/design/cli-commands.tsv docs/design/cli-grammar.md \
                 schemas ':(exclude)schemas/docs' \
                 conformance/session conformance/atip \
                 tree-sitter-lute/queries editors/nvim/queries \
@@ -571,17 +573,22 @@ jobs:
         working-directory: tree-sitter-lute
         run: bun test test/json_schema.test.js
 
-      # The public claim `ATIP 2.0 CLI L0` (README.md, dsl 0.54.0): the
-      # published checker, from the public registry, against this binary.
-      # Its fixture carries the error registry, which a unit test of
-      # `lute-cli` keeps equal to the codes the CLI can emit.
-      - name: ATIP 2.0 CLI L0 gate (public checker vs this binary)
+      # The public claim `ATIP 2.0 CLI L1`: the published checker, from the
+      # public registry, against this binary. Its fixture carries the error
+      # registry, which a unit test of `lute-cli` keeps equal to the codes
+      # the CLI can emit.
+      - name: ATIP 2.0 CLI L1 gate (public checker vs this binary)
         run: |
-          npm install --prefix "$RUNNER_TEMP/atip-check" --ignore-scripts --no-audit --no-fund @monotide/atip-check@0.11.0
+          npm install --prefix "$RUNNER_TEMP/atip-check" --ignore-scripts --no-audit --no-fund @monotide/atip-check@0.30.0
           "$RUNNER_TEMP/atip-check/node_modules/.bin/atip" check \
             --bin "$PWD/target/debug/lute" \
             --fixture conformance/atip/atip.fixture.json \
-            --level L0 --deep
+            --level L1 --deep
+
+      - name: CLI design check (pack-cli-design)
+        uses: monotide-haus/ci/actions/pack-check@18087e88caf2cb769d6ea5b1df4717ca89774bf9 # v1.15.0
+        with:
+          pack: cli-design
 
       - name: nvim query mirror gate (editors/nvim vs tree-sitter-lute queries)
         run: python3 scripts/check-nvim-query-sync.py

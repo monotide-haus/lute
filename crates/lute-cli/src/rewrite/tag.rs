@@ -17,7 +17,7 @@ pub struct TagOptions<'a> {
     /// The dangerous mode: renumber every line `code`.
     pub renumber: bool,
     /// With `renumber`: write (0.47.2's `--force`); else preview.
-    pub commit: bool,
+    pub apply: bool,
     /// Write nothing; exit `1` when a file would change.
     pub check: bool,
     pub json: bool,
@@ -86,7 +86,7 @@ impl TagFile {
 ///
 /// `--renumber` renumbers instead ([`lute_check::retag_document`]): every
 /// line's code is rewritten in clean document order — a drafting tool, so it
-/// previews by default and writes only with `--commit` (0.47.2's `--force`).
+/// previews by default and writes only with `--apply`.
 /// Refused when frontmatter declares `codesLocked:` (published codes are
 /// `lineId`/`voiceKey` identity; renumbering severs the localization/voice
 /// join; missing component instance keys are still added) or when the
@@ -99,8 +99,8 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
     if let Err(err) = require_readable(&files) {
         return envelope::fail(err);
     }
-    let write_files = !opts.check && (!opts.renumber || opts.commit);
-    let preview = opts.renumber && !opts.commit;
+    let write_files = !opts.check && (!opts.renumber || opts.apply);
+    let preview = opts.renumber && !opts.apply;
     let mut worst = Outcome::Unchanged;
     let mut failure: Option<CliError> = None;
     let mut records: Vec<TagFile> = Vec::new();
@@ -158,7 +158,7 @@ pub fn run_tag(opts: &TagOptions<'_>) -> ExitCode {
         if opts.renumber {
             out(&format!(
                 "lute: would renumber {units} line(s) in {changed} of {total} file(s); \
-                 pass --commit to apply"
+                 pass --apply to apply"
             ));
         } else if !single {
             out(&format!(

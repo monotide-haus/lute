@@ -4,13 +4,13 @@ description: "Wiring Lute into an AI authoring pipeline: trusted permission-prof
 ---
 ## Machine-readable CLI contract
 
-With `--json` before any `--`, every command prints one line of JSON on stdout, `{ok, data | error, meta}`, and leaves stderr empty. `lute` conforms to `ATIP 2.0 CLI L0`, so a harness that already speaks the public [ATIP](https://github.com/journeyWorker/atip) contract needs no lute-specific parser. Branch on the exit status:
+With `--json` before any `--`, every command prints one line of JSON on stdout, `{ok, data | error, meta}`, and leaves stderr empty. `lute` conforms to `ATIP 2.0 CLI L1`, so a harness that already speaks the public [ATIP](https://github.com/journeyWorker/atip) contract needs no lute-specific parser. Every operation also accepts `--input <JSON|FILE|->` (inline JSON object, UTF-8 file, or `-` for stdin) and merges it with disjoint CLI flags (`INPUT_CONFLICT` on overlap). Branch on the exit status:
 
 - **0**: read the report in `data`.
 - **1**: the command ran and the answer is negative. `error.code` says which (`CHECK_FAILED`, `TRACE_INCOMPLETE`) and `data` holds the report when there is one.
 - **2**: the call was refused and nothing changed. `error.code`, `error.reason` and `error.field` say what to correct, and `error.expected`, `error.suggestions` and `error.hint` say how.
 
-Notes that text mode prints on stderr are in `meta.warnings`. `lute schema --json` lists the commands and `lute schema <command> --json` describes one, with its arguments and outputs. The [CLI reference](/tooling/cli/#machine-readable-output) defines every member and lists every code. Field paths in this guide, such as `files[]`, are inside `data`.
+Notes that text mode prints on stderr are in `meta.warnings`. `lute schema --json` serves the ATIP 2.0 CLI L1 catalog (operations, collections, input/output JSON Schemas, effect/idempotency metadata, and error/warning registries), and `lute schema <command> --json` describes one operation in detail. The [CLI reference](/tooling/cli/#machine-readable-output) defines every member and lists every code. Field paths in this guide, such as `files[]`, are inside `data`.
 
 Lute can be driven by a model or any other authoring tool, but the tool never becomes an authority. A harness reads exit codes and JSON, never prose, while the host independently selects the project and [capability-permission ceiling](/tooling/capability-permissions/). A working loop is: **trusted context in → generate → check under the same ceiling → promote → tag**. Lute itself makes no AI or remote service call.
 
@@ -252,7 +252,7 @@ $ lute diff /tmp/drowned-crown-before /tmp/drowned-crown --json
 positional and must not be invented or renumbered. Copy `data.projectRevision` and
 the file revisions from context into the patch base. Review `data.diff.changes`, then
 apply the same patch without `--dry-run`; replay with the project's own test,
-play, or trace scripts. `--max-items <N>`, `--script <FILE>` (a script file, or a directory selecting every script under it) and `--all-scripts` (every play and test script of the project) belong to the `--node` report. `context --at <file>:<line>:<column>` does not use them: its result is the complete completion set at the cursor.
+play, or trace scripts. `--max-items <N>`, `--scripts <FILE>` (a script file, or a directory selecting every script under it) and `--all-scripts` (every play and test script of the project) belong to the `--node` report. `context --at <file>:<line>:<column>` does not use them: its result is the complete completion set at the cursor.
 Lute is a deterministic CLI boundary, not a chat application or MCP server.
 
 ## The patch request (0.47)

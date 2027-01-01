@@ -528,7 +528,7 @@ pub(crate) const CODES: &[Code] = &[
     },
     Code {
         code: "E-RESERVED-NAME",
-        summary: "A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute --explain E-RESERVED-NAME` lists every reserved name.",
+        summary: "A declared name is one the language keeps for itself: a state root naming an entity member, def or season, `unset`/`true`/`false`/`null`/`_` naming a member, `none` or a CEL literal naming an id, a CEL keyword in a state path or id that becomes one, a CEL call or rule word naming a relation, `narrator` in `cast:`, or a number in a member list. The name would be read as that word where it is used. The message names a replacement; `lute explain E-RESERVED-NAME` lists every reserved name.",
         spec: &["dsl 0.28.0 §1"],
     },
     Code {

@@ -564,9 +564,9 @@ fn envelope_possible_lists_only_what_is_not_guaranteed() {
     );
     let out = lute(&[
         "scenario",
+        "envelope",
         "--project",
         dir.to_str().unwrap(),
-        "envelope",
         "--node",
         "b.s01ep01",
     ]);
@@ -602,7 +602,7 @@ fn scenario_and_test_survive_a_closed_stdout() {
         "file: a.lute\nexpect:\n  end: complete\n",
     );
     for args in [
-        vec!["scenario", "--project", dir.to_str().unwrap()],
+        vec!["scenario", "graph", "--project", dir.to_str().unwrap()],
         vec!["test", "--project", dir.to_str().unwrap()],
         vec!["lore", "--project", dir.to_str().unwrap()],
     ] {
