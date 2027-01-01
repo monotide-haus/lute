@@ -310,7 +310,7 @@ jobs:
           mapfile -t doc <<<"$DOC"
           cargo test "${doc[@]}" --doc --locked
       - name: Upload the test list
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rust-tests-${{ matrix.part }}
           path: ${{ runner.temp }}/rust-tests/
@@ -349,7 +349,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the test lists
         if: needs.rust-plan.outputs.run == 'true' && needs.rust-plan.outputs.tests != '[]'
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: rust-tests-*
           merge-multiple: true
@@ -464,7 +464,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Reuse a build of the same sources
         id: built
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             target/debug/lute
@@ -485,7 +485,7 @@ jobs:
           cargo build --locked -q -p lute-cli
           cargo build --locked -q -p lute-manifest --example json_schema_check
       - name: Upload the build
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lute-dev
           path: |
@@ -504,7 +504,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Reuse a build of the same sources
         id: built
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             packages/runtime/src/wasm/
@@ -534,7 +534,7 @@ jobs:
         working-directory: packages/runtime
         run: bun run wasm:build && bun run wasm:build:test-panic
       - name: Upload the build
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lute-wasm
           path: |
@@ -663,7 +663,7 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install --profile minimal
       - name: Cache Cargo registry
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.cargo/registry/index/
@@ -889,7 +889,7 @@ jobs:
       # The page as each failed test left it.
       - name: Upload failure screenshots
         if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: player-browser-${{ matrix.suite }}
           path: packages/player-web/.vitest/attachments/failure-screenshots/
@@ -934,7 +934,7 @@ jobs:
 
       - name: Upload E2E screenshots and traces
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: player-e2e-results-${{ matrix.part }}
           path: packages/player-web/test-results/
