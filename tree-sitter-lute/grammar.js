@@ -468,7 +468,7 @@ module.exports = grammar({
 
     // Bare (unquoted) attribute value — `n=2`, `amount=5`, `rate=1.25`: the
     // core scanner reads `key=` + token to whitespace/terminator as a string.
-    value: (_$) => /[^ \t\r\n"'@}>,/][^ \t\r\n"}>,/]*/,
+    value: (_$) => new RegExp(String.raw`[^ \t\r\n"'@}>,\/][^ \t\r\n"}>,\/]*`),
 
     // Subscript `[expr]` on a state path (`user.bond[occasion.target]`), in
     // `::set` targets and `{{…}}` interpolations. Opaque, single-line.
@@ -515,17 +515,17 @@ module.exports = grammar({
     // or newline. Stops at those so the longer `{{`/escape/modifier tokens win.
     // `prec(1)` beats the `comment` extra: a `//` or `/*` after an inline `:` /
     // `[` / `{` stays literal text instead of lexing as a trailing comment.
-    _text_chunk: (_$) => token.immediate(prec(1, /[^{}[\]:\\\r\n]+/)),
+    _text_chunk: (_$) => token.immediate(prec(1, new RegExp(String.raw`[^{}\[\]:\\\r\n]+`))),
 
     // A lone punctuation char that opens no interpolation, escape or modifier —
     // literal text (`:` not followed by `name[`/`name{` is ordinary, §3.6).
-    _text_special: (_$) => token.immediate(/[{}[\]:\\]/),
+    _text_special: (_$) => token.immediate(new RegExp(String.raw`[{}\[\]:\\]`)),
 
     // Escape ::= "\{{" | "\:" | "\[" | "\]" | "\{" | "\}" | "\\" (§7.6, dsl
     // 0.37.0 §3.6). `\{{` is consumed whole (3 chars) so its `{{` never opens
     // an interpolation; `\:` never starts a modifier. An unknown escape is the
     // checker's `E-TEXT-ESCAPE` (here a lone `\` is literal text).
-    escape: (_$) => token.immediate(/\\\{\{|\\[:[\]{}\\]/),
+    escape: (_$) => token.immediate(new RegExp(String.raw`\\\{\{|\\[:\[\]{}\\]`)),
 
     // Modifier ::= ":" Name Span? Attrs? (dsl 0.37.0 §3.6) — `:pause{s=0.5}`,
     // `:speed[text]{rate=1.25}`, `:emphasis[text]`. `modifier_name` (external)
@@ -557,7 +557,7 @@ module.exports = grammar({
       ),
 
     // Span-body literal punctuation: like `_text_special` minus the closing `]`.
-    _span_special: (_$) => token.immediate(/[{}[:\\]/),
+    _span_special: (_$) => token.immediate(new RegExp(String.raw`[{}\[:\\]`)),
 
     // Attrs ::= "{" Attr (hws Attr)* "}" on a modifier — aliased to the shared
     // `attrs`/`attr` nodes so attribute queries apply. Immediate throughout,
