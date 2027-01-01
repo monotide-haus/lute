@@ -1565,7 +1565,7 @@ $ lute version [--json]
 
 `trace`, `beats`, `calendar`, `new`의 숨은 `--on` 거부와 `trace`의 숨은 `--target` 거부는 없어졌습니다. 이제 일반 알 수 없는 인자 오류입니다.
 
-### ATIP 2.0 CLI L1에서 바뀐 철자
+### `atip/2` CLI L1에서 바뀐 철자
 
 모든 작업이 정규 하위 명령과 타입이 고정된 옵션만 쓰도록 여섯 가지 철자를 정리했습니다.
 

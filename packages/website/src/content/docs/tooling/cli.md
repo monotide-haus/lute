@@ -1755,7 +1755,7 @@ Every spelling below was valid in 0.47.2 and is gone. The releases 0.48 to 0.54.
 
 The undocumented `--on` refusals of `trace`, `beats`, `calendar` and `new`, and `trace`'s `--target` refusal, are gone too: those spellings are plain unknown-argument errors.
 
-### Updated for ATIP 2.0 CLI L1
+### Updated for `atip/2` CLI L1
 
 Six spellings were normalized so every operation is a regular command verb with typed options and no flag-only subcommand or optional-value flags:
 
