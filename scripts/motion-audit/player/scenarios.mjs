@@ -86,8 +86,6 @@ const toChoice = async (page) => {
   await sleep(900)
 }
 
-const press = (page, key) => async () => page.keyboard.press(key)
-
 /** Scenario table. `setup` runs before recording; `act` is the change under test. */
 export const scenarios = (base) => [
   {

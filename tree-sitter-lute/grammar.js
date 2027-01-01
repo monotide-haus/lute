@@ -12,7 +12,7 @@
  *   4. `@speaker{attrs}: text` content line          (§7.1)   — text, may carry
  *      `{{…}}` interpolations and inline modifiers  (dsl 0.37.0 §3.6)
  *   5. `<tag …> … </tag>` logic / timeline BLOCKS     (§7.3, §7.4) — these NEST
- *   6. `/* … *​/` comments are trivia                  (§4.2)   — `extras`
+ *   6. `/* … * /` comments are trivia                  (§4.2)   — `extras`
  *
  * Frontmatter (`---` YAML `---`, §6.1) is an opaque leaf recognized by the
  * external scanner (its delimiter-to-delimiter body can't be matched by a
@@ -63,14 +63,14 @@ module.exports = grammar({
 
     // A run of heading text: anything but a brace, a backslash, or a newline.
     // `prec(1)` beats the `comment` extra, as for content `_text_chunk`.
-    _heading_chunk: ($) => token.immediate(prec(1, /[^{\\\r\n]+/)),
+    _heading_chunk: (_$) => token.immediate(prec(1, /[^{\\\r\n]+/)),
 
     // A lone `{` or `\` in a heading that opens neither `{{`, `{#`, nor an escape.
-    _heading_special: ($) => token.immediate(/[{\\]/),
+    _heading_special: (_$) => token.immediate(/[{\\]/),
 
     // SectionId ::= "{#" Token "}" — the optional final heading suffix
     // (§3.1). One token; the 64-char bound and uniqueness are the checker's.
-    section_id: ($) => token.immediate(/\{#[A-Za-z][A-Za-z0-9_-]*\}/),
+    section_id: (_$) => token.immediate(/\{#[A-Za-z][A-Za-z0-9_-]*\}/),
 
     // A body Node (§7). A `## ` inside a section body starts the next section.
     _node: ($) =>
@@ -114,7 +114,7 @@ module.exports = grammar({
       seq($.ident, "(", $.fact_arg, repeat(seq(",", $.fact_arg)), ")"),
     // A component body may pass a `@param` ref as a fact argument.
     fact_arg: ($) => choice($.ident, $.ref, $.wildcard),
-    wildcard: ($) => "_",
+    wildcard: (_$) => "_",
 
     // Directive ::= "::" Ident Attrs? (§7.2). Leaf — does NOT nest.
     directive: ($) => seq("::", $.ident, optional($.attrs)),
@@ -233,7 +233,7 @@ module.exports = grammar({
     // key named `is` elsewhere intact; it is NOT a `cel_key`.
     when_is: ($) => seq($.when_key, "=", $.when_pattern),
 
-    when_key: ($) => "is",
+    when_key: (_$) => "is",
 
     // WhenPattern ::= Literal ( WS? "|" WS? Literal )* (§7.3.1). The interior is
     // tokenized immediately (like `cel_string`) so a missing close `"` fails on
@@ -257,7 +257,7 @@ module.exports = grammar({
     // longest, so `gold`, `-1` and `1..3` lex exactly as before. Malformed
     // ranges (`..`, `1..2..3`) are the checker's `E-WHEN-RANGE`, not a parse
     // error — this grammar is editor-side only.
-    when_literal: ($) =>
+    when_literal: (_$) =>
       token.immediate(
         /(-?[0-9]+(\.[0-9]+)?)?\.\.(-?[0-9]+(\.[0-9]+)?)?|-?[0-9]+(\.[0-9]+)?|[A-Za-z0-9_][A-Za-z0-9_.-]*/,
       ),
@@ -401,7 +401,7 @@ module.exports = grammar({
     // re-arm condition and `spentBy` a beat's spend condition (dsl 0.27.0 §5).
     // A named node (lexes ahead of the generic `key` on a tie) so editors treat
     // these keys distinctly and know their value is embedded CEL.
-    cel_key: ($) =>
+    cel_key: (_$) =>
       choice("test", "when", "visibleWhen", "done", "start", "fail", "rearm", "spentBy"),
 
     // `<match subject="…">` (dsl 0.37.0 §3.5) — the match subject is CEL. A
@@ -444,57 +444,57 @@ module.exports = grammar({
 
     // A CEL single-quoted string literal, consumed whole so its interior is
     // content (§4.4). Backslash escapes; no raw newline.
-    _cel_squote: ($) => token.immediate(/'([^'\\\n]|\\[^\n])*'/),
+    _cel_squote: (_$) => token.immediate(/'([^'\\\n]|\\[^\n])*'/),
 
     // A bare CEL identifier/keyword inside a `cel_string` (no `.` ⇒ not a path).
-    _cel_word: ($) => token.immediate(/[A-Za-z_][A-Za-z0-9_]*/),
+    _cel_word: (_$) => token.immediate(/[A-Za-z_][A-Za-z0-9_]*/),
 
     // Filler inside a `cel_string`: any run that is not the start of a ref,
     // path, word, single-quote literal, or the closing `"` — and never a raw
     // newline (so the value stays single-line). Backslash escapes stay attached.
-    _cel_sym: ($) => token.immediate(/([^"'@A-Za-z\r\n\\]|\\[^\n])+/),
+    _cel_sym: (_$) => token.immediate(/([^"'@A-Za-z\r\n\\]|\\[^\n])+/),
 
     // ---- terminals (§4.4) --------------------------------------------------
     // Ident ::= [A-Za-z][A-Za-z0-9_-]*  (directive/tag name).
-    ident: ($) => /[A-Za-z][A-Za-z0-9_-]*/,
+    ident: (_$) => /[A-Za-z][A-Za-z0-9_-]*/,
 
     // Attribute key — lexically an Ident; a distinct node name so editors can
     // treat attribute keys and directive names differently.
-    key: ($) => /[A-Za-z][A-Za-z0-9_-]*/,
+    key: (_$) => /[A-Za-z][A-Za-z0-9_-]*/,
 
     // Speaker ::= Ident (§7.1) — a character id (incl. reserved narrator/pov).
     // A component's speaker parameter is `@@name` (the `@` marker + `@name`).
-    speaker: ($) => /@?[A-Za-z][A-Za-z0-9_-]*/,
+    speaker: (_$) => /@?[A-Za-z][A-Za-z0-9_-]*/,
 
     // Bare (unquoted) attribute value — `n=2`, `amount=5`, `rate=1.25`: the
     // core scanner reads `key=` + token to whitespace/terminator as a string.
-    value: ($) => /[^ \t\r\n"'@}>,\/][^ \t\r\n"}>,\/]*/,
+    value: (_$) => new RegExp(String.raw`[^ \t\r\n"'@}>,\/][^ \t\r\n"}>,\/]*`),
 
     // Subscript `[expr]` on a state path (`user.bond[occasion.target]`), in
     // `::set` targets and `{{…}}` interpolations. Opaque, single-line.
-    index: ($) => token.immediate(/\[[^\]\r\n]*\]/),
+    index: (_$) => token.immediate(/\[[^\]\r\n]*\]/),
 
     // String / CelString (§4.4): double-quoted, backslash escapes, no raw
     // newline. CEL strings use single quotes internally, so a `'x'` inside is
     // content; a `<`/`{`/`:` inside is content too (quote boundaries respected).
-    string: ($) => token(/"([^"\\\n]|\\[^\n])*"/),
+    string: (_$) => token(/"([^"\\\n]|\\[^\n])*"/),
 
     // Ref ::= "@" Ident ( "(" CelArgs ")" )?  — bare (unquoted) attribute ref.
-    ref: ($) => token(/@[A-Za-z][A-Za-z0-9_-]*(\([^)\n]*\))?/),
+    ref: (_$) => token(/@[A-Za-z][A-Za-z0-9_-]*(\([^)\n]*\))?/),
 
     // Path ::= ("scene"|"run"|"user"|"app") ("." Ident)+  (§9). Editor-side we
     // accept any dotted ident path; the checker validates the root + declares.
-    path: ($) => token(/[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/),
+    path: (_$) => token(/[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/),
 
     // AssignOp ::= "=" | "+=" | "-=" | "*="  (§7.3.4). A token, not a value.
-    assign_op: ($) => choice("=", "+=", "-=", "*="),
+    assign_op: (_$) => choice("=", "+=", "-=", "*="),
 
     // CelExpr — the `::set` right-hand side, opaque to the closing `}` of the
     // set. Quoted-string boundaries are respected before structural scanning
     // (§4.4): a `}` inside a double-quoted `CelString` OR inside a CEL
     // single-quoted literal (`'a}b'`) is content, not the terminator. Both quote
     // forms carry backslash escapes and MUST NOT span a raw newline.
-    cel_expr: ($) =>
+    cel_expr: (_$) =>
       token(
         /([^"'}\n]|"([^"\\\n]|\\[^\n])*"|'([^'\\\n]|\\[^\n])*')+/,
       ),
@@ -515,17 +515,17 @@ module.exports = grammar({
     // or newline. Stops at those so the longer `{{`/escape/modifier tokens win.
     // `prec(1)` beats the `comment` extra: a `//` or `/*` after an inline `:` /
     // `[` / `{` stays literal text instead of lexing as a trailing comment.
-    _text_chunk: ($) => token.immediate(prec(1, /[^{}\[\]:\\\r\n]+/)),
+    _text_chunk: (_$) => token.immediate(prec(1, new RegExp(String.raw`[^{}\[\]:\\\r\n]+`))),
 
     // A lone punctuation char that opens no interpolation, escape or modifier —
     // literal text (`:` not followed by `name[`/`name{` is ordinary, §3.6).
-    _text_special: ($) => token.immediate(/[{}\[\]:\\]/),
+    _text_special: (_$) => token.immediate(new RegExp(String.raw`[{}\[\]:\\]`)),
 
     // Escape ::= "\{{" | "\:" | "\[" | "\]" | "\{" | "\}" | "\\" (§7.6, dsl
     // 0.37.0 §3.6). `\{{` is consumed whole (3 chars) so its `{{` never opens
     // an interpolation; `\:` never starts a modifier. An unknown escape is the
     // checker's `E-TEXT-ESCAPE` (here a lone `\` is literal text).
-    escape: ($) => token.immediate(/\\\{\{|\\[:\[\]{}\\]/),
+    escape: (_$) => token.immediate(new RegExp(String.raw`\\\{\{|\\[:\[\]{}\\]`)),
 
     // Modifier ::= ":" Name Span? Attrs? (dsl 0.37.0 §3.6) — `:pause{s=0.5}`,
     // `:speed[text]{rate=1.25}`, `:emphasis[text]`. `modifier_name` (external)
@@ -557,7 +557,7 @@ module.exports = grammar({
       ),
 
     // Span-body literal punctuation: like `_text_special` minus the closing `]`.
-    _span_special: ($) => token.immediate(/[{}\[:\\]/),
+    _span_special: (_$) => token.immediate(new RegExp(String.raw`[{}\[:\\]`)),
 
     // Attrs ::= "{" Attr (hws Attr)* "}" on a modifier — aliased to the shared
     // `attrs`/`attr` nodes so attribute queries apply. Immediate throughout,
@@ -624,7 +624,7 @@ module.exports = grammar({
     // (a harmless editor over-recognition), but a `//` INSIDE a content line's
     // opaque Text stays text (text is immediate, so `extras` are never scanned
     // there), and a `//` inside a quoted String is content (String is one token).
-    comment: ($) =>
+    comment: (_$) =>
       token(
         choice(
           seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/"),

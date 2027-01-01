@@ -19,9 +19,31 @@ packs:
         - "docs/examples/**/loc/*.json"
         - "docs/examples/**/locales/*.json"
   effect-ts:
-    version: 34.2.2
+    version: 39.0.0
     config:
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
+      sqlRowType: {}
+      numericDuration: {}
+      handRetry: {}
+      sleepLoop: {}
+      listenerSet: {}
+      joseCall: {}
+      nodeFsCall: {}
+      nodeCryptoCall: {}
+      lintScope:
+        excludes:
+          - path: packages/runtime/src/generated/**
+            kind: generated
+            reason: Generated TypeScript schemas for the Lute IR and runtime contracts.
+            generator: packages/runtime/scripts/contract-codegen.ts
+          - path: packages/player/src/bindings/schema.ts
+            kind: generated
+            reason: Generated Effect Schema for the Lute player bindings contract.
+            generator: packages/runtime/scripts/contract-codegen.ts
+          - path: packages/website/public/playground/pkg/**
+            kind: generated
+            reason: Generated wasm-bindgen WebAssembly bindings for the playground.
+            generator: crates/lute-wasm/build.sh
       # The files a person or a tool starts, and `mountPlayer`, the Promise facade
       # for hosts without Effect: there the environment is read and Effects are run.
       scopes:

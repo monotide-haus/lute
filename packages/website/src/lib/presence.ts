@@ -44,7 +44,10 @@ export const setVisible = async (el: HTMLElement, visible: boolean): Promise<voi
   running.set(el, animation);
   const finished = await animation.finished.then(
     () => true,
-    () => false,
+    (error) => {
+      console.debug("fade-out cancelled", error);
+      return false;
+    },
   );
   if (!finished) return;
   el.hidden = true;

@@ -1,5 +1,5 @@
 /** What runs for one open choice: its menu and, on a timed one, its countdown. */
-import { Effect, Fiber, Semaphore, Stream, SubscriptionRef } from "effect";
+import { Effect, Fiber, Schedule, Semaphore, Stream, SubscriptionRef } from "effect";
 import type { MachineEvent } from "../model.js";
 import type { ChoiceView, Presenter } from "../ports/index.js";
 
@@ -150,12 +150,19 @@ const countdown = (
   Effect.gen(function* () {
     let remaining = from;
     yield* SubscriptionRef.set(seconds, remaining);
-    while (remaining > 0) {
+    if (remaining > 0) {
+      const step = Effect.gen(function* () {
+        if (paused()) return remaining;
+        remaining = Math.max(0, Math.round(((remaining * 1000 - 100) / 1000) * 1000) / 1000);
+        yield* SubscriptionRef.set(seconds, remaining);
+        yield* offer({ type: "countdown.tick", remaining });
+        return remaining;
+      });
       yield* Effect.sleep(tick);
-      if (paused()) continue;
-      remaining = Math.max(0, Math.round(((remaining * 1000 - 100) / 1000) * 1000) / 1000);
-      yield* SubscriptionRef.set(seconds, remaining);
-      yield* offer({ type: "countdown.tick", remaining });
+      yield* Effect.repeat(step, {
+        schedule: Schedule.spaced(tick),
+        while: (left) => left > 0,
+      });
     }
     yield* offer({ type: "countdown.expired" });
   });

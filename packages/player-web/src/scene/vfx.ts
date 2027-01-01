@@ -1,11 +1,11 @@
-import { Effect } from "effect";
+import { Duration, Effect } from "effect";
 import { Container, Graphics } from "pixi.js";
 import type { EffectSpec } from "@lute-lang/player";
 import { EffectCatalogue } from "../effects/catalogue.js";
 import type { WorldShape } from "../engine/types.js";
 
-/** Seconds a vfx plays when neither its cue nor its binding says: one of no length shows nothing. */
-const DEFAULT_SECONDS = 0.4;
+/** How long a vfx plays when neither its cue nor its binding says: one of no length shows nothing. */
+const defaultDuration = Duration.millis(400);
 
 interface Slot {
   /** The world key the effect's behaviour runs under. */
@@ -70,7 +70,9 @@ export class Vfx {
     if (slot === undefined) return Effect.void;
     const seconds =
       duration ??
-      (typeof effect.params.duration === "number" ? effect.params.duration : DEFAULT_SECONDS);
+      (typeof effect.params.duration === "number"
+        ? effect.params.duration
+        : Duration.toSeconds(defaultDuration));
     // A later effect of the same kind replaces the running one, which restores
     // first: a second shake must not take a shaken position for rest.
     return this.world.cancel(slot.key).pipe(

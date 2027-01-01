@@ -127,7 +127,9 @@ export const makeRestores = <Busy>(deps: {
     // the current await runs is abandoned only once one is restored, or
     // when the session fails for another reason.
     const point = yield* options.session.rollback(1).pipe(
-      Effect.catchTag("NothingToRollback", () => Effect.succeed(undefined)),
+      Effect.catchTag("NothingToRollback", () =>
+        Effect.logDebug("rollback: nothing to roll back").pipe(Effect.as(undefined)),
+      ),
       Effect.onError(() => stopAwait),
     );
     if (point === undefined) return;

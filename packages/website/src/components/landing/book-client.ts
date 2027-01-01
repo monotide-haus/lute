@@ -83,7 +83,7 @@ export function mountBook(book: HTMLElement): void {
         swapping.delete(el);
         el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enter, easing: easeOut });
       },
-      () => undefined,
+      (error) => console.debug("text swap cancelled", error),
     );
   };
 
