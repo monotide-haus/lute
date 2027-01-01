@@ -278,13 +278,13 @@ $ lute schema [<OPERATION>] [--collection <NAME>] [--schemas]
 
 **`ATIP 2.0 CLI L1`** 스키마 카탈로그로 명령줄 자체를 설명하며 파일을 읽지 않습니다. `--json`이 없으면 사람이 읽는 텍스트를 출력합니다. `--json`이면 표준 `atip/2` envelope(`schemaVersion: "2.0"`)로 답합니다.
 
-- **카탈로그 전체 (`lute schema --json`)**: 모든 컬렉션과 작업의 `id`, `summary`, `effect`(`read` 또는 `write`), `idempotent`를 나열합니다.
+- **카탈로그 전체 (`lute schema --json`)**: 모든 컬렉션과 작업의 `operation`, `summary`, `effect`(`read` 또는 `write`), `idempotency`(`effect`가 `write`일 때 `once`·`replay-safe`·`content-keyed`)를 나열합니다.
 - **컬렉션 필터 (`--collection <NAME>`)**: 특정 컬렉션(`scenario`, `loc`, `new`, `catalog` 등)으로 범위를 좁힙니다.
-- **작업 상세 (`lute schema <OPERATION> --json`, 예: `lute schema scenario.reach --json` 또는 `lute schema scenario reach --json`)**: 작업의 `arguments`, `options`, `outputs`, `inputs`(`patch`의 구조화 요청 스키마 포함, [patch 요청](/ko/tooling/ai-harness/#patch-요청-047) 참고), effect/idempotency 메타데이터를 반환하며, `--schemas`를 함께 주면 입력·출력의 파생 JSON Schema를 포함합니다.
+- **작업 상세 (`lute schema <OPERATION> --json`, 예: `lute schema scenario.reach --json` 또는 `lute schema scenario reach --json`)**: 작업의 `arguments`, `outputs`, `x-lute.inputs`(`patch`의 구조화 요청 스키마 포함, [patch 요청](/ko/tooling/ai-harness/#patch-요청-047) 참고), effect/idempotency 메타데이터를 반환하며, `--schemas`를 함께 주면 입력·출력의 파생 JSON Schema를 포함합니다.
 - **오류·경고 레지스트리**: `--errors` / `--error <CODE>`로 CLI 오류 코드 레지스트리를, `--warnings` / `--warning <CODE>`로 경고 레지스트리를 조회합니다.
-- **검색 (`--search <QUERY>`)**: `<QUERY>`에 맞는 작업, 옵션, 오류, 경고를 찾습니다.
+- **검색 (`--search <QUERY>`)**: `<QUERY>`에 맞는 작업을 찾습니다.
 
-예를 들어 `lute schema compile --json`은 출력 `executionIr`(`--json`), `files`(`--json --output`), `diagnostics`(`--json`), `rawExecutionIr`(플래그 없음), `stream`(`--stream`)을 나열합니다.
+예를 들어 `lute schema compile --json`은 출력 `executionIr`(단일 문서), `files`(`--output`), `diagnostics`(오류 시)를 나열합니다.
 
 카탈로그는 파서의 정의에서 생성되므로 `--help`나 patch 요청 파서와 어긋나지 않습니다. CI 테스트가 이 스키마를 순회하며, 두 명령이 한 개념을 다르게 쓰면 실패합니다. 종료 **0**, 알 수 없는 작업이나 코드면 **2**입니다(`OPERATION_NOT_FOUND` / `INPUT_INVALID`).
 

@@ -386,7 +386,7 @@ fn constraint_verdicts_carry_subject_and_reason_and_agree_with_reach() {
     assert_eq!(
         out,
         "first-reachable: reachable holds [proven]\nfirst-completes: completable unknown \
-         [unknown]\n  reason: no play or test script was run (--all-scripts / --script)\n"
+         [unknown]\n  reason: no play or test script was run (--all-scripts / --scripts)\n"
     );
     let answer = support::answer(&spawn(&lone, &["constraints", "--project", ".", "--json"]));
     assert_eq!(answer["meta"]["schemaVersion"], "1.0");

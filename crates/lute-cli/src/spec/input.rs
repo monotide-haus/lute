@@ -49,7 +49,8 @@ pub(crate) fn read_and_parse(args: &[OsString]) -> ParseOutcome {
     if !json && is_text_display_request(args) {
         let full_argv = std::iter::once(OsString::from("lute")).chain(args.iter().cloned());
         if let Err(err) = super::cli_command().try_get_matches_from(full_argv)
-            && envelope::is_display(&err)
+            && (envelope::is_display(&err)
+                || err.kind() == clap::error::ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand)
         {
             let _ = err.print();
             let code = ExitCode::from(u8::try_from(err.exit_code()).unwrap_or(2));

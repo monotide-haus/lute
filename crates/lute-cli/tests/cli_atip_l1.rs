@@ -368,6 +368,18 @@ fn cli_l1_07_help_points_to_schema_and_help_json_refuses() {
         );
     }
 
+    // Bare `lute` in text mode prints help (while bare `lute --json` refuses with OPERATION_REQUIRED).
+    let bare_text = run_cli(std::iter::empty::<&str>());
+    assert_eq!(bare_text.status.code(), Some(2));
+    let bare_stderr = String::from_utf8_lossy(&bare_text.stderr);
+    assert!(
+        bare_stderr.contains("lute schema --json") && bare_stderr.contains("Usage:"),
+        "bare `lute` should print help text, got stderr: {bare_stderr}"
+    );
+    let bare_json = run_cli(["--json"]);
+    assert_eq!(bare_json.status.code(), Some(2));
+    assert_eq!(answer(&bare_json)["error"]["code"], "OPERATION_REQUIRED");
+
     for json_help in [
         &["--help", "--json"][..],
         &["check", "--help", "--json"],

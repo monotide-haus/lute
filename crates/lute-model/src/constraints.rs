@@ -38,7 +38,7 @@ pub struct ConstraintResult {
 }
 
 /// The `completable` reason when no script ran ([`ConstraintResult::reason`]).
-pub const NO_SCRIPT_REASON: &str = "no play or test script was run (--all-scripts / --script)";
+pub const NO_SCRIPT_REASON: &str = "no play or test script was run (--all-scripts / --scripts)";
 
 /// What one evaluator decides about a constraint.
 struct Outcome {

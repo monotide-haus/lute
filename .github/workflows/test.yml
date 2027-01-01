@@ -132,6 +132,7 @@ jobs:
                 package.json bun.lock tsconfig.base.json \
                 .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
                 docs/rust-coding-rules/rust-coding-rules.json \
+                docs/cli-vocabulary docs/design/cli-commands.tsv docs/design/cli-grammar.md \
                 schemas ':(exclude)schemas/docs' \
                 conformance/session conformance/atip \
                 tree-sitter-lute/queries editors/nvim/queries \
@@ -201,6 +202,7 @@ jobs:
                 package.json bun.lock tsconfig.base.json \
                 .agent-packs.yaml .agent-packs.lock deny.toml rust-toolchain.toml \
                 docs/rust-coding-rules/rust-coding-rules.json \
+                docs/cli-vocabulary docs/design/cli-commands.tsv docs/design/cli-grammar.md \
                 schemas ':(exclude)schemas/docs' \
                 conformance/session conformance/atip \
                 tree-sitter-lute/queries editors/nvim/queries \

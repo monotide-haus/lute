@@ -272,13 +272,13 @@ $ lute schema [<OPERATION>] [--collection <NAME>] [--schemas]
 
 Describes the command line itself under the **`ATIP 2.0 CLI L1`** schema catalog; it reads no files. Without `--json` it prints human-readable text. With `--json` it answers in the standard `atip/2` envelope (`schemaVersion: "2.0"`):
 
-- **Catalog overview (`lute schema --json`)**: lists every collection and operation with its `id`, `summary`, `effect` (`read` or `write`), and `idempotent` flag.
+- **Catalog overview (`lute schema --json`)**: lists every collection and operation with its `operation`, `summary`, `effect` (`read` or `write`), and `idempotency` (`once`, `replay-safe`, or `content-keyed`, when `effect` is `write`).
 - **Collection filter (`--collection <NAME>`)**: narrows the catalog to one collection (for example `scenario`, `loc`, `new`, `catalog`).
-- **Operation detail (`lute schema <OPERATION> --json`, e.g. `lute schema scenario.reach --json` or `lute schema scenario reach --json`)**: returns the operation's `arguments`, `options`, `outputs`, `inputs` (including `patch`'s structured request schema, see [the patch request](/tooling/ai-harness/#the-patch-request-047)), effect/idempotency metadata, and with `--schemas` its derived JSON Schemas for input and output.
+- **Operation detail (`lute schema <OPERATION> --json`, e.g. `lute schema scenario.reach --json` or `lute schema scenario reach --json`)**: returns the operation's `arguments`, `outputs`, `x-lute.inputs` (including `patch`'s structured request schema, see [the patch request](/tooling/ai-harness/#the-patch-request-047)), effect/idempotency metadata, and with `--schemas` its derived JSON Schemas for input and output.
 - **Error and warning registries**: `--errors` / `--error <CODE>` inspect the CLI error code registry; `--warnings` / `--warning <CODE>` inspect the warning registry.
-- **Search (`--search <QUERY>`)**: finds operations, options, errors, or warnings matching `<QUERY>`.
+- **Search (`--search <QUERY>`)**: finds operations matching `<QUERY>`.
 
-`lute schema compile --json`, for example, lists the outputs `executionIr` (`--json`), `files` (`--json --output`), `diagnostics` (`--json`), `rawExecutionIr` (no flag) and `stream` (`--stream`).
+`lute schema compile --json`, for example, lists the outputs `executionIr` (single document), `files` (`--output`), and `diagnostics` (on error).
 
 The catalog is generated from the parser's own definition, so it cannot drift from `--help` or the patch request parser. A CI test walks this schema and fails when two commands spell one concept differently. Exit **0**, or **2** for an unknown operation or code (`OPERATION_NOT_FOUND` / `INPUT_INVALID`).
 
