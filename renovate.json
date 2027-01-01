@@ -35,7 +35,7 @@
       "matchPackageNames": [
         "monotide-haus/ci"
       ],
-      "matchCurrentVersion": "<1.13.0",
+      "matchCurrentValue": "/^v1\\.([0-9]|1[0-2])\\./",
       "allowedVersions": "<1.13.0"
     },
     {
