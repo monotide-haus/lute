@@ -25,7 +25,7 @@
   ],
   "packageRules": [
     {
-      "description": "Hold the docs step of packs.yml, the one call in that file below v1.13.0: from v1.14.0 it runs the docs pack 14, which asks for a number in every document file name. Drop this rule in the pull request that renames the documents",
+      "description": "Keep the docs step of packs.yml, the one call in that file below v1.13.0, on the docs pack 13: v1.13.0 brought the docs pack 14, which asks for a number in every document file name. Drop this rule in the pull request that renames the documents",
       "matchManagers": [
         "github-actions"
       ],
@@ -36,7 +36,7 @@
         "monotide-haus/ci"
       ],
       "matchCurrentVersion": "<1.13.0",
-      "enabled": false
+      "allowedVersions": "<1.13.0"
     },
     {
       "description": "Group wasm-bindgen exact pin in Cargo.toml with wasm-bindgen-cli in workflows",
