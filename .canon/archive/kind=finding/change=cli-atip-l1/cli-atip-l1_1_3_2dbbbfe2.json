@@ -1,0 +1,28 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "reviewer-atip-l1",
+    "role": "reviewer"
+  },
+  "at": "2026-12-31T23:47:09.731365704Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:101a5097e99633e6e1a7b447410595f7df8f34d544f0680a13863e1ccc9db7f6",
+  "disposition": "open",
+  "file_ref": "crates/lute-model/src/constraints.rs",
+  "introduced_by": "c4750d38860ea9066e93fc1d6a9b774ebd5372fd",
+  "kind": "finding",
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.05"
+  ],
+  "schema": 3,
+  "seq": 3,
+  "severity": "should_fix",
+  "stage": "code",
+  "summary": "NO_SCRIPT_REASON in crates/lute-model/src/constraints.rs:41 still prints '(--all-scripts / --script)' after conflict #6 renamed constraints --script to --scripts (docs already say --scripts); update the constant and tests/connectivity.rs:389.",
+  "worktree_dirty": false
+}

@@ -1,0 +1,40 @@
+{
+  "activity": "finding-closed",
+  "actor": {
+    "agent_id": "lute-owner-MAS",
+    "role": "implementer",
+    "session_id": "e8e46b72-b6c8-40a1-b268-0895733bd0b3"
+  },
+  "at": "2027-01-01T00:02:39.757519803Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:f9cf0962198a11cfc8cb9ba8b2e884835e4b4b3f077fd900d46fcec5ca9d13c8",
+  "disposition": "fixed",
+  "file_ref": "crates/lute-model/src/constraints.rs",
+  "first_fixed": {
+    "at": "2027-01-01T00:02:39.757519803Z",
+    "by": {
+      "agent_id": "lute-owner-MAS",
+      "role": "implementer",
+      "session_id": "e8e46b72-b6c8-40a1-b268-0895733bd0b3"
+    }
+  },
+  "introduced_by": "c4750d38860ea9066e93fc1d6a9b774ebd5372fd",
+  "kind": "finding",
+  "resolution_code_tree": "885dee34e9feb8165df830163a35cc422fd9bb6b",
+  "resolution_sha": "4463d07e292292f2721cfd919468b727afe2ac51",
+  "resolution_worktree_dirty": false,
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.05"
+  ],
+  "schema": 3,
+  "seq": 3,
+  "severity": "should_fix",
+  "stage": "code",
+  "summary": "NO_SCRIPT_REASON in crates/lute-model/src/constraints.rs:41 still prints '(--all-scripts / --script)' after conflict #6 renamed constraints --script to --scripts (docs already say --scripts); update the constant and tests/connectivity.rs:389.",
+  "worktree_dirty": false
+}

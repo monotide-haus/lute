@@ -1,0 +1,27 @@
+{
+  "activity": "finding-raised",
+  "actor": {
+    "agent_id": "reviewer-atip-l1",
+    "role": "reviewer"
+  },
+  "at": "2026-12-31T23:47:11.263103569Z",
+  "authority": "policy:sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "change_id": "cli-atip-l1",
+  "code_tree": "5cb22c0efc23506b49a4a6620c07b6ccd5b7cecd",
+  "digest": "sha256:ba058fb8765dfdf3a15c0eeee161930382c51b8c8fd95c0e7bc702c49f71cce0",
+  "disposition": "open",
+  "file_ref": "packages/website/src/content/docs/tooling/cli.md",
+  "kind": "finding",
+  "reviewed_sha": "7dc83bde9fa0daa30864d2ded206bac0219d9243",
+  "reviewer": "reviewer-atip-l1",
+  "round": 1,
+  "scenario_ids": [
+    "cli.l1.01"
+  ],
+  "schema": 3,
+  "seq": 4,
+  "severity": "note",
+  "stage": "code",
+  "summary": "EN/KO website CLI reference '## schema' section still mentions L0 schema fields (options/inputs/id/idempotent) and compile outputs rawExecutionIr/stream that L1 meta.rs no longer emits.",
+  "worktree_dirty": false
+}
