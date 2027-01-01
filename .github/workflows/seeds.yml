@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   seeds:
-    uses: monotide-haus/ci/.github/workflows/seeds.yml@8d6b6e573220fe803b5ae96d6857da2c013b4551 # v1.13.0
+    uses: monotide-haus/ci/.github/workflows/seeds.yml@96b338e48d0e1411b02fbd1c9d2d80097b87cba8 # v1.17.0
     with:
       runs-on: '["ubuntu-latest"]'
       cache: github
