@@ -51,7 +51,7 @@
     "oxlint": "catalog:"
   },
   "scripts": {
-    "lint": "oxlint --deny-warnings packages",
+    "lint": "oxlint --deny-warnings .",
     "fmt": "oxfmt packages",
     "fmt:check": "oxfmt --check packages"
   },

@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { Duration, Effect, Queue, Stream } from "effect";
 import type { FederatedPointerEvent } from "pixi.js";
 import type { PlayerAction } from "@lute-lang/player";
 import { GamepadEdgeDetector, pollGamepad, type PadInput } from "./gamepad.js";
@@ -76,7 +76,7 @@ export function takePointer(event: FederatedPointerEvent): void {
   if ("preventDefault" in event.nativeEvent) event.nativeEvent.preventDefault();
 }
 
-const LONG_PRESS_MS = 500;
+const longPressThreshold = Duration.millis(500);
 
 /** Recognizes a pointer hold without allocating per move event. */
 export class LongPressRecognizer {
@@ -88,14 +88,14 @@ export class LongPressRecognizer {
     this.emitted = false;
   }
   /** End the gesture and return true when it was a long press. */
-  end(at: number, threshold = LONG_PRESS_MS): boolean {
+  end(at: number, threshold = Duration.toMillis(longPressThreshold)): boolean {
     const result = this.started >= 0 && at - this.started >= threshold && !this.emitted;
     this.started = -1;
     this.emitted = result;
     return result;
   }
   /** Check a held gesture and emit at most once. */
-  check(at: number, threshold = LONG_PRESS_MS): boolean {
+  check(at: number, threshold = Duration.toMillis(longPressThreshold)): boolean {
     if (this.started < 0 || this.emitted || at < this.started + threshold) return false;
     this.emitted = true;
     return true;
@@ -163,10 +163,11 @@ export function layer(
           swipe.start(event.clientY);
           // The timer's own due time, computed as `check` computes it: a timer an
           // earlier press left behind is due too early for this one.
-          const due = event.timeStamp + LONG_PRESS_MS;
+          const hold = Duration.toMillis(longPressThreshold);
+          const due = event.timeStamp + hold;
           window.setTimeout(() => {
             if (longPress.check(due)) emit({ type: "openMenu" });
-          }, LONG_PRESS_MS);
+          }, hold);
         };
         const up = (event: PointerEvent): void => {
           if (event.button !== 0) return;

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import { celEnv, celList, mapType, listType, CelScalar, plan, parse, celFunc, isCelError } from '@bufbuild/cel';
+import { celEnv, mapType, listType, CelScalar, plan, parse, celFunc, isCelError } from '@bufbuild/cel';
 
-const I = CelScalar.INT, D = CelScalar.DOUBLE, B = CelScalar.BOOL, S = CelScalar.STRING;
+const I = CelScalar.INT, B = CelScalar.BOOL, S = CelScalar.STRING;
 const LD = listType(CelScalar.DYN);
 const M = mapType(S, CelScalar.DYN);
 const MAX = 9223372036854775807n, MIN = -9223372036854775808n;
@@ -44,7 +44,6 @@ function typedJson(v) {
   if (v.t === 'list') return {list:v.v.map(typedJson)};
   if (v.t === 'map') return {map:Object.fromEntries(Object.entries(v.v).map(([k,x])=>[k,typedJson(x)]))};
 }
-function same(a,b) { return JSON.stringify(a) === JSON.stringify(b); }
 function valueEq(a,b) { return a.t===b.t && (a.t==='double' ? (Number.isNaN(a.v)&&Number.isNaN(b.v) || Object.is(a.v,b.v)) : a.t==='list' ? a.v.length===b.v.length&&a.v.every((x,i)=>valueEq(x,b.v[i])) : a.t==='map' ? Object.keys(a.v).length===Object.keys(b.v).length&&Object.keys(a.v).every(k=>b.v[k]&&valueEq(a.v[k],b.v[k])) : a.v===b.v); }
 function normalizeActivation(a) { return {t:'map',v:Object.fromEntries(Object.entries(a ?? {}).map(([k,v])=>[k,fromTyped(v)]))}; }
 function pathGet(activation, path) { let x=activation; for (const p of path.split('.')) { if (!x || x.t !== 'map' || !(p in x.v)) return err('absent key'); x=x.v[p]; } return x; }

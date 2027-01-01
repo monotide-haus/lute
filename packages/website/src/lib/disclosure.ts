@@ -88,7 +88,7 @@ const run = (details: HTMLDetailsElement, opening: boolean): void => {
       for (const animation of animations) animation.cancel();
       finish(details, state, !opening);
     },
-    () => undefined,
+    (error) => console.debug("disclosure animation cancelled", error),
   );
   if (animations.length === 0) finish(details, state, !opening);
 };

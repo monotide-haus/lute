@@ -65,7 +65,7 @@ const steps = (trace, clickAt, fromPath) => {
   const firstFade = arrived.findIndex(([, opacity]) => opacity < 1)
   return {
     samples: after.length,
-    distinctOpacities: [...new Set(values.map((v) => Number(v.toFixed(2))))].length,
+    distinctOpacities: new Set(values.map((v) => Number(v.toFixed(2)))).size,
     intermediate: fading.length,
     first: after[0]?.[0] - clickAt,
     arrivalFirstOpacity: arrived[0]?.[1],
@@ -121,7 +121,7 @@ try {
       writeFileSync(join(dir, "capture.json"), `${JSON.stringify({ name, element: `Firefox: ${step.element}${reduced ? " (prefers-reduced-motion)" : ""}`, frames }, null, 2)}\n`)
 
       const summary = { name, reducedMotion: reduced, backOpacity, ...steps(trace, clickAt, new URL(step.from, base).pathname) }
-      const { series, ...short } = summary
+      const { series: _series, ...short } = summary
       writeFileSync(join(dir, "opacity-trace.json"), `${JSON.stringify(summary, null, 2)}\n`)
       report.push(short)
       console.log(JSON.stringify(short))

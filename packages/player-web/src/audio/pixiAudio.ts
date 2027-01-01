@@ -1,4 +1,4 @@
-import { Clock, Deferred, Duration, Effect, Fiber, Option, Ref, Scope } from "effect";
+import { Clock, Deferred, Duration, Effect, Fiber, Option, Ref, Schedule, Scope } from "effect";
 import type { AudioChannel, AudioPlay, AudioPort, Volumes } from "@lute-lang/player";
 
 /** A typed failure raised by the sound backend while decoding or starting media. */
@@ -47,7 +47,7 @@ interface ActivePlayback {
 
 const channels = ["music", "sfx", "voice"] as const;
 /** How often a fade sets the volume. */
-const fadeStepMillis = 50;
+const fadeStep = Duration.millis(50);
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 const positive = (value: number): number => (Number.isFinite(value) && value > 0 ? value : 0);
@@ -138,14 +138,26 @@ const ramp = (
   stopAtEnd: boolean,
 ): Effect.Effect<Fiber.Fiber<void, never>> => {
   const total = Duration.toMillis(Duration.seconds(duration));
+  const stepLimit = Duration.toMillis(fadeStep);
   const fade = Effect.gen(function* () {
-    const begun = yield* Clock.currentTimeMillis;
-    let elapsed = 0;
-    while (elapsed < total) {
-      yield* Effect.sleep(Duration.millis(Math.min(fadeStepMillis, total - elapsed)));
-      elapsed = (yield* Clock.currentTimeMillis) - begun;
-      advance(Math.min(1, elapsed / total));
-      applyVolume(state, record);
+    if (total > 0) {
+      const begun = yield* Clock.currentTimeMillis;
+      let elapsed = 0;
+      const step = Effect.gen(function* () {
+        elapsed = (yield* Clock.currentTimeMillis) - begun;
+        advance(Math.min(1, elapsed / total));
+        applyVolume(state, record);
+        return elapsed;
+      });
+      yield* Effect.sleep(Duration.millis(Math.min(stepLimit, total)));
+      yield* Effect.repeat(step, {
+        schedule: Schedule.spaced(fadeStep).pipe(
+          Schedule.modifyDelay(() =>
+            Effect.succeed(Duration.millis(Math.min(stepLimit, Math.max(0, total - elapsed)))),
+          ),
+        ),
+        while: (current) => current < total,
+      });
     }
     if (stopAtEnd) {
       record.playback.stop();

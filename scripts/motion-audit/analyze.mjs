@@ -154,5 +154,5 @@ const table = [
   ...results.map((r) => `| ${r.name} | ${r.element} | ${r.verdict} | ${r.changedFrames ?? "-"} | ${r.spanMs ?? "-"} ms | ${r.maxShare ?? "-"} |`)
 ]
 writeFileSync(join(root, "summary.md"), `${table.join("\n")}\n`)
-writeFileSync(join(root, "summary.json"), `${JSON.stringify(results.map(({ timeline, ...rest }) => rest), null, 2)}\n`)
+writeFileSync(join(root, "summary.json"), `${JSON.stringify(results.map(({ timeline: _timeline, ...rest }) => rest), null, 2)}\n`)
 console.log(table.join("\n"))
