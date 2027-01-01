@@ -9,12 +9,12 @@ runs:
   steps:
     # An artifact's paths start below the directory its files share.
     - name: Download lute
-      uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: lute-dev
         path: target/debug
     - name: Download the runtime wasm
-      uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: lute-wasm
         path: packages/runtime

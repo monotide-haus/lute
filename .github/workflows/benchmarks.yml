@@ -73,7 +73,7 @@ jobs:
       run: ${{ steps.plan.outputs.run }}
       base: ${{ steps.base.outputs.base }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # A pull request checks out its merge commit: the first parent is its
           # target. The choice of the base needs the tags and the whole history.
@@ -114,7 +114,7 @@ jobs:
       # `runner` is not available in job-level env; a fixed absolute path is.
       CARGO_TARGET_DIR: /tmp/lute-bench-target
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
@@ -131,7 +131,7 @@ jobs:
         run: git checkout --detach "${{ needs.plan.outputs.base }}"
 
       - name: Cache Cargo registry and benchmark target
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.cargo/registry/index/
@@ -146,7 +146,7 @@ jobs:
         run: cargo build --locked --release -p lute-bench
 
       - name: Upload the binary
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lute-bench-bin-${{ matrix.side }}
           path: /tmp/lute-bench-target/release/lute-bench
@@ -167,7 +167,7 @@ jobs:
         # parts cover every cell whatever its length.
         part: [1, 2, 3, 4, 5]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
@@ -176,7 +176,7 @@ jobs:
         run: git worktree add --detach "$RUNNER_TEMP/base" "${{ needs.plan.outputs.base }}"
 
       - name: Get both binaries
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: lute-bench-bin-*
           path: ${{ runner.temp }}/bin
@@ -199,7 +199,7 @@ jobs:
             --out "$RUNNER_TEMP/reports"
 
       - name: Upload benchmark reports
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lute-bench-reports-${{ matrix.part }}
           path: ${{ runner.temp }}/reports
@@ -215,7 +215,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
@@ -224,7 +224,7 @@ jobs:
         run: git worktree add --detach "$RUNNER_TEMP/base" "${{ needs.plan.outputs.base }}"
 
       - name: Get both binaries
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: lute-bench-bin-*
           path: ${{ runner.temp }}/bin
@@ -247,7 +247,7 @@ jobs:
             --out "$RUNNER_TEMP/reports"
 
       - name: Upload benchmark reports
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lute-bench-reports-counts
           path: ${{ runner.temp }}/reports
@@ -266,9 +266,9 @@ jobs:
         run: |
           [ "${{ needs.benchmark-samples.result }}" = success ]
           [ "${{ needs.benchmark-counts.result }}" = success ]
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the reports
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: lute-bench-reports-*
           path: ${{ runner.temp }}/reports
@@ -333,7 +333,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install Rust
         run: rustup toolchain install --profile minimal
       # The dependencies test.yml's `build` saves on main.
