@@ -19,7 +19,7 @@ schemars = "1.2.3"
 jsonschema = { version = "0.68.0", default-features = false }
 insta = { version = "1", features = ["yaml"] }
 tempfile = "3.27.0"
-atip = "0.21.0"
+atip = "0.22.0"
 cel-parser = "0.10.1"
 clap = { version = "4.6.10", features = ["derive"] }
 proptest = "1"

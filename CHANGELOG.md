@@ -45,6 +45,7 @@ table.
 - **Breaking (Rust API).** `lute_check::check_fact_guards` takes the project root's `gates::Interleaving` (what can run between a raise and a beat's `when`), and `gates::beat_never_eligible` whether something can. (#446)
 - **Breaking (`@lute-lang/player`).** `Session.SaveIncompatible` and `Stores.SaveIncompatible` are now one class. They were two with the same `_tag` and different fields, so `catchTag` could not tell which it caught. `slot` is there only when the save came from a slot, and its type is now optional. (#465)
 - **Breaking (`@lute-lang/player`).** For a store or a screen of your own: `ScreenModel` `SaveLoad` gains `indexUnreadable` (the store could not say which slots hold a save; `slots` and `occupied` are empty), `Stores.ProfileStoreShape` gains `settingsWriteFailures`, a stream of the settings writes that failed after `updateSettings` had returned, and `MachineEvent` gains `load.failed`, which a host that drives `Machine.playerMachine` itself sends when a save cannot be read. (#468)
+- **Breaking (VS Code extension).** The extension needs VS Code 1.91 or later, as its language client 12 does; it was 1.82. (#528)
 
 ### Added
 

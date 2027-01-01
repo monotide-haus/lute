@@ -2,7 +2,7 @@ module lute-conformance-harness
 
 go 1.23.0
 
-require cel.dev/cel-go v0.32.0
+require cel.dev/cel-go v0.33.5
 
 require (
 	cel.dev/expr v0.25.1 // indirect
