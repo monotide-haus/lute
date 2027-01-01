@@ -52,7 +52,7 @@ Tier `check` (retaining) - `check --project P` (spec 0.49.0 section 9.8):
   item 1 (CPU)     marginal CPU at 4 800 slots <= 1.5x the same at 150
   item 2 (memory)  marginal RSS at 4 800 slots <= 1.5x the same at 150
   item 2 (memory)  peak RSS(400 scenes, 4 800) <= 2x peak RSS(400, 150)
-  item 3 (CPU, memory)  on the item-3 project, `scenario`,
+  item 3 (CPU, memory)  on the item-3 project, `scenario graph`,
                    `scenario reach --node quest:q0200` and `constraints`
                    each <= 1.1x `check --project` in CPU and in RSS
   P (counter)      `scenario reach --node quest:q0200` and `test --project P`
@@ -351,7 +351,7 @@ LINT_DEFAULT, LINT_RULES_OFF = "lint P", f"lint P --config P/{LINT_OFF}"
 FILES, LOC_EXPORT, LOC_REPORT = "check <every scene file> --project P", "loc export --project P -o <tmp>", "loc report --project P"
 DOCTOR, FIX, ENDINGS = "doctor --project P", "fix --check P", "scenario reach --endings --project P"
 LSP = f"lute-bench lsp-requests P --doc P/scenes/s000.lute --requests {LSP_REQUESTS}"
-ITEM3_COMMANDS = ("scenario", "scenario reach --node quest:q0200", "constraints")
+ITEM3_COMMANDS = ("scenario graph", "scenario reach --node quest:q0200", "constraints")
 CHECK_ARGS: Args = lambda p, s: ["check", "--project", str(p)]
 
 TIERS: tuple[Tier, ...] = (
@@ -360,7 +360,7 @@ TIERS: tuple[Tier, ...] = (
         ((CHECK, CHECK_ARGS),),
         (
             (CHECK, CHECK_ARGS),
-            ("scenario", lambda p, s: ["scenario", "--project", str(p)]),
+            ("scenario graph", lambda p, s: ["scenario", "graph", "--project", str(p)]),
             ("scenario reach --node quest:q0200", lambda p, s: ["scenario", "reach", "--node", "quest:q0200", "--project", str(p)]),
             ("constraints", lambda p, s: ["constraints", "--project", str(p)]),
         ),
