@@ -91,6 +91,6 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: bun install --frozen-lockfile
       - if: steps.changes.outputs.run == 'true'
-        uses: monotide-haus/ci/actions/pack-check@96b338e48d0e1411b02fbd1c9d2d80097b87cba8 # v1.17.0
+        uses: monotide-haus/ci/actions/pack-check@9ae6be70263bd08794002aebdfb56950af6de81c # v1.18.0
         with:
           pack: effect-ts

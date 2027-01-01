@@ -88,15 +88,17 @@ export class LongPressRecognizer {
     this.emitted = false;
   }
   /** End the gesture and return true when it was a long press. */
-  end(at: number, threshold = Duration.toMillis(longPressThreshold)): boolean {
-    const result = this.started >= 0 && at - this.started >= threshold && !this.emitted;
+  end(at: number, threshold: Duration.Duration = longPressThreshold): boolean {
+    const result =
+      this.started >= 0 && at - this.started >= Duration.toMillis(threshold) && !this.emitted;
     this.started = -1;
     this.emitted = result;
     return result;
   }
   /** Check a held gesture and emit at most once. */
-  check(at: number, threshold = Duration.toMillis(longPressThreshold)): boolean {
-    if (this.started < 0 || this.emitted || at < this.started + threshold) return false;
+  check(at: number, threshold: Duration.Duration = longPressThreshold): boolean {
+    if (this.started < 0 || this.emitted || at < this.started + Duration.toMillis(threshold))
+      return false;
     this.emitted = true;
     return true;
   }

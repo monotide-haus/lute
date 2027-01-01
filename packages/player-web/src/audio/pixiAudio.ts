@@ -138,7 +138,6 @@ const ramp = (
   stopAtEnd: boolean,
 ): Effect.Effect<Fiber.Fiber<void, never>> => {
   const total = Duration.toMillis(Duration.seconds(duration));
-  const stepLimit = Duration.toMillis(fadeStep);
   const fade = Effect.gen(function* () {
     if (total > 0) {
       const begun = yield* Clock.currentTimeMillis;
@@ -149,11 +148,11 @@ const ramp = (
         applyVolume(state, record);
         return elapsed;
       });
-      yield* Effect.sleep(Duration.millis(Math.min(stepLimit, total)));
+      yield* Effect.sleep(Duration.min(fadeStep, Duration.millis(total)));
       yield* Effect.repeat(step, {
         schedule: Schedule.spaced(fadeStep).pipe(
           Schedule.modifyDelay(() =>
-            Effect.succeed(Duration.millis(Math.min(stepLimit, Math.max(0, total - elapsed)))),
+            Effect.succeed(Duration.min(fadeStep, Duration.millis(Math.max(0, total - elapsed)))),
           ),
         ),
         while: (current) => current < total,

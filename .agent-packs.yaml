@@ -19,7 +19,7 @@ packs:
         - "docs/examples/**/loc/*.json"
         - "docs/examples/**/locales/*.json"
   effect-ts:
-    version: 39.0.0
+    version: 41.0.0
     config:
       tsconfigs: [packages/player-web/tsconfig.json, packages/player/tsconfig.json, packages/runtime/tsconfig.json]
       sqlRowType: {}
