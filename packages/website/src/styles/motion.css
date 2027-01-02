@@ -129,9 +129,9 @@ body > a[href="#_top"] {
   display: block;
   padding: 0.5rem 1rem;
   text-decoration: none;
-  color: var(--sl-color-text-invert);
-  background-color: var(--sl-color-text-accent);
-  box-shadow: var(--sl-shadow-lg);
+  color: var(--sl-color-text-invert, var(--background));
+  background-color: var(--sl-color-text-accent, var(--primary));
+  box-shadow: var(--sl-shadow-lg, none);
   /* Never visibility: hidden — a hidden link cannot take the focus that shows it. */
   opacity: 0;
   transform: translateY(calc(-1 * var(--motion-shift)));
@@ -142,7 +142,7 @@ body > a[href="#_top"] {
 }
 
 body > a[href="#_top"]:focus {
-  z-index: var(--sl-z-index-skiplink);
+  z-index: var(--sl-z-index-skiplink, 20);
   opacity: 1;
   transform: none;
   pointer-events: auto;

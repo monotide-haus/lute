@@ -150,10 +150,11 @@ describe("sounds while the window is unfocused", () => {
     vi.restoreAllMocks();
   });
 
-  const blur = (): void => {
+  const blur = async (): Promise<void> => {
     window.dispatchEvent(new Event("blur"));
     expect(sound.context.paused).toBe(true);
-    expect(live.size).toBe(0);
+    // The library fades the sounds out before it stops them.
+    await vi.waitFor(() => expect(live.size).toBe(0));
   };
   const focus = (): void => {
     window.dispatchEvent(new Event("focus"));
@@ -176,7 +177,7 @@ describe("sounds while the window is unfocused", () => {
 
     await play(one);
     expect(live.size).toBe(1);
-    blur();
+    await blur();
     await play(two);
     // Its file is let go of at once, without waiting for a focus that may never come.
     expect(sound.exists(one, false)).toBe(false);
@@ -184,7 +185,7 @@ describe("sounds while the window is unfocused", () => {
     expect(live.size).toBe(1);
     expect(sound.find(two).instances).toHaveLength(1);
 
-    blur();
+    await blur();
     await Effect.runPromise(audio.stop("music", 0));
     expect(sound.exists(two, false)).toBe(false);
     focus();
@@ -192,7 +193,7 @@ describe("sounds while the window is unfocused", () => {
 
     await play(one);
     expect(live.size).toBe(1);
-    blur();
+    await blur();
     // What unmounting a player does.
     await Effect.runPromise(audio.close);
     expect(sound.exists(one, false)).toBe(false);

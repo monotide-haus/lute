@@ -1,5 +1,6 @@
 /** The overlay region of the player statechart. */
 
+import { matchesState } from "xstate";
 import type { ConfirmAction, MachineEvent, PlayerMachineContext } from "../model.js";
 import { emit, initial } from "./setup.js";
 import type { Enqueuer, TransitionResult, Transition } from "./setup.js";
@@ -101,7 +102,7 @@ const showUiOnHalt: Transition = (args, enq) => {
   return showUi(args, enq);
 };
 
-export const confirmFor =
+const confirmFor =
   (action: ConfirmAction): Transition =>
   ({ context }, enq) => {
     if (context.autoPending) emit(enq, { type: "auto.cancel" });
@@ -148,9 +149,10 @@ export const overlay = initial.createStateConfig({
             context: { uiHidden: hidden },
           };
         },
-        toTitle: ({ context }, enq) => {
+        toTitle: ({ context, value }, enq) => {
           // At `ended` the flow leaves for the title without a confirm (spec 0.47.0 §2.5).
-          if (context.overlayStack.length !== 0 || context.await?.type === "ended") return;
+          if (context.overlayStack.length !== 0) return;
+          if (context.await?.type === "ended" && !matchesState("flow.error", value)) return;
           return confirmFor({ type: "toTitle" })({ context, event: { type: "toTitle" } }, enq);
         },
       },
@@ -246,6 +248,13 @@ export const overlay = initial.createStateConfig({
     },
   },
   on: {
+    // Where the flow has stopped, any open overlay asks the confirm. Asked here and not by the
+    // flow: a transition that targets another region restarts every region.
+    toTitle: ({ context, value }, enq) => {
+      if (context.overlayStack.length === 0 || context.pendingConfirm !== undefined) return;
+      if (!matchesState("flow.ended", value) && !matchesState("flow.error", value)) return;
+      return confirmFor({ type: "toTitle" })({ context, event: { type: "toTitle" } }, enq);
+    },
     "slot.occupied": ({ context, event }, enq) => {
       // An open save or load screen is shown again with what the slots hold now.
       const top = context.overlayStack.at(-1);

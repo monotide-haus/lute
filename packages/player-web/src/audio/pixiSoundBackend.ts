@@ -40,12 +40,7 @@ export const pixiSoundBackend: AudioBackend = {
         instance.once("end", finish);
         instance.once("stop", finish);
         const stop = (): void => {
-          if (Deferred.isDoneUnsafe(ended)) return;
-          instance.stop();
-          // While the window is unfocused the library keeps its sounds paused, and stopping a
-          // paused one does nothing: it would play on at focus. The event makes it let go at once.
-          if (!Deferred.isDoneUnsafe(ended) && instance instanceof webaudio.WebAudioInstance)
-            instance.emit("stop");
+          if (!Deferred.isDoneUnsafe(ended)) instance.stop();
         };
         // One started while the window is unfocused does not know that it is paused, and the
         // library would start it a second time at focus: this makes it look.
