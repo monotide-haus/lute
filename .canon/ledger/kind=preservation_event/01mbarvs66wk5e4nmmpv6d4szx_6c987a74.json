@@ -1,0 +1,27 @@
+{
+  "actor": {
+    "agent_id": "canon-owner",
+    "role": "orchestrator"
+  },
+  "at": "2027-01-02T08:39:35.871432064Z",
+  "authority": "decision:chat:2027-01-02",
+  "detail": "approved policy `.canon/policy.yaml` (sha256:6d4ce381dd32a18756ed9a8b856d19de756b7849a6b735308c989a77307b7ee3) by `journey`",
+  "digest": "sha256:d78ae81cf0b5de499429014f9b08c046c9fa17ef0ffb1d2f8e4742e3b6f3fa45",
+  "event_type": "policy assignment",
+  "kind": "preservation_event",
+  "objects": [
+    {
+      "digest": "sha256:6d4ce381dd32a18756ed9a8b856d19de756b7849a6b735308c989a77307b7ee3",
+      "ref": ".canon/policy.yaml"
+    }
+  ],
+  "on_behalf_of": "journey",
+  "operation_id": "01MBARVS66WK5E4NMMPV6D4SZX",
+  "outcome": "success",
+  "quoted_from": {
+    "exact": "(요약) 심사가 3라운드를 넘으면 사람의 승인이 있어야 한다",
+    "source": "chat:2027-01-02",
+    "via": "chat"
+  },
+  "schema": 1
+}
