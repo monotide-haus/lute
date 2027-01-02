@@ -1,7 +1,6 @@
 /** The flow region of the player statechart. */
 
 import type { MachineEvent } from "../model.js";
-import { confirmFor } from "./overlay.js";
 import { emit, showHalted, initial } from "./setup.js";
 import type { Transition } from "./setup.js";
 import { resumableAfter } from "./slots.js";
@@ -115,11 +114,9 @@ export const flow = initial.createStateConfig({
         "load.done": flowLoadDone,
         confirm: confirmTitle,
         // Spec 0.47.0 §2.5: leaving an ended run discards nothing — no confirm.
-        // An open overlay (the in-game menu) keeps its confirm.
+        // Over an open overlay the overlay region asks its confirm.
         toTitle: ({ context }, enq) => {
-          if (context.pendingConfirm !== undefined) return;
-          if (context.overlayStack.length > 0)
-            return confirmFor({ type: "toTitle" })({ context, event: { type: "toTitle" } }, enq);
+          if (context.overlayStack.length > 0) return;
           emit(enq, { type: "toTitle" });
           emit(enq, {
             type: "screen.show",
@@ -134,11 +131,6 @@ export const flow = initial.createStateConfig({
       on: {
         "load.done": flowLoadDone,
         confirm: confirmTitle,
-        // With the UI hidden this input only shows it again.
-        toTitle: ({ context }, enq) =>
-          context.pendingConfirm === undefined && !context.uiHidden
-            ? confirmFor({ type: "toTitle" })({ context, event: { type: "toTitle" } }, enq)
-            : undefined,
       },
     },
   },

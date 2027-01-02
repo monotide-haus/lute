@@ -2,7 +2,7 @@ schema: agent-packs/1
 harnesses: []
 packs:
   stack-standard:
-    version: 9.1.2
+    version: 11.0.0
   cli-design:
     version: 5.0.2
     config:
@@ -201,7 +201,7 @@ packs:
         - name: test-lists
           paths: ["packages/player-web/test/e2e/parts.ts", "packages/player-web/test/browser/suites.ts"]
   rust:
-    version: 9.0.2
+    version: 11.0.0
     # Why the workspace leaves out a lint of the guide's starting block.
     decisions: docs/rust-coding-rules/rust-coding-rules.json
     config:
@@ -241,4 +241,4 @@ packs:
           paths: ["crates/lute-cli", "crates/lute-bench"]
           mayImport: [foundation, runtime, language, trace, server]
   writing:
-    version: 3.0.2
+    version: 3.2.0

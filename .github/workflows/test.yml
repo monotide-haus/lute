@@ -159,7 +159,7 @@ jobs:
         with:
           bun-version-file: package.json
       - if: steps.changes.outputs.run == 'true'
-        uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+        uses: monotide-haus/ci/actions/pack-check@96b338e48d0e1411b02fbd1c9d2d80097b87cba8 # v1.17.0
         with:
           pack: stack-standard
       # The layer check reads the workspace with `cargo metadata`.
@@ -167,7 +167,7 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: rustup toolchain install --profile minimal
       - if: steps.changes.outputs.run == 'true'
-        uses: monotide-haus/ci/actions/pack-check@bc3667b3994f1a97c429a2ef56408b309f2d1fd8 # v1.12.0
+        uses: monotide-haus/ci/actions/pack-check@96b338e48d0e1411b02fbd1c9d2d80097b87cba8 # v1.17.0
         with:
           pack: rust
 
@@ -250,7 +250,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-deny
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: cargo-deny
       - name: cargo fmt
@@ -288,7 +288,7 @@ jobs:
           key: ${{ startsWith(matrix.part, 'cli-snapshots-') && 'cli-snapshots' || matrix.part }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: cargo-nextest
       # Lists every test of the crates, each marked as run by this part or not.
@@ -522,7 +522,7 @@ jobs:
       # The version `packages/runtime/scripts/wasm-bindgen.ts` asks for.
       - name: Install wasm-bindgen CLI
         if: steps.built.outputs.cache-hit != 'true'
-        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: wasm-bindgen@0.2.132
       - name: Setup Bun
@@ -586,7 +586,7 @@ jobs:
             --level L1 --deep
 
       - name: CLI design check (pack-cli-design)
-        uses: monotide-haus/ci/actions/pack-check@18087e88caf2cb769d6ea5b1df4717ca89774bf9 # v1.15.0
+        uses: monotide-haus/ci/actions/pack-check@96b338e48d0e1411b02fbd1c9d2d80097b87cba8 # v1.17.0
         with:
           pack: cli-design
 
