@@ -15,6 +15,7 @@ lint:
     # review (`canon reviews scenario`) by an actor other than its evidence
     # author. An open blocker finding on an adopted change blocks, and so does
     # one closed as fixed until new evidence and a review saw the fix.
+    review-rounds: { level: error, options: { max_rounds: 3 } }
     review-missing: error
     open-blocker: error
     blocker-unverified: error

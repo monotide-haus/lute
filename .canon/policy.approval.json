@@ -1,10 +1,10 @@
 {
   "format": 2,
-  "policy_digest": "sha256:10a9c40f88ff936aef686d68ef08ba7f36fb8d5cab75f5353f650cfa0e22b49c",
+  "policy_digest": "sha256:6d4ce381dd32a18756ed9a8b856d19de756b7849a6b735308c989a77307b7ee3",
   "approved_by": "journey",
-  "approved_at": "2026-12-29T11:56:03.585928374Z",
+  "approved_at": "2027-01-02T08:39:35.871432064Z",
   "meaning": "approval",
-  "note": "옮기고 일곱 곳에서 낮춘다",
+  "note": "(요약) 심사가 3라운드를 넘으면 사람의 승인이 있어야 한다",
   "relay": {
     "role": "orchestrator",
     "actor": "canon-owner",
@@ -12,11 +12,11 @@
   },
   "on_behalf_of": "journey",
   "quoted_from": {
-    "source": "chat:2026-12-29",
+    "source": "chat:2027-01-02",
     "via": "chat",
-    "exact": "옮기고 일곱 곳에서 낮춘다"
+    "exact": "(요약) 심사가 3라운드를 넘으면 사람의 승인이 있어야 한다"
   },
-  "operation_id": "01MB0TGMM12RNE9Z49SEJZTR3S",
+  "operation_id": "01MBARVS66WK5E4NMMPV6D4SZX",
   "history": [
     {
       "at": "1970-01-01T00:00:00Z",
@@ -88,6 +88,17 @@
           "options": {
             "max_commits_behind": 10000,
             "surface_scoped": true
+          }
+        }
+      }
+    },
+    {
+      "at": "2027-01-02T08:39:35.871432064Z",
+      "rules": {
+        "review-rounds": {
+          "level": "error",
+          "options": {
+            "max_rounds": 3
           }
         }
       }
